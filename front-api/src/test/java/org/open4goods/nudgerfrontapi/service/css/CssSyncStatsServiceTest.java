@@ -1,7 +1,9 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -76,7 +78,7 @@ class CssSyncStatsServiceTest {
     }
 
     @Test
-    void noHistoryGivesAnEmptyWindow() {
+    void noHistoryGivesAnEmptyWindow() throws Exception {
         CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);
 
         assertThat(window.runs()).isZero();
@@ -85,15 +87,42 @@ class CssSyncStatsServiceTest {
     }
 
     @Test
-    void corruptHistoryIsIgnoredWithAWarningAndReplacedByTheNextRun(CapturedOutput output) throws Exception {
+    void corruptHistoryFailsTheFiguresAndIsReplacedByTheNextRun(CapturedOutput output) throws Exception {
         Path history = tmp.resolve("state-history.json");
         Files.writeString(history, "{\"runs\":[{\"finishedAt\":");
 
-        assertThat(stats().lastRuns(DAY).runs()).isZero();
-        assertThat(output).contains("WARN").contains("history").contains("unreadable");
+        // Strict read for the figures (GOU-4498): a failure, not an empty history
+        assertThatThrownBy(() -> stats().lastRuns(DAY)).isInstanceOf(IOException.class);
 
+        // Lenient read of the write side unchanged (GOU-4497): ignored with a WARN, replaced by the next run
         CssSyncHistoryStore.nextTo(stateFile).append(NOW, report(1, 0, 0, Map.of()));
+        assertThat(output).contains("WARN").contains("history").contains("unreadable");
         assertThat(stats().lastRuns(DAY).runs()).isEqualTo(1);
+    }
+
+    @Test
+    void historyWithAnInvalidInstantFailsTheFigures() throws Exception {
+        Files.writeString(tmp.resolve("state-history.json"), "{\"runs\":[{\"finishedAt\":\"yesterday\",\"report\":"
+                + "{\"examined\":1,\"inserted\":1,\"renewed\":0,\"deleted\":0,\"unchanged\":0,\"expired\":0,"
+                + "\"rejected\":{},\"capped\":false,\"aborted\":false}}]}");
+
+        assertThatThrownBy(() -> stats().lastRuns(DAY)).isInstanceOf(IOException.class);
+    }
+
+    @Test
+    void entriesWithoutVerticalAndFullyExpiredVerticalsAreExplicit(CapturedOutput output) throws Exception {
+        Map<String, CssSyncState.Entry> entries = new TreeMap<>();
+        entries.put("4006381333931", new CssSyncState.Entry("f", null, "2026-12-17T06:00:00Z", "2026-12-20T06:00:00Z"));
+        entries.put("4006381333948", new CssSyncState.Entry("f", "", "2026-12-17T06:00:00Z", "2026-12-20T06:00:00Z"));
+        entries.put("4006381333955", new CssSyncState.Entry("f", "tv", "2026-12-14T06:00:00Z", "2026-12-17T06:00:00Z"));
+        new CssSyncStateStore(stateFile).save(new CssSyncState(entries));
+
+        CssSyncStatsService.HeldProducts held = stats().heldProducts(DAY);
+
+        assertThat(held.byVertical()).containsExactlyEntriesOf(
+                new TreeMap<>(Map.of(CssSyncStatsService.UNKNOWN_VERTICAL, 2L, "tv", 0L)));
+        assertThat(held.expired()).isEqualTo(1);
+        assertThat(output).contains("WARN").contains("2 entries without vertical").doesNotContain("400638");
     }
 
     @Test

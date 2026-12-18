@@ -8,13 +8,18 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.dto.metriks.MetriksEvent;
@@ -33,12 +38,15 @@ import org.springframework.stereotype.Service;
  * <ul>
  * <li>Reads files only: never starts a dry run, never scans the index, never calls Google.</li>
  * <li>Aggregates only: counts per vertical and per reason, never a GTIN.</li>
- * <li>Every event id is emitted whatever the state, so the series stay continuous; {@code params.state} says what the
- * value means ({@code ok}, {@code no_report}, {@code sync_disabled}, {@code css_disabled}, {@code unreadable}), and
- * the name carries the same marker because the {@code /metriks} card does not show {@code params}.</li>
+ * <li>Every fixed event id is emitted whatever the state, so the series stay continuous, and the per-vertical events
+ * cover every vertical known by the report or the state (0 when it has no product there, instead of disappearing);
+ * {@code params.state} says what the value means ({@code ok}, {@code no_report}, {@code sync_disabled},
+ * {@code css_disabled}, {@code unreadable}), and the name carries the same marker because the {@code /metriks} card
+ * does not show {@code params}.</li>
  * <li>A missing report, a disabled synchronisation or a disabled CSS module are {@code ok} events (no red on the
- * page); only a file that exists and cannot be read gives {@code error}, with a fixed message (the details, file
- * path included, go to the WARN log, never to the response).</li>
+ * page). A report, state or history file that exists and cannot be read (an unknown field included), or whose
+ * figures cannot be built, gives {@code error} on the events that depend on it, with a fixed message (the details,
+ * file path included, go to the WARN log, never to the response).</li>
  * </ul>
  * Exists whatever {@code front.css.enabled}: the CSS services are optional here.
  */
@@ -114,47 +122,75 @@ public class CssMetriksService {
      */
     public MetriksResponse collect() {
         String today = LocalDate.now(clock).toString();
-        List<MetriksEvent> events = new ArrayList<>(eligibilityEvents());
-        events.addAll(syncEvents());
+        CssDryRunService dryRun = properties.isEnabled() ? dryRunService.get() : null;
+        CssSyncStatsService stats = properties.isEnabled() ? syncStatsService.get() : null;
+        PersistedReport report = dryRun == null ? null : readReport(dryRun);
+        CssSyncStatsService.HeldProducts held = stats == null ? null : readHeld(stats);
+        CssSyncStatsService.SyncWindow window = stats == null ? null : readWindow(stats);
+
+        // Verticals known by the report or the state: their events go to 0 instead of disappearing from /metriks
+        Set<String> reportVerticals = report != null && report.state() == PersistedReport.State.PRESENT
+                && report.report().verticals() != null ? report.report().verticals().keySet() : Set.of();
+        Set<String> stateVerticals = held == null ? Set.of() : held.byVertical().keySet();
+        Set<String> eligibilityVerticals = idSegments(reportVerticals, stateVerticals.stream()
+                .filter(v -> !CssSyncStatsService.UNKNOWN_VERTICAL.equals(v)).toList());
+        Set<String> syncVerticals = idSegments(reportVerticals, stateVerticals);
+
+        List<MetriksEvent> events = new ArrayList<>(eligibilityEvents(report, eligibilityVerticals));
+        events.addAll(syncEvents(stats, held, window, syncVerticals));
         return MetriksResponse.of(new MetriksPeriod(today, today), events);
+    }
+
+    /** Vertical ids usable in an event id, sorted; anything else stays in {@code params.rows} only. */
+    private static Set<String> idSegments(Collection<String> first, Collection<String> second) {
+        Set<String> ids = new TreeSet<>();
+        Stream.concat(first.stream(), second.stream()).filter(v -> v != null && ID_SEGMENT.matcher(v).matches())
+                .forEach(ids::add);
+        return ids;
     }
 
     // ------------------------------------------------------------------
     // Eligibility (persisted dry run report)
     // ------------------------------------------------------------------
 
-    private List<MetriksEvent> eligibilityEvents() {
-        CssDryRunService service = properties.isEnabled() ? dryRunService.get() : null;
-        if (service == null) {
-            return eligibilityWithoutReport(STATE_CSS_DISABLED, " (CSS désactivé)",
-                    "Module CSS désactivé dans cet environnement (front.css.enabled=false) : aucun mode à blanc.");
-        }
-        PersistedReport read;
+    private static PersistedReport readReport(CssDryRunService service) {
         try {
-            read = service.readPersistedReport();
+            return service.readPersistedReport();
         } catch (RuntimeException e) {
             LOGGER.warn("CSS Metriks: dry run report read failed: {}", e.toString());
-            read = new PersistedReport(PersistedReport.State.UNREADABLE, null);
+            return new PersistedReport(PersistedReport.State.UNREADABLE, null);
         }
-        return switch (read.state()) {
-            case PRESENT -> safeEligibilityFromReport(read.report());
+    }
+
+    /**
+     * @param report     the read report, null when the CSS module is disabled
+     * @param verticals  verticals of the per-vertical events
+     */
+    private List<MetriksEvent> eligibilityEvents(PersistedReport report, Set<String> verticals) {
+        if (report == null) {
+            return eligibilityWithoutReport(STATE_CSS_DISABLED, " (CSS désactivé)",
+                    "Module CSS désactivé dans cet environnement (front.css.enabled=false) : aucun mode à blanc.",
+                    verticals);
+        }
+        return switch (report.state()) {
+            case PRESENT -> safeEligibilityFromReport(report.report(), verticals);
             case ABSENT -> eligibilityWithoutReport(STATE_NO_REPORT, " (aucun rapport)",
-                    "Aucun rapport de mode à blanc persisté : aucun passage n'est encore terminé.");
-            case UNREADABLE -> eligibilityErrors();
+                    "Aucun rapport de mode à blanc persisté : aucun passage n'est encore terminé.", verticals);
+            case UNREADABLE -> eligibilityErrors(verticals);
         };
     }
 
     /** A report that parses but holds a null vertical or count is a failure too, never a 500. */
-    private List<MetriksEvent> safeEligibilityFromReport(CssDryRunReport report) {
+    private List<MetriksEvent> safeEligibilityFromReport(CssDryRunReport report, Set<String> verticals) {
         try {
-            return eligibilityFromReport(report);
+            return eligibilityFromReport(report, verticals);
         } catch (RuntimeException e) {
             LOGGER.warn("CSS Metriks: dry run report inconsistent: {}", e.toString());
-            return eligibilityErrors();
+            return eligibilityErrors(verticals);
         }
     }
 
-    private List<MetriksEvent> eligibilityFromReport(CssDryRunReport report) {
+    private List<MetriksEvent> eligibilityFromReport(CssDryRunReport report, Set<String> knownVerticals) {
         Map<String, Object> base = new LinkedHashMap<>();
         base.put("state", STATE_OK);
         base.put("generatedAt", toSecond(report.generatedAt()));
@@ -188,23 +224,19 @@ public class CssMetriksService {
         events.add(ok(EXAMINED, examinedName(""), examinedDescription(), report.examined(), base, ELIGIBILITY_TAGS));
         excluded.forEach((reason, count) -> events.add(ok(excludedId(reason), excludedName(reason, ""),
                 excludedDescription(reason), count, withReason(base, reason), ELIGIBILITY_TAGS)));
-        verticals.forEach((vertical, v) -> {
-            if (!ID_SEGMENT.matcher(vertical).matches()) {
-                return;
-            }
-            Map<String, Object> params = new LinkedHashMap<>(base);
-            params.put("vertical", vertical);
-            events.add(ok(VERTICAL_PREFIX + vertical + ".eligible", "CSS : fiches éligibles, " + vertical,
-                    "Fiches éligibles de la verticale au dernier mode à blanc (generatedAt dans params).",
-                    v.eligible(), params, ELIGIBILITY_TAGS));
-            events.add(ok(VERTICAL_PREFIX + vertical + ".examined", "CSS : fiches examinées, " + vertical,
-                    "Fiches examinées de la verticale au dernier mode à blanc (generatedAt dans params).",
-                    v.examined(), params, ELIGIBILITY_TAGS));
-        });
+        for (String vertical : knownVerticals) {
+            CssDryRunReport.VerticalReport v = verticals.get(vertical);
+            Map<String, Object> params = withVertical(base, vertical);
+            events.add(ok(VERTICAL_PREFIX + vertical + ".eligible", verticalEligibleName(vertical, ""),
+                    verticalEligibleDescription(), v == null ? 0L : v.eligible(), params, ELIGIBILITY_TAGS));
+            events.add(ok(VERTICAL_PREFIX + vertical + ".examined", verticalExaminedName(vertical, ""),
+                    verticalExaminedDescription(), v == null ? 0L : v.examined(), params, ELIGIBILITY_TAGS));
+        }
         return events;
     }
 
-    private List<MetriksEvent> eligibilityWithoutReport(String state, String marker, String why) {
+    private List<MetriksEvent> eligibilityWithoutReport(String state, String marker, String why,
+            Set<String> verticals) {
         Map<String, Object> params = Map.of("state", state);
         List<MetriksEvent> events = new ArrayList<>();
         events.add(ok(ELIGIBLE, eligibleName(marker), eligibleDescription() + " " + why, null, params,
@@ -215,10 +247,18 @@ public class CssMetriksService {
             events.add(ok(excludedId(reason), excludedName(reason, marker), excludedDescription(reason) + " " + why,
                     null, withReason(params, reason), ELIGIBILITY_TAGS));
         }
+        for (String vertical : verticals) {
+            events.add(ok(VERTICAL_PREFIX + vertical + ".eligible", verticalEligibleName(vertical, marker),
+                    verticalEligibleDescription() + " " + why, null, withVertical(params, vertical),
+                    ELIGIBILITY_TAGS));
+            events.add(ok(VERTICAL_PREFIX + vertical + ".examined", verticalExaminedName(vertical, marker),
+                    verticalExaminedDescription() + " " + why, null, withVertical(params, vertical),
+                    ELIGIBILITY_TAGS));
+        }
         return events;
     }
 
-    private List<MetriksEvent> eligibilityErrors() {
+    private List<MetriksEvent> eligibilityErrors(Set<String> verticals) {
         Map<String, Object> params = Map.of("state", STATE_UNREADABLE);
         List<MetriksEvent> events = new ArrayList<>();
         events.add(error(ELIGIBLE, eligibleName(""), eligibleDescription(), REPORT_UNREADABLE, params,
@@ -229,7 +269,38 @@ public class CssMetriksService {
             events.add(error(excludedId(reason), excludedName(reason, ""), excludedDescription(reason),
                     REPORT_UNREADABLE, withReason(params, reason), ELIGIBILITY_TAGS));
         }
+        for (String vertical : verticals) {
+            events.add(error(VERTICAL_PREFIX + vertical + ".eligible", verticalEligibleName(vertical, ""),
+                    verticalEligibleDescription(), REPORT_UNREADABLE, withVertical(params, vertical),
+                    ELIGIBILITY_TAGS));
+            events.add(error(VERTICAL_PREFIX + vertical + ".examined", verticalExaminedName(vertical, ""),
+                    verticalExaminedDescription(), REPORT_UNREADABLE, withVertical(params, vertical),
+                    ELIGIBILITY_TAGS));
+        }
         return events;
+    }
+
+    private static String verticalEligibleName(String vertical, String marker) {
+        return "CSS : fiches éligibles, " + vertical + marker;
+    }
+
+    private static String verticalEligibleDescription() {
+        return "Fiches éligibles de la verticale au dernier mode à blanc (generatedAt dans params) ; 0 pour une "
+                + "verticale connue de l'état de la synchro mais absente du rapport.";
+    }
+
+    private static String verticalExaminedName(String vertical, String marker) {
+        return "CSS : fiches examinées, " + vertical + marker;
+    }
+
+    private static String verticalExaminedDescription() {
+        return "Fiches examinées de la verticale au dernier mode à blanc (generatedAt dans params).";
+    }
+
+    private static Map<String, Object> withVertical(Map<String, Object> base, String vertical) {
+        Map<String, Object> params = new LinkedHashMap<>(base);
+        params.put("vertical", vertical);
+        return params;
     }
 
     private static String eligibleName(String marker) {
@@ -286,8 +357,47 @@ public class CssMetriksService {
     // Synchronisation (state file and run history)
     // ------------------------------------------------------------------
 
-    private List<MetriksEvent> syncEvents() {
-        CssSyncStatsService stats = properties.isEnabled() ? syncStatsService.get() : null;
+    /** @return the products of the state, null when the file cannot be read or holds a null count */
+    private static CssSyncStatsService.HeldProducts readHeld(CssSyncStatsService stats) {
+        try {
+            CssSyncStatsService.HeldProducts held = stats.heldProducts(WINDOW);
+            requireCounts(held.byVertical());
+            return held;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("CSS Metriks: synchronisation state unreadable: {}", e.toString());
+            return null;
+        }
+    }
+
+    /** @return the runs of the window, null when the history exists but cannot be read or holds a null count */
+    private static CssSyncStatsService.SyncWindow readWindow(CssSyncStatsService stats) {
+        try {
+            CssSyncStatsService.SyncWindow window = stats.lastRuns(WINDOW);
+            requireCounts(window.rejected());
+            return window;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("CSS Metriks: synchronisation history unreadable: {}", e.toString());
+            return null;
+        }
+    }
+
+    /** Throws when a key or a count is null: figures that cannot be built are a failure of the source, not a 500. */
+    private static void requireCounts(Map<String, Long> counts) {
+        Objects.requireNonNull(counts, "counts");
+        counts.forEach((key, count) -> {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(count, "count");
+        });
+    }
+
+    /**
+     * @param stats     null when the CSS module is disabled
+     * @param held      null when the state cannot be read
+     * @param window    null when the history cannot be read
+     * @param verticals verticals of the per-vertical events
+     */
+    private List<MetriksEvent> syncEvents(CssSyncStatsService stats, CssSyncStatsService.HeldProducts held,
+            CssSyncStatsService.SyncWindow window, Set<String> verticals) {
         if (stats == null) {
             return syncWithoutStats();
         }
@@ -299,28 +409,14 @@ public class CssMetriksService {
         String why = syncEnabled ? ""
                 : " Synchro désactivée (front.css.sync.enabled=false) : derniers chiffres connus des fichiers.";
 
-        List<MetriksEvent> events = new ArrayList<>(heldEvents(stats, base, marker, why));
-        events.addAll(windowEvents(stats, base, marker, why));
+        List<MetriksEvent> events = new ArrayList<>(
+                held == null ? heldErrors(base, verticals) : heldEvents(held, base, marker, why, verticals));
+        events.addAll(window == null ? windowErrors(base) : windowEvents(window, base, marker, why));
         return events;
     }
 
-    private List<MetriksEvent> heldEvents(CssSyncStatsService stats, Map<String, Object> base, String marker,
-            String why) {
-        try {
-            return heldEvents(stats.heldProducts(WINDOW), base, marker, why);
-        } catch (IOException | RuntimeException e) {
-            // Unreadable file, or figures that cannot be built (a null count): a failure, never a 500.
-            LOGGER.warn("CSS Metriks: synchronisation state unreadable: {}", e.toString());
-            Map<String, Object> params = errorParams(base);
-            return List.of(
-                    error(HELD, heldName(""), heldDescription(), STATE_FILE_UNREADABLE, params, SYNC_TAGS),
-                    error(EXPIRING, expiringName(""), expiringDescription(), STATE_FILE_UNREADABLE, params,
-                            SYNC_TAGS));
-        }
-    }
-
     private List<MetriksEvent> heldEvents(CssSyncStatsService.HeldProducts held, Map<String, Object> base,
-            String marker, String why) {
+            String marker, String why, Set<String> verticals) {
         Map<String, Long> byVertical = new TreeMap<>(held.byVertical());
         List<Map<String, Object>> rows = new ArrayList<>();
         byVertical.forEach((vertical, count) -> {
@@ -338,34 +434,25 @@ public class CssMetriksService {
                 byVertical.values().stream().mapToLong(Long::longValue).sum(), heldParams, SYNC_TAGS));
         events.add(ok(EXPIRING, expiringName(marker), expiringDescription() + why, held.expiringSoon(), base,
                 SYNC_TAGS));
-        byVertical.forEach((vertical, count) -> {
-            if (!ID_SEGMENT.matcher(vertical).matches()) {
-                return;
-            }
-            Map<String, Object> params = new LinkedHashMap<>(base);
-            params.put("vertical", vertical);
-            events.add(ok(HELD_VERTICAL_PREFIX + vertical + ".held", "CSS : fiches détenues par Google, " + vertical
-                    + marker, "Fiches de la verticale détenues par Google (expiration non passée)." + why, count,
-                    params, SYNC_TAGS));
-        });
+        for (String vertical : verticals) {
+            events.add(ok(HELD_VERTICAL_PREFIX + vertical + ".held", verticalHeldName(vertical, marker),
+                    verticalHeldDescription() + why, byVertical.getOrDefault(vertical, 0L),
+                    withVertical(base, vertical), SYNC_TAGS));
+        }
         return events;
     }
 
-    private List<MetriksEvent> windowEvents(CssSyncStatsService stats, Map<String, Object> base, String marker,
-            String why) {
-        try {
-            return windowEvents(stats.lastRuns(WINDOW), base, marker, why);
-        } catch (RuntimeException e) {
-            // Figures that cannot be built (a null reason or count): a failure, never a 500.
-            LOGGER.warn("CSS Metriks: synchronisation history unreadable: {}", e.toString());
-            Map<String, Object> params = errorParams(base);
-            return List.of(
-                    error(INSERTED, insertedName(""), insertedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                    error(RENEWED, renewedName(""), renewedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                    error(DELETED, deletedName(""), deletedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                    error(REJECTED, rejectedName(""), rejectedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                    error(RUNS, runsName(""), runsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
+    private List<MetriksEvent> heldErrors(Map<String, Object> base, Set<String> verticals) {
+        Map<String, Object> params = errorParams(base);
+        List<MetriksEvent> events = new ArrayList<>();
+        events.add(error(HELD, heldName(""), heldDescription(), STATE_FILE_UNREADABLE, params, SYNC_TAGS));
+        events.add(error(EXPIRING, expiringName(""), expiringDescription(), STATE_FILE_UNREADABLE, params,
+                SYNC_TAGS));
+        for (String vertical : verticals) {
+            events.add(error(HELD_VERTICAL_PREFIX + vertical + ".held", verticalHeldName(vertical, ""),
+                    verticalHeldDescription(), STATE_FILE_UNREADABLE, withVertical(params, vertical), SYNC_TAGS));
         }
+        return events;
     }
 
     private List<MetriksEvent> windowEvents(CssSyncStatsService.SyncWindow window, Map<String, Object> base,
@@ -394,6 +481,27 @@ public class CssMetriksService {
                 ok(REJECTED, rejectedName(marker), rejectedDescription() + why, rejectedTotal, rejectedParams,
                         SYNC_TAGS),
                 ok(RUNS, runsName(marker), runsDescription() + why, window.runs(), params, SYNC_TAGS));
+    }
+
+    /** The history exists but cannot be read: the five 24 h events are failures (the next run replaces it). */
+    private static List<MetriksEvent> windowErrors(Map<String, Object> base) {
+        Map<String, Object> params = errorParams(base);
+        return List.of(
+                error(INSERTED, insertedName(""), insertedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(RENEWED, renewedName(""), renewedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(DELETED, deletedName(""), deletedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(REJECTED, rejectedName(""), rejectedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(RUNS, runsName(""), runsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
+    }
+
+    private static String verticalHeldName(String vertical, String marker) {
+        return "CSS : fiches détenues par Google, " + vertical + marker;
+    }
+
+    private static String verticalHeldDescription() {
+        return "Fiches de la verticale détenues par Google (expiration non passée) ; 0 pour une verticale connue du "
+                + "rapport ou de l'état dont aucune fiche n'est détenue ; « unknown » regroupe les entrées de l'état "
+                + "sans verticale.";
     }
 
     private List<MetriksEvent> syncWithoutStats() {

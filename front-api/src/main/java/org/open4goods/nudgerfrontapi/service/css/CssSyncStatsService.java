@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,11 @@ import org.springframework.stereotype.Service;
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = "enabled", havingValue = "true")
 public class CssSyncStatsService {
+
+    /** Key of the state entries without a vertical in {@link HeldProducts#byVertical()}. */
+    public static final String UNKNOWN_VERTICAL = "unknown";
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CssSyncStatsService.class);
 
     /**
      * Runs ended in a window.
@@ -42,7 +49,9 @@ public class CssSyncStatsService {
     /**
      * Products of the state file.
      *
-     * @param byVertical    products held by Google (expiration not passed), by vertical
+     * @param byVertical    products held by Google (expiration not passed), by vertical; a vertical of the state
+     *                      whose products all expired stays at 0, an entry without vertical counts under
+     *                      {@link #UNKNOWN_VERTICAL}
      * @param expiringSoon  held products whose expiration falls within the requested delay
      * @param expired       products of the state whose expiration has passed (no longer held by Google)
      */
@@ -70,12 +79,13 @@ public class CssSyncStatsService {
 
     /**
      * @param window duration ending now, for instance 24 h
-     * @return the sums of the runs ended in {@code [now - window, now]}
+     * @return the sums of the runs ended in {@code [now - window, now]}; no run when the history does not exist
+     * @throws IOException when the history exists but cannot be read (the next run replaces it, GOU-4497)
      */
-    public SyncWindow lastRuns(Duration window) {
+    public SyncWindow lastRuns(Duration window) throws IOException {
         Instant now = clock.instant();
         Instant from = now.minus(window);
-        List<CssSyncHistoryStore.Run> runs = historyStore.load();
+        List<CssSyncHistoryStore.Run> runs = historyStore.read();
         long count = 0, inserted = 0, renewed = 0, deleted = 0;
         Map<String, Long> rejected = new TreeMap<>();
         for (CssSyncHistoryStore.Run run : runs) {
@@ -105,17 +115,28 @@ public class CssSyncStatsService {
         Instant now = clock.instant();
         Instant soon = now.plus(expiringWithin);
         Map<String, Long> byVertical = new TreeMap<>();
-        long expiringSoon = 0, expired = 0;
+        long expiringSoon = 0, expired = 0, withoutVertical = 0;
         for (CssSyncState.Entry entry : stateStore.load().entries().values()) {
             Instant expiresAt = Instant.parse(entry.expiresAt());
+            String vertical = entry.vertical();
+            if (vertical == null || vertical.isBlank()) {
+                vertical = UNKNOWN_VERTICAL;
+                withoutVertical++;
+            }
             if (!expiresAt.isAfter(now)) {
                 expired++;
+                // Still known: its count goes to 0 instead of disappearing
+                byVertical.putIfAbsent(vertical, 0L);
                 continue;
             }
-            byVertical.merge(String.valueOf(entry.vertical()), 1L, Long::sum);
+            byVertical.merge(vertical, 1L, Long::sum);
             if (!expiresAt.isAfter(soon)) {
                 expiringSoon++;
             }
+        }
+        if (withoutVertical > 0) {
+            LOGGER.warn("CSS synchronisation state: {} entries without vertical, counted under '{}'", withoutVertical,
+                    UNKNOWN_VERTICAL);
         }
         return new HeldProducts(byVertical, expiringSoon, expired);
     }

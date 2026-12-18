@@ -64,21 +64,50 @@ public class CssSyncHistoryStore {
     }
 
     /**
+     * Lenient read, for {@link #append}: an unreadable history is replaced by the next run (GOU-4497).
+     *
      * @return the stored runs, oldest first; empty with a WARN log when the file is missing or unreadable
      */
     public List<Run> load() {
-        if (!Files.isRegularFile(file)) {
-            return List.of();
-        }
         try {
-            History history = json.readValue(file.toFile(), History.class);
-            return history == null || history.runs() == null ? List.of()
-                    : history.runs().stream().filter(r -> r != null && r.finishedAt() != null && r.report() != null)
-                            .sorted(Comparator.comparing(r -> Instant.parse(r.finishedAt()))).toList();
+            return parse(false);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("CSS synchronisation history {} unreadable, ignored: {}", file, e.getMessage());
             return List.of();
         }
+    }
+
+    /**
+     * Strict read, for the figures ({@link CssSyncStatsService#lastRuns}, GOU-4498): a missing file is no run, a file
+     * that cannot be read is a failure, not an empty history. Same parsing as {@link #load()} (an unknown field fails
+     * both), plus a check of every end instant: a history this reads is the one the next run keeps.
+     *
+     * @return the stored runs, oldest first; empty when the file does not exist
+     * @throws IOException when the file exists but cannot be read, parsed or holds an invalid end instant
+     */
+    public List<Run> read() throws IOException {
+        try {
+            return parse(true);
+        } catch (RuntimeException e) {
+            throw new IOException("invalid run in " + file.getFileName() + ": " + e.getMessage(), e);
+        }
+    }
+
+    private List<Run> parse(boolean checkInstants) throws IOException {
+        if (!Files.isRegularFile(file)) {
+            return List.of();
+        }
+        History history = json.readValue(file.toFile(), History.class);
+        if (history == null || history.runs() == null) {
+            return List.of();
+        }
+        List<Run> runs = history.runs().stream()
+                .filter(r -> r != null && r.finishedAt() != null && r.report() != null).toList();
+        if (checkInstants) {
+            // The sort below parses only when it compares: a single run would not be checked
+            runs.forEach(r -> Instant.parse(r.finishedAt()));
+        }
+        return runs.stream().sorted(Comparator.comparing(r -> Instant.parse(r.finishedAt()))).toList();
     }
 
     /**

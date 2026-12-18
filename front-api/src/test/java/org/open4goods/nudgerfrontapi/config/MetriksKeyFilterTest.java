@@ -65,8 +65,17 @@ class MetriksKeyFilterTest {
         assertThat(authenticate(KEY, path, "", KEY)).as(path).isNull();
     }
 
+    @Test
+    void trimsTheConfiguredKeyToo() throws Exception {
+        // A secret rendered with a trailing line break or spaces still matches the raw key the collector sends
+        assertThat(authenticate(KEY + "\n", "/api/metriks/css", "", KEY)).isNotNull();
+        assertThat(authenticate(" " + KEY + " ", "/api/metriks/css", "", KEY)).isNotNull();
+        assertThat(authenticate(" " + KEY + " ", "/api/metriks/css", "", " " + KEY)).isNotNull();
+        assertThat(authenticate(" " + KEY + " ", "/api/metriks/css", "", KEY + "x")).isNull();
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = { "", " " })
+    @ValueSource(strings = { "", " ", "\t", " \n " })
     void acceptsNoKeyWhenNoneIsConfigured(String configured) throws Exception {
         assertThat(authenticate(null, "/api/metriks/css", "", KEY)).isNull();
         assertThat(authenticate(configured, "/api/metriks/css", "", KEY)).isNull();

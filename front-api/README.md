@@ -27,8 +27,9 @@ Additional properties configure token generation:
 The Metriks workflow reads `/api/metriks/**` with its own key, `front.security.metriks-key` (GOU-4498), sent raw in
 the `Authorization` header (`curl -H "Authorization: $KEY" .../api/metriks/<segment>`). The key grants
 `ROLE_METRIKS` alone and only on `/api/metriks/<segment>`; anywhere else it authenticates nothing (401). The
-`/api/metriks/**` paths require `ROLE_METRIKS`: the shared token does not open them. Without the property (the
-default), no Metriks key is accepted.
+`/api/metriks/**` paths require `ROLE_METRIKS`: the shared token does not open them. Spaces and line breaks around
+the header value or the configured key are ignored. Without the property (the default), or with a blank one, no
+Metriks key is accepted.
 
 With this configuration all calls stay on the same origin and the built-in CORS
 rules apply correctly.
@@ -702,8 +703,11 @@ page read it.
   file (atomic write, runs of the last 30 days, at most 500). `CssSyncStatsService` (exists with
   `front.css.enabled=true`, even when the sync is disabled) reads the files only: `lastRuns(window)` sums inserts,
   renewals, deletes and rejections by reason of the runs ended in `[now - window, now]`, plus the end of the last run;
-  `heldProducts(delay)` counts the products of the state held by Google by vertical, those expiring within the delay
-  and those already expired. Counts only, never a GTIN.
+  `heldProducts(delay)` counts the products of the state held by Google by vertical (a vertical whose products all
+  expired stays at 0, an entry without vertical counts under `unknown` with a `WARN`), those expiring within the delay
+  and those already expired. Counts only, never a GTIN. The run that appends ignores an unreadable history (`WARN`)
+  and replaces it; `lastRuns` reads it strictly (`CssSyncHistoryStore#read()`, GOU-4498): a missing history is no
+  run, a history that exists but cannot be read (corrupt, unknown field, not readable by the service) throws.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,
@@ -739,13 +743,19 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   - `css.sync.held` (`params.rows` by vertical, `params.expired`), `css.sync.expiring_24h`, and over the runs ended in
     the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`, `css.sync.rejected_24h`
     (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run).
-  - With a report or a state, also one event per vertical: `css.eligibility.vertical.<id>.eligible`,
-    `css.eligibility.vertical.<id>.examined`, `css.sync.vertical.<id>.held`.
+  - One event per vertical known by the report or the state (union of both, `unknown` excluded from eligibility):
+    `css.eligibility.vertical.<id>.eligible`, `css.eligibility.vertical.<id>.examined`,
+    `css.sync.vertical.<id>.held`. A known vertical with no product in a source gives 0 instead of disappearing
+    (the `/metriks` cards come from the last run); `css.sync.vertical.unknown.held` counts the state entries without
+    vertical.
 - `params.state` says what a value means: `ok`; `no_report` (no completed dry run, value null); `sync_disabled`
   (`front.css.sync.enabled=false`, last figures of the files); `css_disabled` (`front.css.enabled=false`, value null);
-  these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report or state file that
-  exists but cannot be read gives `status: error` with a fixed `errorMessage` (details, path included, in the `WARN`
-  log only). A corrupt history reads as no run (`0`), as accepted in GOU-4497.
+  these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report, state or history
+  file that exists but cannot be read (an unknown field included, as for the write side), or whose figures cannot be
+  built, gives `status: error` on the events that depend on it (history: `inserted_24h`, `renewed_24h`,
+  `deleted_24h`, `rejected_24h`, `runs_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
+  only). A corrupt history is still replaced by the next sync run (GOU-4497), which clears the error; with
+  `front.css.sync.enabled=false` no run appends, so the error stays until the file is fixed or removed.
 
 ## Contribution votes ip/ua purge
 

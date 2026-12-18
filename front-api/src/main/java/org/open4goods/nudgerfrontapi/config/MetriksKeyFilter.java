@@ -87,14 +87,15 @@ final class MetriksKeyFilter extends OncePerRequestFilter {
      *
      * @param presented the raw header value, may be null
      * @param key       the configured key, may be null
-     * @return true only when a non blank key is configured and the trimmed presented value equals it
+     * @return true only when a non blank key is configured and the trimmed presented value equals the trimmed key
+     *         (both sides trimmed: a space or a line break left in the secret store does not lock the collector out)
      */
     static boolean matches(String presented, String key) {
         if (key == null || key.isBlank() || presented == null || presented.isBlank()) {
             return false;
         }
         return MessageDigest.isEqual(presented.trim().getBytes(StandardCharsets.UTF_8),
-                key.getBytes(StandardCharsets.UTF_8));
+                key.trim().getBytes(StandardCharsets.UTF_8));
     }
 
     /**

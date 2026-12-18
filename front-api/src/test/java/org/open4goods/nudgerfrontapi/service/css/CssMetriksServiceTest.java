@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -118,6 +119,7 @@ class CssMetriksServiceTest {
         assertThat(events.get("css.eligibility.excluded.no_image").value()).isEqualTo(0L);
         assertThat(events.get("css.eligibility.vertical.tv.eligible").value()).isEqualTo(1L);
         assertThat(events.get("css.eligibility.vertical.tv.examined").value()).isEqualTo(2L);
+        assertThat(events.get("css.eligibility.vertical.fridge.eligible").value()).isEqualTo(0L); // known by the state
 
         assertThat(events.get("css.sync.held").value()).isEqualTo(3L);
         assertThat(events.get("css.sync.held").params()).containsEntry("expired", 1L).containsEntry("syncEnabled", true);
@@ -237,15 +239,106 @@ class CssMetriksServiceTest {
     }
 
     @Test
-    void corruptHistoryReadsAsNoRunAsAcceptedForGou4497() throws Exception {
+    void corruptHistoryGivesErrorsOnTheRunEventsAndIsReplacedByTheNextRun() throws Exception {
+        writeState();
         Path history = stateFile.resolveSibling("state-history.json");
-        Files.createDirectories(history.getParent());
         Files.writeString(history, "{\"runs\":[");
 
-        MetriksEvent runs = byId(service().collect()).get("css.sync.runs_24h");
+        MetriksResponse response = service().collect();
+        Map<String, MetriksEvent> events = byId(response);
 
+        assertHistoryErrors(events);
+        assertThat(events.get("css.sync.held").status()).isEqualTo(MetriksEvent.STATUS_OK);
+        assertNoLeak(json(response));
+
+        // Write side of GOU-4497 unchanged: the next run replaces the corrupt history
+        CssSyncHistoryStore.nextTo(stateFile).append(NOW.minus(Duration.ofHours(1)),
+                new CssSyncReport(1, 1, 0, 0, 0, 0, Map.of(), false, false));
+        MetriksEvent runs = byId(service().collect()).get("css.sync.runs_24h");
         assertThat(runs.status()).isEqualTo(MetriksEvent.STATUS_OK);
-        assertThat(runs.value()).isEqualTo(0L);
+        assertThat(runs.value()).isEqualTo(1L);
+    }
+
+    @Test
+    void historyWithAnUnknownFieldGivesErrors() throws Exception {
+        // Written by a version with one more field: the next run of this version would drop it, so it is not shown
+        Path history = stateFile.resolveSibling("state-history.json");
+        Files.createDirectories(history.getParent());
+        String run = "{\"finishedAt\":\"2026-12-18T10:00:00Z\",%s\"report\":{\"examined\":1,\"inserted\":1,"
+                + "\"renewed\":0,\"deleted\":0,\"unchanged\":0,\"expired\":0,\"rejected\":{},\"capped\":false,"
+                + "\"aborted\":false}}";
+        // Control: the same run without the extra field is read
+        Files.writeString(history, "{\"runs\":[" + run.formatted("") + "]}");
+        MetriksEvent runs = byId(service().collect()).get("css.sync.runs_24h");
+        assertThat(runs.status()).isEqualTo(MetriksEvent.STATUS_OK);
+        assertThat(runs.value()).isEqualTo(1L);
+
+        Files.writeString(history, "{\"runs\":[" + run.formatted("\"durationMs\":12,") + "]}");
+
+        assertHistoryErrors(byId(service().collect()));
+    }
+
+    @Test
+    void historyTheServiceCannotReadGivesErrors() throws Exception {
+        writeHistory();
+        Path history = stateFile.resolveSibling("state-history.json");
+        Files.setPosixFilePermissions(history, Set.of());
+        assumeFalse(Files.isReadable(history), "running as a user that reads any file (root)");
+
+        assertHistoryErrors(byId(service().collect()));
+    }
+
+    @Test
+    void aVerticalWithNoProductLeftGoesToZeroInsteadOfDisappearing() throws Exception {
+        // All tv products of the state expired, no report: tv is still known by the state
+        Map<String, CssSyncState.Entry> entries = new TreeMap<>();
+        entries.put(HELD_GTINS.get(0), new CssSyncState.Entry("f", "tv", "2026-12-14T06:00:00Z", "2026-12-17T06:00:00Z"));
+        entries.put(HELD_GTINS.get(1), new CssSyncState.Entry("f", "fridge", "2026-12-17T06:00:00Z",
+                "2026-12-21T06:00:00Z"));
+        new CssSyncStateStore(stateFile).save(new CssSyncState(entries));
+
+        Map<String, MetriksEvent> events = byId(service().collect());
+
+        assertThat(events.get("css.sync.vertical.tv.held").value()).isEqualTo(0L);
+        assertThat(events.get("css.sync.vertical.tv.held").status()).isEqualTo(MetriksEvent.STATUS_OK);
+        assertThat(events.get("css.sync.vertical.fridge.held").value()).isEqualTo(1L);
+        // No report: the per-vertical eligibility events exist, without a value
+        assertThat(events.get("css.eligibility.vertical.tv.eligible").value()).isNull();
+        assertThat(events.get("css.eligibility.vertical.tv.eligible").params()).containsEntry("state", "no_report");
+
+        // Report on tv only, state without tv at all: tv held is 0, fridge eligibility is 0
+        dryRun().run();
+        entries.remove(HELD_GTINS.get(0));
+        new CssSyncStateStore(stateFile).save(new CssSyncState(entries));
+        events = byId(service().collect());
+        assertThat(events.get("css.sync.vertical.tv.held").value()).isEqualTo(0L);
+        assertThat(events.get("css.eligibility.vertical.fridge.eligible").value()).isEqualTo(0L);
+        assertThat(events.get("css.eligibility.vertical.fridge.examined").value()).isEqualTo(0L);
+        assertThat(events.get("css.eligibility.vertical.tv.eligible").value()).isEqualTo(1L);
+
+        // State unreadable: the known verticals stay, in error
+        Files.writeString(stateFile, "not json");
+        events = byId(service().collect());
+        assertThat(events.get("css.sync.vertical.tv.held").status()).isEqualTo(MetriksEvent.STATUS_ERROR);
+        assertThat(events.get("css.sync.vertical.tv.held").errorMessage())
+                .isEqualTo(CssMetriksService.STATE_FILE_UNREADABLE);
+    }
+
+    @Test
+    void stateEntriesWithoutVerticalAreCountedUnderUnknown() throws Exception {
+        Map<String, CssSyncState.Entry> entries = new TreeMap<>();
+        entries.put(HELD_GTINS.get(0), new CssSyncState.Entry("f", null, "2026-12-17T06:00:00Z", "2026-12-21T06:00:00Z"));
+        entries.put(HELD_GTINS.get(1), new CssSyncState.Entry("f", " ", "2026-12-17T06:00:00Z", "2026-12-21T06:00:00Z"));
+        entries.put(HELD_GTINS.get(2), new CssSyncState.Entry("f", "tv", "2026-12-17T06:00:00Z", "2026-12-21T06:00:00Z"));
+        new CssSyncStateStore(stateFile).save(new CssSyncState(entries));
+
+        Map<String, MetriksEvent> events = byId(service().collect());
+
+        assertThat(events.get("css.sync.vertical.unknown.held").value()).isEqualTo(2L);
+        assertThat(events.get("css.sync.vertical.tv.held").value()).isEqualTo(1L);
+        assertThat(events.get("css.sync.held").value()).isEqualTo(3L);
+        assertThat(events.keySet()).noneMatch(id -> id.contains(".null.") || id.contains(" "))
+                .doesNotContain("css.eligibility.vertical.unknown.eligible");
     }
 
     @Test
@@ -280,6 +373,7 @@ class CssMetriksServiceTest {
         assertThat(withData).containsAll(FIXED_IDS);
         assertThat(withData.stream().filter(id -> !FIXED_IDS.contains(id)).collect(Collectors.toSet()))
                 .isEqualTo(Set.of("css.eligibility.vertical.tv.eligible", "css.eligibility.vertical.tv.examined",
+                        "css.eligibility.vertical.fridge.eligible", "css.eligibility.vertical.fridge.examined",
                         "css.sync.vertical.tv.held", "css.sync.vertical.fridge.held"));
     }
 
@@ -352,6 +446,16 @@ class CssMetriksServiceTest {
 
     private static List<String> ids(MetriksResponse response) {
         return response.events().stream().map(MetriksEvent::id).toList();
+    }
+
+    private static void assertHistoryErrors(Map<String, MetriksEvent> events) {
+        for (String id : List.of("css.sync.inserted_24h", "css.sync.renewed_24h", "css.sync.deleted_24h",
+                "css.sync.rejected_24h", "css.sync.runs_24h")) {
+            assertThat(events.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
+            assertThat(events.get(id).value()).as(id).isNull();
+            assertThat(events.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.HISTORY_UNREADABLE);
+            assertThat(events.get(id).params()).as(id).containsEntry("state", "unreadable");
+        }
     }
 
     private static List<String> eligibilityIds() {
