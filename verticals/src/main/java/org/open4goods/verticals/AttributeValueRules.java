@@ -19,7 +19,8 @@ import org.open4goods.model.vertical.VerticalSubset;
 /**
  * Rules of the neutral value codes of the attribute catalogue (ADR 0025 &#167;10). The labels of a code live in the
  * {@code values} block of {@code attributes/<KEY>.yml}; every place that names a canonical value (the targets of
- * {@code mappings}, the keys of {@code numericMapping}, {@code valueDerivation.value}, {@code allowedValues} of the
+ * {@code mappings}, the keys of {@code numericMapping}, the {@code value} and {@code overrides} of the derivations
+ * ({@code NC} aside), {@code allowedValues} of the
  * governed matrix, the criteria of subsets and sub-categories) names a code of that block.
  * {@code VerticalYamlValidationTest} checks every vertical of the repository against them. A numeric attribute is left
  * out: its values are numbers, already neutral ({@code DIAGONALE_POUCES} 55, GOU-4417).
@@ -113,9 +114,9 @@ public final class AttributeValueRules {
 		attribute.getMappings().values().stream().filter(StringUtils::isNotBlank)
 				.filter(target -> !REJECTED_TARGET.equals(target)).forEach(named::add);
 		named.addAll(attribute.getNumericMapping().keySet());
-		if (attribute.getValueDerivation() != null && StringUtils.isNotBlank(attribute.getValueDerivation().value())) {
-			named.add(attribute.getValueDerivation().value());
-		}
+		attribute.valueDerivationEntries().stream().map(derivation -> derivation.value())
+				.filter(StringUtils::isNotBlank).filter(value -> !REJECTED_TARGET.equals(value)).forEach(named::add);
+		attribute.valueDerivationEntries().forEach(derivation -> named.addAll(derivation.overrides()));
 		if (attribute.getGovernance() != null) {
 			named.addAll(attribute.getGovernance().allowedValues());
 		}

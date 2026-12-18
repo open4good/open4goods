@@ -2,6 +2,7 @@ package org.open4goods.api.services.aggregation.services.realtime;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,14 +23,17 @@ import org.open4goods.model.vertical.AttributeValueDerivationConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 
 /**
- * Derives the value of an attribute from the signals listed in its {@code valueDerivation} block (GOU-3349): raw
- * values of other attributes, merchant categories and offer titles.
+ * Derives the value of an attribute from the signals listed in its {@code valueDerivation} block (GOU-3349) or in its
+ * {@code valueDerivations} (GOU-4440): raw values of other attributes, merchant categories and offer titles.
  *
  * <p>The indexed attribute gets one source per signal found: the datasource of the raw attribute or of the category,
  * or {@value AttributeRealtimeAggregationService#OFFER_NAMES_DATASOURCE} for the titles, with the matched text as raw
  * value. A datasource giving two signals keeps the first one, in that order.
  */
 final class AttributeValueDerivation {
+
+	/** Value of an entry that gives no value and only drops its {@code overrides}. */
+	static final String REJECTED_VALUE = "NC";
 
 	/** Source name of a signal read in a merchant category. */
 	static final String CATEGORY_SOURCE_NAME = "CATEGORY";
@@ -42,17 +46,40 @@ final class AttributeValueDerivation {
 
 	/**
 	 * @param product          product whose attributes, categories and offer titles are read
-	 * @param attrConf         configuration of the derived attribute, with a {@code valueDerivation} block
+	 * @param attrConf         configuration of the derived attribute, with a {@code valueDerivation} block or
+	 *                         {@code valueDerivations}
 	 * @param attributesConfig attribute configurations of the vertical, to resolve the key of a raw attribute
-	 * @return the derived attribute, or {@code null} when no signal is found
+	 * @return the derived attribute, or {@code null} when no signal is found or when the signals do not leave a single
+	 *         value once the {@code overrides} applied
 	 */
 	static IndexedAttribute derive(Product product, AttributeConfig attrConf, AttributesConfig attributesConfig) {
-		AttributeValueDerivationConfig conf = attrConf.getValueDerivation();
-		if (conf == null || StringUtils.isBlank(conf.value())) {
+		Map<String, IndexedAttribute> candidates = new LinkedHashMap<>();
+		Set<String> overridden = new HashSet<>();
+		for (AttributeValueDerivationConfig conf : attrConf.valueDerivationEntries()) {
+			IndexedAttribute derived = deriveOne(product, attrConf.getKey(), conf, attributesConfig);
+			if (derived == null) {
+				continue;
+			}
+			overridden.addAll(conf.overrides());
+			if (!REJECTED_VALUE.equals(conf.value())) {
+				candidates.merge(conf.value(), derived, (first, next) -> {
+					first.getSource().addAll(next.getSource());
+					return first;
+				});
+			}
+		}
+		candidates.keySet().removeAll(overridden);
+		return candidates.size() == 1 ? candidates.values().iterator().next() : null;
+	}
+
+	/** @return the value of one entry with a source per signal found, or {@code null} without signal */
+	private static IndexedAttribute deriveOne(Product product, String key, AttributeValueDerivationConfig conf,
+			AttributesConfig attributesConfig) {
+		if (StringUtils.isBlank(conf.value())) {
 			return null;
 		}
 		List<Pattern> excluded = compile(conf.excludedPatterns());
-		IndexedAttribute derived = new IndexedAttribute(attrConf.getKey(), conf.value());
+		IndexedAttribute derived = new IndexedAttribute(key, conf.value());
 
 		Set<String> names = conf.attributes().stream().map(IdHelper::normalizeAttributeName).collect(Collectors.toSet());
 		List<Pattern> attributePatterns = compile(conf.attributePatterns());
@@ -72,7 +99,7 @@ final class AttributeValueDerivation {
 					CATEGORY_SOURCE_NAME, find(category, categoryPatterns, excluded)));
 		}
 
-		addSource(derived, AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE, attrConf.getKey(),
+		addSource(derived, AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE, key,
 				fromTitles(product.getOfferNames(), compile(conf.titlePatterns()), excluded, conf.minTitles()));
 
 		return derived.getSource().isEmpty() ? null : derived;
