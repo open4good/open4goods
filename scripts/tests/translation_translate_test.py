@@ -1,4 +1,5 @@
-"""Tests of the AI translation chain (GOU-4396), with scripted writer and reviewer."""
+"""Tests of the AI translation chain (GOU-4396), with scripted writer and reviewer,
+and of its agents path (GOU-4488)."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -90,6 +91,100 @@ class TranslateTest(unittest.TestCase):
     def test_reviewer_must_be_another_provider(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             translate.main(["--locale", "de-AT", "--writer", "openai", "--reviewer", "openai"])
+
+
+class AgentsPathTest(unittest.TestCase):
+    """The agents path (GOU-4488): prepare, review-request and apply through files."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.locales = self.root / parity.FRONTEND_LOCALES
+        self.locales.mkdir(parents=True)
+        (self.locales / "fr-FR.json").write_text(json.dumps(FRENCH), encoding="utf-8")
+        self.target = self.locales / "de-AT.json"
+        self.work = self.root / "work"
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, translate.main(["--root", str(self.root), "prepare", "--locale", "de-AT",
+                                                "--keys", "home", "--out", str(self.work)]))
+        self.batch = self.work / "batch-001.json"
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _file(self, name: str, content: object) -> Path:
+        path = self.work / name
+        path.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def _apply(self, draft: dict, verdict: object, *extra: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = translate.main(["--root", str(self.root), "apply", "--batch", str(self.batch),
+                                   "--draft", str(self._file("draft.json", {"texts": draft})),
+                                   "--verdict", str(self._file("verdict.json", verdict)), *extra])
+        return code, out.getvalue()
+
+    def test_prepare_writes_batches_with_the_writer_prompt(self) -> None:
+        with redirect_stdout(io.StringIO()):
+            translate.main(["--root", str(self.root), "prepare", "--locale", "de-AT", "--batch-size", "2",
+                            "--out", str(self.work / "small")])
+        batches = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((self.work / "small").iterdir())]
+        self.assertEqual([["home.title", "home.cta"], ["home.steps", "about"]], [list(b["texts"]) for b in batches])
+        self.assertEqual(("de-AT", "de"), (batches[0]["locale"], batches[0]["language"]))
+        self.assertEqual(translate.prompts_for("de-AT", "de")[0], batches[0]["prompt"])
+
+    def test_review_request_holds_only_the_source_the_draft_and_the_template_issues(self) -> None:
+        draft = self._file("draft.json", {"texts": {**GERMAN, "home.title": "Hallo {nom}", "about": "Über"},
+                                          "notes": "writer reasoning"})
+        with redirect_stdout(io.StringIO()):
+            translate.main(["review-request", "--batch", str(self.batch), "--draft", str(draft),
+                            "--out", str(self.work)])
+        request = json.loads((self.work / "batch-001-review.json").read_text(encoding="utf-8"))
+        self.assertEqual({"prompt", "source", "translation", "template_issues"}, set(request))
+        self.assertEqual(translate.prompts_for("de-AT", "de")[1], request["prompt"])
+        self.assertEqual({**GERMAN, "home.title": "Hallo {nom}"}, request["translation"])
+        self.assertEqual(["home.title"], list(request["template_issues"]))
+
+    def test_apply_writes_an_accepted_batch(self) -> None:
+        code, out = self._apply(GERMAN, {"ok": True, "issues": [], "corrected": {"home.cta": "Anschauen"}})
+        self.assertEqual(0, code, out)
+        self.assertEqual({"home": {"title": "Hallo {name}", "cta": "Anschauen", "steps": ["Wählen", "Vergleichen"]}},
+                         json.loads(self.target.read_text(encoding="utf-8")))
+
+    def test_apply_refuses_a_reviewer_refusal(self) -> None:
+        code, out = self._apply(GERMAN, {"ok": False, "issues": ["home.cta: Sinn verfehlt"], "corrected": {}})
+        self.assertEqual(1, code)
+        self.assertIn("REFUSED", out)
+        self.assertFalse(self.target.exists())
+
+    def test_apply_refuses_a_broken_correction_despite_ok(self) -> None:
+        code, out = self._apply(GERMAN, {"ok": True, "issues": [], "corrected": {"home.title": "Hallo {nom}"}})
+        self.assertEqual(1, code)
+        self.assertFalse(self.target.exists())
+        self.assertIn("unknown placeholders: nom", out)
+
+    def test_apply_refuses_a_draft_missing_a_key(self) -> None:
+        code, out = self._apply({k: v for k, v in GERMAN.items() if k != "home.cta"},
+                                {"ok": True, "issues": [], "corrected": {}})
+        self.assertEqual(1, code)
+        self.assertFalse(self.target.exists())
+        self.assertIn("missing translation", out)
+
+    def test_apply_refuses_a_verdict_out_of_shape(self) -> None:
+        code, out = self._apply(GERMAN, {"ok": "yes", "issues": []})
+        self.assertEqual(1, code)
+        self.assertFalse(self.target.exists())
+        self.assertIn("ok must be a boolean", out)
+
+    def test_apply_with_pr_needs_the_reviewer_agent(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self._apply(GERMAN, {"ok": True, "issues": [], "corrected": {}}, "--pr")
+        with mock.patch.object(translate, "open_pr") as open_pr:
+            code, _ = self._apply(GERMAN, {"ok": True, "issues": [], "corrected": {}}, "--pr",
+                                  "--reviewer-agent", "QA")
+        self.assertEqual(0, code)
+        self.assertIn("`QA`", open_pr.call_args.args[4])
 
 
 if __name__ == "__main__":
