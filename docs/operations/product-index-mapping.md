@@ -73,11 +73,18 @@ GOU-4403 restarts the `api` (an index can hold unused analyzers):
 4. Deploy and restart the `api`; its log shows `action MAPPING_UPDATED`, and
    `GET products-moustik/_mapping/field/offerNames` lists the `de` and `en`
    fields.
-5. Reindex in place, so that the products already indexed fill the
-   sub-fields: `POST products-moustik/_update_by_query?conflicts=proceed&wait_for_completion=false&requests_per_second=500`,
-   then follow the task with `GET _tasks/<task id>`. Products written by the
-   batch after step 4 already have them. Until step 5 ends, a German or
-   English query still matches `offerNames`, as before.
+5. Reindex in place the products that have a vertical and an offer, so that
+   they fill the sub-fields:
+   `POST products-moustik/_update_by_query?conflicts=proceed&wait_for_completion=false&requests_per_second=500`
+   with the body
+   `{"query":{"bool":{"filter":[{"exists":{"field":"vertical"}},{"range":{"offersCount":{"gt":0}}}]}}}`
+   (about 49 k documents in production on 2026-12-18), then follow the task
+   with `GET _tasks/<task id>`. Do not run it on the whole index: 133 M
+   documents take about 46 h at 500/s. The other products (no vertical or no
+   offer) get the sub-fields at their next write by the batch; until then, an
+   English query still finds them through `offerNames`, as before. Products
+   written by the batch after step 4 already have them. Until step 5 ends, a
+   German or English query still matches `offerNames`, as before.
 
 `ProductIndexMappingRunnerIT.c5_languageSubFieldsReachAnIndexCreatedWithoutTheirAnalyzers`
 runs this procedure on a real Elasticsearch.
