@@ -304,7 +304,17 @@ public final class FrontApiDtos {
     /** Public part of the ImpactScore configuration of a category. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ImpactScoreConfig(Map<String, Double> criteriasPonderation, Integer methodologyVersion,
-            String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels) {
+            String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels,
+            List<BrandCriterionSource> brandCriteria) {
+    }
+
+    /**
+     * Active brand criterion of a category (front-api {@code ImpactScoreBrandSourceDto}, GOU-4438): its source and
+     * edition; absent from front-api's answer while no brand criterion is active.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record BrandCriterionSource(String criterion, String source, String edition, String publishedAt,
+            String url) {
     }
 
     /** Position label threshold of the ImpactScore V2. */

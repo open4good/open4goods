@@ -17,6 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.AttributeConfig;
+import org.open4goods.mcpserver.client.dto.FrontApiDtos.BrandCriterionSource;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.CategoryDetails;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreConfig;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.ImpactScoreStatus;
@@ -29,6 +30,7 @@ import org.open4goods.mcpserver.client.dto.FrontApiDtos.PriceTrend;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Product;
 import org.open4goods.mcpserver.client.dto.FrontApiDtos.Score;
 import org.open4goods.mcpserver.config.yml.McpServerProperties;
+import org.open4goods.mcpserver.dto.ToolResults;
 import org.open4goods.mcpserver.dto.ToolResults.AttributeView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
 import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
@@ -122,6 +124,16 @@ public class ProductViewMapper {
             .thenComparing(price -> OCCASION.equals(price.condition()) ? 1 : 0);
 
     private static final Set<String> NOT_CRITERIA = Set.of(IMPACT_SCORE_KEY, "DATA_QUALITY");
+
+    /** Name of a brand criterion of {@code explain_impact_score} (GOU-4438): it has no attribute configuration. */
+    static final Map<String, String> BRAND_CRITERION_NAMES = Map.of("BRAND_RELIABILITY", "Fiabilité de la marque");
+    /** Name of the source of a brand criterion, by front-api's {@code source} id. */
+    static final Map<String, String> BRAND_SOURCES = Map.of("FNAC_DARTY_SERVICE_BAROMETER",
+            "Baromètre SAV Fnac Darty (note de fiabilité de la marque, 0 à 200)");
+    /** Scope of a brand criterion: out of the coverage (rule R1, decision of 2026-12-07). */
+    static final String BRAND_CRITERION_NOTE = "Donnée de marque, hors couverture : la même valeur pour tous les "
+            + "produits de la marque et de la famille du baromètre ; elle ne rend jamais un produit noté, et sans "
+            + "valeur son poids est réparti sur les critères du produit.";
     private static final Pattern EPREL_PLUS_CLASS = Pattern.compile("([A-G])(P{1,3})");
     private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
@@ -328,9 +340,24 @@ public class ProductViewMapper {
         boolean v2 = details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::methodologyVersion)
                 .orElse(1) >= 2;
         Map<String, AttributeConfig> configs = attributeConfigs(details);
+        Map<String, BrandCriterionSource> brandCriteria = new LinkedHashMap<>();
+        details.map(CategoryDetails::impactScoreConfig).map(ImpactScoreConfig::brandCriteria)
+                .ifPresent(sources -> sources.stream()
+                        .filter(source -> source != null && source.criterion() != null)
+                        .forEach(source -> brandCriteria.putIfAbsent(source.criterion(), source)));
         return weights.entrySet().stream()
-                .map(entry -> new CriterionWeightView(entry.getKey(), criterionName(entry.getKey(), configs, null),
-                        v2 ? round(entry.getValue() / total * 100) : null))
+                .map(entry -> {
+                    Double weight = v2 ? round(entry.getValue() / total * 100) : null;
+                    BrandCriterionSource brand = brandCriteria.get(entry.getKey());
+                    if (brand == null) {
+                        return new CriterionWeightView(entry.getKey(), criterionName(entry.getKey(), configs, null),
+                                weight, null, null, null, null, null);
+                    }
+                    return new CriterionWeightView(entry.getKey(), BRAND_CRITERION_NAMES.getOrDefault(entry.getKey(),
+                            entry.getKey()), weight, ToolResults.BRAND_CRITERION,
+                            BRAND_SOURCES.getOrDefault(brand.source(), brand.source()), brand.edition(), brand.url(),
+                            BRAND_CRITERION_NOTE);
+                })
                 .toList();
     }
 
