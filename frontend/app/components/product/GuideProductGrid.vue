@@ -21,15 +21,20 @@
 
     <template v-else-if="products.length">
       <slot name="header" :products="products" />
+      <ListProductGrid
+        v-if="listProductCardEnabled"
+        :products="products"
+        title-tag="h3"
+        :priority-count="0"
+        :list-tracking="listTracking"
+      />
       <CategoryProductCardGrid
+        v-else
         :products="products"
         size="small"
         layout="container"
         :priority-count="0"
-        :list-tracking="{
-          pageType: listPageType,
-          vertical: normalizedVertical,
-        }"
+        :list-tracking="listTracking"
       />
       <slot name="footer" :products="products" />
       <div v-if="seeAllUrl" class="guide-product-grid__see-all">
@@ -50,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   Filter,
@@ -123,6 +128,13 @@ const props = withDefaults(
   }
 )
 
+// Behind `listProductCardEnabled` (GOU-4359): loaded only when the flag is on, never preloaded.
+const ListProductGrid = defineAsyncComponent(
+  () => import('~/components/product/ListProductGrid.vue')
+)
+const listProductCardEnabled =
+  useRuntimeConfig().public.listProductCardEnabled === true
+
 const { $fetch: csrfFetch } = useNuxtApp()
 
 const { t } = useI18n()
@@ -137,6 +149,10 @@ const normalizedVertical = computed(() =>
 const normalizedSubcategory = computed(() =>
   `${props.subcategory ?? ''}`.trim()
 )
+const listTracking = computed(() => ({
+  pageType: props.listPageType,
+  vertical: normalizedVertical.value,
+}))
 const topCount = computed(() => {
   const parsed = Number.parseInt(`${props.top}`, 10)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 3
