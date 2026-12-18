@@ -370,7 +370,8 @@ Every downstream call should be wrapped in a thin service that:
   only overrides `jwtSecret` at runtime via `NUXT_JWT_SECRET`. **The
   `frontend-ssr` deployment must set `FRONT_SECURITY_JWT_SECRET` in its
   runtime environment, with the same value as front-api's
-  `front.security.jwt-secret`** - otherwise every admin request fails with a 500. Once the `FRONT_API_JWT_SECRET` GitHub Environment secret is set,
+  `front.security.jwt-secret`** - otherwise every admin request fails with a
+  500. Once the `FRONT_API_JWT_SECRET` GitHub Environment secret is set,
   `scripts/deploy/render-service-secrets.sh` renders it into both
   (`/etc/open4goods/frontend.env` line and front-api config tree, GOU-1041,
   GOU-1694).
