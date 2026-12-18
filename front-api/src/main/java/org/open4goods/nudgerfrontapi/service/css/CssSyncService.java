@@ -52,7 +52,8 @@ import io.micrometer.core.instrument.Timer;
  * With {@code front.css.sync.gtins} (closed list of the first sample), the other products are ignored and, once their
  * vertical is fully scanned, deleted from Google if they were sent before.
  * A failed call leaves the state of that product untouched, so the next run retries it without resending the rest.
- * Metrics: {@code css.products.sent|rejected|deleted|expired} and {@code css.products.sync.duration}.
+ * Metrics: {@code css.products.sent|rejected|deleted|expired} and {@code css.products.sync.duration}; each completed
+ * report is also kept in {@link CssSyncHistoryStore}, which survives a restart (GOU-4497).
  */
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = { "enabled", "sync.enabled" }, havingValue = "true")
@@ -72,6 +73,7 @@ public class CssSyncService {
     private final Clock clock;
     private final LongConsumer sleeper;
     private final CssSyncStateStore store;
+    private final CssSyncHistoryStore history;
     private final AtomicBoolean running = new AtomicBoolean();
     private volatile CssSyncReport last;
 
@@ -109,6 +111,7 @@ public class CssSyncService {
         this.clock = clock;
         this.sleeper = sleeper;
         this.store = new CssSyncStateStore(Path.of(properties.getSync().getStateFile()));
+        this.history = CssSyncHistoryStore.nextTo(Path.of(properties.getSync().getStateFile()));
     }
 
     /**
@@ -253,6 +256,11 @@ public class CssSyncService {
         CssSyncReport report = new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged,
                 run.expired, run.rejected, run.capped, run.aborted);
         last = report;
+        try {
+            history.append(clock.instant(), report);
+        } catch (IOException e) {
+            LOGGER.warn("CSS synchronisation history not written", e);
+        }
         LOGGER.info("CSS synchronisation: {}", report);
         return report;
     }
