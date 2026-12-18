@@ -143,8 +143,9 @@ class AgentsPathTest(unittest.TestCase):
         request = json.loads((self.work / "batch-001-review.json").read_text(encoding="utf-8"))
         self.assertEqual({"prompt", "source", "translation", "template_issues"}, set(request))
         self.assertEqual(translate.prompts_for("de-AT", "de")[1], request["prompt"])
-        self.assertEqual({**GERMAN, "home.title": "Hallo {nom}"}, request["translation"])
-        self.assertEqual(["home.title"], list(request["template_issues"]))
+        self.assertEqual({**GERMAN, "home.title": "Hallo {nom}", "about": "Über"}, request["translation"])
+        self.assertEqual({"about": ["key absent from French"]},
+                         {key: issues for key, issues in request["template_issues"].items() if key != "home.title"})
 
     def test_apply_writes_an_accepted_batch(self) -> None:
         code, out = self._apply(GERMAN, {"ok": True, "issues": [], "corrected": {"home.cta": "Anschauen"}})
@@ -214,6 +215,102 @@ class AgentsPathTest(unittest.TestCase):
                                   "--reviewer-agent", "QA")
         self.assertEqual(0, code)
         self.assertIn("`QA`", open_pr.call_args.args[4])
+
+
+# A list of objects, as home.hero.highlightsCompact (GOU-4506).
+CARDS = {"hero": {"cards": [{"title": "Note {score}", "segments": [{"text": "Une note"}, {"text": "sur 20"}],
+                             "rank": 1, "new": True},
+                            {"title": "Prix", "segments": [{"text": "Les offres"}], "rank": 2, "new": None}],
+                  "tags": ["Ouvert", "Libre"]}}
+CARDS_DE = {"hero.cards[0].title": "Note {score}", "hero.cards[0].segments[0].text": "Eine Note",
+            "hero.cards[0].segments[1].text": "von 20", "hero.cards[1].title": "Preis",
+            "hero.cards[1].segments[0].text": "Die Angebote", "hero.tags": ["Offen", "Frei"]}
+
+
+class ListOfObjectsTest(unittest.TestCase):
+    """A list of objects is translated leaf by leaf and written back with the French structure (GOU-4506)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.locales = self.root / parity.FRONTEND_LOCALES
+        self.locales.mkdir(parents=True)
+        (self.locales / "fr-FR.json").write_text(json.dumps(CARDS), encoding="utf-8")
+        self.target = self.locales / "de-AT.json"
+        self.work = self.root / "work"
+        managed = self.root / "managed-locales.yml"
+        managed.write_text("frontend: []\nyaml: []\n", encoding="utf-8")
+        self.managed = mock.patch.object(parity, "MANAGED_LOCALES", managed)
+        self.managed.start()
+
+    def tearDown(self) -> None:
+        self.managed.stop()
+        self.tmp.cleanup()
+
+    def _apply(self, draft: dict) -> tuple[int, str]:
+        with redirect_stdout(io.StringIO()):
+            translate.main(["--root", str(self.root), "prepare", "--locale", "de-AT", "--keys", "hero",
+                            "--out", str(self.work)])
+        (self.work / "draft.json").write_text(json.dumps({"texts": draft}), encoding="utf-8")
+        (self.work / "verdict.json").write_text(json.dumps({"ok": True, "issues": [], "corrected": {}}),
+                                                encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = translate.main(["--root", str(self.root), "apply", "--batch", str(self.work / "batch-001.json"),
+                                   "--draft", str(self.work / "draft.json"),
+                                   "--verdict", str(self.work / "verdict.json")])
+        return code, out.getvalue()
+
+    def test_leaves_walk_a_list_of_objects_like_parity(self) -> None:
+        self.assertEqual(list(CARDS_DE), list(translate.leaves(CARDS)))
+        self.assertEqual(set(parity.flatten(CARDS)) - {"hero.cards[0].rank", "hero.cards[0].new",
+                                                       "hero.cards[1].rank", "hero.cards[1].new"},
+                         set(translate.leaves(CARDS)))
+
+    def test_the_french_catalogue_passes_as_its_own_translation(self) -> None:
+        french = json.loads((parity.ROOT / parity.FRONTEND_LOCALES / "fr-FR.json").read_text(encoding="utf-8"))
+        texts = translate.leaves(french)
+        self.assertEqual({}, translate.template_issues(texts, texts))
+        self.assertIn("home.hero.highlightsCompact[0].segments[0].text", texts)
+        self.assertEqual(french, translate.merge(french, {}, texts))
+
+    def test_apply_writes_the_list_with_the_french_structure(self) -> None:
+        code, out = self._apply(CARDS_DE)
+        self.assertEqual(0, code, out)
+        self.assertEqual({"hero": {"cards": [{"title": "Note {score}",
+                                              "segments": [{"text": "Eine Note"}, {"text": "von 20"}],
+                                              "rank": 1, "new": True},
+                                             {"title": "Preis", "segments": [{"text": "Die Angebote"}],
+                                              "rank": 2, "new": None}],
+                                   "tags": ["Offen", "Frei"]}},
+                         json.loads(self.target.read_text(encoding="utf-8")))
+
+    def test_a_broken_structure_is_refused_key_by_key(self) -> None:
+        for draft, key, issue in (
+                ({k: v for k, v in CARDS_DE.items() if not k.startswith("hero.cards[1]")},
+                 "hero.cards[1].title", "missing translation"),
+                ({**CARDS_DE, "hero.cards[1].segments[1].text": "Mehr"}, "hero.cards[1].segments[1].text",
+                 "key absent from French"),
+                ({**CARDS_DE, "hero.cards[0].title": {"text": "Note"}}, "hero.cards[0].title", "must be a string"),
+                ({k: v for k, v in CARDS_DE.items() if not k.startswith("hero.cards")}
+                 | {"hero.cards": [{"title": "Note {score}"}]}, "hero.cards", "key absent from French")):
+            with self.subTest(key=key):
+                code, out = self._apply(draft)
+                self.assertEqual(1, code)
+                self.assertFalse(self.target.exists())
+                self.assertEqual([issue], json.loads(out[:out.rindex("]") + 1])[0]["template_issues_after"][key])
+
+    def test_merge_keeps_the_items_already_translated(self) -> None:
+        target = {"hero": {"cards": [{"title": "Note {score}", "segments": [{"text": "Eine Note"}]}]}}
+        self.assertEqual(["hero.cards[0].segments[1].text", "hero.cards[1].title", "hero.cards[1].segments[0].text",
+                          "hero.tags"],
+                         [key for key in translate.leaves(CARDS) if key not in translate.leaves(target)])
+        merged = translate.merge(CARDS, target, {"hero.cards[1].title": "Preis"})
+        self.assertEqual({"cards": [{"title": "Note {score}", "segments": [{"text": "Eine Note"}, {}],
+                                     "rank": 1, "new": True},
+                                    {"title": "Preis", "rank": 2, "new": None}]},
+                         merged["hero"])
+        self.assertEqual({}, translate.merge(CARDS, {}, {}))
 
 
 if __name__ == "__main__":
