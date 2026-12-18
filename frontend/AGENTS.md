@@ -332,7 +332,9 @@ paragraph, ancestors included).
   (`NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=true`): `CategoryPage.vue` then renders it instead of the card grid and the
   list rows (the table stays), loaded async. While the flag exists, its styles go to `styles-on-demand`
   (`FLAGGED_MODULE_STYLE`, `config/style-chunks.ts`) and its chunk is not prefetched (`FLAGGED_DYNAMIC_IMPORTS`): off,
-  the category page links and loads nothing more.
+  the category page links and loads nothing more. The search page (`pages/search/index.vue`, result groups and global
+  results, GOU-4358) and `GuideProductGrid.vue` (guides and blog articles, GOU-4359) follow the same pattern: async
+  `ListProductGrid`, not prefetched, with only the props it declares; in guides `product-widget-click` is still sent.
 
 ## DomainLanguage injection
 

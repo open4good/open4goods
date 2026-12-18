@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { clearNuxtData, useNuxtApp } from '#imports'
+import { clearNuxtData, useNuxtApp, useRuntimeConfig } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GuideProductGrid from './GuideProductGrid.vue'
@@ -403,6 +403,104 @@ describe('GuideProductGrid', () => {
       })
     }
   )
+
+  // GOU-4359: behind `listProductCardEnabled` the grid renders the list cards; both events stay emitted.
+  describe('list product card flag', () => {
+    const config = useRuntimeConfig().public as {
+      listProductCardEnabled?: boolean
+    }
+    const products = [1, 2].map(gtin => ({
+      gtin,
+      fullSlug: `/televiseurs/${gtin}-tv`,
+      base: { bestName: `TV ${gtin}`, vertical: 'tv' },
+    }))
+
+    afterEach(() => {
+      config.listProductCardEnabled = false
+    })
+
+    it('keeps the current cards when the flag is off', async () => {
+      config.listProductCardEnabled = false
+      fetchMock.mockResolvedValue({ products: { data: products } })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'tv-flag-off' },
+      })
+      await flushPromises()
+
+      expect(wrapper.find('.list-product-grid').exists()).toBe(false)
+      expect(
+        wrapper.findComponent({ name: 'CategoryProductCardGridStub' }).exists()
+      ).toBe(true)
+    })
+
+    it.each([
+      [undefined, 'h3'],
+      ['Notre sélection', 'h4'],
+    ] as const)(
+      'puts the card names one level under the widget title (%s)',
+      async (title, tag) => {
+        config.listProductCardEnabled = true
+        fetchMock.mockResolvedValue({ products: { data: products } })
+        const wrapper = await mountSuspended(GuideProductGrid, {
+          props: { vertical: `tv-flag-title-${tag}`, title },
+        })
+        await flushPromises()
+
+        expect(
+          wrapper.findAll(`.list-product-grid ${tag}.list-product-card__title`)
+        ).toHaveLength(2)
+      }
+    )
+
+    it.each([
+      [undefined, 'guide'],
+      ['article', 'article'],
+    ] as const)(
+      'renders the list cards and sends both events on click (%s)',
+      async (listPageType, expected) => {
+        config.listProductCardEnabled = true
+        fetchMock.mockResolvedValue({ products: { data: products } })
+        const wrapper = await mountSuspended(GuideProductGrid, {
+          props: { vertical: 'tv-flag-on', listPageType },
+        })
+        await flushPromises()
+
+        expect(
+          wrapper
+            .findComponent({ name: 'CategoryProductCardGridStub' })
+            .exists()
+        ).toBe(false)
+        expect(
+          wrapper.findAll('.list-product-grid [role="listitem"]')
+        ).toHaveLength(2)
+
+        trackEventMock.mockClear()
+        await wrapper
+          .find('[data-list-position="2"] [data-list-product-link]')
+          .trigger('click')
+
+        // One click, one event of each name: no double emission through bubbling.
+        const sent = trackEventMock.mock.calls.map(([name]) => name)
+        expect(
+          sent.filter(name => name === 'product-widget-click')
+        ).toHaveLength(1)
+        expect(sent.filter(name => name === 'list-product-click')).toHaveLength(
+          1
+        )
+        expect(trackEventMock).toHaveBeenCalledWith('product-widget-click', {
+          props: {
+            page: expect.any(String),
+            vertical: 'tv-flag-on',
+            subcategory: '',
+            target: 'product',
+          },
+        })
+        expect(trackEventMock).toHaveBeenCalledWith('list-product-click', {
+          props: { pageType: expected, position: 2, vertical: 'tv-flag-on' },
+        })
+      }
+    )
+  })
 
   describe('seeAllCategory', () => {
     it('links "Voir tout" to the category page without subcategory', async () => {
