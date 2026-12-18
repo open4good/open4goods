@@ -168,6 +168,22 @@ public class ImpactScoreConfig {
 	}
 
 	/**
+	 * The brand criteria of the active matrix with their weight (GOU-4406): weighted above 0 in
+	 * {@code v2.brandCriteriasPonderation}, in V2, for a vertical whose {@link #isBrandCriteriaEnabled()}.
+	 *
+	 * @return the active brand criteria, empty when the brand criteria do not enter the matrix; never {@code null}
+	 */
+	public Map<String, Double> activeBrandCriteriasPonderation() {
+		Map<String, Double> brand = new LinkedHashMap<>();
+		activeCriteriasPonderation().forEach((key, weight) -> {
+			if (weight != null && weight > 0.0 && isOutOfCoverage(key)) {
+				brand.put(key, weight);
+			}
+		});
+		return Collections.unmodifiableMap(brand);
+	}
+
+	/**
 	 * Whether a criterion stays out of the coverage C and of the real criteria count: a brand criterion of the V2
 	 * block (study GOU-3874, rule R1). When it is in the active matrix, it still enters the score of a rated product.
 	 *
