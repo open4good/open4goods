@@ -64,7 +64,10 @@ test('an image of the text is rounded, a product card image keeps its own box', 
   await expect(image).toHaveCSS('margin-top', '24px')
 
   await page.goto(ARTICLE_PATH)
-  const cardImage = page.locator('.docs-prose .product-card__image').first()
+  // Image of a list card B (GOU-4362), the widget card since then: its 96 x 96 box, without the prose margin.
+  const cardImage = page
+    .locator('.docs-prose .list-product-card__image img')
+    .first()
   await cardImage.scrollIntoViewIfNeeded()
   await expect(cardImage).toHaveCSS('margin-top', '0px')
 })

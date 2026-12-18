@@ -27,14 +27,22 @@ describe('GuideProductGrid', () => {
   )
   const nuxtApp = useNuxtApp()
   const originalFetch = nuxtApp.$fetch
+  // `listProductCardEnabled` is on by default (GOU-4362): the cases below cover the previous cards until their code
+  // is removed, the flag block turns it on.
+  const publicConfig = useRuntimeConfig().public as {
+    listProductCardEnabled?: boolean
+  }
+  const originalListProductCard = publicConfig.listProductCardEnabled
 
   beforeEach(() => {
+    publicConfig.listProductCardEnabled = false
     fetchMock.mockResolvedValue({ products: { data: [] } })
     nuxtApp.$fetch = fetchMock as unknown as typeof nuxtApp.$fetch
     vi.stubGlobal('$fetch', globalFetchMock)
   })
 
   afterEach(() => {
+    publicConfig.listProductCardEnabled = originalListProductCard
     vi.unstubAllGlobals()
     nuxtApp.$fetch = originalFetch
     fetchMock.mockReset()

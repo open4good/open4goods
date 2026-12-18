@@ -109,8 +109,10 @@ test('preloads the featured image only, with the URLs of its <img>', async ({
   expect(attribute(hero, 'fetchpriority')).toBe('high')
   expect(attribute(hero, 'loading')).toBe('eager')
 
-  const cardImages =
-    html.match(/<img [^>]*class="[^"]*product-card__image[^"]*"[^>]*>/g) ?? []
+  // Images of the list cards B (GOU-4362), the widget cards since then.
+  const cardImages = [
+    ...html.matchAll(/class="list-product-card__image"[^>]*>(<img [^>]*>)/g),
+  ].map(match => match[1]!)
   expect(cardImages.length, 'widget card images').toBeGreaterThan(0)
   for (const image of cardImages) {
     expect(attribute(image, 'fetchpriority'), image).toBeUndefined()
@@ -194,7 +196,7 @@ test('hydrates the widgets on scroll without fetching their data again', async (
   await expect(widgets).toHaveCount(4)
   for (const widget of await widgets.all()) {
     await widget.scrollIntoViewIfNeeded()
-    await expect(widget.locator('.product-card').first()).toBeVisible()
+    await expect(widget.locator('.list-product-card').first()).toBeVisible()
   }
   const calculator = page.locator(
     '[data-test="article-body"] [data-test="tv-size-calculator"]'
@@ -397,19 +399,25 @@ for (const viewport of [
       return root.__vue_app__.$nuxt.$router.push(path)
     }, TV_SIZE)
     const widget = page.locator('[data-test="article-product-widget"]').first()
-    await expect(widget.locator('.product-card')).toHaveCount(3)
+    await expect(widget.locator('.list-product-card')).toHaveCount(3)
 
+    // List cards B (GOU-4362): the grid gives each card its whole width up to 1 120 px, 560 px at least beyond.
+    const gridWidth = await widget
+      .locator('.list-product-grid')
+      .evaluate(grid => (grid as HTMLElement).clientWidth)
     const columns = await widget
-      .locator('.category-product-card-col')
-      .evaluateAll(cols =>
-        // Layout boxes: the entrance animation moves and scales the cards for a moment.
-        cols.map(col => {
-          const { offsetTop: top, offsetWidth: width } = col as HTMLElement
+      .locator('.list-product-grid__cell')
+      .evaluateAll(cells =>
+        cells.map(cell => {
+          const { offsetTop: top, offsetWidth: width } = cell as HTMLElement
           return { top, width }
         })
       )
+    expect(columns).toHaveLength(3)
     for (const { width } of columns) {
-      expect(width, 'card width').toBeGreaterThanOrEqual(240)
+      expect(width, 'card width').toBeGreaterThanOrEqual(
+        Math.min(560, gridWidth) - 1
+      )
     }
     const perRow = Math.max(
       ...columns.map(

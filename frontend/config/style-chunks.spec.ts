@@ -61,14 +61,14 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/components/category/CategoryFilters.vue`,
       `${APP}/components/category/CategoryResultsList.vue`,
     ],
-    [],
+    [`${APP}/components/product/ListProductGrid.vue`],
   ],
   [`${APP}/pages/search/index.vue`]: [
     [
       `${APP}/components/category/CategoryResultsList.vue`,
       `${VUETIFY}/VCheckbox/VCheckbox.js`,
     ],
-    [],
+    [`${APP}/components/product/ListProductGrid.vue`],
   ],
   [`${APP}/components/category/CategoryResultsList.vue`]: [
     [
@@ -132,9 +132,30 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [],
   ],
   [`${APP}/components/domains/blog/TheArticle.vue`]: [
-    [style(`${APP}/components/domains/blog/TheArticle.vue`)],
+    [
+      style(`${APP}/components/domains/blog/TheArticle.vue`),
+      `${APP}/components/product/GuideProductGrid.vue`,
+    ],
     [],
   ],
+  // List card B (GOU-4357), loaded async by the category page, the search page and the widgets of the reading pages.
+  [`${APP}/components/product/GuideProductGrid.vue`]: [
+    [],
+    [`${APP}/components/product/ListProductGrid.vue`],
+  ],
+  [`${APP}/components/product/ListProductGrid.vue`]: [
+    [
+      style(`${APP}/components/product/ListProductGrid.vue`),
+      `${APP}/components/product/ListProductCard.vue`,
+    ],
+    [],
+  ],
+  [style(`${APP}/components/product/ListProductGrid.vue`)]: [[], []],
+  [`${APP}/components/product/ListProductCard.vue`]: [
+    [style(`${APP}/components/product/ListProductCard.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/product/ListProductCard.vue`)]: [[], []],
   [style(`${APP}/components/domains/blog/TheArticle.vue`)]: [[], []],
   [`${APP}/utils/highlight-loader.ts`]: [
     [],
@@ -239,13 +260,13 @@ describe('createStyleChunkResolver', () => {
     )
   })
 
-  it('keeps the styles of a component behind a feature flag off the page sheets (GOU-4357)', () => {
+  it('puts the list card B in core: the reading pages render it too, with one blocking sheet (GOU-4362)', () => {
     expect(
       chunkOf(style(`${APP}/components/product/ListProductCard.vue`))
-    ).toBe('styles-on-demand')
+    ).toBe('styles-core')
     expect(
       chunkOf(style(`${APP}/components/product/ListProductGrid.vue`))
-    ).toBe('styles-on-demand')
+    ).toBe('styles-core')
   })
 
   it('keeps the reading pages on the core and reading sheets (GOU-4320)', () => {
