@@ -30,7 +30,10 @@ the `Authorization` header (`curl -H "Authorization: $KEY" .../api/metriks/<segm
 `/api/metriks/**` paths require `ROLE_METRIKS`: the shared token does not open them. Spaces, line breaks and
 control characters around the header value or the configured key are ignored (`trim()`), and the comparison only
 happens when neither is blank once trimmed. Without the property (the default), or with a blank one, no Metriks key
-is accepted.
+is accepted. On beta and prod the key comes from the GitHub Environment secret `FRONT_API_METRIKS_KEY`, rendered into
+the config tree as `front.security.metriks-key` (GOU-4499, see `docs/operations/prod-service-secrets.md`): never set
+it in `application-active.yml` nor as `FRONT_SECURITY_METRIKS_KEY` on the hosts. It is a hex value without any
+`Bearer` or `Basic` prefix, which the other filters would take and refuse.
 
 With this configuration all calls stay on the same origin and the built-in CORS
 rules apply correctly.
