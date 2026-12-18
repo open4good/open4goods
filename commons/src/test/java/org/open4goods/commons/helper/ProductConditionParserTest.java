@@ -62,7 +62,9 @@ class ProductConditionParserTest {
             "Neuf ou bon état", "Neuf ou état neuf",
             // long texts are shifted rows or descriptions, not conditions
             "Can be used for indoor and outdoor", "Widely used in kitchens", "Idéal pour toute occasion",
-            "Exposition au soleil déconseillée", "Neuf (pas d'occasion)", "Outlet");
+            "Exposition au soleil déconseillée", "Neuf (pas d'occasion)", "Outlet",
+            "Neuf - Comme neuf", "Neuf comme neuf", "New - Like new", "New (like new)", "Neuf - Très bon état",
+            "Neuf très bon état", "Neuf - Bon état", "Neuf - état correct");
 
     @Test
     void newLabelsAreNew() {

@@ -174,6 +174,10 @@ public class ProductConditionParser {
 					: new Classification(Kind.UNKNOWN, null, label);
 		}
 		if (NEW_FIRST_WORDS.contains(first)) {
+			// "Neuf - Comme neuf", "New (like new)", "Neuf tres bon etat": contradictory, never a reliable "new"
+			if (NEAR_NEW_PHRASE.matcher(label).find() || GRADE_WORD.matcher(label).find()) {
+				return new Classification(Kind.UNKNOWN, null, label);
+			}
 			return recognised(ProductCondition.NEW, label);
 		}
 		return new Classification(Kind.UNKNOWN, null, label);
