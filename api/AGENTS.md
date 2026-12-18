@@ -964,12 +964,27 @@ Conception : [ADR 0004](../docs/adr/0004-aggregation-service-design.md).
 `BrandReliabilityResolver` donne la valeur `BRAND_RELIABILITY` d'un produit : la note de **fiabilité** (0-200) de sa
 marque commerciale dans le Baromètre SAV Fnac Darty, pour la famille de sa verticale (étude GOU-3874, sections 3 à 5,
 décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la réparabilité ni la durabilité du baromètre.
-Pas encore branché : aucun service de notation ne l'appelle (drapeau et chaîne de notation : GOU-4426).
+`BrandReliabilityAggregationService`, dans la chaîne de notation juste après `BrandScoresAggregationService`, pose ce
+score sur les produits des verticales du drapeau.
+
+- **Drapeau** : `impactscore.brand-reliability-verticals`, ids de verticales séparés par des virgules (vide ou `none` :
+  aucune), lu par l'api seule. Déclaré vide dans `application.yml` : aucun produit n'a de valeur et le document ES ne
+  change pas. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`). Pas de variable d'environnement :
+  l'activation en bêta est sa propre PR sur `application-beta.yml`, celle en prod sa propre PR, avec approbation board
+  (décision du CTO du 18/12, GOU-4426). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
+  (`application.yml` : `PROLINE`).
+- Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
+  drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,
+  `family`, `url`, `retrievedAt`.
+- Pas encore dans la matrice : poids `v2`, normalisation `MINMAX_FIXED` 0-200 et exclusion de la couverture viennent
+  avec le branchement du critère. D'ici là, `relativ` suit la normalisation par défaut.
+- Journal `score.log` : une ligne par verticale active, `BRAND_RELIABILITY of vertical <id>: {...}`, nombre de
+  produits par `outcome`.
 
 - **Marque** : `referentielAttributes.BRAND` cherchée dans l'index des noms revus et des synonymes de `BrandService`
   (`reviewedCanonicalName`, l'index de `resolve`, sans compter d'absence). Marque inconnue : pas de valeur.
-- **Exclusions** : les `publisherBrands` des éditions (Proline) et la liste de marques propres de Fnac Darty passée au
-  résolveur, résolues par les synonymes des deux côtés.
+- **Exclusions** : les `publisherBrands` des éditions (Proline) et les marques propres de Fnac Darty du drapeau,
+  résolues par les synonymes des deux côtés.
 - **Édition en vigueur** : la dernière publiée (`publishedAt` au plus tard le jour du run), jusqu'à la suivante et
   24 mois au plus ; au-delà, aucune valeur. Une note d'une édition remplacée ne sert plus, même si la suivante ne note
   pas la marque.
@@ -980,7 +995,10 @@ Pas encore branché : aucun service de notation ne l'appelle (drapeau et chaîne
 - **Valeur** : `reliability` ; note absente : pas de valeur, jamais 0 ; deux notes différentes pour la même marque et
   la même famille : pas de valeur. Sans valeur, `outcome` donne la raison (`unknown brand`, `excluded brand`,
   `no family`, `no note`, `conflicting notes`, `no edition in force`).
-- Preuve : `BrandReliabilityResolverTest`, sur un référentiel chargé par le vrai `BrandService`.
+- Preuves : `BrandReliabilityResolverTest`, sur un référentiel chargé par le vrai `BrandService` ;
+  `BrandReliabilityAggregationServiceTest` ;
+  `ImpactScoreRealVerticalsTest.brandReliabilityFlagOffChangesNoDocumentAndOnOnlyAddsTheScore` (toutes les verticales
+  réelles, V1 et V2 : drapeau vide, document identique ; actif, seul le score s'ajoute).
 
 ## Questions des visiteurs (ADR 0023, GOU-2817)
 
