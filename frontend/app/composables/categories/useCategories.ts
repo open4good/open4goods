@@ -24,6 +24,23 @@ type CacheEntry<T> = {
  */
 const categoriesListCache = new Map<string, CacheEntry<VerticalConfigDto[]>>()
 const categoryDetailCache = new Map<string, CacheEntry<VerticalConfigFullDto>>()
+const navigationCache = new Map<
+  string,
+  CacheEntry<VerticalNavigationExtras[]>
+>()
+
+/**
+ * What the footer and the home crawl links need of a vertical beyond the list
+ * state: its sub-category slugs and titles and its guide slugs (GOU-4454). The
+ * list state drops them (GOU-2801), so they are kept apart, as compact as the
+ * links allow: they land in `__NUXT_DATA__` of every page.
+ */
+export type VerticalNavigationExtras = {
+  id: string
+  /** `[slug, h1Title]` of each sub-category. */
+  subCategories?: Array<[slug: string, h1Title?: string]>
+  guides?: string[]
+}
 
 const readCache = <T>(
   cache: Map<string, CacheEntry<T>>,
@@ -51,6 +68,31 @@ const toListEntry = (vertical: VerticalConfigDto): VerticalConfigDto => {
   } = vertical
   return entry
 }
+
+const toNavigationExtras = (
+  verticals: readonly VerticalConfigDto[]
+): VerticalNavigationExtras[] =>
+  verticals.flatMap(vertical => {
+    const subCategories = (vertical.subCategories ?? []).flatMap(
+      ({ slug, h1Title }): Array<[string, string?]> =>
+        slug ? [h1Title ? [slug, h1Title] : [slug]] : []
+    )
+    const guides = vertical.guides ?? []
+    if (
+      !vertical.id ||
+      vertical.enabled === false ||
+      (!subCategories.length && !guides.length)
+    ) {
+      return []
+    }
+    return [
+      {
+        id: vertical.id,
+        ...(subCategories.length ? { subCategories } : {}),
+        ...(guides.length ? { guides } : {}),
+      },
+    ]
+  })
 
 /**
  * Composable for categories-related functionality
@@ -125,10 +167,12 @@ export const useCategories = () => {
         ...(headers ? { headers } : {}),
       })
 
+      const timestamp = Date.now()
       categories.value = (response ?? []).map(toListEntry)
-      categoriesListCache.set(cacheKey, {
-        data: categories.value,
-        timestamp: Date.now(),
+      categoriesListCache.set(cacheKey, { data: categories.value, timestamp })
+      navigationCache.set(cacheKey, {
+        data: toNavigationExtras(response ?? []),
+        timestamp,
       })
     } catch (err) {
       error.value =
@@ -139,6 +183,25 @@ export const useCategories = () => {
     }
 
     return categories.value
+  }
+
+  /**
+   * Sub-category and guide slugs of the enabled verticals, read from the same
+   * `/api/categories` response as the list, which it also loads. Not stored in
+   * any `useState`: the caller keeps only what it renders.
+   */
+  const fetchVerticalsNavigation = async (): Promise<
+    VerticalNavigationExtras[]
+  > => {
+    const cacheKey = `${cacheScope()}:list-all`
+    await fetchCategories()
+    const cached = readCache(navigationCache, cacheKey)
+    if (cached) {
+      return cached
+    }
+
+    await fetchCategories({ forceRefresh: true })
+    return readCache(navigationCache, cacheKey) ?? []
   }
 
   const findCategoryBySlug = (slugToFind: string) => {
@@ -260,6 +323,7 @@ export const useCategories = () => {
 
     // Actions
     fetchCategories,
+    fetchVerticalsNavigation,
     fetchCategoryById,
     selectCategoryBySlug,
     clearError,

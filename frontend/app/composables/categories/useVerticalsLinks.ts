@@ -1,5 +1,6 @@
+import type { DeepReadonly } from 'vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
-import { useCategories } from './useCategories'
+import { useCategories, type VerticalNavigationExtras } from './useCategories'
 
 export interface VerticalLink {
   id: string
@@ -14,12 +15,17 @@ const joinPath = (base: string, slug: string) =>
 
 /**
  * Plain, enabled verticals with their sub-category and guide links, ordered like the menus.
+ * Sub-categories and guides come from `extras` when given (the list state drops them,
+ * GOU-2801), else from the vertical itself.
  * Pure so it stays testable and renders identically on server and client.
  */
 export const buildVerticalLinks = (
-  verticals: readonly VerticalConfigDto[] | null | undefined
-): VerticalLink[] =>
-  [...(verticals ?? [])]
+  verticals: DeepReadonly<VerticalConfigDto[]> | null | undefined,
+  extras?: readonly VerticalNavigationExtras[] | null
+): VerticalLink[] => {
+  const extrasById = new Map((extras ?? []).map(entry => [entry.id, entry]))
+
+  return [...(verticals ?? [])]
     .filter(vertical => vertical.enabled !== false)
     .sort(
       (a, b) =>
@@ -38,20 +44,29 @@ export const buildVerticalLinks = (
         return []
       }
       const base = homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`
+      const extra = extrasById.get(vertical.id)
+      const subCategories: Array<[slug?: string, h1Title?: string]> =
+        extra?.subCategories ??
+        (vertical.subCategories ?? []).map(sub => [sub.slug, sub.h1Title])
 
       return [
         {
           id: vertical.id,
           title: vertical.verticalHomeTitle?.trim() || vertical.id,
           href: base,
-          subCategories: (vertical.subCategories ?? [])
-            .filter(sub => sub.slug?.trim())
-            .map(sub => ({
-              id: sub.id ?? sub.slug ?? '',
-              title: sub.h1Title?.trim() || sub.slug!.trim(),
-              href: joinPath(base, sub.slug!.trim()),
-            })),
-          guides: (vertical.guides ?? [])
+          subCategories: subCategories.flatMap(([slug, h1Title]) => {
+            const trimmed = slug?.trim()
+            return trimmed
+              ? [
+                  {
+                    id: trimmed,
+                    title: h1Title?.trim() || trimmed,
+                    href: joinPath(base, trimmed),
+                  },
+                ]
+              : []
+          }),
+          guides: (extra?.guides ?? vertical.guides ?? [])
             .filter(guide => guide?.trim())
             .map(guide => ({
               slug: guide.trim(),
@@ -60,18 +75,21 @@ export const buildVerticalLinks = (
         },
       ]
     })
+}
 
 /**
  * Verticals links fetched during SSR (shared payload key), so menus and the footer carry
- * crawlable `<a href>` on every page, mobile included.
+ * crawlable `<a href>` on every page, mobile included. Titles, URLs and order come from the
+ * list state, already in the payload; this key adds only the sub-category and guide slugs
+ * and titles (GOU-4454).
  */
 export const useVerticalsLinks = async () => {
-  const { fetchCategories } = useCategories()
-  const { data } = await useAsyncData<VerticalConfigDto[]>(
+  const { categories, fetchVerticalsNavigation } = useCategories()
+  const { data } = await useAsyncData<VerticalNavigationExtras[]>(
     'verticals-links',
-    async () => [...(await fetchCategories())],
+    () => fetchVerticalsNavigation(),
     { default: () => [] }
   )
 
-  return computed(() => buildVerticalLinks(data.value))
+  return computed(() => buildVerticalLinks(categories.value, data.value))
 }
