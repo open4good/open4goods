@@ -748,6 +748,14 @@ la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié g
 `overridesValues` (GOU-4462, vide par défaut : toute valeur) limite le remplacement aux valeurs indexées listées,
 comparées sans casse. `OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace le seul `FREE_STANDING` de `rakuten.com`
 (`FULLY_INTEGRATED`, encastrable plus précis, reste).
+Un signal numérique `numericRange` (GOU-4505) : `attribute` (clé d'un attribut indexé dans le même passage, `WIDTH`),
+`sources` (datasources lues, `eprel` ; vide : la valeur élue), `min` et `max` inclus. Les valeurs nettoyées des
+datasources listées, dans l'unité stockée (cm), doivent toutes être dans l'intervalle ; une source par signal, nommée
+d'après l'attribut lu. Un tel signal remplace aussi la valeur indexée, comme une catégorie, pour une entrée qui liste
+`overridesSources` ou `overridesSourceClasses` (classes de sources : `MERCHANT`, toutes les sources de la valeur doivent
+en être). `LOADING_TYPE` et `WASHING_MACHINE_TYPE` : largeur EPREL ≥ 55 cm, hublot qui écarte le top ; ≤ 45 cm, top qui
+écarte le hublot ; entre les deux, rien. Sur `LOADING_TYPE`, elle remplace le "Top" (ou "Frontal") d'un marchand
+seul ; une valeur portée aussi par EPREL ou Icecat reste. Le séchant de `WASHING_MACHINE_TYPE` garde sa priorité.
 
 ### Slug produit figé
 

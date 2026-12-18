@@ -1086,6 +1086,28 @@
         "minTitles" : 2,
         "titlePatterns" : [ "\\bLAVE[- ]?LINGE TOP\\b", "\\bCHARGEMENT (PAR LE )?DESSUS\\b", "\\bOUVERTURE (PAR LE )?DESSUS\\b", "\\bTOP[- ]?LOAD" ],
         "value" : "TOP_LOADING"
+      }, {
+        "minTitles" : 2,
+        "numericRange" : {
+          "attribute" : "WIDTH",
+          "min" : 55.0,
+          "sources" : [ "eprel" ]
+        },
+        "overrides" : [ "TOP_LOADING" ],
+        "overridesSourceClasses" : [ "MERCHANT" ],
+        "overridesValues" : [ "TOP_LOADING" ],
+        "value" : "FRONT_LOADING"
+      }, {
+        "minTitles" : 2,
+        "numericRange" : {
+          "attribute" : "WIDTH",
+          "max" : 45.0,
+          "sources" : [ "eprel" ]
+        },
+        "overrides" : [ "FRONT_LOADING" ],
+        "overridesSourceClasses" : [ "MERCHANT" ],
+        "overridesValues" : [ "FRONT_LOADING" ],
+        "value" : "TOP_LOADING"
       } ],
       "values" : {
         "FRONT_LOADING" : {
@@ -1139,6 +1161,24 @@
         "categoryPatterns" : [ "\\bLAVE[- ]?LINGE TOP\\b" ],
         "minTitles" : 2,
         "titlePatterns" : [ "\\bLAVE[- ]?LINGE TOP\\b", "\\bCHARGEMENT (PAR LE )?DESSUS\\b", "\\bOUVERTURE (PAR LE )?DESSUS\\b", "\\bTOP[- ]?LOAD" ],
+        "value" : "TOP_LOADING"
+      }, {
+        "minTitles" : 2,
+        "numericRange" : {
+          "attribute" : "WIDTH",
+          "min" : 55.0,
+          "sources" : [ "eprel" ]
+        },
+        "overrides" : [ "TOP_LOADING" ],
+        "value" : "FRONT_LOADING"
+      }, {
+        "minTitles" : 2,
+        "numericRange" : {
+          "attribute" : "WIDTH",
+          "max" : 45.0,
+          "sources" : [ "eprel" ]
+        },
+        "overrides" : [ "FRONT_LOADING" ],
         "value" : "TOP_LOADING"
       } ],
       "values" : {

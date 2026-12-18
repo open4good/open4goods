@@ -83,8 +83,9 @@ import io.micrometer.core.instrument.Metrics;
  *   <li>Derives the value of an attribute that no datasource gave from other
  *       attributes, merchant categories and offer titles, when its configuration
  *       has a {@code valueDerivation} block or {@code valueDerivations}; a value
- *       read in a merchant category replaces the value of the datasources its
- *       entry lists in {@code overridesSources}.</li>
+ *       read in a merchant category or a numeric range replaces the value of the
+ *       datasources its entry lists in {@code overridesSources} or
+ *       {@code overridesSourceClasses}.</li>
  *   <li>Merges descriptions from all datasources into the product.</li>
  * </ul>
  *
@@ -399,7 +400,7 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					continue;
 				}
 				IndexedAttribute derived = admittedProduced(
-						AttributeValueDerivation.derive(data, attrConfig, attributesConfig),
+						AttributeValueDerivation.derive(data, attrConfig, attributesConfig, indexed),
 						SourceClass.of(SourceKind.COMPUTED), attrConfig, vConf, data.getId());
 				if (derived != null) {
 					dedicatedLogger.info("{} of {} derived: {} from {}", attrConfig.getKey(), data.getId(),
@@ -409,8 +410,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 					indexed.put(attrConfig.getKey(), derived);
 				}
 			}
-			// A derived value read in a merchant category replaces the value of the datasources its entry overrides
-			// (GOU-4448), never one also carried by another datasource
+			// A derived value read in a merchant category or a numeric range replaces the value of the datasources its
+			// entry overrides (GOU-4448, GOU-4505), never one also carried by another datasource
 			for (AttributeConfig attrConfig : attributesConfig.getConfigs()) {
 				if (!AttributeValueDerivation.hasOverriddenSources(attrConfig) || !indexed.containsKey(attrConfig.getKey())
 						|| !admitsProducer(attrConfig, SourceKind.COMPUTED)) {
@@ -418,7 +419,8 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 				}
 				IndexedAttribute replaced = indexed.get(attrConfig.getKey());
 				IndexedAttribute derived = admittedProduced(
-						AttributeValueDerivation.overriding(data, attrConfig, attributesConfig, replaced),
+						AttributeValueDerivation.overriding(data, attrConfig, attributesConfig, indexed,
+								sourceClassResolver),
 						SourceClass.of(SourceKind.COMPUTED), attrConfig, vConf, data.getId());
 				if (derived != null) {
 					dedicatedLogger.info("{} of {} overrides {} from {}: {} from {}", attrConfig.getKey(), data.getId(),
