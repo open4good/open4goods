@@ -13,7 +13,12 @@
         md="6"
         data-test="brand-vertical"
       >
-        <BrandVerticalCard :vertical="vertical" :brand-name="brandName" />
+        <BrandVerticalCard
+          :vertical="vertical"
+          :brand-name="brandName"
+          :service-barometer="serviceBarometer"
+          :publisher-brand="data?.barometerPublisherBrand === true"
+        />
       </v-col>
     </v-row>
     <p v-else data-test="brand-empty">{{ t('brands.page.empty') }}</p>

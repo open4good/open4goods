@@ -155,6 +155,15 @@
             {{ formatScoreOn20(item.scoreOn20) }}
             <span class="impact-details__score-max">/ 20</span>
           </v-chip>
+          <!-- A brand criterion without value is brand data, not missing
+               product data (GOU-4469): same wording as its card. -->
+          <span
+            v-else-if="item.notFilled && item.score?.brandCriterion"
+            class="text-medium-emphasis"
+            data-test="impact-details-brand-no-value"
+          >
+            {{ $t('components.impactScore.brandPart.noValue') }}
+          </span>
           <span v-else-if="item.notFilled" class="text-medium-emphasis">
             {{ $t('components.impactScore.v2.criterionNotFilled') }}
           </span>

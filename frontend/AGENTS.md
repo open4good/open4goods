@@ -429,9 +429,22 @@ Every downstream call should be wrapped in a thin service that:
   by `ScoreView.brandCriterion` from `impactScore.brandCriteria`): value, family, edition, source, effective weight and
   "Donnée de marque, pas du produit", or "Pas de donnée de marque, poids reporté sur les critères du produit" without value; a score without
   brand criterion keeps the generic card. A brand criterion without value is never listed as missing product data.
+  A brand criterion has no attribute config: its row in the details table, its card and its radar axis take their
+  label from `components.impactScore.brandPart.criteria.<id>` (`resolveImpactCriterionLabel`, by criterion id), never
+  its key; a new brand criterion adds its label in every locale. Without value, its row reads "Pas de donnée de
+  marque" (`components.impactScore.brandPart.noValue`), not "Non renseigné" (GOU-4469).
   Brand page: one line per criterion under the method sentence of `BrandVerticalCard` (source, edition, weight, link
   to the "Part marque" section), apart from `BrandServiceBarometerSection`; the method sentence then no longer says
-  that no brand criterion enters the score. Helpers in `app/utils/_impact-score-brand-part.ts`.
+  that no brand criterion enters the score. A brand of `barometerPublisherBrand`, or without reliability note of the
+  criterion's edition for a family covering the vertical in `serviceBarometer`, gets instead a line saying that its
+  products have no brand part and that the weight goes to the product's criteria (`resolveBrandPartGap`, GOU-4469).
+  Helpers in `app/utils/_impact-score-brand-part.ts`. That rule only approximates the api one
+  (`BrandReliabilityResolver`) from `BrandDto`: the current line stays where the api gives no value for
+  - a note only in a family without `routing` among several covering the vertical, which the api never routes a
+    product to (the front does not see `routing`; latent, e.g. oven `cuisiniere-*`, `gaziniere`, none in the flag);
+  - conflicting notes of the brand for the same family;
+  - a brand excluded only by the api property `impactscore.brand-reliability-excluded-brands`;
+  - a TV of the LED or OLED family the brand is not rated in.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)

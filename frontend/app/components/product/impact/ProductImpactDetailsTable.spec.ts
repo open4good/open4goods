@@ -4,6 +4,8 @@ import { createI18n } from 'vue-i18n'
 import { computed, defineComponent, h, nextTick } from 'vue'
 import ProductImpactDetailsTable from './ProductImpactDetailsTable.vue'
 import type { ScoreView } from './impact-types'
+import enUS from '~~/i18n/locales/en-US.json'
+import frFR from '~~/i18n/locales/fr-FR.json'
 
 const i18n = createI18n({
   legacy: false,
@@ -367,4 +369,87 @@ describe('ProductImpactDetailsTable', () => {
 
     expect(wrapper.get('.row-subscore .v-chip-stub').text()).toBe('11,0 / 20')
   })
+})
+
+// GOU-4469: a brand criterion without value is brand data, never missing product
+// data (frontend/AGENTS.md): its row keeps the words of its card, while a product
+// criterion without value still reads "not filled in". App messages of each locale.
+describe('ProductImpactDetailsTable, brand criterion without value', () => {
+  const scores: ScoreView[] = [
+    {
+      id: 'REPAIRABILITY_INDEX',
+      label: 'Repairability',
+      relativeValue: null,
+      on20: null,
+      notFilled: true,
+      participateInScores: [],
+    },
+    {
+      id: 'BRAND_RELIABILITY',
+      label: 'Brand reliability',
+      relativeValue: null,
+      on20: null,
+      notFilled: true,
+      participateInScores: [],
+      brandCriterion: {
+        criterion: 'BRAND_RELIABILITY',
+        status: 'NO_VALUE',
+        weight: 0.05,
+      },
+    },
+  ]
+
+  it.each([
+    {
+      locale: 'fr-FR',
+      messages: frFR,
+      brand: 'Pas de donnée de marque',
+      notFilled: 'Non renseigné',
+    },
+    {
+      locale: 'en-US',
+      messages: enUS,
+      brand: 'No brand data',
+      notFilled: 'Not filled in',
+    },
+  ])(
+    'words the brand row as its card in $locale',
+    async ({ messages, brand, notFilled }) => {
+      // One locale key, its messages swapped, as in ProductImpactEcoScoreCard.positionLevel.spec.ts.
+      const appI18n = createI18n({
+        legacy: false,
+        locale: 'fr-FR',
+        messages: { 'fr-FR': messages },
+      })
+      const wrapper = mount(ProductImpactDetailsTable, {
+        props: { scores },
+        global: {
+          plugins: [appI18n],
+          stubs: {
+            'v-data-table': VDataTableStub,
+            'v-btn': VBtnStub,
+            'v-icon': VIconStub,
+            'v-chip': VChipStub,
+            ProductAttributeSourcingLabel: ProductAttributeSourcingLabelStub,
+          },
+        },
+      })
+      await nextTick()
+
+      const rows = wrapper.findAll('.row-subscore')
+      const brandRow = rows.find(row =>
+        row.text().includes('Brand reliability')
+      )!
+      const productRow = rows.find(row => row.text().includes('Repairability'))!
+
+      expect(
+        brandRow.get('[data-test="impact-details-brand-no-value"]').text()
+      ).toBe(brand)
+      expect(brandRow.text()).not.toContain(notFilled)
+      expect(productRow.text()).toContain(notFilled)
+      expect(
+        productRow.find('[data-test="impact-details-brand-no-value"]').exists()
+      ).toBe(false)
+    }
+  )
 })

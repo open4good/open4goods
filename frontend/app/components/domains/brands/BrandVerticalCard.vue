@@ -73,7 +73,8 @@
         >
       </p>
       <!-- Brand part of the ImpactScore (GOU-4409): apart from the Baromètre SAV
-           block, absent while no brand criterion is active in the category. -->
+           block, absent while no brand criterion is active in the category. An
+           excluded or absent brand gets a line without brand part (GOU-4469). -->
       <p
         v-for="part in brandParts"
         :key="part.key"
@@ -128,8 +129,12 @@ import {
   BRAND_PART_SECTION_ID,
   barometerEditionYear,
   formatBrandPartShare,
+  resolveBrandPartGap,
 } from '~/utils/_impact-score-brand-part'
-import type { BrandVerticalDto } from '~~/shared/api-client'
+import type {
+  BrandServiceBarometerDto,
+  BrandVerticalDto,
+} from '~~/shared/api-client'
 
 /** Filter field of the category page brand facet. */
 const BRAND_FIELD = 'attributes.referentielAttributes.BRAND'
@@ -137,6 +142,10 @@ const BRAND_FIELD = 'attributes.referentielAttributes.BRAND'
 const props = defineProps<{
   vertical: BrandVerticalDto
   brandName: string
+  /** Baromètre SAV notes of the brand (`BrandDto.serviceBarometer`). */
+  serviceBarometer: BrandServiceBarometerDto[]
+  /** Brand of the distributor that publishes the barometer (`BrandDto.barometerPublisherBrand`). */
+  publisherBrand: boolean
 }>()
 
 const { t, te, locale } = useI18n()
@@ -206,16 +215,38 @@ const brandParts = computed(() =>
     const sourceKey = `components.impactScore.brandPart.sources.${entry.source}`
     const source = te(sourceKey) ? t(sourceKey) : (entry.source ?? '')
     const edition = entry.edition?.trim()
-    const text = edition
-      ? t('components.impactScore.brandPart.brandPage.line', {
+    if (!edition) {
+      return {
+        key: entry.criterion ?? String(index),
+        text: t('components.impactScore.brandPart.brandPage.noEdition', {
+          source,
+        }),
+      }
+    }
+    const editionLabel = t('components.impactScore.brandPart.editionYear', {
+      year: barometerEditionYear(edition, entry.publishedAt),
+    })
+    // Excluded or absent brand: its products get no brand value (GOU-4469).
+    const gap = resolveBrandPartGap(
+      {
+        publisherBrand: props.publisherBrand,
+        serviceBarometer: props.serviceBarometer,
+      },
+      props.vertical.verticalId,
+      edition
+    )
+    const text = gap
+      ? t(`components.impactScore.brandPart.brandPage.${gap}`, {
           brand: props.brandName,
           source,
-          edition: t('components.impactScore.brandPart.editionYear', {
-            year: barometerEditionYear(edition, entry.publishedAt),
-          }),
+          edition: editionLabel,
+        })
+      : t('components.impactScore.brandPart.brandPage.line', {
+          brand: props.brandName,
+          source,
+          edition: editionLabel,
           weight: formatBrandPartShare(entry.weight, locale.value) ?? '',
         })
-      : t('components.impactScore.brandPart.brandPage.noEdition', { source })
     return { key: entry.criterion ?? String(index), text }
   })
 )

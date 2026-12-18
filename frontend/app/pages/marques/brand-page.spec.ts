@@ -925,6 +925,40 @@ describe('/marques/[slug] page, manufacturing', () => {
 
 // Brand part of the ImpactScore (GOU-4409): one line per active brand criterion,
 // linked to the category method, apart from the Baromètre SAV block.
+const TV_BRAND_CRITERION = {
+  criterion: 'BRAND_RELIABILITY',
+  source: 'FNAC_DARTY_SERVICE_BAROMETER',
+  edition: '2026',
+  publishedAt: '2026-10-08',
+  url: 'https://www.darty.com/barometre-sav',
+  weight: 0.05,
+}
+
+// Brand part active in the TV category only, with the barometer notes given.
+const withTvBrandPart = (overrides: Partial<BrandDto>) => ({
+  ...SAMSUNG,
+  verticals: [
+    { ...SAMSUNG.verticals![0]!, brandCriteria: [TV_BRAND_CRITERION] },
+    SAMSUNG.verticals![1]!,
+  ],
+  ...overrides,
+})
+
+// 2026 TV note of the brand, as front-api sends it (ISO dates).
+const TV_NOTE_2026 = {
+  ...BAROMETER_2026,
+  family: 'televiseur',
+  verticalIds: ['tv'],
+  reliability: 155,
+  repairability: null,
+  durability: 120,
+  url: 'https://www.darty.com/barometre-sav/televiseur',
+  retrievedAt: '2026-12-09',
+}
+
+const NO_BRAND_PART_WEIGHT =
+  'Le poids de la part marque va aux critères du produit.'
+
 describe('/marques/[slug] page, brand part of the ImpactScore', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
@@ -937,25 +971,12 @@ describe('/marques/[slug] page, brand part of the ImpactScore', () => {
   })
 
   it('adds the brand part line to the category where the criterion is active', async () => {
-    brandFetch.mockReturnValue({
-      ...SAMSUNG,
-      verticals: [
-        {
-          ...SAMSUNG.verticals![0]!,
-          brandCriteria: [
-            {
-              criterion: 'BRAND_RELIABILITY',
-              source: 'FNAC_DARTY_SERVICE_BAROMETER',
-              edition: '2026',
-              publishedAt: '2026-10-08',
-              url: 'https://www.darty.com/barometre-sav',
-              weight: 0.05,
-            },
-          ],
-        },
-        SAMSUNG.verticals![1]!,
-      ],
-    })
+    brandFetch.mockReturnValue(
+      withTvBrandPart({
+        serviceBarometer: [TV_NOTE_2026],
+        barometerPublisherBrand: false,
+      } as unknown as BrandDto)
+    )
     const wrapper = await mountBrandPage()
 
     const [tv, wineCooler] = wrapper.findAll('[data-test="brand-vertical"]')
@@ -973,6 +994,86 @@ describe('/marques/[slug] page, brand part of the ImpactScore', () => {
     // Criterion inactive in the other category: nothing changes there.
     expect(wineCooler!.find('[data-test="brand-part"]').exists()).toBe(false)
     expect(wineCooler!.text()).toContain('Aucun critère propre à la marque')
+  })
+
+  // GOU-4469: Proline is a brand of Fnac Darty, the api never gives it a value.
+  it('says that a brand of the distributor has no brand part', async () => {
+    brandFetch.mockReturnValue(
+      withTvBrandPart({
+        slug: 'proline',
+        name: 'PROLINE',
+        serviceBarometer: [TV_NOTE_2026],
+        barometerPublisherBrand: true,
+      } as unknown as BrandDto)
+    )
+    const wrapper = await mountBrandPage()
+
+    const tv = wrapper.findAll('[data-test="brand-vertical"]')[0]!
+    const line = tv.get('[data-test="brand-part"]').text().replace(/\s/g, ' ')
+    expect(line).toContain(
+      'La note de ses produits ne comprend pas de part marque : PROLINE est une marque du distributeur qui publie le Baromètre SAV Fnac Darty (édition 2026).'
+    )
+    expect(line).toContain(NO_BRAND_PART_WEIGHT)
+    expect(line).not.toContain('compte pour')
+    expect(tv.get('[data-test="brand-part-link"]').attributes('href')).toBe(
+      '/televiseurs/ecoscore#category-impact-brand-part'
+    )
+  })
+
+  it('says that a brand without reliability note for the category has no brand part', async () => {
+    const absentCases = [
+      [],
+      // Another edition, another vertical, or the reliability not published.
+      [{ ...TV_NOTE_2026, edition: '2025' }],
+      [{ ...TV_NOTE_2026, verticalIds: ['washing-machine'] }],
+      [{ ...TV_NOTE_2026, reliability: null }],
+    ]
+    for (const serviceBarometer of absentCases) {
+      clearNuxtData()
+      brandFetch.mockReturnValue(
+        withTvBrandPart({
+          serviceBarometer,
+          barometerPublisherBrand: false,
+        } as unknown as BrandDto)
+      )
+      const wrapper = await mountBrandPage()
+
+      const line = wrapper
+        .findAll('[data-test="brand-vertical"]')[0]!
+        .get('[data-test="brand-part"]')
+        .text()
+        .replace(/\s/g, ' ')
+      expect(line).toContain(
+        "La note de ses produits ne comprend pas de part marque : SAMSUNG n'a pas de note de fiabilité dans le Baromètre SAV Fnac Darty (édition 2026) pour cette catégorie."
+      )
+      expect(line).toContain(NO_BRAND_PART_WEIGHT)
+      expect(line).not.toContain('compte pour')
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps the sentence without edition, whatever the brand', async () => {
+    brandFetch.mockReturnValue(
+      withTvBrandPart({
+        verticals: [
+          {
+            ...SAMSUNG.verticals![0]!,
+            brandCriteria: [
+              { ...TV_BRAND_CRITERION, edition: null, publishedAt: null },
+            ],
+          },
+        ],
+        serviceBarometer: [],
+        barometerPublisherBrand: true,
+      } as unknown as BrandDto)
+    )
+    const wrapper = await mountBrandPage()
+
+    expect(
+      wrapper.get('[data-test="brand-part"]').text().replace(/\s/g, ' ')
+    ).toContain(
+      "La part marque de l'ImpactScore est active dans cette catégorie, mais aucune édition en vigueur du Baromètre SAV Fnac Darty ne la couvre."
+    )
   })
 
   it('shows no brand part line while no criterion is active', async () => {

@@ -1,5 +1,6 @@
 import { toBrandSourceDate } from '~/utils/_brand-source-date'
 import type {
+  BrandServiceBarometerDto,
   ProductImpactScoreBrandCriterionDto,
   ProductImpactScoreStatusDto,
 } from '~~/shared/api-client'
@@ -25,6 +26,66 @@ export const resolveBrandCriterion = (
       criterion => criterion.criterion?.trim().toUpperCase() === id
     ) ?? null
   )
+}
+
+/**
+ * Label of an ImpactScore criterion (GOU-4469). A brand criterion has no attribute
+ * config, so front-api names its score after its key and the matrix lists it under
+ * its key alone: a criterion id with a key in `components.impactScore.brandPart.criteria`
+ * takes that label. Any other criterion keeps the given label, else its id.
+ */
+export const resolveImpactCriterionLabel = (
+  scoreId: string,
+  label: string | null | undefined,
+  t: (key: string) => string,
+  te: (key: string) => boolean
+): string => {
+  const id = scoreId.trim().toUpperCase()
+  const key = `components.impactScore.brandPart.criteria.${id}`
+  if (id && te(key)) {
+    return t(key)
+  }
+  return label?.trim() || scoreId
+}
+
+/** Why a brand has no value for the brand criterion of a vertical. */
+export type BrandPartGap = 'excluded' | 'absent'
+
+/**
+ * Whether the products of a brand get no value for the brand criterion of a vertical
+ * (GOU-4469), approximating from `BrandDto` the rule of the api batch
+ * (`BrandReliabilityResolver`): `excluded` for a brand of the distributor that
+ * publishes the barometer (`barometerPublisherBrand`), `absent` when no note of the
+ * criterion's edition, for a family covering the vertical, has a reliability. Null when
+ * the brand has such a note. Where the api gives no value but this says null:
+ * - a note only in a family without `routing` among several covering the vertical
+ *   (the api routes no product there; the front does not see `routing`);
+ * - conflicting notes for the same brand and family;
+ * - a brand excluded only by the api property `impactscore.brand-reliability-excluded-brands`;
+ * - a TV of the LED/OLED family the brand is not rated in.
+ */
+export const resolveBrandPartGap = (
+  brand: {
+    publisherBrand: boolean
+    serviceBarometer: readonly BrandServiceBarometerDto[]
+  },
+  verticalId: string | null | undefined,
+  edition: string
+): BrandPartGap | null => {
+  if (brand.publisherBrand) {
+    return 'excluded'
+  }
+  const vertical = verticalId?.trim()
+  const wanted = edition.trim().toLowerCase()
+  const rated =
+    Boolean(vertical) &&
+    brand.serviceBarometer.some(
+      note =>
+        note.edition?.trim().toLowerCase() === wanted &&
+        (note.verticalIds ?? []).includes(vertical ?? '') &&
+        note.reliability != null
+    )
+  return rated ? null : 'absent'
 }
 
 /**

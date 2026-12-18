@@ -1217,6 +1217,10 @@
           "FNAC_DARTY_SERVICE_BAROMETER": "Fnac Darty after-sales barometer"
         },
         "editionYear": "{year} edition",
+        "noValue": "No brand data",
+        "criteria": {
+          "BRAND_RELIABILITY": "Brand reliability"
+        },
         "card": {
           "notice": "Brand data, not product data.",
           "noValue": "No brand data, weight carried over to the product's criteria.",
@@ -1245,6 +1249,8 @@
         "brandPage": {
           "line": "The score of its products includes a brand part: the reliability of {brand} published by the {source} ({edition}) counts for {weight} of the score of a product when the brand is listed.",
           "noEdition": "The brand part of the ImpactScore is active in this category, but no edition in force of the {source} covers it.",
+          "excluded": "The score of its products includes no brand part: {brand} is a brand of the retailer that publishes the {source} ({edition}). The weight of the brand part goes to the product's criteria.",
+          "absent": "The score of its products includes no brand part: {brand} has no reliability note in the {source} ({edition}) for this category. The weight of the brand part goes to the product's criteria.",
           "link": "See the brand part in the method"
         }
       }
