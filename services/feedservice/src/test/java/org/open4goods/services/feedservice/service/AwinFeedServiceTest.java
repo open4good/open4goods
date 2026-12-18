@@ -51,7 +51,7 @@ class AwinFeedServiceTest
     private static final String FEED_URL = "https://productdata.awin.com/datafeed/download/apikey/" + SECRET
             + "/fid/42/format/csv";
 
-    private static final String CATALOG_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,URL\n";
+    private static final String CATALOG_HEADER = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Language,URL\n";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -66,8 +66,8 @@ class AwinFeedServiceTest
     void loadingTheCatalogNeverLogsTheApiKey() throws Exception
     {
         RemoteFileCachingService cacheService = catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR," + FEED_URL + "\n"
-                + "43,,Active,FR," + FEED_URL + "\n");
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
+                + "43,,Active,FR,fr," + FEED_URL + "\n");
         AwinFeedService service = buildOfflineService(cacheService);
 
         ListAppender<ILoggingEvent> appender = captureLogs();
@@ -105,7 +105,7 @@ class AwinFeedServiceTest
     @Test
     void datasourceCarriesTheAwinProgrammeIdOfItsCatalogLine() throws Exception
     {
-        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "42,Shop,Active,FR," + FEED_URL + "\n"));
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "42,Shop,Active,FR,fr," + FEED_URL + "\n"));
 
         assertThat(service.getDatasources()).singleElement().satisfies(ds -> {
             assertThat(ds.getName()).isEqualTo("shop.example");
@@ -119,7 +119,7 @@ class AwinFeedServiceTest
     @Test
     void emptyCatalogWarningNeverLogsTheApiKey() throws Exception
     {
-        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "43,,Active,FR," + FEED_URL + "\n"));
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER + "43,,Active,FR,fr," + FEED_URL + "\n"));
 
         ListAppender<ILoggingEvent> appender = captureLogs();
         try
@@ -226,9 +226,9 @@ class AwinFeedServiceTest
     void regionAllowlistKeepsFrenchProgrammesOnly() throws Exception
     {
         AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR," + FEED_URL + "\n"
-                + "44,Cronjager,Active,GB," + FEED_URL + "\n"
-                + "45,Nowhere,Active,," + FEED_URL + "\n"));
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
+                + "44,Cronjager,Active,GB,fr," + FEED_URL + "\n"
+                + "45,Nowhere,Active,,fr," + FEED_URL + "\n"));
 
         ListAppender<ILoggingEvent> appender = captureLogs();
         Set<DataSourceProperties> datasources;
@@ -261,7 +261,7 @@ class AwinFeedServiceTest
     @Test
     void regionFallsBackToTheMerchantMetadata() throws Exception
     {
-        String catalog = CATALOG_HEADER + "42,Shop,Active,," + FEED_URL + "\n" + "44,Cronjager,Active,," + FEED_URL + "\n";
+        String catalog = CATALOG_HEADER + "42,Shop,Active,,fr," + FEED_URL + "\n" + "44,Cronjager,Active,,fr," + FEED_URL + "\n";
         Path catalogFile = Files.writeString(tempDir.resolve("catalog.csv"), catalog, StandardCharsets.UTF_8);
         Path merchantsFile = Files.writeString(tempDir.resolve("merchants.json"),
                 "[{\"id\":42,\"name\":\"Shop\",\"displayUrl\":\"https://www.shop.example\",\"primaryRegion\":{\"countryCode\":\"FR\"}},"
@@ -283,7 +283,7 @@ class AwinFeedServiceTest
     @Test
     void invalidRegionFallsBackToMetadataAndEmptyResultIsAnError() throws Exception
     {
-        String catalog = CATALOG_HEADER + "44,Cronjager,Active,ZZ," + FEED_URL + "\n";
+        String catalog = CATALOG_HEADER + "44,Cronjager,Active,ZZ,fr," + FEED_URL + "\n";
         Path catalogFile = Files.writeString(tempDir.resolve("catalog.csv"), catalog, StandardCharsets.UTF_8);
         Path merchantsFile = Files.writeString(tempDir.resolve("merchants.json"),
                 "[{\"id\":44,\"name\":\"Cronjager\",\"displayUrl\":\"https://www.cronjager.example\",\"primaryRegion\":{\"countryCode\":\"GB\"}}]",
@@ -321,9 +321,9 @@ class AwinFeedServiceTest
         FeedConfiguration config = feedConfiguration();
         config.getAwin().setAllowedRegions(Set.of("FR", "BE"));
         AwinFeedService service = new AwinFeedService(config, catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR," + FEED_URL + "\n"
-                + "46,Belge,Active,Belgium," + FEED_URL + "\n"
-                + "44,Cronjager,Active,GB," + FEED_URL + "\n"), dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
+                + "46,Belge,Active,Belgium,fr," + FEED_URL + "\n"
+                + "44,Cronjager,Active,GB,fr," + FEED_URL + "\n"), dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
         {
             @Override
             protected Collection<AffiliationProgram> loadProgramsInternal()
@@ -351,7 +351,7 @@ class AwinFeedServiceTest
         FeedConfiguration config = feedConfiguration();
         config.getAwin().setAllowedRegions(Set.of("FRA", "??"));
         AwinFeedService service = new AwinFeedService(config, catalogService(CATALOG_HEADER
-                + "42,Shop,Active,FR," + FEED_URL + "\n" + "44,Cronjager,Active,GB," + FEED_URL + "\n"),
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + "44,Cronjager,Active,GB,fr," + FEED_URL + "\n"),
                 dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
         {
             @Override
@@ -383,13 +383,189 @@ class AwinFeedServiceTest
     }
 
     /**
+     * A French programme keeps its French feed and drops its Spanish feed and its feed without language; the kept
+     * datasource carries the feed language, and the summary counts both skips.
+     */
+    @Test
+    void languageAllowlistKeepsFrenchFeedsOnly() throws Exception
+    {
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n"
+                + "48,Voghion ES,Active,FR,es," + FEED_URL + "\n"
+                + "49,Mute,Active,FR,," + FEED_URL + "\n"));
+
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        Set<DataSourceProperties> datasources;
+        try
+        {
+            datasources = service.getDatasources();
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+
+        assertThat(datasources).singleElement().satisfies(ds -> {
+            assertThat(ds.getAffiliationProgramId()).isEqualTo("42");
+            assertThat(ds.getLanguage()).isEqualTo("fr");
+        });
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.INFO);
+            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin feed of programme 48 (Voghion ES): language es not in allowed languages [fr]");
+        });
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getFormattedMessage()).startsWith("Skipping Awin feed of programme 49 (Mute): language unknown");
+        });
+        assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage())
+                .contains("1 kept, 0 skipped by region, 0 skipped with unknown region, 1 skipped by language, 1 skipped with unknown language"));
+        assertNoSecretLogged(appender);
+    }
+
+    /**
+     * Locale and language-name spellings of French are read as {@code fr}; unknown values are unreadable.
+     */
+    @Test
+    void languageSpellingsAreNormalised()
+    {
+        assertThat(AwinFeedService.toLanguageCode("fr")).isEqualTo("fr");
+        assertThat(AwinFeedService.toLanguageCode(" FR ")).isEqualTo("fr");
+        assertThat(AwinFeedService.toLanguageCode("fr_FR")).isEqualTo("fr");
+        assertThat(AwinFeedService.toLanguageCode("fr-FR")).isEqualTo("fr");
+        assertThat(AwinFeedService.toLanguageCode("French")).isEqualTo("fr");
+        assertThat(AwinFeedService.toLanguageCode("Français")).isEqualTo("fr");
+        assertThat(AwinFeedService.toLanguageCode("es_ES")).isEqualTo("es");
+        assertThat(AwinFeedService.toLanguageCode("zz")).isNull();
+        assertThat(AwinFeedService.toLanguageCode("Klingon")).isNull();
+        assertThat(AwinFeedService.toLanguageCode(" ")).isNull();
+        assertThat(AwinFeedService.toLanguageCode(null)).isNull();
+    }
+
+    /**
+     * A feed list spelling the language as {@code fr_FR} or {@code French} is kept, labelled {@code fr}.
+     */
+    @Test
+    void feedLanguageSpelledAsLocaleOrNameIsKept() throws Exception
+    {
+        AwinFeedService service = buildOfflineService(catalogService(CATALOG_HEADER
+                + "42,Shop,Active,FR,fr_FR," + FEED_URL + "\n"
+                + "50,Other,Active,FR,French," + FEED_URL + "\n"));
+
+        assertThat(service.getDatasources()).hasSize(2)
+                .allSatisfy(ds -> assertThat(ds.getLanguage()).isEqualTo("fr"))
+                .extracting(DataSourceProperties::getAffiliationProgramId).containsExactlyInAnyOrder("42", "50");
+    }
+
+    /**
+     * The datasource language is the feed language: the programme region (merchant metadata FR) no longer
+     * overwrites it.
+     */
+    @Test
+    void datasourceLanguageIsTheFeedLanguageNotTheProgrammeRegion() throws Exception
+    {
+        String catalog = CATALOG_HEADER + "42,Shop,Active,FR,nl," + FEED_URL + "\n";
+        Path catalogFile = Files.writeString(tempDir.resolve("catalog.csv"), catalog, StandardCharsets.UTF_8);
+        Path merchantsFile = Files.writeString(tempDir.resolve("merchants.json"),
+                "[{\"id\":42,\"name\":\"Shop\",\"displayUrl\":\"https://www.shop.example\",\"primaryRegion\":{\"countryCode\":\"FR\"}}]",
+                StandardCharsets.UTF_8);
+        RemoteFileCachingService cacheService = mock(RemoteFileCachingService.class);
+        when(cacheService.retrieve(any(CacheResourceConfig.class))).thenReturn(catalogFile.toFile());
+        when(cacheService.getResource(anyString(), anyInt())).thenReturn(merchantsFile.toFile());
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setAllowedLanguages(Set.of("fr", "nl"));
+
+        assertThat(offlineService(config, cacheService).getDatasources()).singleElement()
+                .satisfies(ds -> assertThat(ds.getLanguage()).isEqualTo("nl"));
+    }
+
+    /**
+     * The language column is the configured {@code datasource-language-attribute}.
+     */
+    @Test
+    void languageColumnComesFromTheConfiguration() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.setDatasourceLanguageAttribute("Feed Language");
+        String catalog = "Advertiser ID,Advertiser Name,Membership Status,Primary Region,Feed Language,URL\n"
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + "48,Voghion ES,Active,FR,es," + FEED_URL + "\n";
+
+        assertThat(offlineService(config, catalogService(catalog)).getDatasources())
+                .extracting(DataSourceProperties::getAffiliationProgramId).containsExactly("42");
+    }
+
+    /**
+     * An allowed-languages list that normalises to empty falls back to fr, with an ERROR; and when the language
+     * filter keeps no feed out of a non-empty list, an ERROR is logged.
+     */
+    @Test
+    void emptyNormalisedAllowedLanguagesFallBackToFrenchAndEmptyResultIsAnError() throws Exception
+    {
+        FeedConfiguration config = feedConfiguration();
+        config.getAwin().setAllowedLanguages(Set.of("xx", "Klingon"));
+        AwinFeedService service = offlineService(config, catalogService(CATALOG_HEADER
+                + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + "48,Voghion ES,Active,FR,es," + FEED_URL + "\n"));
+        ListAppender<ILoggingEvent> appender = captureLogs();
+        try
+        {
+            assertThat(service.getDatasources()).extracting(DataSourceProperties::getAffiliationProgramId)
+                    .containsExactly("42");
+        }
+        finally
+        {
+            releaseLogs(appender);
+        }
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).contains("falling back to fr");
+        });
+
+        AwinFeedService spanishOnly = buildOfflineService(catalogService(CATALOG_HEADER
+                + "48,Voghion ES,Active,FR,es," + FEED_URL + "\n"));
+        ListAppender<ILoggingEvent> errors = captureLogs();
+        try
+        {
+            assertThat(spanishOnly.getDatasources()).isEmpty();
+        }
+        finally
+        {
+            releaseLogs(errors);
+        }
+        assertThat(errors.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getFormattedMessage()).startsWith("Awin language filter kept no feed");
+        });
+        assertNoSecretLogged(errors);
+    }
+
+    /**
+     * Returns a service built on {@code config} whose program and promotion loads are disabled.
+     */
+    private AwinFeedService offlineService(FeedConfiguration config, RemoteFileCachingService cacheService)
+    {
+        return new AwinFeedService(config, cacheService, dataSourceConfigService(), new SerialisationService(), "123456", SECRET)
+        {
+            @Override
+            protected Collection<AffiliationProgram> loadProgramsInternal()
+            {
+                return List.of();
+            }
+
+            @Override
+            protected Collection<AffiliationPromotion> loadPromotionsInternal()
+            {
+                return List.of();
+            }
+        };
+    }
+
+    /**
      * The configured {@code filter-attributes} replace the built-in Membership Status rule; without configuration
      * the Membership Status must still be Active.
      */
     @Test
     void filterAttributesComeFromTheConfiguration() throws Exception
     {
-        String catalog = CATALOG_HEADER + "42,Shop,Active,FR," + FEED_URL + "\n" + "47,Pending,Pending,FR," + FEED_URL + "\n";
+        String catalog = CATALOG_HEADER + "42,Shop,Active,FR,fr," + FEED_URL + "\n" + "47,Pending,Pending,FR,fr," + FEED_URL + "\n";
 
         // default: Membership Status = Active
         assertThat(buildOfflineService(catalogService(catalog)).getDatasources())

@@ -74,6 +74,22 @@ public class AwinFeedService extends AbstractFeedService {
         }
     }
 
+    /** ISO 639-1 language codes. */
+    private static final Set<String> ISO_LANGUAGE_CODES = Set.of(Locale.getISOLanguages());
+
+    /** Lower-case English and French language names to ISO 639-1 codes ("French", "Français"). */
+    private static final Map<String, String> LANGUAGE_CODES_BY_NAME = new HashMap<>();
+    static {
+        for (String code : Locale.getISOLanguages()) {
+            Locale language = Locale.of(code);
+            LANGUAGE_CODES_BY_NAME.put(language.getDisplayLanguage(Locale.ENGLISH).toLowerCase(Locale.ROOT), code);
+            LANGUAGE_CODES_BY_NAME.put(language.getDisplayLanguage(Locale.FRENCH).toLowerCase(Locale.ROOT), code);
+        }
+    }
+
+    /** Feed list column holding the feed language when {@code datasource-language-attribute} is not configured. */
+    static final String DEFAULT_LANGUAGE_ATTRIBUTE = "Language";
+
     // CSV mapper for parsing the catalog file.
     private final CsvMapper csvMapper;
 
@@ -167,6 +183,18 @@ public class AwinFeedService extends AbstractFeedService {
         int skippedByRegion = 0;
         int skippedUnknownRegion = 0;
 
+        Set<String> allowedLanguages = normalizedLanguages(feedConfig.getAwin().getAllowedLanguages());
+        if (allowedLanguages.isEmpty())
+        {
+            // An empty list would silently drop every feed: French stays the default
+            logger.error("Awin allowed-languages {} holds no valid ISO 639-1 language code, falling back to fr",
+                    feedConfig.getAwin().getAllowedLanguages());
+            allowedLanguages = Set.of("fr");
+        }
+        String languageAttribute = languageAttribute();
+        int skippedByLanguage = 0;
+        int skippedUnknownLanguage = 0;
+
         while (it.hasNext()) {
             Map<String, String> line = it.next();
 
@@ -214,6 +242,21 @@ public class AwinFeedService extends AbstractFeedService {
                 continue;
             }
 
+            // Language guard: a programme of an allowed region may publish feeds in other languages
+            String language = toLanguageCode(line.get(languageAttribute));
+            if (language == null) {
+                skippedUnknownLanguage++;
+                logger.warn("Skipping Awin feed of programme {} ({}): language unknown (column '{}' empty or unreadable), allowed languages {}",
+                        line.get("Advertiser ID"), feedKey, languageAttribute, allowedLanguages);
+                continue;
+            }
+            if (!allowedLanguages.contains(language)) {
+                skippedByLanguage++;
+                logger.info("Skipping Awin feed of programme {} ({}): language {} not in allowed languages {}",
+                        line.get("Advertiser ID"), feedKey, language, allowedLanguages);
+                continue;
+            }
+
             // (Optional) Apply filtering logic based on excludeFeedKeyContains.
             String feedUrl = line.get(feedConfig.getDatasourceUrlAttribute());
 
@@ -224,11 +267,8 @@ public class AwinFeedService extends AbstractFeedService {
                 ds.setAffiliationProgramId(String.valueOf(programId));
             }
 
-            // Optionally set additional CSV parsing options (e.g. language).
-            if (feedConfig.getDatasourceLanguageAttribute() != null) {
-                String language = line.get(feedConfig.getDatasourceLanguageAttribute());
-                ds.setLanguage(language);
-            }
+            // The datasource language is the feed language, not the programme region
+            ds.setLanguage(language);
 
             if (!merchants.isEmpty()) {
                 if (null != merchant ) {
@@ -238,9 +278,6 @@ public class AwinFeedService extends AbstractFeedService {
                     ds.setPortalUrl(merchant.getDisplayUrl());
                     ds.setAffiliatedPortalUrl(merchant.getClickThroughUrl());
                     ds.setName(extractNameAndTld(ds.getPortalUrl()));
-                    if (merchant.getPrimaryRegion() != null && merchant.getPrimaryRegion().getCountryCode() != null) {
-                       ds.setLanguage(merchant.getPrimaryRegion().getCountryCode().substring(0,2).toLowerCase());
-                    }
                     ds.setDescription(merchant.getDescription());
                 }
             } else {
@@ -253,8 +290,12 @@ public class AwinFeedService extends AbstractFeedService {
             logger.error("Awin region filter kept no programme (allowed regions {}, {} skipped by region, {} with unknown region): check the region column and the allowlist",
                     allowedRegions, skippedByRegion, skippedUnknownRegion);
         }
-        logger.info("Awin programmes by region (allowed {}): {} kept, {} skipped by region, {} skipped with unknown region",
-                allowedRegions, result.size(), skippedByRegion, skippedUnknownRegion);
+        if (result.isEmpty() && skippedByLanguage + skippedUnknownLanguage > 0) {
+            logger.error("Awin language filter kept no feed (allowed languages {}, {} skipped by language, {} with unknown language): check the language column '{}' and the allowlist",
+                    allowedLanguages, skippedByLanguage, skippedUnknownLanguage, languageAttribute);
+        }
+        logger.info("Awin programmes by region (allowed {}) and feeds by language (allowed {}): {} kept, {} skipped by region, {} skipped with unknown region, {} skipped by language, {} skipped with unknown language",
+                allowedRegions, allowedLanguages, result.size(), skippedByRegion, skippedUnknownRegion, skippedByLanguage, skippedUnknownLanguage);
         logger.info("Awin datasources loaded: {} entries", result.size());
         return result;
     }
@@ -324,6 +365,45 @@ public class AwinFeedService extends AbstractFeedService {
         if (regions != null) {
             for (String region : regions) {
                 String code = toCountryCode(region);
+                if (code != null) {
+                    normalized.add(code);
+                }
+            }
+        }
+        return normalized;
+    }
+
+    /**
+     * @return the feed list column holding the feed language: {@code datasource-language-attribute}, the Awin
+     *         {@value #DEFAULT_LANGUAGE_ATTRIBUTE} column otherwise
+     */
+    private String languageAttribute() {
+        String attribute = feedConfig.getDatasourceLanguageAttribute();
+        return attribute == null || attribute.isBlank() ? DEFAULT_LANGUAGE_ATTRIBUTE : attribute;
+    }
+
+    /**
+     * @param value ISO 639-1 code ("fr"), locale ("fr_FR", "fr-FR") or English / French language name ("French",
+     *              "Français")
+     * @return lower-case ISO 639-1 code, {@code null} when blank or unrecognised
+     */
+    static String toLanguageCode(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim().toLowerCase(Locale.ROOT);
+        if (trimmed.matches("[a-z]{2}([-_][a-z0-9]+)*")) {
+            String code = trimmed.substring(0, 2);
+            return ISO_LANGUAGE_CODES.contains(code) ? code : null;
+        }
+        return LANGUAGE_CODES_BY_NAME.get(trimmed);
+    }
+
+    private static Set<String> normalizedLanguages(Set<String> languages) {
+        Set<String> normalized = new HashSet<>();
+        if (languages != null) {
+            for (String language : languages) {
+                String code = toLanguageCode(language);
                 if (code != null) {
                     normalized.add(code);
                 }
