@@ -1156,6 +1156,23 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("CLIMATE_CLASS");
 	}
 
+	/**
+	 * GOU-4461: the rakuten.com values of the 10 refrigerators still holding FROID STATIQUE / FROID VENTILÉ in prod
+	 * (8422248097048 "Froid ventilé", 3701335307273 "Froid statique") give the neutral codes. Those products kept their
+	 * former value because the index rejected their rewrite, not because of the mapping.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "Froid ventilé|FAN_COOLED", "Froid statique|STATIC",
+			"Froid brassé|FAN_ASSISTED" })
+	void onProductGivesTheCoolingSystemCodeOfARakutenValue(String raw, String expected) throws Exception {
+		Product product = new Product(8422248097048L);
+		addSourcedAttribute(product, "TYPE(S) DE FROID", raw, "rakuten.com");
+
+		service.onProduct(product, realVerticals.getConfigById("refrigerator"));
+
+		assertThat(product.getAttributes().getIndexed().get("COOLING_SYSTEM").getValue()).isEqualTo(expected);
+	}
+
 	private Product productWithClimateFlags(String datasource, String sn, String n, String st, String t) {
 		Product product = new Product(123L);
 		addSourcedAttribute(product, "CLIMATECLASSSN", sn, datasource);

@@ -12,8 +12,28 @@ Spring context is created (`ProductIndexMappingRunner`, an
 
 - Index absent: created with `product-settings.json` and
   `product-mappings.json` (module `model`).
-- Index present: `product-mappings.json` is put on it (`PUT _mapping`). A
-  mapping change only adds fields; existing fields never change.
+- Index present: the `index.mapping.total_fields.limit` of
+  `product-settings.json` is set on it when higher than its current one
+  (`PUT _settings`, never lowered), then `product-mappings.json` is put on it
+  (`PUT _mapping`). A mapping change only adds fields; existing fields never
+  change.
+
+### Field budget (GOU-4461)
+
+Elasticsearch rejects a document that would add a field beyond
+`index.mapping.total_fields.limit`; the other documents of the same bulk
+request are indexed. `attributes.indexed` is dynamic, so a new attribute key,
+or the `provenance` of a key never written before, adds fields. On
+2026-12-18 the production index had exactly 1,500 fields (`scores` 789,
+`attributes` 620), its limit: the 40 refrigerators with `LOW_NOISE` needed
+`attributes.indexed.LOW_NOISE.provenance` and were rejected at every batch
+and sanitisation, keeping their former attributes (`FROID STATIQUE`, `1 PORTE`).
+Before GOU-4461 the limit was only read when the index was created. It is now
+2,000 and the `api` raises it on the existing index at startup.
+
+Check the margin, read only:
+`GET products-moustik/_settings/index.mapping.total_fields.limit` and the
+number of fields of `GET products-moustik/_mapping`.
 
 `ui` and `front-api` never write to the products index at startup. The
 `Product` document has `createIndex = false` and `alwaysWriteMapping = false`,
@@ -67,6 +87,7 @@ keeps this logger at `INFO` so the result line stays visible.
 | --- | --- | --- |
 | INFO | `action CREATED, attempt n/3, <d> ms` | Index created with settings and mapping. |
 | INFO | `action MAPPING_UPDATED, attempt n/3, <d> ms` | Mapping put on the existing index. |
+| INFO | `index.mapping.total_fields.limit raised from <old> to <new>` | Field limit of `product-settings.json` set on the existing index (before the mapping). |
 | WARN | `attempt n/3 failed` | One attempt failed. The line carries the full stack trace, `Caused by` included: read the last `Caused by` for the root cause (timeout, 401/403, `cluster_block_exception`...). |
 | ERROR | `failed after 3 attempts, <d> ms, mapping not applied; the api keeps starting` | All attempts failed. The `api` runs with the mapping already in the index. |
 | ERROR | `interrupted after n attempt(s)` | The JVM was stopping during a retry wait. |
