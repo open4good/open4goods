@@ -31,7 +31,7 @@ describe('buildVerticalLinks', () => {
         verticalHomeUrl: '/televiseurs/',
         verticalHomeTitle: 'Téléviseurs',
         order: 1,
-        subCategories: [{ slug: 'oled', h1Title: 'OLED' }],
+        subCategories: [{ id: 's', slug: 'oled', h1Title: 'OLED' }],
         guides: ['guide-tv'],
       },
       { id: 'off', verticalHomeUrl: '/off', enabled: false },

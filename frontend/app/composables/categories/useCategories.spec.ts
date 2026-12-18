@@ -85,6 +85,8 @@ describe('useCategories composable', () => {
         ],
         guides: ['g'],
       },
+      { id: 'off', enabled: false, guides: ['hidden'] },
+      { id: 'bare', verticalHomeUrl: '/bare' },
     ])
 
     const { useCategories } = await import('./useCategories')
@@ -94,9 +96,7 @@ describe('useCategories composable', () => {
     expect(navigation).toEqual([
       {
         id: 'category-1',
-        verticalHomeUrl: '/dish-washers',
-        verticalHomeTitle: 'Lave-vaisselle',
-        subCategories: [{ slug: 'silencieux', h1Title: 'Silencieux' }],
+        subCategories: [['silencieux', 'Silencieux']],
         guides: ['g'],
       },
     ])

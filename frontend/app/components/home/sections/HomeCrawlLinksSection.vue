@@ -39,7 +39,8 @@ import {
 import { humanizeSlug } from '~/utils/_product-title'
 import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
-const MAX_GUIDES = 8
+// Enough for every published guide (11 in Dec. 2026): a new guide must not drop out (GOU-4454).
+const MAX_GUIDES = 16
 const MAX_PRODUCTS = 6
 
 const { t, locale } = useI18n()
