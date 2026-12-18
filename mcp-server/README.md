@@ -118,6 +118,7 @@ spread litre by litre (251, 253, 255, 262, 269 L...); TV diagonals come in steps
 | `lastVariation`, `lastVariationMerchant` | `trend.variation` and `trend.lastPriceDatasourceName`: front-api compares the best offer with its merchant's previous price when the history has one, else with the previous best price (`PriceTrend.of`) | yes; a `lastVariationMerchant` other than the best offer's merchant is a change of best offer, not a merchant's price change |
 | best offer, `newOffers`, `usedOffers` | `offers.offersByCondition`: offers with a `/contrib/` link, cheapest first, equal prices by merchant name then new before used (`ProductViewMapper.OFFER_ORDER`) | yes |
 | `list_category_filters` values | the 25 most frequent values, in the order of the attribute's `parser.tokenMatch` when its `attributeValuesOrdering` is `MAPPED` (front-api returns them by count) | yes |
+| `list_category_filters` `valueLabels` | the French `label` front-api gives to a bucket, from the `values` block of `attributes/<KEY>.yml` (ADR 0025, section 10); only the values that have one, absent otherwise. A filter takes the value, never the label | yes |
 
 `newPrice` leaves out the products whose cheapest offer is used: the index keeps the cheapest offer of
 any condition only. A sub-category applies its `activatedFilters` exactly as its page does.

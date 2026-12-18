@@ -188,9 +188,17 @@ public final class FrontApiDtos {
             Double min, Double max) {
     }
 
-    /** One bucket: {@code key} is the value or the lower bound; {@code missing} counts products without value. */
+    /**
+     * One bucket: {@code key} is the value or the lower bound; {@code missing} counts products without value;
+     * {@code label} is the label of a value code in French, absent when the catalogue has none (ADR 0025, section 10).
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record AggregationBucket(String key, Double to, Long count, Boolean missing) {
+    public record AggregationBucket(String key, Double to, Long count, Boolean missing, String label) {
+
+        /** Bucket without label. */
+        public AggregationBucket(String key, Double to, Long count, Boolean missing) {
+            this(key, to, count, missing, null);
+        }
     }
 
     /** {@code GET /products/fields/filters/{verticalId}} response: filterable fields of a vertical. */

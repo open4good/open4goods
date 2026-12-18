@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.dto.product;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -20,6 +22,11 @@ public record ProductIndexedAttributeDto(
         @Schema(description = "True when the confidence of the value is LOW, or below the scoreMinConfidence of the "
                 + "attribute in the matrix: the value is shown as not verified. False when the confidence is unknown. Always set by the product "
                 + "mapping; boxed so that a payload written before this field still reads back.")
-        Boolean unverified
+        Boolean unverified,
+        @Schema(description = "Label of the value code in the requested language, from the values block of "
+                + "attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: "
+                + "no fallback to another language, the value stays the code.", nullable = true, example = "Pose libre")
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String label
 ) {
 }

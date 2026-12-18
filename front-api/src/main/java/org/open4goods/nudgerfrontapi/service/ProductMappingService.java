@@ -579,7 +579,7 @@ public class ProductMappingService {
                 commercialLabel != null ? commercialLabel
                         : safeCanonicalName(product, resolveLocalisedString(product.getNames().getCardName(), domainLanguage, locale)),
                 pageTitleLabel != null ? pageTitleLabel
-                        : productSeoMetaService.withColorSuffix(product, vConfig,
+                        : productSeoMetaService.withColorSuffix(product, vConfig, domainLanguage,
                                 productSeoMetaService.stripManufacturerReference(
                                         safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
                                         product)),
@@ -1386,7 +1386,9 @@ public class ProductMappingService {
                 provenance == null ? null
                         : new ProductValueProvenanceDto(provenance.sourceClass(), provenance.date(),
                                 provenance.confidence()),
-                isUnverified(provenance, config == null ? null : config.getGovernance()));
+                isUnverified(provenance, config == null ? null : config.getGovernance()),
+                config == null || domainLanguage == null ? null
+                        : config.valueLabel(attribute.getValue(), domainLanguage.languageTag()));
     }
 
     /**
