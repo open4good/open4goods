@@ -922,3 +922,64 @@ describe('/marques/[slug] page, manufacturing', () => {
     expect(wrapper.find('iframe, canvas, svg.map').exists()).toBe(false)
   })
 })
+
+// Brand part of the ImpactScore (GOU-4409): one line per active brand criterion,
+// linked to the category method, apart from the Baromètre SAV block.
+describe('/marques/[slug] page, brand part of the ImpactScore', () => {
+  beforeEach(() => {
+    useRuntimeConfig().public.brandPagesEnabled = true
+    brandFetch.mockReset()
+  })
+  afterEach(async () => {
+    useRuntimeConfig().public.brandPagesEnabled = false
+    clearNuxtData()
+    await clearError()
+  })
+
+  it('adds the brand part line to the category where the criterion is active', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG,
+      verticals: [
+        {
+          ...SAMSUNG.verticals![0]!,
+          brandCriteria: [
+            {
+              criterion: 'BRAND_RELIABILITY',
+              source: 'FNAC_DARTY_SERVICE_BAROMETER',
+              edition: '2026',
+              publishedAt: '2026-10-08',
+              url: 'https://www.darty.com/barometre-sav',
+              weight: 0.05,
+            },
+          ],
+        },
+        SAMSUNG.verticals![1]!,
+      ],
+    })
+    const wrapper = await mountBrandPage()
+
+    const [tv, wineCooler] = wrapper.findAll('[data-test="brand-vertical"]')
+    const line = tv!.get('[data-test="brand-part"]')
+    expect(line.text().replace(/\s/g, ' ')).toContain(
+      "La note de ses produits comprend une part marque : la fiabilité de SAMSUNG publiée par le Baromètre SAV Fnac Darty (édition 2026) compte pour 5 % de la note d'un produit quand la marque y figure."
+    )
+    expect(tv!.get('[data-test="brand-part-link"]').attributes('href')).toBe(
+      '/televiseurs/ecoscore#category-impact-brand-part'
+    )
+    // The brand score stays the mean ImpactScore: the method sentence no longer
+    // says that no brand criterion enters it.
+    expect(tv!.text()).not.toContain('Aucun critère propre à la marque')
+
+    // Criterion inactive in the other category: nothing changes there.
+    expect(wineCooler!.find('[data-test="brand-part"]').exists()).toBe(false)
+    expect(wineCooler!.text()).toContain('Aucun critère propre à la marque')
+  })
+
+  it('shows no brand part line while no criterion is active', async () => {
+    brandFetch.mockReturnValue(SAMSUNG)
+    const wrapper = await mountBrandPage()
+
+    expect(wrapper.find('[data-test="brand-part"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('part marque')
+  })
+})

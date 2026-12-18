@@ -1241,6 +1241,11 @@
           "exclusions": "No value for Proline and the other own brands of Fnac Darty (the retailer would rate its own brand), for a brand or a family under the publication threshold of the barometer, for an edition older than 24 months and for a product whose family is unknown. The weight is then carried over to the product's criteria: nothing is imputed.",
           "bias": "The barometer only sees the appliances sold and repaired by Fnac Darty. A brand that sells little there can be missing without telling anything about its reliability.",
           "coverage": "This brand data does not count in the coverage: it never makes a product with insufficient data rated and is not counted among the filled criteria."
+        },
+        "brandPage": {
+          "line": "The score of its products includes a brand part: the reliability of {brand} published by the {source} ({edition}) counts for {weight} of the score of a product when the brand is listed.",
+          "noEdition": "The brand part of the ImpactScore is active in this category, but no edition in force of the {source} covers it.",
+          "link": "See the brand part in the method"
         }
       }
     },
@@ -4442,7 +4447,8 @@
       "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
       "method": "The brand score is the mean ImpactScore of its rated products in the category. No brand-specific criterion enters this calculation.",
       "methodLink": "Understand the ImpactScore",
-      "empty": "No rated category for this brand."
+      "empty": "No rated category for this brand.",
+      "methodWithBrandPart": "The brand score is the mean ImpactScore of its rated products in the category."
     },
     "manufacturing": {
       "title": "Manufacturing",
