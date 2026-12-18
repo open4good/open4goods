@@ -298,25 +298,61 @@ for (const width of [960, 1440]) {
 }
 
 /**
- * List view of the category page in the page column (GOU-4073): the 1 200 px column leaves 722 px to a
- * row, under the 774 px of the wide columns. Fails when no product row renders (stubbed
- * `/products/cards`) or when a row is wider than its box, which cuts the prices and the compare button.
+ * List view of the category page in the page column (GOU-4073), rendered by the list card B since GOU-4362
+ * (`ListProductCard`). Fails when no card renders (stubbed `/products/cards`), when a card is wider than its
+ * box or its grid cell, or when a price or the compare button leaves the card or its price box: they would be cut.
  */
 for (const width of [1280, 1440]) {
-  test(`/televiseurs fits each list row in the page column (${width} px)`, async ({
+  test(`/televiseurs fits each list card in the page column (${width} px)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/televiseurs', { waitUntil: 'networkidle' })
-    const rows = page.locator('.category-product-list__layout')
-    await expect(rows.first()).toBeVisible()
+    const cards = page.locator('.list-product-card')
+    await expect(cards.first()).toBeVisible()
 
-    const overflows = await rows.evaluateAll(elements =>
-      elements.map(element => element.scrollWidth - element.clientWidth)
-    )
+    const layout = await cards.evaluateAll(elements => {
+      const failures: string[] = []
+      elements.forEach((card, index) => {
+        const box = card.getBoundingClientRect()
+        const cell = card
+          .closest('.list-product-grid__cell')!
+          .getBoundingClientRect()
+        const outside = (inner: DOMRect, outer: DOMRect) =>
+          inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5
+        if (card.scrollWidth > card.clientWidth) {
+          failures.push(
+            `card ${index}: ${card.scrollWidth - card.clientWidth} px wider than its box`
+          )
+        }
+        if (outside(box, cell)) failures.push(`card ${index}: out of its cell`)
+        for (const part of card.querySelectorAll(
+          '.product-price-rows__amount, .list-product-card__compare'
+        )) {
+          const rect = part.getBoundingClientRect()
+          const priceBox = part.closest('.product-price-rows')
+          if (
+            outside(rect, box) ||
+            (priceBox && outside(rect, priceBox.getBoundingClientRect())) ||
+            part.scrollWidth > part.clientWidth
+          ) {
+            failures.push(`card ${index}: ${part.className} cut`)
+          }
+        }
+      })
+      return {
+        cards: elements.length,
+        prices: elements.filter(card =>
+          card.querySelector('.product-price-rows__amount')
+        ).length,
+        failures,
+      }
+    })
 
-    expect(overflows.length).toBeGreaterThan(0)
-    expect(overflows.filter(overflow => overflow > 0)).toEqual([])
+    expect(layout.cards).toBeGreaterThan(0)
+    // The stubbed cards all carry a new offer: a card without its price would hide a cut.
+    expect(layout.prices).toBe(layout.cards)
+    expect(layout.failures).toEqual([])
   })
 }
 
