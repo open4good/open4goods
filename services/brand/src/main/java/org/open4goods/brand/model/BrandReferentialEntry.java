@@ -20,6 +20,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * <p>The optional {@code serviceBarometer} array lists the notes of this
  * commercial brand (not of its company) in the Fnac Darty Baromètre SAV, per
  * edition and product family (see {@link ServiceBarometerRating}).
+ *
+ * <p>The optional {@code newsQuery} is the GDELT query of the brand, read by
+ * the press collector of the referential; the validated articles themselves
+ * live in the company file (see {@link BrandNews}).
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class BrandReferentialEntry {
@@ -42,6 +46,8 @@ public class BrandReferentialEntry {
     private List<BrandManufacturer> manufacturers = new ArrayList<>();
     /** Baromètre SAV notes of the brand per edition and family; only the reliability note feeds {@code BRAND_RELIABILITY}. */
     private List<ServiceBarometerRating> serviceBarometer = new ArrayList<>();
+    /** GDELT query of the brand for the press collector, {@code null} when not set. */
+    private String newsQuery;
 
     public String getCanonicalName() {
         return canonicalName;
@@ -144,5 +150,13 @@ public class BrandReferentialEntry {
             }
         }
         this.serviceBarometer = kept;
+    }
+
+    public String getNewsQuery() {
+        return newsQuery;
+    }
+
+    public void setNewsQuery(String newsQuery) {
+        this.newsQuery = newsQuery;
     }
 }

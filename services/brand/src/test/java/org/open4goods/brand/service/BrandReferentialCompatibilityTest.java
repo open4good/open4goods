@@ -31,7 +31,8 @@ import tools.jackson.databind.JsonNode;
  * open4good/brands-company-mapping unchanged, and the additive shape of the
  * brand lot 2 (site confidence, optional coordinates, commitments, Baromètre
  * SAV notes). Unknown enum values and incomplete barometer entries never fail a
- * load.
+ * load. The lot 4 fields ({@code newsQuery}, {@code news}) read as absent on
+ * these copies; their rules are tested in {@link BrandNewsLoadingTest}.
  */
 class BrandReferentialCompatibilityTest {
 
@@ -337,8 +338,15 @@ class BrandReferentialCompatibilityTest {
         assertSameValues("referential", rawReferential,
                 serialisationService.jsonMapper().valueToTree(service.getReferential()));
 
+        // GOU-4473: no news on main yet, the additive fields read as absent
+        assertThat(service.getReferential().getBrands()).allSatisfy(
+                entry -> assertThat(entry.getNewsQuery()).isNull());
+        assertThat(service.getReferential().getBrands()).allSatisfy(
+                entry -> assertThat(service.news(entry.getCanonicalName())).isEmpty());
+
         for (String id : companies) {
             Company company = service.getCompany(id).orElseThrow();
+            assertThat(company.getNews()).as(id).isEmpty();
             assertSameValues(id, serialisationService.jsonMapper().readTree(resource(fixture, "brands/" + id + ".json")),
                     serialisationService.jsonMapper().valueToTree(company));
         }
