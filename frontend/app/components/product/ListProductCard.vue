@@ -247,7 +247,10 @@ const attributesLine = computed(() =>
     grid-template-areas: "image body offer"
     align-items: center
 
-    // At the bottom of the row: clear of the compare button, top right.
+    // Top of the row, 4 px under the compare button (absolute, top right, 2.5rem square), which the offer column
+    // runs under: centred, the line slips 5 px under the button; at the bottom, the first merchant link sat 79 px
+    // from the card top instead of 57 (GOU-4490).
     .list-product-card__offer
-      align-self: end
+      align-self: start
+      margin-top: calc(var(--space-8) + 2.5rem + var(--space-4) - var(--space-12))
 </style>
