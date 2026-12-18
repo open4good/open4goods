@@ -427,9 +427,15 @@ Every downstream call should be wrapped in a thin service that:
   by `ScoreView.brandCriterion` from `impactScore.brandCriteria`): value, family, edition, source, effective weight and
   "Donnée de marque, pas du produit", or "Pas de donnée de marque, poids reporté sur les critères du produit" without value; a score without
   brand criterion keeps the generic card. A brand criterion without value is never listed as missing product data.
+  A brand criterion has no attribute config: its row in the details table, its card and its radar axis take their
+  label from `components.impactScore.brandPart.criteria.<id>` (`resolveImpactCriterionLabel`), never its key; a new
+  brand criterion adds its label in every locale (GOU-4469).
   Brand page: one line per criterion under the method sentence of `BrandVerticalCard` (source, edition, weight, link
   to the "Part marque" section), apart from `BrandServiceBarometerSection`; the method sentence then no longer says
-  that no brand criterion enters the score. Helpers in `app/utils/_impact-score-brand-part.ts`.
+  that no brand criterion enters the score. A brand of `barometerPublisherBrand`, or without reliability note of the
+  criterion's edition for a family covering the vertical in `serviceBarometer`, gets instead a line saying that its
+  products have no brand part and that the weight goes to the product's criteria (`resolveBrandPartGap`, rule of the
+  api `BrandReliabilityResolver`, GOU-4469). Helpers in `app/utils/_impact-score-brand-part.ts`.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)

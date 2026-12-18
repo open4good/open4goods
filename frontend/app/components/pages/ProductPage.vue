@@ -302,7 +302,10 @@ import {
   resolveImpactScoreV2,
   resolvePanelPositionLevel,
 } from '~/utils/_impact-score-v2'
-import { resolveBrandCriterion } from '~/utils/_impact-score-brand-part'
+import {
+  resolveBrandCriterion,
+  resolveImpactCriterionLabel,
+} from '~/utils/_impact-score-brand-part'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
 import {
@@ -385,7 +388,7 @@ const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
 const { $fetch: csrfFetch } = useNuxtApp()
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const { isLoggedIn } = useAuth()
 const { y: scrollY } = useWindowScroll()
 
@@ -1199,6 +1202,14 @@ const impactScoreV2 = computed(() =>
   resolveImpactScoreV2(product.value?.scores)
 )
 
+// A brand criterion has no attribute config: without its i18n label, the details
+// table, its card and the radar would show its key (BRAND_RELIABILITY, GOU-4469).
+const impactCriterionLabel = (
+  scoreId: string,
+  label: string | null | undefined
+): string =>
+  resolveImpactCriterionLabel(scoreId, label, impactScoreV2.value, t, te)
+
 // designV1Enabled: the impact panel names the rank, V1 included (GOU-4068).
 const impactPanelPositionLevel = computed(() =>
   resolvePanelPositionLevel(
@@ -1220,10 +1231,11 @@ const notFilledMatrixScores = computed(() => {
       const attributeConfig = attributeConfigMap.value.get(key)
       return {
         id: key,
-        name:
-          availableImpactCriteriaMap.value.get(key)?.title ??
-          attributeConfig?.name ??
+        name: impactCriterionLabel(
           key,
+          availableImpactCriteriaMap.value.get(key)?.title ??
+            attributeConfig?.name
+        ),
       }
     })
 })
@@ -1290,7 +1302,7 @@ const impactScores = computed(() => {
 
     return {
       id: score.id,
-      label: score.name,
+      label: impactCriterionLabel(normalizedScoreId, score.name),
       description: score.description ?? null,
       icon: attributeConfig?.icon ?? null,
       // For subscores, relativeValue should contain relativ.value for radar/table display
@@ -1556,7 +1568,7 @@ const radarData = computed<RadarDataset>(() => {
         return null
       }
 
-      const name = score.name?.trim() ?? id
+      const name = impactCriterionLabel(id, score.name)
       const productValue = extractAbsoluteScoreValue(score)
 
       if (!(

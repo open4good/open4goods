@@ -1,5 +1,6 @@
 import { toBrandSourceDate } from '~/utils/_brand-source-date'
 import type {
+  BrandServiceBarometerDto,
   ProductImpactScoreBrandCriterionDto,
   ProductImpactScoreStatusDto,
 } from '~~/shared/api-client'
@@ -25,6 +26,64 @@ export const resolveBrandCriterion = (
       criterion => criterion.criterion?.trim().toUpperCase() === id
     ) ?? null
   )
+}
+
+/**
+ * Label of an ImpactScore criterion on the product page (GOU-4469). A brand criterion
+ * of the product (`impactScore.brandCriteria`) has no attribute config, so front-api
+ * names its score after its key and the matrix lists it under its key alone: it takes
+ * its label from `components.impactScore.brandPart.criteria`. Any other criterion keeps
+ * the given label, else its id.
+ */
+export const resolveImpactCriterionLabel = (
+  scoreId: string,
+  label: string | null | undefined,
+  status: ProductImpactScoreStatusDto | null | undefined,
+  t: (key: string) => string,
+  te: (key: string) => boolean
+): string => {
+  const criterion = resolveBrandCriterion(status, scoreId)
+    ?.criterion?.trim()
+    .toUpperCase()
+  const key = `components.impactScore.brandPart.criteria.${criterion}`
+  if (criterion && te(key)) {
+    return t(key)
+  }
+  return label?.trim() || scoreId
+}
+
+/** Why a brand has no value for the brand criterion of a vertical. */
+export type BrandPartGap = 'excluded' | 'absent'
+
+/**
+ * Whether the products of a brand get no value for the brand criterion of a vertical,
+ * as the api batch decides it (`BrandReliabilityResolver`, GOU-4469): `excluded` for a
+ * brand of the distributor that publishes the barometer (`barometerPublisherBrand`),
+ * `absent` when no note of the criterion's edition, for a family covering the vertical,
+ * has a reliability. Null when the brand has such a note.
+ */
+export const resolveBrandPartGap = (
+  brand: {
+    publisherBrand: boolean
+    serviceBarometer: readonly BrandServiceBarometerDto[]
+  },
+  verticalId: string | null | undefined,
+  edition: string
+): BrandPartGap | null => {
+  if (brand.publisherBrand) {
+    return 'excluded'
+  }
+  const vertical = verticalId?.trim()
+  const wanted = edition.trim().toLowerCase()
+  const rated =
+    Boolean(vertical) &&
+    brand.serviceBarometer.some(
+      note =>
+        note.edition?.trim().toLowerCase() === wanted &&
+        (note.verticalIds ?? []).includes(vertical ?? '') &&
+        note.reliability != null
+    )
+  return rated ? null : 'absent'
 }
 
 /**
