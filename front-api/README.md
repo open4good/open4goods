@@ -24,6 +24,12 @@ Additional properties configure token generation:
 - `front.security.access-token-expiry` - duration before an access token expires (default `PT30M`).
 - `front.security.refresh-token-expiry` - duration before a refresh token expires (default `P7D`).
 
+The Metriks workflow reads `/api/metriks/**` with its own key, `front.security.metriks-key` (GOU-4498), sent raw in
+the `Authorization` header (`curl -H "Authorization: $KEY" .../api/metriks/<segment>`). The key grants
+`ROLE_METRIKS` alone and only on `/api/metriks/<segment>`; anywhere else it authenticates nothing (401). The
+`/api/metriks/**` paths require `ROLE_METRIKS`: the shared token does not open them. Without the property (the
+default), no Metriks key is accepted.
+
 With this configuration all calls stay on the same origin and the built-in CORS
 rules apply correctly.
 

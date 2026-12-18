@@ -500,6 +500,11 @@
       "description": "Shared secret accepted in the X-Shared-Token header."
     },
     {
+      "name": "front.security.metriks-key",
+      "type": "java.lang.String",
+      "description": "Key of the Metriks workflow, sent raw in the Authorization header: grants ROLE_METRIKS alone, only on /api/metriks/<segment> (GOU-4498). Blank (default): no Metriks key is accepted."
+    },
+    {
       "name": "front.share.url-fetch-extraction-enabled",
       "type": "java.lang.Boolean",
       "description": "Enable URL fetch extraction during share resolution.",

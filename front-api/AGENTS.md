@@ -60,6 +60,10 @@ The module exposes configurable security settings via
 
 - `front.security.enabled` - toggle Spring Security.
 - `front.security.cors-allowed-hosts` - list of allowed CORS origins.
+- `front.security.metriks-key` - key of the Metriks workflow (GOU-4498), sent raw in the `Authorization` header
+  (never a query parameter, never `Bearer`). `MetriksKeyFilter` grants `ROLE_METRIKS` alone, only on
+  `/api/metriks/<segment>` (strict pattern, constant-time comparison); `/api/metriks/**` requires `ROLE_METRIKS`.
+  Blank (default): no Metriks key is accepted. Never commit or log it.
 
 `impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
 `BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api

@@ -219,6 +219,8 @@ front:
     cors-allowed-hosts: ${FRONT_SECURITY_CORS_ALLOWED_HOSTS:http://localhost:8082,http://localhost:3000}
     jwt-secret: ${FRONT_SECURITY_JWT_SECRET:CHANGE_ME_TO_A_LONG_SECRET_VALUE_32_BYTES_MIN}
     shared-token: ${FRONT_SECURITY_SHARED_TOKEN:CHANGE_ME_SHARED_TOKEN}
+    # Metriks workflow key (GOU-4498): empty by default, so no Metriks key is accepted; rendered by Ops, never here.
+    metriks-key: ${FRONT_SECURITY_METRIKS_KEY:}
     google-sso:
       enabled: ${FRONT_SECURITY_GOOGLE_SSO_ENABLED:false}
       client-id: ${FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID:}
