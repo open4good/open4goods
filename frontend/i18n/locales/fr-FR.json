@@ -1120,6 +1120,11 @@
           "exclusions": "Pas de valeur pour Proline et les autres marques propres de Fnac Darty (le distributeur noterait sa propre marque), pour une marque ou une famille sous le seuil de publication du baromètre, pour une édition de plus de 24 mois et pour un produit dont la famille n'est pas connue. Le poids est alors reporté sur les critères du produit : rien n'est imputé.",
           "bias": "Le baromètre ne voit que les appareils vendus et réparés par Fnac Darty. Une marque peu vendue chez eux peut y manquer sans que cela dise quoi que ce soit de sa fiabilité.",
           "coverage": "Cette donnée de marque ne compte pas dans la couverture : elle ne fait jamais noter un produit aux données insuffisantes et n'entre pas dans le compte des critères renseignés."
+        },
+        "brandPage": {
+          "line": "La note de ses produits comprend une part marque : la fiabilité de {brand} publiée par le {source} ({edition}) compte pour {weight} de la note d'un produit quand la marque y figure.",
+          "noEdition": "La part marque de l'ImpactScore est active dans cette catégorie, mais aucune édition en vigueur du {source} ne la couvre.",
+          "link": "Voir la part marque dans la méthode"
         }
       }
     },
@@ -4637,7 +4642,8 @@
       "productsLink": "Voir les {count} produits {brand} | Voir le produit {brand} | Voir les {count} produits {brand}",
       "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Aucun critère propre à la marque n'entre dans ce calcul.",
       "methodLink": "Comprendre l'ImpactScore",
-      "empty": "Aucune catégorie notée pour cette marque."
+      "empty": "Aucune catégorie notée pour cette marque.",
+      "methodWithBrandPart": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie."
     },
     "manufacturing": {
       "title": "Fabrication",
