@@ -138,6 +138,10 @@ const attributesLine = computed(() =>
 </script>
 
 <style scoped lang="sass">
+// From 560 px the offer line sits under the compare button (top: --space-8, `size="compact"` of
+// CompareToggleButton: 2.5rem), 4 px below it, measured from the card padding (GOU-4490).
+$offer-under-compare: calc(var(--space-8) + 2.5rem + var(--space-4) - var(--space-12))
+
 .list-product-card
   position: relative
   display: grid
@@ -247,7 +251,8 @@ const attributesLine = computed(() =>
     grid-template-areas: "image body offer"
     align-items: center
 
-    // At the bottom of the row: clear of the compare button, top right.
+    // Top of the row, under the compare button: centred, the line slips under it (GOU-4490).
     .list-product-card__offer
-      align-self: end
+      align-self: start
+      margin-top: $offer-under-compare
 </style>
