@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.open4goods.icecat.config.yml.IcecatConfiguration;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
+import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SecurityProperties;
 import org.open4goods.services.captcha.config.HcaptchaProperties;
 import org.open4goods.services.feedback.config.FeedbackConfiguration;
@@ -70,6 +71,9 @@ class RenderedSecretsConfigTreeTest {
             entry("captcha.secret-key", binder -> bind(binder, "captcha", HcaptchaProperties.class).getSecretKey()),
             entry("feedback.github.access-token",
                     binder -> bind(binder, "feedback", FeedbackConfiguration.class).getGithub().getAccessToken()),
+            // Service account key of the Google CSS API client, read through CssProperties (GOU-4493).
+            entry("front.css.sync.service-account-json",
+                    binder -> bind(binder, "front.css", CssProperties.class).getSync().getServiceAccountJson()),
             // ImpactScore methodology version forced per vertical, read by the VerticalsConfigService bean (GOU-1882).
             entry(VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY,
                     binder -> binder.bind(VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY, String.class)

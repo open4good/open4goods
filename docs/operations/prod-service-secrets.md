@@ -162,6 +162,7 @@ before anything is written.
 | `FRONT_API_JWT_SECRET`            | front-api: tree `front.security.jwt-secret`; frontend: `FRONT_SECURITY_JWT_SECRET`                                                                                            | JWT signature (front-api signs, frontend verifies admin tokens) |
 | `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; mcp-server: tree `mcp.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                            | `X-Shared-Token` machine calls                                 |
 | `FRONT_API_GITHUB_TOKEN`          | front-api: tree `feedback.github.access-token`                                                                                                                                | GitHub feedback issues                                         |
+| `FRONT_API_CSS_SA_JSON`           | front-api: tree `front.css.sync.service-account-json` (service account JSON)                                                                                                  | Google CSS API client (`GoogleCssProductsClient`, GOU-4493); prod only |
 | `GOOGLE_SSO_CLIENT_ID` (required) | front-api: `FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID`; frontend: `NUXT_GOOGLE_OAUTH_CLIENT_ID`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-id` | Google SSO ([Google SSO OAuth clients](google-sso-oauth-clients.md)); admin login (GOU-1091), api login (GOU-1393) |
 | `GOOGLE_SSO_CLIENT_SECRET` (required) | frontend: `NUXT_GOOGLE_OAUTH_CLIENT_SECRET`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-secret`                     | Google SSO; admin and api logins                               |
 | `O4G_ELASTICSEARCH_PASSWORD` (source) | api, ui, front-api: tree `spring.elasticsearch.password`                                                                                                                 | Elasticsearch user `elastic` (`infraSecrets.yml` only)         |
@@ -176,6 +177,10 @@ Google service accounts (project `nudger-fr`, replacing the suspended
 `API_VERTEX_BATCH_JSON` targets `nudger-vertex-batch`. The keys are **still to
 be issued** (campaign pending, GOU-3153); until then these three secrets hold
 no valid key.
+`FRONT_API_CSS_SA_JSON` targets `nudger-css-sync`, an Admin user of the CSS
+domain in CSS Center (GOU-4493); front-api reads it only when
+`front.css.sync.enabled=true`, and `front.css.sync.service-account-path` must
+stay unset, since it wins over the rendered key.
 
 Not rendered, on purpose:
 
