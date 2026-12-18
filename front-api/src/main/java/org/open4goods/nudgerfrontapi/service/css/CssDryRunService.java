@@ -6,9 +6,11 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -26,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,7 +39,8 @@ import com.google.shopping.css.v1.CssProductInput;
 /**
  * CSS dry run (GOU-2080): evaluates every product of every enabled vertical and writes, in
  * {@code front.css.output-directory}, one NDJSON file per vertical (one {@link CssProductInput} per line, protobuf
- * {@code JsonFormat}) and the report ({@code report.json}, {@code report.md}).
+ * {@code JsonFormat}) and the report ({@code report.json}, {@code report.md}). Runs on demand, at startup
+ * ({@link CssDryRunStartupRunner}) or on {@code front.css.dry-run-cron} (GOU-4497), never two at a time.
  * <p>
  * Nothing is sent to Google: no CSS client is created.
  * </p>
@@ -46,6 +50,8 @@ import com.google.shopping.css.v1.CssProductInput;
 public class CssDryRunService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CssDryRunService.class);
+    private static final String REPORT_FILE = "report.json";
+    private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     private final ProductRepository productRepository;
     private final VerticalsConfigService verticalsConfigService;
@@ -100,6 +106,44 @@ public class CssDryRunService {
     }
 
     /**
+     * Reads the last report written in {@code front.css.output-directory}, whatever the run that wrote it (survives a
+     * restart). Never starts a run.
+     *
+     * @return the report (aggregates only), empty with a WARN log when the file is missing or unreadable
+     */
+    public Optional<CssDryRunReport> persistedReport() {
+        Path file = Path.of(properties.getOutputDirectory()).resolve(REPORT_FILE);
+        if (!Files.isRegularFile(file)) {
+            LOGGER.warn("CSS dry run report {} not found", file);
+            return Optional.empty();
+        }
+        try {
+            CssDryRunReport report = JSON.readValue(file.toFile(), CssDryRunReport.class);
+            if (report == null || report.generatedAt() == null || report.verticals() == null) {
+                LOGGER.warn("CSS dry run report {} incomplete, ignored", file);
+                return Optional.empty();
+            }
+            return Optional.of(report);
+        } catch (IOException e) {
+            LOGGER.warn("CSS dry run report {} unreadable: {}", file, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Scheduled entry point ({@code front.css.dry-run-cron}, disabled by default): same path as the admin endpoint,
+     * skipped when a run is in progress.
+     */
+    @Scheduled(cron = "${front.css.dry-run-cron:-}")
+    public void scheduledRun() {
+        if (start()) {
+            LOGGER.info("Scheduled CSS dry run started");
+        } else {
+            LOGGER.warn("Scheduled CSS dry run skipped: a run is already in progress");
+        }
+    }
+
+    /**
      * Starts a run in a dedicated thread.
      *
      * @return false when a run is already in progress
@@ -137,8 +181,11 @@ public class CssDryRunService {
             verticals.put(vertical.getId(), runVertical(vertical, resolver, directory));
         }
         CssDryRunReport report = new CssDryRunReport(clock.instant().toString(), verticals);
-        ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
-        json.writeValue(directory.resolve("report.json").toFile(), report);
+        // Atomic replacement: a concurrent persistedReport() reads the previous report or the new one, never half of it
+        Path tmp = directory.resolve(REPORT_FILE + ".tmp");
+        JSON.writeValue(tmp.toFile(), report);
+        Files.move(tmp, directory.resolve(REPORT_FILE), StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE);
         Files.writeString(directory.resolve("report.md"), report.toMarkdown(), StandardCharsets.UTF_8);
         last.set(report);
         LOGGER.info("CSS dry run: {} eligible / {} examined, files in {}", report.eligible(), report.examined(), directory);

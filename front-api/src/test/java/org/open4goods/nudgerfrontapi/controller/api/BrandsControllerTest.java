@@ -3,7 +3,9 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -24,6 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
+import org.open4goods.brand.model.BrandNews;
+import org.open4goods.brand.model.BrandNewsReview;
 import org.open4goods.brand.model.ProductRecall;
 import org.open4goods.brand.model.RecallSource;
 import org.open4goods.brand.service.BrandRecallService;
@@ -54,7 +58,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * is known and a failing recall service, and the lot 1 response kept field for field; since GOU-4000, the Baromètre SAV
  * notes (two families and two editions, sorted; none; publisher brand) and the lot 1 and lot 2 fields unchanged by them;
  * since GOU-4412, the manufacturing sites per vertical (sourced group factory, merchant-declared country reduced to the
- * country, empty list when unknown, no coordinates) and the other fields unchanged by them.
+ * country, empty list when unknown, no coordinates) and the other fields unchanged by them; since GOU-4474, the press
+ * articles (validated only, 12-month window on a fixed clock, 5 most recent, never the review, empty array by default,
+ * rules checked again in front-api).
  */
 class BrandsControllerTest {
 
@@ -187,6 +193,9 @@ class BrandsControllerTest {
 
     private static final Instant RETRIEVED = Instant.parse("2026-12-06T06:00:00Z");
 
+    /** Clock of the brand pages: the 12-month window of the press articles starts at 2025-12-18T12:00:00Z. */
+    private static final Instant NOW = Instant.parse("2026-12-18T12:00:00Z");
+
     private BrandsProperties properties;
     private BrandScoreService brandScoreService;
     private BrandRecallService brandRecallService;
@@ -242,9 +251,9 @@ class BrandsControllerTest {
     }
 
     private MockMvc mockMvc(BrandService brandService) {
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals,
-                brandRecallService, properties, new ImpactScoreBrandSourceService(brandService,
-                        Clock.fixed(Instant.parse("2026-12-18T12:00:00Z"), ZoneOffset.UTC)));
+                brandRecallService, properties, new ImpactScoreBrandSourceService(brandService, clock), clock);
         return MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
@@ -459,6 +468,8 @@ class BrandsControllerTest {
         assertThat(actual.getInt("recallCount")).isZero();
         assertThat(actual.getJSONArray("serviceBarometer").length()).isZero();
         assertThat(actual.getBoolean("barometerPublisherBrand")).isFalse();
+        assertThat(actual.getJSONArray("news").length()).isZero();
+        actual.remove("news");
         actual.remove("commitments");
         actual.remove("recalls");
         actual.remove("recallCount");
@@ -672,6 +683,177 @@ class BrandsControllerTest {
         return mvc.perform(get("/brands/" + slug).param("domainLanguage", "fr"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
+     * SAMSUNG company file with a {@code news} array.
+     *
+     * @param articles JSON objects of the array
+     * @return the companies of {@link #COMPANIES}, SAMSUNG's holding these articles
+     */
+    private static Map<String, String> companiesWithSamsungNews(String... articles) {
+        Map<String, String> companies = new HashMap<>(COMPANIES);
+        companies.put("samsung-electronics-co-ltd", """
+                { "schemaVersion": 3, "id": "samsung-electronics-co-ltd", "name": "Samsung Electronics Co., Ltd.",
+                  "news": [ %s ] }
+                """.formatted(String.join(",", articles)));
+        return companies;
+    }
+
+    /**
+     * A SAMSUNG article of the referential.
+     *
+     * @param title    title
+     * @param url      URL; its domain is always {@code example.fr}
+     * @param seenAt   GDELT seendate
+     * @param review   JSON of the {@code review} object, {@code null} for none
+     * @return the JSON object
+     */
+    private static String article(String title, String url, String seenAt, String review) {
+        return """
+                { "brand": "SAMSUNG", "title": "%s", "url": "%s", "domain": "example.fr", "language": "fr",
+                  "seenAt": "%s", "collectedFrom": "GDELT"%s }
+                """.formatted(title, url, seenAt, review == null ? "" : ", \"review\": " + review);
+    }
+
+    /**
+     * @param reviewAt validation date-time
+     * @return a complete review of Goulven at this date-time
+     */
+    private static String review(String reviewAt) {
+        return """
+                { "by": "goulven", "at": "%s", "ref": "GOU-4481/3f0c1d2e-5b6a-4c7d-8e9f-0a1b2c3d4e5f" }
+                """.formatted(reviewAt);
+    }
+
+    /**
+     * @param title  title
+     * @param seenAt GDELT seendate, reviewed one hour later
+     * @return a valid SAMSUNG article on {@code https://www.example.fr}
+     */
+    private static String validArticle(String title, String seenAt) {
+        return article(title, "https://www.example.fr/" + title, seenAt,
+                review(Instant.parse(seenAt).plusSeconds(3600).toString()));
+    }
+
+    @Test
+    void news_servesTheFiveMostRecentValidatedArticles_withoutReviewNorInvalidUrl() throws Exception {
+        MockMvc mvc = mockMvc(brandService(REFERENTIAL, companiesWithSamsungNews(
+                validArticle("a3", "2026-10-01T08:00:00Z"),
+                // Criterion 1: no review, or a review without ref; more recent than every valid article.
+                article("no-review", "https://www.example.fr/no-review", "2026-12-17T08:00:00Z", null),
+                article("no-ref", "https://www.example.fr/no-ref", "2026-12-17T09:00:00Z",
+                        "{ \"by\": \"goulven\", \"at\": \"2026-12-17T10:00:00Z\" }"),
+                validArticle("a1", "2026-12-15T08:30:00Z"),
+                validArticle("a6", "2026-03-02T10:00:00Z"),
+                // Criterion 2: reviewed before it was seen.
+                article("review-before-seen", "https://www.example.fr/review-before-seen", "2026-12-16T08:00:00Z",
+                        review("2026-12-01T10:00:00Z")),
+                validArticle("a2", "2026-11-20T07:15:00Z"),
+                // Criterion 5: http and javascript URLs, otherwise reviewed.
+                article("http", "http://www.example.fr/http", "2026-12-16T09:00:00Z", review("2026-12-17T09:00:00Z")),
+                article("javascript", "javascript:alert(1)", "2026-12-16T10:00:00Z", review("2026-12-17T10:00:00Z")),
+                validArticle("a7", "2025-12-19T00:00:00Z"),
+                validArticle("a4", "2026-08-14T12:00:00Z"),
+                validArticle("a5", "2026-05-30T18:45:00Z"))));
+
+        // Criterion 4: 7 valid articles, the 5 most recent, most recent first.
+        mvc.perform(get("/brands/samsung").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.news.length()").value(5))
+                .andExpect(jsonPath("$.news[0].title").value("a1"))
+                .andExpect(jsonPath("$.news[0].url").value("https://www.example.fr/a1"))
+                .andExpect(jsonPath("$.news[0].domain").value("example.fr"))
+                .andExpect(jsonPath("$.news[0].seenAt").value("2026-12-15T08:30:00Z"))
+                .andExpect(jsonPath("$.news[1].title").value("a2"))
+                .andExpect(jsonPath("$.news[2].title").value("a3"))
+                .andExpect(jsonPath("$.news[3].title").value("a4"))
+                .andExpect(jsonPath("$.news[4].title").value("a5"));
+
+        // Criterion 7: only title, url, domain and seenAt; no review anywhere in the JSON.
+        String body = body(mvc, "samsung");
+        JSONArray news = new JSONObject(body).getJSONArray("news");
+        for (int i = 0; i < news.length(); i++) {
+            JSONObject entry = news.getJSONObject(i);
+            assertThat(entry.length()).isEqualTo(4);
+            assertThat(List.of("title", "url", "domain", "seenAt")).allMatch(entry::has);
+        }
+        assertThat(body).doesNotContain("\"review\"", "goulven", "GOU-4481", "collectedFrom", "\"language\"",
+                "\"brand\"");
+    }
+
+    @Test
+    void news_articleOlderThanTwelveMonths_isNotServed() throws Exception {
+        MockMvc mvc = mockMvc(brandService(REFERENTIAL, companiesWithSamsungNews(
+                validArticle("too-old", "2025-12-18T11:59:59Z"),
+                validArticle("first-day", "2025-12-18T12:00:00Z"),
+                validArticle("much-too-old", "2024-06-01T00:00:00Z"))));
+
+        mvc.perform(get("/brands/samsung").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.news.length()").value(1))
+                .andExpect(jsonPath("$.news[0].title").value("first-day"));
+    }
+
+    @Test
+    void brandWithoutNews_givesAnEmptyArray() throws Exception {
+        // Criterion 6: PHILIPS has none; SAMSUNG's articles are never served on another brand.
+        MockMvc mvc = mockMvc(brandService(REFERENTIAL,
+                companiesWithSamsungNews(validArticle("a1", "2026-12-15T08:30:00Z"))));
+
+        for (MockMvc each : List.of(mockMvc, mvc)) {
+            each.perform(get("/brands/philips").param("domainLanguage", "fr"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.news").isArray())
+                    .andExpect(jsonPath("$.news.length()").value(0));
+        }
+    }
+
+    @Test
+    void news_rulesAreCheckedAgainBeforeServing() throws Exception {
+        // BrandService already drops these articles at load: front-api must not rely on it alone.
+        BrandService brandService = spy(brandService(REFERENTIAL));
+        doReturn(List.of(
+                news("no-review", "https://www.example.fr/no-review", "2026-12-17T08:00:00Z", null),
+                news("review-before-seen", "https://www.example.fr/review-before-seen", "2026-12-16T08:00:00Z",
+                        "2026-12-01T10:00:00Z"),
+                news("http", "http://www.example.fr/http", "2026-12-16T09:00:00Z", "2026-12-17T09:00:00Z"),
+                news("javascript", "javascript:alert(1)", "2026-12-16T10:00:00Z", "2026-12-17T10:00:00Z"),
+                news("kept", "https://www.example.fr/kept", "2026-12-10T10:00:00Z", "2026-12-11T10:00:00Z")))
+                .when(brandService).news("SAMSUNG");
+
+        mockMvc(brandService).perform(get("/brands/samsung").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.news.length()").value(1))
+                .andExpect(jsonPath("$.news[0].title").value("kept"));
+    }
+
+    /**
+     * An article as {@link BrandService#news(String)} could return it, without the load-time filter.
+     *
+     * @param title    title
+     * @param url      URL; its domain is always {@code example.fr}
+     * @param seenAt   GDELT seendate
+     * @param reviewAt validation date-time, {@code null} for no review
+     * @return the article
+     */
+    private static BrandNews news(String title, String url, String seenAt, String reviewAt) {
+        BrandNews news = new BrandNews();
+        news.setBrand("SAMSUNG");
+        news.setTitle(title);
+        news.setUrl(url);
+        news.setDomain("example.fr");
+        news.setLanguage("fr");
+        news.setSeenAt(seenAt);
+        news.setCollectedFrom("GDELT");
+        if (reviewAt != null) {
+            BrandNewsReview review = new BrandNewsReview();
+            review.setBy("goulven");
+            review.setAt(reviewAt);
+            review.setRef("GOU-4481/3f0c1d2e-5b6a-4c7d-8e9f-0a1b2c3d4e5f");
+            news.setReview(review);
+        }
+        return news;
     }
 
     @Test

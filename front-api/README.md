@@ -550,6 +550,13 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   criterion is active there (flag `impactscore.brand-reliability-verticals`, V2, weight above 0). The brand `score`
   stays the mean ImpactScore of the brand's rated products (option P1 of GOU-3433): the brand part is never added to
   it.
+  Since GOU-4474 (lot 4, GOU-3727), additive field `news` (`BrandNewsDto`: `title`, `url`, `domain`, `seenAt`),
+  display only: an article is never a controversy and never enters the ImpactScore, `BRAND_RELIABILITY` nor the
+  brand score. The articles of `BrandService.news(name)` (validated at load by `services/brand`) are checked again
+  by `BrandNews.rejectionReason()` and for an `https` URL, then only those whose `seenAt` (GDELT collection date, not
+  publication) lies in the last 12 months are kept (`BrandPageService.NEWS_WINDOW_MONTHS`, clock injected in the
+  constructor), most recent first, at most 5 (`BrandPageService.MAX_NEWS`). The `review`, `language`,
+  `collectedFrom` and `brand` of the referential are never exposed. Empty array when there is none, never `null`.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
@@ -666,6 +673,11 @@ page read it.
   site editor session: Ops sets both options (`front.css.sync.enabled=false`), restarts front-api, reads `report.json`
   in `front.css.output-directory` on the host, then sets `dry-run-on-startup` back to `false`. A failed run ends in an
   `ERROR` log line and never fails the startup.
+- Scheduled dry run (GOU-4497): `front.css.dry-run-cron` (Spring cron, `FRONT_CSS_DRY_RUN_CRON`, default `-` =
+  disabled, needs `front.css.enabled=true`) starts the same run (`CssDryRunService#start()`); skipped with a `WARN`
+  while a run is in progress (manual, startup or scheduled). `report.json` is replaced atomically.
+  `CssDryRunService#persistedReport()` reads it back (aggregates and `generatedAt`, survives a restart) and never
+  starts a run: missing or unreadable file = empty result and a `WARN` log.
 
 ### Google CSS synchronisation (GOU-2081)
 
@@ -686,6 +698,12 @@ page read it.
   resent), run aborted after `max-consecutive-failures` consecutive failures.
 - Metrics: `css.products.sent{type=insert|renewal}`, `css.products.rejected{reason}`, `css.products.deleted`,
   `css.products.expired`, timer `css.products.sync.duration`.
+- History (GOU-4497): each completed run report is appended to `<state-file stem>-history.json` next to the state
+  file (atomic write, runs of the last 30 days, at most 500). `CssSyncStatsService` (exists with
+  `front.css.enabled=true`, even when the sync is disabled) reads the files only: `lastRuns(window)` sums inserts,
+  renewals, deletes and rejections by reason of the runs ended in `[now - window, now]`, plus the end of the last run;
+  `heldProducts(delay)` counts the products of the state held by Google by vertical, those expiring within the delay
+  and those already expired. Counts only, never a GTIN.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,

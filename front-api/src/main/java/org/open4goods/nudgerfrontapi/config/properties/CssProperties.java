@@ -26,6 +26,12 @@ public class CssProperties {
      */
     private boolean dryRunOnStartup = false;
 
+    /**
+     * Cron of the scheduled dry run (GOU-4497), same path as {@code POST /admin/css/dry-run}; {@code -} (default)
+     * disables it. Needs {@code enabled=true}; read by {@code @Scheduled} as {@code front.css.dry-run-cron}.
+     */
+    private String dryRunCron = "-";
+
     /** Directory receiving the NDJSON files (one per vertical) and the report, created when missing. */
     private String outputDirectory = "/tmp/nudger-css-dry-run";
 
@@ -79,6 +85,14 @@ public class CssProperties {
 
     public void setDryRunOnStartup(boolean dryRunOnStartup) {
         this.dryRunOnStartup = dryRunOnStartup;
+    }
+
+    public String getDryRunCron() {
+        return dryRunCron;
+    }
+
+    public void setDryRunCron(String dryRunCron) {
+        this.dryRunCron = dryRunCron;
     }
 
     public String getOutputDirectory() {

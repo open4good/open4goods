@@ -22,6 +22,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.config.CronTask;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -40,7 +43,7 @@ class CssContextStartupTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(PropertiesOnly.class, CssEligibilityService.class, CssProductInputMapper.class,
                     CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class,
-                    CssDryRunStartupRunner.class)
+                    CssDryRunStartupRunner.class, CssSyncStatsService.class)
             .withBean(ProductRepository.class, () -> mock(ProductRepository.class))
             .withBean(VerticalsConfigService.class, () -> mock(VerticalsConfigService.class))
             .withBean(MerchantDomainsService.class, () -> mock(MerchantDomainsService.class))
@@ -56,6 +59,7 @@ class CssContextStartupTest {
             assertThat(context).doesNotHaveBean(CssProductInputMapper.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
             assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
+            assertThat(context).doesNotHaveBean(CssSyncStatsService.class);
         });
     }
 
@@ -68,6 +72,45 @@ class CssContextStartupTest {
             assertThat(context).hasSingleBean(CssProductInputMapper.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
         });
+    }
+
+    @Configuration
+    @EnableScheduling
+    static class Scheduling {
+    }
+
+    @Test
+    void scheduledDryRunIsDisabledByDefault() {
+        runner.withUserConfiguration(Scheduling.class).withPropertyValues("front.css.enabled=true").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).hasSingleBean(CssSyncStatsService.class);
+            assertThat(cronTasks(context)).isEmpty();
+        });
+    }
+
+    @Test
+    void scheduledDryRunFollowsTheConfiguredCron() {
+        runner.withUserConfiguration(Scheduling.class)
+                .withPropertyValues("front.css.enabled=true", "front.css.dry-run-cron=0 0 4 * * *").run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(cronTasks(context)).extracting(CronTask::getExpression).containsExactly("0 0 4 * * *");
+                });
+    }
+
+    @Test
+    void scheduledDryRunWithoutCssEnabledSchedulesNothing() {
+        runner.withUserConfiguration(Scheduling.class).withPropertyValues("front.css.dry-run-cron=0 0 4 * * *")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(CssSyncStatsService.class);
+                    assertThat(cronTasks(context)).isEmpty();
+                });
+    }
+
+    private static java.util.List<CronTask> cronTasks(AssertableApplicationContext context) {
+        return context.getBeansOfType(ScheduledTaskHolder.class).values().stream()
+                .flatMap(holder -> holder.getScheduledTasks().stream()).map(t -> t.getTask())
+                .filter(CronTask.class::isInstance).map(CronTask.class::cast).toList();
     }
 
     @Test
