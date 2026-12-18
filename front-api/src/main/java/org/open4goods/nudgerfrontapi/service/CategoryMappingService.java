@@ -516,7 +516,7 @@ public class CategoryMappingService {
 
     /**
      * Map the impact score configuration of the vertical's current methodology (weights, threshold, position
-     * labels). The generation prompt and raw AI response are internal and never exposed.
+     * labels, active brand criteria). The generation prompt and raw AI response are internal and never exposed.
      */
     private ImpactScoreConfigDto mapImpactScoreConfig(ImpactScoreConfig impactScoreConfig, DomainLanguage domainLanguage) {
         if (impactScoreConfig == null) {
@@ -526,6 +526,8 @@ public class CategoryMappingService {
                 .filter(Objects::nonNull)
                 .map(label -> new ImpactScorePositionLabelDto(label.getLevel(), label.getMinBetterThan()))
                 .toList();
+        // Brand criteria (GOU-4437): absent unless active for the vertical, so that the JSON is unchanged
+        Map<String, Double> brandWeights = ImpactScoreBrandCriteriaMapping.activeWeights(impactScoreConfig);
         return new ImpactScoreConfigDto(
                 defaultMap(impactScoreConfig.activeCriteriasPonderation()),
                 impactScoreConfig.effectiveMethodologyVersion(),
@@ -533,7 +535,9 @@ public class CategoryMappingService {
                 impactScoreConfig.minRealCriteriaCount(),
                 positionLabels,
                 impactScoreConfig.getMethodologyRevision(),
-                mapImpactScoreAudit(impactScoreConfig.getAiResult()));
+                mapImpactScoreAudit(impactScoreConfig.getAiResult()),
+                brandWeights == null ? null : Boolean.TRUE,
+                brandWeights);
     }
 
 

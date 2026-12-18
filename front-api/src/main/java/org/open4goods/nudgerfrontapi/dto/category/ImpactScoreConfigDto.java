@@ -5,6 +5,8 @@ import java.util.Map;
 
 import org.open4goods.model.vertical.ImpactScoreTexts;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -26,6 +28,14 @@ public record ImpactScoreConfigDto(
         @Schema(description = "Fingerprint of the active matrix (weights, sense, bounds).", example = "0123abcd", nullable = true)
         String methodologyRevision,
         @Schema(description = "Useful texts of the stored AI audit; null when the vertical has no audit.", nullable = true)
-        ImpactScoreAuditDto audit
+        ImpactScoreAuditDto audit,
+        @Schema(description = "True when a brand criterion is active for the vertical: listed by impactscore.brand-reliability-verticals, in methodology version 2, weighted above 0 (GOU-4406). Absent otherwise, so that the JSON is unchanged",
+                example = "true", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Boolean brandCriteriaEnabled,
+        @Schema(description = "Weight of each active brand criterion, also in criteriasPonderation, whose other weights are taken pro rata. Out of the coverage: it never makes a product rated, and a product without value carries its weight over to its own criteria. Absent when brandCriteriaEnabled is absent",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Map<String, Double> brandCriteriasPonderation
 ) {
 }

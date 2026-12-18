@@ -557,12 +557,29 @@ set for a product of a vertical:
 | `realWeightCoverage`, `realCriteriaCount`, `totalCriteriaCount` | `impactScoreMeta` |
 | `position`, `ratedCount`, `betterThanPercent` | `EcoScoreRanking` and `scores.ECOSCORE` |
 | `level` | label computed from the position (2.4), in V1 too with the thresholds of the `v2` block (GOU-3883); null below `minRatedForPositionLabel` rated products |
+| `brandCriteria` | brand part (2.11, GOU-4437), one entry per active brand criterion; absent while none is active |
 
 `ImpactScoreConfigDto` (category) gains `methodologyVersion`,
 `minRealWeightCoverage` and `positionLabels`; its `criteriasPonderation`
 becomes the active matrix, so the vertical's methodology page shows V2 after
 the switch. The OpenAPI client is regenerated as `front-api/AGENTS.md`
 describes.
+
+**Brand part (GOU-4437).** Additive fields, absent from the JSON while no brand
+criterion is active for the vertical (flag `impactscore.brand-reliability-verticals`,
+V2, weight above 0), so that an old client and an empty flag see the same JSON.
+
+- `impactScore.brandCriteria[]`: `criterion`, `status` (`VALUED`, or `NO_VALUE`:
+  the weight is carried over to the product's criteria), `value` (the note as
+  published, 0-200), `valueOn20`, `family`, `edition`, `publishedAt`, `url`
+  (metadata of the stored score, `BrandReliabilityScore`), `weight` (active
+  matrix) and `effectiveWeight` = `w / (C x T + Σ w)`, with `T` the weight of the
+  criteria in the coverage and `Σ w` the brand criteria the product has a value
+  for. `effectiveWeight` is null for `NO_VALUE`, a product not rated, or an
+  assessment of another `methodologyRevision`.
+- `ImpactScoreConfigDto.brandCriteriaEnabled` (`true`) and
+  `brandCriteriasPonderation` (the active brand weights, also in
+  `criteriasPonderation`).
 
 ### 4.2 "Current version only" rule
 

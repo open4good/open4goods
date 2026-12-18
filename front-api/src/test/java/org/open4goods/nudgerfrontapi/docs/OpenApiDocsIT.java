@@ -97,6 +97,17 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.BrandServiceBarometerDto.properties.reliability.maximum")
                         .value(200))
                 .andExpect(jsonPath("$.components.schemas.BrandServiceBarometerDto.properties.verticalIds.type")
-                        .value("array"));
+                        .value("array"))
+                // GOU-4437: brand part of the ImpactScore, additive
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreStatusDto.properties.brandCriteria.type[0]")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreBrandCriterionDto.properties.status.enum.length()")
+                        .value(2))
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreBrandCriterionDto.properties.effectiveWeight")
+                        .exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteriaEnabled.type[0]")
+                        .value("boolean"))
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteriasPonderation")
+                        .exists());
     }
 }

@@ -984,7 +984,8 @@ public class ProductMappingService {
     }
 
     /**
-     * Map the ImpactScore status of a product under the vertical's current methodology (design section 4.1).
+     * Map the ImpactScore status of a product under the vertical's current methodology (design section 4.1), with
+     * the brand part when a brand criterion is active for the vertical (section 2.11, GOU-4437).
      *
      * @param product            the product
      * @param impactScoreConfig  the vertical's ImpactScore configuration
@@ -1038,7 +1039,8 @@ public class ProductMappingService {
                 position,
                 ratedCount,
                 betterThanPercent,
-                level);
+                level,
+                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated));
     }
 
     /**
