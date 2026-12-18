@@ -60,6 +60,11 @@ The module exposes configurable security settings via
 
 - `front.security.enabled` - toggle Spring Security.
 - `front.security.cors-allowed-hosts` - list of allowed CORS origins.
+- `front.security.metriks-key` - key of the Metriks workflow (GOU-4498), sent raw in the `Authorization` header
+  (never a query parameter, never `Bearer`). `MetriksKeyFilter` grants `ROLE_METRIKS` alone, only on
+  `/api/metriks/<segment>` (strict pattern, constant-time comparison of the trimmed header with the trimmed key);
+  `/api/metriks/**` requires `ROLE_METRIKS`.
+  Blank (default): no Metriks key is accepted. Never commit or log it.
 
 `impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
 `BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api
@@ -99,7 +104,13 @@ through `OfferFreshnessService` and merchant domains through `MerchantDomainsSer
 "Google CSS dry run"); never send `rating`/`reviewCount`. The scheduled dry run (`front.css.dry-run-cron`, `-` =
 disabled by default) goes through `CssDryRunService#start()`; figures for monitoring come from the files only
 (`CssDryRunService#persistedReport()`, `CssSyncStatsService`, GOU-4497): never a scan or a Google call per HTTP
-request, never a GTIN in an aggregate.
+request, never a GTIN in an aggregate. `GET /api/metriks/css` (`MetriksController`, `CssMetriksService`, GOU-4498)
+exposes them to the Metriks collector: `ROLE_METRIKS` only, `@Hidden` from the frontend contract (hence no
+`domainLanguage`), always 200; keep its event ids stable (README "Metriks endpoint of the CSS work", per-vertical
+events at 0 for every vertical known by the report or the state), a missing report or a disabled module is an `ok`
+event marked in `params.state`; a report, state or history file that exists and cannot be read is `error` on the
+events depending on it, with a fixed message (never a path or an exception text). Read the history strictly for
+figures (`CssSyncHistoryStore#read()`), leniently only on the write side (`load()`).
 
 Open data metadata (`/opendata/*`) is read from the published `manifest.json`
 (`{open-data-config.public-base-url}/manifest.json`) by `OpenDataManifestService`, configured via

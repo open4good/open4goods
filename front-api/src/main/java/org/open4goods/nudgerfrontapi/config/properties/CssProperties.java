@@ -11,7 +11,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Settings of the Google CSS product pages preparation (GOU-2080, dry run only: nothing is sent to Google).
  * <p>
- * Disabled by default: no CSS bean and no endpoint exists until {@code front.css.enabled=true}.
+ * Disabled by default: no CSS bean and no {@code /admin/css} endpoint exists until {@code front.css.enabled=true}
+ * ({@code GET /api/metriks/css} always exists and then reports the module as disabled).
  * </p>
  */
 @ConfigurationProperties("front.css")

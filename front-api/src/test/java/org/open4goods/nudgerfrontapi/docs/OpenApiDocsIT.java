@@ -119,6 +119,9 @@ class OpenApiDocsIT {
                         .value("array"))
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.source.enum[0]")
                         .value("FNAC_DARTY_SERVICE_BAROMETER"))
-                .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.edition").exists());
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.edition").exists())
+                // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
+                .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());
     }
 }

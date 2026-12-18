@@ -40,6 +40,13 @@ public class SecurityProperties {
     private String sharedToken;
 
     /**
+     * Key of the Metriks workflow (GOU-4498), presented raw in the {@code Authorization} header. It grants
+     * {@code ROLE_METRIKS} alone, and only on a {@code /api/metriks/<segment>} path ({@code MetriksKeyFilter}).
+     * Absent or blank (the default), no Metriks key is accepted. Rendered by Ops, never committed, never logged.
+     */
+    private String metriksKey;
+
+    /**
      * Access token validity duration.
      */
     private Duration accessTokenExpiry = Duration.ofMinutes(15);
@@ -90,6 +97,14 @@ public class SecurityProperties {
 
     public void setSharedToken(String sharedToken) {
         this.sharedToken = sharedToken;
+    }
+
+    public String getMetriksKey() {
+        return metriksKey;
+    }
+
+    public void setMetriksKey(String metriksKey) {
+        this.metriksKey = metriksKey;
     }
 
     public Duration getAccessTokenExpiry() {

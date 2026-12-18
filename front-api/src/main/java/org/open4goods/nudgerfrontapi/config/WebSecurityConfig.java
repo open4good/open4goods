@@ -37,6 +37,11 @@ import io.jsonwebtoken.security.Keys;
 
 /**
  * Web security configuration for the frontend API.
+ * <p>
+ * The Metriks workflow reads {@link #METRIKS_PATHS} with its dedicated key ({@link MetriksKeyFilter}, GOU-4498):
+ * that key grants {@code ROLE_METRIKS} alone, on those paths only, and those paths require {@code ROLE_METRIKS}, so
+ * neither the shared token ({@code ROLE_FRONTEND}) nor an editor session opens them. Without
+ * {@code front.security.metriks-key}, no Metriks key is accepted.
  */
 
 @Configuration
@@ -44,6 +49,9 @@ import io.jsonwebtoken.security.Keys;
 @EnableMethodSecurity(prePostEnabled = true)
 @EnableConfigurationProperties(ActuatorMonitorCredentials.class)
 public class WebSecurityConfig {
+
+    /** The Metriks endpoints (GOU-4498): {@code ROLE_METRIKS} only, given by {@link MetriksKeyFilter}. */
+    static final String METRIKS_PATHS = "/api/metriks/**";
 
     private final SecurityProperties securityProperties;
     private final ActuatorMonitorCredentials actuatorMonitorCredentials;
@@ -86,12 +94,16 @@ public class WebSecurityConfig {
                     auth.requestMatchers("/", "/v3/api-docs/front",  "/auth/**").permitAll()
                             .requestMatchers("/actuator", "/actuator/**")
                             .hasRole(RolesConstants.ACTUATOR_ADMIN_ROLE)
+                            .requestMatchers(METRIKS_PATHS).hasAuthority(RolesConstants.ROLE_METRIKS)
                             .anyRequest().authenticated();
                 })
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
                 .formLogin(Customizer.withDefaults())
                 .httpBasic(Customizer.withDefaults())
-                .addFilterBefore(sharedTokenFilter, BearerTokenAuthenticationFilter.class);
+                .addFilterBefore(sharedTokenFilter, BearerTokenAuthenticationFilter.class)
+                // After the shared token filter (same position, added later): on a Metriks path, the key replaces
+                // any other identity with ROLE_METRIKS alone.
+                .addFilterBefore(new MetriksKeyFilter(securityProperties), BearerTokenAuthenticationFilter.class);
         } else {
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         }
