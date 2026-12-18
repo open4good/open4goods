@@ -47,6 +47,12 @@ python3 scripts/translation/translate.py apply --batch work/batch-001.json --dra
 3. `apply` checks each verdict against `{ok, issues, corrected}`, then the templates of the final texts. The rules
    of the provider path apply: one refused batch, and nothing is written (exit code 1). `--pr` needs
    `--reviewer-agent`, whose name goes in the PR description with the verdicts.
+4. A final text keeps the shape of its French source: a string, or a list of strings of the same length, empty
+   only where the French is. `prepare` clears the earlier `batch-*.json` of `--out`; `--batch-size` is at least 1.
+
+The verdict is exactly `{"ok": <bool>, "issues": [<string>], "corrected": {<key>: <text>}}`: `corrected` is `{}`
+when nothing is fixed, never `null` nor absent, and any other field refuses the batch. `apply` does not bind the
+verdict to the draft the reviewer read: give it the same `draft.json`, unchanged since `review-request`.
 
 ## Parity check
 

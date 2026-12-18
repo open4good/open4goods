@@ -117,14 +117,32 @@ def merge(source: dict, target: dict, texts: dict[str, Text], path: tuple[str, .
 
 
 def template_issues(source: dict[str, Text], translation: dict[str, Text]) -> dict[str, list[str]]:
-    """The deterministic defects per key: missing text, broken template."""
+    """The deterministic defects per key: missing text, wrong shape, broken template."""
     issues = {}
     for key, text in source.items():
         if key not in translation:
             issues[key] = ["missing translation"]
+        elif found := _shape_issues(text, translation[key]):
+            issues[key] = found
         elif found := compare(_joined(text), _joined(translation[key])):
             issues[key] = found
     return issues
+
+
+def _shape_issues(source: Text, text: object) -> list[str]:
+    """A text keeps the shape of its source: a string, or a list of strings of the same length, empty only where
+    the source is."""
+    if isinstance(source, list):
+        if not isinstance(text, list) or len(text) != len(source):
+            return [f"must be a list of {len(source)} strings"]
+        pairs = list(zip(source, text))
+    else:
+        pairs = [(source, text)]
+    if not all(isinstance(item, str) for _, item in pairs):
+        return ["must be a string" if not isinstance(source, list) else f"must be a list of {len(source)} strings"]
+    if any(original and not item.strip() for original, item in pairs):
+        return ["empty translation"]
+    return []
 
 
 def _joined(text: Text) -> str:
@@ -259,6 +277,8 @@ def prepare(root: Path, locale: str, language: str, prefixes: list[str], out: Pa
     todo = missing_texts(root, locale, prefixes, limit)
     keys = list(todo)
     prompt = prompts_for(locale, language)[0]
+    for stale in out.glob("batch-*.json"):  # a batch of an earlier run must not be applied by mistake
+        stale.unlink()
     return [_save(out / f"batch-{number:03d}.json",
                   {"locale": locale, "language": language, "prompt": prompt,
                    "texts": {key: todo[key] for key in keys[start:start + batch_size]}})
@@ -320,6 +340,12 @@ def apply(root: Path, reviews: list[tuple[Path, Path, Path]]) -> tuple[str, list
     return locale, verdicts, write(root, locale, accepted)
 
 
+def _positive(value: str) -> int:
+    if not value.isdigit() or int(value) < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return int(value)
+
+
 def agents_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Translate the frontend catalogue with fleet agents, by files.")
     parser.add_argument("--root", type=Path, default=parity.ROOT, help="repository root")
@@ -329,7 +355,7 @@ def agents_main(argv: list[str]) -> int:
     prep.add_argument("--language", help="glossary language (default: the locale language, such as de)")
     prep.add_argument("--keys", action="append", default=[], metavar="PREFIX", help="key prefix (default: all)")
     prep.add_argument("--limit", type=int, help="at most this many texts")
-    prep.add_argument("--batch-size", type=int, default=40, help="texts per batch")
+    prep.add_argument("--batch-size", type=_positive, default=40, help="texts per batch")
     prep.add_argument("--out", type=Path, required=True, help="directory of the batch files")
     request = commands.add_parser("review-request", help="check a draft and write its review request")
     request.add_argument("--batch", type=Path, required=True)
@@ -373,7 +399,8 @@ def agents_main(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if any(arg in ("prepare", "review-request", "apply") for arg in argv[:3]):
+    command = argv[2:3] if argv[:1] == ["--root"] else argv[:1]  # the subcommand follows the optional --root
+    if command and command[0] in ("prepare", "review-request", "apply"):
         return agents_main(argv)
     parser = argparse.ArgumentParser(description="Translate the frontend catalogue with an AI writer and reviewer.")
     parser.add_argument("--locale", required=True, help="target catalogue, such as de-AT")

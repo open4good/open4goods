@@ -171,6 +171,35 @@ class AgentsPathTest(unittest.TestCase):
         self.assertFalse(self.target.exists())
         self.assertIn("missing translation", out)
 
+    def test_apply_refuses_a_final_text_of_the_wrong_shape(self) -> None:
+        for draft, corrected, issue in (
+                (GERMAN, {"home.cta": None}, "must be a string"),
+                ({**GERMAN, "home.cta": 123}, {}, "must be a string"),
+                ({**GERMAN, "home.cta": " "}, {}, "empty translation"),
+                ({**GERMAN, "home.steps": "Wählen\nVergleichen"}, {}, "must be a list of 2 strings"),
+                ({**GERMAN, "home.steps": ["Wählen"]}, {}, "must be a list of 2 strings"),
+                ({**GERMAN, "home.cta": ["Ansehen"]}, {}, "must be a string")):
+            with self.subTest(draft=draft, corrected=corrected):
+                code, out = self._apply(draft, {"ok": True, "issues": [], "corrected": corrected})
+                self.assertEqual(1, code)
+                self.assertFalse(self.target.exists())
+                self.assertIn(issue, out)
+
+    def test_prepare_refuses_a_batch_size_below_one_and_clears_old_batches(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            translate.main(["prepare", "--locale", "de-AT", "--batch-size", "0", "--out", str(self.work)])
+        stale = self._file("batch-009.json", {})
+        with redirect_stdout(io.StringIO()):
+            translate.main(["--root", str(self.root), "prepare", "--locale", "de-AT", "--out", str(self.work)])
+        self.assertFalse(stale.exists())
+
+    def test_a_key_prefix_named_like_a_subcommand_stays_on_the_provider_path(self) -> None:
+        with mock.patch.object(translate, "agents_main") as agents, mock.patch.object(translate, "run",
+                                                                                     return_value=([], [])):
+            with redirect_stdout(io.StringIO()):
+                translate.main(["--keys", "apply", "--locale", "de-AT"])
+        agents.assert_not_called()
+
     def test_apply_refuses_a_verdict_out_of_shape(self) -> None:
         code, out = self._apply(GERMAN, {"ok": "yes", "issues": []})
         self.assertEqual(1, code)
