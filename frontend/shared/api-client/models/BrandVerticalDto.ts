@@ -20,6 +20,13 @@ import {
   BrandVerticalScoreDtoToJSON,
   BrandVerticalScoreDtoToJSONTyped,
 } from './BrandVerticalScoreDto'
+import type { BrandManufacturingSiteDto } from './BrandManufacturingSiteDto'
+import {
+  BrandManufacturingSiteDtoFromJSON,
+  BrandManufacturingSiteDtoFromJSONTyped,
+  BrandManufacturingSiteDtoToJSON,
+  BrandManufacturingSiteDtoToJSONTyped,
+} from './BrandManufacturingSiteDto'
 import type { BrandCompanyDto } from './BrandCompanyDto'
 import {
   BrandCompanyDtoFromJSON,
@@ -74,6 +81,10 @@ export interface BrandVerticalDto {
    * Number of rated products a brand needs to hold a score
    */
   minRatedProducts?: number
+  /**
+   * Manufacturing sites of the manufacturer in the category, otherwise of its group, each with its licensed sources; empty when unknown (never guessed). Information only, without coordinates: it never enters the ImpactScore nor the brand score
+   */
+  manufacturing?: Array<BrandManufacturingSiteDto>
 }
 
 /**
@@ -133,6 +144,12 @@ export function BrandVerticalDtoFromJSONTyped(
           : json['verticalAverage'],
     minRatedProducts:
       json['minRatedProducts'] == null ? undefined : json['minRatedProducts'],
+    manufacturing:
+      json['manufacturing'] == null
+        ? undefined
+        : (json['manufacturing'] as Array<any>).map(
+            BrandManufacturingSiteDtoFromJSON
+          ),
   }
 }
 
@@ -159,5 +176,11 @@ export function BrandVerticalDtoToJSONTyped(
     score: BrandVerticalScoreDtoToJSON(value['score']),
     verticalAverage: value['verticalAverage'],
     minRatedProducts: value['minRatedProducts'],
+    manufacturing:
+      value['manufacturing'] == null
+        ? undefined
+        : (value['manufacturing'] as Array<any>).map(
+            BrandManufacturingSiteDtoToJSON
+          ),
   }
 }

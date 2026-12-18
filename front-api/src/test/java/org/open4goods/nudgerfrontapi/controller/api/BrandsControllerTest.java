@@ -46,7 +46,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * threshold ({@code score} null), ranked category, manufacturer and group resolved per category; since GOU-3732, the
  * commitments of the manufacturers and groups, the brand's recalls (limited, with their total), empty lists when nothing
  * is known and a failing recall service, and the lot 1 response kept field for field; since GOU-4000, the Baromètre SAV
- * notes (two families and two editions, sorted; none; publisher brand) and the lot 1 and lot 2 fields unchanged by them.
+ * notes (two families and two editions, sorted; none; publisher brand) and the lot 1 and lot 2 fields unchanged by them;
+ * since GOU-4412, the manufacturing sites per vertical (sourced group factory, merchant-declared country reduced to the
+ * country, empty list when unknown, no coordinates) and the other fields unchanged by them.
  */
 class BrandsControllerTest {
 
@@ -119,8 +121,25 @@ class BrandsControllerTest {
             "koninklijke-philips-nv", """
                     { "schemaVersion": 3, "id": "koninklijke-philips-nv", "name": "Koninklijke Philips NV" }
                     """,
+            // PHILIPS tv (GOU-4412): one sourced group factory for tv, served with its licensed source only; a site
+            // without licensed source and a site of another category, never served.
             "tp-vision", """
-                    { "schemaVersion": 3, "id": "tp-vision", "name": "TP Vision", "parentCompanyId": "tpv-technology" }
+                    { "schemaVersion": 3, "id": "tp-vision", "name": "TP Vision", "parentCompanyId": "tpv-technology",
+                      "manufacturing": [
+                        { "categories": ["tv"], "country": "PL", "city": "Gorzów Wielkopolski",
+                          "lat": 52.73, "lon": 15.24, "type": "factory", "confidence": "group_factory",
+                          "operator": "TPV Displays Polska",
+                          "sources": [
+                            { "url": "https://www.tpv-tech.com/sites", "label": "TPV – Sites de production",
+                              "retrievedAt": "2026-12-16", "license": "Données publiées par la société" },
+                            { "url": "https://example.org/blog", "label": "Blog", "retrievedAt": "2026-12-16" }
+                          ] },
+                        { "categories": ["tv"], "country": "CN", "city": "Fuqing", "type": "factory",
+                          "confidence": "group_factory",
+                          "sources": [ { "url": "https://example.org/fuqing", "retrievedAt": "2026-12-16" } ] },
+                        { "categories": ["monitor"], "country": "CN", "type": "factory", "confidence": "group_factory",
+                          "sources": [ { "url": "https://example.org/monitors", "license": "CC0-1.0" } ] }
+                      ] }
                     """,
             "tpv-technology", """
                     { "schemaVersion": 3, "id": "tpv-technology", "name": "TPV Technology Ltd" }
@@ -129,9 +148,21 @@ class BrandsControllerTest {
                     { "schemaVersion": 3, "id": "samsung-electronics-co-ltd", "name": "Samsung Electronics Co., Ltd." }
                     """,
             // BOSCH: the manufacturer holds no commitment, its group holds them (CTO precision of 06/12).
+            // BOSCH (GOU-4412): a country declared by the merchant, served without city nor operator; a site whose
+            // country is not an ISO code, never served.
             "bsh-hausgerate-gmbh", """
                     { "schemaVersion": 3, "id": "bsh-hausgerate-gmbh", "name": "BSH Hausgeräte GmbH",
-                      "parentCompanyId": "robert-bosch-gmbh" }
+                      "parentCompanyId": "robert-bosch-gmbh",
+                      "manufacturing": [
+                        { "country": "tr ", "city": "Çerkezköy", "lat": 41.28, "lon": 28.0,
+                          "confidence": "merchant_declared_country", "operator": "BSH Türkiye",
+                          "sources": [ { "url": "https://example.org/offre", "label": "Fiche marchand",
+                                         "license": "Licence Ouverte 2.0",
+                                         "licenseUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+                                         "retrievedAt": "not-a-date" } ] },
+                        { "country": "Germany", "type": "assembly", "confidence": "group_factory",
+                          "sources": [ { "url": "https://example.org/de", "license": "CC0-1.0" } ] }
+                      ] }
                     """,
             "robert-bosch-gmbh", """
                     { "schemaVersion": 3, "id": "robert-bosch-gmbh", "name": "Robert Bosch GmbH",
@@ -213,9 +244,13 @@ class BrandsControllerTest {
     }
 
     private static BrandService brandService(String referential) throws Exception {
+        return brandService(referential, COMPANIES);
+    }
+
+    private static BrandService brandService(String referential, Map<String, String> companies) throws Exception {
         return new BrandService(mock(RemoteFileCachingService.class), new SerialisationService(),
                 () -> referential, id -> {
-                    String json = COMPANIES.get(id);
+                    String json = companies.get(id);
                     if (json == null) {
                         throw new IllegalArgumentException("Not found: " + id);
                     }
@@ -371,8 +406,8 @@ class BrandsControllerTest {
 
     /**
      * The lot 1 fields of {@code GET /brands/{slug}} are unchanged, field for field: the response without the lot 2
-     * fields ({@code commitments}, {@code recalls}, {@code recallCount}) and the Baromètre SAV fields equals, strictly,
-     * the lot 1 response.
+     * fields ({@code commitments}, {@code recalls}, {@code recallCount}), the Baromètre SAV fields and the
+     * {@code manufacturing} of each vertical equals, strictly, the lot 1 response.
      */
     @Test
     void lot1Fields_areUnchangedFieldForField() throws Exception {
@@ -390,6 +425,7 @@ class BrandsControllerTest {
         actual.remove("recallCount");
         actual.remove("serviceBarometer");
         actual.remove("barometerPublisherBrand");
+        removeManufacturing(actual);
 
         JSONAssert.assertEquals("""
                 {"slug":"philips","name":"PHILIPS","verticals":[
@@ -492,6 +528,104 @@ class BrandsControllerTest {
                 response.remove("barometerPublisherBrand");
             }
             JSONAssert.assertEquals(slug, expected, actual, true);
+        }
+    }
+
+    @Test
+    void brand_givesSourcedGroupFactoryPerVertical_emptyListWhenUnknown() throws Exception {
+        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                // tv: the sourced group factory of TP Vision, its licensed source only; no coordinates.
+                .andExpect(jsonPath("$.verticals[0].verticalId").value("tv"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing.length()").value(1))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].country").value("PL"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].city").value("Gorzów Wielkopolski"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].type").value("factory"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].confidence").value("group_factory"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].operator").value("TPV Displays Polska"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources.length()").value(1))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].label")
+                        .value("TPV – Sites de production"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].url")
+                        .value("https://www.tpv-tech.com/sites"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].license")
+                        .value("Données publiées par la société"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].licenseUrl").value(nullValue()))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].retrievedAt").value("2026-12-16"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].lat").doesNotExist())
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].lon").doesNotExist())
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].distance").doesNotExist())
+                // oven: Koninklijke Philips NV declares no site, no group: unknown, an empty list, never null.
+                .andExpect(jsonPath("$.verticals[1].verticalId").value("oven"))
+                .andExpect(jsonPath("$.verticals[1].manufacturing").isArray())
+                .andExpect(jsonPath("$.verticals[1].manufacturing.length()").value(0));
+    }
+
+    @Test
+    void merchantDeclaredCountry_isServedAsCountryOnly_invalidCountryDropped() throws Exception {
+        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verticals.length()").value(2))
+                .andExpect(jsonPath("$.verticals[0].manufacturing.length()").value(1))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].country").value("TR"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].city").value(nullValue()))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].operator").value(nullValue()))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].type").value("factory"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].confidence").value("merchant_declared_country"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].label").value("Fiche marchand"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].license").value("Licence Ouverte 2.0"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].licenseUrl")
+                        .value("https://www.etalab.gouv.fr/licence-ouverte-open-licence/"))
+                .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].retrievedAt").value(nullValue()))
+                .andExpect(jsonPath("$.verticals[1].manufacturing.length()").value(1))
+                .andExpect(jsonPath("$.verticals[1].manufacturing[0].country").value("TR"));
+    }
+
+    @Test
+    void disabledFlag_brandWithManufacturingIs404() throws Exception {
+        properties.setEnabled(false);
+
+        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+    }
+
+    /**
+     * The manufacturing sites change no other field: for each brand, the response without the {@code manufacturing}
+     * of its verticals equals, strictly, the response served from the same referential without any site.
+     */
+    @Test
+    void manufacturing_leavesOtherFieldsUnchanged() throws Exception {
+        Map<String, String> withoutSites = new java.util.HashMap<>();
+        for (Map.Entry<String, String> company : COMPANIES.entrySet()) {
+            JSONObject json = new JSONObject(company.getValue());
+            json.remove("manufacturing");
+            withoutSites.put(company.getKey(), json.toString());
+        }
+        MockMvc withoutManufacturing = mockMvc(brandService(REFERENTIAL, withoutSites));
+
+        for (String slug : List.of("bosch", "proline", "philips", "samsung", "continental-edison")) {
+            JSONObject actual = new JSONObject(body(mockMvc, slug));
+            JSONObject expected = new JSONObject(body(withoutManufacturing, slug));
+            JSONArray verticals = expected.getJSONArray("verticals");
+            for (int i = 0; i < verticals.length(); i++) {
+                assertThat(verticals.getJSONObject(i).getJSONArray("manufacturing").length()).isZero();
+            }
+            removeManufacturing(actual);
+            removeManufacturing(expected);
+            JSONAssert.assertEquals(slug, expected, actual, true);
+        }
+    }
+
+    /**
+     * Removes the {@code manufacturing} of every vertical of a brand response, checking it is a list.
+     *
+     * @param brand brand response
+     */
+    private static void removeManufacturing(JSONObject brand) throws Exception {
+        JSONArray verticals = brand.getJSONArray("verticals");
+        for (int i = 0; i < verticals.length(); i++) {
+            assertThat(verticals.getJSONObject(i).get("manufacturing")).isInstanceOf(JSONArray.class);
+            verticals.getJSONObject(i).remove("manufacturing");
         }
     }
 

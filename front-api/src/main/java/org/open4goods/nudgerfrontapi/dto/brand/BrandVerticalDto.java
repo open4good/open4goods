@@ -5,7 +5,8 @@ import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * A vertical where a brand has rated products: real manufacturer, group and brand score.
+ * A vertical where a brand has rated products: real manufacturer, group, brand score and, since GOU-4412, the
+ * manufacturing sites to display.
  */
 @Schema(description = "Category where the brand has rated products, with its real manufacturer, group and score")
 public record BrandVerticalDto(
@@ -42,5 +43,10 @@ public record BrandVerticalDto(
         Double verticalAverage,
 
         @Schema(description = "Number of rated products a brand needs to hold a score", example = "5")
-        int minRatedProducts) {
+        int minRatedProducts,
+
+        @Schema(description = "Manufacturing sites of the manufacturer in the category, otherwise of its group, each "
+                + "with its licensed sources; empty when unknown (never guessed). Information only, without "
+                + "coordinates: it never enters the ImpactScore nor the brand score")
+        List<BrandManufacturingSiteDto> manufacturing) {
 }
