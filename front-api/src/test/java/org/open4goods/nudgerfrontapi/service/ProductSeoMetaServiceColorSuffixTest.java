@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,9 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.Localisable;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -46,7 +50,25 @@ class ProductSeoMetaServiceColorSuffixTest {
         assertThat(seoMeta.commercialLabel(black, null, smartphones, DomainLanguage.fr))
                 .isEqualTo("Apple iPhone 15 128 Go");
         assertThat(seoMeta.withColorSuffix(shared(product(2L, "XIAOMI", "Redmi Note 17 5G", "BLEU NUIT")), smartphones,
-                "Xiaomi Redmi Note 17 5G")).isEqualTo("Xiaomi Redmi Note 17 5G Bleu nuit");
+                DomainLanguage.fr, "Xiaomi Redmi Note 17 5G")).isEqualTo("Xiaomi Redmi Note 17 5G Bleu nuit");
+    }
+
+    @Test
+    void colourCodeShowsItsLabelInTheRequestedLanguage() {
+        // ADR 0025 section 10: COLOR indexed as a code reads the label of the catalogue, never another language
+        Localisable<String, String> labels = new Localisable<>();
+        labels.put("fr", "Noir");
+        labels.put("de", "Schwarz");
+        AttributeConfig colour = new AttributeConfig();
+        colour.setKey("COLOR");
+        colour.setValues(Map.of("BLACK", labels));
+        smartphones.setAttributesConfig(new AttributesConfig(List.of(colour)));
+        Product black = shared(apple(1L, "BLACK"));
+
+        assertThat(pageTitle(black)).isEqualTo("Apple iPhone 15 128 Go Noir");
+        assertThat(metaTitle(black)).startsWith("Apple iPhone 15 128 Go Noir –");
+        assertThat(seoMeta.withColorSuffix(black, smartphones, DomainLanguage.en, "Apple iPhone 15 128 Go"))
+                .isEqualTo("Apple iPhone 15 128 Go Black");
     }
 
     @Test
@@ -69,7 +91,8 @@ class ProductSeoMetaServiceColorSuffixTest {
         Product named = shared(product(10L, "XIAOMI", "Redmi 15C Noir", "NOIR"));
 
         assertThat(metaTitle(named)).startsWith("Xiaomi Redmi 15C Noir –").doesNotContain("Noir Noir");
-        assertThat(seoMeta.withColorSuffix(named, smartphones, "Xiaomi Redmi 15C noir")).isEqualTo("Xiaomi Redmi 15C noir");
+        assertThat(seoMeta.withColorSuffix(named, smartphones, DomainLanguage.fr, "Xiaomi Redmi 15C noir"))
+                .isEqualTo("Xiaomi Redmi 15C noir");
     }
 
     @Test
@@ -104,7 +127,7 @@ class ProductSeoMetaServiceColorSuffixTest {
                     .isEqualTo(withoutSuffix.pageTitleLabel(product, null, smartphones, DomainLanguage.fr));
             assertThat(withSetting[0].buildMetaTitle(product, null, smartphones, DomainLanguage.fr))
                     .isEqualTo(withoutSuffix.buildMetaTitle(product, null, smartphones, DomainLanguage.fr));
-            assertThat(withSetting[0].withColorSuffix(product, smartphones, "Label")).isEqualTo("Label");
+            assertThat(withSetting[0].withColorSuffix(product, smartphones, DomainLanguage.fr, "Label")).isEqualTo("Label");
         }
     }
 

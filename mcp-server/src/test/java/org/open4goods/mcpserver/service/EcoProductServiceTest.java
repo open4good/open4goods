@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,8 +85,8 @@ class EcoProductServiceTest {
               {"key":"ES-UNKNOWN","count":12,"missing":true}],"min":44.8,"max":70.0},
             {"name":"WASHING_CAPACITY","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":590,"missing":false}],
               "min":5.0,"max":12.0},
-            {"name":"INSTALLATION_TYPE","type":"terms","buckets":[{"key":"HUBLOT","count":500,"missing":false},
-              {"key":"TOP","count":112,"missing":false}]},
+            {"name":"INSTALLATION_TYPE","type":"terms","buckets":[{"key":"HUBLOT","count":500,"missing":false,
+              "label":"Hublot"},{"key":"TOP","count":112,"missing":false}]},
             {"name":"HAS_WIFI","type":"terms","buckets":[{"key":"TRUE","count":140,"missing":false},
               {"key":"ES-UNKNOWN","count":472,"missing":true}]},
             {"name":"SPIN_SPEED","type":"range","buckets":[{"key":"0.0","to":1.0E9,"count":402,"missing":false}],
@@ -757,6 +758,9 @@ class EcoProductServiceTest {
         // MAPPED: the order of the attribute's tokenMatch (A+++ to G), a value outside it last.
         assertThat(result.filters().getFirst().values()).containsExactly("A+++", "A", "B", "C", "INCONNUE");
         assertThat(result.filters().get(3).values()).containsExactly("HUBLOT", "TOP");
+        // The label of a code goes with it, a value without label has none (ADR 0025 section 10)
+        assertThat(result.filters().get(3).valueLabels()).containsExactly(Map.entry("HUBLOT", "Hublot"));
+        assertThat(result.filters().getFirst().valueLabels()).isNull();
         assertThat(result.filters().getFirst().type()).isEqualTo("keyword");
         assertThat(jsonMapper.writeValueAsString(result)).doesNotContain("attributes.indexed").doesNotContain("ES-UNKNOWN");
         server.verify();

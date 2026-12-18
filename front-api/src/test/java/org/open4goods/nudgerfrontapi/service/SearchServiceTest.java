@@ -46,6 +46,8 @@ import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
+import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
+import org.open4goods.nudgerfrontapi.dto.search.AggregationResponseDto;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchResult;
@@ -359,6 +361,53 @@ class SearchServiceTest {
         assertThat(response.impact()).anyMatch(field -> field.mapping().equals("scores.ECOSCORE.value"));
         // Verify that the relativ.value mapping is ALSO present
         assertThat(response.impact()).anyMatch(field -> field.mapping().equals("scores.ECOSCORE.relativ.value"));
+    }
+
+    @Test
+    void termsBuckets_shouldCarryTheLabelOfTheirCode_inTheRequestedLanguageOnly() {
+        // GIVEN INSTALLATION_TYPE labelled in the vertical and COLOR in the catalogue only (ADR 0025 section 10)
+        Localisable<String, String> freeStanding = new Localisable<>();
+        freeStanding.put("fr", "Pose libre");
+        freeStanding.put("de", "Freistehend");
+        AttributeConfig installation = new AttributeConfig();
+        installation.setKey("INSTALLATION_TYPE");
+        installation.setValues(Map.of("FREE_STANDING", freeStanding));
+        VerticalConfig dishwasher = new VerticalConfig();
+        dishwasher.setId("dishwasher");
+        dishwasher.setAttributesConfig(new AttributesConfig(List.of(installation)));
+        Localisable<String, String> black = new Localisable<>();
+        black.put("fr", "Noir");
+        AttributeConfig colour = new AttributeConfig();
+        colour.setKey("COLOR");
+        colour.setValues(Map.of("BLACK", black));
+        when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(dishwasher);
+        when(verticalsConfigService.getCatalogAttributeConfig("COLOR")).thenReturn(colour);
+        AggregationResponseDto installations = new AggregationResponseDto("installation",
+                "attributes.indexed.INSTALLATION_TYPE.value", AggregationRequestDto.AggType.terms,
+                List.of(new AggregationBucketDto("FREE_STANDING", null, 4, false),
+                        new AggregationBucketDto("BUILT_IN", null, 2, false),
+                        new AggregationBucketDto("ES-MISSING", null, 1, true)), null, null);
+        AggregationResponseDto colours = new AggregationResponseDto("colour", "attributes.indexed.COLOR.value",
+                AggregationRequestDto.AggType.terms, List.of(new AggregationBucketDto("BLACK", null, 3, false)), null,
+                null);
+        AggregationResponseDto prices = new AggregationResponseDto("price", "price.minPrice.price",
+                AggregationRequestDto.AggType.range, List.of(new AggregationBucketDto("0.0", 100d, 5, false)), 0d,
+                100d);
+
+        // WHEN
+        List<AggregationResponseDto> french = searchService.withValueLabels(List.of(installations, colours, prices),
+                "dishwasher", DomainLanguage.fr);
+        List<AggregationResponseDto> english = searchService.withValueLabels(List.of(installations, colours, prices),
+                "dishwasher", DomainLanguage.en);
+
+        // THEN a code with a label in that language reads it; any other bucket has none
+        assertThat(french.get(0).buckets()).extracting(AggregationBucketDto::label)
+                .containsExactly("Pose libre", null, null);
+        assertThat(french.get(1).buckets()).extracting(AggregationBucketDto::label).containsExactly("Noir");
+        assertThat(french.get(2)).isSameAs(prices);
+        assertThat(english.get(0).buckets()).extracting(AggregationBucketDto::label).containsOnlyNulls();
+        assertThat(english.get(0).buckets()).extracting(AggregationBucketDto::key)
+                .containsExactly("FREE_STANDING", "BUILT_IN", "ES-MISSING");
     }
 
     @Test

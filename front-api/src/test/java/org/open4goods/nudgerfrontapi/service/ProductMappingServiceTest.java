@@ -167,6 +167,47 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void indexedValueCarriesTheLabelOfItsCodeInTheRequestedLanguageOnly() throws Exception {
+        // ADR 0025 section 10: the label of a code, absent when the language or the code has none (D13)
+        long gtin = 4711387831864L;
+        Product product = new Product(gtin);
+        product.setVertical("dishwasher");
+        product.getAttributes().getIndexed().put("INSTALLATION_TYPE",
+                new IndexedAttribute("INSTALLATION_TYPE", "FREE_STANDING"));
+        product.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", "UNLISTED"));
+
+        org.open4goods.model.vertical.AttributeConfig installation = new org.open4goods.model.vertical.AttributeConfig();
+        installation.setKey("INSTALLATION_TYPE");
+        Localisable<String, String> labels = new Localisable<>();
+        labels.put("fr", "Pose libre");
+        labels.put("de", "Freistehend");
+        installation.setValues(Map.of("FREE_STANDING", labels));
+        org.open4goods.model.vertical.AttributeConfig colour = new org.open4goods.model.vertical.AttributeConfig();
+        colour.setKey("COLOR");
+        colour.setValues(Map.of("BLACK", labels));
+        VerticalConfig dishwasher = new VerticalConfig();
+        dishwasher.setId("dishwasher");
+        dishwasher.setAttributesConfig(new org.open4goods.model.vertical.AttributesConfig(List.of(installation, colour)));
+        when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(dishwasher);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        Map<String, ProductIndexedAttributeDto> french = service
+                .getProduct(gtin, Locale.FRENCH, Set.of("attributes"), DomainLanguage.fr).attributes()
+                .indexedAttributes();
+        Map<String, ProductIndexedAttributeDto> english = service
+                .getProduct(gtin, Locale.ENGLISH, Set.of("attributes"), DomainLanguage.en).attributes()
+                .indexedAttributes();
+
+        assertThat(french.get("INSTALLATION_TYPE").value()).isEqualTo("FREE_STANDING");
+        assertThat(french.get("INSTALLATION_TYPE").label()).isEqualTo("Pose libre");
+        assertThat(french.get("COLOR").label()).isNull();
+        assertThat(english.get("INSTALLATION_TYPE").label()).isNull();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> json = new ObjectMapper().convertValue(english.get("INSTALLATION_TYPE"), Map.class);
+        assertThat(json).doesNotContainKey("label");
+    }
+
+    @Test
     void indexedValueIsUnverifiedWhenLowOrBelowScoreMinConfidence() throws Exception {
         // GOU-3942: LOW is never verified; MEDIUM is below a HIGH threshold; HIGH meets it.
         long gtin = 4711387831862L;

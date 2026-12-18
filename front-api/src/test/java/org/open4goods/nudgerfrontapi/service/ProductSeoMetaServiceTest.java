@@ -176,6 +176,25 @@ class ProductSeoMetaServiceTest {
     }
 
     @Test
+    void descriptionShowsTheLabelOfACodeInTheRequestedLanguageOnly() {
+        // ADR 0025 section 10: a code of the catalogue reads its label, without fallback to another language
+        Product product = product("ELECTROLUX", "E62LB200S");
+        index(product, "INSTALLATION_TYPE", "FREE_STANDING");
+        VerticalConfig config = dishwasherConfig();
+        Localisable<String, String> labels = new Localisable<>();
+        labels.put("fr", "Pose libre");
+        labels.put("de", "Freistehend");
+        config.getAttributesConfig().getAttributeConfigByKey("INSTALLATION_TYPE")
+                .setValues(Map.of("FREE_STANDING", labels));
+
+        assertThat(service.buildMetaDescription(product, null, config, DomainLanguage.fr))
+                .isEqualTo("Electrolux E62LB200S, lave-vaisselle : Pose libre.");
+        assertThat(service.buildMetaDescription(product, null, config, DomainLanguage.en))
+                .isEqualTo(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
+                .doesNotContain("Pose libre");
+    }
+
+    @Test
     void descriptionNeverInventsAPriceOrAScore() {
         Product product = product("HISENSE", "WD3I8043BBF2");
         index(product, "WASHING_CAPACITY", "8");

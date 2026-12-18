@@ -110,6 +110,10 @@ The H1 and meta title of colour variants sharing their title end with the `COLOR
 (`ProductSeoMetaService.withColorSuffix`, GOU-4033), never the display or card name, only in the verticals of
 `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, empty by default; rollback: empty list).
 `ProductTitleCollisionService` keeps the shared labels in memory; it never throws and reports nothing until computed.
+A value indexed as a code (ADR 0025, section 10) is shown through `AttributeConfig.valueLabel(code, language)`: the
+`label` of the aggregation buckets (`SearchService.withValueLabels`, after the cached search) and of the indexed
+attributes, the colour suffix and the meta description features. Never another language and never the code as a label:
+a missing label stays absent, and the caller shows the value as before.
 Rules in README "Shared page titles".
 Rules in README "Commercial name of technical models".
 

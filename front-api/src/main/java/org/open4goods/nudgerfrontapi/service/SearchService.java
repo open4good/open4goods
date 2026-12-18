@@ -677,8 +677,56 @@ public class SearchService {
                 page.getTotalPages());
         PageDto<ProductDto> pageDto = new PageDto<>(meta, items);
 
-        return new ProductSearchResponseDto(pageDto, result.aggregations());
+        return new ProductSearchResponseDto(pageDto, withValueLabels(result.aggregations(), verticalId, domainLanguage));
     }
+
+	/**
+	 * Adds to the terms buckets of an indexed attribute the label of their code in the requested language
+	 * ({@link AttributeConfig#valueLabel}, ADR 0025 section 10): the attribute of the vertical, else its catalogue
+	 * definition. A code without label in that language keeps no label, the front shows the code as before.
+	 * {@link #search} is cached without the language, so the labels are added here.
+	 *
+	 * @param aggregations   aggregations computed by {@link #search}
+	 * @param verticalId     vertical of the search, may be {@code null}
+	 * @param domainLanguage requested language
+	 * @return the aggregations, with labels when the catalogue has some
+	 */
+	List<AggregationResponseDto> withValueLabels(List<AggregationResponseDto> aggregations, String verticalId,
+			DomainLanguage domainLanguage) {
+		if (aggregations == null || aggregations.isEmpty() || domainLanguage == null) {
+			return aggregations;
+		}
+		VerticalConfig config = StringUtils.hasText(verticalId) ? verticalsConfigService.getConfigById(verticalId) : null;
+		List<AggregationResponseDto> labelled = new ArrayList<>(aggregations.size());
+		for (AggregationResponseDto aggregation : aggregations) {
+			AttributeConfig attribute = aggregation == null || aggregation.type() != AggType.terms ? null
+					: valueAttributeConfig(config, aggregation.field());
+			if (attribute == null || attribute.getValues().isEmpty() || aggregation.buckets() == null) {
+				labelled.add(aggregation);
+				continue;
+			}
+			List<AggregationBucketDto> buckets = aggregation.buckets().stream()
+					.map(bucket -> bucket.missing() ? bucket
+							: bucket.withLabel(attribute.valueLabel(bucket.key(), domainLanguage.languageTag())))
+					.toList();
+			labelled.add(new AggregationResponseDto(aggregation.name(), aggregation.field(), aggregation.type(),
+					buckets, aggregation.min(), aggregation.max()));
+		}
+		return labelled;
+	}
+
+	private AttributeConfig valueAttributeConfig(VerticalConfig config, String field) {
+		if (field == null || !field.startsWith(INDEXED_ATTRIBUTE_PREFIX)) {
+			return null;
+		}
+		String key = field.substring(INDEXED_ATTRIBUTE_PREFIX.length());
+		if (key.endsWith(KEYWORD_VALUE_SUFFIX)) {
+			key = key.substring(0, key.length() - KEYWORD_VALUE_SUFFIX.length());
+		}
+		AttributeConfig attribute = config == null || config.getAttributesConfig() == null ? null
+				: config.getAttributesConfig().getAttributeConfigByKey(key);
+		return attribute != null ? attribute : verticalsConfigService.getCatalogAttributeConfig(key);
+	}
 
 	/**
 	 * Executes a product search and computes aggregation buckets tailored for the

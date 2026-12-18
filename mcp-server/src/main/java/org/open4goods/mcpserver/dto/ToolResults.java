@@ -2,6 +2,7 @@ package org.open4goods.mcpserver.dto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
@@ -365,10 +366,11 @@ public final class ToolResults {
      * One filter accepted by {@code search_products.filters}: {@code numeric} takes min/max, {@code keyword} takes
      * values. {@code min}/{@code max} are the observed bounds and {@code values} the most frequent values among
      * the products with an active offer, in the configured order of the attribute when it has one (energy classes
-     * from A+++ to G).
+     * from A+++ to G). {@code valueLabels} gives the label of the values that have one (code to label, ADR 0025
+     * section 10); the filter takes the value, never the label.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record FilterView(String key, String name, String type, @Nullable String unit, @Nullable Double min,
-            @Nullable Double max, @Nullable List<String> values) {
+            @Nullable Double max, @Nullable List<String> values, @Nullable Map<String, String> valueLabels) {
     }
 }
