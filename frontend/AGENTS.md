@@ -419,6 +419,11 @@ Every downstream call should be wrapped in a thin service that:
   of `barometerPublisherBrand` (Proline). Family labels: `brands.barometer.families.<id>`, else the id with hyphens
   read as spaces; add the label of a new family id there. An entry without http(s) `url` or without any note shows
   nothing.
+- Brand part of the ImpactScore (GOU-4409, study GOU-3874 § 7), rendered only from the fields front-api sends while a
+  brand criterion is active for the vertical (`brandCriteria`, absent otherwise, so nothing shows). Methodology page
+  `/{vertical}/ecoscore`: section "Part marque" (`CategoryImpactBrandPart`, anchor `category-impact-brand-part`, with
+  its navigation entry): source and edition, reliability only, weight, 0-200 scale, exclusions, Fnac Darty bias, out
+  of the coverage. Helpers in `app/utils/_impact-score-brand-part.ts`.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)
