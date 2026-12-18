@@ -111,6 +111,34 @@ class CssSyncStatsServiceTest {
         assertThatThrownBy(() -> stats().lastRuns(DAY)).isInstanceOf(IOException.class);
     }
 
+    @Test
+    void runWithAnInvalidInstantIsSkippedByTheWriteSide(CapturedOutput output) throws Exception {
+        String report = "{\"examined\":1,\"inserted\":1,\"renewed\":0,\"deleted\":0,\"unchanged\":0,\"expired\":0,"
+                + "\"rejected\":{},\"capped\":false,\"aborted\":false}";
+        Files.writeString(tmp.resolve("state-history.json"),
+                "{\"runs\":[{\"finishedAt\":\"yesterday\",\"report\":" + report + "}]}");
+        CssSyncHistoryStore store = CssSyncHistoryStore.nextTo(stateFile);
+
+        // GOU-4509: a single invalid run is not left to the sort, it is skipped with a WARN
+        assertThat(store.load()).isEmpty();
+        assertThat(output).contains("WARN").contains("invalid end yesterday");
+
+        store.append(NOW, report(1, 0, 0, Map.of()));
+        assertThat(store.read()).extracting(CssSyncHistoryStore.Run::finishedAt).containsExactly(NOW.toString());
+    }
+
+    @Test
+    void onlyTheInvalidRunIsSkippedByTheWriteSide() throws Exception {
+        String report = "{\"examined\":1,\"inserted\":1,\"renewed\":0,\"deleted\":0,\"unchanged\":0,\"expired\":0,"
+                + "\"rejected\":{},\"capped\":false,\"aborted\":false}";
+        String valid = NOW.minus(Duration.ofHours(1)).toString();
+        Files.writeString(tmp.resolve("state-history.json"), "{\"runs\":[{\"finishedAt\":\"yesterday\",\"report\":"
+                + report + "},{\"finishedAt\":\"" + valid + "\",\"report\":" + report + "}]}");
+
+        assertThat(CssSyncHistoryStore.nextTo(stateFile).load()).extracting(CssSyncHistoryStore.Run::finishedAt)
+                .containsExactly(valid);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "null", "{\"runs\":null}", "{\"runs\":[null]}",
             "{\"runs\":[{\"finishedAt\":\"2026-12-18T10:00:00Z\",\"report\":null}]}",

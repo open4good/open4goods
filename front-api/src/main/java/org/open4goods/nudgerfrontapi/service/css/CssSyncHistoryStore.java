@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -122,8 +123,22 @@ public class CssSyncHistoryStore {
             }
         }
         List<Run> runs = history.runs().stream()
-                .filter(r -> r != null && r.finishedAt() != null && r.report() != null).toList();
+                .filter(r -> r != null && r.finishedAt() != null && r.report() != null && hasValidEnd(r)).toList();
         return runs.stream().sorted(Comparator.comparing(r -> Instant.parse(r.finishedAt()))).toList();
+    }
+
+    /**
+     * The sort parses only when it compares: a single run with an invalid end would reach {@link #append} and fail
+     * the synchronisation run (GOU-4509). Skipped with a WARN instead; {@link #read()} has already failed on it.
+     */
+    private boolean hasValidEnd(Run run) {
+        try {
+            Instant.parse(run.finishedAt());
+            return true;
+        } catch (DateTimeParseException e) {
+            LOGGER.warn("CSS synchronisation history {}: run with invalid end {} ignored", file, run.finishedAt());
+            return false;
+        }
     }
 
     /**
