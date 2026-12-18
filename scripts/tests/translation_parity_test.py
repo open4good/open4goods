@@ -123,6 +123,26 @@ class ParityTest(unittest.TestCase):
             sorted(str(gap) for gap in parity.frontend_gaps(self.root, "de-AT")),
         )
 
+    def test_list_of_objects_is_compared_item_by_item(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        items = [{"title": "Note {score}", "segments": [{"text": "Sur 20"}]}, {"title": "Prix", "segments": []}]
+        self._json(locales / "fr-FR.json", {"hero": {"highlights": items}})
+        self._json(locales / "de-AT.json", {"hero": {"highlights": [
+            {"title": "Note {score}", "segments": [{"text": "Von 20"}]}, {"title": "Preise", "segments": []}]}})
+        self.assertEqual([], parity.frontend_gaps(self.root, "de-AT"))
+
+        self._json(locales / "de-AT.json", {"hero": {"highlights": [{"title": "Note", "segments": "Von 20"}]}})
+        self.assertEqual(
+            [
+                "frontend/i18n/locales/de-AT.json:hero.highlights[0].segments [de-AT]: key absent from French",
+                "frontend/i18n/locales/de-AT.json:hero.highlights[0].segments[0].text [de-AT]: missing translation",
+                "frontend/i18n/locales/de-AT.json:hero.highlights[0].title [de-AT]: missing placeholders: score",
+                "frontend/i18n/locales/de-AT.json:hero.highlights[1].segments [de-AT]: missing translation",
+                "frontend/i18n/locales/de-AT.json:hero.highlights[1].title [de-AT]: missing translation",
+            ],
+            sorted(str(gap) for gap in parity.frontend_gaps(self.root, "de-AT")),
+        )
+
     def test_missing_catalogue_is_a_gap(self) -> None:
         self.assertEqual(
             ["frontend/i18n/locales/de-AT.json [de-AT]: catalogue not found"],

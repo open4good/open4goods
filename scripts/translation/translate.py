@@ -95,25 +95,55 @@ def gemini_chat(model: str) -> Chat:
 PROVIDERS = {"openai": openai_chat, "gemini": gemini_chat}
 
 
-def leaves(node: object, path: tuple[str, ...] = ()) -> dict[str, Text]:
-    """The texts of a catalogue, ``dotted.key -> text``; a list of strings is one text."""
+_ABSENT = object()  # a key the target lacks, unlike a null text
+
+
+def _children(node: object) -> list[tuple[str, object]] | None:
+    """The named children of a branch, or ``None`` for a text: a mapping, or a list holding an object or a list,
+    whose items are named by index. A list of strings is a text, the rule of ``parity.flatten``."""
     if isinstance(node, dict):
-        return {key: text for name, child in node.items() for key, text in leaves(child, (*path, name)).items()}
-    return {".".join(path): node}
+        return list(node.items())
+    if isinstance(node, list) and any(isinstance(item, (dict, list)) for item in node):
+        return [(str(index), item) for index, item in enumerate(node)]
+    return None
 
 
-def merge(source: dict, target: dict, texts: dict[str, Text], path: tuple[str, ...] = ()) -> dict:
-    """The target catalogue with the new texts, in the key order of the French source."""
+def _child(node: object, name: str) -> object:
+    if isinstance(node, dict):
+        return node.get(name, _ABSENT)
+    if isinstance(node, list) and name.isdigit() and int(name) < len(node):
+        return node[int(name)]
+    return _ABSENT
+
+
+def leaves(node: object, path: tuple[str, ...] = ()) -> dict[str, Text]:
+    """The texts of a catalogue, ``dotted.key -> text``; a list of strings is one text, a list of objects holds a
+    text per leaf, keyed by index (``key.0.title``, GOU-4508)."""
+    children = _children(node)
+    if children is None:
+        return {".".join(path): node}
+    return {key: text for name, child in children for key, text in leaves(child, (*path, name)).items()}
+
+
+def merge(source: dict | list, target: object, texts: dict[str, Text], path: tuple[str, ...] = ()) -> dict | list:
+    """The target catalogue with the new texts, in the key order of the French source. A list of objects is
+    written whole, with the length and the keys of its source, or not at all: a partial one raises ``ValueError``."""
     merged: dict = {}
-    for name, child in source.items():
+    for name, child in _children(source) or []:
         key = ".".join((*path, name))
-        if isinstance(child, dict):
-            branch = merge(child, target.get(name) or {}, texts, (*path, name))
+        existing = _child(target, name)
+        if _children(child) is not None:
+            branch = merge(child, None if existing is _ABSENT else existing, texts, (*path, name))
             if branch:
                 merged[name] = branch
-        elif key in texts or name in target:
-            merged[name] = texts.get(key, target.get(name))
-    return merged
+        elif key in texts or existing is not _ABSENT:
+            merged[name] = texts.get(key, existing)
+    if not isinstance(source, list) or not merged:
+        return merged
+    items = [merged.get(str(index)) for index in range(len(source))]
+    if leaves(items, path).keys() != leaves(source, path).keys():
+        raise ValueError(f"{'.'.join(path)}: a list of objects is written whole, give all of its texts in one apply")
+    return items
 
 
 def template_issues(source: dict[str, Text], translation: dict[str, Text]) -> dict[str, list[str]]:

@@ -48,7 +48,10 @@ python3 scripts/translation/translate.py apply --batch work/batch-001.json --dra
    of the provider path apply: one refused batch, and nothing is written (exit code 1). `--pr` needs
    `--reviewer-agent`, whose name goes in the PR description with the verdicts.
 4. A final text keeps the shape of its French source: a string, or a list of strings of the same length, empty
-   only where the French is. `prepare` clears the earlier `batch-*.json` of `--out`; `--batch-size` is at least 1.
+   only where the French is. A list of objects, such as `home.hero.highlightsCompact`, is a text per leaf keyed by
+   index (`home.hero.highlightsCompact.0.title`, `.0.segments.0.text`), the rule of `parity.py`: it is written with
+   the length and the keys of French, or not at all, so apply all the batches of one list together. `prepare`
+   clears the earlier `batch-*.json` of `--out`; `--batch-size` is at least 1.
 
 The verdict is exactly `{"ok": <bool>, "issues": [<string>], "corrected": {<key>: <text>}}`: `corrected` is `{}`
 when nothing is fixed, never `null` nor absent, and any other field refuses the batch. `apply` does not bind the

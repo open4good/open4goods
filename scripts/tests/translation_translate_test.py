@@ -216,5 +216,111 @@ class AgentsPathTest(unittest.TestCase):
         self.assertIn("`QA`", open_pr.call_args.args[4])
 
 
+HIGHLIGHTS = [{"title": "Note {score}", "segments": [{"text": "Sur 20"}, {"text": "Publiée"}]},
+              {"title": "Prix", "segments": [{"text": "Justes"}]}]
+HIGHLIGHTS_DE = {"hero.highlights.0.title": "Note {score}", "hero.highlights.0.segments.0.text": "Von 20",
+                 "hero.highlights.0.segments.1.text": "Veröffentlicht", "hero.highlights.1.title": "Preise",
+                 "hero.highlights.1.segments.0.text": "Fair"}
+
+
+class ListOfObjectsTest(unittest.TestCase):
+    """A list of objects, such as ``home.hero.highlightsCompact``, is translated leaf by leaf (GOU-4508)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.locales = self.root / parity.FRONTEND_LOCALES
+        self.locales.mkdir(parents=True)
+        self.french = {"hero": {"title": "Bonjour", "highlights": HIGHLIGHTS, "steps": ["Un", "Deux"]}}
+        (self.locales / "fr-FR.json").write_text(json.dumps(self.french), encoding="utf-8")
+        self.target = self.locales / "de-AT.json"
+        self.work = self.root / "work"
+        managed = self.root / "managed-locales.yml"
+        managed.write_text("frontend: []\nyaml: []\n", encoding="utf-8")
+        patch = mock.patch.object(parity, "MANAGED_LOCALES", managed)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _prepare(self, *extra: str) -> list[Path]:
+        with redirect_stdout(io.StringIO()):
+            translate.main(["--root", str(self.root), "prepare", "--locale", "de-AT", "--keys", "hero",
+                            "--out", str(self.work), *extra])
+        return sorted(self.work.glob("batch-*.json"))
+
+    def _apply(self, batches: list[Path], draft: dict) -> tuple[int, str]:
+        draft_file = self.work / "draft.json"
+        draft_file.write_text(json.dumps({"texts": draft}, ensure_ascii=False), encoding="utf-8")
+        verdict_file = self.work / "verdict.json"
+        verdict_file.write_text(json.dumps({"ok": True, "issues": [], "corrected": {}}), encoding="utf-8")
+        args = ["--root", str(self.root), "apply"]
+        for batch in batches:
+            args += ["--batch", str(batch), "--draft", str(draft_file), "--verdict", str(verdict_file)]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = translate.main(args)
+        return code, out.getvalue() + err.getvalue()
+
+    def test_a_list_of_objects_is_prepared_as_string_leaves(self) -> None:
+        texts = json.loads(self._prepare()[0].read_text(encoding="utf-8"))["texts"]
+        self.assertEqual(["hero.title", *HIGHLIGHTS_DE, "hero.steps"], list(texts))
+        self.assertEqual(["Un", "Deux"], texts["hero.steps"])
+        self.assertEqual({}, translate.template_issues(texts, texts))
+
+    def test_apply_writes_the_list_with_the_shape_of_french(self) -> None:
+        code, out = self._apply(self._prepare("--batch-size", "2"),
+                                {"hero.title": "Hallo", **HIGHLIGHTS_DE, "hero.steps": ["Eins", "Zwei"]})
+        self.assertEqual(0, code, out)
+        written = json.loads(self.target.read_text(encoding="utf-8"))
+        self.assertEqual([{"title": "Note {score}", "segments": [{"text": "Von 20"}, {"text": "Veröffentlicht"}]},
+                          {"title": "Preise", "segments": [{"text": "Fair"}]}], written["hero"]["highlights"])
+        self.assertEqual(["Eins", "Zwei"], written["hero"]["steps"])
+        self.assertEqual([], parity.frontend_gaps(self.root, "de-AT"))
+        self.assertEqual("Nothing to translate", self._prepare_output())
+
+    def _prepare_output(self) -> str:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            translate.main(["--root", str(self.root), "prepare", "--locale", "de-AT", "--out", str(self.work)])
+        return out.getvalue().strip()
+
+    def test_a_missing_or_misshaped_leaf_is_refused(self) -> None:
+        batches = self._prepare()
+        base = {"hero.title": "Hallo", **HIGHLIGHTS_DE, "hero.steps": ["Eins", "Zwei"]}
+        for draft, issue in (
+                ({k: v for k, v in base.items() if k != "hero.highlights.1.segments.0.text"}, "missing translation"),
+                ({**base, "hero.highlights.0.title": {"text": "Note"}}, "must be a string"),
+                ({**base, "hero.highlights.1.title": ["Preise"]}, "must be a string"),
+                ({**base, "hero.highlights.0.title": "Note"}, "missing placeholders: score")):
+            with self.subTest(issue=issue):
+                code, out = self._apply(batches, draft)
+                self.assertEqual(1, code)
+                self.assertIn(issue, out)
+                self.assertFalse(self.target.exists())
+
+    def test_a_whole_list_under_its_parent_key_is_not_a_translation(self) -> None:
+        code, out = self._apply(self._prepare(), {"hero.title": "Hallo", "hero.highlights": HIGHLIGHTS,
+                                                  "hero.steps": ["Eins", "Zwei"]})
+        self.assertEqual(1, code)
+        self.assertIn("missing translation", out)
+        self.assertFalse(self.target.exists())
+
+    def test_a_list_of_objects_is_never_written_in_part(self) -> None:
+        batches = self._prepare("--batch-size", "3")
+        code, out = self._apply(batches[:1], {"hero.title": "Hallo", **HIGHLIGHTS_DE})
+        self.assertEqual(2, code)
+        self.assertIn("hero.highlights.0.segments: a list of objects is written whole", out)
+        self.assertFalse(self.target.exists())
+
+    def test_merge_keeps_the_translated_items_and_rebuilds_the_french_length(self) -> None:
+        target = {"hero": {"highlights": [{"title": "Alt", "segments": [{"text": "A"}, {"text": "B"}]}]}}
+        texts = {key: value for key, value in HIGHLIGHTS_DE.items() if key.startswith("hero.highlights.1.")}
+        merged = translate.merge(self.french, target, texts)
+        self.assertEqual([{"title": "Alt", "segments": [{"text": "A"}, {"text": "B"}]},
+                          {"title": "Preise", "segments": [{"text": "Fair"}]}], merged["hero"]["highlights"])
+
+
 if __name__ == "__main__":
     unittest.main()
