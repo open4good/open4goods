@@ -34,6 +34,7 @@ parser:
     - "TABLE_TOP"
     - "DRAWER"
     - "CHEST_FREEZER"
+    - "ONE_DOOR"
 mappings:
   "CONGÉLATEUR INFÉRIEUR À PORTE FRANÇAISE": "FRENCH_DOOR"
   "STYLE FRANÇAIS": "FRENCH_DOOR"
@@ -47,6 +48,87 @@ mappings:
   "TIROIR": "DRAWER"
   "CONGÉLATEUR COFFRE": "CHEST_FREEZER"
   "CONGÉLATEUR VERTICAL": "UPRIGHT_FREEZER"
+# Without a datasource value, read from the merchant categories and offer titles (GOU-4440). Two values left after the
+# overrides give no value. "Multi-portes" is not read: merchants file combined fridges and one-door fridges there.
+valueDerivations:
+  - value: "BOTTOM_FREEZER"
+    # "... > REFRIGERATEUR CONGELATEUR EN BAS"
+    categoryPatterns:
+      - "\\bCONGELATEUR (EN )?BAS\\b"
+    titlePatterns:
+      - "\\bCONGELATEUR (EN )?BAS\\b"
+      - "\\bBOTTOM[- ]?FREEZER"
+  - value: "TOP_FREEZER"
+    categoryPatterns:
+      - "\\bCONGELATEUR (EN )?HAUT\\b"
+    titlePatterns:
+      - "\\bCONGELATEUR (EN )?HAUT\\b"
+      - "\\bTOP[- ]?FREEZER"
+  - value: "SIDE_BY_SIDE"
+    overrides:
+      - "AMERICAN_STYLE"
+    categoryPatterns:
+      - "\\bSIDE[- ]?BY[- ]?SIDE\\b"
+      - "\\bCOTE[- ]A[- ]COTE\\b"
+    titlePatterns:
+      - "\\bSIDE[- ]?BY[- ]?SIDE\\b"
+      - "\\bCOTE[- ]A[- ]COTE\\b"
+  - value: "AMERICAN_STYLE"
+    # "... > REFRIGERATEUR AMERICAIN", Icecat "FRIGOS AMERICAINS"
+    categoryPatterns:
+      - "\\bAMERICAINS?\\b"
+    titlePatterns:
+      - "\\b(REFRIGERATEUR|FRIGO|FRIGIDAIRE)S? AMERICAINS?\\b"
+  - value: "FRENCH_DOOR"
+    categoryPatterns:
+      - "\\bFRENCH[- ]?DOOR\\b"
+      - "\\bPORTE FRANCAISE\\b"
+    titlePatterns:
+      - "\\bFRENCH[- ]?DOOR\\b"
+      - "\\bPORTES? FRANCAISES?\\b"
+  - value: "TABLE_TOP"
+    overrides:
+      - "ONE_DOOR"
+    # "... > REFRIGERATEUR TOP", "REFRIGERATEURS TABLE-TOP"
+    categoryPatterns:
+      - "\\bTABLE[- ]?TOP\\b"
+      - "\\bREFRIGERATEURS? TOP\\b"
+    titlePatterns:
+      - "\\bTABLE[- ]?TOP\\b"
+      - "\\bREFRIGERATEURS? TOP\\b"
+  - value: "ONE_DOOR"
+    # "... > REFRIGERATEUR 1 PORTE", "REFRIGERATEUR INTEGRABLE 1 PORTE"
+    categoryPatterns:
+      - "\\bREFRIGERATEURS? (INTEGRABLES? )?1 PORTE\\b"
+      - "\\bREFRIGERATEURS? ARMOIRES?\\b"
+    titlePatterns:
+      - "\\bREFRIGERATEURS? ARMOIRES?\\b"
+      - "\\bREFRIGERATEURS? 1 PORTE\\b"
+  # A combined fridge-freezer is neither one-door nor table-top
+  - value: "NC"
+    overrides:
+      - "ONE_DOOR"
+      - "TABLE_TOP"
+    categoryPatterns:
+      - "\\bREFRIGERATEURS? (CONGELATEURS? )?COMBINES?\\b"
+    titlePatterns:
+      - "\\bCOMBINES?\\b"
+      - "\\bREFRIGERATEURS?[- ]CONGELATEURS?\\b"
+      - "\\b2 PORTES\\b"
+      - "\\bDOUBLE[- ]PORTES?\\b"
+      - "\\bFRIDGE[- ]FREEZER\\b"
+  # A multi-door fridge is not "américain" for the merchants that tell them apart
+  - value: "NC"
+    overrides:
+      - "AMERICAN_STYLE"
+    categoryPatterns:
+      - "\\bMULTI[- ]?PORTES?\\b"
+    titlePatterns:
+      - "\\bMULTI[- ]?PORTES?\\b"
+      - "\\b4 PORTES\\b"
+      - "\\bFRENCH[- ]?DOOR\\b"
+      - "\\bPORTES? FRANCAISES?\\b"
+      - "\\bCROSS[- ]?DOOR\\b"
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:
   "BOTTOM_FREEZER":
@@ -76,3 +158,6 @@ values:
   "UPRIGHT_FREEZER":
     fr: "Congélateur vertical"
     de: "Gefrierschrank"
+  "ONE_DOOR":
+    fr: "Réfrigérateur 1 porte"
+    de: "Eintüriger Kühlschrank"

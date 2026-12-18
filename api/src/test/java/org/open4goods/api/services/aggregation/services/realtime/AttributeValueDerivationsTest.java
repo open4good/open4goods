@@ -34,7 +34,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * GOU-4440: routing attributes of the Baromètre SAV families derived from the merchant categories and the offer titles
- * ({@code valueDerivations}), as shipped in the {@code verticals} module (washing machines, freezers). A single value must remain once the
+ * ({@code valueDerivations}), as shipped in the {@code verticals} module (washing machines, freezers, refrigerators,
+ * ovens). A single value must remain once the
  * {@code overrides} applied; merchants that disagree give no value, and a datasource value always wins.
  */
 class AttributeValueDerivationsTest {
@@ -79,7 +80,24 @@ class AttributeValueDerivationsTest {
 			"freezer|FREEZER_TYPE|Cdiscount FR=ELECTROMENAGER > FROID > CONGELATEUR PORTE||UPRIGHT_FREEZER",
 			"freezer|FREEZER_TYPE||Congélateur armoire BEKO RFNE448E35W;Beko - Congélateur Armoire Rfne448e35w No Frost|UPRIGHT_FREEZER",
 			"freezer|FREEZER_TYPE|Darty FR=CONGELATEUR COFFRE;Boulanger=CONGELATEUR ARMOIRE||",
-			"freezer|FREEZER_TYPE|ManoMano FR=ELECTROMENAGER > GROS ELECTROMENAGER > CONGELATEUR||" })
+			"freezer|FREEZER_TYPE|ManoMano FR=ELECTROMENAGER > GROS ELECTROMENAGER > CONGELATEUR||",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR 1 PORTE||ONE_DOOR",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR CONGELATEUR EN BAS||BOTTOM_FREEZER",
+			// Table-top wins over one-door, side-by-side over American
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR TOP;Boulanger=GROS ELECTROMENAGER>FROID>REFRIGERATEUR 1 PORTE||TABLE_TOP",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN;Boulanger=REFRIGERATEUR SIDE BY SIDE||SIDE_BY_SIDE",
+			// A combined fridge-freezer is not one-door, a multi-door one not American
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR 1 PORTE|Réfrigérateur combiné Samsung RB38T602CWW;Samsung RB38T602CWW réfrigérateur-congélateur|",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR MULTI-PORTES;Cdiscount FR=ELECTROMENAGER > FROID > REFRIGERATEUR AMERICAIN||",
+			// "Multi-portes" alone is not a value
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR MULTI-PORTES||",
+			"oven|OVEN_INSTALLATION_TYPE|Darty FR=GROS ELECTROMENAGER / FOUR ENCASTRABLE / FOUR VAPEUR||BUILT_IN",
+			"oven|OVEN_INSTALLATION_TYPE|Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE INDUCTION||FREE_STANDING",
+			"oven|OVEN_INSTALLATION_TYPE||Gazinière Sauter SCG1060W;Sauter SCG1060W gazinière 4 feux|FREE_STANDING",
+			// The parent "fours et cuisinières" is not a cooker
+			"oven|OVEN_INSTALLATION_TYPE|ManoMano FR=ELECTROMENAGER > FOURS ET CUISINIERES||",
+			// Built-in and free-standing: no value
+			"oven|OVEN_INSTALLATION_TYPE|Darty FR=FOUR ENCASTRABLE;Boulanger=GROS ELECTROMENAGER>CUISSON>CUISINIERE||" })
 	void derivedValue(String vertical, String key, String categories, String titles, String expected)
 			throws Exception {
 		Product product = product(categories, titles);
@@ -106,6 +124,18 @@ class AttributeValueDerivationsTest {
 				.isEqualTo("FRONT_LOADING");
 		assertThat(washerDryer.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue())
 				.isEqualTo("WASHER_DRYER");
+	}
+
+	/** The product type of a source gives a free-standing oven. */
+	@Test
+	void theProductTypeOfASourceGivesAFreeStandingOven() throws Exception {
+		Product cooker = product(null, null);
+		addSource(cooker, "TYPE DE PRODUIT", "Cuisinière", "darty.com");
+
+		service.onProduct(cooker, realVerticals.getConfigById("oven"));
+
+		assertThat(cooker.getAttributes().getIndexed().get("OVEN_INSTALLATION_TYPE").getValue())
+				.isEqualTo("FREE_STANDING");
 	}
 
 	/** A datasource value wins over the categories; each signal of the derived value is a source. */
