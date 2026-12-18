@@ -39,6 +39,17 @@ describe('computeWhyHighlights', () => {
     expect(weaknesses.map(s => s.id)).not.toContain('MISSING')
   })
 
+  it('never lists a brand criterion without value as missing product data', () => {
+    const { missing } = computeWhyHighlights([
+      ...scores,
+      criterion('BRAND_RELIABILITY', null, {
+        notFilled: true,
+        brandCriterion: { criterion: 'BRAND_RELIABILITY', status: 'NO_VALUE' },
+      }),
+    ])
+    expect(missing).toEqual(['missing'])
+  })
+
   it('ignores the global score and criteria with no relative value', () => {
     const { strengths, weaknesses } = computeWhyHighlights([
       criterion('ECOSCORE', 5),
