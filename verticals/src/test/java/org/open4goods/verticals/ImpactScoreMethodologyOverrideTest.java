@@ -77,6 +77,16 @@ class ImpactScoreMethodologyOverrideTest {
     }
 
     @Test
+    void brandCriteriaVerticalsAreParsed() {
+        // GOU-4408: one parser for the api and front-api
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(null)).isEmpty();
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(" ")).isEmpty();
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals("None")).isEmpty();
+        assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(" refrigerator, ,oven ")).containsExactly(
+                "refrigerator", "oven");
+    }
+
+    @Test
     void brandCriteriaEnterOnlyTheV2MatrixOfTheListedVerticals() {
         // GOU-4406: impactscore.brand-reliability-verticals; empty, every vertical keeps the matrix of its file
         VerticalsConfigService off = load(null);

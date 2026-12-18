@@ -94,6 +94,7 @@ import org.open4goods.services.remotefilecaching.config.RemoteFileCachingPropert
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.SourceClassResolver;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -443,7 +444,7 @@ public class ApiConfig {
 			@Value("${" + BrandReliabilityFlag.VERTICALS_PROPERTY + ":}") String brandReliabilityVerticals) throws IOException {
 		// The V2 matrix takes BRAND_RELIABILITY in the verticals where the batch sets it (GOU-4406)
 		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resolver, methodologyVersionOverrides,
-				BrandReliabilityFlag.parse(brandReliabilityVerticals, null, id -> true).verticals());
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(brandReliabilityVerticals));
 	}
 
 
