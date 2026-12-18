@@ -4412,6 +4412,19 @@
       "methodLink": "Understand the ImpactScore",
       "empty": "No rated category for this brand."
     },
+    "manufacturing": {
+      "title": "Manufacturing",
+      "notice": "Places of manufacture taken from the source, for information only: they change neither the ImpactScore nor the brand score.",
+      "unknown": "Place of manufacture: unknown",
+      "place": "{city}, {country}",
+      "confidence": {
+        "group_factory": "Group factory for this category",
+        "merchant_declared_country": "Country declared by the merchant"
+      },
+      "source": "Source:",
+      "license": "license:",
+      "retrievedAt": "read on"
+    },
     "commitments": {
       "title": "Declared commitments",
       "notice": "Information read at the source, for reference only: it changes neither the ImpactScore nor the brand score.",

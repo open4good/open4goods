@@ -402,6 +402,11 @@ Every downstream call should be wrapped in a thin service that:
   brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
   GOU-3501), method sentence linking to `/impact-score`. `CategoryFilterTerms` checks an option when any selected term
   has its normalised label, and unchecking it clears them all.
+- Lot 3 (GOU-4413): under each vertical block, past a rule, `BrandManufacturingSection` ("Fabrication") lists the
+  sites of `manufacturing`: localised country name (`countryName`), city for a `group_factory` only, confidence label,
+  then per source its link, licence (linked when `licenseUrl` is http(s)) and read date. A source without http(s) URL
+  or licence, a site without ISO country, known confidence or such a source show nothing; with no site left, "Lieu de
+  fabrication : inconnu" as is. No map, no distance, no visitor location, nothing on the product page.
 - Lot 2 (GOU-3733), below the vertical blocks and apart from them, each with a sentence saying it changes neither the
   ImpactScore nor the brand score: `BrandCommitmentsSection` ("Engagements déclarés": per company, a neutral yes/no
   chip per known type, CDP grade from `detail`, source link and read date; an unknown type or a commitment without
