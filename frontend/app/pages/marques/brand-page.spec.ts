@@ -724,3 +724,201 @@ describe('/marques/[slug] page, unknown brand', () => {
     expect(wrapper.find('h1').exists()).toBe(false)
   })
 })
+
+// Lot 3 (GOU-4413): manufacturing sites per vertical, apart from the score.
+// retrievedAt comes as an ISO string, as $fetch hands it over.
+const SAMSUNG_WITH_SITES = {
+  ...SAMSUNG,
+  verticals: [
+    {
+      ...SAMSUNG.verticals![0]!,
+      manufacturing: [
+        {
+          country: 'kr',
+          city: 'Suwon',
+          type: 'factory',
+          confidence: 'group_factory',
+          sources: [
+            {
+              label: 'Samsung Sustainability Report 2026',
+              url: 'https://www.samsung.com/global/sustainability/report',
+              license: 'CC BY 4.0',
+              licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+              retrievedAt: '2026-12-10',
+            },
+            {
+              label: 'Sans licence',
+              url: 'https://example.org/no-license',
+            },
+          ],
+        },
+        {
+          country: 'HU',
+          city: 'Jászfényszaru',
+          type: 'unknown',
+          confidence: 'merchant_declared_country',
+          sources: [
+            {
+              label: 'Fiche marchand',
+              url: 'https://merchant.example/fiche',
+              license: 'Licence Ouverte 2.0',
+              licenseUrl: null,
+              retrievedAt: null,
+            },
+          ],
+        },
+        {
+          country: 'CN',
+          confidence: 'group_factory',
+          sources: [
+            {
+              label: 'Piégé',
+              url: 'javascript:alert(1)',
+              license: 'CC0',
+            },
+          ],
+        },
+      ],
+    },
+    { ...SAMSUNG.verticals![1]!, manufacturing: [] },
+  ],
+} as unknown as BrandDto
+
+describe('/marques/[slug] page, manufacturing', () => {
+  beforeEach(() => {
+    useRuntimeConfig().public.brandPagesEnabled = true
+    brandFetch.mockReset()
+    brandFetch.mockReturnValue(SAMSUNG_WITH_SITES)
+  })
+  afterEach(async () => {
+    useRuntimeConfig().public.brandPagesEnabled = false
+    clearNuxtData()
+    await clearError()
+  })
+
+  const manufacturingOf = async (index: number) => {
+    const wrapper = await mountBrandPage()
+    const block = wrapper.findAll('[data-test="brand-vertical"]')[index]!
+    return {
+      wrapper,
+      block,
+      section: block.get('[data-test="brand-manufacturing"]'),
+    }
+  }
+
+  it('shows a group factory with its city, source, licence and date, apart from the score', async () => {
+    const { block, section } = await manufacturingOf(0)
+
+    expect(section.get('h3').text()).toBe('Fabrication')
+    // After the score facts, never among them.
+    expect(
+      block
+        .get('[data-test="brand-score"]')
+        .find('[data-test="brand-manufacturing"]')
+        .exists()
+    ).toBe(false)
+    const html = block.html()
+    expect(html.indexOf('data-test="brand-manufacturing"')).toBeGreaterThan(
+      html.indexOf('data-test="brand-score"')
+    )
+
+    const sites = section.findAll('[data-test="brand-manufacturing-site"]')
+    // The site whose only source is not http(s) is left out.
+    expect(sites).toHaveLength(2)
+    expect(section.text()).not.toContain('Chine')
+    expect(html).not.toContain('javascript:')
+
+    const factory = sites[0]!
+    expect(factory.get('[data-test="brand-manufacturing-place"]').text()).toBe(
+      'Suwon, Corée du Sud'
+    )
+    expect(
+      factory.get('[data-test="brand-manufacturing-confidence"]').text()
+    ).toBe('Usine du groupe pour cette catégorie')
+
+    // A source without licence is not shown.
+    const sources = factory.findAll('[data-test="brand-manufacturing-source"]')
+    expect(sources).toHaveLength(1)
+    const source = sources[0]!
+    const link = source.get('[data-test="brand-manufacturing-source-link"]')
+    expect(link.text()).toBe('Samsung Sustainability Report 2026')
+    expect(link.attributes('href')).toBe(
+      'https://www.samsung.com/global/sustainability/report'
+    )
+    expect(link.attributes('rel')).toContain('noopener')
+    const license = source.get('[data-test="brand-manufacturing-license"]')
+    expect(license.element.tagName).toBe('A')
+    expect(license.text()).toBe('CC BY 4.0')
+    expect(license.attributes('href')).toBe(
+      'https://creativecommons.org/licenses/by/4.0/'
+    )
+    expect(source.get('[data-test="brand-manufacturing-date"]').text()).toBe(
+      '10 décembre 2026'
+    )
+    expect(source.text()).toMatch(/^Source : .+ · licence : .+ · relevé le .+$/)
+  })
+
+  it('shows a merchant-declared country without city, with an unlinked licence', async () => {
+    const { section } = await manufacturingOf(0)
+    const merchant = section.findAll(
+      '[data-test="brand-manufacturing-site"]'
+    )[1]!
+
+    expect(merchant.get('[data-test="brand-manufacturing-place"]').text()).toBe(
+      'Hongrie'
+    )
+    expect(merchant.text()).not.toContain('Jászfényszaru')
+    expect(
+      merchant.get('[data-test="brand-manufacturing-confidence"]').text()
+    ).toBe('Pays déclaré par le marchand')
+    const license = merchant.get('[data-test="brand-manufacturing-license"]')
+    expect(license.element.tagName).toBe('SPAN')
+    expect(license.text()).toBe('Licence Ouverte 2.0')
+    expect(
+      merchant
+        .get('[data-test="brand-manufacturing-source-link"]')
+        .attributes('href')
+    ).toBe('https://merchant.example/fiche')
+    expect(
+      merchant.find('[data-test="brand-manufacturing-date"]').exists()
+    ).toBe(false)
+  })
+
+  it('says "inconnu" as is for an empty list', async () => {
+    const { section } = await manufacturingOf(1)
+
+    expect(
+      section.findAll('[data-test="brand-manufacturing-site"]')
+    ).toHaveLength(0)
+    expect(
+      section.get('[data-test="brand-manufacturing-unknown"]').text()
+    ).toBe('Lieu de fabrication : inconnu')
+  })
+
+  it('says "inconnu" when no site can be shown, and draws no map', async () => {
+    brandFetch.mockReturnValue({
+      ...SAMSUNG,
+      verticals: [
+        {
+          ...SAMSUNG.verticals![0]!,
+          manufacturing: [
+            { country: 'KR', confidence: 'group_factory', sources: [] },
+            {
+              country: 'KR',
+              confidence: 'unknown',
+              sources: [
+                { url: 'https://example.org', license: 'CC0', label: 'x' },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    const { wrapper, section } = await manufacturingOf(0)
+
+    expect(
+      section.get('[data-test="brand-manufacturing-unknown"]').text()
+    ).toBe('Lieu de fabrication : inconnu')
+    expect(wrapper.find('iframe, canvas, svg.map').exists()).toBe(false)
+  })
+})

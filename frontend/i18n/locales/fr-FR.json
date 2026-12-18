@@ -4607,6 +4607,19 @@
       "methodLink": "Comprendre l'ImpactScore",
       "empty": "Aucune catégorie notée pour cette marque."
     },
+    "manufacturing": {
+      "title": "Fabrication",
+      "notice": "Lieux de fabrication relevés à la source, à titre indicatif : ils ne modifient ni l'ImpactScore ni le score de la marque.",
+      "unknown": "Lieu de fabrication : inconnu",
+      "place": "{city}, {country}",
+      "confidence": {
+        "group_factory": "Usine du groupe pour cette catégorie",
+        "merchant_declared_country": "Pays déclaré par le marchand"
+      },
+      "source": "Source :",
+      "license": "licence :",
+      "retrievedAt": "relevé le"
+    },
     "commitments": {
       "title": "Engagements déclarés",
       "notice": "Informations relevées à la source, données à titre indicatif : elles ne modifient ni l'ImpactScore ni le score de la marque.",
