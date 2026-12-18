@@ -109,6 +109,7 @@
 # | front-api | O4G_MAIL_PASSWORD               | tree    | spring.mail.password                                                           | optional |
 # | front-api | O4G_CAPTCHA_SECRET              | tree    | captcha.secret-key                                                             | optional |
 # | front-api | FRONT_API_GITHUB_TOKEN          | tree    | feedback.github.access-token                                                   | optional |
+# | front-api | FRONT_API_CSS_SA_JSON           | tree-sa | front.css.sync.service-account-json (Google CSS API, GOU-4493)                 | optional |
 # | front-api | O4G_ELASTICSEARCH_PASSWORD      | tree    | spring.elasticsearch.password                                                  | source   |
 # | front-api | IMPACTSCORE_METHODOLOGY_OVERRIDES | tree  | impactscore.methodology-version-overrides (GitHub variable, not a secret)      | optional |
 # | front-api | OPEN_DATA_PUBLIC_BASE_URL       | tree    | open-data-config.public-base-url (GitHub variable, not a secret)               | optional |
@@ -224,6 +225,7 @@ front-api O4G_ICECAT_PASSWORD tree icecat-feature-config.password optional
 front-api O4G_MAIL_PASSWORD tree spring.mail.password optional
 front-api O4G_CAPTCHA_SECRET tree captcha.secret-key optional
 front-api FRONT_API_GITHUB_TOKEN tree feedback.github.access-token optional
+front-api FRONT_API_CSS_SA_JSON tree-sa front.css.sync.service-account-json optional
 front-api O4G_ELASTICSEARCH_PASSWORD tree spring.elasticsearch.password source
 front-api IMPACTSCORE_METHODOLOGY_OVERRIDES tree impactscore.methodology-version-overrides optional
 front-api OPEN_DATA_PUBLIC_BASE_URL tree open-data-config.public-base-url optional

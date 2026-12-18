@@ -684,11 +684,20 @@ page read it.
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,
   never in Git), then `front.css.enabled=true`, `front.css.sync.enabled=true`, and the opt-in of the CSS programme
-  on the Google side. First sample: `front.css.sync.gtins` with the 100 approved GTINs (for example
-  `FRONT_CSS_SYNC_GTINS=<gtin1>,<gtin2>`). `max-products-per-run` alone is not enough: it applies to every run (6 h),
-  so the next run would send 100 other products. With `gtins`, every run only considers the listed products; a product
-  sent before and missing from the list is deleted once its vertical is fully scanned, so Google holds exactly the
-  listed eligible products. Listed GTINs not found are logged. Empty the list for the full send.
+  on the Google side.
+  - `account-id` is the **CSS domain** id: the CSS API product endpoints take `accounts/{cssDomainId}`, never a
+    Merchant Center id.
+  - The service account (`nudger-css-sync`, GCP project `nudger-fr`) is an Admin user of the CSS domain in CSS
+    Center, the only access level the API documentation names. Its key reaches prod through the GitHub Environment
+    secret `FRONT_API_CSS_SA_JSON`, rendered into the config tree as `front.css.sync.service-account-json`
+    ([Service secrets](../docs/operations/prod-service-secrets.md)). Leave `service-account-path` unset: when set, it
+    wins over the rendered key.
+  - Google shows CSS product pages once more than 100 of them are approved (Presence on Google tab of CSS Center).
+  - A closed sample is still possible: `front.css.sync.gtins` (for example `FRONT_CSS_SYNC_GTINS=<gtin1>,<gtin2>`).
+    `max-products-per-run` alone is not enough: it applies to every run (6 h), so the next run would send other
+    products. With `gtins`, every run only considers the listed products; a product sent before and missing from the
+    list is deleted once its vertical is fully scanned, so Google holds exactly the listed eligible products. Listed
+    GTINs not found are logged. Empty the list for the full send.
 
 ## Contribution votes ip/ua purge
 
