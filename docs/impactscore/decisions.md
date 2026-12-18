@@ -174,6 +174,9 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Activation** : désactivé au merge de GOU-4406 (`impactscore.brand-reliability-verticals` vide) : matrice, notes et
   `methodologyRevision` inchangés. Par verticale, par sa propre PR : bêta sur `application-beta.yml`, prod avec
   approbation board (go séparé de Goulven), après la simulation publiée sur GOU-1889 (GOU-4410).
+- **Bêta, vague 1 (18/12/2026)** : décision du CTO après la simulation (GOU-4410, PR #4355) : `tv`, `smartphones` et
+  `dishwasher` dans `application-beta.yml` de l'api et de front-api (GOU-4442). Prod inchangée (drapeau vide). Vague 2
+  après GOU-4440 et une nouvelle simulation.
 - **Retour arrière** : retirer la verticale du drapeau (PR), puis le batch suivant.
 
 ## Cohorte européenne unique (17/12/2026)
