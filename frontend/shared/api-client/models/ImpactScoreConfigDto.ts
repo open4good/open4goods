@@ -27,6 +27,13 @@ import {
   ImpactScoreAuditDtoToJSON,
   ImpactScoreAuditDtoToJSONTyped,
 } from './ImpactScoreAuditDto'
+import type { ImpactScoreBrandSourceDto } from './ImpactScoreBrandSourceDto'
+import {
+  ImpactScoreBrandSourceDtoFromJSON,
+  ImpactScoreBrandSourceDtoFromJSONTyped,
+  ImpactScoreBrandSourceDtoToJSON,
+  ImpactScoreBrandSourceDtoToJSONTyped,
+} from './ImpactScoreBrandSourceDto'
 
 /**
  *
@@ -70,6 +77,10 @@ export interface ImpactScoreConfigDto {
    * Weight of each active brand criterion, also in criteriasPonderation, whose other weights are taken pro rata. Out of the coverage: it never makes a product rated, and a product without value carries its weight over to its own criteria. Absent when brandCriteriaEnabled is absent
    */
   brandCriteriasPonderation?: { [key: string]: number } | null
+  /**
+   * Source and weight of each active brand criterion (GOU-4438), in the order of brandCriteriasPonderation. Absent when brandCriteriaEnabled is absent
+   */
+  brandCriteria?: Array<ImpactScoreBrandSourceDto> | null
 }
 
 /**
@@ -141,6 +152,14 @@ export function ImpactScoreConfigDtoFromJSONTyped(
         : json['brandCriteriasPonderation'] === null
           ? null
           : json['brandCriteriasPonderation'],
+    brandCriteria:
+      json['brandCriteria'] === undefined
+        ? undefined
+        : json['brandCriteria'] === null
+          ? null
+          : (json['brandCriteria'] as Array<any>).map(
+              ImpactScoreBrandSourceDtoFromJSON
+            ),
   }
 }
 
@@ -171,5 +190,11 @@ export function ImpactScoreConfigDtoToJSONTyped(
     audit: ImpactScoreAuditDtoToJSON(value['audit']),
     brandCriteriaEnabled: value['brandCriteriaEnabled'],
     brandCriteriasPonderation: value['brandCriteriasPonderation'],
+    brandCriteria:
+      value['brandCriteria'] == null
+        ? undefined
+        : (value['brandCriteria'] as Array<any>).map(
+            ImpactScoreBrandSourceDtoToJSON
+          ),
   }
 }

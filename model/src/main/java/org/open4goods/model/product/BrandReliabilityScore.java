@@ -9,6 +9,9 @@ public final class BrandReliabilityScore {
 	/** Name of the score in {@link Product#getScores()}. */
 	public static final String SCORE_NAME = "BRAND_RELIABILITY";
 
+	/** Source of the values, as exposed by front-api (GOU-4438): the Fnac Darty Baromètre SAV. */
+	public static final String SOURCE = "FNAC_DARTY_SERVICE_BAROMETER";
+
 	/** Metadata key: edition of the barometer the note comes from. */
 	public static final String EDITION = "edition";
 	/** Metadata key: publication date of that edition, ISO date. */

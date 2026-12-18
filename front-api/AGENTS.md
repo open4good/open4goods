@@ -70,7 +70,9 @@ The brand part of the ImpactScore (`impactScore.brandCriteria`, `ImpactScoreConf
 `brandCriteriasPonderation`, GOU-4437) is mapped only by `ImpactScoreBrandCriteriaMapping`, from the active matrix and
 the stored `BRAND_*` scores (metadata keys of `BrandReliabilityScore`): never derived from the ImpactScore, never
 imputed, and absent from the JSON while no brand criterion is active (`@JsonInclude(NON_NULL)`). Rules in
-`docs/impactscore/v2-design.md`, 4.1.
+`docs/impactscore/v2-design.md`, 4.1. Its source per vertical (`ImpactScoreConfigDto.brandCriteria` and
+`BrandVerticalDto.brandCriteria`, GOU-4438) is built only by `ImpactScoreBrandSourceService`, with the api batch's
+edition rule (`ServiceBarometerEdition.inForce`): never a second rule in front-api.
 
 Rate limiting is configured via `front.rate-limit.*` mapped by
 `RateLimitProperties`:

@@ -580,6 +580,15 @@ V2, weight above 0), so that an old client and an empty flag see the same JSON.
 - `ImpactScoreConfigDto.brandCriteriaEnabled` (`true`) and
   `brandCriteriasPonderation` (the active brand weights, also in
   `criteriasPonderation`).
+- GOU-4438: `ImpactScoreConfigDto.brandCriteria[]` and, on the brand page,
+  `BrandVerticalDto.brandCriteria[]` (`ImpactScoreBrandSourceDto`): `criterion`,
+  `source` (`FNAC_DARTY_SERVICE_BAROMETER`), the edition in force for the
+  vertical (`edition`, `publishedAt`, `url`; null when no family of it covers
+  the vertical) and `weight`. Same absence rule. The brand score of
+  `GET /brands/{slug}` stays the mean ImpactScore of the brand's rated
+  products. The MCP `explain_impact_score` lists the criterion with
+  `type: brand`, its source, edition and the note "donnée de marque, hors
+  couverture".
 
 ### 4.2 "Current version only" rule
 
