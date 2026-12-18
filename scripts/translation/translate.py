@@ -95,30 +95,63 @@ def gemini_chat(model: str) -> Chat:
 PROVIDERS = {"openai": openai_chat, "gemini": gemini_chat}
 
 
-def leaves(node: object, path: tuple[str, ...] = ()) -> dict[str, Text]:
-    """The texts of a catalogue, ``dotted.key -> text``; a list of strings is one text."""
+def leaves(node: object, prefix: str = "") -> dict[str, Text]:
+    """The texts of a catalogue, ``dotted.key -> text``, with the keys of ``parity.flatten``: a list of strings is one
+    text, a list of objects is walked item by item (``x[0].title``). Numbers, booleans and nulls are not texts."""
     if isinstance(node, dict):
-        return {key: text for name, child in node.items() for key, text in leaves(child, (*path, name)).items()}
-    return {".".join(path): node}
+        return {key: text for name, child in node.items()
+                for key, text in leaves(child, f"{prefix}.{name}" if prefix else str(name)).items()}
+    if isinstance(node, list) and not _is_text_list(node):
+        return {key: text for index, item in enumerate(node)
+                for key, text in leaves(item, f"{prefix}[{index}]").items()}
+    return {prefix: node} if isinstance(node, (str, list)) else {}
 
 
-def merge(source: dict, target: dict, texts: dict[str, Text], path: tuple[str, ...] = ()) -> dict:
-    """The target catalogue with the new texts, in the key order of the French source."""
-    merged: dict = {}
-    for name, child in source.items():
-        key = ".".join((*path, name))
-        if isinstance(child, dict):
-            branch = merge(child, target.get(name) or {}, texts, (*path, name))
-            if branch:
-                merged[name] = branch
-        elif key in texts or name in target:
-            merged[name] = texts.get(key, target.get(name))
-    return merged
+def _is_text_list(node: list) -> bool:
+    return not any(isinstance(item, (dict, list)) for item in node)
+
+
+_ABSENT = object()
+
+
+def merge(source: dict, target: dict, texts: dict[str, Text]) -> dict:
+    """The target catalogue with the new texts, in the key order of the French source. A list of objects keeps the
+    length and the order of the French one; its numbers, booleans and nulls are copied from the French."""
+    merged = _merged(source, target, texts, "")[0]
+    return merged if isinstance(merged, dict) else {}
+
+
+def _merged(source: object, target: object, texts: dict[str, Text], key: str) -> tuple[object, bool]:
+    """``(merged node or _ABSENT, holds a text)``: a branch without any text is left out."""
+    if isinstance(source, dict):
+        target = target if isinstance(target, dict) else {}
+        merged = {}
+        has_text = False
+        for name, child in source.items():
+            value, text = _merged(child, target.get(name, _ABSENT), texts, f"{key}.{name}" if key else str(name))
+            if value is not _ABSENT:
+                merged[name] = value
+                has_text = has_text or text
+        return (merged, True) if has_text else (_ABSENT, False)
+    if isinstance(source, list) and not _is_text_list(source):
+        target = target if isinstance(target, list) else []
+        items = [_merged(item, target[index] if index < len(target) else _ABSENT, texts, f"{key}[{index}]")
+                 for index, item in enumerate(source)]
+        if not any(text for _, text in items):
+            return _ABSENT, False
+        # an item without any text yet keeps its place, empty, so that the next items keep their index
+        return [value if value is not _ABSENT else type(item)() if isinstance(item, (dict, list)) else None
+                for (value, _), item in zip(items, source)], True
+    if not isinstance(source, (str, list)):
+        return source, False
+    if key in texts:
+        return texts[key], True
+    return target, target is not _ABSENT
 
 
 def template_issues(source: dict[str, Text], translation: dict[str, Text]) -> dict[str, list[str]]:
-    """The deterministic defects per key: missing text, wrong shape, broken template."""
-    issues = {}
+    """The deterministic defects per key: missing text, key absent from the source, wrong shape, broken template."""
+    issues = {key: ["key absent from French"] for key in translation if key not in source}
     for key, text in source.items():
         if key not in translation:
             issues[key] = ["missing translation"]
@@ -156,8 +189,7 @@ def review_request(texts: dict[str, Text], draft: dict[str, Text]) -> dict:
 
 def judge(texts: dict[str, Text], draft: dict[str, Text], review: dict) -> tuple[dict, dict]:
     """A reviewed batch: ``(accepted texts or {}, verdict)``, accepted if ``ok`` and the final templates are intact."""
-    draft = {key: draft[key] for key in texts if key in draft}
-    corrected = {key: value for key, value in (review.get("corrected") or {}).items() if key in texts}
+    corrected = review.get("corrected") or {}
     final = {**draft, **corrected}
     after = template_issues(texts, final)
     accepted = review.get("ok") is True and not after
@@ -170,7 +202,6 @@ def judge(texts: dict[str, Text], draft: dict[str, Text], review: dict) -> tuple
 def translate_batch(texts: dict[str, Text], writer: Chat, reviewer: Chat, prompts: tuple[str, str]) -> tuple[dict, dict]:
     """One batch through the writer, the checks and the reviewer: ``(accepted texts or {}, verdict)``."""
     draft = writer(prompts[0], json.dumps({"texts": texts}, ensure_ascii=False)).get("texts") or {}
-    draft = {key: draft[key] for key in texts if key in draft}
     review = reviewer(prompts[1], json.dumps(review_request(texts, draft), ensure_ascii=False))
     return judge(texts, draft, review)
 
@@ -297,8 +328,8 @@ def write_review_request(batch_file: Path, draft_file: Path, out: Path) -> Path:
     """Writes the review request of a batch: the reviewer prompt, the source, the draft and its template findings."""
     batch = _read(batch_file)
     texts = batch["texts"]
-    draft = {key: value for key, value in draft_texts(draft_file).items() if key in texts}
-    request = {"prompt": prompts_for(batch["locale"], batch["language"])[1], **review_request(texts, draft)}
+    request = {"prompt": prompts_for(batch["locale"], batch["language"])[1],
+               **review_request(texts, draft_texts(draft_file))}
     return _save(out / f"{batch_file.stem}-review.json", request)
 
 
