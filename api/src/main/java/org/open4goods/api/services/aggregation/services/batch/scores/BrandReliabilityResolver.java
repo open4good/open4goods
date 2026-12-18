@@ -28,7 +28,8 @@ import org.open4goods.model.product.Product;
  * <li>the product {@code BRAND} is not a reviewed brand or synonym of the referential, is a {@code publisherBrands} of
  * an edition (Proline) or one of the excluded brands;</li>
  * <li>no family of the edition in force covers the vertical, or several do and their {@code routing} does not pick
- * exactly one (attribute absent, unknown value, a family without routing);</li>
+ * exactly one (attribute absent, unknown value, a value routed to two families); among several families, one
+ * without {@code routing} receives no product;</li>
  * <li>the brand has no reliability note for that family in that edition;</li>
  * <li>no edition is in force: the last published edition, until the next one, {@value #VALIDITY_MONTHS} months at
  * most after its {@code publishedAt}.</li>
@@ -121,7 +122,8 @@ public class BrandReliabilityResolver {
 	/**
 	 * Family of the edition that rates a product of the vertical: the only family covering the vertical, unless its
 	 * {@code routing} excludes the product; with several families, the only one whose {@code routing} matches the
-	 * product, each of them having one.
+	 * product. Among several families, one without {@code routing} receives no product and does not block the routed
+	 * ones: the referential routes some families of a vertical only (contract of brands-company-mapping, GOU-4428).
 	 *
 	 * @param edition    the edition in force
 	 * @param verticalId the vertical of the product
@@ -136,11 +138,8 @@ public class BrandReliabilityResolver {
 		if (covering.size() == 1 && covering.getFirst().getRouting() == null) {
 			return Optional.of(covering.getFirst());
 		}
-		if (covering.stream().anyMatch(family -> family.getRouting() == null)) {
-			return Optional.empty();
-		}
 		List<ServiceBarometerFamily> routed = covering.stream()
-				.filter(family -> routes(family.getRouting(), product))
+				.filter(family -> family.getRouting() != null && routes(family.getRouting(), product))
 				.toList();
 		return routed.size() == 1 ? Optional.of(routed.getFirst()) : Optional.empty();
 	}
