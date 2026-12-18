@@ -133,13 +133,29 @@ public final class ToolResults {
      * an imputed score counts and no weight is given: the api's fallback for a missing criterion is not exposed, so
      * the matrix weights do not reproduce the score.
      *
+     * <p>A brand criterion (GOU-4451) has {@code type} {@value #BRAND_CRITERION}, its source, edition and note, as in
+     * {@code explain_impact_score}: it is listed only when the product has its value, never as a missing criterion
+     * (without value, its weight is spread over the product's criteria). The others have none of these fields.</p>
+     *
      * @param scoreOn20     score of the product on this criterion against its category, out of 20
      * @param weightPercent weight applied to this criterion for this product, in percent (methodology 2 only)
      * @param imputed       true when the score is imputed, not measured (methodology 1 only)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
-            @Nullable Boolean imputed) {
+            @Nullable Boolean imputed,
+            @JsonPropertyDescription("brand pour une donnée de marque, hors couverture ; absent pour un critère du "
+                    + "produit") @Nullable String type,
+            @JsonPropertyDescription("Source de la donnée de marque") @Nullable String source,
+            @JsonPropertyDescription("Édition de la source en vigueur pour la catégorie") @Nullable String edition,
+            @JsonPropertyDescription("Lien vers l'édition de la source") @Nullable String sourceUrl,
+            @JsonPropertyDescription("Portée d'une donnée de marque") @Nullable String note) {
+
+        /** A criterion of the product itself, without brand fields. */
+        public CriterionView(String id, String name, @Nullable Double scoreOn20, @Nullable Double weightPercent,
+                @Nullable Boolean imputed) {
+            this(id, name, scoreOn20, weightPercent, imputed, null, null, null, null, null);
+        }
     }
 
     /**

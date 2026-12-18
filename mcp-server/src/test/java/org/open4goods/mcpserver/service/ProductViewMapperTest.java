@@ -367,6 +367,44 @@ class ProductViewMapperTest {
         assertThat(brand.note()).startsWith("Donnée de marque, hors couverture");
     }
 
+    /**
+     * GOU-4451: a brand criterion of a product is a "brand" entry with its source, in the weighted sum; without value,
+     * it is not a missing criterion and its weight is spread over the product's criteria.
+     */
+    @Test
+    void criteria_brandCriterionIsABrandEntryAndNeverAMissingOne() {
+        Map<String, Double> matrix = Map.of("ENERGY", 0.57, "WATER", 0.38, "BRAND_RELIABILITY", 0.05);
+        Optional<CategoryDetails> details = Optional.of(new CategoryDetails("washing-machine", true, null, null,
+                new ImpactScoreConfig(matrix, 2, null, null, null, List.of(new BrandCriterionSource("BRAND_RELIABILITY",
+                        "FNAC_DARTY_SERVICE_BAROMETER", "2026", "2026-03-12", "https://example.org/barometre-2026"))),
+                null));
+        Score energy = new Score("ENERGY", "Énergie", false, null, 16.0, new Cardinality(4.0));
+        Score water = new Score("WATER", "Eau", false, null, 10.0, new Cardinality(2.5));
+        Score brandScore = new Score("BRAND_RELIABILITY", null, false, 150.0, null, new Cardinality(3.0));
+
+        // The api's V2 formula, the brand criterion in the score: 4 x (0.57 x 4 + 0.38 x 2.5 + 0.05 x 3) / 1 = 13.52.
+        List<CriterionView> withBrand = mapper.criteria(
+                scored(Map.of("ENERGY", energy, "WATER", water, "BRAND_RELIABILITY", brandScore)), details);
+        assertThat(withBrand).extracting("id", "scoreOn20", "weightPercent", "type").containsExactly(
+                tuple("ENERGY", 16.0, 57.0, null), tuple("WATER", 10.0, 38.0, null),
+                tuple("BRAND_RELIABILITY", 12.0, 5.0, "brand"));
+        assertThat(weightedSum(withBrand)).isCloseTo(13.52, offset(0.01));
+        CriterionView brand = withBrand.get(2);
+        assertThat(brand.name()).isEqualTo("Fiabilité de la marque");
+        assertThat(brand.source()).startsWith("Baromètre SAV Fnac Darty");
+        assertThat(brand.edition()).isEqualTo("2026");
+        assertThat(brand.sourceUrl()).isEqualTo("https://example.org/barometre-2026");
+        assertThat(brand.note()).startsWith("Donnée de marque, hors couverture");
+        assertThat(JsonMapper.builder().build().convertValue(withBrand.getFirst(), Map.class).keySet()).as("a product criterion is unchanged")
+                .containsExactlyInAnyOrder("id", "name", "scoreOn20", "weightPercent");
+
+        // Without brand value: 4 x (0.57 x 4 + 0.38 x 2.5) / 0.95 = 13.6, and no missing BRAND_RELIABILITY.
+        List<CriterionView> withoutBrand = mapper.criteria(scored(Map.of("ENERGY", energy, "WATER", water)), details);
+        assertThat(withoutBrand).extracting("id", "weightPercent", "type").containsExactly(
+                tuple("ENERGY", 60.0, null), tuple("WATER", 40.0, null));
+        assertThat(weightedSum(withoutBrand)).isCloseTo(13.6, offset(0.01));
+    }
+
     private static double weightedSum(List<CriterionView> criteria) {
         return criteria.stream()
                 .filter(criterion -> criterion.scoreOn20() != null)
