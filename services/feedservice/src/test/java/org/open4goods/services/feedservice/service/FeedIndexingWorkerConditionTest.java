@@ -1,0 +1,271 @@
+package org.open4goods.services.feedservice.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.ProductCondition;
+import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Tests the product condition and currency rules of {@link FeedIndexingWorker#parseCsvLine}.
+ */
+class FeedIndexingWorkerConditionTest {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FeedIndexingWorkerConditionTest.class);
+
+    private final DataFragmentCompletionService completionService = mock(DataFragmentCompletionService.class);
+
+    /**
+     * A genuine but unknown condition label skips the offer: it is not given the datasource default, and it never
+     * reaches the completion service which would apply that default.
+     */
+    @Test
+    void skipsAnOfferWhoseConditionIsPresentButUnknown() {
+        for (String label : List.of("ZORGLUB", "Grade A+", "A")) {
+            assertThatThrownBy(() -> parse(config(ProductCondition.NEW), row("condition", label)))
+                    .as(label)
+                    .isInstanceOf(FeedIndexingWorker.UnknownConditionException.class);
+        }
+        verifyNoInteractions(completionService);
+    }
+
+    /**
+     * An absent condition, or a value from another column, keeps the datasource default.
+     */
+    @Test
+    void absentConditionKeepsTheDatasourceDefault() throws Exception {
+        assertThat(parse(config(ProductCondition.NEW), row()).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(config(ProductCondition.OCCASION), row()).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.OCCASION), row("condition", "")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.OCCASION), row("condition", "2500")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.OCCASION), row("condition", "OUI")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+    }
+
+    /**
+     * A recognised label wins over the default, and over an unknown label of another candidate column.
+     */
+    @Test
+    void recognisedConditionWins() throws Exception {
+        assertThat(parse(config(ProductCondition.NEW), row("condition", "Occasion")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.OCCASION), row("condition", "neuf")).getProductState()).isEqualTo(ProductCondition.NEW);
+        Map<String, String> mixed = row("condition", "ZORGLUB");
+        mixed.put("etat", "reconditionné");
+        assertThat(parse(config(ProductCondition.NEW), mixed).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        // "comme neuf" is a used grade
+        assertThat(parse(config(ProductCondition.NEW), row("condition", "Comme neuf")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+    }
+
+    /**
+     * TradeTracker gives its extra fields in a pipe-separated {@code key:value} column: a condition found there is read.
+     */
+    @Test
+    void readsTheConditionFromTheAdditionalAttributes() throws Exception {
+        DataSourceProperties config = config(ProductCondition.NEW);
+        config.getCsvDatasource().setAttrs("additional");
+        config.getCsvDatasource().setAttributesSplitChar("\\|");
+        config.getCsvDatasource().setAttributesKeyValSplitChar(":");
+
+        assertThat(parse(config, row("additional", "Color:Black|Condition:Used")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config, row("additional", "Color:Black")).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThatThrownBy(() -> parse(config, row("additional", "Etat:Zorglub")))
+                .isInstanceOf(FeedIndexingWorker.UnknownConditionException.class);
+    }
+
+    /**
+     * A price in another valid ISO currency than the datasource one skips the offer (no conversion exists), whereas
+     * a blank, same or garbage currency value keeps the configured currency.
+     */
+    @Test
+    void skipsOffersPricedInAForeignCurrency() throws Exception {
+        DataSourceProperties config = config(ProductCondition.NEW);
+        for (String foreign : List.of("USD", "gbp", " GBP ")) {
+            assertThatThrownBy(() -> parse(config, row("currency", foreign))).as(foreign)
+                    .isInstanceOf(FeedIndexingWorker.ForeignCurrencyException.class);
+        }
+        assertThat(parse(config, row("currency", "eur")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "\u20ac")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "Euros")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row("currency", "not a currency")).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(parse(config, row()).getPrice().getCurrency()).isEqualTo(Currency.EUR);
+    }
+
+    /**
+     * Without a condition and with a NEW default, the utm_campaign of a TradeTracker url marks used goods (mobile24
+     * case): raw merchant url, and tracking link whose u= target is encoded once, twice or not at all.
+     */
+    @Test
+    void utmCampaignMarksUsedOffersWhenNoConditionIsGiven() throws Exception {
+        String mobile24 = "https://www.mobile24.fr/p/galaxy?utm_source=tt&utm_campaign=T%C3%A9l%C3%A9phones_d%27occasion&utm_medium=cpc";
+        assertThat(parse(tradeTracker(), urlRow(mobile24)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=T%C3%A9l%C3%A9phones+reconditionn%C3%A9s"))
+                .getProductState()).isEqualTo(ProductCondition.OCCASION);
+        // tracking link: u= not encoded, encoded once, encoded twice
+        String tracking = "https://tc.tradetracker.net/?c=1&m=2&a=3&u=";
+        assertThat(parse(tradeTracker(), urlRow(tracking + mobile24)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        String once = URLEncoder.encode(mobile24, StandardCharsets.UTF_8);
+        assertThat(parse(tradeTracker(), urlRow(tracking + once)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        String twice = URLEncoder.encode(once, StandardCharsets.UTF_8);
+        assertThat(parse(tradeTracker(), urlRow(tracking + twice)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        // negatives: other campaign (also behind a tracking link), no campaign, campaign param of another name
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=soldes_ete")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+        assertThat(parse(tradeTracker(), urlRow(tracking + URLEncoder.encode("https://x.fr/p?utm_campaign=soldes_ete",
+                StandardCharsets.UTF_8))).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p")).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?my_utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+        // a condition given by the line wins
+        Map<String, String> withNew = urlRow(mobile24);
+        withNew.put("condition", "neuf");
+        assertThat(parse(tradeTracker(), withNew).getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * The utm_campaign hint is limited to TradeTracker feeds: another network with the same url stays NEW.
+     */
+    @Test
+    void utmCampaignHintIgnoresNonTradeTrackerFeeds() throws Exception {
+        String url = "https://www.mobile24.fr/p/galaxy?utm_campaign=T%C3%A9l%C3%A9phones_d%27occasion";
+        assertThat(parse(config(ProductCondition.NEW), urlRow(url)).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * Currency codes without meaning (X*, codes replaced by the euro) do not skip the offer: the configured one applies.
+     */
+    @Test
+    void meaninglessCurrencyCodesKeepTheConfiguredCurrency() throws Exception {
+        for (String filler : List.of("XXX", "XTS", "XAU", "FRF", "DEM", "ITL", "ESP", "BEF", "NLG", "ATS", "PTE", "FIM", "IEP",
+                "GRD", "LUF")) {
+            assertThat(parse(config(ProductCondition.NEW), row("currency", filler)).getPrice().getCurrency()).as(filler)
+                    .isEqualTo(Currency.EUR);
+        }
+    }
+
+    /**
+     * Currency codes are excluded by fraction digits: XXX and metals are filler, XPF/XOF/XAF/XCD are real foreign currencies.
+     */
+    @Test
+    void realXCurrenciesAreForeign() {
+        for (String code : List.of("XPF", "XOF", "XAF", "XCD")) {
+            assertThatThrownBy(() -> parse(config(ProductCondition.NEW), row("currency", code))).as(code)
+                    .isInstanceOf(FeedIndexingWorker.ForeignCurrencyException.class);
+        }
+    }
+
+    /**
+     * Every utm_campaign occurrence is read, and a stray % does not abort the decoding.
+     */
+    @Test
+    void utmCampaignEdgeCases() throws Exception {
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?my_utm_campaign=x&utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=soldes&utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=Promo_50%_occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        String tracking = "https://tc.tradetracker.net/?c=1&m=2&a=3&u=";
+        assertThat(parse(tradeTracker(), urlRow(tracking + "https%3A%2F%2Fx.fr%2Fp%3Futm_campaign%3DPromo_50%25_occasion"))
+                .getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow(tracking + "https%3A%2F%2Fx.fr%2Fp%3Futm_campaign%3Dsoldes%252050%25"))
+                .getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * The occasion_from_utm_campaign counter ignores a line rejected by validation.
+     */
+    @Test
+    void utmCounterIgnoresInvalidLines() throws Exception {
+        FeedIndexingWorker worker = new FeedIndexingWorker(mock(FeedIndexingService.class), completionService,
+                mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));
+        String url = "https://x.fr/p?utm_campaign=occasion";
+        worker.parseCsvLine(tradeTracker(), urlRow(url), "shop.fr", LOGGER, "feed");
+        assertThat(utmCount(worker)).isEqualTo(1);
+        DataSourceProperties strict = tradeTracker();
+        strict.setValidationFields(new java.util.HashSet<>());
+        try {
+            worker.parseCsvLine(strict, urlRow(url), "shop.fr", LOGGER, "feed");
+        } catch (Exception expected) {
+            // validation failure
+        }
+        assertThat(utmCount(worker)).isEqualTo(1);
+    }
+
+    private static int utmCount(FeedIndexingWorker worker) throws Exception {
+        java.lang.reflect.Field field = FeedIndexingWorker.class.getDeclaredField("occasionFromUtmItems");
+        field.setAccessible(true);
+        return field.getInt(worker);
+    }
+
+    private static DataSourceProperties tradeTracker() {
+        DataSourceProperties config = config(ProductCondition.NEW);
+        config.setUsedFromUtmCampaign(true);
+        return config;
+    }
+
+    /**
+     * Attribute names are compared like CSV headers: PRODUCT_CONDITION matches, a bare "state" does not.
+     */
+    @Test
+    void attributeFallbackComparesNamesLikeCsvHeaders() throws Exception {
+        DataSourceProperties config = config(ProductCondition.NEW);
+        config.getCsvDatasource().setAttrs("additional");
+        config.getCsvDatasource().setAttributesSplitChar("\\|");
+        config.getCsvDatasource().setAttributesKeyValSplitChar(":");
+        assertThat(parse(config, row("additional", "PRODUCT_CONDITION:Occasion")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config, row("additional", "Item condition:Refurbished")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config, row("additional", "State:Gebraucht")).getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    private static Map<String, String> urlRow(String url) {
+        Map<String, String> row = row();
+        row.put("productURL", url);
+        return row;
+    }
+
+    private DataFragment parse(DataSourceProperties config, Map<String, String> row) throws Exception {
+        FeedIndexingWorker worker = new FeedIndexingWorker(mock(FeedIndexingService.class), completionService,
+                mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));
+        return worker.parseCsvLine(config, row, "shop.fr", LOGGER, "https://example.com/feed.csv");
+    }
+
+    private static DataSourceProperties config(ProductCondition defaultCondition) {
+        CsvDataSourceProperties csv = new CsvDataSourceProperties();
+        csv.setPrice(new LinkedHashSet<>(List.of("price")));
+        csv.setCurrency(Currency.EUR);
+        DataSourceProperties config = new DataSourceProperties();
+        config.setCsvDatasource(csv);
+        config.setDefaultItemCondition(defaultCondition);
+        config.setLanguage("fr");
+        return config;
+    }
+
+    private static Map<String, String> row(String... extra) {
+        Map<String, String> row = new HashMap<>();
+        row.put("productURL", "https://shop.example/p/1");
+        row.put("name", "Galaxy A70 128 Go");
+        row.put("price", "199.9");
+        for (int i = 0; i + 1 < extra.length; i += 2) {
+            row.put(extra[i], extra[i + 1]);
+        }
+        return row;
+    }
+}

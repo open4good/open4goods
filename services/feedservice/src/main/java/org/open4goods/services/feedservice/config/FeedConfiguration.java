@@ -1,11 +1,15 @@
 package org.open4goods.services.feedservice.config;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.services.feedservice.service.UsedKeywordMatcher;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
@@ -41,6 +45,11 @@ public class FeedConfiguration {
         private String cron = "0 43 1 * * ?";
         private boolean enabled = true;
         private int cacheTtlDays = 1;
+        /**
+         * Programme regions (ISO country codes) whose feeds are indexed, read from the feed list region column
+         * ({@code datasource-region-attribute}) then from the merchant metadata. Other and unknown regions are skipped.
+         */
+        private Set<String> allowedRegions = new LinkedHashSet<>(Set.of("FR"));
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -48,6 +57,8 @@ public class FeedConfiguration {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public int getCacheTtlDays() { return cacheTtlDays; }
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
+        public Set<String> getAllowedRegions() { return allowedRegions; }
+        public void setAllowedRegions(Set<String> allowedRegions) { this.allowedRegions = allowedRegions == null ? new LinkedHashSet<>() : allowedRegions; }
     }
 
     public static class EffiliationConfig {
@@ -70,6 +81,11 @@ public class FeedConfiguration {
         private String cron = "0 43 1 * * ?";
         private boolean enabled = false;
         private int cacheTtlDays = 1;
+        /**
+         * Words that mark a campaign or feed name as used goods (accent and case insensitive, whole words). A match
+         * sets the datasource default condition to OCCASION; a condition given by a feed line still wins.
+         */
+        private List<String> usedKeywords = new ArrayList<>(UsedKeywordMatcher.DEFAULT_KEYWORDS);
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -77,6 +93,8 @@ public class FeedConfiguration {
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
         public int getCacheTtlDays() { return cacheTtlDays; }
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
+        public List<String> getUsedKeywords() { return usedKeywords; }
+        public void setUsedKeywords(List<String> usedKeywords) { this.usedKeywords = usedKeywords == null ? new ArrayList<>() : usedKeywords; }
     }
 
     public static class KwankoConfig {

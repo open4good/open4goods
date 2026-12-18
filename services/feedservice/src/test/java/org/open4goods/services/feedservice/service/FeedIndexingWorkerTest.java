@@ -100,6 +100,19 @@ class FeedIndexingWorkerTest {
                 out.write(body);
             }
         });
+        // A feed with a recognised, an absent and two unknown conditions
+        server.createContext("/cond/", exchange -> {
+            byte[] body = ("name;price;productURL;condition\n"
+                    + "a;10;https://shop.example/a;occasion\n"
+                    + "b;11;https://shop.example/b;\n"
+                    + "c;12;https://shop.example/c;ZORGLUB\n"
+                    + "d;13;https://shop.example/d;zorglub\n"
+                    + "e;14;https://shop.example/e;A\n").getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
         server.start();
 
         csvService = mock(FeedIndexingService.class);
@@ -273,6 +286,30 @@ class FeedIndexingWorkerTest {
             assertThat(attribute.getName()).isEqualToIgnoringCase("feed_url");
             assertThat(attribute.getValue()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(url));
         });
+    }
+
+    /**
+     * Offers with a present but unknown condition are not indexed: they are counted and summarized in one warning
+     * per feed, and the others (recognised or absent condition) are indexed.
+     */
+    @Test
+    void unknownConditionOffersAreSkippedAndSummarizedOnce() throws Exception {
+        String url = baseUrl() + "/cond/" + SECRET + "/feed.csv";
+        when(csvService.detectSchema(any(File.class), any(Charset.class)))
+                .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(';'));
+        DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
+
+        newWorker(indexer).fetch(datasource(url));
+
+        ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
+        verify(indexer, org.mockito.Mockito.times(2)).index(fragments.capture(), anyString());
+        assertThat(fragments.getAllValues()).extracting(DataFragment::getUrl)
+                .containsExactly("https://shop.example/a", "https://shop.example/b");
+        assertThat(appender.list).filteredOn(event -> event.getFormattedMessage().contains("condition present but not recognised"))
+                .anySatisfy(event -> assertThat(event.getFormattedMessage()).contains("3 offers skipped").contains("ZORGLUB", "A"))
+                .allSatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
+        assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains("Unknown product condition"));
+        assertNoSecretLogged();
     }
 
     private FeedIndexingWorker newWorker() {

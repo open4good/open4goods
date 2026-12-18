@@ -180,6 +180,13 @@ public class DataSourceProperties {
 	private ProductCondition defaultItemCondition = ProductCondition.NEW;
 
 	/**
+	 * When {@code true}, a line without condition and with a NEW default is marked OCCASION if the
+	 * {@code utm_campaign} of its url announces used goods. Set by the TradeTracker feed service only, whose tracking
+	 * links carry the merchant campaign.
+	 */
+	private boolean usedFromUtmCampaign = false;
+
+	/**
 	 * The date format
 	 * (https://docs.oracle.com/javase/8/docs/api/java/time/format/DateTimeFormatter.html),
 	 * used by this provider
@@ -508,6 +515,14 @@ public class DataSourceProperties {
 
 	public void setDefaultItemCondition(final ProductCondition defaultProductState) {
 		defaultItemCondition = defaultProductState;
+	}
+
+	public boolean isUsedFromUtmCampaign() {
+		return usedFromUtmCampaign;
+	}
+
+	public void setUsedFromUtmCampaign(final boolean usedFromUtmCampaign) {
+		this.usedFromUtmCampaign = usedFromUtmCampaign;
 	}
 
 	public String getAffiliationLinkSuffix() {
