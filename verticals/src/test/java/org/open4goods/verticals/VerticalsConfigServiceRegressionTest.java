@@ -181,6 +181,10 @@ class VerticalsConfigServiceRegressionTest {
         // GOU-4299: widgets of the practical sheet "Smartphone IP68 ou IP54".
         assertSubCategory("smartphones", "smartphones_ip68", "smartphone-ip68", "attributes.indexed.IP_RATING.value", "IP68");
         assertSubCategory("smartphones", "smartphones_ip54", "smartphone-ip54", "attributes.indexed.IP_RATING.value", "IP54");
+        // GOU-4485: widgets of the practical sheet "Combien de ports HDMI faut-il sur une TV".
+        assertSubCategory("tv", "tv_hdmi_3_ports", "televiseur-3-ports-hdmi", "attributes.indexed.HDMI_PORTS_QUANTITY.value", "3");
+        assertSubCategory("tv", "tv_hdmi_4_ports_and_more", "televiseur-4-ports-hdmi-et-plus",
+                "attributes.indexed.HDMI_PORTS_QUANTITY.numericValue", "4");
     }
 
     private void assertSubCategory(String verticalId, String id, String frSlug, String field, String value) {

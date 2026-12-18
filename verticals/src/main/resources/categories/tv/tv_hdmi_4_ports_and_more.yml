@@ -1,0 +1,74 @@
+# Search-intent subcategory for the tv vertical.
+# Maintained: 2026-12-18 by Growth (GOU-4446).
+# Intent: choosing a TV by number of HDMI ports (4 or more), from the practical sheet "Combien de ports HDMI faut-il sur une TV".
+# Evidence:
+#   - GSC (sc-domain:nudger.fr, FRA, 90 days to 2026-12-17): no impression on
+#     "combien de ports hdmi" or "nombre de ports hdmi tv"; the only "hdmi" queries
+#     are product titles and one "samsung qn85d hdmi 2.1" (1 impr., pos 6)
+#     (new query, non mesuré).
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-12-18)
+#     shows the question answered by Tom's Guide, SlashGear and Wikio ("at least 3, 4 is better").
+# Feasibility:
+#   - Matching products with at least one offer: 707 (Elasticsearch
+#     products-moustik, prod connector, vertical tv, offersCount > 0,
+#     HDMI_PORTS_QUANTITY.numericValue >= 4, checked 2026-12-18); the port count is
+#     missing on about 37 % of TVs with offers, which are not listed here.
+#   - Different from the size, panel and refresh-rate subcategories: other pages and slugs.
+# Rationale:
+#   - Exact keyword filter on the port count, so the practical sheet can link
+#     each answer to a matching listing.
+id: "tv_hdmi_4_ports_and_more"
+slug:
+  en: "4-hdmi-ports-and-more-tv"
+  fr: "televiseur-4-ports-hdmi-et-plus"
+h1Title:
+  en: "TVs with 4 or more HDMI ports"
+  fr: "Téléviseurs avec 4 ports HDMI ou plus"
+description:
+  en: |-
+    Compare TVs with 4 or more HDMI ports by size, energy use, repairability and Impact Score before choosing the right model.
+  fr: |-
+    Comparez les téléviseurs avec 4 ports HDMI ou plus selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaTitle:
+  en: "TVs with 4 or more HDMI ports: compare models | Nudger"
+  fr: "Téléviseurs avec 4 ports HDMI ou plus : comparer | Nudger"
+metaDescription:
+  en: "Compare TVs with 4 or more HDMI ports by size, energy use, repairability and Impact Score before choosing the right model."
+  fr: >-
+    Comparez les téléviseurs avec 4 ports HDMI ou plus selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaOpenGraphTitle:
+  en: "Compare TVs with 4 or more HDMI ports"
+  fr: "Comparer les téléviseurs avec 4 ports HDMI ou plus"
+metaOpenGraphDescription:
+  en: "A focused selection of TVs with 4 or more HDMI ports with practical comparison data."
+  fr: "Une sélection ciblée de téléviseurs avec 4 ports HDMI ou plus avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-television"
+  title:
+    en: "Room for every device"
+    fr: "De la place pour chaque appareil"
+  body:
+    en: |-
+      4 HDMI ports or more suit a box, a console, a soundbar and a player or a PC.
+    fr: |-
+      4 ports HDMI ou plus conviennent à une box, une console, une barre de son et un lecteur ou un PC.
+readMore:
+  title:
+    en: "4 HDMI ports or more: do you need them?"
+    fr: "4 ports HDMI ou plus : en avez-vous besoin ?"
+  shortText:
+    en: |-
+      Each device you keep plugged in needs its own HDMI port. This page lists only TVs with 4 ports or more so you compare like for like.
+    fr: |-
+      Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 4 ports ou plus, pour comparer à nombre de ports égal.
+  longText:
+    en: |-
+      At equal port count, compare size, energy use, repairability and Impact Score. The number of ports does not tell the HDMI version or the eARC port: check the maker's sheet.
+      Not sure how many ports? Read [how many HDMI ports does a TV need](/televiseurs/combien-de-ports-hdmi-pour-une-tv).
+    fr: |-
+      À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.
+      Un doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv).
+activatedFilters:
+  - field: "attributes.indexed.HDMI_PORTS_QUANTITY.numericValue"
+    operator: "GREATER_THAN_OR_EQUAL"
+    value: "4"

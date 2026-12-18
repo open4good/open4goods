@@ -84,7 +84,9 @@ sub-category smartphones /smartphones/smartphone-512-go
 sub-category smartphones /smartphones/smartphone-ip54
 sub-category smartphones /smartphones/smartphone-ip68
 sub-category tv /televiseurs/televiseur-120-hz
+sub-category tv /televiseurs/televiseur-3-ports-hdmi
 sub-category tv /televiseurs/televiseur-32-pouces
+sub-category tv /televiseurs/televiseur-4-ports-hdmi-et-plus
 sub-category tv /televiseurs/televiseur-43-pouces
 sub-category tv /televiseurs/televiseur-50-pouces
 sub-category tv /televiseurs/televiseur-55-pouces
