@@ -37,7 +37,8 @@ class CategoryMappingServiceVerticalConfigTest {
     void setUp() {
         ApiProperties apiProperties = new ApiProperties();
         googleTaxonomyService = mock(GoogleTaxonomyService.class);
-        service = new CategoryMappingService(apiProperties, googleTaxonomyService);
+        service = new CategoryMappingService(apiProperties, googleTaxonomyService,
+                mock(ImpactScoreBrandSourceService.class));
     }
 
     @Test
@@ -61,7 +62,8 @@ class CategoryMappingServiceVerticalConfigTest {
         ApiProperties properties = new ApiProperties();
         properties.setResourceRootPath("https://static.example");
 
-        CategoryMappingService serviceWithResources = new CategoryMappingService(properties, googleTaxonomyService);
+        CategoryMappingService serviceWithResources = new CategoryMappingService(properties, googleTaxonomyService,
+                mock(ImpactScoreBrandSourceService.class));
         VerticalConfig config = createVerticalConfig("washing-machines", 3);
         config.setVerticalImage("   ");
 

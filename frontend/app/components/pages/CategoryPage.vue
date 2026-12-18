@@ -113,6 +113,7 @@
           :filters="manualFilters"
           :subset-clauses="activeSubsetClauses"
           :field-metadata="filterFieldMap"
+          :value-labels="aggregationValueLabels"
           @remove-filter="onRemoveManualFilter"
           @remove-subset-clause="onRemoveSubsetClause"
           @clear-all="clearAllFilters"
@@ -314,6 +315,7 @@
                 :filters="manualFilters"
                 :subset-clauses="activeSubsetClauses"
                 :field-metadata="filterFieldMap"
+                :value-labels="aggregationValueLabels"
                 @remove-filter="onRemoveManualFilter"
                 @remove-subset-clause="onRemoveSubsetClause"
                 @clear-all="clearAllFilters"
@@ -612,6 +614,7 @@ import {
   type CategoryViewMode,
 } from '~/utils/_category-filter-state'
 import { mergeFilterRequests } from '~/utils/_merge-filter-requests'
+import { collectAggregationValueLabels } from '~/utils/_aggregation-value-labels'
 import {
   buildFilterRequestFromSubsets,
   buildFilterRequestFromCriteria,
@@ -1985,6 +1988,14 @@ useHead(() => ({
 }))
 const currentAggregations = computed<AggregationResponseDto[]>(
   () => productsData.value?.aggregations ?? []
+)
+
+// Labels of the value codes shown by the active filter chips (ADR 0025, section 10)
+const aggregationValueLabels = computed(() =>
+  collectAggregationValueLabels([
+    ...Object.values(baselineAggregationMap.value),
+    ...currentAggregations.value,
+  ])
 )
 
 const captureBaselineAggregations = (

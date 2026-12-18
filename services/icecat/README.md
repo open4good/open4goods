@@ -23,6 +23,22 @@ icecat:
   password: "secret"
 ```
 
+### Live API language
+
+The live API (`icecat-completion-config` of `api`) is called in the language of a market (ADR 0025): the
+language code of `market` in `languages`. A market without a language is an error, never a French default.
+
+```yaml
+icecat-completion-config:
+  market: FR
+  languages:
+    FR: fr
+    AT: de
+```
+
+An Icecat attribute keeps the name and the language that Icecat states for it (`DE` for a German fiche). Its
+attribute config is found by its feature id, in any language (GOU-4401).
+
 ## Build & Test
 
 ```bash

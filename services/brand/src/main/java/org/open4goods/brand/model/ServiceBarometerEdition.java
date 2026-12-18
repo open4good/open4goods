@@ -1,5 +1,7 @@
 package org.open4goods.brand.model;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +32,9 @@ public class ServiceBarometerEdition {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceBarometerEdition.class);
 
+    /** An edition is valid at most this many months after its publication (GOU-4405). */
+    public static final int VALIDITY_MONTHS = 24;
+
     /** Edition id, referenced by {@link ServiceBarometerRating#getEdition()} (e.g. {@code "2026"}). */
     private String edition;
     /** Ordinal number of the edition (e.g. {@code 9}). */
@@ -49,6 +54,47 @@ public class ServiceBarometerEdition {
     private List<String> publisherBrands = new ArrayList<>();
     /** Families of the edition and their verticals. */
     private List<ServiceBarometerFamily> families = new ArrayList<>();
+
+    /**
+     * Edition in force on a date: the last one published on or before it, if published at most
+     * {@value #VALIDITY_MONTHS} months before. A later edition replaces an earlier one entirely, even for a brand or a
+     * family it no longer rates. An edition without id or readable {@code publishedAt} is ignored. The single rule of
+     * the api batch ({@code BRAND_RELIABILITY}, GOU-4405) and of front-api, which exposes its source (GOU-4438).
+     *
+     * @param editions the editions of the referential
+     * @param today    the date of the run
+     * @return the edition in force, empty when none is
+     */
+    public static Optional<ServiceBarometerEdition> inForce(List<ServiceBarometerEdition> editions, LocalDate today) {
+        ServiceBarometerEdition last = null;
+        LocalDate lastPublished = null;
+        for (ServiceBarometerEdition candidate : editions) {
+            LocalDate published = candidate.publishedDate();
+            if (published != null && !published.isAfter(today) && StringUtils.isNotBlank(candidate.getEdition())
+                    && (lastPublished == null || published.isAfter(lastPublished))) {
+                last = candidate;
+                lastPublished = published;
+            }
+        }
+        if (last == null || today.isAfter(lastPublished.plusMonths(VALIDITY_MONTHS))) {
+            return Optional.empty();
+        }
+        return Optional.of(last);
+    }
+
+    /**
+     * @return the publication date, {@code null} when absent or not an ISO date
+     */
+    public LocalDate publishedDate() {
+        if (StringUtils.isBlank(publishedAt)) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(publishedAt.trim());
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
 
     /**
      * @param familyId a family id, case-insensitive

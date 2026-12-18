@@ -33,6 +33,9 @@ synonyms:
     - "ENERGY CONSUMPTION ANNUAL"
     - "CONSOMMATION ANNUELLE D'ENERGIE"
     - "CONSOMMATION ANNUELLE D'ÉNERGIE"
+    # German (GOU-4402)
+    - "ENERGIEVERBRAUCH PRO JAHR"
+    - "JÄHRLICHER ENERGIEVERBRAUCH"
 parser:
   normalize: true
   trim: true

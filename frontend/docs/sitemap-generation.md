@@ -117,7 +117,11 @@ prod only configures `fr`).
   (`logs/stats-sitemap.log`) records the URL count per vertical and the
   duplicate pages left out.
 - **`lastmod`** is the product `lastChange` (last real data change), omitted
-  when unknown. Category pages carry no `lastmod`.
+  when unknown. In `category-pages.xml`, the vertical home and sub-category
+  pages carry the latest `lastChange` of the vertical's products; a guide
+  carries the `updatedAt` of its front matter (`date` when absent) and no
+  `lastmod` without a date; the `/ecoscore` and editorial pages carry none, as
+  their content does not follow the products (GOU-4453).
 - **Frequency.** Five minutes after the ui starts, then every 24 hours. An
   admin can also trigger it with `GET /sitemap` on the ui.
 - **Atomic write.** Each file is written to `.<name>.tmp` in the same folder,

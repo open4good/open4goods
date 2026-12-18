@@ -36,6 +36,8 @@ synonyms:
     - "PRG"
     - "POTENTIEL DE RECHAUFFEMENT GLOBAL"
     - "POTENTIEL DE RÉCHAUFFEMENT GLOBAL"
+    # German (GOU-4402)
+    - "TREIBHAUSPOTENZIAL"
 parser:
   normalize: true
   trim: true

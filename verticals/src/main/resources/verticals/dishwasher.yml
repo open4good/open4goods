@@ -403,7 +403,7 @@ nudgeToolConfig:
       criterias:
         - field: "attributes.indexed.INSTALLATION_TYPE.value"
           operator: "EQUALS"
-          value: "ENCASTRABLE"
+          value: "BUILT_IN"
       image: "builtin.png"
       url:
         en: "builtin-dishwashers"
@@ -423,7 +423,7 @@ nudgeToolConfig:
       criterias:
         - field: "attributes.indexed.INSTALLATION_TYPE.value"
           operator: "EQUALS"
-          value: "POSE LIBRE"
+          value: "FREE_STANDING"
       image: "freestanding.png"
       url:
         en: "freestanding-dishwashers"
@@ -573,7 +573,7 @@ subsets:
   criterias:
     - field: "attributes.indexed.INSTALLATION_TYPE.value"
       operator: "EQUALS"
-      value: "ENCASTRABLE"
+      value: "BUILT_IN"
   image: "builtin.png"
   url:
     en: "builtin-dishwashers"
@@ -593,7 +593,7 @@ subsets:
   criterias:
     - field: "attributes.indexed.INSTALLATION_TYPE.value"
       operator: "EQUALS"
-      value: "POSE LIBRE"
+      value: "FREE_STANDING"
   image: "freestanding.png"
   url:
     en: "freestanding-dishwashers"

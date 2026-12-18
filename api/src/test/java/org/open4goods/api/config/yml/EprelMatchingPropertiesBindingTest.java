@@ -117,13 +117,13 @@ class EprelMatchingPropertiesBindingTest {
     }
 
     @Test
-    void curatedTableIsOffInTheShippedConfigurationAndOnInBeta() throws IOException {
+    void curatedTableIsOnInTheShippedConfigurationAndInBeta() throws IOException {
         YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
         Object prod = loader.load("app", new ClassPathResource("application.yml")).getFirst()
                 .getProperty("eprel-matching.curated-matches");
         Object beta = loader.load("beta", new ClassPathResource("application-beta.yml")).getFirst()
                 .getProperty("eprel-matching.curated-matches");
-        assertThat(prod).as("merged off, GOU-4063").isEqualTo(false);
+        assertThat(prod).as("on in prod after the beta proof, GOU-4439").isEqualTo(true);
         assertThat(beta).as("beta proof first, GOU-4063").isEqualTo(true);
     }
 

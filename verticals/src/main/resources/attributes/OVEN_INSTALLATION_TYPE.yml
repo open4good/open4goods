@@ -21,3 +21,62 @@ parser:
     - "ENCASTRABLE"
     - "INTÉGRÉ"
     - "PORTABLE"
+    - "FREE_STANDING"
+    - "BUILT_IN"
+    - "FULLY_INTEGRATED"
+mappings:
+  "POSE LIBRE": "FREE_STANDING"
+  "ENCASTRABLE": "BUILT_IN"
+  "INTÉGRÉ": "FULLY_INTEGRATED"
+# Without a datasource value, read from the product type, the merchant categories and the offer titles (GOU-4440): a
+# cooker is free-standing. A built-in signal and a free-standing one give no value.
+# A built-in merchant category replaces a value given by rakuten.com alone (GOU-4448: 77 of its 912 scored ovens
+# "Pose libre" in a "four encastrable" category, prod 18/12/2026). Not the reverse without a measure. Only the
+# contradicting "Pose libre": a fully integrated oven is a more precise built-in one (GOU-4462, 212 rakuten.com
+# FULLY_INTEGRATED in these categories on the beta before GOU-4448).
+valueDerivations:
+  - value: "BUILT_IN"
+    overridesSources:
+      - "rakuten.com"
+    overridesValues:
+      - "FREE_STANDING"
+    # "... > FOUR ENCASTRABLE > FOUR VAPEUR"
+    categoryPatterns:
+      - "\\bFOURS? ENCASTRABLES?\\b"
+    titlePatterns:
+      - "\\bFOURS? ENCASTRABLES?\\b"
+      - "\\bBUILT[- ]?IN OVEN"
+  - value: "FREE_STANDING"
+    attributes:
+      - "TYPE_DE_PRODUIT"
+    attributePatterns:
+      - "\\bCUISINIERES?\\b"
+      - "\\bGAZINIERES?\\b"
+      - "\\bFREESTANDING COOKER"
+    # "... > CUISINIERE INDUCTION", "PIANO DE CUISSON", "FOUR POSABLE"; not the parent "FOURS ET CUISINIERES"
+    categoryPatterns:
+      - "\\bCUISINIERES?\\b"
+      - "\\bGAZINIERES?\\b"
+      - "\\bPIANOS? DE CUISSON\\b"
+      - "\\bFOURS? POSABLES?\\b"
+    titlePatterns:
+      - "\\bCUISINIERES?\\b"
+      - "\\bGAZINIERES?\\b"
+      - "\\bPIANOS? DE CUISSON\\b"
+    excludedPatterns:
+      - "\\bFOURS? ET CUISINIERES?\\b"
+      - "\\bCUISINIERES? ET FOURS?\\b"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "FREE_STANDING":
+    fr: "Pose libre"
+    de: "Freistehend"
+  "BUILT_IN":
+    fr: "Encastrable"
+    de: "Einbau"
+  "FULLY_INTEGRATED":
+    fr: "Intégré"
+    de: "Vollintegriert"
+  "PORTABLE":
+    fr: "Portable"
+    de: "Tragbar"

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 3,
+  "id": "bsh-hausgerate-gmbh",
+  "name": "BSH Hausgeräte GmbH",
+  "aliases": [
+    "BSH"
+  ],
+  "parentCompanyId": "robert-bosch-gmbh",
+  "identifiers": {
+    "wikidata": "Q614920",
+    "lei": "529900FOTM78R9Q9NY89"
+  },
+  "hq": {
+    "country": "DE",
+    "city": "Munich",
+    "lat": 48.088611111,
+    "lon": 11.643888889,
+    "sources": [
+      {
+        "url": "https://www.wikidata.org/wiki/Q614920",
+        "label": "Wikidata",
+        "retrievedAt": "2026-12-03"
+      },
+      {
+        "url": "https://api.gleif.org/api/v1/lei-records/529900FOTM78R9Q9NY89",
+        "label": "GLEIF",
+        "retrievedAt": "2026-12-03"
+      },
+      {
+        "url": "https://www.bsh-group.com/about-bsh/company-portrait/",
+        "label": "BSH company portrait",
+        "retrievedAt": "2026-12-03"
+      }
+    ]
+  },
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [
+    {
+      "key": "controversy.adlc-18-d-24",
+      "type": "controversy",
+      "value": "Autorité de la concurrence, décision 18-D-24 du 5 décembre 2018 : sanction de 23 000 000 € pour une entente sur les prix de vente conseillés d'électroménager (2006-2009). BSH Hausgeräte GmbH est entreprise concernée. Décision définitive.",
+      "url": "https://www.autoritedelaconcurrence.fr/fr/decision/relative-des-pratiques-mises-en-oeuvre-dans-le-secteur-des-produits-electromenagers",
+      "retrievedAt": "2026-12-14",
+      "lang": "fr"
+    },
+    {
+      "key": "controversy.adlc-24-d-11",
+      "type": "controversy",
+      "value": "Autorité de la concurrence, décision 24-D-11 du 19 décembre 2024 : sanction de 54 000 000 € à BSH pour des ententes verticales sur les prix de vente d'électroménager (2007-2014). La décision fait l'objet d'un recours devant la cour d'appel de Paris.",
+      "url": "https://www.autoritedelaconcurrence.fr/fr/decision/relative-des-pratiques-mises-en-oeuvre-dans-le-secteur-de-la-fabrication-et-de-la-1",
+      "retrievedAt": "2026-12-14",
+      "lang": "fr"
+    }
+  ],
+  "provenance": {
+    "maintainedBy": "maintenance-marques",
+    "batch": "005",
+    "updatedAt": "2026-12-14"
+  }
+}

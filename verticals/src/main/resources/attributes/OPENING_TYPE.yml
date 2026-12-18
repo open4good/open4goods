@@ -24,4 +24,46 @@ parser:
     - "CONGÉLATEUR HAUT"
     - "SIDE-BY-SIDE"
     - "TIROIR"
-
+    - "ONE_DOOR"
+    - "TWO_DOORS"
+    - "AMERICAN_STYLE"
+    - "UPRIGHT"
+    - "BOTTOM_FREEZER"
+    - "TOP_FREEZER"
+    - "SIDE_BY_SIDE"
+    - "DRAWER"
+mappings:
+  "1 PORTE": "ONE_DOOR"
+  "2 PORTES": "TWO_DOORS"
+  "AMERICAIN": "AMERICAN_STYLE"
+  "ARMOIRE": "UPRIGHT"
+  "CONGÉLATEUR BAS": "BOTTOM_FREEZER"
+  "CONGÉLATEUR HAUT": "TOP_FREEZER"
+  "SIDE-BY-SIDE": "SIDE_BY_SIDE"
+  "TIROIR": "DRAWER"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "ONE_DOOR":
+    fr: "1 porte"
+    de: "1 Tür"
+  "TWO_DOORS":
+    fr: "2 portes"
+    de: "2 Türen"
+  "AMERICAN_STYLE":
+    fr: "Américain"
+    de: "Amerikanisch"
+  "UPRIGHT":
+    fr: "Armoire"
+    de: "Standgerät"
+  "BOTTOM_FREEZER":
+    fr: "Congélateur bas"
+    de: "Gefrierfach unten"
+  "TOP_FREEZER":
+    fr: "Congélateur haut"
+    de: "Gefrierfach oben"
+  "SIDE_BY_SIDE":
+    fr: "Side-by-side"
+    de: "Side-by-Side"
+  "DRAWER":
+    fr: "Tiroir"
+    de: "Schublade"

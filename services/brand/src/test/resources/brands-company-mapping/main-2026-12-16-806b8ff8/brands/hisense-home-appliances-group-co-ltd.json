@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 3,
+  "id": "hisense-home-appliances-group-co-ltd",
+  "name": "Hisense Home Appliances Group Co., Ltd.",
+  "aliases": [],
+  "parentCompanyId": null,
+  "identifiers": {
+    "lei": "529900PRGESPUBUBN103"
+  },
+  "hq": {
+    "country": "CN",
+    "city": "Foshan",
+    "sources": [
+      {
+        "url": "https://api.gleif.org/api/v1/lei-records/529900PRGESPUBUBN103",
+        "label": "GLEIF",
+        "retrievedAt": "2026-12-14"
+      }
+    ]
+  },
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [],
+  "provenance": {
+    "maintainedBy": "maintenance-marques",
+    "batch": "005",
+    "updatedAt": "2026-12-14"
+  }
+}

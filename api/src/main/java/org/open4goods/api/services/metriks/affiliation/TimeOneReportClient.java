@@ -1,13 +1,16 @@
 package org.open4goods.api.services.metriks.affiliation;
 
 import java.io.ByteArrayInputStream;
+import java.io.StringReader;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,8 +23,11 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
@@ -48,15 +54,21 @@ import org.xml.sax.helpers.DefaultHandler;
  * <b>The response schema is an assumption.</b> TimeOne publishes no public description of it (checked 2026-12-17).
  * Third-party integrations (AnyTrack, Strackr) only suggest a <i>numeric</i> status ({@code status 1}), an action
  * <i>type</i> ({@code type 3} = sale, {@code type 4} = form / lead) and the SubID in the {@code cb} parameter. This
- * client reads the SubID from {@code cb}, guesses no numeric status (an unknown status is a readable error) and does
- * not read {@code type} (a lead would be counted as a sale): all three are to validate at the beta activation. The
- * parser is defensive and case-insensitive. Records are the elements having a direct child among the
+ * client reads the SubID from {@code cb} and guesses no numeric status: an unknown status is a readable error listing
+ * the distinct (status, {@code type}) pairs and their number of lines, e.g. "statuts inconnus : 1/type 3 (12),
+ * 2/type 3 (4)", without amount, SubID nor key, so that the first real call is enough to write the mapping (GOU-4399).
+ * {@code type} ({@value #TYPE_FIELDS}) is read for this diagnostic only (a lead would be counted as a sale): all
+ * three are to validate at the beta activation. The parser is defensive and case-insensitive. Records are the elements having a direct child among the
  * date aliases ({@value #DATE_FIELDS}); per record, the first present alias is read for the status
  * ({@value #STATUS_FIELDS}), the commission ({@value #COMMISSION_FIELDS}), the currency ({@value #CURRENCY_FIELDS},
  * {@code EUR} when absent), the programme id ({@value #PROGRAM_ID_FIELDS}), the programme name
  * ({@value #PROGRAM_NAME_FIELDS}) and the click reference, i.e. the SubID of the tracking link
  * ({@value #SUBID_FIELDS}). A missing date, status or commission, an unknown status or an unrecognised document is a
- * readable error, never a zero.
+ * readable error, never a zero. An error element saying there is no data ("Aucune donnée", "no data", case and accents
+ * ignored) is an empty list.
+ * <p>
+ * Encoding: the one declared in the XML prolog applies; without one (and without byte order mark), the
+ * {@code charset} of the {@code Content-Type} header does (ISO-8859-1 notably), then UTF-8.
  * <p>
  * Status mapping (case-insensitive, textual only): {@code valid}, {@code validated}, {@code approved},
  * {@code accepted}, {@code valide}, {@code validé} &rarr; {@link AffiliationReportStatus#VALIDATED}; {@code pending},
@@ -72,7 +84,9 @@ import org.xml.sax.helpers.DefaultHandler;
  * make, which Metriks would record as 0 EUR.
  * <p>
  * Authentication: HTTP 401/403, or a body signalling an authentication error, is a single "authentification
- * refusée" failure, without retry. The key travels in the query string: the request URL, the response body and the
+ * refusée" failure, without retry, which also empties the cache: no earlier response is served after a refusal. An
+ * error on another parameter ("Incorrect parameter dd for partner 12345") is a readable API error, not a refusal. The
+ * key travels in the query string: the request URL, the response body and the
  * message of lower-level exceptions are never logged nor quoted.
  */
 @Service
@@ -97,6 +111,7 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
 
     static final String DATE_FIELDS = "date, dateaction, action_date, datetime, date_action";
     static final String STATUS_FIELDS = "status, statut, etat, state";
+    static final String TYPE_FIELDS = "type, typeaction, type_action, action_type, actiontype";
     static final String COMMISSION_FIELDS = "commission, remuneration, gain, commission_amount";
     static final String CURRENCY_FIELDS = "currency, devise";
     static final String PROGRAM_ID_FIELDS = "programid, program_id, idprogram, id_program, campaignid, campaign_id";
@@ -105,6 +120,7 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
 
     private static final List<String> DATE = fields(DATE_FIELDS);
     private static final List<String> STATUS = fields(STATUS_FIELDS);
+    private static final List<String> TYPE = fields(TYPE_FIELDS);
     private static final List<String> COMMISSION = fields(COMMISSION_FIELDS);
     private static final List<String> CURRENCIES = fields(CURRENCY_FIELDS);
     private static final List<String> PROGRAM_ID = fields(PROGRAM_ID_FIELDS);
@@ -116,12 +132,19 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
      * (a request refused over the rate limit) is not one, nor a bare {@code api} ("Unknown error from API"). The
      * credential noun is delimited by non-letters, not by {@code \b}, which is ASCII-only since JDK 19 (it never
      * matches after "clé") and treats {@code _} as a letter ({@code INVALID_API_KEY}); {@code apiKey}, {@code partnerId}
-     * and plurals are listed explicitly.
+     * and plurals are listed explicitly. Between the two, {@link #GAP} stops at a digit, the end of a sentence or a
+     * context word ({@code for}, {@code pour}, {@code param…}): in "Incorrect parameter dd for partner 12345", the
+     * partner is the context of the error, not its object.
      */
+    private static final String GAP = "(?:(?!(?<!\\p{L})(?:for|pour|param))[^\\d.;!?\\n]){0,30}";
     private static final String CREDENTIAL = "(?<!\\p{L})(api_?key|partner_?id|key|partner|cl[eé]|partenaire)s?(?!\\p{L})";
     private static final String WRONG = "(invalid|incorrect|unknown|wrong|inconnu|erron)";
     private static final Pattern AUTH_ERROR = Pattern.compile("(?iu)(authenti[fc]|unauthori[sz]ed|forbidden|access denied|"
-            + "acc[eè]s refus|" + WRONG + "\\w*.{0,30}" + CREDENTIAL + "|" + CREDENTIAL + ".{0,30}" + WRONG + ")");
+            + "acc[eè]s refus|" + WRONG + "\\w*" + GAP + CREDENTIAL + "|" + CREDENTIAL + GAP + WRONG + ")");
+    /** "No data" messages, matched on a lower-case text without accents. */
+    private static final Pattern NO_DATA = Pattern.compile("(?<![a-z])(aucunes? donnees?|pas de donnees?|no data)(?![a-z])");
+    private static final Pattern PROLOG_ENCODING = Pattern.compile("^\\s*<\\?xml[^>]*?\\sencoding\\s*=");
+    private static final Pattern CHARSET = Pattern.compile("(?i);\\s*charset\\s*=\\s*\"?([^\";\\s]+)");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final String partnerId;
@@ -196,7 +219,7 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
         if (status < 200 || status >= 300) {
             throw failure("HTTP " + status + " (subid)");
         }
-        List<AffiliationReportTransaction> transactions = parse(response.body(), zone);
+        List<AffiliationReportTransaction> transactions = parse(response.body(), charset(response), zone);
         cached = new Cached(startDate, endDate, now, transactions);
         return cached.within(startDate, endDate);
     }
@@ -216,11 +239,45 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
+    /** Empties the cache: a response read before a refusal is never served again. */
     private AffiliationReportException authRefused() {
+        cached = null;
         return failure("authentification refusée");
     }
 
-    private List<AffiliationReportTransaction> parse(byte[] body, ZoneId zone) throws AffiliationReportException {
+    /**
+     * @return charset of the {@code Content-Type} header, or {@code null} when absent or unknown
+     */
+    private static Charset charset(HttpResponse<?> response) {
+        if (response.headers() == null) {
+            return null;
+        }
+        Matcher matcher = CHARSET.matcher(response.headers().firstValue("Content-Type").orElse(""));
+        if (!matcher.find()) {
+            return null;
+        }
+        try {
+            return Charset.forName(matcher.group(1));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * @return the body as a parser input: bytes when the document declares its encoding (prolog or byte order mark)
+     *         or the header gives none, so that the parser applies it; text decoded with the header charset otherwise
+     */
+    private static InputSource input(byte[] body, Charset headerCharset) {
+        boolean bom = body.length >= 2 && ((body[0] & 0xFF) == 0xEF || (body[0] & 0xFF) == 0xFE || (body[0] & 0xFF) == 0xFF);
+        String head = new String(body, 0, Math.min(body.length, 200), StandardCharsets.ISO_8859_1);
+        if (headerCharset == null || bom || PROLOG_ENCODING.matcher(head).find()) {
+            return new InputSource(new ByteArrayInputStream(body));
+        }
+        return new InputSource(new StringReader(new String(body, headerCharset)));
+    }
+
+    private List<AffiliationReportTransaction> parse(byte[] body, Charset headerCharset, ZoneId zone)
+            throws AffiliationReportException {
         Document document;
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -228,8 +285,7 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             DocumentBuilder builder = factory.newDocumentBuilder();
             builder.setErrorHandler(new DefaultHandler());
-            // Bytes, not a String: the parser applies the encoding declared in the XML prolog.
-            document = builder.parse(new InputSource(new ByteArrayInputStream(body == null ? new byte[0] : body)));
+            document = builder.parse(input(body == null ? new byte[0] : body, headerCharset));
         } catch (Exception e) {
             // Searched as UTF-8 and as Latin-1 (which decodes any byte), for precise authentication-error forms only.
             if (body != null && (AUTH_ERROR.matcher(new String(body, StandardCharsets.UTF_8)).find()
@@ -247,6 +303,9 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
                     throw authRefused();
                 }
             }
+            if (!errors.isEmpty() && errors.stream().allMatch(TimeOneReportClient::saysNoData)) {
+                return List.of();
+            }
             if (!errors.isEmpty()) {
                 throw failure("erreur renvoyée par l'API (subid)");
             }
@@ -255,11 +314,37 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
             }
             return List.of();
         }
+        unknownStatuses(records);
         List<AffiliationReportTransaction> transactions = new ArrayList<>();
         for (Element record : records) {
             transactions.add(transaction(record, zone));
         }
         return transactions;
+    }
+
+    private static boolean saysNoData(Element error) {
+        String text = Normalizer.normalize(error.getTextContent(), Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        return NO_DATA.matcher(text).find();
+    }
+
+    /**
+     * Fails when a status is unknown, listing the distinct (status, type) pairs and their number of lines: what is
+     * needed to write the mapping, without amount nor SubID.
+     */
+    private void unknownStatuses(List<Element> records) throws AffiliationReportException {
+        Map<String, Integer> unknown = new LinkedHashMap<>();
+        for (Element record : records) {
+            String state = text(record, STATUS);
+            if (state != null && status(state) == null) {
+                unknown.merge(echo(state) + "/type " + echo(text(record, TYPE)), 1, Integer::sum);
+            }
+        }
+        if (!unknown.isEmpty()) {
+            List<String> pairs = new ArrayList<>();
+            unknown.forEach((pair, lines) -> pairs.add(pair + " (" + lines + ")"));
+            throw failure("statuts inconnus : " + String.join(", ", pairs));
+        }
     }
 
     private static void collect(Element element, List<Element> records, List<Element> errors) {
@@ -301,13 +386,24 @@ public class TimeOneReportClient extends AbstractAffiliationReportClient {
         if (state == null) {
             throw failure("statut absent");
         }
+        AffiliationReportStatus status = status(state);
+        if (status == null) {
+            throw failure("statut inconnu : " + echo(state));
+        }
+        return status;
+    }
+
+    /**
+     * @return the status of a textual value, {@code null} when unknown (numeric codes included)
+     */
+    private static AffiliationReportStatus status(String state) {
         return switch (state.toLowerCase(Locale.ROOT)) {
             case "valid", "validated", "approved", "accepted", "valide", "validé", "validée" ->
                 AffiliationReportStatus.VALIDATED;
             case "pending", "waiting", "en attente" -> AffiliationReportStatus.PENDING;
             case "refused", "rejected", "declined", "cancelled", "canceled", "refusé", "refusée", "annulé", "annulée" ->
                 AffiliationReportStatus.DECLINED;
-            default -> throw failure("statut inconnu : " + echo(state));
+            default -> null;
         };
     }
 

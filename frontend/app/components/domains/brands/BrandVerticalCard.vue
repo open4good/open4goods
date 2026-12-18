@@ -60,12 +60,32 @@
       </dl>
 
       <p class="brand-vertical-card__method">
-        {{ t('brands.page.method') }}
+        {{
+          brandParts.length
+            ? t('brands.page.methodWithBrandPart')
+            : t('brands.page.method')
+        }}
         <NuxtLink
           to="/impact-score"
           class="brand-vertical-card__link"
           data-test="brand-method-link"
           >{{ t('brands.page.methodLink') }}</NuxtLink
+        >
+      </p>
+      <!-- Brand part of the ImpactScore (GOU-4409): apart from the Baromètre SAV
+           block, absent while no brand criterion is active in the category. -->
+      <p
+        v-for="part in brandParts"
+        :key="part.key"
+        class="brand-vertical-card__method"
+        data-test="brand-part"
+      >
+        {{ part.text }}
+        <NuxtLink
+          :to="brandPartHref"
+          class="brand-vertical-card__link"
+          data-test="brand-part-link"
+          >{{ t('components.impactScore.brandPart.brandPage.link') }}</NuxtLink
         >
       </p>
     </v-card-text>
@@ -85,6 +105,15 @@
         }}
       </NuxtLink>
     </v-card-actions>
+
+    <!-- Apart from the score, under a rule (GOU-4413, decision 4 of GOU-3433). -->
+    <v-divider />
+    <v-card-text>
+      <BrandManufacturingSection
+        :sites="vertical.manufacturing"
+        :vertical-id="vertical.verticalId ?? 'unknown'"
+      />
+    </v-card-text>
   </v-card>
 </template>
 
@@ -92,8 +121,14 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import BrandManufacturingSection from '~/components/domains/brands/BrandManufacturingSection.vue'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
+import {
+  BRAND_PART_SECTION_ID,
+  barometerEditionYear,
+  formatBrandPartShare,
+} from '~/utils/_impact-score-brand-part'
 import type { BrandVerticalDto } from '~~/shared/api-client'
 
 /** Filter field of the category page brand facet. */
@@ -104,7 +139,7 @@ const props = defineProps<{
   brandName: string
 }>()
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 
 const headingId = computed(
   () => `brand-vertical-${props.vertical.verticalId ?? 'unknown'}`
@@ -164,6 +199,33 @@ const productsPath = computed(() => {
       ],
     },
   })}`
+})
+
+const brandParts = computed(() =>
+  (props.vertical.brandCriteria ?? []).map((entry, index) => {
+    const sourceKey = `components.impactScore.brandPart.sources.${entry.source}`
+    const source = te(sourceKey) ? t(sourceKey) : (entry.source ?? '')
+    const edition = entry.edition?.trim()
+    const text = edition
+      ? t('components.impactScore.brandPart.brandPage.line', {
+          brand: props.brandName,
+          source,
+          edition: t('components.impactScore.brandPart.editionYear', {
+            year: barometerEditionYear(edition, entry.publishedAt),
+          }),
+          weight: formatBrandPartShare(entry.weight, locale.value) ?? '',
+        })
+      : t('components.impactScore.brandPart.brandPage.noEdition', { source })
+    return { key: entry.criterion ?? String(index), text }
+  })
+)
+
+// "Part marque" section of the category methodology page.
+const brandPartHref = computed(() => {
+  const homeUrl = props.vertical.verticalHomeUrl?.replace(/^\/+|\/+$/g, '')
+  return homeUrl
+    ? `/${homeUrl}/ecoscore#${BRAND_PART_SECTION_ID}`
+    : '/impact-score'
 })
 </script>
 

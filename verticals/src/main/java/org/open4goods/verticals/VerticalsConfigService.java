@@ -3,9 +3,13 @@ package org.open4goods.verticals;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -71,6 +75,13 @@ public class VerticalsConfigService {
 	 */
 	public static final String METHODOLOGY_VERSION_OVERRIDES_PROPERTY = "impactscore.methodology-version-overrides";
 
+	/**
+	 * Property listing the verticals whose V2 matrix takes the brand criteria (GOU-4406), comma-separated; blank or
+	 * {@code none}: none. api, which sets the {@code BRAND_RELIABILITY} score, and front-api, which exposes the matrix
+	 * and its revision, must receive the same value (GOU-4408, {@code BrandCriteriaVerticalsParityTest} of front-api).
+	 */
+	public static final String BRAND_CRITERIA_VERTICALS_PROPERTY = "impactscore.brand-reliability-verticals";
+
 	private static final String DEFAULT_CONFIG_FILENAME = "_default.yml";
 
 	private final List<String> configPaths = new ArrayList<>();
@@ -96,6 +107,9 @@ public class VerticalsConfigService {
 
 	/** Guide slugs stored under {@code guides/default/} — served at {@code /guides/{slug}}. */
 	private final List<String> defaultGuides = new ArrayList<>();
+
+	/** Last change date of each listed guide, keyed by {@code {vertical-id}/{slug}} (GOU-4453). */
+	private final Map<String, LocalDate> guideLastModified = new ConcurrentHashMap<>();
 
 	// The cache of categories to verticalconfig association. datasource (or all) ->
 	// category -> VerticalConfig
@@ -138,6 +152,9 @@ public class VerticalsConfigService {
 	/** ImpactScore methodology version forced per vertical id (impactscore.methodology-version-overrides). */
 	private final Map<String, Integer> methodologyVersionOverrides;
 
+	/** Verticals whose V2 matrix takes its brand criteria (impactscore.brand-reliability-verticals, GOU-4406). */
+	private final Set<String> brandCriteriaVerticals;
+
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver) {
 		this(serialisationService, googleTaxonomyService, resourceResolver, null);
@@ -158,7 +175,22 @@ public class VerticalsConfigService {
 	public VerticalsConfigService(SerialisationService serialisationService,
 			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
 			String methodologyVersionOverrides) {
+		this(serialisationService, googleTaxonomyService, resourceResolver, methodologyVersionOverrides, Set.of());
+	}
+
+	/**
+	 * Builds the service and loads the configurations.
+	 *
+	 * @param brandCriteriaVerticals ids of the verticals whose V2 matrix takes the brand criteria of its {@code v2}
+	 *                               block ({@code impactscore.brand-reliability-verticals}, GOU-4406); none by default
+	 * @throws IllegalStateException as {@link #VerticalsConfigService(SerialisationService, GoogleTaxonomyService,
+	 *                               ResourcePatternResolver, String)}, or when a listed vertical has no ImpactScore
+	 */
+	public VerticalsConfigService(SerialisationService serialisationService,
+			GoogleTaxonomyService googleTaxonomyService, ResourcePatternResolver resourceResolver,
+			String methodologyVersionOverrides, Set<String> brandCriteriaVerticals) {
 		super();
+		this.brandCriteriaVerticals = Set.copyOf(brandCriteriaVerticals);
 		this.serialisationService = serialisationService;
 		this.googleTaxonomyService = googleTaxonomyService;
 		this.resourceResolver = resourceResolver;
@@ -295,12 +327,20 @@ public class VerticalsConfigService {
 						+ " is not a vertical with an ImpactScore configuration");
 			}
 		}
+		for (String brandVertical : brandCriteriaVerticals) {
+			VerticalConfig vertical = vConfs.get(brandVertical);
+			if (vertical == null || vertical.getImpactScoreConfig() == null) {
+				throw new IllegalStateException("impactscore.brand-reliability-verticals: " + brandVertical
+						+ " is not a vertical with an ImpactScore configuration");
+			}
+		}
 		for (VerticalConfig vertical : vConfs.values()) {
 			ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
 			if (impactScoreConfig == null) {
 				continue;
 			}
 			impactScoreConfig.setMethodologyVersionOverride(methodologyVersionOverrides.get(vertical.getId()));
+			impactScoreConfig.setBrandCriteriaEnabled(brandCriteriaVerticals.contains(vertical.getId()));
 			List<String> errors = ImpactScoreMethodology.blockingErrors(impactScoreConfig, vertical);
 			if (!errors.isEmpty()) {
 				throw new IllegalStateException("ImpactScore methodology of vertical " + vertical.getId()
@@ -548,7 +588,9 @@ public class VerticalsConfigService {
 	 * {@link #getDefaultGuides()}). A guide whose front-matter says
 	 * {@code draft: true} or {@code published: false} is left out: it stays off
 	 * the sitemap and the category listings, while the frontend still serves a
-	 * draft at its URL for review on beta (see {@link #isListedGuide(Resource)}).
+	 * draft at its URL for review on beta (see {@link #isListedGuide(Map)}). The
+	 * {@code updatedAt} (or {@code date}) of a listed guide is kept for its sitemap
+	 * {@code lastmod} (see {@link #getGuideLastModified(String, String)}).
 	 */
 	private void mergeGuides(List<VerticalConfig> verticalConfigs) {
 		Map<String, VerticalConfig> verticalsById = verticalConfigs.stream()
@@ -579,15 +621,22 @@ public class VerticalsConfigService {
 				continue;
 			}
 
-			if (!isListedGuide(resource)) {
+			Map<?, ?> frontMatter = readGuideFrontMatter(resource);
+			if (!isListedGuide(frontMatter)) {
 				logger.info("Skipping guide {} of {}: draft or unpublished", filename, verticalId);
 				continue;
+			}
+			String slug = filename.substring(0, filename.length() - ".md".length());
+			LocalDate lastModified = guideLastModified(frontMatter, resource);
+			if (lastModified != null) {
+				guideLastModified.put(verticalId + "/" + slug, lastModified);
+			} else {
+				guideLastModified.remove(verticalId + "/" + slug);
 			}
 
 			VerticalConfig target = verticalsById.get(verticalId);
 			if (target == null) {
 				if ("default".equals(verticalId)) {
-					String slug = filename.substring(0, filename.length() - ".md".length());
 					if (!defaultGuides.contains(slug)) {
 						defaultGuides.add(slug);
 						logger.info("Loaded default guide '{}'", slug);
@@ -598,7 +647,6 @@ public class VerticalsConfigService {
 				continue;
 			}
 
-			String slug = filename.substring(0, filename.length() - ".md".length());
 			if (!target.getGuides().contains(slug)) {
 				target.getGuides().add(slug);
 				logger.info("Loaded guide '{}' for vertical '{}'", slug, verticalId);
@@ -607,39 +655,90 @@ public class VerticalsConfigService {
 	}
 
 	/**
-	 * Whether a guide may be listed: its YAML front-matter (the block between the
-	 * leading {@code ---} lines) has neither {@code draft: true} nor
-	 * {@code published: false}, the rule the frontend applies to the {@code docs}
-	 * collection. A guide without front-matter is listed. An unreadable file or
-	 * front-matter is listed too, with a warning, so that a typo never removes a
-	 * published guide from the sitemap.
+	 * Whether a guide may be listed: its YAML front-matter has neither
+	 * {@code draft: true} nor {@code published: false}, the rule the frontend
+	 * applies to the {@code docs} collection. A guide without front-matter is
+	 * listed. An unreadable file or front-matter is listed too, so that a typo
+	 * never removes a published guide from the sitemap.
 	 *
-	 * @param resource the guide Markdown file
+	 * @param fields front-matter fields of the guide, see {@link #readGuideFrontMatter(Resource)}
 	 * @return false for a draft or an unpublished guide
 	 */
-	boolean isListedGuide(Resource resource) {
+	static boolean isListedGuide(Map<?, ?> fields) {
+		return !isYamlFlag(fields.get("draft"), true) && !isYamlFlag(fields.get("published"), false);
+	}
+
+	/**
+	 * The fields of the YAML front-matter (the block between the leading
+	 * {@code ---} lines) of a guide; an empty map when the guide has none, or when
+	 * the file or its front-matter cannot be read (with a warning).
+	 *
+	 * @param resource the guide Markdown file
+	 * @return the front-matter fields, never null
+	 */
+	Map<?, ?> readGuideFrontMatter(Resource resource) {
 		String frontMatter;
 		try (InputStream input = resource.getInputStream()) {
 			frontMatter = extractFrontMatter(new String(input.readAllBytes(), StandardCharsets.UTF_8));
 		} catch (IOException e) {
 			logger.warn("Cannot read guide {} : {}", resource, e.getMessage());
-			return true;
+			return Map.of();
 		}
 		if (frontMatter == null || frontMatter.isBlank()) {
-			return true;
+			return Map.of();
 		}
-
-		Map<?, ?> fields;
 		try {
-			fields = serialisationService.fromYaml(frontMatter, Map.class);
+			Map<?, ?> fields = serialisationService.fromYaml(frontMatter, Map.class);
+			return fields == null ? Map.of() : fields;
 		} catch (SerialisationException e) {
 			logger.warn("Cannot parse the front-matter of guide {} : {}", resource, e.getMessage());
-			return true;
+			return Map.of();
 		}
-		if (fields == null) {
-			return true;
+	}
+
+	/**
+	 * The last change date of a guide: its front-matter {@code updatedAt}, or
+	 * {@code date} when it has none. An ISO date-time keeps its date part. A
+	 * missing or unreadable date gives null: the sitemap then has no
+	 * {@code lastmod} for the guide rather than a wrong one.
+	 *
+	 * @param fields   front-matter fields of the guide
+	 * @param resource the guide, for the warning
+	 * @return the date, or null
+	 */
+	LocalDate guideLastModified(Map<?, ?> fields, Resource resource) {
+		Object value = fields.get("updatedAt");
+		if (value == null || String.valueOf(value).isBlank()) {
+			value = fields.get("date");
 		}
-		return !isYamlFlag(fields.get("draft"), true) && !isYamlFlag(fields.get("published"), false);
+		if (value == null) {
+			return null;
+		}
+		if (value instanceof Date date) {
+			return date.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
+		}
+		String text = String.valueOf(value).strip();
+		if (text.isEmpty()) {
+			return null;
+		}
+		try {
+			return LocalDate.parse(text.length() > 10 ? text.substring(0, 10) : text);
+		} catch (DateTimeParseException e) {
+			logger.warn("Cannot read the date '{}' of guide {}", text, resource);
+			return null;
+		}
+	}
+
+	/**
+	 * The last change date of a listed guide, read from its front-matter
+	 * {@code updatedAt} (or {@code date}).
+	 *
+	 * @param verticalId vertical id, or {@code default} for a non-vertical guide
+	 * @param slug       guide slug, its file name without {@code .md}
+	 * @return the date, or null when the guide has none
+	 */
+	public LocalDate getGuideLastModified(String verticalId, String slug) {
+		return guideLastModified.get(verticalId + "/" + slug);
 	}
 
 	/**

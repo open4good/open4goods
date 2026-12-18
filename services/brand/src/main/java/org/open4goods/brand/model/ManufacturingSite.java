@@ -11,8 +11,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * so each site optionally scopes itself to a set of open4goods vertical ids.
  * An empty {@link #categories} list means the site applies to all categories.
  *
- * <p>Coordinates are resolved at enrichment time (Open Supply Hub coordinates or
- * the geocode service); the runtime never geocodes. They are optional: a site
+ * <p>Coordinates are resolved at enrichment time from the cited sources; the
+ * runtime never geocodes. They are optional: a site
  * known only at country level has no {@link #lat} / {@link #lon}, so callers
  * check {@link #hasCoordinates()} first.
  */
@@ -49,6 +49,41 @@ public class ManufacturingSite {
      */
     public boolean hasCoordinates() {
         return lat != null && lon != null;
+    }
+
+    /**
+     * Copy of this site keeping its country, scope, type and confidence, with the
+     * given sources and without city, coordinates or operator: for a site whose
+     * location is only known at country level.
+     *
+     * @param keptSources sources of the copy
+     * @return a new site, this one is left unchanged
+     */
+    public ManufacturingSite countryOnly(List<SourcedReference> keptSources) {
+        ManufacturingSite copy = withSources(keptSources);
+        copy.setCity(null);
+        copy.setLat(null);
+        copy.setLon(null);
+        copy.setOperator(null);
+        return copy;
+    }
+
+    /**
+     * @param keptSources sources of the copy
+     * @return a copy of this site with the given sources, this one is left unchanged
+     */
+    public ManufacturingSite withSources(List<SourcedReference> keptSources) {
+        ManufacturingSite copy = new ManufacturingSite();
+        copy.setCategories(new ArrayList<>(categories));
+        copy.setCountry(country);
+        copy.setCity(city);
+        copy.setLat(lat);
+        copy.setLon(lon);
+        copy.setType(type);
+        copy.setConfidence(confidence);
+        copy.setOperator(operator);
+        copy.setSources(new ArrayList<>(keptSources));
+        return copy;
     }
 
     public List<String> getCategories() {

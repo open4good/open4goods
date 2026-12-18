@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
 import java.util.HexFormat;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -54,6 +56,13 @@ public class ImpactScoreConfig {
 	 */
 	@JsonIgnore
 	private Integer methodologyVersionOverride;
+
+	/**
+	 * Whether the brand criteria of the {@code v2} block enter the active matrix: the vertical is listed by
+	 * {@code impactscore.brand-reliability-verticals} (GOU-4406), set at load time. Never read from the file.
+	 */
+	@JsonIgnore
+	private boolean brandCriteriaEnabled;
 
 	/** Fingerprint of the active matrix, see {@link #getMethodologyRevision()}. Computed, never read from the file. */
 	@JsonIgnore
@@ -124,17 +133,66 @@ public class ImpactScoreConfig {
 	/**
 	 * The matrix of the effective version: the V1 matrix, or {@code v2.criteriasPonderation} in V2. There is no
 	 * fallback to V1 when V2 is active without a {@code v2} block (rejected at load time): the matrix is then empty.
+	 * In V2, when {@link #isBrandCriteriaEnabled()}, the brand criteria weighted above 0 are added and the other
+	 * weights are taken pro rata (each times {@code 1 - } their sum, GOU-4406); otherwise the matrix is the file's.
 	 *
 	 * @return the active weights, never {@code null}
 	 */
 	public Map<String, Double> activeCriteriasPonderation() {
 		Map<String, Double> active;
 		if (isV2Active()) {
-			active = v2 == null ? null : v2.getCriteriasPonderation();
+			active = v2 == null ? null : withBrandCriteria(v2.getCriteriasPonderation());
 		} else {
 			active = criteriasPonderation;
 		}
 		return active == null ? Map.of() : active;
+	}
+
+	private Map<String, Double> withBrandCriteria(Map<String, Double> matrix) {
+		Map<String, Double> brand = new LinkedHashMap<>();
+		if (brandCriteriaEnabled && matrix != null && v2.getBrandCriteriasPonderation() != null) {
+			v2.getBrandCriteriasPonderation().forEach((key, weight) -> {
+				if (weight != null && weight > 0.0) {
+					brand.put(key, weight);
+				}
+			});
+		}
+		if (brand.isEmpty()) {
+			return matrix;
+		}
+		double share = 1.0 - brand.values().stream().mapToDouble(Double::doubleValue).sum();
+		Map<String, Double> active = new LinkedHashMap<>();
+		matrix.forEach((key, weight) -> active.put(key, weight == null ? null : weight * share));
+		active.putAll(brand);
+		return Collections.unmodifiableMap(active);
+	}
+
+	/**
+	 * The brand criteria of the active matrix with their weight (GOU-4406): weighted above 0 in
+	 * {@code v2.brandCriteriasPonderation}, in V2, for a vertical whose {@link #isBrandCriteriaEnabled()}.
+	 *
+	 * @return the active brand criteria, empty when the brand criteria do not enter the matrix; never {@code null}
+	 */
+	public Map<String, Double> activeBrandCriteriasPonderation() {
+		Map<String, Double> brand = new LinkedHashMap<>();
+		activeCriteriasPonderation().forEach((key, weight) -> {
+			if (weight != null && weight > 0.0 && isOutOfCoverage(key)) {
+				brand.put(key, weight);
+			}
+		});
+		return Collections.unmodifiableMap(brand);
+	}
+
+	/**
+	 * Whether a criterion stays out of the coverage C and of the real criteria count: a brand criterion of the V2
+	 * block (study GOU-3874, rule R1). When it is in the active matrix, it still enters the score of a rated product.
+	 *
+	 * @param key the criterion
+	 * @return true for a key of {@code v2.brandCriteriasPonderation} in V2
+	 */
+	public boolean isOutOfCoverage(String key) {
+		return isV2Active() && v2 != null && v2.getBrandCriteriasPonderation() != null
+				&& v2.getBrandCriteriasPonderation().containsKey(key);
 	}
 
 	/**
@@ -315,6 +373,18 @@ public class ImpactScoreConfig {
 	}
 	public void setV2(ImpactScoreV2Config v2) {
 		this.v2 = v2;
+		this.methodologyRevision = null;
+	}
+	public boolean isBrandCriteriaEnabled() {
+		return brandCriteriaEnabled;
+	}
+	/**
+	 * Lets the brand criteria of the {@code v2} block enter the active matrix. The revision is recomputed on next read.
+	 *
+	 * @param brandCriteriaEnabled true when {@code impactscore.brand-reliability-verticals} lists the vertical
+	 */
+	public void setBrandCriteriaEnabled(boolean brandCriteriaEnabled) {
+		this.brandCriteriaEnabled = brandCriteriaEnabled;
 		this.methodologyRevision = null;
 	}
 	public Integer getMethodologyVersionOverride() {

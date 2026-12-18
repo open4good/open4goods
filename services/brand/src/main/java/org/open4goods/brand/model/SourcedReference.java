@@ -1,5 +1,8 @@
 package org.open4goods.brand.model;
 
+import org.apache.commons.lang3.StringUtils;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
@@ -13,6 +16,10 @@ public class SourcedReference {
     private String url;
     private String label;
     private String retrievedAt;
+    /** Licence of the source, short text such as {@code CC0-1.0} or {@code Licence Ouverte 2.0}; optional. */
+    private String license;
+    /** Page of the licence, optional. */
+    private String licenseUrl;
 
     public SourcedReference() {
     }
@@ -21,6 +28,15 @@ public class SourcedReference {
         this.url = url;
         this.label = label;
         this.retrievedAt = retrievedAt;
+    }
+
+    /**
+     * @return true when the source has both an {@link #url} and a {@link #license},
+     *         the minimum for a fact displayed with its source
+     */
+    @JsonIgnore
+    public boolean isLicensed() {
+        return StringUtils.isNotBlank(url) && StringUtils.isNotBlank(license);
     }
 
     public String getUrl() {
@@ -45,5 +61,21 @@ public class SourcedReference {
 
     public void setRetrievedAt(String retrievedAt) {
         this.retrievedAt = retrievedAt;
+    }
+
+    public String getLicense() {
+        return license;
+    }
+
+    public void setLicense(String license) {
+        this.license = license;
+    }
+
+    public String getLicenseUrl() {
+        return licenseUrl;
+    }
+
+    public void setLicenseUrl(String licenseUrl) {
+        this.licenseUrl = licenseUrl;
     }
 }

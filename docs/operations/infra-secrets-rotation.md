@@ -29,6 +29,7 @@ secrets without a source to change (API keys, tokens) follow
 | `INFRA_GOOGLE_CLIENT_ID`, `INFRA_GOOGLE_CLIENT_SECRET` | beta | none (Google OAuth client of the Search Console integration, issued by Google) | Plausible: `infra.env` -> `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | `INFRA_ES_OPS_READONLY_PASSWORD`    | beta, prod   | Elasticsearch user and role `ops_readonly` (created or updated: cluster `monitor`; `read`, `view_index_metadata` on the products index `products-moustik` and on the clicks index `affiliation-clicks` only, no wildcard, no write or `manage` privilege) | none: curl config `/etc/open4goods/ops-es-readonly.curlrc` (600, one `user = "ops_readonly:<value>"` line), read by Ops with `curl -s -K /etc/open4goods/ops-es-readonly.curlrc http://<es>:9200/...` (never `-u`: the value would show in `ps`) |
 | `INFRA_ES_AGENTS_READONLY_PASSWORD` | beta, prod   | Elasticsearch user and role `agents_readonly` (created or updated: no cluster privilege, not even `monitor`; `read`, `view_index_metadata` on `products-moustik`, `eprel-products` and `affiliation-clicks` only, no wildcard, no system index, no write or `manage` privilege) | none on the host: the consumer is the `paperclip-es-readonly` service of 1box (MCP connector of the agents); no file is left on the host (beta: a second read-only service of 1box pointing at the beta cluster, not in service yet, D181) |
+| `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD` | beta, prod   | Elasticsearch user and role `ops_index_admin` (created or updated: no cluster privilege; `manage`, `read`, `write` on `products-moustik` only, no wildcard, no other index) | none: curl config `/etc/open4goods/ops-es-index-admin.curlrc` (600, one `user = "ops_index_admin:<value>"` line), read by Ops for mapping migrations with `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/...` |
 | Elasticsearch transport certificates | beta, prod  | regenerated on the host by Ops                    | Elasticsearch (see [Transport certificates](#transport-certificates-30))                  |
 
 Access generates every value with `secret_generate` `kind=hex32`: the workflow
@@ -267,6 +268,29 @@ What each target does:
   (`DELETE _security/user/agents_readonly`, `DELETE _security/role/agents_readonly`).
   Proof: the `_authenticate` line of `source` and the `es-agents-readonly` checks of
   `scripts/tests/infra-secrets.test.sh`.
+
+- `es-ops-index-admin` (beta, prod): Ops' account for the mapping migrations of
+  the products index (GOU-4419, decision of the CTO in GOU-4420): close the index,
+  add analyzers to its settings, open it, then `_update_by_query`. Same model as
+  `es-ops-readonly`, authenticated with the `elastic` password in service.
+  `source` sets the role `ops_index_admin` (`PUT _security/role`: `cluster: []`,
+  no cluster privilege; `manage`, `read`, `write` on `products-moustik` only,
+  exact name, no wildcard), the user `ops_index_admin` (`PUT _security/user`,
+  which also changes the password of an existing user), writes the curl config
+  file `/etc/open4goods/ops-es-index-admin.curlrc` (mode 600, root when the
+  deploy user is root, one `user = "ops_index_admin:<value>"` line) and checks
+  `GET _security/_authenticate` with `curl -K` on that file. Ops writes with
+  `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/products-moustik/...`;
+  cluster health and the follow-up of an `_update_by_query` task stay with
+  `ops_readonly` (cluster `monitor`). Secret: `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD`
+  in the GitHub Environment of the chosen `env` (Access, `kind=hex32`, one value
+  per environment); missing, it stops `check` and `test` too. No consumer is
+  restarted. Apply (Ops, in a `credential-rotation` campaign approved by Goulven):
+  `gh workflow run infraSecrets.yml -f env=<beta|prod> -f target=es-ops-index-admin -f mode=apply`.
+  There is no `rollback`: delete the user, the role and the file by hand
+  (`DELETE _security/user/ops_index_admin`, `DELETE _security/role/ops_index_admin`).
+  Proof: the `_authenticate` line of `source` and the `es-ops-index-admin` checks
+  of `scripts/tests/infra-secrets.test.sh`.
 
 If Postgres refuses an `ALTER USER`, its log may hold the statement, so the new
 value too (`log_min_error_statement`): regenerate that value before the next

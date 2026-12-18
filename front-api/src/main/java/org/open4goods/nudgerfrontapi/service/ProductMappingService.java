@@ -579,7 +579,7 @@ public class ProductMappingService {
                 commercialLabel != null ? commercialLabel
                         : safeCanonicalName(product, resolveLocalisedString(product.getNames().getCardName(), domainLanguage, locale)),
                 pageTitleLabel != null ? pageTitleLabel
-                        : productSeoMetaService.withColorSuffix(product, vConfig,
+                        : productSeoMetaService.withColorSuffix(product, vConfig, domainLanguage,
                                 productSeoMetaService.stripManufacturerReference(
                                         safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
                                         product)),
@@ -984,7 +984,8 @@ public class ProductMappingService {
     }
 
     /**
-     * Map the ImpactScore status of a product under the vertical's current methodology (design section 4.1).
+     * Map the ImpactScore status of a product under the vertical's current methodology (design section 4.1), with
+     * the brand part when a brand criterion is active for the vertical (section 2.11, GOU-4437).
      *
      * @param product            the product
      * @param impactScoreConfig  the vertical's ImpactScore configuration
@@ -1038,7 +1039,8 @@ public class ProductMappingService {
                 position,
                 ratedCount,
                 betterThanPercent,
-                level);
+                level,
+                ImpactScoreBrandCriteriaMapping.productBrandCriteria(product, impactScoreConfig, rated));
     }
 
     /**
@@ -1386,7 +1388,9 @@ public class ProductMappingService {
                 provenance == null ? null
                         : new ProductValueProvenanceDto(provenance.sourceClass(), provenance.date(),
                                 provenance.confidence()),
-                isUnverified(provenance, config == null ? null : config.getGovernance()));
+                isUnverified(provenance, config == null ? null : config.getGovernance()),
+                config == null || domainLanguage == null ? null
+                        : config.valueLabel(attribute.getValue(), domainLanguage.languageTag()));
     }
 
     /**

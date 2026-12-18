@@ -17,8 +17,8 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
@@ -830,13 +830,16 @@ public class VerticalsGenerationService {
         context.put("AVAILABLE_CRITERIAS", availableCriterias);
         context.put("AVAILABLE_CRITERIAS_JSON", serialisationService.toJson(criteriaKeys));
         context.put("CURRENT_DATE", LocalDate.now().toString());
+        context.putAll(languageVariables(config.getLanguage(), config.getMarket()));
 
+        // The name in the prompt language, never another language's (ADR 0025: no silent fallback)
+        String language = (String) context.get("LANGUAGE_CODE");
         String verticalName = null;
-        if (vConf.getI18n() != null && vConf.getI18n().get("fr") != null) {
-            verticalName = vConf.getI18n().get("fr").getVerticalHomeTitle();
+        if (vConf.getI18n() != null && vConf.getI18n().get(language) != null) {
+            verticalName = vConf.getI18n().get(language).getVerticalHomeTitle();
         }
         if (StringUtils.isBlank(verticalName)) {
-            LOGGER.warn("VERTICAL_NAME is missing for vertical {}", vConf.getId());
+            LOGGER.warn("VERTICAL_NAME is missing in {} for vertical {}", language, vConf.getId());
         }
         context.put("VERTICAL_NAME", verticalName);
 
@@ -847,6 +850,36 @@ public class VerticalsGenerationService {
         context.put("CRITERIAS_STATS", formatCriteriasStats(criteriaKeys, coverage, totalProducts));
 
         return context;
+    }
+
+    /**
+     * Language and market variables of the generation prompts (GOU-4397): {@code LANGUAGE} is the English name of
+     * the language in capitals ({@code FRENCH}, {@code GERMAN}), as the prompts write it ("MUST be written in
+     * FRENCH"); {@code LANGUAGE_CODE} its ISO 639-1 code; {@code MARKET} the ISO 3166-1 alpha-2 market code.
+     *
+     * @param language ISO 639-1 language code, {@code fr} by default
+     * @param market   ISO 3166-1 alpha-2 market code, {@code FR} by default
+     * @return the variables, keyed by their prompt name
+     * @throws IllegalStateException when the language or the market is not a two-letter code, rather than a
+     *                               prompt silently written in another language
+     */
+    static Map<String, Object> languageVariables(String language, String market) {
+        if (language == null || !language.matches("[a-zA-Z]{2}")) {
+            throw new IllegalStateException("Malformed generation language '" + language + "'");
+        }
+        if (market == null || !market.matches("[a-zA-Z]{2}")) {
+            throw new IllegalStateException("Malformed generation market '" + market + "'");
+        }
+        String code = language.toLowerCase(Locale.ROOT);
+        String name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH);
+        if (StringUtils.isBlank(name) || name.equalsIgnoreCase(code)) {
+            throw new IllegalStateException("Unknown generation language '" + language + "'");
+        }
+        Map<String, Object> variables = new LinkedHashMap<>();
+        variables.put("LANGUAGE", name.toUpperCase(Locale.ROOT));
+        variables.put("LANGUAGE_CODE", code);
+        variables.put("MARKET", market.toUpperCase(Locale.ROOT));
+        return variables;
     }
 
     private List<String> resolveImpactCriteriaKeys(VerticalConfig vConf) {

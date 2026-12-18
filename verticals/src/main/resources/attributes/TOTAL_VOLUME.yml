@@ -16,6 +16,9 @@ synonyms:
     - "CAPACITÉ NETTE TOTALE"
     - "CAPACITE BRUTE TOTALE"
     - "CAPACITÉ BRUTE TOTALE"
+    # German (GOU-4402)
+    - "GESAMTNUTZINHALT"
+    - "NUTZINHALT GESAMT"
 parser:
   normalize: true
   trim: true

@@ -6,7 +6,7 @@
         "mapping.exclude_source_vectors": false,
         "mapping": {
             "total_fields": {
-                "limit": 1500
+                "limit": 2000
             }
         }
     },

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,11 @@ class VerticalsConfigServiceGuidesTest {
         writeGuide("tv", "guide-quoted-draft", "draft: \"true\"\n");
         Files.writeString(Files.createDirectories(guidesRoot.resolve("tv")).resolve("guide-without-front-matter.md"),
                 "# Guide\n\nNo front-matter.\n", StandardCharsets.UTF_8);
-        writeGuide("default", "default-normal", "title: \"Guide transverse\"\n");
+        writeGuide("tv", "guide-updated", "date: \"2026-10-01\"\nupdatedAt: \"2026-11-19\"\n");
+        writeGuide("tv", "guide-dated", "date: 2026-10-01\n");
+        writeGuide("tv", "guide-date-time", "updatedAt: \"2026-11-20T09:30:00+01:00\"\n");
+        writeGuide("tv", "guide-bad-date", "updatedAt: \"bientôt\"\n");
+        writeGuide("default", "default-normal", "title: \"Guide transverse\"\nupdatedAt: \"2026-12-01\"\n");
         writeGuide("default", "default-draft", "draft: true\n");
 
         String guidesPattern = guidesRoot.toUri() + "*/*.md";
@@ -83,6 +88,19 @@ class VerticalsConfigServiceGuidesTest {
         assertThat(verticalsConfigService.getDefaultGuides())
                 .contains("default-normal")
                 .doesNotContain("default-draft");
+    }
+
+    @Test
+    void keepsTheFrontMatterDateOfAGuideForTheSitemap() {
+        assertThat(verticalsConfigService.getGuideLastModified("tv", "guide-updated")).isEqualTo(LocalDate.parse("2026-11-19"));
+        assertThat(verticalsConfigService.getGuideLastModified("tv", "guide-dated")).isEqualTo(LocalDate.parse("2026-10-01"));
+        assertThat(verticalsConfigService.getGuideLastModified("tv", "guide-date-time")).isEqualTo(LocalDate.parse("2026-11-20"));
+        assertThat(verticalsConfigService.getGuideLastModified("default", "default-normal")).isEqualTo(LocalDate.parse("2026-12-01"));
+        // No date, an unreadable date or a draft: no date, hence no sitemap lastmod.
+        assertThat(verticalsConfigService.getGuideLastModified("tv", "guide-normal")).isNull();
+        assertThat(verticalsConfigService.getGuideLastModified("tv", "guide-without-front-matter")).isNull();
+        assertThat(verticalsConfigService.getGuideLastModified("tv", "guide-bad-date")).isNull();
+        assertThat(verticalsConfigService.getConfigById("tv").getGuides()).contains("guide-bad-date");
     }
 
     @Test

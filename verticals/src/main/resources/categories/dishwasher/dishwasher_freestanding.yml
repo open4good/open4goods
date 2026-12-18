@@ -55,7 +55,7 @@ readMore:
 activatedFilters:
   - field: "attributes.indexed.INSTALLATION_TYPE.value"
     operator: "EQUALS"
-    value: "POSE LIBRE"
+    value: "FREE_STANDING"
   - field: "attributes.indexed.PLACE_SETTINGS.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"
     value: "9"

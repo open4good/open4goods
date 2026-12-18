@@ -40,7 +40,7 @@ public class BrandReferentialEntry {
     private List<String> synonyms = new ArrayList<>();
     private List<BrandSourceEvidence> sources = new ArrayList<>();
     private List<BrandManufacturer> manufacturers = new ArrayList<>();
-    /** Baromètre SAV notes of the brand per edition and family; display only, never part of the ImpactScore. */
+    /** Baromètre SAV notes of the brand per edition and family; only the reliability note feeds {@code BRAND_RELIABILITY}. */
     private List<ServiceBarometerRating> serviceBarometer = new ArrayList<>();
 
     public String getCanonicalName() {

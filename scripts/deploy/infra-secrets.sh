@@ -20,7 +20,8 @@
 #   <target>  elasticsearch (both), kibana (both), plausible (beta), plausible-postgres (beta),
 #             plausible-clickhouse (beta), plausible-google (beta), es-ops-readonly (both: read-only Elasticsearch
 #             account for Ops, secret required even by check and test), es-agents-readonly (both: read-only
-#             Elasticsearch account of the agents' MCP connector, same rules).
+#             Elasticsearch account of the agents' MCP connector, same rules), es-ops-index-admin (both: Ops'
+#             account to manage and rewrite the products index, same rules).
 #
 # Each secret is read from the environment variable of the same name (the calling step's `env:`).
 # Required environment for remote: DEPLOY_SSH_HOST, DEPLOY_SSH_USER, DEPLOY_SSH_KEY.
@@ -94,7 +95,11 @@ case "$target" in
     secrets=INFRA_ES_AGENTS_READONLY_PASSWORD
     services=
     ;;
-  *) fail "Unknown target: $target (elasticsearch, kibana, plausible, plausible-postgres, plausible-clickhouse, plausible-google, es-ops-readonly or es-agents-readonly)" ;;
+  es-ops-index-admin)
+    secrets=INFRA_ES_OPS_INDEX_ADMIN_PASSWORD
+    services=
+    ;;
+  *) fail "Unknown target: $target (elasticsearch, kibana, plausible, plausible-postgres, plausible-clickhouse, plausible-google, es-ops-readonly, es-agents-readonly or es-ops-index-admin)" ;;
 esac
 
 # Every secret of the target, set and strong; the value is never printed.
@@ -103,8 +108,8 @@ for secret in $secrets; do
   if [ -z "$value" ]; then
     case "$action" in
       check | test)
-        # es-ops-readonly has no dry run without its secret: it must fail until Access has written it.
-        { [ "$target" != es-ops-readonly ] && [ "$target" != es-agents-readonly ]; } || fail "$secret is empty or missing from the $env_name GitHub Environment (target $target)"
+        # The Elasticsearch accounts have no dry run without their secret: it must fail until Access has written it.
+        case "$target" in es-ops-readonly | es-agents-readonly | es-ops-index-admin) false ;; esac || fail "$secret is empty or missing from the $env_name GitHub Environment (target $target)"
         echo "::warning::$secret is not set in the $env_name GitHub Environment: dry run without the new value."
         continue
         ;;

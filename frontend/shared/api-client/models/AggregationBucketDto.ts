@@ -35,6 +35,10 @@ export interface AggregationBucketDto {
    * Whether this bucket corresponds to documents missing the aggregated field.
    */
   missing?: boolean
+  /**
+   * Label of the value code of an indexed attribute in the requested language, from the values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: no fallback to another language.
+   */
+  label?: string | null
 }
 
 /**
@@ -62,6 +66,12 @@ export function AggregationBucketDtoFromJSONTyped(
     to: json['to'] == null ? undefined : json['to'],
     count: json['count'] == null ? undefined : json['count'],
     missing: json['missing'] == null ? undefined : json['missing'],
+    label:
+      json['label'] === undefined
+        ? undefined
+        : json['label'] === null
+          ? null
+          : json['label'],
   }
 }
 
@@ -82,5 +92,6 @@ export function AggregationBucketDtoToJSONTyped(
     to: value['to'],
     count: value['count'],
     missing: value['missing'],
+    label: value['label'],
   }
 }

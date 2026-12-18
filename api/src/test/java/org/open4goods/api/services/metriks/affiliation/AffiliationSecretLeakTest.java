@@ -228,7 +228,7 @@ class AffiliationSecretLeakTest {
         assertNoSecret(events);
         assertThat(messages).containsExactly("TimeOne : erreur réseau (subid, IOException)",
                 "TimeOne : authentification refusée", "TimeOne : authentification refusée",
-                "TimeOne : réponse XML illisible (subid)", "TimeOne : statut inconnu : ***",
+                "TimeOne : réponse XML illisible (subid)", "TimeOne : statuts inconnus : ***/type (absent) (1)",
                 "TimeOne : URL de l'API invalide (metriks.affiliation.timeone.base-url)");
     }
 }

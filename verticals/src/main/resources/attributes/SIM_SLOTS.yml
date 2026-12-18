@@ -25,10 +25,23 @@ parser:
   upperCase: true
   removeParenthesis: true
 mappings:
-  DOUBLE SIM: "DOUBLE SIM"
-  DOUBLE SIM HYBRIDE: "DOUBLE SIM HYBRIDE"
-  DOUBLE ESIM: "DOUBLE ESIM"
-  SINGLE-SIM: "SIMPLE SIM"
-  SINGLE-SIM (SIM UNIQUE): "SIMPLE SIM"
-  SIMPLE SIM: "SIMPLE SIM"
-
+  DOUBLE SIM: "DUAL_SIM"
+  DOUBLE SIM HYBRIDE: "HYBRID_DUAL_SIM"
+  DOUBLE ESIM: "DUAL_ESIM"
+  SINGLE-SIM: "SINGLE_SIM"
+  SINGLE-SIM (SIM UNIQUE): "SINGLE_SIM"
+  SIMPLE SIM: "SINGLE_SIM"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "DUAL_SIM":
+    fr: "Double SIM"
+    de: "Dual-SIM"
+  "HYBRID_DUAL_SIM":
+    fr: "Double SIM hybride"
+    de: "Hybrid-Dual-SIM"
+  "DUAL_ESIM":
+    fr: "Double eSIM"
+    de: "Dual-eSIM"
+  "SINGLE_SIM":
+    fr: "Simple SIM"
+    de: "Single-SIM"

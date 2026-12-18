@@ -254,6 +254,18 @@
       "type": "java.lang.String",
       "description": "ImpactScore methodology version forced per vertical, comma-separated <vertical>:<version> pairs (for example tv:2), versions 1 or 2. Blank or none forces nothing. Rendered from the GitHub Environment variable IMPACTSCORE_METHODOLOGY_OVERRIDES; api, front-api and ui must receive the same value. An invalid value fails the startup (docs/impactscore/v2-design.md, section 5.2).",
       "defaultValue": ""
+    },
+    {
+      "name": "impactscore.brand-reliability-verticals",
+      "type": "java.lang.String",
+      "description": "GOU-4405. Comma-separated vertical ids where the batch sets the BRAND_RELIABILITY score (reliability note of the Barometre SAV Fnac Darty). Blank or none: no vertical, no product gets a value. An unknown vertical fails the startup.",
+      "defaultValue": ""
+    },
+    {
+      "name": "impactscore.brand-reliability-excluded-brands",
+      "type": "java.lang.String",
+      "description": "GOU-4405. Comma-separated own brands of Fnac Darty that never get a BRAND_RELIABILITY value, resolved through the brand referential synonyms, on top of the publisherBrands of the barometer editions.",
+      "defaultValue": "PROLINE"
     }
   ]
 }

@@ -1,0 +1,184 @@
+nudge-subset air-conditioner impact_high moins-bien-classes
+nudge-subset air-conditioner impact_low mieux-classes
+nudge-subset air-conditioner impact_medium milieu-de-classement
+nudge-subset air-conditioner loud_air_conditioners climatiseurs-bruyants
+nudge-subset air-conditioner price_450_1000 climatiseurs-450-1000-euros
+nudge-subset air-conditioner price_greater_1000 haut-de-gamme
+nudge-subset air-conditioner price_lower_450 petits-prix
+nudge-subset air-conditioner quiet_air_conditioners climatiseurs-silencieux
+nudge-subset air-conditioner standard_noise_air_conditioners climatiseurs-bruit-standard
+nudge-subset dishwasher capacity_large grande-capacite
+nudge-subset dishwasher capacity_small petite-capacite
+nudge-subset dishwasher capacity_standard capacite-scandard
+nudge-subset dishwasher impact_high petit-impact
+nudge-subset dishwasher impact_low impact-modere
+nudge-subset dishwasher impact_medium impact-moyen
+nudge-subset dishwasher installation_builtin lave-vaisselles-encastrables
+nudge-subset dishwasher installation_freestanding lave-vaisselles-pose-libre
+nudge-subset dishwasher price_400_700 lave-vaisselle-400-700-euros
+nudge-subset dishwasher price_greater_700 haut-de-gamme
+nudge-subset dishwasher price_lower_400 petits-prix
+nudge-subset oven capacity_compact fours-compacts
+nudge-subset oven capacity_large grande-capacite
+nudge-subset oven capacity_standard capacite-standard
+nudge-subset oven impact_high moins-bien-classes
+nudge-subset oven impact_low mieux-classes
+nudge-subset oven impact_medium milieu-de-classement
+nudge-subset oven price_300_1000 four-300-1000-euros
+nudge-subset oven price_greater_1000 haut-de-gamme
+nudge-subset oven price_lower_300 petits-prix
+nudge-subset oven steam fours-vapeur
+nudge-subset refrigerator impact_high moins-bien-classes
+nudge-subset refrigerator impact_low mieux-classes
+nudge-subset refrigerator impact_medium milieu-de-classement
+nudge-subset refrigerator price_500_1100 milieu-de-gamme
+nudge-subset refrigerator price_greater_1100 haut-de-gamme
+nudge-subset refrigerator price_lower_500 petits-prix
+nudge-subset refrigerator volume_large grande-capacite
+nudge-subset refrigerator volume_medium capacite-standard
+nudge-subset refrigerator volume_small petite-capacite
+nudge-subset smartphones impact_high moins-bien-classes
+nudge-subset smartphones impact_low mieux-classes
+nudge-subset smartphones impact_medium milieu-de-classement
+nudge-subset smartphones price_entry smartphones-moins-150-euros
+nudge-subset smartphones price_mid smartphones-150-300-euros
+nudge-subset smartphones price_premium smartphones-premium
+nudge-subset smartphones storage_basic smartphones-jusqu-a-128go
+nudge-subset smartphones storage_large smartphones-128-256go
+nudge-subset smartphones storage_xl smartphones-plus-256go
+nudge-subset tv impact_high moins-bien-classes
+nudge-subset tv impact_low mieux-classes
+nudge-subset tv impact_medium milieu-de-classement
+nudge-subset tv large_screens grands-ecrans
+nudge-subset tv medium_screens ecrans-moyens
+nudge-subset tv price_500_1000 tv-500-1000-euros
+nudge-subset tv price_greater_1000 haut-de-gamme
+nudge-subset tv price_lower_500 petits-prix
+nudge-subset tv small_screens petits-ecrans
+nudge-subset washing-machine capacity_large grande-capacite
+nudge-subset washing-machine capacity_medium capacite-moyenne
+nudge-subset washing-machine capacity_small petite-capacite
+nudge-subset washing-machine impact_high moins-bien-classes
+nudge-subset washing-machine impact_low mieux-classes
+nudge-subset washing-machine impact_medium milieu-de-classement
+nudge-subset washing-machine price_budget petit-budget
+nudge-subset washing-machine price_mid milieu-de-gamme
+nudge-subset washing-machine price_premium premium
+sub-category dishwasher /lave-vaisselles/lave-vaisselle-40-43-db
+sub-category dishwasher /lave-vaisselles/lave-vaisselle-43-46-db
+sub-category dishwasher /lave-vaisselles/lave-vaisselle-45-cm
+sub-category dishwasher /lave-vaisselles/lave-vaisselle-encastrable-60-cm
+sub-category dishwasher /lave-vaisselles/lave-vaisselle-moins-de-40-db
+sub-category dishwasher /lave-vaisselles/lave-vaisselle-pose-libre
+sub-category oven /fours/four-catalyse
+sub-category oven /fours/four-pyrolyse
+sub-category refrigerator /frigos/refrigerateur-100-150-litres
+sub-category refrigerator /frigos/refrigerateur-150-250-litres
+sub-category refrigerator /frigos/refrigerateur-250-350-litres
+sub-category refrigerator /frigos/refrigerateur-350-litres-et-plus
+sub-category refrigerator /frigos/refrigerateur-froid-statique
+sub-category refrigerator /frigos/refrigerateur-froid-ventile
+sub-category smartphones /smartphones/smartphone-128-go
+sub-category smartphones /smartphones/smartphone-256-go
+sub-category smartphones /smartphones/smartphone-512-go
+sub-category smartphones /smartphones/smartphone-ip54
+sub-category smartphones /smartphones/smartphone-ip68
+sub-category tv /televiseurs/televiseur-120-hz
+sub-category tv /televiseurs/televiseur-32-pouces
+sub-category tv /televiseurs/televiseur-43-pouces
+sub-category tv /televiseurs/televiseur-50-pouces
+sub-category tv /televiseurs/televiseur-55-pouces
+sub-category tv /televiseurs/televiseur-60-hz
+sub-category tv /televiseurs/televiseur-65-pouces
+sub-category tv /televiseurs/televiseur-75-pouces
+sub-category tv /televiseurs/televiseur-led
+sub-category tv /televiseurs/televiseur-oled
+sub-category tv /televiseurs/televiseur-qled
+sub-category washing-machine /lave-linges/lave-linge-10-kg-et-plus
+sub-category washing-machine /lave-linges/lave-linge-8-9-kg
+sub-category washing-machine /lave-linges/lave-linge-moins-de-8-kg
+subset air-conditioner impact_high moins-bien-classes
+subset air-conditioner impact_low mieux-classes
+subset air-conditioner impact_medium milieu-de-classement
+subset air-conditioner loud_air_conditioners climatiseurs-bruyants
+subset air-conditioner price_450_1000 climatiseurs-450-1000-euros
+subset air-conditioner price_greater_1000 haut-de-gamme
+subset air-conditioner price_lower_450 petits-prix
+subset air-conditioner quiet_air_conditioners climatiseurs-silencieux
+subset air-conditioner standard_noise_air_conditioners climatiseurs-bruit-standard
+subset dishwasher capacity_large grande-capacite
+subset dishwasher capacity_small petite-capacite
+subset dishwasher capacity_standard capacite-scandard
+subset dishwasher impact_high moins-bien-classes
+subset dishwasher impact_low mieux-classes
+subset dishwasher impact_medium milieu-de-classement
+subset dishwasher installation_builtin lave-vaisselles-encastrables
+subset dishwasher installation_freestanding lave-vaisselles-pose-libre
+subset dishwasher price_400_700 lave-vaisselle-400-700-euros
+subset dishwasher price_greater_700 haut-de-gamme
+subset dishwasher price_lower_400 petits-prix
+subset freezer impact_high moins-bien-classes
+subset freezer impact_low mieux-classes
+subset freezer impact_medium milieu-de-classement
+subset laptop impact_high moins-bien-classes
+subset laptop impact_low mieux-classes
+subset laptop impact_medium milieu-de-classement
+subset oven capacity_compact fours-compacts
+subset oven capacity_large grande-capacite
+subset oven capacity_standard capacite-standard
+subset oven impact_high moins-bien-classes
+subset oven impact_low mieux-classes
+subset oven impact_medium milieu-de-classement
+subset oven price_300_1000 four-300-1000-euros
+subset oven price_greater_1000 haut-de-gamme
+subset oven price_lower_300 petits-prix
+subset oven steam fours-vapeur
+subset refrigerator impact_high moins-bien-classes
+subset refrigerator impact_low mieux-classes
+subset refrigerator impact_medium milieu-de-classement
+subset refrigerator price_500_1100 milieu-de-gamme
+subset refrigerator price_greater_1100 haut-de-gamme
+subset refrigerator price_lower_500 petits-prix
+subset refrigerator volume_large grande-capacite
+subset refrigerator volume_medium capacite-standard
+subset refrigerator volume_small petite-capacite
+subset smartphones impact_high moins-bien-classes
+subset smartphones impact_low mieux-classes
+subset smartphones impact_medium milieu-de-classement
+subset smartphones price_entry smartphones-moins-150-euros
+subset smartphones price_mid smartphones-150-300-euros
+subset smartphones price_premium smartphones-premium
+subset smartphones storage_basic smartphones-jusqu-a-128go
+subset smartphones storage_large smartphones-128-256go
+subset smartphones storage_xl smartphones-plus-256go
+subset tv impact_high moins-bien-classes
+subset tv impact_low mieux-classes
+subset tv impact_medium milieu-de-classement
+subset tv large_screens grands-ecrans
+subset tv medium_screens ecrans-moyens
+subset tv price_500_1000 tv-500-1000-euros
+subset tv price_greater_1000 haut-de-gamme
+subset tv price_lower_500 petits-prix
+subset tv small_screens petits-ecrans
+subset washing-machine capacity_large grande-capacite
+subset washing-machine capacity_medium capacite-moyenne
+subset washing-machine capacity_small petite-capacite
+subset washing-machine impact_high moins-bien-classes
+subset washing-machine impact_low mieux-classes
+subset washing-machine impact_medium milieu-de-classement
+subset washing-machine price_budget petit-budget
+subset washing-machine price_mid milieu-de-gamme
+subset washing-machine price_premium premium
+subset wine-cooler impact_high moins-bien-classes
+subset wine-cooler impact_low mieux-classes
+subset wine-cooler impact_medium milieu-de-classement
+vertical air-conditioner /climatiseurs
+vertical dishwasher /lave-vaisselles
+vertical freezer /congelateurs
+vertical laptop /ordinateurs-portables
+vertical oven /fours
+vertical refrigerator /frigos
+vertical smartphones /smartphones
+vertical tv /televiseurs
+vertical washing-machine /lave-linges
+vertical wine-cooler /caves-a-vin

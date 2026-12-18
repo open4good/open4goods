@@ -44,3 +44,11 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "9":
+    fr: "9"
+    de: "9"
+  "10":
+    fr: "10"
+    de: "10"

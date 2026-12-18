@@ -17,6 +17,8 @@ synonyms:
     - "MEMOIRE VIVE"
     - "MÉMOIRE VIVE"
     - "RAM"
+    # German (GOU-4402)
+    - "ARBEITSSPEICHER"
 parser:
   normalize: true
   trim: true

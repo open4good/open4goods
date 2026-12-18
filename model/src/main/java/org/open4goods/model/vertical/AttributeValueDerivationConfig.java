@@ -4,13 +4,19 @@ import java.util.List;
 
 /**
  * Derivation of a fixed value of an attribute (a yes/no attribute set to {@code OUI}) from signals spread over the
- * product, used only when no datasource gave a value that could be indexed (GOU-3349).
+ * product, used only when no datasource gave a value that could be indexed (GOU-3349), unless the entry lists the datasources it
+ * overrides ({@code overridesSources}, GOU-4448).
  *
  * <p>The value is given when one of the signals is found: a raw value of one of the {@code attributes} matched by an
  * attribute pattern, a merchant category matched by a category pattern, or at least {@code minTitles} distinct offer
  * titles matched by a title pattern. The patterns are regular expressions, case-insensitive, tried on the text without
  * accents: write them without accents. The text matched by an excluded pattern is removed before ("NETTOYAGE VAPEUR"
  * is not a steam cooking). Without a signal the attribute stays absent: the opposite value is never deduced.
+ *
+ * <p>Among the {@code valueDerivations} of an attribute (GOU-4440), the entries with a signal are candidates; a
+ * candidate drops the values listed in its {@code overrides}. The value is given when a single value remains, else
+ * none: two merchants that disagree give no value. An entry whose value is {@code NC} gives no value and only drops
+ * its {@code overrides} (a "combined fridge-freezer" title vetoes "one door").
  *
  * @param value             value given by a signal, as indexed ({@code OUI})
  * @param attributes        attributes read, by key of their configuration ({@code OVEN_COOKING_MODES}) or by raw
@@ -21,9 +27,17 @@ import java.util.List;
  * @param titlePatterns     patterns tried on each distinct offer title
  * @param minTitles         minimum number of distinct titles (compared without case) matched, 2 by default
  * @param excludedPatterns  patterns whose matches are removed from every text before the other patterns are tried
+ * @param overrides         values of the other {@code valueDerivations} that this entry drops when both have a
+ *                          signal (a washer-dryer is also front-loading)
+ * @param overridesSources  datasources whose indexed value this entry replaces (GOU-4448), empty by default: only on a
+ *                          merchant category signal, when the derivation leaves this single value and when every source
+ *                          of the indexed value is listed
+ * @param overridesValues   indexed values that {@code overridesSources} replaces, compared without case (GOU-4462);
+ *                          empty by default: every value of the listed datasources
  */
 public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
-		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns) {
+		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
+		List<String> overrides, List<String> overridesSources, List<String> overridesValues) {
 
 	public AttributeValueDerivationConfig {
 		attributes = attributes == null ? List.of() : attributes;
@@ -32,5 +46,8 @@ public record AttributeValueDerivationConfig(String value, List<String> attribut
 		titlePatterns = titlePatterns == null ? List.of() : titlePatterns;
 		minTitles = minTitles == null ? 2 : minTitles;
 		excludedPatterns = excludedPatterns == null ? List.of() : excludedPatterns;
+		overrides = overrides == null ? List.of() : overrides;
+		overridesSources = overridesSources == null ? List.of() : overridesSources;
+		overridesValues = overridesValues == null ? List.of() : overridesValues;
 	}
 }

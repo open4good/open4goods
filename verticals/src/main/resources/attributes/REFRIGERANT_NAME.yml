@@ -15,6 +15,8 @@ synonyms:
     - "FLUIDE RÉFRIGÉRANT"
     - "TYPE DE REFRIGERANT"
     - "TYPE DE RÉFRIGÉRANT"
+    # German (GOU-4402)
+    - "KÄLTEMITTEL"
 parser:
   normalize: true
   trim: true
@@ -37,3 +39,14 @@ mappings:
   "R 410A": "R410A"
   "R410 A": "R410A"
   "R 410 A": "R410A"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "R290":
+    fr: "R290"
+    de: "R290"
+  "R32":
+    fr: "R32"
+    de: "R32"
+  "R410A":
+    fr: "R410A"
+    de: "R410A"

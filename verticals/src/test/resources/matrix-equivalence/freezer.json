@@ -102,9 +102,51 @@
         "transform" : "NONE"
       },
       "synonyms" : {
-        "all" : [ "CLASSE ÉNERGÉTIQUE", "COOLINGENERGYCLASS", "ENERGYCLASS", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CAVITIES[0]-ENERGYCLASS", "CLASSE_ENERGY", "ENERGY EFFICIENCY CLASS" ]
+        "all" : [ "COOLINGENERGYCLASS", "ENERGIEEFFIZIENZKLASSE", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CAVITIES[0]-ENERGYCLASS", "ENERGY EFFICIENCY CLASS", "CLASSE ÉNERGÉTIQUE", "ENERGIEKLASSE", "ENERGYCLASS", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CLASSE_ENERGY" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "A+" : {
+          "de" : "A+",
+          "fr" : "A+"
+        },
+        "A++" : {
+          "de" : "A++",
+          "fr" : "A++"
+        },
+        "A+++" : {
+          "de" : "A+++",
+          "fr" : "A+++"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        },
+        "F" : {
+          "de" : "F",
+          "fr" : "F"
+        },
+        "G" : {
+          "de" : "G",
+          "fr" : "G"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "MAPPED",
@@ -216,7 +258,7 @@
         } ]
       },
       "synonyms" : {
-        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY" ]
+        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY", "ANZAHL HDMI-ANSCHLÜSSE" ]
       },
       "userBetterIs" : "GREATER"
     }, {
@@ -228,76 +270,61 @@
       "impactBetterIs" : "GREATER",
       "key" : "COLOR",
       "mappings" : {
-        "ANTHRACITE" : "GRIS",
-        "ARGENT" : "ARGENT",
-        "ARGENTÉ" : "ARGENT",
-        "ARGENTÉE" : "ARGENT",
-        "BEIGE" : "BEIGE",
-        "BLACK" : "NOIR",
-        "BLANC" : "BLANC",
-        "BLANCHE" : "BLANC",
-        "BLAU" : "BLEU",
-        "BLEU" : "BLEU",
-        "BLEUE" : "BLEU",
-        "BLUE" : "BLEU",
-        "BOIS" : "MARRON",
-        "BORDEAUX" : "ROUGE",
-        "BRAUN" : "MARRON",
-        "BRONZE" : "OR",
-        "BROWN" : "MARRON",
-        "BRUN" : "MARRON",
-        "BUNT" : "MULTICOLORE",
-        "CAMEL" : "MARRON",
-        "CARBONE" : "NOIR",
+        "ANTHRACITE" : "GREY",
+        "ARGENT" : "SILVER",
+        "ARGENTÉ" : "SILVER",
+        "ARGENTÉE" : "SILVER",
+        "BLANC" : "WHITE",
+        "BLANCHE" : "WHITE",
+        "BLAU" : "BLUE",
+        "BLEU" : "BLUE",
+        "BLEUE" : "BLUE",
+        "BOIS" : "BROWN",
+        "BORDEAUX" : "RED",
+        "BRAUN" : "BROWN",
+        "BRONZE" : "GOLD",
+        "BRUN" : "BROWN",
+        "BUNT" : "MULTICOLOR",
+        "CAMEL" : "BROWN",
+        "CARBONE" : "BLACK",
         "CRÈME" : "BEIGE",
-        "CYAN" : "BLEU",
-        "DORÉ" : "OR",
-        "DORÉE" : "OR",
+        "CYAN" : "BLUE",
+        "DORÉ" : "GOLD",
+        "DORÉE" : "GOLD",
         "ECRU" : "BEIGE",
-        "GOLD" : "OR",
-        "GRAU" : "GRIS",
-        "GRAY" : "GRIS",
-        "GREEN" : "VERT",
-        "GREY" : "GRIS",
-        "GRIS" : "GRIS",
-        "GRISE" : "GRIS",
-        "GRÜN" : "VERT",
-        "JAUNE" : "JAUNE",
-        "KAKI" : "VERT",
-        "KRAFT" : "MARRON",
-        "MAGENTA" : "ROSE",
-        "MARINE" : "BLEU",
-        "MARRON" : "MARRON",
-        "MULTI-COLOR" : "MULTICOLORE",
-        "MULTICOLOR" : "MULTICOLORE",
-        "MULTICOLORE" : "MULTICOLORE",
-        "MULTICOULEUR" : "MULTICOLORE",
-        "NAVAL" : "BLEU",
-        "NAVY" : "BLEU",
-        "NOIR" : "NOIR",
-        "NOIRE" : "NOIR",
-        "OLIVE" : "VERT",
-        "OR" : "OR",
-        "PINK" : "ROSE",
-        "PURPLE" : "VIOLET",
-        "RED" : "ROUGE",
-        "ROSE" : "ROSE",
-        "ROT" : "ROUGE",
-        "ROUGE" : "ROUGE",
+        "GRAU" : "GREY",
+        "GRAY" : "GREY",
+        "GRIS" : "GREY",
+        "GRISE" : "GREY",
+        "GRÜN" : "GREEN",
+        "JAUNE" : "YELLOW",
+        "KAKI" : "GREEN",
+        "KRAFT" : "BROWN",
+        "MAGENTA" : "PINK",
+        "MARINE" : "BLUE",
+        "MARRON" : "BROWN",
+        "MULTI-COLOR" : "MULTICOLOR",
+        "MULTICOLORE" : "MULTICOLOR",
+        "MULTICOULEUR" : "MULTICOLOR",
+        "NAVAL" : "BLUE",
+        "NAVY" : "BLUE",
+        "NOIR" : "BLACK",
+        "NOIRE" : "BLACK",
+        "OLIVE" : "GREEN",
+        "OR" : "GOLD",
+        "ROSE" : "PINK",
+        "ROT" : "RED",
+        "ROUGE" : "RED",
         "SABLE" : "BEIGE",
-        "SCHWARZ" : "NOIR",
-        "SILVER" : "ARGENT",
+        "SCHWARZ" : "BLACK",
         "TAUPE" : "BEIGE",
-        "TITANIUM" : "GRIS",
-        "TRANSPARENT" : "TRANSPARENT",
-        "TURQUOISE" : "BLEU",
-        "VERT" : "VERT",
-        "VERTE" : "VERT",
-        "VIOLET" : "VIOLET",
-        "VIOLETTE" : "VIOLET",
-        "WEISS" : "BLANC",
-        "WHITE" : "BLANC",
-        "YELLOW" : "JAUNE",
+        "TITANIUM" : "GREY",
+        "TURQUOISE" : "BLUE",
+        "VERT" : "GREEN",
+        "VERTE" : "GREEN",
+        "VIOLET" : "PURPLE",
+        "VIOLETTE" : "PURPLE",
+        "WEISS" : "WHITE",
         "ÉCRU" : "BEIGE"
       },
       "name" : {
@@ -322,7 +349,73 @@
       "synonyms" : {
         "all" : [ "COULEUR DU PRODUIT", "CATEGORIE DE COULEUR", "COLOR", "COULEUR GÉNÉRIQUE", "COULEUR GENÉRIQUE", "CATÉGORIE DE COULEUR", "COLOUR", "COULEUR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "BEIGE" : {
+          "de" : "Beige",
+          "fr" : "Beige"
+        },
+        "BLACK" : {
+          "de" : "Schwarz",
+          "fr" : "Noir"
+        },
+        "BLUE" : {
+          "de" : "Blau",
+          "fr" : "Bleu"
+        },
+        "BROWN" : {
+          "de" : "Braun",
+          "fr" : "Marron"
+        },
+        "GOLD" : {
+          "de" : "Gold",
+          "fr" : "Or"
+        },
+        "GREEN" : {
+          "de" : "Grün",
+          "fr" : "Vert"
+        },
+        "GREY" : {
+          "de" : "Grau",
+          "fr" : "Gris"
+        },
+        "MULTICOLOR" : {
+          "de" : "Mehrfarbig",
+          "fr" : "Multicolore"
+        },
+        "ORANGE" : {
+          "de" : "Orange",
+          "fr" : "Orange"
+        },
+        "PINK" : {
+          "de" : "Rosa",
+          "fr" : "Rose"
+        },
+        "PURPLE" : {
+          "de" : "Lila",
+          "fr" : "Violet"
+        },
+        "RED" : {
+          "de" : "Rot",
+          "fr" : "Rouge"
+        },
+        "SILVER" : {
+          "de" : "Silber",
+          "fr" : "Argent"
+        },
+        "TRANSPARENT" : {
+          "de" : "Transparent",
+          "fr" : "Transparent"
+        },
+        "WHITE" : {
+          "de" : "Weiß",
+          "fr" : "Blanc"
+        },
+        "YELLOW" : {
+          "de" : "Gelb",
+          "fr" : "Jaune"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "COUNT",
@@ -383,7 +476,7 @@
         "fr" : "kg"
       },
       "synonyms" : {
-        "all" : [ "POIDS", "WEIGHT" ]
+        "all" : [ "POIDS", "GEWICHT", "WEIGHT" ]
       },
       "userBetterIs" : "LOWER"
     }, {
@@ -906,7 +999,7 @@
         "fr" : "kWh/an"
       },
       "synonyms" : {
-        "all" : [ "CONSOMMATION ANNUELLE D'ÉNERGIE", "ENERGYCONSANNUALV2", "CONSOMMATION ANNUELLE D'ENERGIE", "CONSOLIDATEDENERGYCONSANNUAL", "ENERGY CONSUMPTION ANNUAL", "ENERGYCONSANNUAL" ]
+        "all" : [ "CONSOMMATION ANNUELLE D'ÉNERGIE", "ENERGYCONSANNUALV2", "CONSOMMATION ANNUELLE D'ENERGIE", "CONSOLIDATEDENERGYCONSANNUAL", "ENERGIEVERBRAUCH PRO JAHR", "JÄHRLICHER ENERGIEVERBRAUCH", "ENERGY CONSUMPTION ANNUAL", "ENERGYCONSANNUAL" ]
       },
       "userBetterIs" : "LOWER"
     }, {
@@ -937,7 +1030,7 @@
         "fr" : "L"
       },
       "synonyms" : {
-        "all" : [ "CAPACITE NETTE DU CONGELATEUR", "CAPACITÉ NETTE DU CONGELATEUR", "VOLUME UTILE DE CONGELATEUR", "FROZENVOLUME", "COMPARTMENTS1-VOLUME", "CAPACITE NET DU CONGELATEUR", "CAPFREEZENET" ]
+        "all" : [ "CAPACITE NETTE DU CONGELATEUR", "CAPACITÉ NETTE DU CONGELATEUR", "VOLUME UTILE DE CONGELATEUR", "FROZENVOLUME", "COMPARTMENTS1-VOLUME", "NUTZINHALT GEFRIERTEIL", "NUTZINHALT GEFRIERRAUM", "CAPACITE NET DU CONGELATEUR", "CAPFREEZENET" ]
       },
       "userBetterIs" : "GREATER"
     }, {
@@ -1031,7 +1124,7 @@
         } ]
       },
       "synonyms" : {
-        "all" : [ "CLIMATECLASS", "CLIMATECLASSN", "CLIMATECLASSSN", "CLIMATE CLASS", "CLIMATECLASST", "CLASSE CLIMATIQUE", "CLIMATECLASSST" ],
+        "all" : [ "CLIMATECLASS", "CLIMATECLASSN", "CLIMATECLASSSN", "CLIMATE CLASS", "CLIMATECLASST", "CLASSE CLIMATIQUE", "KLIMAKLASSE", "CLIMATECLASSST" ],
         "eprel" : [ "CLIMATECLASS" ]
       },
       "userBetterIs" : "GREATER"
@@ -1079,7 +1172,7 @@
         "fr" : "dB"
       },
       "synonyms" : {
-        "all" : [ "INDOORSOUNDPOWERCOOLING", "OUTDOORSOUNDPOWERCOOLING", "DECIBELS", "NIVEAU SONORE MAXIMUM", "NOISE", "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER", "DECIBELS_MAX", "NIVEAU SONORE", "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER" ]
+        "all" : [ "INDOORSOUNDPOWERCOOLING", "GERÄUSCHPEGEL", "GERÄUSCHEMISSION", "OUTDOORSOUNDPOWERCOOLING", "DECIBELS", "NIVEAU SONORE MAXIMUM", "NOISE", "COOLINGCHARACTERISTICS-OUTDOORSOUNDPOWER", "DECIBELS_MAX", "NIVEAU SONORE", "COOLINGCHARACTERISTICS-INDOORSOUNDPOWER" ]
       },
       "userBetterIs" : "LOWER"
     }, {
@@ -1113,9 +1206,31 @@
         "empty" : true
       },
       "synonyms" : {
-        "all" : [ "CLASSE SONORE", "NOISECLASS", "CLASSE DE BRUIT", "CLASSE DE PERCEPTION SONORE" ]
+        "all" : [ "CLASSE SONORE", "GERÄUSCHEMISSIONSKLASSE", "NOISECLASS", "CLASSE DE BRUIT", "GERÄUSCHKLASSE", "CLASSE DE PERCEPTION SONORE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1125,16 +1240,18 @@
       "impactBetterIs" : "GREATER",
       "key" : "INSTALLATION_TYPE",
       "mappings" : {
-        "AUTONOME" : "POSE LIBRE",
-        "BUILT_IN" : "ENCASTRABLE",
-        "ENCASTRABLE SOUS PLAN" : "ENCASTRABLE",
-        "ENCASTRABLE SOUS-PLAN" : "ENCASTRABLE",
-        "ENTIÈREMENT INTÉGRÉ" : "INTÉGRÉ",
-        "FREESTANDING/COMPACT" : "POSE LIBRE",
-        "FREE_STANDING" : "POSE LIBRE",
-        "INT?GR?" : "INTÉGRÉ",
-        "SOUS COMPTOIR" : "ENCASTRABLE",
-        "TOUT INTÉGRABLE" : "INTÉGRÉ"
+        "AUTONOME" : "FREE_STANDING",
+        "ENCASTRABLE" : "BUILT_IN",
+        "ENCASTRABLE SOUS PLAN" : "BUILT_IN",
+        "ENCASTRABLE SOUS-PLAN" : "BUILT_IN",
+        "ENTIÈREMENT INTÉGRÉ" : "FULLY_INTEGRATED",
+        "FREESTANDING/COMPACT" : "FREE_STANDING",
+        "INT?GR?" : "FULLY_INTEGRATED",
+        "INTÉGRÉ" : "FULLY_INTEGRATED",
+        "POSE LIBRE" : "FREE_STANDING",
+        "SEMI-INTÉGRÉ" : "SEMI_INTEGRATED",
+        "SOUS COMPTOIR" : "BUILT_IN",
+        "TOUT INTÉGRABLE" : "FULLY_INTEGRATED"
       },
       "name" : {
         "default" : "Installation type",
@@ -1144,7 +1261,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "POSE LIBRE", "ENCASTRABLE", "INTÉGRÉ", "SEMI-INTÉGRÉ", "PORTABLE" ],
+        "tokenMatch" : [ "POSE LIBRE", "ENCASTRABLE", "INTÉGRÉ", "SEMI-INTÉGRÉ", "PORTABLE", "FREE_STANDING", "BUILT_IN", "FULLY_INTEGRATED", "SEMI_INTEGRATED" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -1154,7 +1271,73 @@
       "synonyms" : {
         "all" : [ "BUILT_IN", "BUILTIN", "TYPE", "TYPE DE POSE", "DESIGNTYPE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "BUILT_IN" : {
+          "de" : "Einbau",
+          "fr" : "Encastrable"
+        },
+        "FREE_STANDING" : {
+          "de" : "Freistehend",
+          "fr" : "Pose libre"
+        },
+        "FULLY_INTEGRATED" : {
+          "de" : "Vollintegriert",
+          "fr" : "Intégré"
+        },
+        "PORTABLE" : {
+          "de" : "Tragbar",
+          "fr" : "Portable"
+        },
+        "SEMI_INTEGRATED" : {
+          "de" : "Teilintegriert",
+          "fr" : "Semi-intégré"
+        }
+      }
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-fridge-outline",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "FREEZER_TYPE",
+      "name" : {
+        "default" : "Freezer type",
+        "fr" : "Type de congélateur"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "userBetterIs" : "GREATER",
+      "valueDerivations" : [ {
+        "categoryPatterns" : [ "\\bCONGELATEURS? (COFFRES?|BAHUTS?)\\b", "\\bCHEST FREEZER" ],
+        "minTitles" : 2,
+        "titlePatterns" : [ "\\bCONGELATEURS? (COFFRES?|BAHUTS?)\\b", "\\bCHEST FREEZER" ],
+        "value" : "CHEST_FREEZER"
+      }, {
+        "categoryPatterns" : [ "\\bCONGELATEURS? (ARMOIRES?|VERTICAL|PORTE|TOP)\\b", "\\bUPRIGHT FREEZER" ],
+        "minTitles" : 2,
+        "titlePatterns" : [ "\\bCONGELATEURS? (ARMOIRES?|VERTICAL)\\b", "\\bUPRIGHT FREEZER" ],
+        "value" : "UPRIGHT_FREEZER"
+      } ],
+      "values" : {
+        "CHEST_FREEZER" : {
+          "de" : "Gefriertruhe",
+          "fr" : "Congélateur coffre"
+        },
+        "UPRIGHT_FREEZER" : {
+          "de" : "Gefrierschrank",
+          "fr" : "Congélateur armoire"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",

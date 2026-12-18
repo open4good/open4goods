@@ -1,10 +1,10 @@
 # RAM_UPGRADEABLE: Mémoire vive extensible. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
-# Read from the memory slots (Icecat 7696, GOU-3826): a SO-DIMM or CAMM slot gives OUI, even next to soldered
-# memory; soldered memory only gives NON (OUI and NON are tokens because the mappings apply before tokenMatch).
-# A memory type in LPDDR (Icecat 427, also listed by matrices/laptop.yml) gives NON: LPDDR is soldered (GOU-3950);
+# Read from the memory slots (Icecat 7696, GOU-3826): a SO-DIMM or CAMM slot gives YES, even next to soldered
+# memory; soldered memory only gives NO (YES and NO are tokens because the mappings apply before tokenMatch).
+# A memory type in LPDDR (Icecat 427, also listed by matrices/laptop.yml) gives NO: LPDDR is soldered (GOU-3950);
 # another memory type matches no token and gives no value.
-# ImpactScore criterion of laptop only (GOU-4311, plan of GOU-4297 section 3): OUI gives 1, NON 0, on a fixed 0-1
+# ImpactScore criterion of laptop only (GOU-4311, plan of GOU-4297 section 3): YES gives 1, NO 0, on a fixed 0-1
 # scale. No other vertical lists this key.
 key: "RAM_UPGRADEABLE"
 impactBetterIs: "GREATER"
@@ -15,8 +15,8 @@ name:
 filteringType: "BOOLEAN"
 asScore: true
 numericMapping:
-  OUI: 1.0
-  NON: 0.0
+  "YES": 1.0
+  "NO": 0.0
 scoring:
   scale:
     min: 0.0
@@ -59,16 +59,28 @@ parser:
     - "LPDDR4X"
     - "LPDDR5"
     - "LPDDR5X"
+    - "YES"
+    - "NO"
 mappings:
-  "SO-DIMM": "OUI"
-  "SODIMM": "OUI"
-  "CAMM": "OUI"
-  "INTEGRE": "NON"
-  "INTÉGRÉ": "NON"
-  "ON-BOARD": "NON"
-  "ONBOARD": "NON"
-  "LPDDR3": "NON"
-  "LPDDR4": "NON"
-  "LPDDR4X": "NON"
-  "LPDDR5": "NON"
-  "LPDDR5X": "NON"
+  "SO-DIMM": "YES"
+  "SODIMM": "YES"
+  "CAMM": "YES"
+  "INTEGRE": "NO"
+  "INTÉGRÉ": "NO"
+  "ON-BOARD": "NO"
+  "ONBOARD": "NO"
+  "LPDDR3": "NO"
+  "LPDDR4": "NO"
+  "LPDDR4X": "NO"
+  "LPDDR5": "NO"
+  "LPDDR5X": "NO"
+  "OUI": "YES"
+  "NON": "NO"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "YES":
+    fr: "Oui"
+    de: "Ja"
+  "NO":
+    fr: "Non"
+    de: "Nein"

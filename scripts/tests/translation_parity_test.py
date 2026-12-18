@@ -76,6 +76,7 @@ class TemplatesTest(unittest.TestCase):
 
 class ParityTest(unittest.TestCase):
     def setUp(self) -> None:
+        parity.yaml_trees.cache_clear()
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         locales = self.root / parity.FRONTEND_LOCALES
@@ -132,6 +133,15 @@ class ParityTest(unittest.TestCase):
         self.assertEqual(["de"], parity.yaml_languages(self.root))
         self.assertEqual(
             ["verticals/src/main/resources/verticals/tv.yml:subsets[0].title [de]: missing translation"],
+            [str(gap) for gap in parity.yaml_gaps(self.root, "de")],
+        )
+
+    def test_localisable_with_default_is_a_language_block(self) -> None:
+        (self.root / parity.YAML_RESOURCES / "attributes.yml").write_text(
+            "power:\n  name:\n    default: \"Power\"\n    fr: \"Puissance\"\n", encoding="utf-8")
+        self.assertEqual(["de"], parity.yaml_languages(self.root))
+        self.assertIn(
+            "verticals/src/main/resources/attributes.yml:power.name [de]: missing translation",
             [str(gap) for gap in parity.yaml_gaps(self.root, "de")],
         )
 

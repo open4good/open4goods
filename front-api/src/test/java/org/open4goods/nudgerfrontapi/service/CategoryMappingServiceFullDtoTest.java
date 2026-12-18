@@ -3,6 +3,7 @@ package org.open4goods.nudgerfrontapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.open4goods.nudgerfrontapi.service.ProductDtoFixtures.MAPPER;
 
 
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.category.CategoryBreadcrumbItemDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreAuditDto;
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreBrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
@@ -32,10 +34,11 @@ class CategoryMappingServiceFullDtoTest {
     private GoogleTaxonomyService googleTaxonomyService;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         ApiProperties apiProperties = new ApiProperties();
         googleTaxonomyService = mock(GoogleTaxonomyService.class);
-        service = new CategoryMappingService(apiProperties, googleTaxonomyService);
+        service = new CategoryMappingService(apiProperties, googleTaxonomyService,
+                ImpactScoreBrandSourceServiceTest.service("2026-12-18"));
     }
 
     @Test
@@ -101,6 +104,45 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(v2Dto.minRealCriteriaCount()).isEqualTo(2);
         assertThat(v2Dto.positionLabels()).containsExactly(new ImpactScorePositionLabelDto("excellent", 0.9),
                 new ImpactScorePositionLabelDto("poor", 0.0));
+    }
+
+    /** GOU-4437: the method exposes the active brand criteria, and nothing while they are not active. */
+    @Test
+    void impactScoreConfigExposesTheBrandCriteriaOnlyWhenActive() {
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        v2.setCriteriasPonderation(new HashMap<>(Map.of("ENERGY", 1.0)));
+        v2.setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05)));
+        ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+        impactScoreConfig.setCriteriasPonderation(new HashMap<>(Map.of("ENERGY", 1.0)));
+        impactScoreConfig.setV2(v2);
+        impactScoreConfig.setMethodologyVersionOverride(2);
+        VerticalConfig config = new VerticalConfig();
+        config.setId("washing-machine");
+        config.setImpactScoreConfig(impactScoreConfig);
+
+        ImpactScoreConfigDto flagEmpty = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        assertThat(flagEmpty.brandCriteriaEnabled()).isNull();
+        assertThat(flagEmpty.brandCriteriasPonderation()).isNull();
+        Map<String, Object> json = MAPPER.convertValue(flagEmpty, Map.class);
+        assertThat(json.keySet()).as("an old client sees no new field").containsExactlyInAnyOrder("criteriasPonderation",
+                "methodologyVersion", "minRealWeightCoverage", "minRealCriteriaCount", "positionLabels",
+                "methodologyRevision", "audit");
+
+        impactScoreConfig.setBrandCriteriaEnabled(true);
+        ImpactScoreConfigDto active = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        assertThat(active.brandCriteriaEnabled()).isTrue();
+        assertThat(active.brandCriteriasPonderation()).containsExactly(Map.entry("BRAND_RELIABILITY", 0.05));
+        assertThat(active.criteriasPonderation()).containsOnlyKeys("ENERGY", "BRAND_RELIABILITY");
+        assertThat(active.methodologyRevision()).isNotEqualTo(flagEmpty.methodologyRevision());
+        // GOU-4438: source, edition in force and weight of each active brand criterion
+        assertThat(active.brandCriteria()).containsExactly(new ImpactScoreBrandSourceDto("BRAND_RELIABILITY",
+                "FNAC_DARTY_SERVICE_BAROMETER", "2026", "2026-03-12", "https://example.org/barometre-2026", 0.05));
+
+        impactScoreConfig.setMethodologyVersionOverride(1);
+        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        assertThat(v1.brandCriteriaEnabled()).as("flag set, but V1 never takes the brand").isNull();
+        assertThat(v1.brandCriteriasPonderation()).isNull();
+        assertThat(v1.brandCriteria()).isNull();
     }
 
     /** GOU-1901: the useful texts of the stored AI audit reach the method page, without the raw prompt. */

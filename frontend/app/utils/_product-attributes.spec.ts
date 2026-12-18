@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import type { ProductDto } from '~~/shared/api-client'
 import {
   appendAttributeUnit,
   formatAttributeValue,
   resolveAttributeUnit,
+  resolveAttributeValueLabelByKey,
+  resolvePopularAttributes,
+  resolveRemainingAttributes,
 } from './_product-attributes'
 
 const t = (key: string) => key
@@ -79,5 +83,43 @@ describe('formatAttributeValue units', () => {
     )
 
     expect(value).toBe('68\u00a0kg')
+  })
+})
+
+describe('value code labels (ADR 0025)', () => {
+  const product = {
+    attributes: {
+      indexedAttributes: {
+        INSTALLATION_TYPE: {
+          name: 'Installation',
+          value: 'FREE_STANDING',
+          label: 'Pose libre',
+        },
+        COLOR: { name: 'Couleur', value: 'BLACK' },
+      },
+    },
+  } as unknown as ProductDto
+
+  it('shows the label of a code instead of the code', () => {
+    const [installation] = resolvePopularAttributes(product, [
+      { key: 'INSTALLATION_TYPE', name: 'Installation' },
+    ])
+
+    expect(installation?.valueLabel).toBe('Pose libre')
+    expect(formatAttributeValue(installation!, t, n)).toBe('Pose libre')
+    expect(
+      resolveRemainingAttributes(product).map(attribute =>
+        formatAttributeValue(attribute, t, n)
+      )
+    ).toEqual(['Pose libre', 'BLACK'])
+  })
+
+  it('keeps the value when it is not the labelled code', () => {
+    expect(
+      resolveAttributeValueLabelByKey(product, 'INSTALLATION_TYPE', 'OTHER')
+    ).toBeNull()
+    expect(
+      resolveAttributeValueLabelByKey(product, 'COLOR', 'BLACK')
+    ).toBeNull()
   })
 })

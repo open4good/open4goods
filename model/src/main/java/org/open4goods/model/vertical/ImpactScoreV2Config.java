@@ -22,6 +22,14 @@ public class ImpactScoreV2Config {
 	private Map<String, Double> criteriasPonderation = new HashMap<>();
 
 	/**
+	 * Brand criteria ({@code BRAND_*}, GOU-4406) and their weight, taken pro rata from {@link #criteriasPonderation}:
+	 * out of the coverage and of the criteria count. They enter the active matrix only in the verticals of
+	 * {@code impactscore.brand-reliability-verticals} ({@link ImpactScoreConfig#isBrandCriteriaEnabled()}). Empty
+	 * by default.
+	 */
+	private Map<String, Double> brandCriteriasPonderation = new HashMap<>();
+
+	/**
 	 * Share of the matrix weight, in ]0, 1], the criteria actually filled in must reach for a product to be rated.
 	 * The threshold is inclusive.
 	 */
@@ -70,6 +78,14 @@ public class ImpactScoreV2Config {
 
 	public void setCriteriasPonderation(Map<String, Double> criteriasPonderation) {
 		this.criteriasPonderation = criteriasPonderation;
+	}
+
+	public Map<String, Double> getBrandCriteriasPonderation() {
+		return brandCriteriasPonderation;
+	}
+
+	public void setBrandCriteriasPonderation(Map<String, Double> brandCriteriasPonderation) {
+		this.brandCriteriasPonderation = brandCriteriasPonderation;
 	}
 
 	public Double getMinRealWeightCoverage() {

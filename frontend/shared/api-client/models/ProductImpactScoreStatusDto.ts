@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime'
+import type { ProductImpactScoreBrandCriterionDto } from './ProductImpactScoreBrandCriterionDto'
+import {
+  ProductImpactScoreBrandCriterionDtoFromJSON,
+  ProductImpactScoreBrandCriterionDtoFromJSONTyped,
+  ProductImpactScoreBrandCriterionDtoToJSON,
+  ProductImpactScoreBrandCriterionDtoToJSONTyped,
+} from './ProductImpactScoreBrandCriterionDto'
+
 /**
  *
  * @export
@@ -24,7 +32,7 @@ export interface ProductImpactScoreStatusDto {
    */
   status?: ProductImpactScoreStatusDtoStatusEnum
   /**
-   * Why the product is not rated: LOW_COVERAGE (not enough criteria filled in), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score of another methodology version), NOT_SCORED (never assessed)
+   * Why the product is not rated: LOW_COVERAGE (not enough criteria weight filled in), FEW_CRITERIA (fewer criteria filled in than the minimum), NO_REAL_CRITERIA (none filled in), OUTDATED_METHOD (score of another methodology version), NOT_SCORED (never assessed)
    */
   notRatedReason?: ProductImpactScoreStatusDtoNotRatedReasonEnum | null
   /**
@@ -68,9 +76,13 @@ export interface ProductImpactScoreStatusDto {
    */
   betterThanPercent?: number | null
   /**
-   * Position label key (for example excellent) from the vertical's position labels; null in methodology version 1, when not rated, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)
+   * Position label key (for example excellent): level of the product's position among the rated products of its vertical, from the thresholds of the vertical's position labels, in every methodology version; null when not rated, when position is null, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)
    */
   level?: string | null
+  /**
+   * Brand part of the ImpactScore: the brand criteria of the vertical's active matrix (BRAND_RELIABILITY, GOU-4406), each with its value and source, or NO_VALUE. Out of the coverage: never counted in realWeightCoverage nor in the criteria counts. Absent when no brand criterion is active for the vertical, so that the JSON is unchanged
+   */
+  brandCriteria?: Array<ProductImpactScoreBrandCriterionDto> | null
 }
 
 /**
@@ -88,6 +100,7 @@ export type ProductImpactScoreStatusDtoStatusEnum =
  */
 export const ProductImpactScoreStatusDtoNotRatedReasonEnum = {
   LowCoverage: 'LOW_COVERAGE',
+  FewCriteria: 'FEW_CRITERIA',
   NoRealCriteria: 'NO_REAL_CRITERIA',
   OutdatedMethod: 'OUTDATED_METHOD',
   NotScored: 'NOT_SCORED',
@@ -189,6 +202,14 @@ export function ProductImpactScoreStatusDtoFromJSONTyped(
         : json['level'] === null
           ? null
           : json['level'],
+    brandCriteria:
+      json['brandCriteria'] === undefined
+        ? undefined
+        : json['brandCriteria'] === null
+          ? null
+          : (json['brandCriteria'] as Array<any>).map(
+              ProductImpactScoreBrandCriterionDtoFromJSON
+            ),
   }
 }
 
@@ -220,5 +241,11 @@ export function ProductImpactScoreStatusDtoToJSONTyped(
     ratedCount: value['ratedCount'],
     betterThanPercent: value['betterThanPercent'],
     level: value['level'],
+    brandCriteria:
+      value['brandCriteria'] == null
+        ? undefined
+        : (value['brandCriteria'] as Array<any>).map(
+            ProductImpactScoreBrandCriterionDtoToJSON
+          ),
   }
 }

@@ -55,6 +55,9 @@ parser:
     - "PLASMA"
     - "LCD"
     - "LED"
+    - "QD_OLED"
+    - "NEO_QLED"
+    - "MINI_LED"
 mappings:
   "OLED EVO": "OLED"
   "QLED PRO": "QLED"
@@ -63,3 +66,50 @@ mappings:
   ULED: "LED"
   CRYSTAL: "LED"
   IPS: "LCD"
+  "QD-OLED": "QD_OLED"
+  "NEO QLED": "NEO_QLED"
+  "MINI LED": "MINI_LED"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "QD_OLED":
+    fr: "QD-OLED"
+    de: "QD-OLED"
+  "MICRO_LED":
+    fr: "Micro LED"
+    de: "Micro-LED"
+  "OLED":
+    fr: "OLED"
+    de: "OLED"
+  "NEO_QLED":
+    fr: "Neo QLED"
+    de: "Neo QLED"
+  "QLED":
+    fr: "QLED"
+    de: "QLED"
+  "QNED":
+    fr: "QNED"
+    de: "QNED"
+  "MINI_LED":
+    fr: "Mini LED"
+    de: "Mini-LED"
+  "NANOCELL":
+    fr: "NanoCell"
+    de: "NanoCell"
+  "PLASMA":
+    fr: "Plasma"
+    de: "Plasma"
+  "LCD":
+    fr: "LCD"
+    de: "LCD"
+  "LED":
+    fr: "LED"
+    de: "LED"
+  "IPS":
+    fr: "IPS"
+    de: "IPS"
+  "TN":
+    fr: "TN"
+    de: "TN"
+  "VA":
+    fr: "VA"
+    de: "VA"

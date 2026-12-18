@@ -22,7 +22,8 @@ import org.slf4j.Logger;
  * <p>In ImpactScore V2 ({@link ImpactScoreConfig#isV2Active()}), {@code DATA_QUALITY} is out of the ImpactScore and
  * becomes its confidence indicator: it counts only the real scores of the {@code asScore} criteria of the V2 matrix
  * ({@code v2.criteriasPonderation}, through {@link ImpactScoreConfig#activeCriteriasPonderation()}), without {@code BRAND_*} scores, itself or composites (design
- * {@code docs/impactscore/v2-design.md}, 2.3). V1 counts every real score.
+ * {@code docs/impactscore/v2-design.md}, 2.3). V1 counts every real score but {@code BRAND_RELIABILITY}: a brand datum
+ * outside the coverage (GOU-3874), so that setting it changes no V1 ImpactScore (GOU-4405).
  */
 public class DataCompletion2ScoreAggregationService extends AbstractScoreAggregationService {
 
@@ -65,8 +66,8 @@ public class DataCompletion2ScoreAggregationService extends AbstractScoreAggrega
 
 
         /**
-         * The data score is the number of scores that are not virtuals: every one of them in V1, only those of the
-         * ImpactScore criteria in V2.
+         * The data score is the number of scores that are not virtuals: every one of them but
+         * {@code BRAND_RELIABILITY} in V1, only those of the ImpactScore criteria in V2.
          * @param map the product scores
          * @param vConf the vertical configuration
          * @return the number of counted real scores
@@ -82,7 +83,8 @@ public class DataCompletion2ScoreAggregationService extends AbstractScoreAggrega
                                         .count());
                 }
 
-                return  Double.valueOf(map.values().stream().filter(e -> !e.getVirtual()).filter(e -> !e.getName().equals(DATA_QUALITY_SCORENAME)) .count());
+                return  Double.valueOf(map.values().stream().filter(e -> !e.getVirtual()).filter(e -> !e.getName().equals(DATA_QUALITY_SCORENAME))
+                                .filter(e -> !BrandReliabilityAggregationService.SCORE_NAME.equals(e.getName())).count());
 
         }
 

@@ -18,6 +18,9 @@ synonyms:
     - "CAPACITÉ DE LAVAGE"
     - "CAPACITE NOMINALE"
     - "CHARGE"
+    # German (GOU-4402)
+    - "BELADUNGSKAPAZITÄT"
+    - "MAXIMALE BELADUNG"
 parser:
   normalize: true
   trim: true

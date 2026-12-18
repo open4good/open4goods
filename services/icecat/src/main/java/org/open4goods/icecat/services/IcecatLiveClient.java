@@ -3,7 +3,6 @@ package org.open4goods.icecat.services;
 import org.open4goods.icecat.config.yml.IcecatCompletionConfig;
 import org.open4goods.icecat.model.IcecatLiveApiResponse;
 import org.open4goods.icecat.model.IcecatLiveApiResponse.IceDataItem;
-import org.open4goods.model.localization.DomainLanguage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -52,10 +51,10 @@ public class IcecatLiveClient {
      * Fetches and parses a single product from the Icecat live API, by GTIN (search).
      *
      * @param gtin     the product's GTIN
-     * @param language the domain language to request localized content in
+     * @param language the Icecat language code to request localized content in ({@link IcecatCompletionConfig#language()})
      * @return the neutral lookup outcome; never throws for expected HTTP/parsing failures
      */
-    public IcecatLiveLookupResult fetchProduct(long gtin, DomainLanguage language) {
+    public IcecatLiveLookupResult fetchProduct(long gtin, String language) {
         return fetch(buildUrl(gtin, language), "gtin " + gtin);
     }
 
@@ -63,11 +62,11 @@ public class IcecatLiveClient {
      * Fetches and parses a single product from the Icecat live API, by its Icecat product id
      * (refresh of a product already matched to Icecat).
      *
-     * @param icecatId the Icecat product id previously matched via {@link #fetchProduct(long, DomainLanguage)}
-     * @param language the domain language to request localized content in
+     * @param icecatId the Icecat product id previously matched via {@link #fetchProduct(long, String)}
+     * @param language the Icecat language code to request localized content in ({@link IcecatCompletionConfig#language()})
      * @return the neutral lookup outcome; never throws for expected HTTP/parsing failures
      */
-    public IcecatLiveLookupResult fetchProductByIcecatId(String icecatId, DomainLanguage language) {
+    public IcecatLiveLookupResult fetchProductByIcecatId(String icecatId, String language) {
         return fetch(buildIdUrl(icecatId, language), "icecatId " + icecatId);
     }
 
@@ -119,11 +118,11 @@ public class IcecatLiveClient {
 
     /**
      * Builds the GTIN-search request URL, substituting the configured {@code Language=} query
-     * value with the requested {@link DomainLanguage} instead of the static config default.
+     * value with the requested language instead of the static config default.
      */
-    String buildUrl(long gtin, DomainLanguage language) {
+    String buildUrl(long gtin, String language) {
         String prefix = config.getIceCatUrlPrefix()
-                .replaceFirst("(?i)Language=[^&]*", "Language=" + language.languageTag());
+                .replaceFirst("(?i)Language=[^&]*", "Language=" + checkedLanguage(language));
         return prefix + gtin;
     }
 
@@ -134,10 +133,18 @@ public class IcecatLiveClient {
      * <p>Verified against Icecat's published JSON API manual (icecat_id query parameter); not
      * verified against the live API itself, since no by-id fixture is available offline.
      */
-    String buildIdUrl(String icecatId, DomainLanguage language) {
+    String buildIdUrl(String icecatId, String language) {
         String prefix = config.getIceCatUrlPrefix()
-                .replaceFirst("(?i)Language=[^&]*", "Language=" + language.languageTag())
+                .replaceFirst("(?i)Language=[^&]*", "Language=" + checkedLanguage(language))
                 .replaceFirst("(?i)GTIN=$", "icecat_id=");
         return prefix + icecatId;
+    }
+
+    /** A language code goes into the URL as is: anything but an Icecat code is refused rather than sent. */
+    private static String checkedLanguage(String language) {
+        if (language == null || !IcecatCompletionConfig.LANGUAGE_CODE.matcher(language).matches()) {
+            throw new IllegalArgumentException("Not an Icecat language code: " + language);
+        }
+        return language;
     }
 }

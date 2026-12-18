@@ -219,7 +219,7 @@ public class ProductCardMappingService {
                 ProductIndexedAttributeDto attribute = source.get(key);
                 if (attribute != null) {
                     indexed.put(key, new ProductCardAttributeDto(attribute.name(), attribute.value(),
-                            attribute.numericValue()));
+                            attribute.numericValue(), attribute.label()));
                 }
             }
         }

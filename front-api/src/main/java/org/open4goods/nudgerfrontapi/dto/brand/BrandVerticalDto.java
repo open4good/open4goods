@@ -2,10 +2,16 @@ package org.open4goods.nudgerfrontapi.dto.brand;
 
 import java.util.List;
 
+import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreBrandSourceDto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * A vertical where a brand has rated products: real manufacturer, group and brand score.
+ * A vertical where a brand has rated products: real manufacturer, group, brand score and, since GOU-4412, the
+ * manufacturing sites to display; since GOU-4438, the brand part of the category's ImpactScore (source, edition,
+ * weight), while a brand criterion is active there.
  */
 @Schema(description = "Category where the brand has rated products, with its real manufacturer, group and score")
 public record BrandVerticalDto(
@@ -42,5 +48,17 @@ public record BrandVerticalDto(
         Double verticalAverage,
 
         @Schema(description = "Number of rated products a brand needs to hold a score", example = "5")
-        int minRatedProducts) {
+        int minRatedProducts,
+
+        @Schema(description = "Manufacturing sites of the manufacturer in the category, otherwise of its group, each "
+                + "with its licensed sources; empty when unknown (never guessed). Information only, without "
+                + "coordinates: it never enters the ImpactScore nor the brand score")
+        List<BrandManufacturingSiteDto> manufacturing,
+
+        @Schema(description = "Brand part of the category's ImpactScore: source, edition and weight of each active "
+                + "brand criterion, as in the category's impactScoreConfig.brandCriteria. Absent while no brand "
+                + "criterion is active in the category. The brand score above stays the mean ImpactScore of the "
+                + "brand's rated products", nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        List<ImpactScoreBrandSourceDto> brandCriteria) {
 }

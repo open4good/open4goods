@@ -188,9 +188,17 @@ public final class FrontApiDtos {
             Double min, Double max) {
     }
 
-    /** One bucket: {@code key} is the value or the lower bound; {@code missing} counts products without value. */
+    /**
+     * One bucket: {@code key} is the value or the lower bound; {@code missing} counts products without value;
+     * {@code label} is the label of a value code in French, absent when the catalogue has none (ADR 0025, section 10).
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record AggregationBucket(String key, Double to, Long count, Boolean missing) {
+    public record AggregationBucket(String key, Double to, Long count, Boolean missing, String label) {
+
+        /** Bucket without label. */
+        public AggregationBucket(String key, Double to, Long count, Boolean missing) {
+            this(key, to, count, missing, null);
+        }
     }
 
     /** {@code GET /products/fields/filters/{verticalId}} response: filterable fields of a vertical. */
@@ -296,7 +304,17 @@ public final class FrontApiDtos {
     /** Public part of the ImpactScore configuration of a category. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ImpactScoreConfig(Map<String, Double> criteriasPonderation, Integer methodologyVersion,
-            String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels) {
+            String methodologyRevision, Double minRealWeightCoverage, List<PositionLabel> positionLabels,
+            List<BrandCriterionSource> brandCriteria) {
+    }
+
+    /**
+     * Active brand criterion of a category (front-api {@code ImpactScoreBrandSourceDto}, GOU-4438): its source and
+     * edition; absent from front-api's answer while no brand criterion is active.
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record BrandCriterionSource(String criterion, String source, String edition, String publishedAt,
+            String url) {
     }
 
     /** Position label threshold of the ImpactScore V2. */

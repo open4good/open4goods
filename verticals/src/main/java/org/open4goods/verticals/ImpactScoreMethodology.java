@@ -1,7 +1,9 @@
 package org.open4goods.verticals;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -33,6 +35,7 @@ public final class ImpactScoreMethodology {
 
 	private static final String DATA_QUALITY = "DATA_QUALITY";
 	private static final String ECOSCORE = "ECOSCORE";
+	private static final String BRAND_PREFIX = "BRAND_";
 
 	private ImpactScoreMethodology() {
 	}
@@ -74,6 +77,22 @@ public final class ImpactScoreMethodology {
 			}
 		}
 		return overrides;
+	}
+
+	/**
+	 * Parses {@link VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY}: comma-separated vertical ids. Blank or
+	 * {@value #NO_OVERRIDE}: no vertical. The ids are checked at load time by {@link VerticalsConfigService}.
+	 *
+	 * @param raw the property value, may be {@code null}
+	 * @return the vertical ids, in declaration order
+	 */
+	public static Set<String> parseBrandCriteriaVerticals(String raw) {
+		Set<String> verticals = new LinkedHashSet<>();
+		if (StringUtils.isBlank(raw) || NO_OVERRIDE.equalsIgnoreCase(raw.trim())) {
+			return verticals;
+		}
+		Arrays.stream(raw.split(",")).map(String::trim).filter(StringUtils::isNotBlank).forEach(verticals::add);
+		return verticals;
 	}
 
 	/**
@@ -161,6 +180,7 @@ public final class ImpactScoreMethodology {
 			}
 		}
 
+		errors.addAll(brandCriteriaErrors(v2));
 		errors.addAll(valueTableErrors(v2, vertical));
 
 		Double threshold = v2.getMinRealWeightCoverage();
@@ -213,6 +233,36 @@ public final class ImpactScoreMethodology {
 			if (last == null || last.getMinBetterThan() == null || last.getMinBetterThan() != 0.0) {
 				errors.add("v2.positionLabels: the last threshold must be 0");
 			}
+		}
+		return errors;
+	}
+
+	/**
+	 * Errors of the brand criteria (GOU-4406): {@code BRAND_*} keys, not in the matrix, each weight in [0, 1[ and
+	 * their sum below 1, so that the matrix keeps a share.
+	 */
+	private static List<String> brandCriteriaErrors(ImpactScoreV2Config v2) {
+		List<String> errors = new ArrayList<>();
+		Map<String, Double> brand = v2.getBrandCriteriasPonderation();
+		if (brand == null) {
+			return errors;
+		}
+		double sum = 0.0;
+		for (Map.Entry<String, Double> entry : brand.entrySet()) {
+			if (!entry.getKey().startsWith(BRAND_PREFIX)) {
+				errors.add("v2.brandCriteriasPonderation " + entry.getKey() + " is not a " + BRAND_PREFIX + "* criterion");
+			}
+			if (v2.getCriteriasPonderation() != null && v2.getCriteriasPonderation().containsKey(entry.getKey())) {
+				errors.add("v2.brandCriteriasPonderation " + entry.getKey() + " is also in v2.criteriasPonderation");
+			}
+			if (entry.getValue() == null || entry.getValue() < 0.0 || entry.getValue() >= 1.0) {
+				errors.add("v2.brandCriteriasPonderation " + entry.getKey() + " must be in [0, 1[, got " + entry.getValue());
+			} else {
+				sum += entry.getValue();
+			}
+		}
+		if (sum >= 1.0) {
+			errors.add("v2.brandCriteriasPonderation sums to " + sum + ", not below 1");
 		}
 		return errors;
 	}

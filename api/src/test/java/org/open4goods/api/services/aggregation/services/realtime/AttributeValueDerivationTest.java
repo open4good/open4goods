@@ -63,9 +63,9 @@ class AttributeValueDerivationTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "CUISSON VAPEUR|Y|OUI", "CUISSON VAPEUR|N|NON",
-			"MODE CUISSON VAPEUR|Manual steam|OUI", "MODE CUISSON VAPEUR|Steam assisted|OUI",
-			"MODE CUISSON VAPEUR|Not supported|NON" })
+	@CsvSource(delimiter = '|', value = { "CUISSON VAPEUR|Y|YES", "CUISSON VAPEUR|N|NO",
+			"MODE CUISSON VAPEUR|Manual steam|YES", "MODE CUISSON VAPEUR|Steam assisted|YES",
+			"MODE CUISSON VAPEUR|Not supported|NO" })
 	void icecatGivesTheValue(String name, String value, String expected) throws Exception {
 		Product product = product();
 		addSource(product, name, value, "icecat.biz");
@@ -81,7 +81,7 @@ class AttributeValueDerivationTest {
 			"MODES DE CUISSON DU FOUR|STEAMADD PLUS", "ENERGIE|VAPEUR", "THEME|Four Vapeur",
 			"METHODE DE CUISSON AU FOUR|Combi steam", "TECHNOLOGIES WHIRLPOOL (CUISSON)|Cook3,Steamsense",
 			"TYPE DE PRODUIT|Four combi-vapeur" })
-	void aSteamValueOfAnotherAttributeGivesOui(String name, String value) throws Exception {
+	void aSteamValueOfAnotherAttributeGivesYes(String name, String value) throws Exception {
 		Product product = product();
 		addSource(product, name, value, "darty.com");
 
@@ -94,7 +94,7 @@ class AttributeValueDerivationTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "ELECTROMENAGER > FOUR ENCASTRABLE > FOUR VAPEUR | FOUR VAPEUR",
 			"GROS ELECTROMENAGER > FOUR MIXTE VAPEUR | FOUR MIXTE VAPEUR", "Cuisson > Four à vapeur" })
-	void aSteamOvenCategoryGivesOui(String category) throws Exception {
+	void aSteamOvenCategoryGivesYes(String category) throws Exception {
 		Product product = product();
 		product.getCategoriesByDatasources().put("boulanger.com", category);
 
@@ -110,12 +110,12 @@ class AttributeValueDerivationTest {
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
-			"Four Vapeur Siemens Hs736g3b1 Noir 71 Litres;Four Vapeur Encastrable Siemens Hs736g3b1;Siemens Hs736g3b1 Four|OUI",
-			"Four encastrable fonction vapeur ELECTROLUX EOD6P46X steambake;AEG BPE556060M SteamBake|OUI",
-			"Bosch HRA574BS0 Four intégrable avec ajout de vapeur;Bosch HRA574BS0 Cuisson à la vapeur|OUI",
-			"SO4102S3B3 combiné compact vapeur;Samsung NV7B4140VBB Dual Cook Steam+|OUI",
-			"LG WS9D7693CM FullSteam;Four combi-vapeur LG WS9D7693CM|OUI",
-			"Four cuisson vapeur et nettoyage vapeur Bosch;Bosch nettoyage vapeur, fonction vapeur|OUI",
+			"Four Vapeur Siemens Hs736g3b1 Noir 71 Litres;Four Vapeur Encastrable Siemens Hs736g3b1;Siemens Hs736g3b1 Four|YES",
+			"Four encastrable fonction vapeur ELECTROLUX EOD6P46X steambake;AEG BPE556060M SteamBake|YES",
+			"Bosch HRA574BS0 Four intégrable avec ajout de vapeur;Bosch HRA574BS0 Cuisson à la vapeur|YES",
+			"SO4102S3B3 combiné compact vapeur;Samsung NV7B4140VBB Dual Cook Steam+|YES",
+			"LG WS9D7693CM FullSteam;Four combi-vapeur LG WS9D7693CM|YES",
+			"Four cuisson vapeur et nettoyage vapeur Bosch;Bosch nettoyage vapeur, fonction vapeur|YES",
 			"Moulinex Delicio Four Mixte Vapeur 28 L;Moulinex Delicio Four 28 L;MOULINEX DELICIO four mixte vapeur 28 l|",
 			"Four pyrolyse et nettoyage vapeur;Four nettoyage par vapeur;Four Whirlpool SteamShine;Four Vapor Clean|",
 			"Four Siemens HB578A0S00 pyrolyse 71 L;Siemens iQ500 HB578A0S00|" })
@@ -141,12 +141,12 @@ class AttributeValueDerivationTest {
 
 		service.onProduct(product, ovens);
 
-		assertThat(steamCooking(product).getValue()).isEqualTo("NON");
+		assertThat(steamCooking(product).getValue()).isEqualTo("NO");
 	}
 
 	private static void assertSingleSource(Product product, String datasource, String name) {
 		IndexedAttribute steam = steamCooking(product);
-		assertThat(steam.getValue()).isEqualTo("OUI");
+		assertThat(steam.getValue()).isEqualTo("YES");
 		assertThat(steam.getSource()).singleElement().satisfies(source -> {
 			assertThat(source.getDataSourcename()).isEqualTo(datasource);
 			assertThat(source.getName()).isEqualTo(name);

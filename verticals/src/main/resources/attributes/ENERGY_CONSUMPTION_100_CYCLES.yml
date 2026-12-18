@@ -39,6 +39,8 @@ synonyms:
     - "ENERGYCONSUMPTION100CYCLES"
     - "CONSOMMATION D'ENERGIE PAR 100 CYCLES"
     - "CONSOMMATION D'ENERGIE POUR 100 CYCLES"
+    # German (GOU-4402)
+    - "ENERGIEVERBRAUCH PRO 100 ZYKLEN"
 parser:
   normalize: true
   trim: true

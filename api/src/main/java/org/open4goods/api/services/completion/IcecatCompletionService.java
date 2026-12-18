@@ -32,7 +32,6 @@ import org.open4goods.icecat.services.IcecatLiveLookupResult;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.exceptions.ValidationException;
-import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceTag;
@@ -176,18 +175,19 @@ public class IcecatCompletionService extends AbstractCompletionService {
 		}
 
 		Set<DataFragment> fragments = new HashSet<>();
+		String language = icecatConfig.language();
 
 		String icecatId = data.getExternalIds().getIcecat();
 		IcecatLiveLookupResult result = StringUtils.isEmpty(icecatId)
-				? liveClient.fetchProduct(data.getId(), icecatConfig.getDomainLanguage())
-				: liveClient.fetchProductByIcecatId(icecatId, icecatConfig.getDomainLanguage());
+				? liveClient.fetchProduct(data.getId(), language)
+				: liveClient.fetchProductByIcecatId(icecatId, language);
 
 		switch (result.status()) {
 			case FOUND -> {
 				IceDataItem iceItem = result.product().orElseThrow();
 				data.getExternalIds().setIcecat(String.valueOf(iceItem.generalInfo.icecatId));
 				data.getExternalIds().setIcecatCategoryId(categoryId(iceItem.generalInfo));
-				fragments.add(convert(iceItem, data, icecatConfig.getDomainLanguage()));
+				fragments.add(convert(iceItem, data, language));
 			}
 			case NOT_FOUND, RESTRICTED -> data.getDatasourceCodes().put(missDatasourceName(), System.currentTimeMillis());
 			case ERROR -> {
@@ -225,11 +225,11 @@ public class IcecatCompletionService extends AbstractCompletionService {
 	 * Proceed to icecat to datafragment conversion
 	 * @param iceItem
 	 * @param data
-	 * @param language the domain language requested from the live API, used for language-tagged
-	 *                 fields when the item itself carries no more specific language
+	 * @param language the Icecat language code requested from the live API ({@code fr}, {@code de}), stated on
+	 *                 the attributes Icecat gives without a language of their own
 	 * @return
 	 */
-	private DataFragment convert(IceDataItem iceItem, Product data, DomainLanguage language) {
+	private DataFragment convert(IceDataItem iceItem, Product data, String language) {
 		DataFragment df = initDataFragment(data);
 
 		completeGeneralInfos(iceItem.generalInfo, df,data, language);
@@ -268,9 +268,9 @@ public class IcecatCompletionService extends AbstractCompletionService {
             if (g == null || g.features == null) {
                 continue;
             }
-            // TODO : Could handle the FeaturesGroups (!!!!)
+            // An attribute is named and tagged in the language Icecat states for its name ("DE" for a German
+            // fiche): its config is found by its feature id, whatever the language (GOU-4401)
             g.features.forEach(f -> {
-                // TODO (i18n) --> Is Wrong
                 if (f == null || f.featureDetail == null || f.featureDetail.name == null) {
                     return;
                 }
@@ -335,7 +335,7 @@ public class IcecatCompletionService extends AbstractCompletionService {
 		df.addResource(url ,  Sets.newHashSet(tag,"gallery"));
 	}
 
-	private void completeMultimedia(List<Multimedia> multimedia, DataFragment df, Product p, DomainLanguage language) {
+	private void completeMultimedia(List<Multimedia> multimedia, DataFragment df, Product p, String language) {
 
         for (Multimedia m : multimedia) {
             if (m == null || StringUtils.isBlank(m.url)) {
@@ -344,7 +344,7 @@ public class IcecatCompletionService extends AbstractCompletionService {
             try {
                 // Resource tag is the multimedia type (matches completeGallery's use of Gallery.type);
                 // falls back to the requested language only when Icecat provides no type.
-                String tag = StringUtils.isNotBlank(m.type) ? m.type : language.languageTag();
+                String tag = StringUtils.isNotBlank(m.type) ? m.type : language;
                 addResourceIfAbsent(df, p, m.url, tag);
 			} catch (ValidationException e) {
 				logger.info("Cannot validate multimedia resource : {}",m.url);
@@ -367,9 +367,9 @@ public class IcecatCompletionService extends AbstractCompletionService {
 		}
 	}
 
-	private void completeReasonsToBuy(List<ReasonsToBuy> reasonsToBuy, DataFragment df, DomainLanguage language) {
+	private void completeReasonsToBuy(List<ReasonsToBuy> reasonsToBuy, DataFragment df, String language) {
 		List<String> values = new ArrayList<>();
-		String lang = language.languageTag();
+		String lang = language;
 		for (ReasonsToBuy reason : reasonsToBuy) {
 			if (reason == null || StringUtils.isBlank(reason.value)) {
 				continue;
@@ -389,7 +389,7 @@ public class IcecatCompletionService extends AbstractCompletionService {
 	 * their identifiers rather than as alternate ids : {@code DataFragment.alternateIds} is for
 	 * alternate names of the SAME product, and a variant is a DIFFERENT product.
 	 */
-	private void completeVariants(List<Variants> variants, DataFragment df, DomainLanguage language) {
+	private void completeVariants(List<Variants> variants, DataFragment df, String language) {
 		List<String> identifiers = new ArrayList<>();
 		for (Variants variant : variants) {
 			if (variant == null) {
@@ -405,7 +405,7 @@ public class IcecatCompletionService extends AbstractCompletionService {
 			}
 		}
 		if (!identifiers.isEmpty()) {
-			df.addAttribute("ICECAT_VARIANTS", String.join(" | ", identifiers), language.languageTag(), null);
+			df.addAttribute("ICECAT_VARIANTS", String.join(" | ", identifiers), language, null);
 		}
 	}
 
@@ -426,11 +426,11 @@ public class IcecatCompletionService extends AbstractCompletionService {
 		
 	}
 
-    private void completeGeneralInfos(GeneralInfo e, DataFragment df, Product p, DomainLanguage language) {
+    private void completeGeneralInfos(GeneralInfo e, DataFragment df, Product p, String language) {
         if (e == null) {
             return;
         }
-		String lang = language.languageTag();
+		String lang = language;
 
 		String releaseYear = releaseYear(e.releaseDate);
 		if (releaseYear != null) {

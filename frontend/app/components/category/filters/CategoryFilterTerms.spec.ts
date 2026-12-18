@@ -114,6 +114,48 @@ describe('CategoryFilterTerms boolean labels', () => {
   })
 })
 
+describe('CategoryFilterTerms value code labels', () => {
+  // ADR 0025 section 10: front-api labels the codes of the catalogue in the page language
+  const mountCodes = () =>
+    mount(CategoryFilterTerms, {
+      props: {
+        field: {
+          mapping: 'attributes.indexed.INSTALLATION_TYPE.value',
+          title: 'Installation',
+        } as FieldMetadataDto,
+        aggregation: {
+          buckets: [
+            { key: 'FREE_STANDING', count: 4, label: 'Pose libre' },
+            { key: 'BUILT_IN', count: 2 },
+          ],
+        } as never,
+      },
+      global: {
+        plugins: [
+          createI18n({
+            legacy: false,
+            locale: 'fr-FR',
+            messages: { 'fr-FR': {} },
+          }),
+        ],
+        stubs: {
+          VCheckbox: {
+            props: ['label'],
+            template: '<div class="cb">{{ label }}<slot name="append" /></div>',
+          },
+          VTextField: true,
+        },
+      },
+    })
+
+  it('shows the label of a code, and a code without label as before', () => {
+    const text = mountCodes().text()
+    expect(text).toContain('Pose libre')
+    expect(text).not.toContain('FREE_STANDING')
+    expect(text).toContain('BUILT_IN')
+  })
+})
+
 describe('CategoryFilterTerms with several brand terms', () => {
   // The brand page link selects every raw BRAND value of a brand (GOU-3501).
   const mountBrands = (

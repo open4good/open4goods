@@ -2,13 +2,17 @@ package org.open4goods.services.prompt.service;
 
 import java.io.File;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeMap;
+import java.util.UUID;
 
 import org.apache.commons.io.FileUtils;
 import org.open4goods.model.ai.AiFieldScanner;
@@ -16,9 +20,12 @@ import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.services.evaluation.exception.TemplateEvaluationException;
 import org.open4goods.services.evaluation.service.EvaluationService;
 import org.open4goods.services.prompt.config.PromptConfig;
+import org.open4goods.services.prompt.config.PromptReviewerConfig;
 import org.open4goods.services.prompt.config.PromptServiceConfig;
 import org.open4goods.services.prompt.config.RetrievalMode;
 import org.open4goods.services.prompt.dto.PromptResponse;
+import org.open4goods.services.prompt.dto.PromptReviewVerdict;
+import org.open4goods.services.prompt.exceptions.PromptReviewRejectedException;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.services.prompt.service.provider.GenAiProvider;
@@ -56,6 +63,11 @@ public class PromptService implements HealthIndicator {
     private static final Logger logger = LoggerFactory.getLogger(PromptService.class);
 
     private static final String INSTRUCTION_HEADER_FR = "\n. En complément du schéma JSON, voici les instructions concernant chaque champs que tu dois fournir.\n";
+
+    /**
+     * JSON schema of the reviewer verdict {@code {ok, issues, corrected}} (GOU-4398).
+     */
+    private static final String REVIEW_JSON_SCHEMA = new BeanOutputConverter<>(PromptReviewVerdict.class).getJsonSchema();
 
     /**
      * Cache for prompt configurations (loaded from YAML files).
@@ -286,10 +298,27 @@ public class PromptService implements HealthIndicator {
             throw e;
         }
 
+        // Second call to the reviewer, if any: the output is published only when accepted (GOU-4398)
+        Map<String, Object> metadata = new HashMap<>();
+        if (providerResult.getMetadata() != null) {
+            metadata.putAll(providerResult.getMetadata());
+        }
+        String reviewedContent = review(promptKey, pConf, variables, userPromptEvaluated, responseContent, metadata);
+        if (!java.util.Objects.equals(reviewedContent, responseContent)) {
+            responseContent = reviewedContent;
+            providerResult = new ProviderResult(
+                providerResult.getProvider(),
+                providerResult.getModel(),
+                providerResult.getRawResponse(),
+                responseContent,
+                metadata
+            );
+        }
+
         // Populate the response object
         ret.setBody(providerResult);
         ret.setRaw(responseContent);
-        ret.setMetadata(providerResult.getMetadata());
+        ret.setMetadata(metadata);
         ret.setDuration(System.currentTimeMillis() - ret.getStart());
 
         return ret;
@@ -523,7 +552,15 @@ public class PromptService implements HealthIndicator {
     private PromptConfig loadPrompt(File file) {
         try {
             String content = FileUtils.readFileToString(file, Charset.defaultCharset());
-            return serialisationService.fromYaml(content, PromptConfig.class);
+            PromptConfig promptConfig = serialisationService.fromYaml(content, PromptConfig.class);
+            if (promptConfig != null && promptConfig.getReviewer() != null) {
+                String error = promptConfig.getReviewer().validate(promptConfig.getAiService());
+                if (error != null) {
+                    logger.error("Invalid reviewer in prompt config file {}: {}", file.getAbsolutePath(), error);
+                    return null;
+                }
+            }
+            return promptConfig;
         } catch (Exception e) {
             logger.error("Error while reading prompt config file: {}", file.getAbsolutePath(), e);
             return null;
@@ -610,6 +647,11 @@ public class PromptService implements HealthIndicator {
                     && !providerRegistry.isDisabled(promptConfig.getAiService())) {
                 return false;
             }
+            PromptReviewerConfig reviewer = promptConfig.getReviewer();
+            if (reviewer != null && !providerRegistry.hasProvider(reviewer.getAiService())
+                    && !providerRegistry.isDisabled(reviewer.getAiService())) {
+                return false;
+            }
         }
         return true;
     }
@@ -622,6 +664,129 @@ public class PromptService implements HealthIndicator {
             }
         }
         return disabledPrompts;
+    }
+
+    /**
+     * Has the output reviewed by the reviewer of the prompt, if any and if the output is sampled.
+     * <p>
+     * The reviewer templates get the prompt variables plus {@code SOURCE} (evaluated user prompt)
+     * and {@code OUTPUT} (generated output). The verdict is added to the metadata under
+     * {@code review}.
+     * </p>
+     *
+     * @return the output to publish: the corrected output if the reviewer gave one, else the output
+     * @throws PromptReviewRejectedException if the verdict is not {@code ok} or cannot be read
+     */
+    String review(String promptKey, PromptConfig pConf, Map<String, Object> variables, String source, String output,
+                  Map<String, Object> metadata) throws SerialisationException {
+        PromptReviewerConfig reviewer = pConf.getReviewer();
+        if (reviewer == null) {
+            return output;
+        }
+        if (!isSampled(reviewer.getSampleRate(), promptKey, source)) {
+            reviewCounter(promptKey, reviewer, "skipped");
+            return output;
+        }
+
+        Map<String, Object> reviewVariables = new HashMap<>();
+        if (variables != null) {
+            reviewVariables.putAll(variables);
+        }
+        reviewVariables.put("SOURCE", source);
+        reviewVariables.put("OUTPUT", output);
+        String systemPrompt = reviewer.getSystemPrompt() == null ? ""
+                : evaluationService.thymeleafEval(reviewVariables, reviewer.getSystemPrompt());
+        String userPrompt = evaluationService.thymeleafEval(reviewVariables, reviewer.getUserPrompt());
+
+        ProviderRequest reviewRequest = new ProviderRequest(
+                promptKey + "-review",
+                systemPrompt,
+                userPrompt,
+                reviewer.getOptions(),
+                RetrievalMode.EXTERNAL_SOURCES,
+                REVIEW_JSON_SCHEMA,
+                false,
+                reviewer.getProviderOptions()
+        );
+        String rawVerdict;
+        try {
+            rawVerdict = providerRegistry.getProvider(reviewer.getAiService()).generateText(reviewRequest).getContent();
+        } catch (RuntimeException e) {
+            reviewCounter(promptKey, reviewer, "error");
+            logger.error("Reviewer call failed for promptKey {}: {}", promptKey, e.getMessage(), e);
+            throw e;
+        }
+        if (genAiConfig.isRecordEnabled() && genAiConfig.getRecordFolder() != null && rawVerdict != null) {
+            try {
+                File responseFile = new File(genAiConfig.getRecordFolder(), promptKey + "-review.txt");
+                FileUtils.writeStringToFile(responseFile, rawVerdict, Charset.defaultCharset());
+            } catch (Exception e) {
+                logger.error("Error recording review for key {}: {}", promptKey, e.getMessage(), e);
+            }
+        }
+
+        Map<String, Object> verdict;
+        try {
+            verdict = serialisationService.fromJsonTypeRef(cleanJsonMarkdown(rawVerdict),
+                    new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            verdict = null;
+        }
+        if (verdict == null) {
+            reviewCounter(promptKey, reviewer, "rejected");
+            throw new PromptReviewRejectedException(promptKey, List.of("unreadable reviewer verdict"));
+        }
+
+        List<String> issues = new ArrayList<>();
+        if (verdict.get("issues") instanceof Collection<?> list) {
+            list.forEach(issue -> issues.add(String.valueOf(issue)));
+        }
+        Map<String, Object> reviewMetadata = new HashMap<>();
+        reviewMetadata.put("provider", reviewer.getAiService().name());
+        reviewMetadata.put("ok", verdict.get("ok"));
+        reviewMetadata.put("issues", issues);
+        metadata.put("review", reviewMetadata);
+
+        if (!Boolean.TRUE.equals(verdict.get("ok"))) {
+            reviewCounter(promptKey, reviewer, "rejected");
+            logger.warn("Reviewer refused the output of prompt {}: {}", promptKey, issues);
+            throw new PromptReviewRejectedException(promptKey, issues);
+        }
+
+        Object corrected = verdict.get("corrected");
+        String published = output;
+        if (corrected instanceof String text && !text.isBlank()) {
+            published = text;
+        } else if (corrected instanceof Map<?, ?> || corrected instanceof Collection<?>) {
+            published = serialisationService.toJson(corrected);
+        }
+        boolean wasCorrected = !java.util.Objects.equals(published, output);
+        reviewMetadata.put("corrected", wasCorrected);
+        reviewCounter(promptKey, reviewer, wasCorrected ? "corrected" : "accepted");
+        return published;
+    }
+
+    /**
+     * Sampling of the reviewed outputs: a stable draw on the prompt key and the source, so that
+     * the same input always gets the same decision.
+     */
+    static boolean isSampled(double sampleRate, String promptKey, String source) {
+        if (sampleRate >= 1) {
+            return true;
+        }
+        if (sampleRate <= 0) {
+            return false;
+        }
+        byte[] seed = (promptKey + "\n" + (source == null ? "" : source)).getBytes(StandardCharsets.UTF_8);
+        long draw = Math.floorMod(UUID.nameUUIDFromBytes(seed).getLeastSignificantBits(), 1_000_000L);
+        return draw < sampleRate * 1_000_000;
+    }
+
+    private void reviewCounter(String promptKey, PromptReviewerConfig reviewer, String outcome) {
+        meterRegistry.counter("prompt.review",
+                "prompt", promptKey,
+                "provider", reviewer.getAiService() != null ? reviewer.getAiService().name() : "UNKNOWN",
+                "outcome", outcome).increment();
     }
 
     private String cleanJsonMarkdown(String text) {

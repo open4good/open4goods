@@ -116,7 +116,7 @@ déjà le référentiel des variantes neuves, avec leur GTIN.
 - Clé : (marque résolue, famille commerciale, stockage en Go, couleur normalisée) vers un ensemble
   de GTIN. La famille ("iPhone 13", "Galaxy S21 FE") est extraite des noms de nos produits ; la
   couleur passe par les `mappings` de `COLOR.yml`, qui ramènent les couleurs à des familles
-  (`NOIR`, `BLEU`...). Les deux côtés sont normalisés de la même façon.
+  (codes `BLACK`, `BLUE`...). Les deux côtés sont normalisés de la même façon.
 - Analyse du titre marchand : marque par `BrandService.resolve` sur `brand_name` ou le premier
   mot ; codes de modèle par `ProductModelCandidateHelper.extractModelsFromTitles` (utile pour
   Samsung `SM-...`) ; famille par plus long préfixe connu de l'index ; stockage par motif

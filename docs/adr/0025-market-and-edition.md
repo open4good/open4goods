@@ -174,8 +174,14 @@ The decision is recorded in [`docs/impactscore/decisions.md`](../impactscore/dec
 ### 10. Neutral codes for attribute values
 
 - A canonical attribute value is stored as a **language-neutral code**, not as a French word. Each code has a
-  translated label per language in the governed matrix (ADR 0024), French and German first. The migration is done
-  in one go, without a deprecation period (D15).
+  translated label per language in the attribute catalogue (`attributes/<KEY>.yml`, block `values`), French and
+  German first; the governed matrix (ADR 0024) references the codes in its `allowedValues` (GOU-4400). The
+  migration is done in one go, without a deprecation period (D15).
+- front-api gives the label of a code in the requested language, never another one: `label` of the terms buckets
+  of an indexed attribute (`AggregationBucketDto`), of `ProductIndexedAttributeDto` and of
+  `ProductCardAttributeDto`, absent when the code has none. The page title colour suffix and the meta description
+  features read it; the front shows it in the filters, their chips and the attribute lists, and the code otherwise;
+  the MCP `list_category_filters` gives it as `valueLabels` (GOU-4416).
 - **No French URL changes**: the French slug of every sub-category and filter value is kept as the `fr` slug of its
   code, and a URL non-regression test proves it.
 

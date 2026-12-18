@@ -76,7 +76,7 @@ Below is an example of prompt, the one used by Nudger to compute the Impact Scor
 # associated to system and user templatised prompts
 #
 # This template uses the following variables : 
-# VERTICAL_NAME  : The vertical name (vConf.getI18n().get("fr").getVerticalHomeTitle()))
+# VERTICAL_NAME  : The vertical name in LANGUAGE_CODE (vConf.getI18n().get(LANGUAGE_CODE).getVerticalHomeTitle())
 # AVAILABLE_CRITERIAS : The availlable criterias, (key : description\n) 
 #
 #####################################################################################

@@ -21,6 +21,7 @@ import org.open4goods.services.remotefilecaching.config.RemoteFileCachingPropert
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -155,9 +156,11 @@ public class AppConfig {
     VerticalsConfigService verticalsConfigService(ResourcePatternResolver resourceResolver,
             SerialisationService serialisationService,
             GoogleTaxonomyService googleTaxonomyService,
-            @Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides) {
+            @Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
+            @Value("${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":}") String brandCriteriaVerticals) {
+        // Same flag as the api (GOU-4408): otherwise the exposed matrix and its revision differ from the stored score
         return new VerticalsConfigService(serialisationService, googleTaxonomyService, resourceResolver,
-                methodologyVersionOverrides);
+                methodologyVersionOverrides, ImpactScoreMethodology.parseBrandCriteriaVerticals(brandCriteriaVerticals));
     }
 
 }

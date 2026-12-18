@@ -12,10 +12,12 @@ import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
 import org.open4goods.api.services.aggregation.services.batch.scores.Attribute2ScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.BrandReliabilityAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.BrandScoresAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.CleanScoreAggregationService;
 import org.open4goods.api.services.aggregation.services.batch.scores.DataCompletion2ScoreAggregationService;
@@ -85,6 +87,8 @@ public class AggregationFacadeService {
 	private final ApiProperties apiProperties;
 	private final VerticalsConfigService verticalConfigService;
 	private final BrandService brandService;
+	/** Verticals where the scoring chain sets {@code BRAND_RELIABILITY} (GOU-4405), none by default. */
+	private final BrandReliabilityFlag brandReliabilityFlag;
 
 	/** The full chain of the 7 realtime services, shared by every caller (GOU-2280). */
 	private final StandardAggregator standardAggregator;
@@ -104,6 +108,23 @@ public class AggregationFacadeService {
 			final IcecatFeatureResolver icecatFeatureResolver,
 			final BarcodeForensicsService barcodeForensicsService,
 			final SourceClassResolver sourceClassResolver) {
+		this(aggregatedDataRepository, apiProperties, gs1prefixService, configService, barcodeValidationService,
+				brandService, blablaService, icecatFeatureResolver, barcodeForensicsService, sourceClassResolver,
+				BrandReliabilityFlag.DISABLED);
+	}
+
+	public AggregationFacadeService(final ProductRepository aggregatedDataRepository,
+			final ApiProperties apiProperties,
+			final Gs1PrefixService gs1prefixService,
+			final VerticalsConfigService configService,
+			final BarcodeValidationService barcodeValidationService,
+			final BrandService brandService,
+			final BlablaService blablaService,
+			final IcecatFeatureResolver icecatFeatureResolver,
+			final BarcodeForensicsService barcodeForensicsService,
+			final SourceClassResolver sourceClassResolver,
+			final BrandReliabilityFlag brandReliabilityFlag) {
+		this.brandReliabilityFlag = brandReliabilityFlag;
 		this.dataRepository = aggregatedDataRepository;
 		this.apiProperties = apiProperties;
 		this.verticalConfigService = configService;
@@ -445,6 +466,7 @@ public class AggregationFacadeService {
 		services.add(new CleanScoreAggregationService(aggLogger));
 		services.add(new Attribute2ScoreAggregationService(aggLogger));
 		services.add(new BrandScoresAggregationService(aggLogger, brandService));
+		services.add(new BrandReliabilityAggregationService(aggLogger, brandService, brandReliabilityFlag));
 		services.add(new DataCompletion2ScoreAggregationService(aggLogger));
 		services.add(new EcoScoreAggregationService(aggLogger));
 		services.add(new ParticipatingScoresAggregationService(aggLogger));

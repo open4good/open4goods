@@ -87,6 +87,31 @@ The `verticals` module stores YAML configuration describing product verticals.
   `VerticalYamlValidationTest`. Moving a legacy matrix to governed is its own PR.
 - Increment `matrixVersion` on every change of a matrix.
 
+## Value codes and their labels (ADR 0025, section 10)
+
+- A canonical value of a text attribute is a language-neutral code, upper case English (`FREE_STANDING`, `YES`,
+  `BLACK`; technical tokens unchanged, without space: `MINI_LED`, `OLED`, `A+++`). Its labels live in the `values`
+  block of `attributes/{KEY}.yml`, by language: `values: {FREE_STANDING: {fr: "Pose libre", de: "Freistehend"}}`.
+  A label is written as it is shown, in sentence case, technical tokens and brands as they are written (`OLED`,
+  `Wi-Fi 6`, `MediaTek`): the SEO title and meta description print it as is (front-api `ProductSeoMetaService`).
+  The governed matrix lists codes only (`allowedValues`).
+- The former French values stay keys of `mappings` (`"POSE LIBRE": "FREE_STANDING"`), so sources and stored values
+  converge to the code. With `tokenMatch`, each code a value can reach is also a token, added at the end of the
+  list: a value mapped whole to its code (`mappings` apply first) must still match a token, and the former tokens
+  keep their priority. Quote the codes in YAML: `YES` and `NO` unquoted are booleans.
+- A new value, criterion or admitted value names a code of `values`, with its `fr` and `de` labels.
+- `AttributeConfig.valueLabel(code, language)` reads a label without fallback: a missing language stays missing
+  (D13), it never shows the French label nor the code.
+- `AttributeValueRules` (checked by `VerticalYamlValidationTest`): in an attribute that declares `values`, each code
+  matches `^[A-Z0-9_+]+$` (`+` for the energy classes) and has a `fr` and a `de` label, and the targets of
+  `mappings`, the keys of `numericMapping`, `valueDerivation.value`, the `allowedValues` of the matrix and the
+  criteria of subsets and sub-categories on `attributes.indexed.{KEY}.value` are codes of the block. The mapping
+  target `NC` rejects a raw value (empty placeholder) and is not a code. `unlabelledAttributes` is empty for every
+  vertical (GOU-4417): an attribute whose values a vertical names has a `values` block, except a `NUMERIC` one,
+  whose values are numbers.
+- After a change of codes, the values indexed before it stay until the next aggregation of each product:
+  `sanitizeAllVerticals` (Ops) recomputes them from the raw values.
+
 ## Numeric criteria of subsets and sub-categories
 
 `subsets`, `nudgeToolConfig.subsets` and the `activatedFilters` of
@@ -148,6 +173,19 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   titles found in at least `minTitles` distinct titles (GOU-3349). `excludedPatterns` remove a text before the
   other patterns are tried. No signal, no value: the opposite value is never deduced. Rules: `api/AGENTS.md`.
   `OVEN_STEAM_COOKING` uses it; steam is no longer an `OVEN_ENERGY_TYPE` token.
+- `valueDerivations` (a list of the same blocks, in priority order) derives one of several codes (GOU-4440): each
+  entry with a signal is a candidate and drops the codes of its `overrides`; the value is given when a single code
+  remains, else none (merchants that disagree give no value). An entry with `value: "NC"` gives no value and only
+  drops its `overrides` (a "combiné" title can veto a one-door value). `LOADING_TYPE` and the routing attributes
+  `WASHING_MACHINE_TYPE` (washer-dryer over front or top), `FREEZER_TYPE`, `REFRIGERATOR_TYPE` (GOU-4443: `ONE_DOOR`
+  added; "combiné" vetoes one-door and table-top, "multi-portes" vetoes American and is not read as a value) and
+  `OVEN_INSTALLATION_TYPE` (built-in, free-standing cooker; the parent "fours et cuisinières" is excluded) use it;
+  the Baromètre SAV families of brands-company-mapping route on them.
+  `overridesSources` on an entry (GOU-4448, empty by default) lets a value read in a merchant category replace an
+  indexed value whose sources are all listed there; never on a title or attribute signal, never when the derivation
+  is ambiguous. `overridesValues` (GOU-4462, empty by default: any value) limits it to the listed indexed values.
+  `OVEN_INSTALLATION_TYPE` lists `rakuten.com` and `FREE_STANDING` on `BUILT_IN` only: `FULLY_INTEGRATED` stays.
+  Rules: `api/AGENTS.md`.
 - The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
   win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
   `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent
@@ -157,14 +195,14 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 ## Text values: mappings and tokenMatch
 
 - `mappings` of `attributes/{KEY}.yml` replace a whole value (after upper-casing and trimming). When
-  `parser.tokenMatch` then finds a token inside the value, the token goes through `mappings` too: "MIDNIGHT BLACK"
-  gives BLACK, then NOIR. Keep one canonical value per meaning, or the filter lists BLACK next to NOIR.
+  `parser.tokenMatch` then finds a token inside the value, the token goes through `mappings` too: "NOIR MAT" gives
+  the token NOIR, then the code BLACK. Keep one code per meaning, or the filter lists two codes for one colour.
 - A `tokenMatch` token only matches a whole word: before and after it, the start or end of the value or a character
   that is neither a letter nor a digit (accented letters are letters). OR is not found in MULTICOLORE, CORAL or
   HORIZON, A not in CLASS, GRIS not in GRISÂTRE. A token that ends with a sign needs no bound after it (A+++):
   "A+++10%" and "A+++E" give A+++. A derived form (NOIRE, ARGENTÉE) or a word written without its
   space (PINKGOLD) needs its own token, mapped to the canonical value: COLOR lists the feminine forms. When several
-  tokens are found, the first in the list wins ("NOIR / ARGENT" gives NOIR, "N-ST" gives N); an occurrence that lies
+  tokens are found, the first in the list wins ("NOIR / ARGENT" gives NOIR, then BLACK; "N-ST" gives N); an occurrence that lies
   inside the occurrence of a longer token found in the value is ignored (A in A+++, INTÉGRÉ in SEMI-INTÉGRÉ, OLED
   in QD-OLED; GOU-2998). The list order also orders the values of a `MAPPED` attribute (mcp-server): add a token at
   the end unless that order must change.

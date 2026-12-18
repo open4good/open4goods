@@ -1,6 +1,6 @@
 # MARKET_POSITION: Usage visé. Catalogue entry added with the laptop vertical (GOU-3834, matrix GOU-3826).
 # Mechanics only: the definition, unit, admitted values and sources are in matrices/laptop.yml.
-# Closed list (GAMING, PROFESSIONNEL, MAISON, PERFORMANCE, ETUDIANT), French and English Icecat wordings.
+# Closed list (GAMING, BUSINESS, HOME, PERFORMANCE, EDUCATION), French and English Icecat wordings.
 key: "MARKET_POSITION"
 faIcon: "mdi-target-account"
 name:
@@ -33,8 +33,25 @@ parser:
 mappings:
   "JEUX": "GAMING"
   "JEU": "GAMING"
-  "BUSINESS": "PROFESSIONNEL"
-  "ENTREPRISE": "PROFESSIONNEL"
-  "HOME": "MAISON"
-  "EDUCATION": "ETUDIANT"
-  "ÉDUCATION": "ETUDIANT"
+  "ENTREPRISE": "BUSINESS"
+  "ÉDUCATION": "EDUCATION"
+  "PROFESSIONNEL": "BUSINESS"
+  "MAISON": "HOME"
+  "ETUDIANT": "EDUCATION"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "GAMING":
+    fr: "Gaming"
+    de: "Gaming"
+  "BUSINESS":
+    fr: "Professionnel"
+    de: "Business"
+  "HOME":
+    fr: "Maison"
+    de: "Zuhause"
+  "PERFORMANCE":
+    fr: "Performance"
+    de: "Performance"
+  "EDUCATION":
+    fr: "Étudiant"
+    de: "Bildung"
