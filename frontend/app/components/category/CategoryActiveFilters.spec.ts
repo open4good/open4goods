@@ -166,6 +166,47 @@ describe('CategoryActiveFilters', () => {
     expect(manualEvents[0]).toEqual(['brand', 'term', 'Acme'])
   })
 
+  it('shows the label of a value code in its chip (ADR 0025)', () => {
+    const wrapper = mount(CategoryActiveFilters, {
+      props: {
+        filters: {
+          filters: [
+            {
+              field: 'attributes.indexed.INSTALLATION_TYPE.value',
+              operator: 'term',
+              terms: ['FREE_STANDING'],
+            },
+          ],
+        },
+        subsetClauses: [],
+        fieldMetadata: {
+          'attributes.indexed.INSTALLATION_TYPE.value': {
+            mapping: 'attributes.indexed.INSTALLATION_TYPE.value',
+            title: 'Installation',
+          } as FieldMetadataDto,
+        },
+        valueLabels: {
+          'attributes.indexed.INSTALLATION_TYPE.value': {
+            FREE_STANDING: 'Pose libre',
+          },
+        },
+      },
+      global: {
+        stubs: {
+          VChip: VChipStub,
+          VBtn: VBtnStub,
+          VIcon: VIconStub,
+          VTooltip: VTooltipStub,
+        },
+      },
+    })
+
+    expect(wrapper.find('.v-chip-stub').text()).toContain(
+      'Installation: Pose libre'
+    )
+    expect(wrapper.text()).not.toContain('FREE_STANDING')
+  })
+
   it('emits clear-all when the clear button is clicked', async () => {
     const wrapper = mountComponent()
 

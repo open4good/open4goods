@@ -1083,6 +1083,12 @@ const resolveDisplayValue = (
   attribute: ProductIndexedAttributeDto | null | undefined,
   fallback: string | null
 ) => {
+  // Label of the value code in the page language (ADR 0025, section 10)
+  const valueLabel = attribute?.label?.trim()
+  if (valueLabel) {
+    return valueLabel
+  }
+
   const bestValue = attribute?.sourcing?.bestValue
   if (typeof bestValue === 'string') {
     const trimmed = bestValue.trim()
@@ -1099,6 +1105,10 @@ const formatMainAttributeValue = (
 ): string | null => {
   if (!attribute) {
     return null
+  }
+
+  if (attribute.label?.trim()) {
+    return attribute.label.trim()
   }
 
   if (typeof attribute.value === 'string' && attribute.value.trim().length) {

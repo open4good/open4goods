@@ -31,6 +31,10 @@ export interface ProductCardAttributeDto {
    * Numeric interpretation when available
    */
   numericValue?: number | null
+  /**
+   * Label of the value code in the requested language, from the values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: no fallback to another language, the value stays the code.
+   */
+  label?: string | null
 }
 
 /**
@@ -74,6 +78,12 @@ export function ProductCardAttributeDtoFromJSONTyped(
         : json['numericValue'] === null
           ? null
           : json['numericValue'],
+    label:
+      json['label'] === undefined
+        ? undefined
+        : json['label'] === null
+          ? null
+          : json['label'],
   }
 }
 
@@ -95,5 +105,6 @@ export function ProductCardAttributeDtoToJSONTyped(
     name: value['name'],
     value: value['value'],
     numericValue: value['numericValue'],
+    label: value['label'],
   }
 }
