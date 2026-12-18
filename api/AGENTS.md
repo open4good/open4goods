@@ -997,9 +997,10 @@ score sur les produits des verticales du drapeau.
   24 mois au plus ; au-delà, aucune valeur. Une note d'une édition remplacée ne sert plus, même si la suivante ne note
   pas la marque.
 - **Famille** : celles de l'édition dont `verticalIds` contient la verticale. Une seule, sans `routing` : toute la
-  verticale. Sinon chaque famille doit porter un `routing` et l'attribut indexé du produit (comparé sans casse) doit en
-  choisir exactement une ; attribut absent, valeur inconnue ou famille sans `routing` : pas de valeur. Jamais de
-  moyenne entre familles.
+  verticale. Sinon l'attribut indexé du produit (comparé sans casse) doit choisir exactement une famille par son
+  `routing` ; une famille sans `routing` ne reçoit aucun produit et ne bloque pas les familles routées (GOU-4428 :
+  le référentiel ne route qu'une partie des familles de `washing-machine`, `refrigerator` et `oven`). Attribut
+  absent, valeur non routée ou valeur routée vers deux familles : pas de valeur. Jamais de moyenne entre familles.
 - **Valeur** : `reliability` ; note absente : pas de valeur, jamais 0 ; deux notes différentes pour la même marque et
   la même famille : pas de valeur. Sans valeur, `outcome` donne la raison (`unknown brand`, `excluded brand`,
   `no family`, `no note`, `conflicting notes`, `no edition in force`).

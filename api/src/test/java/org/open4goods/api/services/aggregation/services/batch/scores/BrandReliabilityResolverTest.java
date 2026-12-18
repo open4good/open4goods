@@ -36,7 +36,15 @@ class BrandReliabilityResolverTest {
 			        { "family": "lave-linge-top", "verticalIds": ["washing-machine"],
 			          "routing": { "attribute": "LOADING_TYPE", "values": ["TOP"] } },
 			        { "family": "tv-led", "verticalIds": ["tv"] },
-			        { "family": "tv-oled", "verticalIds": ["tv"] } ] },
+			        { "family": "tv-oled", "verticalIds": ["tv"] },
+			        { "family": "sechant-top", "verticalIds": ["washer-dryer"],
+			          "routing": { "attribute": "LOADING_TYPE", "values": ["TOP"] } },
+			        { "family": "sechant-hublot", "verticalIds": ["washer-dryer"] },
+			        { "family": "sechant-compact", "verticalIds": ["washer-dryer"] },
+			        { "family": "overlap-front", "verticalIds": ["overlap"],
+			          "routing": { "attribute": "LOADING_TYPE", "values": ["FRONT"] } },
+			        { "family": "overlap-any", "verticalIds": ["overlap"],
+			          "routing": { "attribute": "LOADING_TYPE", "values": ["FRONT", "TOP"] } } ] },
 			    { "edition": "2025", "publishedAt": "2025-10-09",
 			      "families": [ { "family": "lave-vaisselle", "verticalIds": ["dishwasher"] } ] }
 			  ],
@@ -49,6 +57,11 @@ class BrandReliabilityResolverTest {
 			        { "edition": "2026", "family": "lave-linge-top", "reliability": 110, "url": "https://example.org/t" },
 			        { "edition": "2026", "family": "tv-led", "reliability": 150, "url": "https://example.org/led" },
 			        { "edition": "2026", "family": "tv-oled", "reliability": 150, "url": "https://example.org/oled" },
+			        { "edition": "2026", "family": "sechant-top", "reliability": 105, "url": "https://example.org/st" },
+			        { "edition": "2026", "family": "sechant-hublot", "reliability": 135, "url": "https://example.org/sh" },
+			        { "edition": "2026", "family": "sechant-compact", "reliability": 145, "url": "https://example.org/sc" },
+			        { "edition": "2026", "family": "overlap-front", "reliability": 100, "url": "https://example.org/of" },
+			        { "edition": "2026", "family": "overlap-any", "reliability": 115, "url": "https://example.org/oa" },
 			        { "edition": "2025", "family": "lave-vaisselle", "reliability": 90, "url": "https://example.org/25" } ] },
 			    { "canonicalName": "NOTELESS",
 			      "serviceBarometer": [ { "edition": "2026", "family": "lave-vaisselle", "repairability": 130,
@@ -103,6 +116,31 @@ class BrandReliabilityResolverTest {
 		// Two families without routing: never their average, even with the same note
 		assertNone(resolve(TODAY, product("ACME", null), "tv"), "no family");
 		assertNone(resolve(TODAY, product("ACME", null), "oven"), "no family");
+	}
+
+	@Test
+	void familiesWithoutRoutingDoNotBlockTheRoutedFamilyOfTheirVertical() {
+		// GOU-4428: three families, only one routed, as washing-machine, refrigerator and oven in the referential
+		BrandReliability top = resolve(TODAY, product("ACME", "top"), "washer-dryer");
+		assertThat(top.outcome()).isEqualTo(BrandReliability.VALUED);
+		assertThat(top.value()).isEqualTo(105.0);
+		assertThat(top.family().getFamily()).isEqualTo("sechant-top");
+
+		// A family without routing receives no product, even when the brand has a note for it
+		assertNone(resolve(TODAY, product("ACME", "FRONT"), "washer-dryer"), "no family");
+		assertNone(resolve(TODAY, product("ACME", null), "washer-dryer"), "no family");
+	}
+
+	@Test
+	void theOnlyFamilyWithoutRoutingStillCoversTheWholeVertical() {
+		assertThat(resolve(TODAY, product("ACME", "TOP"), "dishwasher").value()).isEqualTo(160.0);
+		assertThat(resolve(TODAY, product("ACME", null), "dishwasher").family().getFamily()).isEqualTo("lave-vaisselle");
+	}
+
+	@Test
+	void aValueRoutedToTwoFamiliesGivesNoValue() {
+		assertNone(resolve(TODAY, product("ACME", "FRONT"), "overlap"), "no family");
+		assertThat(resolve(TODAY, product("ACME", "TOP"), "overlap").family().getFamily()).isEqualTo("overlap-any");
 	}
 
 	@Test
