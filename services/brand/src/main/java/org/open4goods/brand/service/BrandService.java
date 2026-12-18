@@ -337,7 +337,7 @@ public class BrandService {
 
     /**
      * Baromètre SAV notes of a commercial brand, per edition and family, as
-     * published (display only, never part of the ImpactScore). Ratings whose
+     * published (the api reads the reliability note for {@code BRAND_RELIABILITY}). Ratings whose
      * edition or family is not declared in {@code serviceBarometerEditions} are
      * kept: they only lack a vertical. No product is routed here.
      *
@@ -352,7 +352,8 @@ public class BrandService {
      * @param brandName raw brand text, resolved through {@link #resolve(String)}
      * @return true when the brand is listed in the {@code publisherBrands} of a
      *         Baromètre SAV edition: a brand of the distributor that publishes
-     *         the barometer (e.g. Darty's Proline)
+     *         the barometer (e.g. Darty's Proline), on either side through the
+     *         reviewed synonyms
      */
     public boolean isServiceBarometerPublisherBrand(String brandName) {
         String raw = sanitizeBrand(brandName);
@@ -362,8 +363,8 @@ public class BrandService {
         String canonical = resolve(brandName).getBrandName();
         return referential.getServiceBarometerEditions().stream()
                 .flatMap(edition -> edition.getPublisherBrands().stream())
-                .map(this::sanitizeBrand)
-                .anyMatch(publisher -> publisher.equals(raw) || publisher.equals(canonical));
+                .anyMatch(publisher -> sanitizeBrand(publisher).equals(raw)
+                        || reviewedCanonicalName(publisher).orElse(sanitizeBrand(publisher)).equals(canonical));
     }
 
     public Map<String, Company> getCompaniesById() {

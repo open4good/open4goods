@@ -959,6 +959,29 @@ classification du batch. `getStandardAggregator()` renvoie cette instance à l'i
 
 Conception : [ADR 0004](../docs/adr/0004-aggregation-service-design.md).
 
+## Critère BRAND_RELIABILITY (GOU-4405)
+
+`BrandReliabilityResolver` donne la valeur `BRAND_RELIABILITY` d'un produit : la note de **fiabilité** (0-200) de sa
+marque commerciale dans le Baromètre SAV Fnac Darty, pour la famille de sa verticale (étude GOU-3874, sections 3 à 5,
+décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la réparabilité ni la durabilité du baromètre.
+Pas encore branché : aucun service de notation ne l'appelle (drapeau et chaîne de notation en 2/2).
+
+- **Marque** : `referentielAttributes.BRAND` cherchée dans l'index des noms revus et des synonymes de `BrandService`
+  (`reviewedCanonicalName`, l'index de `resolve`, sans compter d'absence). Marque inconnue : pas de valeur.
+- **Exclusions** : les `publisherBrands` des éditions (Proline) et la liste de marques propres de Fnac Darty passée au
+  résolveur, résolues par les synonymes des deux côtés.
+- **Édition en vigueur** : la dernière publiée (`publishedAt` au plus tard le jour du run), jusqu'à la suivante et
+  24 mois au plus ; au-delà, aucune valeur. Une note d'une édition remplacée ne sert plus, même si la suivante ne note
+  pas la marque.
+- **Famille** : celles de l'édition dont `verticalIds` contient la verticale. Une seule, sans `routing` : toute la
+  verticale. Sinon chaque famille doit porter un `routing` et l'attribut indexé du produit (comparé sans casse) doit en
+  choisir exactement une ; attribut absent, valeur inconnue ou famille sans `routing` : pas de valeur. Jamais de
+  moyenne entre familles.
+- **Valeur** : `reliability` ; note absente : pas de valeur, jamais 0 ; deux notes différentes pour la même marque et
+  la même famille : pas de valeur. Sans valeur, `outcome` donne la raison (`unknown brand`, `excluded brand`,
+  `no family`, `no note`, `conflicting notes`, `no edition in force`).
+- Preuve : `BrandReliabilityResolverTest`, sur un référentiel chargé par le vrai `BrandService`.
+
 ## Questions des visiteurs (ADR 0023, GOU-2817)
 
 `services/question` orchestre les runs d'agent. Désactivé par défaut : `questions.orchestrator.enabled=true`
