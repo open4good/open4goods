@@ -75,8 +75,9 @@ final class AttributeValueDerivation {
 	/**
 	 * The derived value that replaces an indexed value given by datasources an entry overrides (GOU-4448): the
 	 * derivation leaves a single value, an entry of that value with {@code overridesSources} found it in a merchant
-	 * category, and every source of the indexed value is listed there. A value also carried by another datasource
-	 * (EPREL, Icecat) is never replaced.
+	 * category, every source of the indexed value is listed there and the entry has no {@code overridesValues} or
+	 * lists the indexed value (GOU-4462). A value also carried by another datasource (EPREL, Icecat) is never
+	 * replaced.
 	 *
 	 * @param product          product whose attributes, categories and offer titles are read
 	 * @param attrConf         configuration of the derived attribute
@@ -96,6 +97,7 @@ final class AttributeValueDerivation {
 		Set<String> overridden = new HashSet<>();
 		for (AttributeValueDerivationConfig conf : attrConf.valueDerivationEntries()) {
 			if (derived.getValue().equals(conf.value()) && !conf.overridesSources().isEmpty()
+					&& overridesValue(conf, indexed.getValue())
 					&& fromCategory(deriveOne(product, attrConf.getKey(), conf, attributesConfig))) {
 				conf.overridesSources().forEach(name -> overridden.add(name.toLowerCase(Locale.ROOT)));
 			}
@@ -108,6 +110,12 @@ final class AttributeValueDerivation {
 	/** @return whether an entry of the attribute lists datasources it overrides */
 	static boolean hasOverriddenSources(AttributeConfig attrConf) {
 		return attrConf.valueDerivationEntries().stream().anyMatch(conf -> !conf.overridesSources().isEmpty());
+	}
+
+	/** @return whether the entry replaces this indexed value: any value without {@code overridesValues} (GOU-4462) */
+	private static boolean overridesValue(AttributeValueDerivationConfig conf, String value) {
+		return conf.overridesValues().isEmpty()
+				|| conf.overridesValues().stream().anyMatch(listed -> listed.equalsIgnoreCase(value));
 	}
 
 	/** @return whether a signal of the entry was read in a merchant category */

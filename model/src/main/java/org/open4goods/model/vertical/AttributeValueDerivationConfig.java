@@ -32,10 +32,12 @@ import java.util.List;
  * @param overridesSources  datasources whose indexed value this entry replaces (GOU-4448), empty by default: only on a
  *                          merchant category signal, when the derivation leaves this single value and when every source
  *                          of the indexed value is listed
+ * @param overridesValues   indexed values that {@code overridesSources} replaces, compared without case (GOU-4462);
+ *                          empty by default: every value of the listed datasources
  */
 public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
-		List<String> overrides, List<String> overridesSources) {
+		List<String> overrides, List<String> overridesSources, List<String> overridesValues) {
 
 	public AttributeValueDerivationConfig {
 		attributes = attributes == null ? List.of() : attributes;
@@ -46,5 +48,6 @@ public record AttributeValueDerivationConfig(String value, List<String> attribut
 		excludedPatterns = excludedPatterns == null ? List.of() : excludedPatterns;
 		overrides = overrides == null ? List.of() : overrides;
 		overridesSources = overridesSources == null ? List.of() : overridesSources;
+		overridesValues = overridesValues == null ? List.of() : overridesValues;
 	}
 }

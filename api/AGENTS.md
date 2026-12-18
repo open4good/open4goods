@@ -742,7 +742,9 @@ entrée de ce code avec `overridesSources` l'a trouvé dans une **catégorie mar
 si **toutes** les sources de la valeur indexée sont listées (une valeur portée aussi par EPREL ou Icecat reste) et si
 la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié garde la valeur remplacée
 (`{KEY} of {gtin} overrides {valeur} from [datasource=brut]`), et la valeur brute reste dans `attributes.all`.
-`OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace `rakuten.com`.
+`overridesValues` (GOU-4462, vide par défaut : toute valeur) limite le remplacement aux valeurs indexées listées,
+comparées sans casse. `OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace le seul `FREE_STANDING` de `rakuten.com`
+(`FULLY_INTEGRATED`, encastrable plus précis, reste).
 
 ### Slug produit figé
 
