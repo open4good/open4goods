@@ -104,7 +104,49 @@
       "synonyms" : {
         "all" : [ "COOLINGENERGYCLASS", "ENERGIEEFFIZIENZKLASSE", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CAVITIES[0]-ENERGYCLASS", "ENERGY EFFICIENCY CLASS", "CLASSE ÉNERGÉTIQUE", "ENERGIEKLASSE", "ENERGYCLASS", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CLASSE_ENERGY" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "A+" : {
+          "de" : "A+",
+          "fr" : "A+"
+        },
+        "A++" : {
+          "de" : "A++",
+          "fr" : "A++"
+        },
+        "A+++" : {
+          "de" : "A+++",
+          "fr" : "A+++"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        },
+        "F" : {
+          "de" : "F",
+          "fr" : "F"
+        },
+        "G" : {
+          "de" : "G",
+          "fr" : "G"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "MAPPED",
@@ -228,76 +270,61 @@
       "impactBetterIs" : "GREATER",
       "key" : "COLOR",
       "mappings" : {
-        "ANTHRACITE" : "GRIS",
-        "ARGENT" : "ARGENT",
-        "ARGENTÉ" : "ARGENT",
-        "ARGENTÉE" : "ARGENT",
-        "BEIGE" : "BEIGE",
-        "BLACK" : "NOIR",
-        "BLANC" : "BLANC",
-        "BLANCHE" : "BLANC",
-        "BLAU" : "BLEU",
-        "BLEU" : "BLEU",
-        "BLEUE" : "BLEU",
-        "BLUE" : "BLEU",
-        "BOIS" : "MARRON",
-        "BORDEAUX" : "ROUGE",
-        "BRAUN" : "MARRON",
-        "BRONZE" : "OR",
-        "BROWN" : "MARRON",
-        "BRUN" : "MARRON",
-        "BUNT" : "MULTICOLORE",
-        "CAMEL" : "MARRON",
-        "CARBONE" : "NOIR",
+        "ANTHRACITE" : "GREY",
+        "ARGENT" : "SILVER",
+        "ARGENTÉ" : "SILVER",
+        "ARGENTÉE" : "SILVER",
+        "BLANC" : "WHITE",
+        "BLANCHE" : "WHITE",
+        "BLAU" : "BLUE",
+        "BLEU" : "BLUE",
+        "BLEUE" : "BLUE",
+        "BOIS" : "BROWN",
+        "BORDEAUX" : "RED",
+        "BRAUN" : "BROWN",
+        "BRONZE" : "GOLD",
+        "BRUN" : "BROWN",
+        "BUNT" : "MULTICOLOR",
+        "CAMEL" : "BROWN",
+        "CARBONE" : "BLACK",
         "CRÈME" : "BEIGE",
-        "CYAN" : "BLEU",
-        "DORÉ" : "OR",
-        "DORÉE" : "OR",
+        "CYAN" : "BLUE",
+        "DORÉ" : "GOLD",
+        "DORÉE" : "GOLD",
         "ECRU" : "BEIGE",
-        "GOLD" : "OR",
-        "GRAU" : "GRIS",
-        "GRAY" : "GRIS",
-        "GREEN" : "VERT",
-        "GREY" : "GRIS",
-        "GRIS" : "GRIS",
-        "GRISE" : "GRIS",
-        "GRÜN" : "VERT",
-        "JAUNE" : "JAUNE",
-        "KAKI" : "VERT",
-        "KRAFT" : "MARRON",
-        "MAGENTA" : "ROSE",
-        "MARINE" : "BLEU",
-        "MARRON" : "MARRON",
-        "MULTI-COLOR" : "MULTICOLORE",
-        "MULTICOLOR" : "MULTICOLORE",
-        "MULTICOLORE" : "MULTICOLORE",
-        "MULTICOULEUR" : "MULTICOLORE",
-        "NAVAL" : "BLEU",
-        "NAVY" : "BLEU",
-        "NOIR" : "NOIR",
-        "NOIRE" : "NOIR",
-        "OLIVE" : "VERT",
-        "OR" : "OR",
-        "PINK" : "ROSE",
-        "PURPLE" : "VIOLET",
-        "RED" : "ROUGE",
-        "ROSE" : "ROSE",
-        "ROT" : "ROUGE",
-        "ROUGE" : "ROUGE",
+        "GRAU" : "GREY",
+        "GRAY" : "GREY",
+        "GRIS" : "GREY",
+        "GRISE" : "GREY",
+        "GRÜN" : "GREEN",
+        "JAUNE" : "YELLOW",
+        "KAKI" : "GREEN",
+        "KRAFT" : "BROWN",
+        "MAGENTA" : "PINK",
+        "MARINE" : "BLUE",
+        "MARRON" : "BROWN",
+        "MULTI-COLOR" : "MULTICOLOR",
+        "MULTICOLORE" : "MULTICOLOR",
+        "MULTICOULEUR" : "MULTICOLOR",
+        "NAVAL" : "BLUE",
+        "NAVY" : "BLUE",
+        "NOIR" : "BLACK",
+        "NOIRE" : "BLACK",
+        "OLIVE" : "GREEN",
+        "OR" : "GOLD",
+        "ROSE" : "PINK",
+        "ROT" : "RED",
+        "ROUGE" : "RED",
         "SABLE" : "BEIGE",
-        "SCHWARZ" : "NOIR",
-        "SILVER" : "ARGENT",
+        "SCHWARZ" : "BLACK",
         "TAUPE" : "BEIGE",
-        "TITANIUM" : "GRIS",
-        "TRANSPARENT" : "TRANSPARENT",
-        "TURQUOISE" : "BLEU",
-        "VERT" : "VERT",
-        "VERTE" : "VERT",
-        "VIOLET" : "VIOLET",
-        "VIOLETTE" : "VIOLET",
-        "WEISS" : "BLANC",
-        "WHITE" : "BLANC",
-        "YELLOW" : "JAUNE",
+        "TITANIUM" : "GREY",
+        "TURQUOISE" : "BLUE",
+        "VERT" : "GREEN",
+        "VERTE" : "GREEN",
+        "VIOLET" : "PURPLE",
+        "VIOLETTE" : "PURPLE",
+        "WEISS" : "WHITE",
         "ÉCRU" : "BEIGE"
       },
       "name" : {
@@ -322,7 +349,73 @@
       "synonyms" : {
         "all" : [ "COULEUR DU PRODUIT", "CATEGORIE DE COULEUR", "COLOR", "COULEUR GÉNÉRIQUE", "COULEUR GENÉRIQUE", "CATÉGORIE DE COULEUR", "COLOUR", "COULEUR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "BEIGE" : {
+          "de" : "Beige",
+          "fr" : "Beige"
+        },
+        "BLACK" : {
+          "de" : "Schwarz",
+          "fr" : "Noir"
+        },
+        "BLUE" : {
+          "de" : "Blau",
+          "fr" : "Bleu"
+        },
+        "BROWN" : {
+          "de" : "Braun",
+          "fr" : "Marron"
+        },
+        "GOLD" : {
+          "de" : "Gold",
+          "fr" : "Or"
+        },
+        "GREEN" : {
+          "de" : "Grün",
+          "fr" : "Vert"
+        },
+        "GREY" : {
+          "de" : "Grau",
+          "fr" : "Gris"
+        },
+        "MULTICOLOR" : {
+          "de" : "Mehrfarbig",
+          "fr" : "Multicolore"
+        },
+        "ORANGE" : {
+          "de" : "Orange",
+          "fr" : "Orange"
+        },
+        "PINK" : {
+          "de" : "Rosa",
+          "fr" : "Rose"
+        },
+        "PURPLE" : {
+          "de" : "Lila",
+          "fr" : "Violet"
+        },
+        "RED" : {
+          "de" : "Rot",
+          "fr" : "Rouge"
+        },
+        "SILVER" : {
+          "de" : "Silber",
+          "fr" : "Argent"
+        },
+        "TRANSPARENT" : {
+          "de" : "Transparent",
+          "fr" : "Transparent"
+        },
+        "WHITE" : {
+          "de" : "Weiß",
+          "fr" : "Blanc"
+        },
+        "YELLOW" : {
+          "de" : "Gelb",
+          "fr" : "Jaune"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "COUNT",

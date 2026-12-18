@@ -260,6 +260,17 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-4417: every canonical value a vertical names is a code of the catalogue, labelled in French and German; no
+     * attribute is left with French values.
+     */
+    @Test
+    void everyNamedValueIsALabelledCode() {
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .allSatisfy(vertical -> assertThat(AttributeValueRules.unlabelledAttributes(vertical)).as(
+                "attributes of %s without values", vertical.getId()).isEmpty());
+    }
+
+    /**
      * GOU-4311: laptop stays hidden, its matrix is governed (ADR 0024), and its hidden scoring layer is V2 from its own
      * file, not from {@code IMPACTSCORE_METHODOLOGY_OVERRIDES}. Only the criteria kept by section 3 of the plan of
      * GOU-4297 are weighted: neither the discarded ones nor those that only a LOW source projects.
@@ -287,7 +298,7 @@ class VerticalYamlValidationTest {
             "TCO_CERTIFIED", "RAM_UPGRADEABLE", "WEIGHT", "DATA_QUALITY");
         assertThat(laptop.getAttributesConfig().getAttributeConfigByKey("EPEAT_TIER").isAsScore()).isFalse();
         assertThat(laptop.getAttributesConfig().getAttributeConfigByKey("RAM_UPGRADEABLE").getNumericMapping())
-            .containsExactlyInAnyOrderEntriesOf(Map.of("OUI", 1.0, "NON", 0.0));
+            .containsExactlyInAnyOrderEntriesOf(Map.of("YES", 1.0, "NO", 0.0));
         assertThat(laptop.getAttributesConfig().getAttributeConfigByKey("TCO_CERTIFIED").getNumericMapping())
             .containsExactlyInAnyOrderEntriesOf(Map.of("10", 2.0, "9", 1.0));
         try (InputStream inputStream = new PathMatchingResourcePatternResolver()
@@ -296,7 +307,7 @@ class VerticalYamlValidationTest {
                 AttributeMatrix.class);
             assertThat(matrix.getStatus()).isEqualTo(MatrixStatus.GOVERNED);
             assertThat(matrix.getIcecatCategoryId()).isEqualTo(151);
-            assertThat(matrix.getMatrixVersion()).isEqualTo(5);
+            assertThat(matrix.getMatrixVersion()).isEqualTo(6);
         }
         assertThat(laptop.getAttributesConfig().getConfigs()).extracting(AttributeConfig::getKey)
             .contains("RAM_UPGRADEABLE", "GPU_MODEL", "GPU_DEDICATED", "BATTERY_CAPACITY_WH");

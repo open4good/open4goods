@@ -724,7 +724,7 @@ verticale ; le balayage des prix périmés et la fusion des offres du batch (san
 
 Un attribut qu'aucune source ne donne, ni ses titres (`titleExtraction`), peut prendre une valeur fixe dérivée d'autres
 signaux si son YAML a un bloc `valueDerivation` (GOU-3349, `AttributeValueDerivation`) : `value` (la valeur donnée,
-`OUI`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
+le code `YES`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
 datasource, même si le parser de leur propre attribut la rejette ; `categoryPatterns` sur la catégorie marchande de
 chaque datasource ; `titlePatterns` sur les titres d'offres, qui comptent seulement à partir de `minTitles` titres
 distincts (2 par défaut, comparés sans casse). Les expressions sont insensibles à la casse et essayées sur le texte sans

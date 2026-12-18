@@ -72,7 +72,7 @@ readMore:
 activatedFilters:
   - field: "attributes.indexed.COOLING_SYSTEM.value"
     operator: "EQUALS"
-    value: "FROID VENTILÉ"
+    value: "FAN_COOLED"
   - field: "attributes.indexed.TOTAL_VOLUME.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"
     value: "100"

@@ -34,8 +34,25 @@ parser:
     - "FROID VENTILÉ"
     - "FROID STATIQUE"
     - "FROID BRASSÉ"
+    - "STATIC"
+    - "FAN_COOLED"
+    - "FAN_ASSISTED"
 mappings:
-  STATIQUE: "FROID STATIQUE"
-  "FROID VENTIL?": "FROID VENTILÉ"
-  "FROID BRASS?": "FROID BRASSÉ"
-  "FROID VENTILÉ TOTAL": "FROID VENTILÉ"
+  STATIQUE: "STATIC"
+  "FROID VENTIL?": "FAN_COOLED"
+  "FROID BRASS?": "FAN_ASSISTED"
+  "FROID VENTILÉ TOTAL": "FAN_COOLED"
+  "FROID STATIQUE": "STATIC"
+  "FROID VENTILÉ": "FAN_COOLED"
+  "FROID BRASSÉ": "FAN_ASSISTED"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "STATIC":
+    fr: "Froid statique"
+    de: "Statische Kühlung"
+  "FAN_COOLED":
+    fr: "Froid ventilé"
+    de: "Umluftkühlung"
+  "FAN_ASSISTED":
+    fr: "Froid brassé"
+    de: "Statische Kühlung mit Ventilator"

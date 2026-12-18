@@ -460,7 +460,7 @@ Display name, card name, meta description, URLs and canonicals never change.
 - Brands of `front.title-color-suffix.excluded-brands` (**`samsung`**, GOU-3025
   observation until the measure of 05/01/2027, removable by PR after it) are
   never reported and never get the suffix.
-- The colour is the `COLOR` attribute in sentence case (`NOIR` gives `Noir`),
+- The colour is the label of the `COLOR` code in sentence case (`BLACK`, labelled `NOIR`, gives `Noir`),
   only when it holds a single colour (`NOIR/BLANC` adds nothing), never
   invented when missing, and not added when the label already names it. The
   meta title keeps its 60-character limit.

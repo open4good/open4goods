@@ -29,6 +29,20 @@ parser:
     - "HDD"
     - "DISQUE DUR"
 mappings:
-  "HYBRID": "HYBRIDE"
-  "SSHD": "HYBRIDE"
+  "SSHD": "HYBRID"
   "DISQUE DUR": "HDD"
+  "HYBRIDE": "HYBRID"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "HYBRID":
+    fr: "Hybride"
+    de: "Hybrid"
+  "SSD":
+    fr: "SSD"
+    de: "SSD"
+  "HDD":
+    fr: "HDD"
+    de: "HDD"
+  "EMMC":
+    fr: "eMMC"
+    de: "eMMC"

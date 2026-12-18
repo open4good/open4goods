@@ -79,7 +79,7 @@ class AttributeValueRulesTest {
 
 		assertThat(AttributeValueRules.violations(vertical)).containsExactlyInAnyOrder(
 				"INSTALLATION_TYPE: code BUILT_IN has no de label",
-				"INSTALLATION_TYPE: code 'POSE LIBRE' does not match ^[A-Z0-9_]+$");
+				"INSTALLATION_TYPE: code 'POSE LIBRE' does not match ^[A-Z0-9_+]+$");
 	}
 
 	/** A mapping target, an admitted value or a criterion that is not a code of the catalogue is refused. */
@@ -106,6 +106,50 @@ class AttributeValueRulesTest {
 
 		assertThat(AttributeValueRules.violations(vertical)).isEmpty();
 		assertThat(AttributeValueRules.unlabelledAttributes(vertical)).containsExactly("INSTALLATION_TYPE");
+	}
+
+	/** The energy classes of the EU label keep their plus signs: A+++ is a code (GOU-4417). */
+	@Test
+	void anEnergyClassWithPlusSignsIsACode() throws Exception {
+		AttributeConfig attribute = catalogue("""
+				key: "CLASSE_ENERGY"
+				filteringType: "TEXT"
+				mappings:
+				  APPP: "A+++"
+				values:
+				  "A+++":
+				    fr: "A+++"
+				    de: "A+++"
+				""");
+
+		VerticalConfig vertical = vertical(compile(attribute));
+		assertThat(AttributeValueRules.violations(vertical)).isEmpty();
+		assertThat(AttributeValueRules.unlabelledAttributes(vertical)).isEmpty();
+	}
+
+	/** A numeric attribute names numbers, already neutral: it needs no values block (GOU-4417). */
+	@Test
+	void aNumericAttributeNeedsNoValues() throws Exception {
+		AttributeConfig attribute = catalogue("""
+				key: "STORAGE_CAPACITY"
+				filteringType: "NUMERIC"
+				mappings:
+				  "1000": "1024"
+				""");
+
+		VerticalConfig vertical = vertical(compile(attribute));
+		assertThat(AttributeValueRules.violations(vertical)).isEmpty();
+		assertThat(AttributeValueRules.unlabelledAttributes(vertical)).isEmpty();
+	}
+
+	/** A raw value mapped to the NC placeholder is rejected by the aggregation: NC is not a code. */
+	@Test
+	void theRejectingPlaceholderIsNotACode() throws Exception {
+		AttributeConfig attribute = catalogue(CATALOGUE.replace("  ENCASTRABLE: BUILT_IN\n",
+				"  ENCASTRABLE: BUILT_IN\n  \"Y\": \"NC\"\n"));
+
+		assertThat(attribute.getMappings()).containsEntry("Y", "NC");
+		assertThat(AttributeValueRules.violations(vertical(compile(attribute, "BUILT_IN")))).isEmpty();
 	}
 
 	private static AttributeConfig catalogue(String yaml) throws Exception {

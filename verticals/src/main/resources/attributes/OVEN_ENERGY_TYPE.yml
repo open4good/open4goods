@@ -26,6 +26,39 @@ parser:
     - "VITRO"
     - "BOIS"
     - "MIXTE"
+    - "ELECTRIC"
+    - "GAS"
+    - "MICROWAVE"
+    - "GLASS_CERAMIC"
+    - "WOOD"
+    - "MIXED"
 mappings:
-  ELECTRIC: "ELECTRIQUE"
-  GAS: "GAZ"
+  "ELECTRIQUE": "ELECTRIC"
+  "GAZ": "GAS"
+  "MICRO-ONDES": "MICROWAVE"
+  "VITRO": "GLASS_CERAMIC"
+  "BOIS": "WOOD"
+  "MIXTE": "MIXED"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "ELECTRIC":
+    fr: "Électrique"
+    de: "Elektrisch"
+  "INDUCTION":
+    fr: "Induction"
+    de: "Induktion"
+  "GAS":
+    fr: "Gaz"
+    de: "Gas"
+  "MICROWAVE":
+    fr: "Micro-ondes"
+    de: "Mikrowelle"
+  "GLASS_CERAMIC":
+    fr: "Vitrocéramique"
+    de: "Glaskeramik"
+  "WOOD":
+    fr: "Bois"
+    de: "Holz"
+  "MIXED":
+    fr: "Mixte"
+    de: "Kombiniert"

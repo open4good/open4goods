@@ -437,7 +437,7 @@ nudgeToolConfig:
       criterias:
         - field: "attributes.indexed.OVEN_STEAM_COOKING.value"
           operator: "EQUALS"
-          value: "OUI"
+          value: "YES"
       image: "example-image.png"
       url:
         en: "steam-ovens"
@@ -659,7 +659,7 @@ subsets:
   criterias:
     - field: "attributes.indexed.OVEN_STEAM_COOKING.value"
       operator: "EQUALS"
-      value: "OUI"
+      value: "YES"
   image: "example-image.png"
   url:
     en: "steam-ovens"
