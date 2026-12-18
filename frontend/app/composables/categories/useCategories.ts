@@ -55,7 +55,9 @@ const readCache = <T>(
 /**
  * The list state is serialized in `__NUXT_DATA__` of every page: keep the
  * heavy per-vertical configs (attributes, nudge tool, sub-categories, guides)
- * out of it. They are loaded on demand by `fetchCategoryById`.
+ * and the home description (GOU-4463, about 2.8 kB of the home payload) out of
+ * it. They are loaded on demand by `fetchCategoryById`; the navigation pages
+ * read the description from `/api/categories/navigation`.
  */
 const toListEntry = (vertical: VerticalConfigDto): VerticalConfigDto => {
   const {
@@ -64,6 +66,7 @@ const toListEntry = (vertical: VerticalConfigDto): VerticalConfigDto => {
     aggregatedScores: _aggregatedScores,
     subCategories: _subCategories,
     guides: _guides,
+    verticalHomeDescription: _verticalHomeDescription,
     ...entry
   } = vertical
   return entry
