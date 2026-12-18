@@ -1217,6 +1217,7 @@
           "FNAC_DARTY_SERVICE_BAROMETER": "Fnac Darty after-sales barometer"
         },
         "editionYear": "{year} edition",
+        "noValue": "No brand data",
         "criteria": {
           "BRAND_RELIABILITY": "Brand reliability"
         },

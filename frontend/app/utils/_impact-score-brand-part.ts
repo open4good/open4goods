@@ -29,24 +29,20 @@ export const resolveBrandCriterion = (
 }
 
 /**
- * Label of an ImpactScore criterion on the product page (GOU-4469). A brand criterion
- * of the product (`impactScore.brandCriteria`) has no attribute config, so front-api
- * names its score after its key and the matrix lists it under its key alone: it takes
- * its label from `components.impactScore.brandPart.criteria`. Any other criterion keeps
- * the given label, else its id.
+ * Label of an ImpactScore criterion (GOU-4469). A brand criterion has no attribute
+ * config, so front-api names its score after its key and the matrix lists it under
+ * its key alone: a criterion id with a key in `components.impactScore.brandPart.criteria`
+ * takes that label. Any other criterion keeps the given label, else its id.
  */
 export const resolveImpactCriterionLabel = (
   scoreId: string,
   label: string | null | undefined,
-  status: ProductImpactScoreStatusDto | null | undefined,
   t: (key: string) => string,
   te: (key: string) => boolean
 ): string => {
-  const criterion = resolveBrandCriterion(status, scoreId)
-    ?.criterion?.trim()
-    .toUpperCase()
-  const key = `components.impactScore.brandPart.criteria.${criterion}`
-  if (criterion && te(key)) {
+  const id = scoreId.trim().toUpperCase()
+  const key = `components.impactScore.brandPart.criteria.${id}`
+  if (id && te(key)) {
     return t(key)
   }
   return label?.trim() || scoreId
@@ -56,11 +52,17 @@ export const resolveImpactCriterionLabel = (
 export type BrandPartGap = 'excluded' | 'absent'
 
 /**
- * Whether the products of a brand get no value for the brand criterion of a vertical,
- * as the api batch decides it (`BrandReliabilityResolver`, GOU-4469): `excluded` for a
- * brand of the distributor that publishes the barometer (`barometerPublisherBrand`),
- * `absent` when no note of the criterion's edition, for a family covering the vertical,
- * has a reliability. Null when the brand has such a note.
+ * Whether the products of a brand get no value for the brand criterion of a vertical
+ * (GOU-4469), approximating from `BrandDto` the rule of the api batch
+ * (`BrandReliabilityResolver`): `excluded` for a brand of the distributor that
+ * publishes the barometer (`barometerPublisherBrand`), `absent` when no note of the
+ * criterion's edition, for a family covering the vertical, has a reliability. Null when
+ * the brand has such a note. Where the api gives no value but this says null:
+ * - a note only in a family without `routing` among several covering the vertical
+ *   (the api routes no product there; the front does not see `routing`);
+ * - conflicting notes for the same brand and family;
+ * - a brand excluded only by the api property `impactscore.brand-reliability-excluded-brands`;
+ * - a TV of the LED/OLED family the brand is not rated in.
  */
 export const resolveBrandPartGap = (
   brand: {

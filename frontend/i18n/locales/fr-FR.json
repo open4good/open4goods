@@ -1096,6 +1096,7 @@
           "FNAC_DARTY_SERVICE_BAROMETER": "Baromètre SAV Fnac Darty"
         },
         "editionYear": "édition {year}",
+        "noValue": "Pas de donnée de marque",
         "criteria": {
           "BRAND_RELIABILITY": "Fiabilité de la marque"
         },

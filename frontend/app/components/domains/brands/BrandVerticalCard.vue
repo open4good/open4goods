@@ -139,17 +139,14 @@ import type {
 /** Filter field of the category page brand facet. */
 const BRAND_FIELD = 'attributes.referentielAttributes.BRAND'
 
-const props = withDefaults(
-  defineProps<{
-    vertical: BrandVerticalDto
-    brandName: string
-    /** Baromètre SAV notes of the brand (`BrandDto.serviceBarometer`). */
-    serviceBarometer?: BrandServiceBarometerDto[]
-    /** Brand of the distributor that publishes the barometer (`BrandDto.barometerPublisherBrand`). */
-    publisherBrand?: boolean
-  }>(),
-  { serviceBarometer: () => [], publisherBrand: false }
-)
+const props = defineProps<{
+  vertical: BrandVerticalDto
+  brandName: string
+  /** Baromètre SAV notes of the brand (`BrandDto.serviceBarometer`). */
+  serviceBarometer: BrandServiceBarometerDto[]
+  /** Brand of the distributor that publishes the barometer (`BrandDto.barometerPublisherBrand`). */
+  publisherBrand: boolean
+}>()
 
 const { t, te, locale } = useI18n()
 

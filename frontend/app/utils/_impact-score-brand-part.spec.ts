@@ -88,11 +88,6 @@ const translatorOf = (messages: Record<string, unknown>) => {
 // criterion has no attribute config: the matrix lists it under its key and
 // front-api names its score after it.
 describe('resolveImpactCriterionLabel', () => {
-  const noValue: ProductImpactScoreStatusDto = {
-    status: 'RATED',
-    brandCriteria: [{ criterion: 'BRAND_RELIABILITY', status: 'NO_VALUE' }],
-  }
-
   it('lists the locales of the app', () => {
     expect(LOCALES.map(entry => entry.locale)).toEqual(
       expect.arrayContaining(['fr-FR', 'en-US'])
@@ -100,26 +95,21 @@ describe('resolveImpactCriterionLabel', () => {
   })
 
   it.each(LOCALES)(
-    'labels the brand criterion in $locale, never with its key',
+    'labels the brand criterion in $locale from its id, never with its key',
     ({ messages }) => {
       const { t, te } = translatorOf(messages)
 
-      // Row "Non renseigné" of a product without brand value: no label at all.
+      // Row "not filled" of a product without brand value: no label at all.
       const notFilled = resolveImpactCriterionLabel(
         'BRAND_RELIABILITY',
         undefined,
-        noValue,
         t,
         te
       )
       // Valued product: front-api sends the key as the score name.
       const valued = resolveImpactCriterionLabel(
+        'brand_reliability',
         'BRAND_RELIABILITY',
-        'BRAND_RELIABILITY',
-        {
-          status: 'RATED',
-          brandCriteria: [{ criterion: 'BRAND_RELIABILITY', status: 'VALUED' }],
-        },
         t,
         te
       )
@@ -132,41 +122,33 @@ describe('resolveImpactCriterionLabel', () => {
     }
   )
 
+  it.each(LOCALES)(
+    'keeps the label of any other criterion in $locale, else its id',
+    ({ messages }) => {
+      const { t, te } = translatorOf(messages)
+
+      for (const id of [
+        'REPAIRABILITY_INDEX',
+        'POWER_CONSUMPTION',
+        'CLASSE_ENERGY',
+        'DATA_QUALITY',
+        'ECOSCORE',
+      ]) {
+        expect(resolveImpactCriterionLabel(id, ' Served label ', t, te)).toBe(
+          'Served label'
+        )
+        expect(resolveImpactCriterionLabel(id, null, t, te)).toBe(id)
+      }
+    }
+  )
+
   it('reads "Fiabilité de la marque" in French', () => {
     const fr = LOCALES.find(entry => entry.locale === 'fr-FR')!
     const { t, te } = translatorOf(fr.messages)
 
     expect(
-      resolveImpactCriterionLabel('brand_reliability', null, noValue, t, te)
+      resolveImpactCriterionLabel(' brand_reliability ', null, t, te)
     ).toBe('Fiabilité de la marque')
-  })
-
-  it('keeps the label of any other criterion, else its id', () => {
-    const fr = LOCALES.find(entry => entry.locale === 'fr-FR')!
-    const { t, te } = translatorOf(fr.messages)
-
-    expect(
-      resolveImpactCriterionLabel(
-        'REPAIRABILITY_INDEX',
-        'Indice de réparabilité',
-        noValue,
-        t,
-        te
-      )
-    ).toBe('Indice de réparabilité')
-    expect(
-      resolveImpactCriterionLabel('REPAIRABILITY_INDEX', null, noValue, t, te)
-    ).toBe('REPAIRABILITY_INDEX')
-    // No brand criterion active for the product: the given label stays.
-    expect(
-      resolveImpactCriterionLabel(
-        'BRAND_RELIABILITY',
-        'Served label',
-        { status: 'RATED' },
-        t,
-        te
-      )
-    ).toBe('Served label')
   })
 })
 

@@ -1207,8 +1207,7 @@ const impactScoreV2 = computed(() =>
 const impactCriterionLabel = (
   scoreId: string,
   label: string | null | undefined
-): string =>
-  resolveImpactCriterionLabel(scoreId, label, impactScoreV2.value, t, te)
+): string => resolveImpactCriterionLabel(scoreId, label, t, te)
 
 // designV1Enabled: the impact panel names the rank, V1 included (GOU-4068).
 const impactPanelPositionLevel = computed(() =>

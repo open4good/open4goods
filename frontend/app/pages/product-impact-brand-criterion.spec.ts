@@ -165,7 +165,7 @@ describe('ProductPage, label of the brand criterion (GOU-4469)', () => {
     selectCategoryBySlugMock.mockResolvedValue(CATEGORY)
   })
 
-  it('names the "Non renseigné" row of a product without brand value', async () => {
+  it('names the row of a product without brand value, never "Non renseigné"', async () => {
     requestFetchMock.mockResolvedValue(
       productWith({ status: 'NO_VALUE', value: null, valueOn20: null })
     )
@@ -177,8 +177,15 @@ describe('ProductPage, label of the brand criterion (GOU-4469)', () => {
     ).toBeGreaterThan(0)
     const row = brandRowOf(wrapper)
     expect(row).toBeDefined()
-    expect(details.text()).toContain('Non renseigné')
+    // Brand data, not missing product data (frontend/AGENTS.md): the row says
+    // so in the words of its card.
+    const tableRow = row!.element.closest('tr')!
+    expect(tableRow.textContent).toContain('Pas de donnée de marque')
+    expect(tableRow.textContent).not.toContain('Non renseigné')
+    expect(details.text()).not.toContain('Non renseigné')
     expect(details.text()).not.toContain('BRAND_RELIABILITY')
+    // The other criteria keep their label.
+    expect(details.text()).toContain('Consommation électrique')
 
     // Its card, once the row is expanded: no key in its header either.
     await row!.trigger('click')
@@ -199,7 +206,7 @@ describe('ProductPage, label of the brand criterion (GOU-4469)', () => {
     expect(brandRowOf(wrapper)).toBeDefined()
     expect(
       wrapper.findAll('[data-test="radar-axes"] li').map(axis => axis.text())
-    ).toContain('Fiabilité de la marque')
+    ).toEqual(['Consommation électrique', 'Fiabilité de la marque'])
     expect(details.text()).not.toContain('BRAND_RELIABILITY')
   })
 })
