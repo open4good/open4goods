@@ -478,15 +478,15 @@ const SAMSUNG_WITH_NEWS = {
   ...SAMSUNG_WITH_INFO,
   news: [
     {
-      title: 'Samsung rappelle des chargeurs défectueux',
-      url: 'https://www.lemonde.fr/economie/article/2026/12/10/samsung.html',
-      domain: 'lemonde.fr',
+      title: 'Article de test numéro un sur la marque',
+      url: 'https://www.journal-exemple.fr/economie/article/2026/12/10/samsung.html',
+      domain: 'journal-exemple.fr',
       seenAt: '2026-12-10T08:15:00.000Z',
     },
     {
-      title: 'Samsung ouvre un atelier de réparation à Lyon',
-      url: 'https://www.ouest-france.fr/economie/samsung-reparation',
-      domain: 'ouest-france.fr',
+      title: 'Article de test numéro deux sur la marque',
+      url: 'https://www.quotidien-exemple.fr/economie/samsung-reparation',
+      domain: 'quotidien-exemple.fr',
       seenAt: '2026-11-02T09:00:00.000Z',
     },
   ],
@@ -518,13 +518,13 @@ describe('/marques/[slug] page, in the press', () => {
       ])
     ).toEqual([
       [
-        'Samsung rappelle des chargeurs défectueux',
-        'lemonde.fr',
+        'Article de test numéro un sur la marque',
+        'journal-exemple.fr',
         '10 déc. 2026',
       ],
       [
-        'Samsung ouvre un atelier de réparation à Lyon',
-        'ouest-france.fr',
+        'Article de test numéro deux sur la marque',
+        'quotidien-exemple.fr',
         '2 nov. 2026',
       ],
     ])

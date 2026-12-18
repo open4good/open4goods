@@ -128,9 +128,9 @@ describe('GET /api/brands/[slug]', () => {
         name: 'SAMSUNG',
         news: [
           {
-            title: 'Samsung rappelle des chargeurs',
-            url: 'https://www.lemonde.fr/samsung.html',
-            domain: 'lemonde.fr',
+            title: 'Article de test sur la marque',
+            url: 'https://www.journal-exemple.fr/samsung.html',
+            domain: 'journal-exemple.fr',
             seenAt: '2026-12-10T23:30:00Z',
           },
         ],
@@ -142,9 +142,9 @@ describe('GET /api/brands/[slug]', () => {
 
     expect(brand.news).toEqual([
       {
-        title: 'Samsung rappelle des chargeurs',
-        url: 'https://www.lemonde.fr/samsung.html',
-        domain: 'lemonde.fr',
+        title: 'Article de test sur la marque',
+        url: 'https://www.journal-exemple.fr/samsung.html',
+        domain: 'journal-exemple.fr',
         seenAt: '2026-12-10T23:30:00.000Z',
       },
     ])
