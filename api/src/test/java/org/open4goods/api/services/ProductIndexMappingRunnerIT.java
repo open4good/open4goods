@@ -19,6 +19,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.open4goods.api.services.ProductIndexMappingRunner.Action;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.repository.ElasticProductRepository;
 import org.slf4j.LoggerFactory;
@@ -149,7 +151,7 @@ class ProductIndexMappingRunnerIT {
     void c2_apiStepLogsThreeFullWarnsThenAnErrorAndReturns(IndicesBlockOptions block, String failure)
             throws IOException {
         blockedProductsIndex(block);
-        ProductIndexMappingRunner runner = new ProductIndexMappingRunner(operations, Duration.ofMillis(100));
+        ProductIndexMappingRunner runner = new ProductIndexMappingRunner(operations, client, Duration.ofMillis(100));
 
         assertThatCode(() -> assertThat(runner.applyMapping()).isEmpty()).doesNotThrowAnyException();
 
@@ -169,7 +171,7 @@ class ProductIndexMappingRunnerIT {
         // What the former repository constructor did through createWithMapping(), under another index name.
         referenceOperations.create(productOperations.createSettings(), productOperations.createMapping());
 
-        assertThat(new ProductIndexMappingRunner(operations, Duration.ZERO).applyMapping()).contains(Action.CREATED);
+        assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping()).contains(Action.CREATED);
 
         Map<String, Object> mapping = productOperations.getMapping();
         assertThat(mapping).isEqualTo(referenceOperations.getMapping());
@@ -181,7 +183,7 @@ class ProductIndexMappingRunnerIT {
                 .contains("index products-moustik, action CREATED, attempt 1/3");
 
         // Second startup: the index exists, its mapping is put again.
-        assertThat(new ProductIndexMappingRunner(operations, Duration.ZERO).applyMapping())
+        assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
                 .contains(Action.MAPPING_UPDATED);
         assertThat(productOperations.getMapping()).isEqualTo(mapping);
     }
@@ -208,6 +210,65 @@ class ProductIndexMappingRunnerIT {
         operations.save(read);
         Product reread = operations.get("4965", Product.class);
         assertThat(reread.getEmbedding()).isEqualTo(vector);
+    }
+
+    /**
+     * GOU-4461: the prod index had reached its {@code index.mapping.total_fields.limit}. A product whose indexed
+     * attributes need a field never mapped before ({@code attributes.indexed.LOW_NOISE.provenance} for the 40
+     * refrigerators with LOW_NOISE) was rejected at every full rewrite and kept its former attributes. On the next
+     * startup the runner raises the limit of the existing index, and the same product is written.
+     */
+    @Test
+    void c5_productNeedingANewFieldIsWrittenOnceTheLimitIsRaised() throws IOException {
+        IndexOperations productOperations = operations.indexOps(Product.class);
+        productOperations.createWithMapping();
+        Product product = new Product(8422248097048L);
+        product.getAttributes().getIndexed().put("COOLING_SYSTEM", indexedWithProvenance("COOLING_SYSTEM", "STATIC"));
+        operations.save(product);
+        // The index full, as in prod: no room left for a new field.
+        long mappedFields = mappedFieldCount();
+        client.indices().putSettings(r -> r.index(Product.DEFAULT_REPO)
+                .settings(s -> s.mapping(m -> m.totalFields(t -> t.limit(String.valueOf(mappedFields))))));
+        product.getAttributes().getIndexed().put("LOW_NOISE", indexedWithProvenance("LOW_NOISE", "TRUE"));
+        product.getAttributes().getIndexed().put("COOLING_SYSTEM",
+                indexedWithProvenance("COOLING_SYSTEM", "FAN_COOLED"));
+        assertThatThrownBy(() -> operations.save(product)).hasMessageContaining("Limit of total fields");
+
+        assertThat(new ProductIndexMappingRunner(operations, client, Duration.ZERO).applyMapping())
+                .contains(Action.MAPPING_UPDATED);
+        operations.save(product);
+
+        assertThat(productOperations.getSettings(true).flatten())
+                .containsEntry(ProductIndexMappingRunner.TOTAL_FIELDS_LIMIT,
+                        String.valueOf(productOperations.createSettings().flatten()
+                                .get(ProductIndexMappingRunner.TOTAL_FIELDS_LIMIT)));
+        Product read = operations.get("8422248097048", Product.class);
+        assertThat(read.getAttributes().getIndexed().get("COOLING_SYSTEM").getValue()).isEqualTo("FAN_COOLED");
+        assertThat(read.getAttributes().getIndexed().get("LOW_NOISE").getProvenance()).isNotNull();
+    }
+
+    private static IndexedAttribute indexedWithProvenance(String key, String value) {
+        IndexedAttribute attribute = new IndexedAttribute(key, value);
+        attribute.setProvenance(new ValueProvenance("EPREL", "eprel", key, null, 1L, null));
+        return attribute;
+    }
+
+    /** Fields Elasticsearch counts against the limit: every mapped object and leaf, multi-fields included. */
+    private static long mappedFieldCount() throws IOException {
+        Map<String, Object> mapping = operations.indexOps(Product.class).getMapping();
+        return countFields(mapping.get("properties"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static long countFields(Object properties) {
+        long count = 0;
+        if (properties instanceof Map<?, ?> fields) {
+            for (Object field : fields.values()) {
+                Map<String, Object> definition = (Map<String, Object>) field;
+                count += 1 + countFields(definition.get("properties")) + countFields(definition.get("fields"));
+            }
+        }
+        return count;
     }
 
     /** Creates {@code products-moustik} and sets {@code index.blocks.<block>=true} on it. */

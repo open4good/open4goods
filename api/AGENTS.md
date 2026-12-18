@@ -74,7 +74,10 @@ Preuve : `ApiGoogleSsoAccessTest` (contexte complet servi par Tomcat, y compris 
 ## Mapping de l'index produits
 
 `ProductIndexMappingRunner` (GOU-1835, `ApplicationRunner`) est la seule écriture du mapping de `products-moustik` :
-index absent → création avec settings et mapping, présent → `putMapping` de `product-mappings.json`. 3 tentatives
+index absent → création avec settings et mapping, présent → `index.mapping.total_fields.limit` de
+`product-settings.json` posé s'il dépasse celui de l'index (jamais baissé, GOU-4461), puis `putMapping` de
+`product-mappings.json`. ES rejette un document qui ajoute un champ au-delà de la limite (le reste du bulk passe) :
+une nouvelle clé d'attribut indexé consomme plusieurs champs, surveille la marge. 3 tentatives
 (`api.product-index-mapping.retry-delay`, défaut `2s`, doublé), un WARN à pile complète par échec, puis un ERROR et
 l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWriteMapping = false` : ne les remets pas à
 `true`, le constructeur du repository ferait de nouveau tomber `ui` et `api` sur une panne ES passagère. Doc :
