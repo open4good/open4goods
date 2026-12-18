@@ -1,0 +1,74 @@
+# Search-intent subcategory for the tv vertical.
+# Maintained: 2026-12-18 by Growth (GOU-4446).
+# Intent: choosing a TV by number of HDMI ports (exactly 3), from the practical sheet "Combien de ports HDMI faut-il sur une TV".
+# Evidence:
+#   - GSC (sc-domain:nudger.fr, FRA, 90 days to 2026-12-17): no impression on
+#     "combien de ports hdmi" or "nombre de ports hdmi tv"; the only "hdmi" queries
+#     are product titles and one "samsung qn85d hdmi 2.1" (1 impr., pos 6)
+#     (new query, non mesuré).
+#   - Google Autocomplete: non mesuré (no direct access); web search (2026-12-18)
+#     shows the question answered by Tom's Guide, SlashGear and Wikio ("at least 3, 4 is better").
+# Feasibility:
+#   - Matching products with at least one offer: 833 (Elasticsearch
+#     products-moustik, prod connector, vertical tv, offersCount > 0,
+#     HDMI_PORTS_QUANTITY.value = "3", checked 2026-12-18); the port count is
+#     missing on about 37 % of TVs with offers, which are not listed here.
+#   - Different from the size, panel and refresh-rate subcategories: other pages and slugs.
+# Rationale:
+#   - Exact keyword filter on the port count, so the practical sheet can link
+#     each answer to a matching listing.
+id: "tv_hdmi_3_ports"
+slug:
+  en: "3-hdmi-ports-tv"
+  fr: "televiseur-3-ports-hdmi"
+h1Title:
+  en: "TVs with 3 HDMI ports"
+  fr: "Téléviseurs avec 3 ports HDMI"
+description:
+  en: |-
+    Compare TVs with 3 HDMI ports by size, energy use, repairability and Impact Score before choosing the right model.
+  fr: |-
+    Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaTitle:
+  en: "TVs with 3 HDMI ports: compare models | Nudger"
+  fr: "Téléviseurs avec 3 ports HDMI : comparer | Nudger"
+metaDescription:
+  en: "Compare TVs with 3 HDMI ports by size, energy use, repairability and Impact Score before choosing the right model."
+  fr: >-
+    Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+metaOpenGraphTitle:
+  en: "Compare TVs with 3 HDMI ports"
+  fr: "Comparer les téléviseurs avec 3 ports HDMI"
+metaOpenGraphDescription:
+  en: "A focused selection of TVs with 3 HDMI ports with practical comparison data."
+  fr: "Une sélection ciblée de téléviseurs avec 3 ports HDMI avec les données utiles pour comparer."
+heroBlock:
+  mdiIcon: "mdi-television"
+  title:
+    en: "Box, console and soundbar"
+    fr: "Box, console et barre de son"
+  body:
+    en: |-
+      3 HDMI ports cover a box, a game console and a soundbar.
+    fr: |-
+      3 ports HDMI couvrent une box, une console et une barre de son.
+readMore:
+  title:
+    en: "3 HDMI ports: is it enough for you?"
+    fr: "3 ports HDMI : est-ce assez pour vous ?"
+  shortText:
+    en: |-
+      Each device you keep plugged in needs its own HDMI port. This page lists only TVs with 3 ports so you compare like for like.
+    fr: |-
+      Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 3 ports, pour comparer à nombre de ports égal.
+  longText:
+    en: |-
+      At equal port count, compare size, energy use, repairability and Impact Score. The number of ports does not tell the HDMI version or the eARC port: check the maker's sheet.
+      Not sure how many ports? Read [how many HDMI ports does a TV need](/televiseurs/combien-de-ports-hdmi-pour-une-tv).
+    fr: |-
+      À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.
+      Un doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv).
+activatedFilters:
+  - field: "attributes.indexed.HDMI_PORTS_QUANTITY.value"
+    operator: "EQUALS"
+    value: "3"
