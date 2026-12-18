@@ -27,6 +27,33 @@ nothing is written, the verdicts are printed. Otherwise the catalogue is written
 locale is added to `managed-locales.yml` once it reaches parity, and `--pr` opens a PR with every verdict attached.
 The YAML of the verticals are not handled yet.
 
+### Agents path, without a provider key (GOU-4488)
+
+Fleet agents can be the writer and the reviewer instead of OpenAI and Gemini. The exchange goes through JSON files:
+
+```bash
+python3 scripts/translation/translate.py prepare --locale de-AT --keys home.hero --out work/   # work/batch-001.json...
+# the writer agent follows "prompt" of the batch and answers {"texts": {...}} in draft.json
+python3 scripts/translation/translate.py review-request --batch work/batch-001.json --draft draft.json --out work/
+# the reviewer agent, another agent, follows "prompt" of work/batch-001-review.json, answers verdict.json
+python3 scripts/translation/translate.py apply --batch work/batch-001.json --draft draft.json \
+  --verdict verdict.json --reviewer-agent QA --pr          # repeat --batch --draft --verdict per batch
+```
+
+1. `prepare` writes one file per batch of 40 texts: locale, language, the French texts and the writer prompt
+   (glossary and tone rules included).
+2. `review-request` checks the draft with `templates.py` and writes the review request: the reviewer prompt, the
+   source, the draft and `template_issues`, nothing else from the writer.
+3. `apply` checks each verdict against `{ok, issues, corrected}`, then the templates of the final texts. The rules
+   of the provider path apply: one refused batch, and nothing is written (exit code 1). `--pr` needs
+   `--reviewer-agent`, whose name goes in the PR description with the verdicts.
+4. A final text keeps the shape of its French source: a string, or a list of strings of the same length, empty
+   only where the French is. `prepare` clears the earlier `batch-*.json` of `--out`; `--batch-size` is at least 1.
+
+The verdict is exactly `{"ok": <bool>, "issues": [<string>], "corrected": {<key>: <text>}}`: `corrected` is `{}`
+when nothing is fixed, never `null` nor absent, and any other field refuses the batch. `apply` does not bind the
+verdict to the draft the reviewer read: give it the same `draft.json`, unchanged since `review-request`.
+
 ## Parity check
 
 ```bash
