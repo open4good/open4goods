@@ -17,6 +17,9 @@ synonyms:
     - "CAPACITÉ NETTE DU CONGELATEUR"
     - "FROZENVOLUME"
     - "COMPARTMENTS1-VOLUME"
+    # German (GOU-4402)
+    - "NUTZINHALT GEFRIERTEIL"
+    - "NUTZINHALT GEFRIERRAUM"
 parser:
   normalize: true
   trim: true

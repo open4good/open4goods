@@ -21,6 +21,9 @@ synonyms:
     - "FRÉQUENCE"
     - "TAUX DE RAFRAICHISSEMENT"
     - "TAUX DE RAFRAÎCHISSEMENT"
+    # German (GOU-4402)
+    - "BILDWIEDERHOLFREQUENZ"
+    - "BILDWIEDERHOLRATE"
 parser:
   normalize: true
   trim: true

@@ -15,6 +15,9 @@ synonyms:
     - "CAPACITE"
     - "CAPACITÉ"
     - "CAPACITE NOMINALE"
+    # German (GOU-4402)
+    - "MASSGEDECKE"
+    - "ANZAHL MASSGEDECKE"
 parser:
   normalize: true
   trim: true

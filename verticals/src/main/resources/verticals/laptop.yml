@@ -116,6 +116,12 @@ icecatCategoryRequired: true
 excludingTokensFromCategoriesMatching:
   - SACOCHE
   - CHARGEUR
+  # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
+  - NOTEBOOKTASCHE
+  - LAPTOPTASCHE
+  - NETZTEIL
+  - LADEGERAT
+  - LADEGERAET
 
 # Merchant categories read on 07/12/2026 (products-moustik, prod connector, GOU-3834): the laptop categories of
 # qualification-laptop (GOU-3273, section 5). With an offer: 54 524 products, 54 505 without vertical, 18 in smartphones

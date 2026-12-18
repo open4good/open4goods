@@ -773,6 +773,18 @@ excludingTokensFromCategoriesMatching:
   - CUISINIERE A BOIS
   - CUISSON CHR
   - MATERIEL PROFESSIONNEL DE CUISINE
+  # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
+  - DUNSTABZUG
+  - KOCHFELD
+  - MIKROWELLE
+  - FRITTEUSE
+  - MINIBACKOFEN
+  - MINI-BACKOFEN
+  - PIZZAOFEN
+  - TOASTER
+  - KAMINOFEN
+  - HOLZHERD
+  - GASTRONOMIE
 
 # Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
 # matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.

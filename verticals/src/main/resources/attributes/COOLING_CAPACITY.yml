@@ -34,6 +34,8 @@ synonyms:
     - "CAPACITE DE REFROIDISSEMENT"
     - "CAPACITÉ DE REFROIDISSEMENT"
     - "PUISSANCE FRIGORIFIQUE"
+    # German (GOU-4402)
+    - "KÜHLLEISTUNG"
 parser:
   clazz: org.open4goods.api.services.aggregation.services.realtime.parser.UnitAwareNumericParser
   dimension: "POWER"
