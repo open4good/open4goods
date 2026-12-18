@@ -18,6 +18,7 @@ import json
 import re
 import sys
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import yaml
@@ -33,6 +34,8 @@ YAML_RESOURCES = Path("verticals/src/main/resources")
 YAML_SOURCE = "fr"
 MANAGED_LOCALES = Path(__file__).resolve().parent / "managed-locales.yml"
 LANGUAGE_KEY = re.compile(r"^[a-z]{2}$")
+# The fallback entry of a ``Localisable`` (attribute ``name:``, ``suffix:``): part of a block, not a language.
+DEFAULT_KEY = "default"
 
 
 @dataclass(frozen=True)
@@ -98,11 +101,11 @@ def frontend_locales(root: Path) -> list[str]:
 
 
 def is_language_block(node: object) -> bool:
-    """A mapping keyed by languages only, French included."""
+    """A mapping keyed by languages only, French included, plus an optional ``default`` fallback."""
     return (
         isinstance(node, dict)
         and YAML_SOURCE in node
-        and all(isinstance(key, str) and LANGUAGE_KEY.match(key) for key in node)
+        and all(isinstance(key, str) and (key == DEFAULT_KEY or LANGUAGE_KEY.match(key)) for key in node)
     )
 
 
@@ -120,16 +123,19 @@ def language_blocks(node: object, path: str = "") -> list[tuple[str, dict]]:
     return blocks
 
 
-def yaml_files(root: Path) -> list[Path]:
-    return sorted((root / YAML_RESOURCES).rglob("*.yml"))
+@cache
+def yaml_trees(root: Path) -> tuple[tuple[Path, object], ...]:
+    """Every YAML under the resources, parsed once per run: ``(relative path, tree)``."""
+    return tuple(
+        (file.relative_to(root), yaml.safe_load(file.read_text(encoding="utf-8")))
+        for file in sorted((root / YAML_RESOURCES).rglob("*.yml"))
+    )
 
 
 def yaml_gaps(root: Path, language: str) -> list[Gap]:
     """Parity of the ``language`` entries of every YAML language block with their ``fr`` entry."""
     gaps: list[Gap] = []
-    for file in yaml_files(root):
-        relative = file.relative_to(root)
-        tree = yaml.safe_load(file.read_text(encoding="utf-8"))
+    for relative, tree in yaml_trees(root):
         for path, block in language_blocks(tree):
             location = f"{relative}:{path}"
             if language not in block:
@@ -140,12 +146,12 @@ def yaml_gaps(root: Path, language: str) -> list[Gap]:
 
 
 def yaml_languages(root: Path) -> list[str]:
-    """The languages found in the YAML language blocks, French excepted."""
+    """The languages found in the YAML language blocks, French and the ``default`` fallback excepted."""
     languages: set[str] = set()
-    for file in yaml_files(root):
-        for _, block in language_blocks(yaml.safe_load(file.read_text(encoding="utf-8"))):
+    for _, tree in yaml_trees(root):
+        for _, block in language_blocks(tree):
             languages.update(block)
-    languages.discard(YAML_SOURCE)
+    languages.difference_update({YAML_SOURCE, DEFAULT_KEY})
     return sorted(languages)
 
 
