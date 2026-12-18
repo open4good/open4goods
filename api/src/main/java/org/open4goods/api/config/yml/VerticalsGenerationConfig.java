@@ -30,6 +30,18 @@ public class VerticalsGenerationConfig {
 	 */
 	private Integer minimumTotalHits = 1;
 
+	/**
+	 * ISO 639-1 code of the language the generation prompts write in (GOU-4397). Exposed to the prompts as
+	 * {@code LANGUAGE_CODE}, and as {@code LANGUAGE} (its English name in capitals, {@code FRENCH}).
+	 */
+	private String language = "fr";
+
+	/**
+	 * ISO 3166-1 alpha-2 code of the market the generation runs for (ADR 0025), exposed to the prompts as
+	 * {@code MARKET}.
+	 */
+	private String market = "FR";
+
 
 	public String getMappingFilePath() {
 		return mappingFilePath;
@@ -69,6 +81,22 @@ public class VerticalsGenerationConfig {
 
 	public void setMinimumTotalHits(Integer minimumTotalHits) {
 		this.minimumTotalHits = minimumTotalHits;
+	}
+
+	public String getLanguage() {
+		return language;
+	}
+
+	public void setLanguage(String language) {
+		this.language = language;
+	}
+
+	public String getMarket() {
+		return market;
+	}
+
+	public void setMarket(String market) {
+		this.market = market;
 	}
 
 

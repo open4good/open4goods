@@ -15,7 +15,12 @@ It uses a structured prompt to guide the AI acting as an LCA expert.
 
 **Key Variables:**
 
-- `[[${VERTICAL_NAME}]]`: The localized name of the vertical (e.g., "Téléviseurs").
+- `[[${VERTICAL_NAME}]]`: The name of the vertical in the generation language (e.g., "Téléviseurs"), missing rather
+  than taken from another language.
+- `[[${LANGUAGE}]]`, `[[${LANGUAGE_CODE}]]`, `[[${MARKET}]]`: language (`FRENCH`, `fr`) and market (`FR`) of the run,
+  set by `verticals-generation-config.language` and `.market` (api) (`fr` and `FR` by default, GOU-4397). A prompt that
+  may run without them writes `${LANGUAGE ?: 'FRENCH'}`: the strict evaluator fails on a null variable. The
+  ImpactScore prompt does not use them, its weights being the same in every market (ADR 0025, section 9).
 - `[[${AVAILABLE_CRITERIAS}]]`: A list of available criteria (attributes and scores) that can be used for weighting, along with their descriptions.
 - `[(${AVAILABLE_CRITERIAS_JSON})]`: The same criteria as a JSON array, injected unescaped into the output example so `available_criterias` binds to `List<String>`.
 - `[[${TOTAL_PRODUCTS}]]` and `[[${CRITERIAS_STATS}]]`: Real index coverage used to temper literature-first weights with actual data density.
