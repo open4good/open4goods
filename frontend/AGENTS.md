@@ -328,13 +328,14 @@ paragraph, ancestors included).
   `ImpactScoreNote` size `list` under the name, one offer line through `ProductPriceRows` `limit`, the new one first,
   in a right column from 560 px, "Voir la fiche" without offer: the `#empty` slot of `ProductPriceRows`, shown when it
   has no line with a usable price, so the card never repeats its offer logic; GOU-4392) in `ListProductGrid.vue`, which sends
-  `list-product-click`. Behind `runtimeConfig.public.listProductCardEnabled`, off by default
-  (`NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=true`): `CategoryPage.vue` then renders it instead of the card grid and the
-  list rows (the table stays), loaded async. While the flag exists, its styles go to `styles-on-demand`
-  (`FLAGGED_MODULE_STYLE`, `config/style-chunks.ts`) and its chunk is not prefetched (`FLAGGED_DYNAMIC_IMPORTS`): off,
-  the category page links and loads nothing more. The search page (`pages/search/index.vue`, result groups and global
-  results, GOU-4358) and `GuideProductGrid.vue` (guides and blog articles, GOU-4359) follow the same pattern: async
-  `ListProductGrid`, not prefetched, with only the props it declares; in guides `product-widget-click` is still sent.
+  `list-product-click`. Behind `runtimeConfig.public.listProductCardEnabled`, on by default since GOU-4362
+  (`NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=false` brings back the previous cards until their code is removed):
+  `CategoryPage.vue` renders it instead of the card grid and the list rows (the table stays), loaded async. While the
+  flag exists, its styles go to `styles-on-demand` (`FLAGGED_MODULE_STYLE`, `config/style-chunks.ts`) and its chunk is
+  not prefetched (`FLAGGED_DYNAMIC_IMPORTS`): off, the category page links and loads nothing more. The search page
+  (`pages/search/index.vue`, result groups and global results, GOU-4358) and `GuideProductGrid.vue` (guides and blog
+  articles, GOU-4359) follow the same pattern: async `ListProductGrid`, not prefetched, with only the props it
+  declares; in guides `product-widget-click` is still sent.
 
 ## DomainLanguage injection
 
