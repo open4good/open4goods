@@ -964,7 +964,7 @@ Conception : [ADR 0004](../docs/adr/0004-aggregation-service-design.md).
 `BrandReliabilityResolver` donne la valeur `BRAND_RELIABILITY` d'un produit : la note de **fiabilité** (0-200) de sa
 marque commerciale dans le Baromètre SAV Fnac Darty, pour la famille de sa verticale (étude GOU-3874, sections 3 à 5,
 décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la réparabilité ni la durabilité du baromètre.
-Pas encore branché : aucun service de notation ne l'appelle (drapeau et chaîne de notation en 2/2).
+Pas encore branché : aucun service de notation ne l'appelle (drapeau et chaîne de notation : GOU-4426).
 
 - **Marque** : `referentielAttributes.BRAND` cherchée dans l'index des noms revus et des synonymes de `BrandService`
   (`reviewedCanonicalName`, l'index de `resolve`, sans compter d'absence). Marque inconnue : pas de valeur.
