@@ -19,6 +19,7 @@ import org.open4goods.brand.model.ServiceBarometerFamily;
 import org.open4goods.brand.model.ServiceBarometerRating;
 import org.open4goods.brand.model.SiteConfidence;
 import org.open4goods.brand.model.SiteType;
+import org.open4goods.brand.model.SourcedReference;
 import org.open4goods.brand.model.XMetaType;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -38,26 +39,21 @@ class BrandReferentialCompatibilityTest {
     private static final String MAIN_FIXTURE = "/brands-company-mapping/main-2026-12-08-f7ab406d/";
     private static final List<String> MAIN_COMPANIES = List.of("acer-inc", "arcelik-as", "electrolux-ab",
             "samsung-electronics-co-ltd", "tp-vision-europe-bv");
+    /**
+     * Verbatim copy of {@code main} at 806b8ff8 (2026-12-16, lot 2 schema with the Baromètre SAV, sources without
+     * licence), see SOURCE.md.
+     */
+    private static final String CURRENT_MAIN_FIXTURE = "/brands-company-mapping/main-2026-12-16-806b8ff8/";
+    private static final List<String> CURRENT_MAIN_COMPANIES = List.of("apple-inc", "bsh-hausgerate-gmbh",
+            "haier-smart-home-co-ltd", "hisense-home-appliances-group-co-ltd", "whirlpool-corp");
 
     private final RemoteFileCachingService remoteFileCachingService = mock(RemoteFileCachingService.class);
     private final SerialisationService serialisationService = new SerialisationService();
 
     @Test
     void mainReferentialLoadsWithoutLosingAField() throws Exception {
-        String referentialJson = resource("brands-company-mapping.json");
-        BrandService service = new BrandService(remoteFileCachingService, serialisationService,
-                () -> referentialJson, id -> resource("brands/" + id + ".json"));
+        BrandService service = loadWithoutLosingAField(MAIN_FIXTURE, MAIN_COMPANIES);
 
-        JsonNode rawReferential = serialisationService.jsonMapper().readTree(referentialJson);
-        assertThat(service.getReferential().getBrands()).hasSize(rawReferential.get("brands").size());
-        assertSameValues("referential", rawReferential,
-                serialisationService.jsonMapper().valueToTree(service.getReferential()));
-
-        for (String id : MAIN_COMPANIES) {
-            Company company = service.getCompany(id).orElseThrow();
-            assertSameValues(id, serialisationService.jsonMapper().readTree(resource("brands/" + id + ".json")),
-                    serialisationService.jsonMapper().valueToTree(company));
-        }
         assertThat(service.getCompany("arcelik-as").orElseThrow().getCommitments())
                 .extracting(CompanyCommitment::getType)
                 .containsExactly(CommitmentType.SBTI_VALIDATED, CommitmentType.CDP_SCORE);
@@ -73,6 +69,48 @@ class BrandReferentialCompatibilityTest {
         assertThat(acer.getManufacturing()).isEmpty();
         assertThat(service.manufacturer("PHILIPS", "tv").orElseThrow().manufacturer().getName())
                 .isEqualTo("TP Vision Europe B.V.");
+    }
+
+    @Test
+    void currentMainReferentialWithoutLicenseLoadsWithoutLosingAField() throws Exception {
+        BrandService service = loadWithoutLosingAField(CURRENT_MAIN_FIXTURE, CURRENT_MAIN_COMPANIES);
+
+        assertThat(service.getReferential().getServiceBarometerEditions().get(0).getFamilies().get(0).getLabel())
+                .isEqualTo("TV LED");
+        assertThat(service.getCompany("bsh-hausgerate-gmbh").orElseThrow().getParentCompanyId())
+                .isEqualTo("robert-bosch-gmbh");
+        assertThat(service.manufacturer("SHARP", "tv").orElseThrow().sources())
+                .isNotEmpty()
+                .allSatisfy(source -> {
+                    assertThat(source.getLicense()).isNull();
+                    assertThat(source.getLicenseUrl()).isNull();
+                    assertThat(source.isLicensed()).isFalse();
+                });
+        assertThat(service.displayedManufacturingSites("BOSCH", "washing-machine")).isEmpty();
+        assertThat(service.displayedManufacturingSites("PHILIPS", "tv")).isEmpty();
+    }
+
+    @Test
+    void newShapeReadsSourceLicense() throws Exception {
+        Company company = company("""
+                { "schemaVersion": 3, "id": "acme", "name": "Acme",
+                  "manufacturing": [
+                    { "country": "PL", "confidence": "group_factory",
+                      "sources": [
+                        { "url": "https://example.org/plant", "label": "Plant", "retrievedAt": "2026-12-18",
+                          "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
+                        { "url": "https://example.org/report", "license": "Données publiées par la société" },
+                        { "url": "https://example.org/press" }
+                      ] }
+                  ] }
+                """);
+
+        List<SourcedReference> sources = company.getManufacturing().get(0).getSources();
+        assertThat(sources).extracting(SourcedReference::getLicense)
+                .containsExactly("CC0-1.0", "Données publiées par la société", null);
+        assertThat(sources.get(0).getLicenseUrl()).isEqualTo("https://creativecommons.org/publicdomain/zero/1.0/");
+        assertThat(sources.get(1).getLicenseUrl()).isNull();
+        assertThat(sources).extracting(SourcedReference::isLicensed).containsExactly(true, true, false);
     }
 
     @Test
@@ -271,6 +309,28 @@ class BrandReferentialCompatibilityTest {
     }
 
     /**
+     * Loads a verbatim fixture of {@code main} and checks that the referential and
+     * the given companies keep every value once read and serialised again.
+     */
+    private BrandService loadWithoutLosingAField(String fixture, List<String> companies) throws Exception {
+        String referentialJson = resource(fixture, "brands-company-mapping.json");
+        BrandService service = new BrandService(remoteFileCachingService, serialisationService,
+                () -> referentialJson, id -> resource(fixture, "brands/" + id + ".json"));
+
+        JsonNode rawReferential = serialisationService.jsonMapper().readTree(referentialJson);
+        assertThat(service.getReferential().getBrands()).hasSize(rawReferential.get("brands").size());
+        assertSameValues("referential", rawReferential,
+                serialisationService.jsonMapper().valueToTree(service.getReferential()));
+
+        for (String id : companies) {
+            Company company = service.getCompany(id).orElseThrow();
+            assertSameValues(id, serialisationService.jsonMapper().readTree(resource(fixture, "brands/" + id + ".json")),
+                    serialisationService.jsonMapper().valueToTree(company));
+        }
+        return service;
+    }
+
+    /**
      * Loads a referential through {@link BrandService}, every company being
      * {@code Acme}.
      */
@@ -296,8 +356,8 @@ class BrandReferentialCompatibilityTest {
         return company;
     }
 
-    private static String resource(String path) throws Exception {
-        try (InputStream in = BrandReferentialCompatibilityTest.class.getResourceAsStream(MAIN_FIXTURE + path)) {
+    private static String resource(String fixture, String path) throws Exception {
+        try (InputStream in = BrandReferentialCompatibilityTest.class.getResourceAsStream(fixture + path)) {
             if (in == null) {
                 throw new IllegalArgumentException("Not in the fixture: " + path);
             }

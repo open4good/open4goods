@@ -15,6 +15,8 @@ public class ServiceBarometerFamily {
 
     /** Family id, referenced by {@link ServiceBarometerRating#getFamily()} (e.g. {@code "lave-linge"}). */
     private String family;
+    /** Family name as published by the barometer (e.g. {@code "TV LED"}), optional. */
+    private String label;
     /** open4goods vertical ids covered by the family. */
     private List<String> verticalIds = new ArrayList<>();
     /** Optional attribute splitting a vertical between families; {@code null} when the whole vertical belongs to it. */
@@ -26,6 +28,14 @@ public class ServiceBarometerFamily {
 
     public void setFamily(String family) {
         this.family = family;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    public void setLabel(String label) {
+        this.label = label;
     }
 
     public List<String> getVerticalIds() {
