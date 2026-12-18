@@ -120,4 +120,33 @@ describe('GET /api/brands/[slug]', () => {
       }
     }
   )
+
+  it('returns the press articles with seenAt as an ISO instant (GOU-4475)', async () => {
+    getBrand.mockResolvedValue(
+      BrandDtoFromJSON({
+        slug: 'samsung',
+        name: 'SAMSUNG',
+        news: [
+          {
+            title: 'Samsung rappelle des chargeurs',
+            url: 'https://www.lemonde.fr/samsung.html',
+            domain: 'lemonde.fr',
+            seenAt: '2026-12-10T23:30:00Z',
+          },
+        ],
+      })
+    )
+    const handler = await loadHandler()
+
+    const brand = JSON.parse(JSON.stringify(await handler(event)))
+
+    expect(brand.news).toEqual([
+      {
+        title: 'Samsung rappelle des chargeurs',
+        url: 'https://www.lemonde.fr/samsung.html',
+        domain: 'lemonde.fr',
+        seenAt: '2026-12-10T23:30:00.000Z',
+      },
+    ])
+  })
 })

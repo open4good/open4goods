@@ -471,6 +471,119 @@ describe('/marques/[slug] page, commitments and recalls', () => {
   })
 })
 
+// "Dans la presse" (GOU-4475): press articles reviewed by Nudger, apart from the
+// score, the commitments and the recalls. seenAt comes as an ISO instant string,
+// as $fetch hands it over.
+const SAMSUNG_WITH_NEWS = {
+  ...SAMSUNG_WITH_INFO,
+  news: [
+    {
+      title: 'Samsung rappelle des chargeurs défectueux',
+      url: 'https://www.lemonde.fr/economie/article/2026/12/10/samsung.html',
+      domain: 'lemonde.fr',
+      seenAt: '2026-12-10T08:15:00.000Z',
+    },
+    {
+      title: 'Samsung ouvre un atelier de réparation à Lyon',
+      url: 'https://www.ouest-france.fr/economie/samsung-reparation',
+      domain: 'ouest-france.fr',
+      seenAt: '2026-11-02T09:00:00.000Z',
+    },
+  ],
+} as unknown as BrandDto
+
+describe('/marques/[slug] page, in the press', () => {
+  beforeEach(() => {
+    useRuntimeConfig().public.brandPagesEnabled = true
+    brandFetch.mockReset()
+  })
+  afterEach(async () => {
+    useRuntimeConfig().public.brandPagesEnabled = false
+    clearNuxtData()
+    await clearError()
+  })
+
+  it('renders the press articles after the recalls, apart from the score blocks', async () => {
+    brandFetch.mockReturnValue(SAMSUNG_WITH_NEWS)
+    const wrapper = await mountBrandPage()
+
+    const section = wrapper.get('[data-test="brand-news"]')
+    expect(section.get('h2').text()).toBe('Dans la presse')
+    const articles = section.findAll('[data-test="brand-news-article"]')
+    expect(
+      articles.map(article => [
+        article.get('[data-test="brand-news-link"]').text(),
+        article.get('[data-test="brand-news-domain"]').text(),
+        article.get('[data-test="brand-news-date"]').text(),
+      ])
+    ).toEqual([
+      [
+        'Samsung rappelle des chargeurs défectueux',
+        'lemonde.fr',
+        '10 déc. 2026',
+      ],
+      [
+        'Samsung ouvre un atelier de réparation à Lyon',
+        'ouest-france.fr',
+        '2 nov. 2026',
+      ],
+    ])
+    expect(section.get('[data-test="brand-news-notice"]').text()).toContain(
+      'Ce ne sont ni des controverses ni des faits vérifiés.'
+    )
+
+    // Last block, after the recalls; never inside a score, commitment or recall block.
+    const html = wrapper.html()
+    expect(html.indexOf('data-test="brand-news"')).toBeGreaterThan(
+      html.indexOf('data-test="brand-recalls"')
+    )
+    for (const selector of [
+      '[data-test="brand-vertical"]',
+      '[data-test="brand-commitments"]',
+      '[data-test="brand-recalls"]',
+    ]) {
+      for (const block of wrapper.findAll(selector)) {
+        expect(block.find('[data-test="brand-news-article"]').exists()).toBe(
+          false
+        )
+      }
+    }
+  })
+
+  it('renders no press section when the list is empty or missing', async () => {
+    brandFetch.mockReturnValue({ ...SAMSUNG_WITH_INFO, news: [] })
+    const empty = await mountBrandPage()
+    expect(empty.find('[data-test="brand-news"]').exists()).toBe(false)
+    expect(empty.text()).not.toContain('Dans la presse')
+    expect(empty.find('[data-test="brand-recalls"]').exists()).toBe(true)
+    expect(empty.findAll('[data-test="brand-vertical"]')).toHaveLength(2)
+
+    clearNuxtData()
+    brandFetch.mockReturnValue(SAMSUNG_WITH_INFO)
+    const missing = await mountBrandPage()
+    expect(missing.find('[data-test="brand-news"]').exists()).toBe(false)
+    expect(missing.find('[data-test="brand-recalls"]').exists()).toBe(true)
+  })
+
+  it('leaves the recalls section unchanged', async () => {
+    brandFetch.mockReturnValue(SAMSUNG_WITH_INFO)
+    const withoutNews = await mountBrandPage()
+    const recallsWithoutNews = withoutNews
+      .get('[data-test="brand-recalls"]')
+      .html()
+
+    clearNuxtData()
+    brandFetch.mockReturnValue(SAMSUNG_WITH_NEWS)
+    const withNews = await mountBrandPage()
+
+    expect(withNews.find('[data-test="brand-news"]').exists()).toBe(true)
+    expect(withNews.get('[data-test="brand-recalls"]').html()).toBe(
+      recallsWithoutNews
+    )
+    expect(withNews.findAll('[data-test="brand-recall"]')).toHaveLength(2)
+  })
+})
+
 // Baromètre SAV Fnac Darty (GOU-4001): one entry per edition and family, most
 // recent edition first, apart from the score blocks. Dates as ISO strings.
 const BAROMETER_2026 = {

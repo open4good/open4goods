@@ -4697,6 +4697,10 @@
         "safetyGate": "Safety Gate"
       }
     },
+    "news": {
+      "title": "Dans la presse",
+      "notice": "Articles de presse choisis et relus par Nudger. Ce ne sont ni des controverses ni des faits vérifiés. Collecte : GDELT."
+    },
     "barometer": {
       "title": "Baromètre SAV Fnac Darty",
       "notice": "Notes publiées par Fnac Darty d'après les pannes et réparations de son service après-vente, sur 200. Elles ne modifient ni l'ImpactScore ni le score de la marque.",
