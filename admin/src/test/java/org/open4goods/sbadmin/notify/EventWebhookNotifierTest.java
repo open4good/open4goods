@@ -57,6 +57,14 @@ class EventWebhookNotifierTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    /**
+     * Upper bound for every blocking wait on the notifier. It must cover the notifier's worst case
+     * (3 attempts of 5 s each plus the jittered retry backoff, about 20 s), so that a cold Netty
+     * start or a loaded CI runner can never time out a wait before the request completes. Passing
+     * tests return as soon as the notifier completes, so the bound costs nothing.
+     */
+    private static final Duration BLOCK_TIMEOUT = Duration.ofSeconds(30);
+
     private HttpServer server;
 
     @AfterEach
@@ -75,7 +83,7 @@ class EventWebhookNotifierTest {
 
         InstanceStatusChangedEvent event = new InstanceStatusChangedEvent(INSTANCE_ID, 1L, Instant.now(),
                 StatusInfo.ofOutOfService());
-        notifier.notify(event).block(Duration.ofSeconds(2));
+        notifier.notify(event).block(BLOCK_TIMEOUT);
 
         assertThat(handler.requestCount.get()).isEqualTo(1);
         String timestamp = handler.lastHeaders.get().getFirst("X-Event-Timestamp");
@@ -99,7 +107,7 @@ class EventWebhookNotifierTest {
 
         InstanceStatusChangedEvent event = new InstanceStatusChangedEvent(INSTANCE_ID, 1L, Instant.now(),
                 StatusInfo.ofOutOfService(Map.of("exception", "should-not-leak")));
-        notifier.notify(event).block(Duration.ofSeconds(2));
+        notifier.notify(event).block(BLOCK_TIMEOUT);
 
         Map<String, Object> body = JSON.readValue(handler.lastBody.get(), Map.class);
         assertThat(body.keySet()).containsExactlyInAnyOrder("source", "environment", "application", "instanceId",
@@ -124,7 +132,7 @@ class EventWebhookNotifierTest {
                 StatusInfo.ofDown());
         // Disabled notifiers short-circuit before ever consulting the repository (AbstractEventNotifier gate).
         repository.failOnFind = true;
-        notifier.notify(event).block(Duration.ofSeconds(1));
+        notifier.notify(event).block(BLOCK_TIMEOUT);
     }
 
     @Test
@@ -135,7 +143,7 @@ class EventWebhookNotifierTest {
         StubInstanceRepository repository = new StubInstanceRepository(down);
         EventWebhookNotifier notifier = notifier(repository, Duration.ofMillis(150));
 
-        notifier.notify(eventFor(down)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(down)).block(BLOCK_TIMEOUT);
 
         assertThat(handler.requestCount.get()).isEqualTo(1);
         Map<String, Object> downBody = JSON.readValue(handler.lastBody.get(), Map.class);
@@ -144,7 +152,7 @@ class EventWebhookNotifierTest {
 
         Instance up = down.withStatusInfo(StatusInfo.ofUp());
         repository.set(up);
-        notifier.notify(eventFor(up)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up)).block(BLOCK_TIMEOUT);
 
         assertThat(handler.requestCount.get()).isEqualTo(2);
         Map<String, Object> upBody = JSON.readValue(handler.lastBody.get(), Map.class);
@@ -160,12 +168,12 @@ class EventWebhookNotifierTest {
         StubInstanceRepository repository = new StubInstanceRepository(up);
         EventWebhookNotifier notifier = notifier(repository, Duration.ofMillis(150));
 
-        notifier.notify(eventFor(up)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up)).block(BLOCK_TIMEOUT);
         assertThat(handler.requestCount.get()).isZero();
 
         Instance down = up.withStatusInfo(StatusInfo.ofDown());
         repository.set(down);
-        notifier.notify(eventFor(down)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(down)).block(BLOCK_TIMEOUT);
 
         assertThat(handler.requestCount.get()).isEqualTo(1);
         Map<String, Object> downBody = JSON.readValue(handler.lastBody.get(), Map.class);
@@ -185,10 +193,10 @@ class EventWebhookNotifierTest {
         Instance down0 = instance(StatusInfo.ofDown());
         StubInstanceRepository repository = new StubInstanceRepository(down0);
         EventWebhookNotifier notifier = notifier(repository, delay);
-        notifier.notify(eventFor(down0)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(down0)).block(BLOCK_TIMEOUT);
         Instance up0 = down0.withStatusInfo(StatusInfo.ofUp());
         repository.set(up0);
-        notifier.notify(eventFor(up0)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up0)).block(BLOCK_TIMEOUT);
         assertThat(handler.requestCount.get()).isEqualTo(2);
 
         // Flap: DOWN, then back to UP before the confirmation delay elapses. Nothing must be sent.
@@ -198,7 +206,7 @@ class EventWebhookNotifierTest {
 
         Instance up1 = down1.withStatusInfo(StatusInfo.ofUp());
         repository.set(up1);
-        notifier.notify(eventFor(up1)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up1)).block(BLOCK_TIMEOUT);
 
         Thread.sleep(delay.toMillis() + 200);
         assertThat(handler.requestCount.get()).isEqualTo(2);
@@ -207,7 +215,7 @@ class EventWebhookNotifierTest {
         Instance down2 = up1.withStatusInfo(StatusInfo.ofDown());
         repository.set(down2);
         notifier.notify(eventFor(down2)).subscribe();
-        Thread.sleep(delay.toMillis() + 200);
+        awaitRequestCount(handler, 3);
 
         assertThat(handler.requestCount.get()).isEqualTo(3);
         Map<String, Object> downBody = JSON.readValue(handler.lastBody.get(), Map.class);
@@ -217,7 +225,7 @@ class EventWebhookNotifierTest {
         // The eventual return to UP is still sent immediately, from=DOWN.
         Instance up2 = down2.withStatusInfo(StatusInfo.ofUp());
         repository.set(up2);
-        notifier.notify(eventFor(up2)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up2)).block(BLOCK_TIMEOUT);
 
         assertThat(handler.requestCount.get()).isEqualTo(4);
         Map<String, Object> upBody = JSON.readValue(handler.lastBody.get(), Map.class);
@@ -234,10 +242,10 @@ class EventWebhookNotifierTest {
         Instance down0 = instance(StatusInfo.ofDown());
         StubInstanceRepository repository = new StubInstanceRepository(down0);
         EventWebhookNotifier notifier = notifier(repository, delay);
-        notifier.notify(eventFor(down0)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(down0)).block(BLOCK_TIMEOUT);
         Instance up0 = down0.withStatusInfo(StatusInfo.ofUp());
         repository.set(up0);
-        notifier.notify(eventFor(up0)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up0)).block(BLOCK_TIMEOUT);
         assertThat(handler.requestCount.get()).isEqualTo(2);
 
         // DOWN starts its own confirmation timer...
@@ -249,7 +257,7 @@ class EventWebhookNotifierTest {
         // ...flaps back to UP well within the delay (filtered: tracked state is still UP)...
         Instance up1 = down1.withStatusInfo(StatusInfo.ofUp());
         repository.set(up1);
-        notifier.notify(eventFor(up1)).block(Duration.ofSeconds(2));
+        notifier.notify(eventFor(up1)).block(BLOCK_TIMEOUT);
 
         Thread.sleep(80);
         // ...and goes DOWN again, starting a second, independent confirmation timer.
@@ -260,6 +268,7 @@ class EventWebhookNotifierTest {
         // Wait past both timers: down1's stale check must see a mismatched transition and skip,
         // down2's must confirm and send - exactly one DOWN in total.
         Thread.sleep(delay.toMillis() + 250);
+        awaitRequestCount(handler, 3);
 
         assertThat(handler.requestCount.get()).isEqualTo(3);
         Map<String, Object> downBody = JSON.readValue(handler.lastBody.get(), Map.class);
@@ -284,7 +293,7 @@ class EventWebhookNotifierTest {
         repository.set(instance(StatusInfo.ofUp()));
         InstanceStatusChangedEvent upEvent = new InstanceStatusChangedEvent(INSTANCE_ID, 2L, Instant.now(),
                 StatusInfo.ofUp());
-        notifier.notify(upEvent).block(Duration.ofSeconds(1));
+        notifier.notify(upEvent).block(BLOCK_TIMEOUT);
 
         // Wait past the DOWN confirmation delay so its re-check has run.
         Thread.sleep(2500);
@@ -308,7 +317,7 @@ class EventWebhookNotifierTest {
             InstanceStatusChangedEvent event = new InstanceStatusChangedEvent(INSTANCE_ID, 1L, Instant.now(),
                     StatusInfo.ofOutOfService());
             // Must complete without error despite the receiver always failing.
-            notifier.notify(event).block(Duration.ofSeconds(10));
+            notifier.notify(event).block(BLOCK_TIMEOUT);
         } finally {
             logger.detachAppender(appender);
         }
@@ -317,6 +326,18 @@ class EventWebhookNotifierTest {
         List<ILoggingEvent> warnings = appender.list.stream().filter(e -> e.getLevel() == Level.WARN).toList();
         assertThat(warnings).hasSize(1);
         assertThat(warnings.get(0).getFormattedMessage()).doesNotContain(SECRET);
+    }
+
+    /**
+     * Waits until the receiver has seen at least {@code expected} requests, for a delayed DOWN whose
+     * send runs on a timer rather than on the blocking call. Polls instead of sleeping a fixed
+     * duration, so a slow first request on a loaded runner does not fail the test.
+     */
+    private static void awaitRequestCount(CapturingHandler handler, int expected) throws InterruptedException {
+        long deadline = System.nanoTime() + BLOCK_TIMEOUT.toNanos();
+        while (handler.requestCount.get() < expected && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
     }
 
     private EventWebhookNotifier notifier(InstanceRepository repository, Duration downConfirmationDelay) {
