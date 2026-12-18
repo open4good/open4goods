@@ -654,6 +654,12 @@ page read it.
   `front.css.output-directory`: one `<vertical>.ndjson` per vertical (one `CssProductInput` per line) and
   `report.json` / `report.md` (per vertical: examined, eligible, count by exclusion reason; a product failing several
   rules counts once per reason).
+- Dry run at startup (GOU-4484): with `front.css.enabled=true` and `front.css.dry-run-on-startup=true` (default
+  `false`, `FRONT_CSS_DRY_RUN_ON_STARTUP`), front-api starts **one** run in the background once the application is
+  ready (`CssDryRunStartupRunner`, same path as `POST /admin/css/dry-run`, same files, no Google client). It needs no
+  site editor session: Ops sets both options (`front.css.sync.enabled=false`), restarts front-api, reads `report.json`
+  in `front.css.output-directory` on the host, then sets `dry-run-on-startup` back to `false`. A failed run ends in an
+  `ERROR` log line and never fails the startup.
 
 ### Google CSS synchronisation (GOU-2081)
 

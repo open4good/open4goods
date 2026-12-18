@@ -3,7 +3,12 @@ package org.open4goods.nudgerfrontapi.service.css;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.controller.api.CssDryRunController;
@@ -11,7 +16,10 @@ import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
@@ -31,7 +39,8 @@ class CssContextStartupTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(PropertiesOnly.class, CssEligibilityService.class, CssProductInputMapper.class,
-                    CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class)
+                    CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class,
+                    CssDryRunStartupRunner.class)
             .withBean(ProductRepository.class, () -> mock(ProductRepository.class))
             .withBean(VerticalsConfigService.class, () -> mock(VerticalsConfigService.class))
             .withBean(MerchantDomainsService.class, () -> mock(MerchantDomainsService.class))
@@ -46,6 +55,7 @@ class CssContextStartupTest {
             assertThat(context).doesNotHaveBean(CssDryRunService.class);
             assertThat(context).doesNotHaveBean(CssProductInputMapper.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
+            assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
         });
     }
 
@@ -58,6 +68,60 @@ class CssContextStartupTest {
             assertThat(context).hasSingleBean(CssProductInputMapper.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
         });
+    }
+
+    @Test
+    void dryRunOnStartupWritesTheReportOnceReady(@TempDir Path directory) {
+        runner.withPropertyValues("front.css.enabled=true", "front.css.dry-run-on-startup=true",
+                "front.css.output-directory=" + directory).run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(CssDryRunStartupRunner.class);
+                    assertThat(directory.resolve("report.json")).doesNotExist();
+
+                    publishApplicationReady(context);
+
+                    CssDryRunService service = context.getBean(CssDryRunService.class);
+                    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+                    while (service.lastReport() == null && System.nanoTime() < deadline) {
+                        Thread.sleep(20);
+                    }
+                    assertThat(service.lastReport()).isNotNull();
+                    assertThat(directory.resolve("report.json")).isRegularFile();
+                    assertThat(directory.resolve("report.md")).isRegularFile();
+                });
+    }
+
+    @Test
+    void dryRunOnStartupOffStartsNoRun(@TempDir Path directory) {
+        runner.withPropertyValues("front.css.enabled=true", "front.css.dry-run-on-startup=false",
+                "front.css.output-directory=" + directory).run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
+
+                    publishApplicationReady(context);
+
+                    CssDryRunService service = context.getBean(CssDryRunService.class);
+                    assertThat(service.isRunning()).isFalse();
+                    assertThat(service.lastReport()).isNull();
+                    try (var files = Files.list(directory)) {
+                        assertThat(files).isEmpty();
+                    }
+                });
+    }
+
+    @Test
+    void dryRunOnStartupWithoutCssEnabledCreatesNoBean() {
+        runner.withPropertyValues("front.css.dry-run-on-startup=true").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
+            assertThat(context).doesNotHaveBean(CssDryRunService.class);
+        });
+    }
+
+    /** ApplicationContextRunner refreshes the context but never publishes {@link ApplicationReadyEvent}. */
+    private static void publishApplicationReady(AssertableApplicationContext context) {
+        context.publishEvent(new ApplicationReadyEvent(new SpringApplication(), new String[0],
+                context.getSourceApplicationContext(), Duration.ZERO));
     }
 
     @Test

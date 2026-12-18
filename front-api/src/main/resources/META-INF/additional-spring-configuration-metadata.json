@@ -808,6 +808,13 @@
       "defaultValue": false
     },
     {
+      "name": "front.css.dry-run-on-startup",
+      "type": "java.lang.Boolean",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Starts one CSS dry run in the background once the application is ready (needs front.css.enabled=true). Nothing is sent to Google.",
+      "defaultValue": false
+    },
+    {
       "name": "front.css.output-directory",
       "type": "java.lang.String",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
