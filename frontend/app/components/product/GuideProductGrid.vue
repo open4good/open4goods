@@ -24,7 +24,7 @@
       <ListProductGrid
         v-if="listProductCardEnabled"
         :products="products"
-        title-tag="h3"
+        :title-tag="title ? 'h4' : 'h3'"
         :priority-count="0"
         :list-tracking="listTracking"
       />

@@ -434,6 +434,25 @@ describe('GuideProductGrid', () => {
     })
 
     it.each([
+      [undefined, 'h3'],
+      ['Notre sélection', 'h4'],
+    ] as const)(
+      'puts the card names one level under the widget title (%s)',
+      async (title, tag) => {
+        config.listProductCardEnabled = true
+        fetchMock.mockResolvedValue({ products: { data: products } })
+        const wrapper = await mountSuspended(GuideProductGrid, {
+          props: { vertical: `tv-flag-title-${tag}`, title },
+        })
+        await flushPromises()
+
+        expect(
+          wrapper.findAll(`.list-product-grid ${tag}.list-product-card__title`)
+        ).toHaveLength(2)
+      }
+    )
+
+    it.each([
       [undefined, 'guide'],
       ['article', 'article'],
     ] as const)(
@@ -455,10 +474,19 @@ describe('GuideProductGrid', () => {
           wrapper.findAll('.list-product-grid [role="listitem"]')
         ).toHaveLength(2)
 
+        trackEventMock.mockClear()
         await wrapper
           .find('[data-list-position="2"] [data-list-product-link]')
           .trigger('click')
 
+        // One click, one event of each name: no double emission through bubbling.
+        const sent = trackEventMock.mock.calls.map(([name]) => name)
+        expect(
+          sent.filter(name => name === 'product-widget-click')
+        ).toHaveLength(1)
+        expect(sent.filter(name => name === 'list-product-click')).toHaveLength(
+          1
+        )
         expect(trackEventMock).toHaveBeenCalledWith('product-widget-click', {
           props: {
             page: expect.any(String),
