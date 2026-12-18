@@ -50,8 +50,26 @@ public class ProductConditionParser {
 	/** Whole-word occasion indicators of a composite label ("Neuf - reconditionne", "New (open box)"). */
 	private static final Pattern OCCASION_INDICATOR = Pattern.compile("(?iu)(?<!\\p{L})(?:RECONDITIONNE\\p{L}*|REFURB\\p{L}*"
 			+ "|RECONDITIONED|OCCASION|USED|USATO|USADO|GEBRAUCHT|OPEN BOX|DEBALLE\\p{L}*|DEFAUT\\p{L}*|B WARE|EXPOSITION"
-			+ "|DEMO|OUTLET|SECONDE MAIN|SECOND HAND|PRE OWNED|PREOWNED|RICONDIZIONATO|REACONDICIONADO|TWEEDEHANDS"
+			+ "|DEMO|SECONDE MAIN|SECOND HAND|PRE OWNED|PREOWNED|RICONDIZIONATO|REACONDICIONADO|TWEEDEHANDS"
 			+ "|GENERALUBERHOLT)(?!\\p{L})");
+
+	/** "Near new" phrases: used goods that contain the word "new" ("Comme neuf", "Like new", "Remis a neuf"). */
+	private static final Pattern NEAR_NEW_PHRASE = Pattern.compile(
+			"(?iu)(?<!\\p{L})(?:COMME NEUF|LIKE NEW|REMIS A NEUF|A NEUF|WIE NEU|COME NUOVO|COMO NUEVO)(?!\\p{L})");
+
+	/** Same, plus "Etat neuf", which is genuinely new but is the other half of "Neuf ou etat neuf". */
+	private static final Pattern NEAR_NEW_OR_STATE = Pattern.compile(
+			"(?iu)(?<!\\p{L})(?:COMME NEUF|LIKE NEW|REMIS A NEUF|A NEUF|WIE NEU|COME NUOVO|COMO NUEVO|ETAT NEUF)(?!\\p{L})");
+
+	/** Grade words that can be the used half of an alternative ("Neuf ou tres bon etat"). */
+	private static final Pattern GRADE_WORD = Pattern.compile(
+			"(?iu)(?<!\\p{L})(?:TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT|EXCELLENT|VERY GOOD|GOOD|CORRECT)(?!\\p{L})");
+
+	/** "Without defect": the word DEFAUT does not then announce a used item. */
+	private static final Pattern WITHOUT_DEFECT = Pattern.compile("(?iu)(?<!\\p{L})SANS DEFAUT\\p{L}*");
+
+	/** Longest label (in words) in which a used indicator anywhere is trusted; longer text is not a condition. */
+	private static final int MAX_INDICATOR_WORDS = 3;
 
 	/** Words that say "new" in a composite label. */
 	private static final Pattern NEW_WORD = Pattern.compile("(?iu)(?<!\\p{L})(?:NEUF|NEUFS|NEUVE|NEUVES|NEW|NEU|NUEVO|NUOVO|NIEUW|NEUWARE)(?!\\p{L})");
@@ -113,8 +131,11 @@ public class ProductConditionParser {
 		}
 		String raw = normalize(val);
 		// Alternatives and uncertain "new" are decided before anything else ("Neuf/Occasion", "New other")
-		if (NEW_WORD.matcher(raw).find()
-				&& ((OCCASION_INDICATOR.matcher(raw).find() && ALTERNATIVE_JOINER.matcher(raw).find())
+		// "Comme neuf" and friends are used goods: they do not count as the word "new"
+		String unmasked = NEAR_NEW_PHRASE.matcher(raw).replaceAll(" ");
+		if (NEW_WORD.matcher(unmasked).find()
+				&& ((ALTERNATIVE_JOINER.matcher(raw).find() && (OCCASION_INDICATOR.matcher(unmasked).find()
+						|| NEAR_NEW_OR_STATE.matcher(raw).find() || GRADE_WORD.matcher(unmasked).find()))
 						|| UNCERTAIN_NEW.matcher(raw).find())) {
 			return new Classification(Kind.UNKNOWN, null, raw.replace('/', ' ').replaceAll("\\s+", " ").trim());
 		}
@@ -142,9 +163,15 @@ public class ProductConditionParser {
 				|| (words.length > 1 && Set.of("SECONDE MAIN", "SECOND HAND", "PRE OWNED").contains(first + " " + words[1]))) {
 			return recognised(ProductCondition.OCCASION, label);
 		}
-		// A used indicator anywhere makes the label used ("Neuf - reconditionne", "Certified Refurbished")
-		if (OCCASION_INDICATOR.matcher(label).find()) {
+		if (label.startsWith("COMME NEUF ") || label.startsWith("LIKE NEW ") || label.startsWith("REMIS A NEUF ")
+				|| label.startsWith("WIE NEU ") || label.startsWith("COME NUOVO ") || label.startsWith("COMO NUEVO ")) {
 			return recognised(ProductCondition.OCCASION, label);
+		}
+		// A used indicator in a short label makes it used ("Neuf - reconditionne", "Certified Refurbished"); a longer
+		// text is a shifted row or a description, not a condition
+		if (OCCASION_INDICATOR.matcher(WITHOUT_DEFECT.matcher(label).replaceAll(" ")).find()) {
+			return words.length <= MAX_INDICATOR_WORDS ? recognised(ProductCondition.OCCASION, label)
+					: new Classification(Kind.UNKNOWN, null, label);
 		}
 		if (NEW_FIRST_WORDS.contains(first)) {
 			return recognised(ProductCondition.NEW, label);

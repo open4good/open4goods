@@ -18,7 +18,8 @@ class ProductConditionParserTest {
             "https://schema.org/NewCondition", "schema.org/NewCondition", "NewCondition", "Neuf sous blister",
             "New - sealed", "https://www.schema.org/NewCondition",
             "Neuf, sous blister", "Neuf,", "Neuf;", "New,", "\"new\"", "'neuf'", "Article neuf", "Produit neuf sous blister",
-            "Etat : Neuf", "Neuware", "Neuf couleur or", "Neuf - Grade A");
+            "Etat : Neuf", "Neuware", "Neuf couleur or", "Neuf - Grade A",
+            "Neuf - sans défaut");
 
     private static final List<String> OCCASION_LABELS = List.of("VERY_GOOD", "Etat correct", "Très bon état", "used",
             "Occasion", "Occasion - Bon état", "Reconditionné - Très bon état", "Reconditionnée", "reconditionnés",
@@ -36,7 +37,11 @@ class ProductConditionParserTest {
             "Occasion, très bon état", "Produit d'occasion", "Article d'occasion", "Etat : Occasion", "Etat : Comme neuf",
             "État : Très bon", "Grade A - Reconditionné", "Certified Refurbished", "Smartphone reconditionné",
             "Gebraucht - sehr gut", "Gebruikt", "Come nuovo", "Como nuevo", "Wie neu", "Renewed", "Very good condition",
-            "Excellent - Grade A", "Correct - Grade C", "Occasions", "Seconde vie");
+            "Excellent - Grade A", "Correct - Grade C", "Occasions", "Seconde vie",
+            // round 5: used half first, near-new phrase after the joiner
+            "Used/Like New", "Used / Like new", "Refurbished/Like new", "Occasion / Comme neuf",
+            "Reconditionné / Comme neuf", "Seconde main / Comme neuf", "Remis à neuf / Garantie", "Démo", "Exposition",
+            "Produit d'exposition");
 
     private static final List<String> ABSENT_VALUES = java.util.Arrays.asList(null, "", "  ", "2500", "12,5", "NON",
             "oui", "EUR", "€", "N/A", "NA", "EN STOCK", "In stock", "Disponible", "Indisponible", "Rupture",
@@ -51,7 +56,13 @@ class ProductConditionParserTest {
             // known grade abbreviations must not fall in the two-letter rule (ABSENT, hence the NEW default)
             "BE", "TB", "TBE", "HS", "LN", "OB",
             // alternatives are ambiguous whatever the joiner; "or" alone is the French gold
-            "Neuf/Occasion", "Neuf / occasion", "New or used", "Damaged", "Nouveauté", "Premium");
+            "Neuf/Occasion", "Neuf / occasion", "New or used", "Damaged", "Nouveauté", "Premium",
+            // round 5: new half + joiner + near-new phrase or grade
+            "Neuf ou comme neuf", "Neuf, ou comme neuf", "Neuf/Comme neuf", "New or like new", "Neuf ou très bon état",
+            "Neuf ou bon état", "Neuf ou état neuf",
+            // long texts are shifted rows or descriptions, not conditions
+            "Can be used for indoor and outdoor", "Widely used in kitchens", "Idéal pour toute occasion",
+            "Exposition au soleil déconseillée", "Neuf (pas d'occasion)", "Outlet");
 
     @Test
     void newLabelsAreNew() {
