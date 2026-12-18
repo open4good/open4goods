@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -105,24 +107,63 @@ class FeedIndexingWorkerConditionTest {
     }
 
     /**
-     * Without a condition and with a NEW default, the utm_campaign of the url marks used goods (mobile24 case).
+     * Without a condition and with a NEW default, the utm_campaign of a TradeTracker url marks used goods (mobile24
+     * case): raw merchant url, and tracking link whose u= target is encoded once, twice or not at all.
      */
     @Test
     void utmCampaignMarksUsedOffersWhenNoConditionIsGiven() throws Exception {
         String mobile24 = "https://www.mobile24.fr/p/galaxy?utm_source=tt&utm_campaign=T%C3%A9l%C3%A9phones_d%27occasion&utm_medium=cpc";
-        assertThat(parse(config(ProductCondition.NEW), urlRow(mobile24)).getProductState()).isEqualTo(ProductCondition.OCCASION);
-        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?utm_campaign=T%C3%A9l%C3%A9phones+reconditionn%C3%A9s"))
+        assertThat(parse(tradeTracker(), urlRow(mobile24)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=T%C3%A9l%C3%A9phones+reconditionn%C3%A9s"))
                 .getProductState()).isEqualTo(ProductCondition.OCCASION);
-        // negatives: other campaign, no campaign, campaign param of another name
-        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?utm_campaign=soldes_ete")).getProductState())
+        // tracking link: u= not encoded, encoded once, encoded twice
+        String tracking = "https://tc.tradetracker.net/?c=1&m=2&a=3&u=";
+        assertThat(parse(tradeTracker(), urlRow(tracking + mobile24)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        String once = URLEncoder.encode(mobile24, StandardCharsets.UTF_8);
+        assertThat(parse(tradeTracker(), urlRow(tracking + once)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        String twice = URLEncoder.encode(once, StandardCharsets.UTF_8);
+        assertThat(parse(tradeTracker(), urlRow(tracking + twice)).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        // negatives: other campaign (also behind a tracking link), no campaign, campaign param of another name
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?utm_campaign=soldes_ete")).getProductState())
                 .isEqualTo(ProductCondition.NEW);
-        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p")).getProductState()).isEqualTo(ProductCondition.NEW);
-        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?my_utm_campaign=occasion")).getProductState())
+        assertThat(parse(tradeTracker(), urlRow(tracking + URLEncoder.encode("https://x.fr/p?utm_campaign=soldes_ete",
+                StandardCharsets.UTF_8))).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p")).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(tradeTracker(), urlRow("https://x.fr/p?my_utm_campaign=occasion")).getProductState())
                 .isEqualTo(ProductCondition.NEW);
         // a condition given by the line wins
         Map<String, String> withNew = urlRow(mobile24);
         withNew.put("condition", "neuf");
-        assertThat(parse(config(ProductCondition.NEW), withNew).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(tradeTracker(), withNew).getProductState()).isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * The utm_campaign hint is limited to TradeTracker feeds: another network with the same url stays NEW.
+     */
+    @Test
+    void utmCampaignHintIgnoresNonTradeTrackerFeeds() throws Exception {
+        String url = "https://www.mobile24.fr/p/galaxy?utm_campaign=T%C3%A9l%C3%A9phones_d%27occasion";
+        assertThat(parse(config(ProductCondition.NEW), urlRow(url)).getProductState()).isEqualTo(ProductCondition.NEW);
+        assertThat(parse(config(ProductCondition.NEW), urlRow("https://x.fr/p?utm_campaign=occasion")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+    }
+
+    /**
+     * Currency codes without meaning (X*, codes replaced by the euro) do not skip the offer: the configured one applies.
+     */
+    @Test
+    void meaninglessCurrencyCodesKeepTheConfiguredCurrency() throws Exception {
+        for (String filler : List.of("XXX", "XTS", "XAU", "FRF", "DEM", "ITL", "ESP", "BEF", "NLG", "ATS", "PTE", "FIM", "IEP",
+                "GRD", "LUF")) {
+            assertThat(parse(config(ProductCondition.NEW), row("currency", filler)).getPrice().getCurrency()).as(filler)
+                    .isEqualTo(Currency.EUR);
+        }
+    }
+
+    private static DataSourceProperties tradeTracker() {
+        DataSourceProperties config = config(ProductCondition.NEW);
+        config.setUsedFromUtmCampaign(true);
+        return config;
     }
 
     /**

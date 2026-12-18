@@ -16,7 +16,7 @@ class ProductConditionParserTest {
     private static final List<String> NEW_LABELS = List.of("NEUF", "neuve", "Neufs", "Neuves", "new", "Brand New", "NEW_ITEM",
             "New item", "etat neuf", "Neu", "Nuevo", "Nuovo", "Nieuw", "http://schema.org/NewCondition",
             "https://schema.org/NewCondition", "schema.org/NewCondition", "NewCondition", "Neuf sous blister",
-            "New - sealed");
+            "New - sealed", "https://www.schema.org/NewCondition");
 
     private static final List<String> OCCASION_LABELS = List.of("VERY_GOOD", "Etat correct", "Très bon état", "used",
             "Occasion", "Occasion - Bon état", "Reconditionné - Très bon état", "Reconditionnée", "reconditionnés",
@@ -24,14 +24,23 @@ class ProductConditionParserTest {
             "Remis à neuf", "Parfait état", "Like new", "Open box", "Gebraucht", "Generalüberholt", "B-Ware",
             "Usato", "Ricondizionato", "Usado", "Reacondicionado", "Tweedehands", "Comme neuf", "comme-neuf",
             "http://schema.org/UsedCondition", "https://schema.org/RefurbishedCondition",
-            "schema.org/DamagedCondition", "UsedCondition");
+            "schema.org/DamagedCondition", "UsedCondition",
+            // used-grade prefixes, with or without a grade (round 3, session choice)
+            "Très bon état - Grade A", "Comme neuf - Grade A", "Bon état Grade B", "Etat correct - Grade C",
+            "Parfait état Grade A", "https://www.schema.org/UsedCondition",
+            // a used indicator beats the leading "new" word
+            "Neuf - reconditionné", "New - refurbished", "New (open box)", "Neuf déballé", "Neuf avec défaut");
 
     private static final List<String> ABSENT_VALUES = java.util.Arrays.asList(null, "", "  ", "2500", "12,5", "NON",
             "oui", "EUR", "€", "N/A", "NA", "EN STOCK", "In stock", "Disponible", "Indisponible", "Rupture",
             "Rupture de stock", "Out of stock", "Available", "Sur commande", "PreOrder", "Unknown", "Inconnu",
             "Non spécifié", "Non renseigné", "?", "-", "CA", "TX", "fr");
 
-    private static final List<String> UNKNOWN_VALUES = List.of("A", "B", "Grade A+", "Excellent plus", "Zorglub");
+    private static final List<String> UNKNOWN_VALUES = List.of("A", "B", "Grade A+", "Excellent plus", "Zorglub",
+            // present but ambiguous: the offer is skipped
+            "Neuf ou occasion", "New other (see details)", "Grade B", "Grade A",
+            // known grade abbreviations must not fall in the two-letter rule (ABSENT, hence the NEW default)
+            "BE", "TB", "TBE", "HS", "LN", "OB");
 
     @Test
     void newLabelsAreNew() {

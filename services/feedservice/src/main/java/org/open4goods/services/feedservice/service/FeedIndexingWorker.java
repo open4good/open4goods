@@ -354,9 +354,16 @@ public class FeedIndexingWorker implements Runnable {
 	/** Currency columns of the feeds that carry one. */
 	private static final List<String> DEFAULT_CURRENCY_COLUMNS = List.of("currency", "currency_code", "devise");
 
-	/** ISO 4217 codes. */
+	/** Historic ISO 4217 codes replaced by the euro. */
+	private static final Set<String> EURO_REPLACED_CODES = Set.of("FRF", "DEM", "ITL", "ESP", "BEF", "NLG", "ATS", "PTE",
+			"FIM", "IEP", "GRD", "LUF", "CYP", "MTL", "SKK", "SIT", "EEK", "LVL", "LTL", "HRK", "BGN");
+
+	/** Active ISO 4217 codes ({@link #EURO_REPLACED_CODES} and X* codes excluded). */
 	private static final Set<String> ISO_CURRENCY_CODES = java.util.Currency.getAvailableCurrencies().stream()
-			.map(java.util.Currency::getCurrencyCode).collect(Collectors.toUnmodifiableSet());
+			.map(java.util.Currency::getCurrencyCode)
+			// X* are test/metal/fund codes (XXX, XTS, XAU...), the others were replaced by the euro: filler values
+			.filter(code -> !code.startsWith("X") && !EURO_REPLACED_CODES.contains(code))
+			.collect(Collectors.toUnmodifiableSet());
 
 	/** Generic hint: a campaign name that announces used goods (see {@link UsedKeywordMatcher}). */
 	private UsedKeywordMatcher usedKeywordMatcher = new UsedKeywordMatcher(UsedKeywordMatcher.DEFAULT_KEYWORDS);
@@ -367,9 +374,10 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	/**
-	 * Raised when an offer states a condition that is not a known one. The offer is skipped at ingestion: it never
-	 * reaches the completion service, which would give it the datasource default condition. No stack trace: feeds
-	 * have millions of lines.
+	 * Base of the offers skipped at ingestion: {@link UnknownConditionException} (a condition that is present but not
+	 * a known one) and {@link ForeignCurrencyException} (a price in another currency than the datasource one). A
+	 * skipped offer never reaches the completion service, which would give it the datasource default condition or
+	 * currency. No stack trace: feeds have millions of lines.
 	 */
 	static class SkippedOfferException extends ValidationException {
 
@@ -899,10 +907,11 @@ public class FeedIndexingWorker implements Runnable {
 	    addResources(dataFragment, item, config, dedicatedLogger);
 	    boolean explicitStockAvailability = setInStock(dataFragment, item, config, dedicatedLogger);
 	    setShippingDetails(dataFragment, item, config, dedicatedLogger, explicitStockAvailability);
-	    if (!setProductState(dataFragment, item, config) && ProductCondition.NEW.equals(config.getDefaultItemCondition())
-	            && usedFromCampaign(merchantUrl)) {
+	    boolean occasionFromUtm = false;
+	    if (!setProductState(dataFragment, item, config) && config.isUsedFromUtmCampaign()
+	            && ProductCondition.NEW.equals(config.getDefaultItemCondition()) && usedFromCampaign(merchantUrl)) {
 	        dataFragment.setProductState(ProductCondition.OCCASION);
-	        occasionFromUtmItems++;
+	        occasionFromUtm = true;
 	    }
 	    addReferentielAttributes(dataFragment, item, config, dedicatedLogger);
 	    addExternalIds(dataFragment, item, config);
@@ -912,6 +921,10 @@ public class FeedIndexingWorker implements Runnable {
 	    enforceAffiliatedUrl(dataFragment);
 	    enforceTrackedUrl(dataFragment, config);
 	    dataFragment.validate(config.getValidationFields());
+	    // Counted once the offer is valid, so that skipped lines do not inflate it
+	    if (occasionFromUtm) {
+	        occasionFromUtmItems++;
+	    }
 	    
 	    return dataFragment;
 	}
@@ -1456,15 +1469,67 @@ public class FeedIndexingWorker implements Runnable {
 
 	/**
 	 * Tells whether the {@code utm_campaign} of an offer url announces used goods ("Telephones_d'occasion"). Only
-	 * called for lines without any condition whose datasource default is NEW.
+	 * called for TradeTracker lines without any condition whose datasource default is NEW. The url is either the
+	 * merchant url or a tracking link {@code tc.tradetracker.net/?c=..&m=..&a=..&u=<merchant url>} whose {@code u}
+	 * target is encoded once, twice or not at all.
 	 *
-	 * @param url merchant url of the offer, may be {@code null}
+	 * @param url offer url, may be {@code null}
 	 * @return {@code true} when the campaign matches the used-goods keywords
 	 */
 	private boolean usedFromCampaign(String url) {
 	    if (url == null) {
 	        return false;
 	    }
+	    if (campaignIsUsed(url)) {
+	        return true;
+	    }
+	    String target = queryParameter(url, "u");
+	    if (target == null) {
+	        target = queryParameter(url, "url");
+	    }
+	    // The target is decoded up to twice: a url encoded twice shows its utm_campaign only after the second pass
+	    for (int pass = 0; pass < 2 && target != null; pass++) {
+	        target = decodeOrNull(target);
+	        if (target != null && campaignIsUsed(target)) {
+	            return true;
+	        }
+	    }
+	    return false;
+	}
+
+	/**
+	 * Reads the raw (still encoded) value of a query parameter.
+	 *
+	 * @param url url to read
+	 * @param name parameter name
+	 * @return the raw value, or {@code null} when absent
+	 */
+	private static String queryParameter(String url, String name) {
+	    int query = url.indexOf('?');
+	    if (query < 0) {
+	        return null;
+	    }
+	    String fragmentless = url.substring(query + 1);
+	    for (String pair : fragmentless.split("&")) {
+	        if (pair.startsWith(name + "=")) {
+	            return pair.substring(name.length() + 1);
+	        }
+	    }
+	    return null;
+	}
+
+	private static String decodeOrNull(String value) {
+	    try {
+	        return URLDecoder.decode(value, StandardCharsets.UTF_8);
+	    } catch (IllegalArgumentException e) {
+	        return null;
+	    }
+	}
+
+	/**
+	 * Tells whether the {@code utm_campaign} parameter of a plain (decoded) url matches the used-goods keywords.
+	 */
+	private boolean campaignIsUsed(String url) {
 	    int start = url.indexOf("utm_campaign=");
 	    if (start < 0 || (start > 0 && url.charAt(start - 1) != '?' && url.charAt(start - 1) != '&')) {
 	        return false;
@@ -1474,12 +1539,8 @@ public class FeedIndexingWorker implements Runnable {
 	    while (end < url.length() && url.charAt(end) != '&' && url.charAt(end) != '#') {
 	        end++;
 	    }
-	    try {
-	        String campaign = URLDecoder.decode(url.substring(start, end), StandardCharsets.UTF_8).replace('_', ' ');
-	        return usedKeywordMatcher.firstMatch(campaign) != null;
-	    } catch (IllegalArgumentException e) {
-	        return false;
-	    }
+	    String campaign = decodeOrNull(url.substring(start, end));
+	    return campaign != null && usedKeywordMatcher.firstMatch(campaign.replace('_', ' ')) != null;
 	}
 
 	/**

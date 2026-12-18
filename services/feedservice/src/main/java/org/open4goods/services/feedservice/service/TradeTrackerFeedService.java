@@ -128,6 +128,8 @@ public class TradeTrackerFeedService extends AbstractFeedService
 
                 DataSourceProperties ds = getVolatileDatasource(feedKey, feedConfig, feedUrl);
                 ds.setDatasourceConfigName(firstNonBlank(campaignName, feedName, feedKey));
+                // Tracking links carry the merchant campaign in their u= parameter
+                ds.setUsedFromUtmCampaign(true);
                 markUsedFeed(ds, campaignName, feedName, usedKeywords);
                 ds.setPortalUrl(directText(campaign, "URL"));
                 ds.setName(extractNameAndTld(ds.getPortalUrl()));

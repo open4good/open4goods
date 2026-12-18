@@ -22,7 +22,7 @@ public class ProductConditionParser {
 	private static final Pattern NUMERIC_VALUE = Pattern.compile("\\d+(?:[., ]\\d+)*");
 
 	/** Optional URL prefix of the schema.org availability-like values ({@code http://schema.org/NewCondition}). */
-	private static final Pattern SCHEMA_PREFIX = Pattern.compile("^(?:HTTPS? )?(?:SCHEMA ORG )?");
+	private static final Pattern SCHEMA_PREFIX = Pattern.compile("^(?:HTTPS? )?(?:WWW )?(?:SCHEMA ORG )?");
 
 	/** Full labels (normalized) of new items. */
 	private static final Set<String> NEW_LABELS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW", "BRAND NEW",
@@ -45,6 +45,22 @@ public class ProductConditionParser {
 
 	/** First words that make a composite label a new one ("Neuf sous blister"). */
 	private static final Set<String> NEW_FIRST_WORDS = Set.of("NEUF", "NEUFS", "NEUVE", "NEUVES", "NEW");
+
+	/** Whole-word occasion indicators of a composite label ("Neuf - reconditionne", "New (open box)"). */
+	private static final Pattern OCCASION_INDICATOR = Pattern.compile("(?iu)(?<!\\p{L})(?:RECONDITIONNE\\p{L}*|REFURB\\p{L}*"
+			+ "|RECONDITIONED|OCCASION|USED|USATO|USADO|GEBRAUCHT|OPEN BOX|DEBALLE\\p{L}*|DEFAUT\\p{L}*|B WARE|EXPOSITION"
+			+ "|DEMO|OUTLET|SECONDE MAIN|SECOND HAND|PRE OWNED|PREOWNED|RICONDIZIONATO|REACONDICIONADO|TWEEDEHANDS"
+			+ "|GENERALUBERHOLT)(?!\\p{L})");
+
+	/** Words of a composite label that leave its condition uncertain ("Neuf ou occasion", "New other"). */
+	private static final Pattern AMBIGUITY_INDICATOR = Pattern.compile("(?iu)(?<!\\p{L})(?:OU|OR|OTHER|AUTRE|SEE DETAILS)(?!\\p{L})");
+
+	/** Prefixes of used-grade labels ("Tres bon etat - Grade A", "Comme neuf Grade A"). */
+	private static final Pattern USED_GRADE_LABEL = Pattern.compile(
+			"^(?:COMME NEUF|TRES BON ETAT|TRES BON|BON ETAT|ETAT CORRECT|PARFAIT ETAT)(?: GRADE [A-Z0-9+]{1,3})?$");
+
+	/** Known grade or state abbreviations: not a condition we understand, and not another column either. */
+	private static final Set<String> GRADE_ABBREVIATIONS = Set.of("BE", "TB", "TBE", "HS", "LN", "OB");
 
 	/** Values that are not a condition: another column, stock words, filler. */
 	private static final Set<String> NON_CONDITION_VALUES = Set.of("NON", "NO", "FALSE", "N", "OUI", "YES", "TRUE", "Y",
@@ -92,6 +108,12 @@ public class ProductConditionParser {
 		if (NEW_LABELS.contains(label)) {
 			return recognised(ProductCondition.NEW, label);
 		}
+		if (USED_GRADE_LABEL.matcher(label).matches()) {
+			return recognised(ProductCondition.OCCASION, label);
+		}
+		if (GRADE_ABBREVIATIONS.contains(label)) {
+			return new Classification(Kind.UNKNOWN, null, label);
+		}
 		if (isNonConditionValue(label)) {
 			return new Classification(Kind.ABSENT, null, label);
 		}
@@ -102,6 +124,13 @@ public class ProductConditionParser {
 			return recognised(ProductCondition.OCCASION, label);
 		}
 		if (NEW_FIRST_WORDS.contains(first)) {
+			// "Neuf sous blister" is new, but not "Neuf - reconditionne" nor "Neuf ou occasion"
+			if (AMBIGUITY_INDICATOR.matcher(label).find()) {
+				return new Classification(Kind.UNKNOWN, null, label);
+			}
+			if (OCCASION_INDICATOR.matcher(label).find()) {
+				return recognised(ProductCondition.OCCASION, label);
+			}
 			return recognised(ProductCondition.NEW, label);
 		}
 		return new Classification(Kind.UNKNOWN, null, label);
