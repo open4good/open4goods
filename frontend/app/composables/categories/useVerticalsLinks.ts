@@ -1,5 +1,4 @@
-import type { VerticalConfigDto } from '~~/shared/api-client'
-import { useCategories } from './useCategories'
+import { useCategories, type VerticalNavigationEntry } from './useCategories'
 
 export interface VerticalLink {
   id: string
@@ -17,7 +16,7 @@ const joinPath = (base: string, slug: string) =>
  * Pure so it stays testable and renders identically on server and client.
  */
 export const buildVerticalLinks = (
-  verticals: readonly VerticalConfigDto[] | null | undefined
+  verticals: readonly VerticalNavigationEntry[] | null | undefined
 ): VerticalLink[] =>
   [...(verticals ?? [])]
     .filter(vertical => vertical.enabled !== false)
@@ -47,7 +46,7 @@ export const buildVerticalLinks = (
           subCategories: (vertical.subCategories ?? [])
             .filter(sub => sub.slug?.trim())
             .map(sub => ({
-              id: sub.id ?? sub.slug ?? '',
+              id: sub.slug!.trim(),
               title: sub.h1Title?.trim() || sub.slug!.trim(),
               href: joinPath(base, sub.slug!.trim()),
             })),
@@ -63,13 +62,14 @@ export const buildVerticalLinks = (
 
 /**
  * Verticals links fetched during SSR (shared payload key), so menus and the footer carry
- * crawlable `<a href>` on every page, mobile included.
+ * crawlable `<a href>` on every page, mobile included. The payload holds only the slugs and
+ * titles the links need, not the vertical configs (GOU-4454).
  */
 export const useVerticalsLinks = async () => {
-  const { fetchCategories } = useCategories()
-  const { data } = await useAsyncData<VerticalConfigDto[]>(
+  const { fetchVerticalsNavigation } = useCategories()
+  const { data } = await useAsyncData<VerticalNavigationEntry[]>(
     'verticals-links',
-    async () => [...(await fetchCategories())],
+    () => fetchVerticalsNavigation(),
     { default: () => [] }
   )
 

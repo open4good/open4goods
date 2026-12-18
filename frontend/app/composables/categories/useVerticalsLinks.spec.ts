@@ -1,5 +1,26 @@
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
-import { buildVerticalLinks } from './useVerticalsLinks'
+import { defineComponent, h } from 'vue'
+import { buildVerticalLinks, useVerticalsLinks } from './useVerticalsLinks'
+
+registerEndpoint('/api/categories', () => [
+  {
+    id: 'refrigerator',
+    verticalHomeUrl: 'frigos',
+    verticalHomeTitle: 'Réfrigérateurs',
+    order: 8,
+    popularAttributes: [{ key: 'heavy' }],
+    subCategories: [
+      {
+        id: 'fridge-100-150',
+        slug: 'refrigerateur-100-150-litres',
+        h1Title: 'Réfrigérateurs de 100 à 150 litres',
+        description: 'heavy',
+      },
+    ],
+    guides: ['quel-volume-de-frigo-selon-le-nombre-de-personnes'],
+  },
+])
 
 describe('buildVerticalLinks', () => {
   it('keeps enabled verticals, ordered, with sub-category and guide links', () => {
@@ -10,7 +31,7 @@ describe('buildVerticalLinks', () => {
         verticalHomeUrl: '/televiseurs/',
         verticalHomeTitle: 'Téléviseurs',
         order: 1,
-        subCategories: [{ id: 's', slug: 'oled', h1Title: 'OLED' }],
+        subCategories: [{ slug: 'oled', h1Title: 'OLED' }],
         guides: ['guide-tv'],
       },
       { id: 'off', verticalHomeUrl: '/off', enabled: false },
@@ -19,7 +40,7 @@ describe('buildVerticalLinks', () => {
 
     expect(links.map(link => link.href)).toEqual(['/televiseurs/', '/b'])
     expect(links[0]?.subCategories).toEqual([
-      { id: 's', title: 'OLED', href: '/televiseurs/oled' },
+      { id: 'oled', title: 'OLED', href: '/televiseurs/oled' },
     ])
     expect(links[0]?.guides).toEqual([
       { slug: 'guide-tv', href: '/televiseurs/guide-tv' },
@@ -34,5 +55,41 @@ describe('buildVerticalLinks', () => {
     ])
 
     expect(links.map(link => link.href)).toEqual(['/televiseurs'])
+  })
+})
+
+// GOU-4454: the list state drops sub-categories and guides (GOU-2801); the links must not.
+describe('useVerticalsLinks', () => {
+  it('links the sub-categories and guides sent by the API', async () => {
+    const Probe = defineComponent({
+      async setup() {
+        const links = await useVerticalsLinks()
+        return () => h('pre', JSON.stringify(links.value))
+      },
+    })
+
+    const wrapper = await mountSuspended(Probe)
+    const links = JSON.parse(wrapper.text())
+
+    expect(links).toEqual([
+      {
+        id: 'refrigerator',
+        title: 'Réfrigérateurs',
+        href: '/frigos',
+        subCategories: [
+          {
+            id: 'refrigerateur-100-150-litres',
+            title: 'Réfrigérateurs de 100 à 150 litres',
+            href: '/frigos/refrigerateur-100-150-litres',
+          },
+        ],
+        guides: [
+          {
+            slug: 'quel-volume-de-frigo-selon-le-nombre-de-personnes',
+            href: '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes',
+          },
+        ],
+      },
+    ])
   })
 })

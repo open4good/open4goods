@@ -68,6 +68,43 @@ describe('useCategories composable', () => {
     ])
   })
 
+  it('serves sub-category and guide slugs apart from the list state (GOU-4454)', async () => {
+    fetchMock.mockResolvedValueOnce([
+      {
+        id: 'category-1',
+        verticalHomeUrl: '/dish-washers',
+        verticalHomeTitle: 'Lave-vaisselle',
+        popularAttributes: [{ key: 'a' }],
+        subCategories: [
+          {
+            id: 's',
+            slug: 'silencieux',
+            h1Title: 'Silencieux',
+            description: 'x',
+          },
+        ],
+        guides: ['g'],
+      },
+    ])
+
+    const { useCategories } = await import('./useCategories')
+    const { categories, fetchVerticalsNavigation } = useCategories()
+    const navigation = await fetchVerticalsNavigation()
+
+    expect(navigation).toEqual([
+      {
+        id: 'category-1',
+        verticalHomeUrl: '/dish-washers',
+        verticalHomeTitle: 'Lave-vaisselle',
+        subCategories: [{ slug: 'silencieux', h1Title: 'Silencieux' }],
+        guides: ['g'],
+      },
+    ])
+    expect(categories.value[0]).not.toHaveProperty('subCategories')
+    expect(categories.value[0]).not.toHaveProperty('guides')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('loads category details, stores the active id and retains subsets', async () => {
     const categoriesResponse = [
       {

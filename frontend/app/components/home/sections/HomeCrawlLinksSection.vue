@@ -61,16 +61,21 @@ const { data: products } = await useAsyncData<HomeCrawlProduct[]>(
   { default: () => [] }
 )
 
-const guides = computed(() =>
-  verticals.value
-    .flatMap(vertical =>
-      vertical.guides.map(guide => ({
-        href: guide.href,
-        label: `${vertical.title} : ${humanizeSlug(guide.slug, locale.value) || guide.slug}`,
-      }))
-    )
+// One guide per vertical in turn, so the first verticals do not take every slot (GOU-4454).
+const guides = computed(() => {
+  const perVertical = verticals.value.map(vertical =>
+    vertical.guides.map(guide => ({
+      href: guide.href,
+      label: `${vertical.title} : ${humanizeSlug(guide.slug, locale.value) || guide.slug}`,
+    }))
+  )
+  const rounds = Math.max(0, ...perVertical.map(list => list.length))
+  return Array.from({ length: rounds }, (_, round) =>
+    perVertical.flatMap(list => list.slice(round, round + 1))
+  )
+    .flat()
     .slice(0, MAX_GUIDES)
-)
+})
 </script>
 
 <style scoped lang="sass">
