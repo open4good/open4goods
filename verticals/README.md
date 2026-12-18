@@ -330,6 +330,24 @@ vertical. A product not found in Icecat, or not completed yet, keeps the rule of
 contrary signal. The Icecat category never assigns a vertical on its own. The loader refuses the flag on a vertical
 without Icecat category. Tests: `IcecatCategoryPurityTest`.
 
+**Icecat categories by id (GOU-4372).** `matchingIcecatCategoryIds` of a vertical lists the Icecat category ids that
+match it, whatever the language of their name: a German Icecat feed ("Fernseher") matches `tv` as the French one
+("TV"). For a product with `externalIds.icecatCategoryId`, its Icecat category (`categoriesByDatasources`, key
+`icecat.biz.yml`) votes for the vertical of its id; an id no vertical declares falls back to the name. The Icecat
+names under `matchingCategories."icecat.biz.yml"` stay for the products completed before GOU-3919, which have no id
+yet. The excluding tokens and nature markers still read the name. The loader refuses an id declared by two verticals.
+Tests: `IcecatCategoryIdMatchingTest`.
+
+**German forms (GOU-4402).** The excluding tokens, nature markers, neutral fragments and title patterns also list
+their German forms, written as normalised: umlaut stripped (`ZUBEHÖR` gives `ZUBEHOR`) and, for the words that feeds
+also spell out, the `UE` form (`ZUBEHOER`). As `ACCESSOIRE`, `ZUBEHOR` also reaches a parent "TV & ZUBEHOR" node of a
+merchant category, which votes against the vertical; the nature ignores it (`& ZUBEHOR` is a neutral fragment). No
+bare `KABEL`, which would reach `KABELLOS` (cordless): `"KABEL "` and `"-KABEL"` only. German merchant attribute
+names are `synonyms.all` of the numeric and letter-coded attributes (`GEWICHT`, `ENERGIEEFFIZIENZKLASSE`,
+`SCHLEUDERDREHZAHL`...); not those of the text attributes, whose German values ("Schwarz", "Freistehend") have no
+French canonical value yet. `GermanClassificationTest` classifies a German sample and checks that no German form is
+found in a French category (`matchingCategories` and the replay exports of `src/test/resources`).
+
 No volume threshold: the volume attribute is aggregated after the vertical, and Regulation 2019/2016 excludes mobile
 refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) whatever their volume.
 

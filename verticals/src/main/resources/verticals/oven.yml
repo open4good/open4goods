@@ -437,7 +437,7 @@ nudgeToolConfig:
       criterias:
         - field: "attributes.indexed.OVEN_STEAM_COOKING.value"
           operator: "EQUALS"
-          value: "OUI"
+          value: "YES"
       image: "example-image.png"
       url:
         en: "steam-ovens"
@@ -659,7 +659,7 @@ subsets:
   criterias:
     - field: "attributes.indexed.OVEN_STEAM_COOKING.value"
       operator: "EQUALS"
-      value: "OUI"
+      value: "YES"
   image: "example-image.png"
   url:
     en: "steam-ovens"
@@ -773,6 +773,24 @@ excludingTokensFromCategoriesMatching:
   - CUISINIERE A BOIS
   - CUISSON CHR
   - MATERIEL PROFESSIONNEL DE CUISINE
+  # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
+  - DUNSTABZUG
+  - KOCHFELD
+  - MIKROWELLE
+  - FRITTEUSE
+  - MINIBACKOFEN
+  - MINI-BACKOFEN
+  - PIZZAOFEN
+  - TOASTER
+  - KAMINOFEN
+  - HOLZHERD
+  - GASTRONOMIE
+
+# Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
+# matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.
+# 2286 is "FOURS" in the French Icecat feed (prod index, 2026-12-17).
+matchingIcecatCategoryIds:
+  - 2286
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.

@@ -1,4 +1,5 @@
 import type { BrandDto } from '~~/shared/api-client'
+import { BrandDtoToJSON } from '~~/shared/api-client'
 import { useBrandsService } from '~~/shared/api-client/services/brands.services'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 
@@ -9,6 +10,9 @@ import { extractBackendErrorDetails } from '../../utils/log-backend-error'
  * Brand of the `/marques/<slug>` page (GOU-3475). Answers 404 while
  * `brandPagesEnabled` is off, as front-api does while `front.brands.enabled`
  * is off. front-api caches the scores for hours and answers `max-age=3600`.
+ * The generated client parses a `LocalDate` into a `Date` at local midnight;
+ * `BrandDtoToJSON` writes it back as `YYYY-MM-DD` (GOU-4391). Returning the
+ * `Date` would serialise it as a UTC instant, a day early east of UTC.
  */
 export default defineEventHandler(async (event): Promise<BrandDto> => {
   if (!useRuntimeConfig(event).public.brandPagesEnabled) {
@@ -28,7 +32,7 @@ export default defineEventHandler(async (event): Promise<BrandDto> => {
   try {
     const brand = await useBrandsService(domainLanguage).getBrand(slug)
     setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
-    return brand
+    return BrandDtoToJSON(brand)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     if (backendError.statusCode !== 404) {

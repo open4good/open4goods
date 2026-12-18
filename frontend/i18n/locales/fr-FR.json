@@ -995,7 +995,10 @@
       "untitledProduct": "Produit sans nom",
       "viewCards": "Vue cartes",
       "viewList": "Vue liste",
-      "viewTable": "Vue tableau"
+      "viewTable": "Vue tableau",
+      "listCard": {
+        "seeProduct": "Voir la fiche"
+      }
     }
   },
   "cms": {
@@ -1086,6 +1089,38 @@
         },
         "missingData": "Données manquantes : {criteria}.",
         "notRatedNotLower": "Ce produit n'est pas moins bien noté : il n'est pas noté. Il apparaît après les produits notés dans les listes triées par Impact Score."
+      },
+      "brandPart": {
+        "title": "Part marque de l'ImpactScore",
+        "sources": {
+          "FNAC_DARTY_SERVICE_BAROMETER": "Baromètre SAV Fnac Darty"
+        },
+        "editionYear": "édition {year}",
+        "card": {
+          "notice": "Donnée de marque, pas du produit.",
+          "noValue": "Pas de donnée de marque, poids reporté sur les critères du produit.",
+          "reliability": "Fiabilité de la marque",
+          "family": "Famille du baromètre",
+          "edition": "Édition",
+          "publishedAt": "publiée le {date}",
+          "effectiveWeight": "Poids dans la note de ce produit",
+          "sourceLink": "Voir la source Fnac Darty",
+          "methodLink": "Comment la part marque est calculée"
+        },
+        "method": {
+          "navigation": "Part marque",
+          "intro": "Un critère de l'ImpactScore des {category} vient de la marque et non du produit : la note de fiabilité que le {source} publie pour la marque, dans la famille d'appareils du produit.",
+          "source": "Source : {source}, {edition}.",
+          "publishedAt": "Publiée le {date}.",
+          "sourceLink": "Voir l'édition",
+          "noEdition": "Aucune édition en vigueur du {source} ne couvre les {category} : aucun produit n'a encore de valeur de marque.",
+          "indicator": "Seule la note de fiabilité sur 2 ans est retenue. La réparabilité et la durabilité publiées par le baromètre n'entrent pas dans l'ImpactScore.",
+          "weight": "Poids : {weight} de la note d'un produit qui a une valeur de marque. Les poids des autres critères sont réduits au prorata.",
+          "normalisation": "La note publiée sur 200 est ramenée sur 20 telle quelle (0 donne 0/20, 200 donne 20/20), sans classer les marques entre elles : l'écart mesuré entre deux marques est conservé.",
+          "exclusions": "Pas de valeur pour Proline et les autres marques propres de Fnac Darty (le distributeur noterait sa propre marque), pour une marque ou une famille sous le seuil de publication du baromètre, pour une édition de plus de 24 mois et pour un produit dont la famille n'est pas connue. Le poids est alors reporté sur les critères du produit : rien n'est imputé.",
+          "bias": "Le baromètre ne voit que les appareils vendus et réparés par Fnac Darty. Une marque peu vendue chez eux peut y manquer sans que cela dise quoi que ce soit de sa fiabilité.",
+          "coverage": "Cette donnée de marque ne compte pas dans la couverture : elle ne fait jamais noter un produit aux données insuffisantes et n'entre pas dans le compte des critères renseignés."
+        }
       }
     },
     "impactScoreNote": {
@@ -4603,6 +4638,19 @@
       "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Aucun critère propre à la marque n'entre dans ce calcul.",
       "methodLink": "Comprendre l'ImpactScore",
       "empty": "Aucune catégorie notée pour cette marque."
+    },
+    "manufacturing": {
+      "title": "Fabrication",
+      "notice": "Lieux de fabrication relevés à la source, à titre indicatif : ils ne modifient ni l'ImpactScore ni le score de la marque.",
+      "unknown": "Lieu de fabrication : inconnu",
+      "place": "{city}, {country}",
+      "confidence": {
+        "group_factory": "Usine du groupe pour cette catégorie",
+        "merchant_declared_country": "Pays déclaré par le marchand"
+      },
+      "source": "Source :",
+      "license": "licence :",
+      "retrievedAt": "relevé le"
     },
     "commitments": {
       "title": "Engagements déclarés",

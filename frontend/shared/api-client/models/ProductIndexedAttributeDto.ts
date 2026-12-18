@@ -58,6 +58,10 @@ export interface ProductIndexedAttributeDto {
    * True when the confidence of the value is LOW, or below the scoreMinConfidence of the attribute in the matrix: the value is shown as not verified. False when the confidence is unknown.
    */
   unverified?: boolean
+  /**
+   * Label of the value code in the requested language, from the values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: no fallback to another language, the value stays the code.
+   */
+  label?: string | null
 }
 
 /**
@@ -100,6 +104,12 @@ export function ProductIndexedAttributeDtoFromJSONTyped(
         ? undefined
         : ProductValueProvenanceDtoFromJSON(json['provenance']),
     unverified: json['unverified'] == null ? undefined : json['unverified'],
+    label:
+      json['label'] === undefined
+        ? undefined
+        : json['label'] === null
+          ? null
+          : json['label'],
   }
 }
 
@@ -124,5 +134,6 @@ export function ProductIndexedAttributeDtoToJSONTyped(
     sourcing: ProductAttributeSourceDtoToJSON(value['sourcing']),
     provenance: ProductValueProvenanceDtoToJSON(value['provenance']),
     unverified: value['unverified'],
+    label: value['label'],
   }
 }

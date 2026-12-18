@@ -36,6 +36,9 @@ synonyms:
     - "WATER CONSUMPTION PER CYCLE"
     - "CONSOMMATION D'EAU"
     - "CONSOMMATION D'EAU PAR CYCLE"
+    # German (GOU-4402)
+    - "WASSERVERBRAUCH"
+    - "WASSERVERBRAUCH PRO ZYKLUS"
 parser:
   normalize: true
   trim: true

@@ -24,8 +24,17 @@ parser:
   upperCase: true
   removeParenthesis: true
 mappings:
-  2G: "2G"
-  3G: "3G"
-  4G: "4G"
-  5G: "5G"
-
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "2G":
+    fr: "2G"
+    de: "2G"
+  "3G":
+    fr: "3G"
+    de: "3G"
+  "4G":
+    fr: "4G"
+    de: "4G"
+  "5G":
+    fr: "5G"
+    de: "5G"

@@ -137,7 +137,7 @@ public class ProductSeoMetaService {
      */
     public String buildMetaTitle(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        String label = withColorSuffix(product, vConfig,
+        String label = withColorSuffix(product, vConfig, domainLanguage,
                 resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true));
         if (!StringUtils.hasText(label)) {
             return null;
@@ -382,7 +382,8 @@ public class ProductSeoMetaService {
      */
     public String pageTitleLabel(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        return withColorSuffix(product, vConfig, commercialLabel(product, fallbackName, vConfig, domainLanguage, true));
+        return withColorSuffix(product, vConfig, domainLanguage,
+                commercialLabel(product, fallbackName, vConfig, domainLanguage, true));
     }
 
     /**
@@ -401,19 +402,23 @@ public class ProductSeoMetaService {
      * Add the colour at the end of a page title label shared by another product of the vertical
      * ({@code Xiaomi Redmi Note 17 5G 128 Go} gives {@code Xiaomi Redmi Note 17 5G 128 Go Noir}, GOU-4033). The label
      * is unchanged when the product is not reported by {@link ProductTitleCollisionService#isSharedTitle}, when its
-     * {@code COLOR} attribute is missing or holds several colours, or when the label already names the colour.
+     * {@code COLOR} attribute is missing or holds several colours, or when the label already names the colour. The
+     * colour is the label of its code in the requested language when the catalogue has one (ADR 0025, section 10),
+     * else the indexed value.
      *
-     * @param product product being mapped
-     * @param vConfig its vertical configuration, may be {@code null}
-     * @param label   page title label, may be {@code null}
+     * @param product        product being mapped
+     * @param vConfig        its vertical configuration, may be {@code null}
+     * @param domainLanguage requested language
+     * @param label          page title label, may be {@code null}
      * @return the label, followed by the colour when it tells apart colour variants
      */
-    public String withColorSuffix(Product product, VerticalConfig vConfig, String label) {
+    public String withColorSuffix(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
+            String label) {
         if (!StringUtils.hasText(label) || productTitleCollisionService == null
                 || !productTitleCollisionService.isSharedTitle(product, vConfig)) {
             return label;
         }
-        String colour = colourLabel(product);
+        String colour = colourLabel(product, vConfig, domainLanguage);
         if (colour == null || Pattern.compile("(?<![\\p{L}\\d])" + Pattern.quote(colour) + "(?![\\p{L}\\d])",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(label).find()) {
             return label;
@@ -421,14 +426,27 @@ public class ProductSeoMetaService {
         return label + " " + colour;
     }
 
-    /** Readable single colour of the {@code COLOR} attribute ({@code NOIR} gives {@code Noir}), or {@code null}. */
-    private static String colourLabel(Product product) {
+    /**
+     * Readable single colour of the {@code COLOR} attribute: the label of its code ({@code BLACK} gives
+     * {@code Noir}), else the value ({@code NOIR} gives {@code Noir}), or {@code null}.
+     */
+    private static String colourLabel(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage) {
         if (product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
             return null;
         }
         IndexedAttribute attribute = product.getAttributes().getIndexed().get("COLOR");
         String value = attribute == null ? null : normalizeSpaces(trimToNull(attribute.getValue()));
-        if (value == null || !SINGLE_COLOUR.matcher(value).matches()) {
+        if (value == null) {
+            return null;
+        }
+        AttributeConfig config = vConfig == null || vConfig.getAttributesConfig() == null ? null
+                : vConfig.getAttributesConfig().getAttributeConfigByKey("COLOR");
+        String valueLabel = config == null ? null
+                : normalizeSpaces(config.valueLabel(value, languageTag(domainLanguage)));
+        if (valueLabel != null) {
+            return SINGLE_COLOUR.matcher(valueLabel).matches() ? valueLabel : null;
+        }
+        if (!SINGLE_COLOUR.matcher(value).matches()) {
             return null;
         }
         String lower = value.toLowerCase(Locale.FRENCH);
@@ -675,10 +693,17 @@ public class ProductSeoMetaService {
             if (numeric != null && Double.isFinite(numeric) && (unit != null || suffix != null)) {
                 measured.add(withUnits(formatNumber(numeric, locale), unit, suffix));
             } else if (!measuredOnly) {
-                String text = numeric != null && Double.isFinite(numeric) ? formatNumber(numeric, locale)
-                        : mappedValue(attribute.getValue(), config);
+                String text;
+                if (numeric != null && Double.isFinite(numeric)) {
+                    text = formatNumber(numeric, locale);
+                } else {
+                    // The label of a code is written as shown (ADR 0025, section 10); an indexed value may be shouted
+                    String valueLabel = config == null ? null : config.valueLabel(attribute.getValue(), lang);
+                    String value = trimToNull(mappedValue(attribute.getValue(), config));
+                    text = valueLabel != null ? valueLabel.trim() : value == null ? null : quietCase(value);
+                }
                 if (StringUtils.hasText(text)) {
-                    textual.add(withUnits(quietCase(text.trim()), unit, suffix));
+                    textual.add(withUnits(text, unit, suffix));
                 }
             }
         }

@@ -1,4 +1,4 @@
-# OVEN_STEAM_COOKING — Steam cooking (Cuisson vapeur), OUI/NON (GOU-3349): steam, combi steam or steam-assisted oven.
+# OVEN_STEAM_COOKING — Steam cooking (Cuisson vapeur), YES/NO (GOU-3349): steam, combi steam or steam-assisted oven.
 # Read from Icecat, else derived (valueDerivation). Steam cleaning is not steam cooking.
 key: "OVEN_STEAM_COOKING"
 userBetterIs: "GREATER"
@@ -26,18 +26,20 @@ parser:
     - "OUI"
     - "NON"
     - "STEAM"
+    - "YES"
+    - "NO"
 mappings:
-  "TRUE": "OUI"
-  "FALSE": "NON"
-  "Y": "OUI"
-  "N": "NON"
-  "YES": "OUI"
-  "NO": "NON"
-  "NOT SUPPORTED": "NON"
-  "STEAM": "OUI"
-# Only when no datasource gives a value; no signal, no value (NON is never deduced). Patterns: no accents, any case.
+  "TRUE": "YES"
+  "FALSE": "NO"
+  "Y": "YES"
+  "N": "NO"
+  "NOT SUPPORTED": "NO"
+  "STEAM": "YES"
+  "OUI": "YES"
+  "NON": "NO"
+# Only when no datasource gives a value; no signal, no value (NO is never deduced). Patterns: no accents, any case.
 valueDerivation:
-  value: "OUI"
+  value: "YES"
   # ENERGIE = VAPEUR (no longer an OVEN_ENERGY_TYPE), THEME "Four Vapeur", "Combi steam", Whirlpool "Steamsense"
   attributes:
     - "OVEN_COOKING_MODES"
@@ -71,3 +73,11 @@ valueDerivation:
     - "\\bSTEAM ?SHINE"
     - "\\bSTEAM ?CLEAN"
     - "\\bSIMPLY ?STEAM"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "YES":
+    fr: "Oui"
+    de: "Ja"
+  "NO":
+    fr: "Non"
+    de: "Nein"

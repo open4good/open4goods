@@ -11,15 +11,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyCommitment;
 import org.open4goods.brand.model.ManufacturerResolution;
+import org.open4goods.brand.model.ManufacturingSite;
 import org.open4goods.brand.model.ProductRecall;
 import org.open4goods.brand.model.ServiceBarometerEdition;
 import org.open4goods.brand.model.ServiceBarometerFamily;
 import org.open4goods.brand.model.ServiceBarometerRating;
+import org.open4goods.brand.model.SiteConfidence;
+import org.open4goods.brand.model.SiteType;
+import org.open4goods.brand.model.SourcedReference;
 import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.localization.DomainLanguage;
@@ -30,10 +35,12 @@ import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandCommitmentDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandCompanyDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandManufacturingSiteDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingEntryDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRecallDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandServiceBarometerDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalScoreDto;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
@@ -49,7 +56,10 @@ import org.springframework.stereotype.Service;
  * (GOU-3732), the brand page also lists the public commitments of these manufacturers and groups and the product
  * recalls of the brand ({@link BrandRecallService}); both are information only and never enter a score. Since GOU-4000,
  * it also gives the brand's Fnac Darty Baromètre SAV notes ({@link BrandService#serviceBarometer(String)}), display
- * only as well.
+ * only as well. Since GOU-4412, each vertical gives the manufacturing sites of
+ * {@link BrandService#displayedManufacturingSites(String, String)}, display only and without coordinates. Since
+ * GOU-4438, each vertical gives the brand part of its ImpactScore ({@link ImpactScoreBrandSourceService}) while a
+ * brand criterion is active there; the brand score stays the mean ImpactScore of the brand's rated products.
  *
  * <p>Rules (document {@code cadrage-lot1} of GOU-3433):</p>
  * <ul>
@@ -65,13 +75,19 @@ import org.springframework.stereotype.Service;
  * <li>recalls: the {@link BrandsProperties#getMaxRecalls()} most recent, with their total; a failing recall source
  * gives an empty list, never an error;</li>
  * <li>Baromètre SAV: one entry per edition and family, most recent edition first, the three notes kept separately and
- * {@code null} when not published; no aggregated note and no link with the brand score.</li>
+ * {@code null} when not published; no aggregated note and no link with the brand score;</li>
+ * <li>manufacturing: the sites of the manufacturer for the vertical, otherwise of its group, each with its licensed
+ * sources; an empty list means unknown. A site whose country is not an ISO 3166-1 alpha-2 code is dropped, never
+ * guessed.</li>
  * </ul>
  */
 @Service
 public class BrandPageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BrandPageService.class);
+
+    /** ISO 3166-1 alpha-2 country code, upper case. */
+    private static final Pattern COUNTRY_CODE = Pattern.compile("[A-Z]{2}");
 
     /** Most recent edition first (publication date, then number, then id), then family. */
     private static final Comparator<BrandServiceBarometerDto> SERVICE_BAROMETER_ORDER = Comparator
@@ -85,15 +101,17 @@ public class BrandPageService {
     private final VerticalsConfigService verticalsConfigService;
     private final BrandRecallService brandRecallService;
     private final BrandsProperties properties;
+    private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
 
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
             VerticalsConfigService verticalsConfigService, BrandRecallService brandRecallService,
-            BrandsProperties properties) {
+            BrandsProperties properties, ImpactScoreBrandSourceService impactScoreBrandSourceService) {
         this.brandScoreService = brandScoreService;
         this.brandService = brandService;
         this.verticalsConfigService = verticalsConfigService;
         this.brandRecallService = brandRecallService;
         this.properties = properties;
+        this.impactScoreBrandSourceService = impactScoreBrandSourceService;
     }
 
     /**
@@ -165,7 +183,8 @@ public class BrandPageService {
                 addCompany(companies, r.manufacturer());
                 addCompany(companies, r.group());
             });
-            brandVerticals.add(verticalDto(vertical, scores, score.get(), resolution, domainLanguage));
+            brandVerticals.add(verticalDto(vertical, scores, score.get(), resolution,
+                    manufacturing(name, vertical.getId()), domainLanguage));
         }
         List<ProductRecall> recalls = recalls(name);
         int maxRecalls = Math.max(0, properties.getMaxRecalls());
@@ -243,11 +262,13 @@ public class BrandPageService {
      * @param scores         brand scores of the vertical
      * @param score          the brand's entry in these scores
      * @param resolution     manufacturer and group of the brand for this vertical
+     * @param manufacturing  manufacturing sites to display for this vertical
      * @param domainLanguage language of the vertical name and path
      * @return the vertical entry
      */
     private BrandVerticalDto verticalDto(VerticalConfig vertical, VerticalBrandScores scores, BrandScore score,
-            Optional<ManufacturerResolution> resolution, DomainLanguage domainLanguage) {
+            Optional<ManufacturerResolution> resolution, List<BrandManufacturingSiteDto> manufacturing,
+            DomainLanguage domainLanguage) {
         BrandVerticalScoreDto scoreDto = score.rank() == null || score.average() == null ? null
                 : new BrandVerticalScoreDto(score.average(), score.productCount(), score.rank(),
                         scores.rankedBrandCount());
@@ -261,7 +282,56 @@ public class BrandPageService {
                 score.brandValues(),
                 scoreDto,
                 scores.verticalAverage(),
-                BrandScoreService.MIN_RATED_PRODUCTS);
+                BrandScoreService.MIN_RATED_PRODUCTS,
+                manufacturing,
+                impactScoreBrandSourceService.sources(vertical));
+    }
+
+    /**
+     * Manufacturing sites of a brand in a vertical. {@link BrandService#displayedManufacturingSites(String, String)}
+     * already keeps only the sites with a licensed source and a known confidence, and strips the city and operator of
+     * a {@code merchant_declared_country} site; the coordinates are never given.
+     *
+     * @param name       canonical brand name
+     * @param verticalId vertical identifier
+     * @return the sites in the referential's order, empty when none is known
+     */
+    private List<BrandManufacturingSiteDto> manufacturing(String name, String verticalId) {
+        List<BrandManufacturingSiteDto> sites = new ArrayList<>();
+        for (ManufacturingSite site : brandService.displayedManufacturingSites(name, verticalId)) {
+            String country = StringUtils.upperCase(StringUtils.trimToNull(site.getCountry()), Locale.ROOT);
+            if (country == null || !COUNTRY_CODE.matcher(country).matches()) {
+                LOGGER.warn("Manufacturing site of brand {} in vertical {} not served: invalid country {}", name,
+                        verticalId, site.getCountry());
+                continue;
+            }
+            if (site.getConfidence() == null || site.getConfidence() == SiteConfidence.UNKNOWN) {
+                LOGGER.warn("Manufacturing site {} of brand {} in vertical {} not served: unknown confidence", country,
+                        name, verticalId);
+                continue;
+            }
+            sites.add(new BrandManufacturingSiteDto(
+                    country,
+                    StringUtils.trimToNull(site.getCity()),
+                    (site.getType() == null ? SiteType.UNKNOWN : site.getType()).jsonValue(),
+                    site.getConfidence().jsonValue(),
+                    StringUtils.trimToNull(site.getOperator()),
+                    site.getSources().stream().map(BrandPageService::source).toList()));
+        }
+        return List.copyOf(sites);
+    }
+
+    /**
+     * @param source licensed source of the referential (url and license set)
+     * @return its DTO
+     */
+    private static BrandSourceDto source(SourcedReference source) {
+        return new BrandSourceDto(
+                StringUtils.trimToNull(source.getLabel()),
+                source.getUrl().trim(),
+                source.getLicense().trim(),
+                StringUtils.trimToNull(source.getLicenseUrl()),
+                isoDate(source.getRetrievedAt()));
     }
 
     /**

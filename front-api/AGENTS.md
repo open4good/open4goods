@@ -61,6 +61,19 @@ The module exposes configurable security settings via
 - `front.security.enabled` - toggle Spring Security.
 - `front.security.cors-allowed-hosts` - list of allowed CORS origins.
 
+`impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
+`BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api
+stores the score and its `methodologyRevision`, front-api exposes the matrix. Never set it in one module only.
+Beta overrides live in `application-beta.yml` (profile `beta` of `jvm-launch.sh`, `spring.profiles.active=nudger,beta`);
+wave 1 (GOU-4442) lists `tv,smartphones,dishwasher` there, prod keeps the blank `application.yml` value.
+The brand part of the ImpactScore (`impactScore.brandCriteria`, `ImpactScoreConfigDto.brandCriteriaEnabled` and
+`brandCriteriasPonderation`, GOU-4437) is mapped only by `ImpactScoreBrandCriteriaMapping`, from the active matrix and
+the stored `BRAND_*` scores (metadata keys of `BrandReliabilityScore`): never derived from the ImpactScore, never
+imputed, and absent from the JSON while no brand criterion is active (`@JsonInclude(NON_NULL)`). Rules in
+`docs/impactscore/v2-design.md`, 4.1. Its source per vertical (`ImpactScoreConfigDto.brandCriteria` and
+`BrandVerticalDto.brandCriteria`, GOU-4438) is built only by `ImpactScoreBrandSourceService`, with the api batch's
+edition rule (`ServiceBarometerEdition.inForce`): never a second rule in front-api.
+
 Rate limiting is configured via `front.rate-limit.*` mapped by
 `RateLimitProperties`:
 
@@ -110,6 +123,10 @@ The H1 and meta title of colour variants sharing their title end with the `COLOR
 (`ProductSeoMetaService.withColorSuffix`, GOU-4033), never the display or card name, only in the verticals of
 `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, empty by default; rollback: empty list).
 `ProductTitleCollisionService` keeps the shared labels in memory; it never throws and reports nothing until computed.
+A value indexed as a code (ADR 0025, section 10) is shown through `AttributeConfig.valueLabel(code, language)`: the
+`label` of the aggregation buckets (`SearchService.withValueLabels`, after the cached search) and of the indexed
+attributes, the colour suffix and the meta description features. Never another language and never the code as a label:
+a missing label stays absent, and the caller shows the value as before.
 Rules in README "Shared page titles".
 Rules in README "Commercial name of technical models".
 
@@ -130,7 +147,9 @@ is `false` (default). The brand slug derives from the canonical name of `BrandSe
 companies and the brand's recalls (`BrandRecallService`, GOU-3732) are display only: never derive a score or a rating
 from them, and a failing recall source must give an empty list, never a 5xx. The Baromètre SAV notes of the brand
 (`serviceBarometer`, `barometerPublisherBrand`, GOU-4000) are display only too: three separate notes, `null` when not
-published (never 0), no aggregated note. Rules in README "Brand pages endpoints".
+published (never 0), no aggregated note. The `manufacturing` sites of each vertical (GOU-4412) come from
+`BrandService.displayedManufacturingSites` only: display only, an empty list means unknown (never guess a country),
+never expose coordinates or a distance. Rules in README "Brand pages endpoints".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).

@@ -403,7 +403,7 @@ nudgeToolConfig:
       criterias:
         - field: "attributes.indexed.INSTALLATION_TYPE.value"
           operator: "EQUALS"
-          value: "ENCASTRABLE"
+          value: "BUILT_IN"
       image: "builtin.png"
       url:
         en: "builtin-dishwashers"
@@ -423,7 +423,7 @@ nudgeToolConfig:
       criterias:
         - field: "attributes.indexed.INSTALLATION_TYPE.value"
           operator: "EQUALS"
-          value: "POSE LIBRE"
+          value: "FREE_STANDING"
       image: "freestanding.png"
       url:
         en: "freestanding-dishwashers"
@@ -573,7 +573,7 @@ subsets:
   criterias:
     - field: "attributes.indexed.INSTALLATION_TYPE.value"
       operator: "EQUALS"
-      value: "ENCASTRABLE"
+      value: "BUILT_IN"
   image: "builtin.png"
   url:
     en: "builtin-dishwashers"
@@ -593,7 +593,7 @@ subsets:
   criterias:
     - field: "attributes.indexed.INSTALLATION_TYPE.value"
       operator: "EQUALS"
-      value: "POSE LIBRE"
+      value: "FREE_STANDING"
   image: "freestanding.png"
   url:
     en: "freestanding-dishwashers"
@@ -659,6 +659,12 @@ technicalFilters:
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)
 ####################################################################################
+# Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
+# matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.
+# 1324 is "LAVE-VAISSELLES" in the French Icecat feed (prod index, 2026-12-17).
+matchingIcecatCategoryIds:
+  - 1324
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:

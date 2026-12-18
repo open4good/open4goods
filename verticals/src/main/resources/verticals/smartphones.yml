@@ -627,6 +627,11 @@ excludingTokensFromCategoriesMatching:
   - TELEPHONE SANS FIL
   - HOME & OFFICE PHONES
   - VOIP
+  # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
+  - POWERBANK
+  - TASTENHANDY
+  - FESTNETZ
+  - SCHNURLOS
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.

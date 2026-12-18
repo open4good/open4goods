@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.open4goods.api.config.yml.ApiProperties;
+import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.BatchRunningMarker;
 import org.open4goods.api.services.BatchService;
@@ -93,6 +94,7 @@ import org.open4goods.services.remotefilecaching.config.RemoteFileCachingPropert
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.ImpactScoreMethodology;
 import org.open4goods.verticals.SourceClassResolver;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -438,8 +440,11 @@ public class ApiConfig {
 
 	@Bean
 	VerticalsConfigService verticalConfigsService(ResourcePatternResolver resolver, SerialisationService serialisationService, GoogleTaxonomyService googleTaxonomyService,
-			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides) throws IOException {
-		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resolver, methodologyVersionOverrides);
+			@Value("${" + VerticalsConfigService.METHODOLOGY_VERSION_OVERRIDES_PROPERTY + ":}") String methodologyVersionOverrides,
+			@Value("${" + BrandReliabilityFlag.VERTICALS_PROPERTY + ":}") String brandReliabilityVerticals) throws IOException {
+		// The V2 matrix takes BRAND_RELIABILITY in the verticals where the batch sets it (GOU-4406)
+		return new VerticalsConfigService(serialisationService, googleTaxonomyService, resolver, methodologyVersionOverrides,
+				ImpactScoreMethodology.parseBrandCriteriaVerticals(brandReliabilityVerticals));
 	}
 
 
@@ -483,10 +488,22 @@ public class ApiConfig {
 	AggregationFacadeService realtimeAggregationService(ProductRepository aggregatedDataRepository, ApiProperties apiProperties,
 			Gs1PrefixService gs1prefixService, VerticalsConfigService configService, BarcodeValidationService barcodeValidationService,
 			BrandService brandservice, BlablaService blablaService, IcecatFeatureResolver icecatFeatureResolver,
-			BarcodeForensicsService barcodeForensicsService, SourceClassResolver sourceClassResolver) {
+			BarcodeForensicsService barcodeForensicsService, SourceClassResolver sourceClassResolver,
+			BrandReliabilityFlag brandReliabilityFlag) {
 		return new AggregationFacadeService(aggregatedDataRepository, apiProperties, gs1prefixService, configService,
 				barcodeValidationService, brandservice, blablaService, icecatFeatureResolver, barcodeForensicsService,
-				sourceClassResolver);
+				sourceClassResolver, brandReliabilityFlag);
+	}
+
+	/**
+	 * Verticals where the batch sets {@code BRAND_RELIABILITY} (GOU-4405), none by default. An unknown vertical stops
+	 * the start.
+	 */
+	@Bean
+	BrandReliabilityFlag brandReliabilityFlag(VerticalsConfigService configService,
+			@Value("${" + BrandReliabilityFlag.VERTICALS_PROPERTY + ":}") String verticals,
+			@Value("${" + BrandReliabilityFlag.EXCLUDED_BRANDS_PROPERTY + ":}") String excludedBrands) {
+		return BrandReliabilityFlag.parse(verticals, excludedBrands, id -> configService.getConfigById(id) != null);
 	}
 
 	/**

@@ -18,9 +18,42 @@ parser:
   tokenMatch:
     - "FRONTAL"
     - "TOP"
+    - "FRONT_LOADING"
+    - "TOP_LOADING"
 mappings:
-  FRONT-LOAD: "FRONTAL"
-  "CHARGE AVANT": "FRONTAL"
-  TOP-LOAD: "TOP"
-  "CHARGE PAR DESSUS": "TOP"
-  "CHARGE SUPÉRIEURE": "TOP"
+  FRONT-LOAD: "FRONT_LOADING"
+  "CHARGE AVANT": "FRONT_LOADING"
+  TOP-LOAD: "TOP_LOADING"
+  "CHARGE PAR DESSUS": "TOP_LOADING"
+  "CHARGE SUPÉRIEURE": "TOP_LOADING"
+  "FRONTAL": "FRONT_LOADING"
+  "TOP": "TOP_LOADING"
+# Without a datasource value, read from the merchant categories and offer titles (GOU-4440). A washer-dryer keeps its
+# loading type; two merchants that disagree give no value.
+valueDerivations:
+  - value: "FRONT_LOADING"
+    # "... > LAVE-LINGE > LAVE-LINGE HUBLOT", "GROS ELECTROMENAGER/LAVE-LINGE/LAVE-LINGE FRONTAL"
+    categoryPatterns:
+      - "\\bLAVE[- ]?LINGE (HUBLOT|FRONTAL)\\b"
+    titlePatterns:
+      - "\\bLAVE[- ]?LINGE (A |AVEC )?HUBLOT\\b"
+      - "\\bLAVE[- ]?LINGE FRONTAL\\b"
+      - "\\bCHARGEMENT FRONTAL\\b"
+      - "\\bFRONT[- ]?LOAD"
+  - value: "TOP_LOADING"
+    # "... > LAVE-LINGE TOP : OUVERTURE DESSUS"
+    categoryPatterns:
+      - "\\bLAVE[- ]?LINGE TOP\\b"
+    titlePatterns:
+      - "\\bLAVE[- ]?LINGE TOP\\b"
+      - "\\bCHARGEMENT (PAR LE )?DESSUS\\b"
+      - "\\bOUVERTURE (PAR LE )?DESSUS\\b"
+      - "\\bTOP[- ]?LOAD"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "FRONT_LOADING":
+    fr: "Frontal"
+    de: "Frontlader"
+  "TOP_LOADING":
+    fr: "Top"
+    de: "Toplader"

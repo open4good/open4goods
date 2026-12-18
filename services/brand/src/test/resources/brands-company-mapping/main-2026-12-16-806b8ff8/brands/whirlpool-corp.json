@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 3,
+  "id": "whirlpool-corp",
+  "name": "Whirlpool Corp.",
+  "aliases": [],
+  "parentCompanyId": null,
+  "identifiers": {
+    "wikidata": "Q1471346",
+    "lei": "WHENKOULSSK7WUM60H03"
+  },
+  "hq": {
+    "country": "US",
+    "city": "Benton Harbor",
+    "sources": [
+      {
+        "url": "https://www.wikidata.org/wiki/Q1471346",
+        "label": "Wikidata",
+        "retrievedAt": "2026-12-14"
+      },
+      {
+        "url": "https://api.gleif.org/api/v1/lei-records/WHENKOULSSK7WUM60H03",
+        "label": "GLEIF",
+        "retrievedAt": "2026-12-14"
+      }
+    ]
+  },
+  "manufacturing": [],
+  "scores": {},
+  "xmetas": [
+    {
+      "key": "controversy.adlc-18-d-24",
+      "type": "controversy",
+      "value": "Autorité de la concurrence, décision 18-D-24 du 5 décembre 2018 : sanctions de 56 000 000 € (Whirlpool) et de 46 000 000 € (Indesit, absorbée par Whirlpool après les faits) pour une entente sur les prix de vente conseillés d'électroménager (2006-2009). Whirlpool Corporation est entreprise concernée. Décision définitive.",
+      "url": "https://www.autoritedelaconcurrence.fr/fr/decision/relative-des-pratiques-mises-en-oeuvre-dans-le-secteur-des-produits-electromenagers",
+      "retrievedAt": "2026-12-14",
+      "lang": "fr"
+    },
+    {
+      "key": "controversy.adlc-24-d-11",
+      "type": "controversy",
+      "value": "Autorité de la concurrence, décision 24-D-11 du 19 décembre 2024 : sanctions de 44 500 000 € (Whirlpool) et de 27 750 000 € (Whirlpool en tant que successeur d'Indesit) pour des ententes verticales sur les prix de vente d'électroménager (2007-2014). La décision fait l'objet d'un recours devant la cour d'appel de Paris.",
+      "url": "https://www.autoritedelaconcurrence.fr/fr/decision/relative-des-pratiques-mises-en-oeuvre-dans-le-secteur-de-la-fabrication-et-de-la-1",
+      "retrievedAt": "2026-12-14",
+      "lang": "fr"
+    }
+  ],
+  "commitments": [
+    {
+      "type": "sbti_validated",
+      "value": true,
+      "detail": "Near-term 1.5°C (2030) et net zéro (2050) validés",
+      "url": "https://sciencebasedtargets.org/target-dashboard",
+      "retrievedAt": "2026-12-14"
+    }
+  ],
+  "provenance": {
+    "maintainedBy": "maintenance-marques",
+    "batch": "005",
+    "updatedAt": "2026-12-14"
+  }
+}

@@ -25,7 +25,8 @@ class CategoryMappingServiceNavigationTest {
     @BeforeEach
     void setUp() {
         ApiProperties apiProperties = new ApiProperties();
-        service = new CategoryMappingService(apiProperties, mock(GoogleTaxonomyService.class));
+        service = new CategoryMappingService(apiProperties, mock(GoogleTaxonomyService.class),
+                mock(ImpactScoreBrandSourceService.class));
     }
 
     @Test

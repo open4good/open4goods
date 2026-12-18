@@ -26,6 +26,8 @@ import org.open4goods.brand.model.ManufacturerResolution;
 import org.open4goods.brand.model.ManufacturingSite;
 import org.open4goods.brand.model.ServiceBarometerEdition;
 import org.open4goods.brand.model.ServiceBarometerRating;
+import org.open4goods.brand.model.SiteConfidence;
+import org.open4goods.brand.model.SourcedReference;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
@@ -54,6 +56,7 @@ public class BrandService {
     private final Map<String, Company> companiesById = new ConcurrentHashMap<>();
     private final Map<String, List<CategoryManufacturer>> manufacturersByCanonicalName = new ConcurrentHashMap<>();
     private final Map<String, Company> groupsById = new ConcurrentHashMap<>();
+    private final Map<String, List<ManufacturingSite>> displayedSitesByBrandAndVertical = new ConcurrentHashMap<>();
     private final Map<String, List<ServiceBarometerRating>> serviceBarometerByCanonicalName = new ConcurrentHashMap<>();
     private Map<String, String> brandsAlias = new HashMap<>();
     private BrandReferential referential = new BrandReferential();
@@ -298,6 +301,74 @@ public class BrandService {
     }
 
     /**
+     * Manufacturing sites to display for a brand in one vertical, display only
+     * (never part of the ImpactScore).
+     *
+     * <p>Sites are taken, in this order, from the first company that has at least
+     * one displayable site applying to {@code verticalId}:
+     * <ol>
+     * <li>the real manufacturer of the brand in that vertical (see
+     * {@link #manufacturer(String, String)});</li>
+     * <li>its group ({@code parentCompanyId});</li>
+     * </ol>
+     * otherwise the list is empty (the page shows the manufacturing as unknown).
+     *
+     * <p>A site is displayable when it has at least one source with an
+     * {@code url} and a {@code license} ({@link SourcedReference#isLicensed()}),
+     * and a confidence other than {@code unknown}. Only its licensed sources are
+     * kept. A {@code merchant_declared_country} site keeps its country but loses
+     * its city, coordinates and operator, a precision the merchant never gave.
+     * Each discarded site is logged once per brand and vertical, with a warning.
+     *
+     * @param brandName raw brand text
+     * @param verticalId open4goods vertical id (may be {@code null}, which only
+     *        matches the brand-wide company and the sites without categories)
+     * @return the displayable sites, copies of the referential ones, never {@code null}
+     */
+    public List<ManufacturingSite> displayedManufacturingSites(String brandName, String verticalId) {
+        Optional<ManufacturerResolution> resolution = manufacturer(brandName, verticalId);
+        if (resolution.isEmpty()) {
+            return List.of();
+        }
+        String key = resolve(brandName).getBrandName() + '\u0000' + StringUtils.defaultString(verticalId);
+        return displayedSitesByBrandAndVertical.computeIfAbsent(key,
+                ignored -> displayedSites(resolution.get(), verticalId));
+    }
+
+    private List<ManufacturingSite> displayedSites(ManufacturerResolution resolution, String verticalId) {
+        List<ManufacturingSite> sites = displayableSites(resolution.manufacturer(), verticalId);
+        if (sites.isEmpty() && resolution.group() != null) {
+            sites = displayableSites(resolution.group(), verticalId);
+        }
+        return List.copyOf(sites);
+    }
+
+    private List<ManufacturingSite> displayableSites(Company company, String verticalId) {
+        List<ManufacturingSite> displayable = new ArrayList<>();
+        for (ManufacturingSite site : company.manufacturingFor(verticalId)) {
+            List<SourcedReference> licensed = site.getSources().stream()
+                    .filter(source -> source != null && source.isLicensed())
+                    .toList();
+            if (licensed.isEmpty()) {
+                LOGGER.warn("Manufacturing site {} of company {} not displayed for vertical {}: no source with url and license",
+                        describe(site), company.getId(), verticalId);
+            } else if (site.getConfidence() == SiteConfidence.UNKNOWN) {
+                LOGGER.warn("Manufacturing site {} of company {} not displayed for vertical {}: unknown confidence",
+                        describe(site), company.getId(), verticalId);
+            } else if (site.getConfidence() == SiteConfidence.MERCHANT_DECLARED_COUNTRY) {
+                displayable.add(site.countryOnly(licensed));
+            } else {
+                displayable.add(site.withSources(licensed));
+            }
+        }
+        return displayable;
+    }
+
+    private static String describe(ManufacturingSite site) {
+        return StringUtils.isBlank(site.getCity()) ? site.getCountry() : site.getCountry() + " (" + site.getCity() + ")";
+    }
+
+    /**
      * Resolves the real manufacturer of a brand for one vertical, and its group.
      *
      * <p>Resolution order:
@@ -337,7 +408,7 @@ public class BrandService {
 
     /**
      * Baromètre SAV notes of a commercial brand, per edition and family, as
-     * published (display only, never part of the ImpactScore). Ratings whose
+     * published (the api reads the reliability note for {@code BRAND_RELIABILITY}). Ratings whose
      * edition or family is not declared in {@code serviceBarometerEditions} are
      * kept: they only lack a vertical. No product is routed here.
      *
@@ -352,7 +423,8 @@ public class BrandService {
      * @param brandName raw brand text, resolved through {@link #resolve(String)}
      * @return true when the brand is listed in the {@code publisherBrands} of a
      *         Baromètre SAV edition: a brand of the distributor that publishes
-     *         the barometer (e.g. Darty's Proline)
+     *         the barometer (e.g. Darty's Proline), on either side through the
+     *         reviewed synonyms
      */
     public boolean isServiceBarometerPublisherBrand(String brandName) {
         String raw = sanitizeBrand(brandName);
@@ -362,8 +434,8 @@ public class BrandService {
         String canonical = resolve(brandName).getBrandName();
         return referential.getServiceBarometerEditions().stream()
                 .flatMap(edition -> edition.getPublisherBrands().stream())
-                .map(this::sanitizeBrand)
-                .anyMatch(publisher -> publisher.equals(raw) || publisher.equals(canonical));
+                .anyMatch(publisher -> sanitizeBrand(publisher).equals(raw)
+                        || reviewedCanonicalName(publisher).orElse(sanitizeBrand(publisher)).equals(canonical));
     }
 
     public Map<String, Company> getCompaniesById() {
@@ -394,6 +466,7 @@ public class BrandService {
         companiesById.clear();
         manufacturersByCanonicalName.clear();
         groupsById.clear();
+        displayedSitesByBrandAndVertical.clear();
         serviceBarometerByCanonicalName.clear();
 
         for (BrandReferentialEntry entry : loaded.getBrands()) {

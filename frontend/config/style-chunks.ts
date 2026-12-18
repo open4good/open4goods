@@ -28,6 +28,10 @@ const STYLE_MODULE = /\.(css|sass|scss)(\?|$)|[?&]type=style/
 // `?inline` imports return the CSS as a string (PDF reader): not a stylesheet.
 const INLINE_STYLE = /[?&]inline\b/
 const CODE_HIGHLIGHT_STYLE = /[\\/]node_modules[\\/]highlight\.js[\\/]/
+// Rendered only behind a feature flag (list card, GOU-4357): its styles load with it, in the on-demand sheet,
+// not in the sheets of the page while the flag is off. A component leaves this list with its flag.
+const FLAGGED_MODULE_STYLE =
+  /[\\/]app[\\/]components[\\/]product[\\/]List(ProductCard|ProductGrid)\.vue\?/
 const LIBRARY_MODULE = /[\\/]node_modules[\\/]|^vuetify-styles\//
 // Modules rendered on every page besides the entry: Nuxt loads layouts on demand.
 const SHELL_MODULE = /[\\/]app[\\/](layouts[\\/][^\\/]+|app|error)\.vue$/
@@ -157,7 +161,8 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  * sheet, loaded with the code viewer. What a layout or the error page loads on
  * demand (the v1 error page, GOU-4007) is not on every page: the styles it
  * alone renders go to `styles-on-demand`, loaded with it, the others keep
- * their usual sheet.
+ * their usual sheet. The styles of a component behind a feature flag
+ * (`FLAGGED_MODULE_STYLE`) go to `styles-on-demand` too.
  */
 export const createStyleChunkResolver = () => {
   let graph: ManualChunkMetaLike['getModuleInfo'] | undefined
@@ -169,6 +174,9 @@ export const createStyleChunkResolver = () => {
     }
     if (CODE_HIGHLIGHT_STYLE.test(id)) {
       return STYLE_CHUNKS.codeHighlight
+    }
+    if (FLAGGED_MODULE_STYLE.test(id)) {
+      return STYLE_CHUNKS.onDemand
     }
     if (graph !== meta.getModuleInfo) {
       graph = meta.getModuleInfo

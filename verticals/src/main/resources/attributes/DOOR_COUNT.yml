@@ -8,6 +8,8 @@ asScore: false
 synonyms:
   all:
     - "NOMBRE DE PORTES"
+    # German (GOU-4402)
+    - "ANZAHL TÜREN"
 parser:
   normalize: true
   trim: true

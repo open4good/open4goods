@@ -676,6 +676,16 @@ excludingTokensFromCategoriesMatching:
   - PORTE-SAVON
   - COFFRE DE CHANTIER
   - MACHINES A GLACONS
+  # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
+  - GASTRONOMIE
+  - KUHLVITRINE
+  - KUEHLVITRINE
+  - KUHLBOX
+  - KUEHLBOX
+  - AUTOKUHLSCHRANK
+  - AUTOKUEHLSCHRANK
+  - EISWURFELBEREITER
+  - EISWUERFELBEREITER
 
 # Title rule (GOU-3313): the vertical is dropped when more than half of the distinct offer names (upper case, no accent)
 # contain one of these Java regular expressions, unless the EPREL group belongs to the vertical. Regulation 2019/2016
@@ -708,10 +718,24 @@ excludingPatternsFromTitles:
   # Cigar humidors, filed under a refrigerator or a wine cooler category by some merchants (GOU-3690, as wine-cooler).
   - '\bHUMIDOR\b'
   - '\bCAVE A CIGARES?\b'
+  # German (GOU-4402): titles are normalised as the categories, Ü is U; (U|UE) also reads the spelt-out form.
+  - '\bK(U|UE)HL(BOX|TASCHE)'
+  - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITER)\b).*\bKOSMETIK'
+  - '\bAUTOK(U|UE)HLSCHRANK'
+  - '\bKFZ\b'
+  - '\bGASTRO'
+  - '\bK(U|UE)HL(VITRINE|THEKE)'
+  - '\bZIGARREN'
 
 ####################################################################################
 # Product classification from categories (samples, will be overridden post-generation)
 ####################################################################################
+
+# Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
+# matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.
+# 1873 is "REFRIGERATEURS-CONGELATEURS" in the French Icecat feed (prod index, 2026-12-17).
+matchingIcecatCategoryIds:
+  - 1873
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.

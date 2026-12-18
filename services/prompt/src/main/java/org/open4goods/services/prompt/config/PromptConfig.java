@@ -52,6 +52,11 @@ public class PromptConfig {
      */
     private Map<String, Object> providerOptions = new HashMap<>();
 
+    /**
+     * Optional reviewer: a second call, to another provider, that must accept the output.
+     */
+    private PromptReviewerConfig reviewer;
+
     public String getKey() {
         return key;
     }
@@ -127,6 +132,14 @@ public class PromptConfig {
         this.providerOptions = providerOptions;
     }
 
+    public PromptReviewerConfig getReviewer() {
+        return reviewer;
+    }
+
+    public void setReviewer(PromptReviewerConfig reviewer) {
+        this.reviewer = reviewer;
+    }
+
     @Override
     public String toString() {
         return "PromptConfig{" +
@@ -138,12 +151,13 @@ public class PromptConfig {
                 ", options=" + options +
                 ", providerOptions=" + providerOptions +
                 ", jsonSchema='" + jsonSchema + '\'' +
+                ", reviewer=" + reviewer +
                 '}';
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(key, aiService, systemPrompt, userPrompt, retrievalMode, options, providerOptions, jsonSchema);
+        return Objects.hash(key, aiService, systemPrompt, userPrompt, retrievalMode, options, providerOptions, jsonSchema, reviewer);
     }
 
     @Override
@@ -158,6 +172,7 @@ public class PromptConfig {
                retrievalMode == that.retrievalMode &&
                Objects.equals(options, that.options) &&
                Objects.equals(providerOptions, that.providerOptions) &&
-               Objects.equals(jsonSchema, that.jsonSchema);
+               Objects.equals(jsonSchema, that.jsonSchema) &&
+               Objects.equals(reviewer, that.reviewer);
     }
 }

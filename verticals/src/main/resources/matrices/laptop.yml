@@ -11,7 +11,7 @@
 # confidence (MEDIUM, evidence on the source) for WEIGHT and RAM_UPGRADEABLE. EPEAT_TIER and PCF_TOTAL_KGCO2E keep SCORE
 # but are not weighted: their only projected source is Icecat, LOW. Increment matrixVersion on every change of this file.
 vertical: laptop
-matrixVersion: 5
+matrixVersion: 6
 status: governed
 icecatCategoryId: 151
 attributes:
@@ -19,7 +19,7 @@ attributes:
   - key: TYPE_DE_PRODUIT
     definition: { fr: "Nature du produit : ordinateur portable ou station de travail mobile. Contrôle d'entrée dans la verticale avec la catégorie Icecat 151." }
     type: ENUM
-    allowedValues: [ORDINATEUR PORTABLE, STATION DE TRAVAIL MOBILE]
+    allowedValues: [LAPTOP, MOBILE_WORKSTATION]
     uses: [IDENTITY]
     sources:
       - { source: ICECAT, icecatFeatureId: 14052, confidence: HIGH, evidence: "justesse-icecat : identité 12/12" }
@@ -46,7 +46,7 @@ attributes:
   - key: DISPLAY_TECHNOLOGY
     definition: { fr: "Technologie de la dalle." }
     type: ENUM
-    allowedValues: [IPS, OLED, MINI LED, TN, VA]
+    allowedValues: [IPS, OLED, MINI_LED, TN, VA]
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 15285, confidence: MEDIUM }
@@ -156,7 +156,7 @@ attributes:
   - key: STORAGE_TYPE
     definition: { fr: "Technologie du stockage principal." }
     type: ENUM
-    allowedValues: [SSD, HDD, EMMC, HYBRIDE]
+    allowedValues: [SSD, HDD, EMMC, HYBRID]
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 11441, confidence: MEDIUM }
@@ -178,7 +178,7 @@ attributes:
   - key: MARKET_POSITION
     definition: { fr: "Usage visé déclaré par le fabricant (gaming, professionnel, maison…)." }
     type: ENUM
-    allowedValues: [GAMING, PROFESSIONNEL, MAISON, PERFORMANCE, ETUDIANT]
+    allowedValues: [GAMING, BUSINESS, HOME, PERFORMANCE, EDUCATION]
     uses: [FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 9021, confidence: MEDIUM }
@@ -194,7 +194,7 @@ attributes:
   - key: WIFI
     definition: { fr: "Norme Wi-Fi la plus récente supportée." }
     type: ENUM
-    allowedValues: [WIFI 5, WIFI 6, WIFI 6E, WIFI 7]
+    allowedValues: [WIFI_5, WIFI_6, WIFI_6E, WIFI_7]
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 24993, confidence: MEDIUM }

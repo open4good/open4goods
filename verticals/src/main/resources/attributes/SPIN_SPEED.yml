@@ -17,6 +17,9 @@ synonyms:
     - "VITESSE D'ESSORAGE"
     - "VITESSE D'ESSORAGE MAXIMALE"
     - "ESSORAGE"
+    # German (GOU-4402)
+    - "SCHLEUDERDREHZAHL"
+    - "MAXIMALE SCHLEUDERDREHZAHL"
 parser:
   normalize: true
   trim: true

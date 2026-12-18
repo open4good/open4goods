@@ -85,6 +85,15 @@
         }}
       </NuxtLink>
     </v-card-actions>
+
+    <!-- Apart from the score, under a rule (GOU-4413, decision 4 of GOU-3433). -->
+    <v-divider />
+    <v-card-text>
+      <BrandManufacturingSection
+        :sites="vertical.manufacturing"
+        :vertical-id="vertical.verticalId ?? 'unknown'"
+      />
+    </v-card-text>
   </v-card>
 </template>
 
@@ -92,6 +101,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import BrandManufacturingSection from '~/components/domains/brands/BrandManufacturingSection.vue'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 import type { BrandVerticalDto } from '~~/shared/api-client'

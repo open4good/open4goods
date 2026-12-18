@@ -1,4 +1,8 @@
-import type { AttributeConfigDto, ProductCardDto, ProductDto } from '~~/shared/api-client'
+import type {
+  AttributeConfigDto,
+  ProductCardDto,
+  ProductDto,
+} from '~~/shared/api-client'
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string
 type NumberFormatFn = (
@@ -14,6 +18,8 @@ export interface ResolvedProductAttribute {
   icon?: string | null
   suffix?: string | null
   mappings?: Record<string, string> | null
+  /** Label of the value code in the page language, from front-api (ADR 0025, section 10). */
+  valueLabel?: string | null
 }
 
 const hasMeaningfulValue = (value: unknown): boolean => {
@@ -56,6 +62,29 @@ const readValueFromIndexedAttribute = (attribute: unknown): unknown => {
   }
 
   return null
+}
+
+/**
+ * Label front-api gives to the code of an indexed attribute, when the shown value is that code.
+ */
+const readLabelFromIndexedAttribute = (
+  attribute: unknown,
+  rawValue: unknown
+): string | null => {
+  if (!attribute || typeof attribute !== 'object') {
+    return null
+  }
+
+  const record = attribute as Record<string, unknown>
+  if (
+    typeof record.label !== 'string' ||
+    !record.label.trim().length ||
+    record.value !== rawValue
+  ) {
+    return null
+  }
+
+  return record.label.trim()
 }
 
 const getValueByPath = (
@@ -136,6 +165,25 @@ export const resolveAttributeRawValueByKey = (
   return resolveAttributeRawValue(product, key)
 }
 
+/**
+ * Label of the value code of an indexed attribute in the page language (ADR 0025, section 10), or null when
+ * front-api gives none: the value is then shown as before.
+ *
+ * @param product product holding the attribute
+ * @param key attribute key
+ * @param rawValue value shown, from {@link resolveAttributeRawValueByKey}
+ */
+export const resolveAttributeValueLabelByKey = (
+  product: ProductDto | ProductCardDto,
+  key: string,
+  rawValue: unknown
+): string | null => {
+  return readLabelFromIndexedAttribute(
+    product.attributes?.indexedAttributes?.[key],
+    rawValue
+  )
+}
+
 export const resolvePopularAttributes = (
   product: ProductDto | ProductCardDto,
   configs: AttributeConfigDto[] | null | undefined
@@ -163,6 +211,7 @@ export const resolvePopularAttributes = (
       icon: config.icon,
       suffix: config.suffix ?? null,
       mappings: config.mappings ?? null,
+      valueLabel: resolveAttributeValueLabelByKey(product, key, rawValue),
     })
 
     return accumulator
@@ -196,7 +245,12 @@ export const resolveRemainingAttributes = (
         ? attribute.name
         : key
 
-    results.push({ key, label, rawValue })
+    results.push({
+      key,
+      label,
+      rawValue,
+      valueLabel: readLabelFromIndexedAttribute(attribute, rawValue),
+    })
   })
 
   const referential = product.attributes?.referentialAttributes ?? {}
@@ -351,7 +405,9 @@ export const formatAttributeValue = (
   n: NumberFormatFn
 ): string | null => {
   const mappings = normalizeMappings(attribute.mappings)
-  const base = formatRawValue(attribute.rawValue, t, n, mappings)
+  const base =
+    attribute.valueLabel?.trim() ||
+    formatRawValue(attribute.rawValue, t, n, mappings)
 
   if (!base) {
     return null

@@ -148,6 +148,24 @@ type TermOption = {
 const currentBuckets = computed(() => props.aggregation?.buckets ?? [])
 const baselineBuckets = computed(() => props.baselineAggregation?.buckets ?? [])
 
+// Labels of the value codes in the page language, by normalized key (ADR 0025, section 10)
+const bucketLabels = computed(() => {
+  const labels = new Map<string, string>()
+  ;[...baselineBuckets.value, ...currentBuckets.value].forEach(bucket => {
+    const key = toTermValue(bucket.key)
+    const label = bucket.label?.trim()
+    if (!label || bucket.missing || !hasRenderableFacetLabel(key)) {
+      return
+    }
+
+    const normalized = normalizeTermKey(key)
+    if (!labels.has(normalized)) {
+      labels.set(normalized, label)
+    }
+  })
+  return labels
+})
+
 const currentCounts = computed(() => {
   const map = new Map<string, number>()
 
@@ -228,8 +246,12 @@ const filteredOptions = computed(() => {
     return mergedOptions.value
   }
 
-  return mergedOptions.value.filter(option =>
-    normalizeFacetLabel(option.key).includes(normalizedQuery)
+  return mergedOptions.value.filter(
+    option =>
+      normalizeFacetLabel(option.key).includes(normalizedQuery) ||
+      normalizeFacetLabel(
+        bucketLabels.value.get(normalizeTermKey(option.key))
+      ).includes(normalizedQuery)
   )
 })
 
@@ -314,6 +336,11 @@ const formatOptionLabel = (key?: string) => {
   }
 
   const mapping = props.field.mapping
+
+  const valueLabel = bucketLabels.value.get(normalizeTermKey(key))
+  if (valueLabel) {
+    return valueLabel
+  }
 
   // Boolean attributes are indexed as a terms facet whose only value is TRUE.
   if (key === 'TRUE') {

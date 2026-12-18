@@ -5,6 +5,7 @@ import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSup
 import static org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.response;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,7 +36,9 @@ class AffiliationSecretLeakTest {
     private static final String TRADETRACKER_PASSPHRASE = "TTSECRET0123456789";
     private static final String MATERIELNET_LOGIN = "MNLOGIN0123456789@example.com";
     private static final String MATERIELNET_PASSWORD = "MNSECRET0123456789";
-    private static final List<String> SECRETS = List.of(AWIN_TOKEN, EFFILIATION_KEY, KWANKO_TOKEN, TRADETRACKER_PASSPHRASE,
+    private static final String TIMEONE_PARTNER = "TOPARTNER0123456789";
+    private static final String TIMEONE_KEY = "TOKEY0123456789";
+    private static final List<String> SECRETS = List.of(TIMEONE_PARTNER, TIMEONE_KEY, AWIN_TOKEN, EFFILIATION_KEY, KWANKO_TOKEN, TRADETRACKER_PASSPHRASE,
             MATERIELNET_LOGIN, MATERIELNET_PASSWORD);
     private static final String EFFILIATION_URL =
             "https://api.effinity.fr/apiv3/" + EFFILIATION_KEY + "/publisher/conversions?start=2026-10-01";
@@ -188,5 +191,44 @@ class AffiliationSecretLeakTest {
 
         assertNoSecret(events);
         assertThat(events.get(0).getErrorMessage()).isEqualTo("Materiel.net : HTTP 401 (authenticate)");
+    }
+
+    @Test
+    void timeOneKeyIsNeverReported() {
+        Clock clock = Clock.systemUTC();
+        String base = "https://api.example.test";
+        String echoed = "<error>invalid key " + TIMEONE_KEY + " for " + TIMEONE_PARTNER + "</error>";
+        List<AffiliationReportClient> clients = List.of(
+                // network error path: the exception carries the full request URL
+                new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base, new FakeHttp(request -> {
+                    throw new IOException("failure on " + request.uri());
+                }).client, clock),
+                // refused authentication, by status and by body
+                new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(403, "denied " + request.uri())).client, clock),
+                new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, echoed)).client, clock),
+                // unreadable body, unknown status echoing the key, invalid base URL
+                new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, "<html>" + TIMEONE_KEY + "</html")).client, clock),
+                new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, base,
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, "<r><sale><date>2026-10-16</date><status>" + TIMEONE_KEY
+                                + "</status><commission>1</commission></sale></r>")).client, clock),
+                new TimeOneReportClient(TIMEONE_PARTNER, TIMEONE_KEY, "http://bad host/" + TIMEONE_KEY,
+                        new FakeHttp(request -> AffiliationTestSupport.bytes(200, "<r/>")).client, clock));
+
+        List<MetriksEvent> events = new ArrayList<>();
+        List<String> messages = new ArrayList<>();
+        for (AffiliationReportClient client : clients) {
+            List<MetriksEvent> one = collect(client);
+            events.addAll(one);
+            messages.add(one.get(0).getErrorMessage());
+        }
+
+        assertNoSecret(events);
+        assertThat(messages).containsExactly("TimeOne : erreur réseau (subid, IOException)",
+                "TimeOne : authentification refusée", "TimeOne : authentification refusée",
+                "TimeOne : réponse XML illisible (subid)", "TimeOne : statuts inconnus : ***/type (absent) (1)",
+                "TimeOne : URL de l'API invalide (metriks.affiliation.timeone.base-url)");
     }
 }

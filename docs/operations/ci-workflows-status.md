@@ -271,6 +271,14 @@ Une modification de `pr-gate.yml` lance tous les workflows.
    pose le statut de commit `PR gate` (`success` si le job `gate` a réussi,
    sinon `failure`), car le check d'un run dispatché n'entre pas dans la PR.
 
+### Parité des traductions (GOU-4374)
+
+`Lint Suite` lance `scripts/translation/parity.py` sur chaque PR. Il compare chaque traduction à son
+texte français : clés des catalogues `frontend/i18n/locales/*.json` et des blocs de langue des YAML de
+`verticals/src/main/resources`, puis gabarits (`{x}`, `[[...]]`, `||a | b||`, pluriels, `@:clé`). Un écart
+bloque la fusion pour les langues listées dans `scripts/translation/managed-locales.yml` ; l'anglais
+existant est seulement compté. Détail : [scripts/translation/README.md](../../scripts/translation/README.md).
+
 ### Tests d'intégration : `integration-tests.yml` (GOU-3082)
 
 Les classes `*IT` (Testcontainers Elasticsearch 9.5.1) tournent avec failsafe,

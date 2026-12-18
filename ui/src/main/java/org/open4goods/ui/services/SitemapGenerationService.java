@@ -10,6 +10,8 @@ import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -380,6 +382,12 @@ public class SitemapGenerationService {
 	 * Adds vertical landing pages, sub-category pages, and vertical-specific
 	 * editorial pages to the category sitemap.
 	 *
+	 * <p>Only the pages that list products (vertical home, sub-categories) carry
+	 * the latest product change of the vertical as {@code lastmod}. A guide
+	 * carries the {@code updatedAt} (or {@code date}) of its front-matter, and no
+	 * {@code lastmod} without one; the Impact Score page and the editorial pages
+	 * carry none, as their content does not follow the products (GOU-4453).</p>
+	 *
 	 * <p>Sub-categories include both those defined inline in the vertical YAML
 	 * and those auto-generated from
 	 * {@code classpath*:categories/<vertical>/*.yml}, both are available via
@@ -400,7 +408,7 @@ public class SitemapGenerationService {
 			sitemap = sitemap.addPage(getWebPage(baseUrl + i18n.getVerticalHomeUrl(), lastMod));
 
 			// Impact Score method page of the vertical (rendered by app/pages/[categorySlug]/ecoscore.vue)
-			sitemap = sitemap.addPage(getWebPage(baseUrl + i18n.getVerticalHomeUrl() + "/ecoscore", lastMod));
+			sitemap = sitemap.addPage(getWebPage(baseUrl + i18n.getVerticalHomeUrl() + "/ecoscore", null));
 
 			// Sub-category pages (inline + auto-generated from categories/*.yml)
 			for (VerticalSubCategory subCategory : v.getSubCategories()) {
@@ -417,7 +425,7 @@ public class SitemapGenerationService {
 			for (String guideSlug : v.getGuides()) {
 				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + guideSlug;
 				LOGGER.debug("Adding guide page to sitemap : {}", url);
-				sitemap = sitemap.addPage(getWebPage(url, lastMod));
+				sitemap = sitemap.addPage(getWebPage(url, toDate(verticalsConfigService.getGuideLastModified(v.getId(), guideSlug))));
 			}
 
 			// Vertical-specific editorial pages (rendered by CategoryPage.vue /
@@ -425,7 +433,7 @@ public class SitemapGenerationService {
 			for (WikiPageConfig wikiPage : i18n.getWikiPages()) {
 				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + wikiPage.getVerticalUrl();
 				LOGGER.debug("Adding to sitemap : {}", url);
-				sitemap = sitemap.addPage(getWebPage(url, lastMod));
+				sitemap = sitemap.addPage(getWebPage(url, null));
 			}
 		}
 		return sitemap;
@@ -453,7 +461,7 @@ public class SitemapGenerationService {
 		for (String guideSlug : guides) {
 			String url = baseUrl + "guides/" + guideSlug;
 			LOGGER.debug("Adding default guide page to sitemap : {}", url);
-			sitemap = sitemap.addPage(getWebPage(url, null));
+			sitemap = sitemap.addPage(getWebPage(url, toDate(verticalsConfigService.getGuideLastModified("default", guideSlug))));
 		}
 
 		writeSitemap(sitemap, SITEMAP_NAME_DEFAULT_GUIDES, language);
@@ -512,6 +520,17 @@ public class SitemapGenerationService {
 	 * @param lastMod last modification date, or {@code null} to omit the field
 	 * @return configured {@link WebPage}
 	 */
+	/**
+	 * A calendar date as the start of that day in the JVM time zone, which the
+	 * sitemap writes as the bare date ({@code 2026-11-19}).
+	 *
+	 * @param date calendar date, or {@code null}
+	 * @return the date, or {@code null}
+	 */
+	static Date toDate(LocalDate date) {
+		return date == null ? null : Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant());
+	}
+
 	private WebPage getWebPage(String path, Date lastMod) {
 		WebPage w = WebPage.of(path);
 		if (lastMod != null) {

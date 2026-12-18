@@ -74,7 +74,10 @@ Preuve : `ApiGoogleSsoAccessTest` (contexte complet servi par Tomcat, y compris 
 ## Mapping de l'index produits
 
 `ProductIndexMappingRunner` (GOU-1835, `ApplicationRunner`) est la seule écriture du mapping de `products-moustik` :
-index absent → création avec settings et mapping, présent → `putMapping` de `product-mappings.json`. 3 tentatives
+index absent → création avec settings et mapping, présent → `index.mapping.total_fields.limit` de
+`product-settings.json` posé s'il dépasse celui de l'index (jamais baissé, GOU-4461), puis `putMapping` de
+`product-mappings.json`. ES rejette un document qui ajoute un champ au-delà de la limite (le reste du bulk passe) :
+une nouvelle clé d'attribut indexé consomme plusieurs champs, surveille la marge. 3 tentatives
 (`api.product-index-mapping.retry-delay`, défaut `2s`, doublé), un WARN à pile complète par échec, puis un ERROR et
 l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWriteMapping = false` : ne les remets pas à
 `true`, le constructeur du repository ferait de nouveau tomber `ui` et `api` sur une panne ES passagère. Doc :
@@ -724,13 +727,25 @@ verticale ; le balayage des prix périmés et la fusion des offres du batch (san
 
 Un attribut qu'aucune source ne donne, ni ses titres (`titleExtraction`), peut prendre une valeur fixe dérivée d'autres
 signaux si son YAML a un bloc `valueDerivation` (GOU-3349, `AttributeValueDerivation`) : `value` (la valeur donnée,
-`OUI`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
+le code `YES`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
 datasource, même si le parser de leur propre attribut la rejette ; `categoryPatterns` sur la catégorie marchande de
 chaque datasource ; `titlePatterns` sur les titres d'offres, qui comptent seulement à partir de `minTitles` titres
 distincts (2 par défaut, comparés sans casse). Les expressions sont insensibles à la casse et essayées sur le texte sans
 accents ; le texte trouvé par une `excludedPatterns` est retiré avant ("nettoyage vapeur" n'est pas une cuisson). Une
 source par signal : la datasource de l'attribut ou de la catégorie (nom `CATEGORY`), ou `offerNames`. Sans signal,
 l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM_COOKING` (fours) l'utilise.
+Une liste `valueDerivations` de ces blocs dérive l'un de plusieurs codes (GOU-4440) : chaque entrée qui trouve un
+signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est donnée que s'il reste un seul code, sinon
+aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
+seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Exemples : `LOADING_TYPE`,
+`WASHING_MACHINE_TYPE`, `FREEZER_TYPE`, `REFRIGERATOR_TYPE`, `OVEN_INSTALLATION_TYPE` (GOU-4443).
+Une entrée peut lister des datasources dans `overridesSources` (GOU-4448, vide par défaut) : un passage séparé, après
+la dérivation, remplace la valeur indexée par la valeur dérivée seulement si la dérivation laisse ce seul code, si une
+entrée de ce code avec `overridesSources` l'a trouvé dans une **catégorie marchande** (pas un titre ni un attribut),
+si **toutes** les sources de la valeur indexée sont listées (une valeur portée aussi par EPREL ou Icecat reste) et si
+la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié garde la valeur remplacée
+(`{KEY} of {gtin} overrides {valeur} from [datasource=brut]`), et la valeur brute reste dans `attributes.all`.
+`OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace `rakuten.com`.
 
 ### Slug produit figé
 
@@ -869,7 +884,7 @@ enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Cou
 GOU-4225) jusqu'à la preuve bêta de GOU-4229. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
-toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut, `true` en bêta), en dernier après toutes les règles ; trace
+toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut Java, `true` en prod et en bêta depuis GOU-4439), en dernier après toutes les règles ; trace
 `datasourceCodes["eprel.curatedMatch"]` et `byTable=` dans `eprel-match.log` ; coupée, le batch suivant retire ces
 rattachements seulement. Le modèle et la marque d'un enregistrement de la table ne servent pas de preuve (GOU-4195) :
 l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. Format et procédure d'ajout :
@@ -958,6 +973,68 @@ classification du batch. `getStandardAggregator()` renvoie cette instance à l'i
   autres. Deux défauts simultanés sur le même nom font deux lectures, et la première valeur stockée gagne.
 
 Conception : [ADR 0004](../docs/adr/0004-aggregation-service-design.md).
+
+## Critère BRAND_RELIABILITY (GOU-4405, GOU-4406)
+
+`BrandReliabilityResolver` donne la valeur `BRAND_RELIABILITY` d'un produit : la note de **fiabilité** (0-200) de sa
+marque commerciale dans le Baromètre SAV Fnac Darty, pour la famille de sa verticale (étude GOU-3874, sections 3 à 5,
+décision de Goulven du 07/12). Jamais dérivée de l'ImpactScore ; ni la réparabilité ni la durabilité du baromètre.
+`BrandReliabilityAggregationService`, dans la chaîne de notation juste après `BrandScoresAggregationService`, pose ce
+score sur les produits des verticales du drapeau.
+
+- **Drapeau** : `impactscore.brand-reliability-verticals`, ids de verticales séparés par des virgules (vide ou `none` :
+  aucune), lu par l'api et par front-api avec la même valeur (GOU-4408 : sinon front-api expose une autre matrice et
+  un autre `methodologyRevision` que ceux du score stocké ; `ImpactScoreMethodology.parseBrandCriteriaVerticals`,
+  `BrandCriteriaVerticalsParityTest` de front-api compare les deux modules par profil). Déclaré vide dans
+  `application.yml` : aucun produit n'a de valeur, le document ES ne change pas, la matrice active et son
+  `methodologyRevision` sont ceux du fichier. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`,
+  `VerticalsConfigService`). Pas de variable d'environnement : l'activation en bêta est sa propre PR sur
+  `application-beta.yml` de l'api et le même profil de front-api, celle en prod sa propre PR, avec approbation board
+  (décision du CTO du 18/12, GOU-4426). **Bêta, vague 1** (GOU-4442) : `tv,smartphones,dishwasher` dans
+  `application-beta.yml` des deux modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
+  (`application.yml` : `PROLINE`).
+- Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
+  drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,
+  `family`, `url`, `retrievedAt`.
+- **Matrice** (GOU-4406) : poids dans `v2.brandCriteriasPonderation` de `impactscores/<verticale>.yml` (0,05 dans les
+  8 verticales grand public, 0 en climatiseurs, aucun en laptop). Dans les verticales du drapeau, en V2 seulement,
+  `ImpactScoreConfig.activeCriteriasPonderation()` l'ajoute et multiplie les autres poids par 0,95 ; le
+  `methodologyRevision` change donc avec le drapeau. `relativ` : `MINMAX_FIXED` 0-200 vers 0-5, échelle de la source
+  (`BrandReliabilityAggregationService.SCORING`, le score n'a pas d'attribut).
+- **Hors couverture** (règle R1) : `ImpactScoreConfig.isOutOfCoverage` le sort de C, de `minRealCriteriaCount`, des
+  comptes et de `realCriteria` (`EcoScoreAggregationService.coverage`, `ImpactScoreCoverage`). Il n'entre que dans la
+  note d'un produit déjà noté, avec la répartition V2 : `S' = ((1 - w) C S + w R) / ((1 - w) C + w)`, soit
+  `(1 - w) S + w R` à C = 1. Sans valeur : note inchangée. front-api ne lit pas encore le drapeau (GOU-4408).
+- Journal `score.log` : une ligne par verticale active, `BRAND_RELIABILITY of vertical <id>: {...}`, nombre de
+  produits par `outcome`.
+
+- **Marque** : `referentielAttributes.BRAND` cherchée dans l'index des noms revus et des synonymes de `BrandService`
+  (`reviewedCanonicalName`, l'index de `resolve`, sans compter d'absence). Marque inconnue : pas de valeur.
+- **Exclusions** : les `publisherBrands` des éditions (Proline) et les marques propres de Fnac Darty du drapeau,
+  résolues par les synonymes des deux côtés.
+- **Édition en vigueur** : la dernière publiée (`publishedAt` au plus tard le jour du run), jusqu'à la suivante et
+  24 mois au plus ; au-delà, aucune valeur. Une note d'une édition remplacée ne sert plus, même si la suivante ne note
+  pas la marque.
+- **Famille** : celles de l'édition dont `verticalIds` contient la verticale. Une seule, sans `routing` : toute la
+  verticale. Sinon l'attribut indexé du produit (comparé sans casse) doit choisir exactement une famille par son
+  `routing` ; une famille sans `routing` ne reçoit aucun produit et ne bloque pas les familles routées (GOU-4428 :
+  le référentiel ne route qu'une partie des familles de `washing-machine`, `refrigerator` et `oven`). Attribut
+  absent, valeur non routée ou valeur routée vers deux familles : pas de valeur. Jamais de moyenne entre familles.
+- **Valeur** : `reliability` ; note absente : pas de valeur, jamais 0 ; deux notes différentes pour la même marque et
+  la même famille : pas de valeur. Sans valeur, `outcome` donne la raison (`unknown brand`, `excluded brand`,
+  `no family`, `no note`, `conflicting notes`, `no edition in force`).
+- Preuves : `BrandReliabilityResolverTest`, sur un référentiel chargé par le vrai `BrandService` ;
+  `BrandReliabilityAggregationServiceTest` ;
+  `ImpactScoreRealVerticalsTest.brandReliabilityFlagOffChangesNoDocumentAndOnOnlyAddsTheScore` (toutes les verticales
+  réelles, V1 et V2 : drapeau vide, document identique ; actif, seul le score s'ajoute) ;
+  `ImpactScoreRealVerticalsTest.brandReliabilityEntersTheV2ScoreOutOfTheCoverage` (note avec et sans valeur, statuts,
+  C et prédiction de l'exclusion inchangés) ; `ImpactScoreMethodologyOverrideTest` (matrice et révision du fichier,
+  drapeau vide).
+- **Simulation avant activation** (GOU-4410) : `BrandReliabilitySimulationTest` (hors CI, activé par
+  `-Dbrand-reliability.simulation.input`) rejoue `BrandReliabilityAggregationService` puis
+  `EcoScoreAggregationService`, drapeau vide puis allumé, sur les sous-scores stockés d'un export prod du connecteur ;
+  rapport `scripts/impactscore/brand_reliability_report.py`. Commandes et résultats du 18/12 :
+  `docs/impactscore/simulation-part-marque-2026-12-18.md`.
 
 ## Questions des visiteurs (ADR 0023, GOU-2817)
 

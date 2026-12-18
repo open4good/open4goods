@@ -135,6 +135,16 @@ excluded-brand-cleanup:
   enabled: false
   max-products: 200000
 
+# BRAND_RELIABILITY (GOU-4405): reliability note of the Baromètre SAV Fnac Darty, set by the batch on the products of
+# the comma-separated verticals of brand-reliability-verticals. Blank: no product gets a value; an unknown vertical
+# stops the start. Turned on per environment by its own PR (application-beta.yml, then prod with board approval). The
+# own brands of Fnac Darty listed here never get a value, on top of the publisherBrands of the barometer editions.
+# front-api declares the same brand-reliability-verticals, profile by profile (GOU-4408,
+# BrandCriteriaVerticalsParityTest of front-api): an activation changes both modules in the same PR.
+impactscore:
+  brand-reliability-verticals: ""
+  brand-reliability-excluded-brands: PROLINE
+
 # EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
 eprel-matching:
   # A whole-word containment (evidence score 1) needs a product model of at least 7 compact characters.
@@ -185,9 +195,9 @@ eprel-matching:
   conflicting-code-guard: true
   # Last, a product still without match is matched by the curated table of lever 9 (GOU-4048): GTIN, or brand and model,
   # to a verified EPREL number, with its proof (docs/operations/eprel-curated-matches.md). Off, the next search of a
-  # product matched by the table removes that match, and leaves the other matches alone. Off here, on in beta
-  # (application-beta.yml); prod turns it on by its own PR after the beta proof (GOU-4063).
-  curated-matches: false
+  # product matched by the table removes that match, and leaves the other matches alone. On since the beta proof
+  # (GOU-4269, GOU-4439); turned off by EPREL_MATCHING_CURATED_MATCHES=false, procedure in the doc above.
+  curated-matches: true
   curated-matches-location: classpath:eprel/eprel-curated-matches-v1.csv
 
 # Reference sources projected onto existing products (GOU-3296, GOU-3308; services/reference-datasets/AGENTS.md).
@@ -293,6 +303,14 @@ metriks:
       enabled: ${METRIKS_AFFILIATION_MATERIELNET_ENABLED:false}
       login:
       password:
+    timeone:
+      # TimeOne "API SubID" (GOU-4387): secrets API_TIMEONE_PARTNER_ID and API_TIMEONE_API_KEY, rendered in
+      # the api config tree. Off until they work in beta: without credentials an enabled network puts every
+      # Metriks total in error. Limit of the API: 3 calls per 15 min (one call per collection).
+      enabled: ${METRIKS_AFFILIATION_TIMEONE_ENABLED:false}
+      base-url: https://api.performance.timeone.io
+      partner-id:
+      api-key:
 
 ###############################################
 # Open data export (GOU-2248): weekly generation of the GTIN and ISBN zips and manifests

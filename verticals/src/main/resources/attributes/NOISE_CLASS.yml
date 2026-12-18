@@ -18,6 +18,9 @@ synonyms:
     - "CLASSE DE PERCEPTION SONORE"
     - "CLASSE DE BRUIT"
     - "CLASSE SONORE"
+    # German (GOU-4402)
+    - "GERÄUSCHEMISSIONSKLASSE"
+    - "GERÄUSCHKLASSE"
 parser:
   normalize: true
   trim: true
@@ -26,3 +29,20 @@ parser:
   removeParenthesis: false
   deleteTokens:
     - "CLASSE"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "A":
+    fr: "A"
+    de: "A"
+  "B":
+    fr: "B"
+    de: "B"
+  "C":
+    fr: "C"
+    de: "C"
+  "D":
+    fr: "D"
+    de: "D"
+  "E":
+    fr: "E"
+    de: "E"

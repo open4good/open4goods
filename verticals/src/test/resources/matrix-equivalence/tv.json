@@ -102,9 +102,51 @@
         "transform" : "NONE"
       },
       "synonyms" : {
-        "all" : [ "CLASSE ÉNERGÉTIQUE", "COOLINGENERGYCLASS", "ENERGYCLASS", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CAVITIES[0]-ENERGYCLASS", "CLASSE_ENERGY", "ENERGY EFFICIENCY CLASS" ]
+        "all" : [ "COOLINGENERGYCLASS", "ENERGIEEFFIZIENZKLASSE", "COOLINGCHARACTERISTICS-ENERGYCLASS", "CLASSE ECO", "CLASSE ENERGÉTIQUE", "CAVITIES[0]-ENERGYCLASS", "ENERGY EFFICIENCY CLASS", "CLASSE ÉNERGÉTIQUE", "ENERGIEKLASSE", "ENERGYCLASS", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE", "CLASSE D'EFFICACITE ENERGETIQUE", "CLASSE_ENERGY" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "A+" : {
+          "de" : "A+",
+          "fr" : "A+"
+        },
+        "A++" : {
+          "de" : "A++",
+          "fr" : "A++"
+        },
+        "A+++" : {
+          "de" : "A+++",
+          "fr" : "A+++"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        },
+        "F" : {
+          "de" : "F",
+          "fr" : "F"
+        },
+        "G" : {
+          "de" : "G",
+          "fr" : "G"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "MAPPED",
@@ -216,7 +258,7 @@
         } ]
       },
       "synonyms" : {
-        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY" ]
+        "all" : [ "QUANTITE DE PORTS HDMI", "QTE DE PORTS HDMI", "HDMI_PORTS_QUANTITY", "ANZAHL HDMI-ANSCHLÜSSE" ]
       },
       "userBetterIs" : "GREATER"
     }, {
@@ -228,76 +270,61 @@
       "impactBetterIs" : "GREATER",
       "key" : "COLOR",
       "mappings" : {
-        "ANTHRACITE" : "GRIS",
-        "ARGENT" : "ARGENT",
-        "ARGENTÉ" : "ARGENT",
-        "ARGENTÉE" : "ARGENT",
-        "BEIGE" : "BEIGE",
-        "BLACK" : "NOIR",
-        "BLANC" : "BLANC",
-        "BLANCHE" : "BLANC",
-        "BLAU" : "BLEU",
-        "BLEU" : "BLEU",
-        "BLEUE" : "BLEU",
-        "BLUE" : "BLEU",
-        "BOIS" : "MARRON",
-        "BORDEAUX" : "ROUGE",
-        "BRAUN" : "MARRON",
-        "BRONZE" : "OR",
-        "BROWN" : "MARRON",
-        "BRUN" : "MARRON",
-        "BUNT" : "MULTICOLORE",
-        "CAMEL" : "MARRON",
-        "CARBONE" : "NOIR",
+        "ANTHRACITE" : "GREY",
+        "ARGENT" : "SILVER",
+        "ARGENTÉ" : "SILVER",
+        "ARGENTÉE" : "SILVER",
+        "BLANC" : "WHITE",
+        "BLANCHE" : "WHITE",
+        "BLAU" : "BLUE",
+        "BLEU" : "BLUE",
+        "BLEUE" : "BLUE",
+        "BOIS" : "BROWN",
+        "BORDEAUX" : "RED",
+        "BRAUN" : "BROWN",
+        "BRONZE" : "GOLD",
+        "BRUN" : "BROWN",
+        "BUNT" : "MULTICOLOR",
+        "CAMEL" : "BROWN",
+        "CARBONE" : "BLACK",
         "CRÈME" : "BEIGE",
-        "CYAN" : "BLEU",
-        "DORÉ" : "OR",
-        "DORÉE" : "OR",
+        "CYAN" : "BLUE",
+        "DORÉ" : "GOLD",
+        "DORÉE" : "GOLD",
         "ECRU" : "BEIGE",
-        "GOLD" : "OR",
-        "GRAU" : "GRIS",
-        "GRAY" : "GRIS",
-        "GREEN" : "VERT",
-        "GREY" : "GRIS",
-        "GRIS" : "GRIS",
-        "GRISE" : "GRIS",
-        "GRÜN" : "VERT",
-        "JAUNE" : "JAUNE",
-        "KAKI" : "VERT",
-        "KRAFT" : "MARRON",
-        "MAGENTA" : "ROSE",
-        "MARINE" : "BLEU",
-        "MARRON" : "MARRON",
-        "MULTI-COLOR" : "MULTICOLORE",
-        "MULTICOLOR" : "MULTICOLORE",
-        "MULTICOLORE" : "MULTICOLORE",
-        "MULTICOULEUR" : "MULTICOLORE",
-        "NAVAL" : "BLEU",
-        "NAVY" : "BLEU",
-        "NOIR" : "NOIR",
-        "NOIRE" : "NOIR",
-        "OLIVE" : "VERT",
-        "OR" : "OR",
-        "PINK" : "ROSE",
-        "PURPLE" : "VIOLET",
-        "RED" : "ROUGE",
-        "ROSE" : "ROSE",
-        "ROT" : "ROUGE",
-        "ROUGE" : "ROUGE",
+        "GRAU" : "GREY",
+        "GRAY" : "GREY",
+        "GRIS" : "GREY",
+        "GRISE" : "GREY",
+        "GRÜN" : "GREEN",
+        "JAUNE" : "YELLOW",
+        "KAKI" : "GREEN",
+        "KRAFT" : "BROWN",
+        "MAGENTA" : "PINK",
+        "MARINE" : "BLUE",
+        "MARRON" : "BROWN",
+        "MULTI-COLOR" : "MULTICOLOR",
+        "MULTICOLORE" : "MULTICOLOR",
+        "MULTICOULEUR" : "MULTICOLOR",
+        "NAVAL" : "BLUE",
+        "NAVY" : "BLUE",
+        "NOIR" : "BLACK",
+        "NOIRE" : "BLACK",
+        "OLIVE" : "GREEN",
+        "OR" : "GOLD",
+        "ROSE" : "PINK",
+        "ROT" : "RED",
+        "ROUGE" : "RED",
         "SABLE" : "BEIGE",
-        "SCHWARZ" : "NOIR",
-        "SILVER" : "ARGENT",
+        "SCHWARZ" : "BLACK",
         "TAUPE" : "BEIGE",
-        "TITANIUM" : "GRIS",
-        "TRANSPARENT" : "TRANSPARENT",
-        "TURQUOISE" : "BLEU",
-        "VERT" : "VERT",
-        "VERTE" : "VERT",
-        "VIOLET" : "VIOLET",
-        "VIOLETTE" : "VIOLET",
-        "WEISS" : "BLANC",
-        "WHITE" : "BLANC",
-        "YELLOW" : "JAUNE",
+        "TITANIUM" : "GREY",
+        "TURQUOISE" : "BLUE",
+        "VERT" : "GREEN",
+        "VERTE" : "GREEN",
+        "VIOLET" : "PURPLE",
+        "VIOLETTE" : "PURPLE",
+        "WEISS" : "WHITE",
         "ÉCRU" : "BEIGE"
       },
       "name" : {
@@ -322,7 +349,73 @@
       "synonyms" : {
         "all" : [ "COULEUR DU PRODUIT", "CATEGORIE DE COULEUR", "COLOR", "COULEUR GÉNÉRIQUE", "COULEUR GENÉRIQUE", "CATÉGORIE DE COULEUR", "COLOUR", "COULEUR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "BEIGE" : {
+          "de" : "Beige",
+          "fr" : "Beige"
+        },
+        "BLACK" : {
+          "de" : "Schwarz",
+          "fr" : "Noir"
+        },
+        "BLUE" : {
+          "de" : "Blau",
+          "fr" : "Bleu"
+        },
+        "BROWN" : {
+          "de" : "Braun",
+          "fr" : "Marron"
+        },
+        "GOLD" : {
+          "de" : "Gold",
+          "fr" : "Or"
+        },
+        "GREEN" : {
+          "de" : "Grün",
+          "fr" : "Vert"
+        },
+        "GREY" : {
+          "de" : "Grau",
+          "fr" : "Gris"
+        },
+        "MULTICOLOR" : {
+          "de" : "Mehrfarbig",
+          "fr" : "Multicolore"
+        },
+        "ORANGE" : {
+          "de" : "Orange",
+          "fr" : "Orange"
+        },
+        "PINK" : {
+          "de" : "Rosa",
+          "fr" : "Rose"
+        },
+        "PURPLE" : {
+          "de" : "Lila",
+          "fr" : "Violet"
+        },
+        "RED" : {
+          "de" : "Rot",
+          "fr" : "Rouge"
+        },
+        "SILVER" : {
+          "de" : "Silber",
+          "fr" : "Argent"
+        },
+        "TRANSPARENT" : {
+          "de" : "Transparent",
+          "fr" : "Transparent"
+        },
+        "WHITE" : {
+          "de" : "Weiß",
+          "fr" : "Blanc"
+        },
+        "YELLOW" : {
+          "de" : "Gelb",
+          "fr" : "Jaune"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "COUNT",
@@ -383,7 +476,7 @@
         "fr" : "kg"
       },
       "synonyms" : {
-        "all" : [ "POIDS", "WEIGHT" ]
+        "all" : [ "POIDS", "GEWICHT", "WEIGHT" ]
       },
       "userBetterIs" : "LOWER"
     }, {
@@ -1302,7 +1395,10 @@
         "CRYSTAL" : "LED",
         "DLED" : "LED",
         "IPS" : "LCD",
+        "MINI LED" : "MINI_LED",
+        "NEO QLED" : "NEO_QLED",
         "OLED EVO" : "OLED",
+        "QD-OLED" : "QD_OLED",
         "QLED PRO" : "QLED",
         "QNED MINILED" : "QNED",
         "ULED" : "LED"
@@ -1316,7 +1412,7 @@
         "lowerCase" : false,
         "normalize" : true,
         "removeParenthesis" : false,
-        "tokenMatch" : [ "QD-OLED", "MICRO_LED", "OLED EVO", "OLED", "NEO QLED", "QLED", "QNED MINILED", "QNED", "MINI LED", "NANOCELL", "PLASMA", "LCD", "LED" ],
+        "tokenMatch" : [ "QD-OLED", "MICRO_LED", "OLED EVO", "OLED", "NEO QLED", "QLED", "QNED MINILED", "QNED", "MINI LED", "NANOCELL", "PLASMA", "LCD", "LED", "QD_OLED", "NEO_QLED", "MINI_LED" ],
         "trim" : true,
         "upperCase" : true
       },
@@ -1340,7 +1436,65 @@
         "all" : [ "DISPLAY_TECHNOLOGY", "PANELTECHNOLOGY" ],
         "eprel" : [ "PANELTECHNOLOGY" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "IPS" : {
+          "de" : "IPS",
+          "fr" : "IPS"
+        },
+        "LCD" : {
+          "de" : "LCD",
+          "fr" : "LCD"
+        },
+        "LED" : {
+          "de" : "LED",
+          "fr" : "LED"
+        },
+        "MICRO_LED" : {
+          "de" : "Micro-LED",
+          "fr" : "Micro LED"
+        },
+        "MINI_LED" : {
+          "de" : "Mini-LED",
+          "fr" : "Mini LED"
+        },
+        "NANOCELL" : {
+          "de" : "NanoCell",
+          "fr" : "NanoCell"
+        },
+        "NEO_QLED" : {
+          "de" : "Neo QLED",
+          "fr" : "Neo QLED"
+        },
+        "OLED" : {
+          "de" : "OLED",
+          "fr" : "OLED"
+        },
+        "PLASMA" : {
+          "de" : "Plasma",
+          "fr" : "Plasma"
+        },
+        "QD_OLED" : {
+          "de" : "QD-OLED",
+          "fr" : "QD-OLED"
+        },
+        "QLED" : {
+          "de" : "QLED",
+          "fr" : "QLED"
+        },
+        "QNED" : {
+          "de" : "QNED",
+          "fr" : "QNED"
+        },
+        "TN" : {
+          "de" : "TN",
+          "fr" : "TN"
+        },
+        "VA" : {
+          "de" : "VA",
+          "fr" : "VA"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1371,7 +1525,7 @@
         "fr" : "Hz"
       },
       "synonyms" : {
-        "all" : [ "FREQUENCYRATE", "FREQUENCE", "TAUX DE RAFRAÎCHISSEMENT", "TAUX DE RAFRAICHISSEMENT", "FRÉQUENCE" ]
+        "all" : [ "FREQUENCYRATE", "BILDWIEDERHOLFREQUENZ", "FREQUENCE", "TAUX DE RAFRAÎCHISSEMENT", "TAUX DE RAFRAICHISSEMENT", "BILDWIEDERHOLRATE", "FRÉQUENCE" ]
       },
       "userBetterIs" : "GREATER"
     }, {
@@ -1383,12 +1537,12 @@
       "impactBetterIs" : "GREATER",
       "key" : "VOICE_AVAILABLE",
       "mappings" : {
-        "FALSE" : "NON",
-        "N" : "NON",
-        "NO" : "NON",
-        "TRUE" : "OUI",
-        "Y" : "OUI",
-        "YES" : "OUI"
+        "FALSE" : "NO",
+        "N" : "NO",
+        "NON" : "NO",
+        "OUI" : "YES",
+        "TRUE" : "YES",
+        "Y" : "YES"
       },
       "name" : {
         "default" : "Voice control available",
@@ -1410,7 +1564,17 @@
       "synonyms" : {
         "all" : [ "VOICEAVAILABLE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "NO" : {
+          "de" : "Nein",
+          "fr" : "Non"
+        },
+        "YES" : {
+          "de" : "Ja",
+          "fr" : "Oui"
+        }
+      }
     }, {
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
@@ -1420,12 +1584,12 @@
       "impactBetterIs" : "GREATER",
       "key" : "AUTO_BRIGHTNESS_CONTROL_AVAILABLE",
       "mappings" : {
-        "FALSE" : "NON",
-        "N" : "NON",
-        "NO" : "NON",
-        "TRUE" : "OUI",
-        "Y" : "OUI",
-        "YES" : "OUI"
+        "FALSE" : "NO",
+        "N" : "NO",
+        "NON" : "NO",
+        "OUI" : "YES",
+        "TRUE" : "YES",
+        "Y" : "YES"
       },
       "name" : {
         "default" : "Automatic brightness control",
@@ -1454,7 +1618,17 @@
         "all" : [ "AUTOBRIGHTNESSCONTROLAVAILABLE" ],
         "eprel" : [ "AUTOBRIGHTNESSCONTROLAVAILABLE" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "NO" : {
+          "de" : "Nein",
+          "fr" : "Non"
+        },
+        "YES" : {
+          "de" : "Ja",
+          "fr" : "Oui"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "COUNT",
@@ -1847,7 +2021,37 @@
         "all" : [ "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE (HDR)", "ENERGYCLASSHDR" ],
         "eprel" : [ "ENERGYCLASSHDR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        },
+        "F" : {
+          "de" : "F",
+          "fr" : "F"
+        },
+        "G" : {
+          "de" : "G",
+          "fr" : "G"
+        }
+      }
     }, {
       "asScore" : true,
       "attributeValuesOrdering" : "MAPPED",
@@ -1925,7 +2129,37 @@
         "all" : [ "ENERGYCLASSSDR", "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE (SDR)" ],
         "eprel" : [ "ENERGYCLASSSDR" ]
       },
-      "userBetterIs" : "GREATER"
+      "userBetterIs" : "GREATER",
+      "values" : {
+        "A" : {
+          "de" : "A",
+          "fr" : "A"
+        },
+        "B" : {
+          "de" : "B",
+          "fr" : "B"
+        },
+        "C" : {
+          "de" : "C",
+          "fr" : "C"
+        },
+        "D" : {
+          "de" : "D",
+          "fr" : "D"
+        },
+        "E" : {
+          "de" : "E",
+          "fr" : "E"
+        },
+        "F" : {
+          "de" : "F",
+          "fr" : "F"
+        },
+        "G" : {
+          "de" : "G",
+          "fr" : "G"
+        }
+      }
     } ],
     "exclusions" : [ "CATEGORY_ID", "PRICE_NOREBATE", "ETAT", "ETAT_PRODUIT", "ADVERT_RAKUPON_AMOUNT", "PRODUCT_MODEL", "MERCHANT_PRODUCT_THIRD_CATEGORY", "MPN", "DELIVERY_TIME", "MERCHANT_CATEGORY", "DELIVERY_COST", "PRIX", "CODEBARRE", "WEB_OFFER", "PRODUCT_GTIN", "MERCHANT_DEEP_LINK", "PRICE_NEW", "SOLDES", "CRAWLER", "CUSTOM_5", "DATEEXPEDITION", "REVIEWS", "LANGUAGE", "CUSTOM_4", "MERCHANT_IMAGE_URL", "IDPRODUIT", "CUSTOM_3", "CUSTOM_2", "SOUSCATEGORIE", "CUSTOM_1", "STOCK_STATUS", "PRICE", "SAVING", "CUSTOM_9", "CUSTOM_8", "CUSTOM_7", "DATA_FEED_ID", "MERCHANT_NAME", "CUSTOM_6", "PRODUCT_PRICE_OLD", "EAN", "ALTERNATE_IMAGE", "BASE_PRICE", "PROPRIÉTAIRE", "RATING", "CONDITION", "STOCK_QUANTITY", "SAVINGS_PERCENT", "LIVRES ORIGINE", "AW_DEEP_LINK", "TOP100", "IS_FOR_SALE", "MERCHANT_PRODUCT_ID", "URLFICHEPRODUIT", "STOCK", "EAN GGSHOPPING", "PRICE_WITH_RAKUPON", "BRAND_ID", "ATTRIBUTS", "ADVERT_RAKUPON_NAME", "SEARCH KEYWORDS", "LINK", "REFURBISHED", "AW_PRODUCT_ID", "PRE_ORDER", "CURRENCY", "CLASSIFICATION DECITRE 2", "FRAISDEPORT", "CLASSIFICATION DECITRE 3", "MERCHANT_PRODUCT_SECOND_CATEGORY", "DISPONIBILITE", "DELIVERY_WEIGHT", "FEED_URL", "ADVERT_RAKUPON_CONDITION", "PARENT_PRODUCT_ID", "AW_IMAGE_URL", "CLASSIFICATION DECITRE 1", "IN_STOCK", "SIZE_STOCK_STATUS", "CNET INLINE CONTENT", "MERCHANT_PRODUCT_CATEGORY_PATH", "PROPRIETAIRE", "PRODUCT_TYPE", "SEARCH_PRICE", "ADVERT_RAKUPON_END", "ADVERT_RAKUPON_DISCOUNT", "AW_THUMB_URL", "AVERAGE_RATING", "MERCHANT_ID" ],
     "featuredValues" : [ "OUI", "YES", "Y" ]

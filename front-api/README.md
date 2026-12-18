@@ -460,7 +460,7 @@ Display name, card name, meta description, URLs and canonicals never change.
 - Brands of `front.title-color-suffix.excluded-brands` (**`samsung`**, GOU-3025
   observation until the measure of 05/01/2027, removable by PR after it) are
   never reported and never get the suffix.
-- The colour is the `COLOR` attribute in sentence case (`NOIR` gives `Noir`),
+- The colour is the label of the `COLOR` code in sentence case (`BLACK`, labelled `NOIR`, gives `Noir`),
   only when it holds a single colour (`NOIR/BLANC` adds nothing), never
   invented when missing, and not added when the label already names it. The
   meta title keeps its 60-character limit.
@@ -529,6 +529,21 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
     brand has none.
   - `barometerPublisherBrand`: `BrandService.isServiceBarometerPublisherBrand(name)`, true for a brand of the
     distributor that publishes the barometer (Proline), to be mentioned next to its notes.
+  Since GOU-4412, each vertical gives, additively, `manufacturing` (`BrandManufacturingSiteDto`), display only (never
+  part of the ImpactScore nor of the brand score): the sites of `BrandService.displayedManufacturingSites(name,
+  verticalId)`, those of the manufacturer for the vertical, otherwise of its group. Each site gives `country`
+  (ISO 3166-1 alpha-2, upper case; a site with another value is dropped and logged, never guessed), `city`, `type`,
+  `confidence` (`group_factory` or `merchant_declared_country`, the latter always without `city` nor `operator`),
+  `operator` and its licensed `sources` (`BrandSourceDto`: `label`, `url`, `license`, `licenseUrl`, `retrievedAt`). An
+  empty list means unknown: the page shows it as such. No coordinates, distance or map in the contract.
+  Since GOU-4438, each vertical gives, additively, `brandCriteria` (`ImpactScoreBrandSourceDto`, the same list as the
+  category's `impactScoreConfig.brandCriteria`): one entry per active brand criterion of the vertical (`criterion`,
+  `source` = `FNAC_DARTY_SERVICE_BAROMETER`, `edition`, `publishedAt`, `url`, `weight` of the active matrix), built by
+  `ImpactScoreBrandSourceService`. The edition is the one in force (`ServiceBarometerEdition.inForce`, the rule of the
+  api batch) when one of its families covers the vertical, otherwise `null`. Absent from the JSON while no brand
+  criterion is active there (flag `impactscore.brand-reliability-verticals`, V2, weight above 0). The brand `score`
+  stays the mean ImpactScore of the brand's rated products (option P1 of GOU-3433): the brand part is never added to
+  it.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing

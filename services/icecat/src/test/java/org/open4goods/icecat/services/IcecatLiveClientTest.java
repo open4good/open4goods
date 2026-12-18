@@ -1,6 +1,7 @@
 package org.open4goods.icecat.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -10,7 +11,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.icecat.config.yml.IcecatCompletionConfig;
-import org.open4goods.model.localization.DomainLanguage;
 import org.springframework.web.client.RestClient;
 
 import com.sun.net.httpserver.HttpServer;
@@ -48,7 +48,7 @@ class IcecatLiveClientTest {
         try {
             IcecatLiveClient client = clientFor(server);
 
-            IcecatLiveLookupResult result = client.fetchProduct(12345L, DomainLanguage.en);
+            IcecatLiveLookupResult result = client.fetchProduct(12345L, "en");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.FOUND);
             assertThat(result.product()).isPresent();
@@ -65,7 +65,7 @@ class IcecatLiveClientTest {
         try {
             IcecatLiveClient client = clientFor(server);
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.NOT_FOUND);
             assertThat(result.product()).isEmpty();
@@ -80,7 +80,7 @@ class IcecatLiveClientTest {
         try {
             IcecatLiveClient client = clientFor(server);
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.NOT_FOUND);
         } finally {
@@ -94,7 +94,7 @@ class IcecatLiveClientTest {
         try {
             IcecatLiveClient client = clientFor(server);
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.RESTRICTED);
         } finally {
@@ -108,7 +108,7 @@ class IcecatLiveClientTest {
         try {
             IcecatLiveClient client = clientFor(server);
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.ERROR);
             assertThat(result.errorMessage()).isPresent();
@@ -123,9 +123,19 @@ class IcecatLiveClientTest {
         config.setIceCatUrlPrefix("https://live.icecat.biz/api?UserName=openIcecat-live&Language=fr&GTIN=");
         IcecatLiveClient client = new IcecatLiveClient(config, RestClient.create(), new ObjectMapper());
 
-        String url = client.buildUrl(42L, DomainLanguage.en);
+        String url = client.buildUrl(42L, "en");
 
         assertThat(url).isEqualTo("https://live.icecat.biz/api?UserName=openIcecat-live&Language=en&GTIN=42");
+    }
+
+    @Test
+    void buildUrlRefusesWhatIsNotALanguageCode() {
+        IcecatCompletionConfig config = new IcecatCompletionConfig();
+        IcecatLiveClient client = new IcecatLiveClient(config, RestClient.create(), new ObjectMapper());
+
+        assertThat(client.buildUrl(42L, "de")).contains("Language=de&GTIN=42");
+        assertThatThrownBy(() -> client.buildUrl(42L, "de&UserName=x")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.buildIdUrl("42", null)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -134,7 +144,7 @@ class IcecatLiveClientTest {
         config.setIceCatUrlPrefix("https://live.icecat.biz/api?UserName=openIcecat-live&Language=fr&GTIN=");
         IcecatLiveClient client = new IcecatLiveClient(config, RestClient.create(), new ObjectMapper());
 
-        String url = client.buildIdUrl("12345", DomainLanguage.en);
+        String url = client.buildIdUrl("12345", "en");
 
         assertThat(url).isEqualTo("https://live.icecat.biz/api?UserName=openIcecat-live&Language=en&icecat_id=12345");
     }
@@ -145,7 +155,7 @@ class IcecatLiveClientTest {
         try {
             IcecatLiveClient client = clientFor(server);
 
-            IcecatLiveLookupResult result = client.fetchProductByIcecatId("12345", DomainLanguage.en);
+            IcecatLiveLookupResult result = client.fetchProductByIcecatId("12345", "en");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.FOUND);
             assertThat(result.product().get().generalInfo.icecatId).isEqualTo(12345);
@@ -164,7 +174,7 @@ class IcecatLiveClientTest {
             config.setRetryBackoffMs(5);
             IcecatLiveClient client = new IcecatLiveClient(config, RestClient.create(), new ObjectMapper());
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.FOUND);
             assertThat(hits.get()).isEqualTo(3);
@@ -183,7 +193,7 @@ class IcecatLiveClientTest {
             config.setRetryBackoffMs(5);
             IcecatLiveClient client = new IcecatLiveClient(config, RestClient.create(), new ObjectMapper());
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.ERROR);
             assertThat(hits.get()).isEqualTo(2);
@@ -202,7 +212,7 @@ class IcecatLiveClientTest {
             config.setRetryBackoffMs(5);
             IcecatLiveClient client = new IcecatLiveClient(config, RestClient.create(), new ObjectMapper());
 
-            IcecatLiveLookupResult result = client.fetchProduct(1L, DomainLanguage.fr);
+            IcecatLiveLookupResult result = client.fetchProduct(1L, "fr");
 
             assertThat(result.status()).isEqualTo(IcecatLiveLookupResult.Status.NOT_FOUND);
             assertThat(hits.get()).isEqualTo(1);

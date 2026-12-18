@@ -26,7 +26,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * ignored when the brand is loaded (see
  * {@link BrandReferentialEntry#setServiceBarometer}).
  *
- * <p>Display only: these notes never enter the ImpactScore.
+ * <p>Only the reliability note is read by the api, for the {@code BRAND_RELIABILITY}
+ * criterion (GOU-4405); repairability and durability are display only.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ServiceBarometerRating {

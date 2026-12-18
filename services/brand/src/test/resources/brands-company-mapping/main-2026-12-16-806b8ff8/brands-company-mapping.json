@@ -1,0 +1,4328 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-16",
+  "serviceBarometerEditions": [
+    {
+      "edition": "2026",
+      "number": 9,
+      "period": "juin 2025 à mai 2026",
+      "publishedAt": "2026-10-08",
+      "url": "https://www.darty.com/barometre-sav",
+      "methodologyUrl": "https://www.darty.com/barometre-sav/methodologie",
+      "publisherBrands": [
+        "PROLINE"
+      ],
+      "families": [
+        {
+          "family": "tv-led",
+          "label": "TV LED",
+          "verticalIds": [
+            "tv"
+          ]
+        },
+        {
+          "family": "tv-oled",
+          "label": "TV OLED",
+          "verticalIds": [
+            "tv"
+          ]
+        },
+        {
+          "family": "lave-linge-hublot",
+          "label": "LAVE LINGE HUBLOT",
+          "verticalIds": [
+            "washing-machine"
+          ]
+        },
+        {
+          "family": "lave-linge-top",
+          "label": "LAVE LINGE OUVERTURE DESSUS",
+          "verticalIds": [
+            "washing-machine"
+          ]
+        },
+        {
+          "family": "lave-linge-sechant",
+          "label": "LAVE LINGE SECHANT",
+          "verticalIds": [
+            "washing-machine"
+          ]
+        },
+        {
+          "family": "lave-vaisselle",
+          "label": "LAVE VAISSELLE",
+          "verticalIds": [
+            "dishwasher"
+          ]
+        },
+        {
+          "family": "refrigerateur-americain",
+          "label": "REFRIGERATEUR AMERICAIN",
+          "verticalIds": [
+            "refrigerator"
+          ]
+        },
+        {
+          "family": "refrigerateur-armoire",
+          "label": "REFRIGERATEUR ARMOIRE",
+          "verticalIds": [
+            "refrigerator"
+          ]
+        },
+        {
+          "family": "refrigerateur-congelateur-en-bas",
+          "label": "REFRIGERATEUR CONGELATEUR EN BAS",
+          "verticalIds": [
+            "refrigerator"
+          ]
+        },
+        {
+          "family": "refrigerateur-congelateur-en-haut",
+          "label": "REFRIGERATEUR CONGELATEUR EN HAUT",
+          "verticalIds": [
+            "refrigerator"
+          ]
+        },
+        {
+          "family": "refrigerateur-sous-plan",
+          "label": "REFRIGERATEUR SOUS PLAN",
+          "verticalIds": [
+            "refrigerator"
+          ]
+        },
+        {
+          "family": "refrigerateur-multi-portes",
+          "label": "RÉFRIGÉRATEUR MULTI-PORTES",
+          "verticalIds": [
+            "refrigerator"
+          ]
+        },
+        {
+          "family": "congelateur-armoire",
+          "label": "CONGÉLATEUR ARMOIRE",
+          "verticalIds": [
+            "freezer"
+          ]
+        },
+        {
+          "family": "congelateur-coffre",
+          "label": "CONGÉLATEUR COFFRE",
+          "verticalIds": [
+            "freezer"
+          ]
+        },
+        {
+          "family": "four-encastrable",
+          "label": "FOUR ENCASTRABLE",
+          "verticalIds": [
+            "oven"
+          ]
+        },
+        {
+          "family": "cuisiniere-induction",
+          "label": "CUISINIÈRE INDUCTION",
+          "verticalIds": [
+            "oven"
+          ]
+        },
+        {
+          "family": "cuisiniere-mixte",
+          "label": "CUISINIÈRE MIXTE",
+          "verticalIds": [
+            "oven"
+          ]
+        },
+        {
+          "family": "cuisiniere-vitroceramique",
+          "label": "CUISINIÈRE VITROCÉRAMIQUE",
+          "verticalIds": [
+            "oven"
+          ]
+        },
+        {
+          "family": "gaziniere",
+          "label": "GAZINIERE",
+          "verticalIds": [
+            "oven"
+          ]
+        },
+        {
+          "family": "smartphone",
+          "label": "SMARTPHONE",
+          "verticalIds": [
+            "smartphones"
+          ]
+        },
+        {
+          "family": "cave-de-service",
+          "label": "CAVE DE SERVICE",
+          "verticalIds": [
+            "wine-cooler"
+          ]
+        },
+        {
+          "family": "climatiseur",
+          "label": "CLIMATISEUR",
+          "verticalIds": [
+            "air-conditioner"
+          ]
+        }
+      ]
+    }
+  ],
+  "brands": [
+    {
+      "canonicalName": "SAMSUNG",
+      "normalizedName": "SAMSUNG",
+      "company-id": "samsung-electronics-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "samsung.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 50,
+          "repairability": 161,
+          "durability": 105,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 84,
+          "repairability": 191,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 62,
+          "repairability": 193,
+          "durability": 128,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-americain",
+          "reliability": 81,
+          "repairability": 159,
+          "durability": 120,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-americain",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 163,
+          "repairability": 154,
+          "durability": 158,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-haut",
+          "reliability": 95,
+          "repairability": 147,
+          "durability": 121,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-haut",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 78,
+          "repairability": 157,
+          "durability": 118,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 128,
+          "repairability": 146,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 121,
+          "repairability": 138,
+          "durability": 129,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-oled",
+          "reliability": 74,
+          "repairability": 137,
+          "durability": 105,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-oled",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "TCL",
+      "normalizedName": "TCL",
+      "company-id": "tcl-electronics-holdings-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "tcl.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "climatiseur",
+          "reliability": 149,
+          "repairability": 96,
+          "durability": 123,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-climatiseur",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 53,
+          "repairability": 151,
+          "durability": 102,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 132,
+          "repairability": 128,
+          "durability": 130,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "LG",
+      "normalizedName": "LG",
+      "company-id": "lg-electronics-inc",
+      "status": "reviewed",
+      "synonyms": [
+        "LG Electronics",
+        "LG ELECTRONICS INC",
+        "LG Electronics Inc."
+      ],
+      "sources": [
+        {
+          "source": "icecat",
+          "sourceId": "293",
+          "rawName": "LG",
+          "count": 1
+        }
+      ],
+      "official-domains": [
+        "lg.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 129,
+          "repairability": 196,
+          "durability": 162,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 76,
+          "repairability": 196,
+          "durability": 136,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-americain",
+          "reliability": 94,
+          "repairability": 153,
+          "durability": 123,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-americain",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 157,
+          "repairability": 156,
+          "durability": 157,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 50,
+          "repairability": 162,
+          "durability": 106,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 150,
+          "repairability": 139,
+          "durability": 145,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-oled",
+          "reliability": 118,
+          "repairability": 144,
+          "durability": 131,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-oled",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "PHILIPS",
+      "normalizedName": "PHILIPS",
+      "company-id": "koninklijke-philips-nv",
+      "manufacturers": [
+        {
+          "categories": [
+            "tv"
+          ],
+          "company-id": "tp-vision-europe-bv",
+          "sources": [
+            {
+              "url": "https://www.tpvision.com/about-us",
+              "label": "TP Vision: develops, manufactures and markets Philips-branded TV products in Europe",
+              "retrievedAt": "2026-12-04"
+            }
+          ]
+        }
+      ],
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "philips.com",
+        "www.philips.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 119,
+          "repairability": 151,
+          "durability": 135,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-oled",
+          "reliability": 81,
+          "repairability": 153,
+          "durability": 117,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-oled",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "BOSH",
+      "normalizedName": "BOSH",
+      "company-id": "robert-bosch-gmbh",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "HISENSE",
+      "normalizedName": "HISENSE",
+      "company-id": "hisense-home-appliances-group-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "global.hisense.com",
+        "hisense.fr"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 87,
+          "repairability": 151,
+          "durability": 119,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 47,
+          "repairability": 122,
+          "durability": 84,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-americain",
+          "reliability": 18,
+          "repairability": 144,
+          "durability": 81,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-americain",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-armoire",
+          "reliability": 22,
+          "repairability": 158,
+          "durability": 90,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 140,
+          "repairability": 142,
+          "durability": 141,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 50,
+          "repairability": 129,
+          "durability": 89,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 146,
+          "repairability": 127,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "ASUS",
+      "normalizedName": "ASUS",
+      "company-id": "asustek-computer-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "asus.com"
+      ]
+    },
+    {
+      "canonicalName": "EPSON",
+      "normalizedName": "EPSON",
+      "company-id": "seiko-epson-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MSI",
+      "normalizedName": "MSI",
+      "company-id": "motorola-solutions-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DELL",
+      "normalizedName": "DELL",
+      "company-id": "dell-technologies-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BROTHER",
+      "normalizedName": "BROTHER",
+      "company-id": "brother-industries-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BOSCH",
+      "normalizedName": "BOSCH",
+      "company-id": "bsh-hausgerate-gmbh",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "bosch-home.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 104,
+          "repairability": 197,
+          "durability": 151,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 90,
+          "repairability": 198,
+          "durability": 144,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "BEKO",
+      "normalizedName": "BEKO",
+      "company-id": "arcelik-as",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "beko.com",
+        "beko.fr"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "climatiseur",
+          "reliability": 140,
+          "repairability": 66,
+          "durability": 103,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-climatiseur",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 134,
+          "repairability": 163,
+          "durability": 149,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 42,
+          "repairability": 167,
+          "durability": 104,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 128,
+          "repairability": 172,
+          "durability": 150,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 137,
+          "repairability": 171,
+          "durability": 154,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 110,
+          "repairability": 172,
+          "durability": 141,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 122,
+          "repairability": 169,
+          "durability": 146,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 65,
+          "repairability": 165,
+          "durability": 115,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 14,
+          "repairability": 160,
+          "durability": 87,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 77,
+          "repairability": 173,
+          "durability": 125,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 133,
+          "repairability": 151,
+          "durability": 142,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-haut",
+          "reliability": 123,
+          "repairability": 158,
+          "durability": 140,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-haut",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-sous-plan",
+          "reliability": 168,
+          "repairability": 173,
+          "durability": 171,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-sous-plan",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "ACER",
+      "normalizedName": "ACER",
+      "company-id": "acer-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CANON",
+      "normalizedName": "CANON",
+      "company-id": "canon-electronics-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CANDY",
+      "normalizedName": "CANDY",
+      "company-id": "haier-smart-home-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "candy-home.com",
+        "candyhome.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 77,
+          "repairability": 185,
+          "durability": 131,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 66,
+          "repairability": 165,
+          "durability": 116,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 94,
+          "repairability": 187,
+          "durability": 141,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 45,
+          "repairability": 168,
+          "durability": 107,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 144,
+          "repairability": 149,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "WHIRLPOOL",
+      "normalizedName": "WHIRLPOOL",
+      "company-id": "whirlpool-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "docs.whirlpool.*",
+        "whirlpool.*"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "climatiseur",
+          "reliability": 129,
+          "repairability": 133,
+          "durability": 131,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-climatiseur",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-coffre",
+          "reliability": 128,
+          "repairability": 178,
+          "durability": 153,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-coffre",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 43,
+          "repairability": 183,
+          "durability": 113,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 75,
+          "repairability": 164,
+          "durability": 120,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 95,
+          "repairability": 187,
+          "durability": 141,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 66,
+          "repairability": 194,
+          "durability": 130,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 18,
+          "repairability": 194,
+          "durability": 106,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 62,
+          "repairability": 195,
+          "durability": 128,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 80,
+          "repairability": 194,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 29,
+          "repairability": 177,
+          "durability": 103,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 76,
+          "repairability": 145,
+          "durability": 111,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "LENOVO",
+      "normalizedName": "LENOVO",
+      "company-id": "lenovo-group-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ROWENTA",
+      "normalizedName": "ROWENTA",
+      "company-id": "seb-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "climatiseur",
+          "reliability": 178,
+          "repairability": 69,
+          "durability": 123,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-climatiseur",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "BRAUN",
+      "normalizedName": "BRAUN",
+      "company-id": "procter-gamble-co",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SONY",
+      "normalizedName": "SONY",
+      "company-id": "sony-group-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "sony.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 156,
+          "repairability": 134,
+          "durability": 145,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-oled",
+          "reliability": 87,
+          "repairability": 141,
+          "durability": 114,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-oled",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "ELECTROLUX",
+      "normalizedName": "ELECTROLUX",
+      "company-id": "electrolux-ab",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "electrolux-ui.com",
+        "electrolux.com",
+        "electrolux.fr"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "climatiseur",
+          "reliability": 174,
+          "repairability": 145,
+          "durability": 160,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-climatiseur",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 52,
+          "repairability": 158,
+          "durability": 105,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 81,
+          "repairability": 196,
+          "durability": 138,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 112,
+          "repairability": 199,
+          "durability": 155,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 124,
+          "repairability": 194,
+          "durability": 159,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 135,
+          "repairability": 189,
+          "durability": 162,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 131,
+          "repairability": 196,
+          "durability": 163,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 103,
+          "repairability": 196,
+          "durability": 149,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 123,
+          "repairability": 200,
+          "durability": 161,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 79,
+          "repairability": 198,
+          "durability": 139,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "HAIER",
+      "normalizedName": "HAIER",
+      "company-id": "haier-smart-home-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "haier-europe.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cave-de-service",
+          "reliability": 131,
+          "repairability": 138,
+          "durability": 134,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cave-de-service",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 140,
+          "repairability": 153,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-coffre",
+          "reliability": 145,
+          "repairability": 161,
+          "durability": 153,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-coffre",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 90,
+          "repairability": 188,
+          "durability": 139,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 43,
+          "repairability": 169,
+          "durability": 106,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-americain",
+          "reliability": 11,
+          "repairability": 165,
+          "durability": 88,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-americain",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 144,
+          "repairability": 161,
+          "durability": 153,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 78,
+          "repairability": 162,
+          "durability": 120,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "SMEG",
+      "normalizedName": "SMEG",
+      "company-id": "smeg-spa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "smeg.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 23,
+          "repairability": 160,
+          "durability": 92,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "HOOVER",
+      "normalizedName": "HOOVER",
+      "company-id": "haier-smart-home-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "HP",
+      "normalizedName": "HP",
+      "company-id": "hewlett-packard-enterprise-co",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SIEMENS",
+      "normalizedName": "SIEMENS",
+      "company-id": "bsh-hausgerate-gmbh",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "siemens-home.bsh-group.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 132,
+          "repairability": 193,
+          "durability": 163,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 98,
+          "repairability": 196,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 108,
+          "repairability": 199,
+          "durability": 154,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 121,
+          "repairability": 187,
+          "durability": 154,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-multi-portes",
+          "reliability": 114,
+          "repairability": 182,
+          "durability": 148,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-multi-portes",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "INDESIT",
+      "normalizedName": "INDESIT",
+      "company-id": "arcelik-as",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "docs.whirlpool.*",
+        "indesit.*"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 58,
+          "repairability": 190,
+          "durability": 124,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 117,
+          "repairability": 200,
+          "durability": 159,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 114,
+          "repairability": 195,
+          "durability": 155,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 103,
+          "repairability": 188,
+          "durability": 145,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 82,
+          "repairability": 194,
+          "durability": 138,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 70,
+          "repairability": 175,
+          "durability": 122,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 102,
+          "repairability": 195,
+          "durability": 149,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 113,
+          "repairability": 195,
+          "durability": 154,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-armoire",
+          "reliability": 108,
+          "repairability": 128,
+          "durability": 118,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 84,
+          "repairability": 155,
+          "durability": 119,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "TEFAL",
+      "normalizedName": "TEFAL",
+      "company-id": "seb-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SHARP",
+      "normalizedName": "SHARP",
+      "company-id": "sharp-corp",
+      "manufacturers": [
+        {
+          "categories": [
+            "tv"
+          ],
+          "company-id": "sharp-consumer-electronics-poland-sp-z-o-o",
+          "sources": [
+            {
+              "url": "https://www.sharpconsumer.com/terms-conditions/",
+              "label": "sharpconsumer.com, the European Sharp TV site, is operated by Sharp Consumer Electronics Poland",
+              "retrievedAt": "2026-12-04"
+            },
+            {
+              "url": "https://www.prnewswire.co.uk/news-releases/stronger-together-sharp-corporation-acquires-majority-stake-in-skytec-umc-ltd-614451973.html",
+              "label": "UMC, 22 Feb 2017: new Sharp subsidiary for the manufacturing and sale of Sharp audio-visual products in Europe, including the plant in Poland",
+              "retrievedAt": "2026-12-04"
+            },
+            {
+              "url": "https://api.gleif.org/api/v1/lei-records/259400N7RQN7AJKH2V14",
+              "label": "GLEIF: direct parent Sharp Corporation",
+              "retrievedAt": "2026-12-04"
+            }
+          ]
+        }
+      ],
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "sharp.*"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 144,
+          "repairability": 158,
+          "durability": 151,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "PREWAVE",
+      "normalizedName": "PREWAVE",
+      "company-id": "prewave-gmbh",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BENQ",
+      "normalizedName": "BENQ",
+      "company-id": "qisda-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "THOMSON",
+      "normalizedName": "THOMSON",
+      "company-id": "talisman-brands-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "mythomson.com",
+        "thomson-europe.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cave-de-service",
+          "reliability": 123,
+          "repairability": 131,
+          "durability": 127,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cave-de-service",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 171,
+          "repairability": 146,
+          "durability": 158,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-coffre",
+          "reliability": 116,
+          "repairability": 149,
+          "durability": 133,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-coffre",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 1,
+          "repairability": 178,
+          "durability": 89,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 33,
+          "repairability": 180,
+          "durability": 106,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 53,
+          "repairability": 186,
+          "durability": 120,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 121,
+          "repairability": 163,
+          "durability": 142,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 110,
+          "repairability": 166,
+          "durability": 138,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 80,
+          "repairability": 174,
+          "durability": 127,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 18,
+          "repairability": 168,
+          "durability": 93,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 98,
+          "repairability": 177,
+          "durability": 138,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-americain",
+          "reliability": 121,
+          "repairability": 151,
+          "durability": 136,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-americain",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-armoire",
+          "reliability": 150,
+          "repairability": 144,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 138,
+          "repairability": 157,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-haut",
+          "reliability": 141,
+          "repairability": 156,
+          "durability": 149,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-haut",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-sous-plan",
+          "reliability": 179,
+          "repairability": 136,
+          "durability": 158,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-sous-plan",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 130,
+          "repairability": 117,
+          "durability": 123,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "PANASONIC",
+      "normalizedName": "PANASONIC",
+      "company-id": "panasonic-holdings-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "panasonic.com"
+      ]
+    },
+    {
+      "canonicalName": "FUJITSU",
+      "normalizedName": "FUJITSU",
+      "company-id": "fujitsu-general-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "NINTENDO",
+      "normalizedName": "NINTENDO",
+      "company-id": "nintendo-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ADLER",
+      "normalizedName": "ADLER",
+      "company-id": "stadler-rail-ag",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SALTON INC",
+      "normalizedName": "SALTON INC",
+      "company-id": "spectrum-brands-holdings-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "XIAOMI",
+      "normalizedName": "XIAOMI",
+      "company-id": "xiaomi-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "mi.com",
+        "xiaomi.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 144,
+          "repairability": 129,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "LEXMARK",
+      "normalizedName": "LEXMARK",
+      "company-id": "international-business-machines-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CONTINENTAL EDISON",
+      "normalizedName": "CONTINENTAL EDISON",
+      "company-id": "cdiscount-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "continentaledison.com"
+      ]
+    },
+    {
+      "canonicalName": "HOTPOINT",
+      "normalizedName": "HOTPOINT",
+      "company-id": "arcelik-as",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "digitalassets-cdn.thron.com",
+        "docs.hotpoint.*",
+        "docs.whirlpool.*",
+        "hotpoint.*"
+      ]
+    },
+    {
+      "canonicalName": "MEDION",
+      "normalizedName": "MEDION",
+      "company-id": "lenovo-group-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KARCHER",
+      "normalizedName": "KARCHER",
+      "company-id": "ksb-se-co-kgaa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "GIGABYTE",
+      "normalizedName": "GIGABYTE",
+      "company-id": "gigabyte-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ZEBRA",
+      "normalizedName": "ZEBRA",
+      "company-id": "zebra-technologies-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SCHNEIDER",
+      "normalizedName": "SCHNEIDER",
+      "company-id": "schneider-consumer-ip-sas",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "schneiderconsumer.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 105,
+          "repairability": 128,
+          "durability": 116,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "KRUPS",
+      "normalizedName": "KRUPS",
+      "company-id": "seb-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BLACK & DECKER",
+      "normalizedName": "BLACK & DECKER",
+      "company-id": "stanley-black-decker-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MICROSOFT",
+      "normalizedName": "MICROSOFT",
+      "company-id": "microsoft-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "GRUNDIG",
+      "normalizedName": "GRUNDIG",
+      "company-id": "arcelik-as",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DOMO",
+      "normalizedName": "DOMO",
+      "company-id": "domo-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DATALOGIC",
+      "normalizedName": "DATALOGIC",
+      "company-id": "datalogic-spa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "TOSHIBA",
+      "normalizedName": "TOSHIBA",
+      "company-id": "toshiba-tec-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "toshiba-lifestyle.com"
+      ]
+    },
+    {
+      "canonicalName": "RICOH",
+      "normalizedName": "RICOH",
+      "company-id": "ricoh-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "HONEYWELL",
+      "normalizedName": "HONEYWELL",
+      "company-id": "honeywell-international-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "NILFISK",
+      "normalizedName": "NILFISK",
+      "company-id": "nilfisk-holding-a-s",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MOULINEX",
+      "normalizedName": "MOULINEX",
+      "company-id": "seb-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KYOCERA",
+      "normalizedName": "KYOCERA",
+      "company-id": "kyocera-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KITCHENAID",
+      "normalizedName": "KITCHENAID",
+      "company-id": "whirlpool-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "YONIS",
+      "normalizedName": "YONIS",
+      "company-id": "daikyonishikawa-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "yonis-shop.com"
+      ]
+    },
+    {
+      "canonicalName": "IROBOT",
+      "normalizedName": "IROBOT",
+      "company-id": "irobot-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "STAR MICRONICS",
+      "normalizedName": "STAR MICRONICS",
+      "company-id": "star-micronics-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "YAMAHA",
+      "normalizedName": "YAMAHA",
+      "company-id": "yamaha-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "JVC",
+      "normalizedName": "JVC",
+      "company-id": "jvckenwood-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 118,
+          "repairability": 84,
+          "durability": 101,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "APPLE",
+      "normalizedName": "APPLE",
+      "company-id": "apple-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "apple.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 169,
+          "repairability": 149,
+          "durability": 159,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "XGIMI",
+      "normalizedName": "XGIMI",
+      "company-id": "xgimi-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CITIZEN",
+      "normalizedName": "CITIZEN",
+      "company-id": "citizen-watch-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "TAURUS",
+      "normalizedName": "TAURUS",
+      "company-id": "taurus-armas-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SMART TECH",
+      "normalizedName": "SMART TECH",
+      "company-id": "hainan-jinpan-smart-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BRANDT",
+      "normalizedName": "BRANDT",
+      "company-id": "cafom-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "boutique.brandt.fr",
+        "brandt.com"
+      ]
+    },
+    {
+      "canonicalName": "COMBISTEEL",
+      "normalizedName": "COMBISTEEL",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "combisteel.com"
+      ]
+    },
+    {
+      "canonicalName": "MIELE",
+      "normalizedName": "MIELE",
+      "company-id": "miele-cie-kg",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "miele.com",
+        "miele.fr"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 125,
+          "repairability": 191,
+          "durability": 158,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 101,
+          "repairability": 197,
+          "durability": 149,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "OPTOMA",
+      "normalizedName": "OPTOMA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ARIETE",
+      "normalizedName": "ARIETE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DEL",
+      "normalizedName": "DEL",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "AEG",
+      "normalizedName": "AEG",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "aeg-home.com",
+        "aeg.*"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 26,
+          "repairability": 187,
+          "durability": 106,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 112,
+          "repairability": 194,
+          "durability": 153,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-sechant",
+          "reliability": 91,
+          "repairability": 200,
+          "durability": 145,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-sechant",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 94,
+          "repairability": 198,
+          "durability": 146,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "RUSSELL HOBBS",
+      "normalizedName": "RUSSELL HOBBS",
+      "company-id": "spectrum-brands-holdings-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "FRIGELUX",
+      "normalizedName": "FRIGELUX",
+      "company-id": "frio-entreprise-sas",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "frigelux-shop.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 170,
+          "repairability": 84,
+          "durability": 127,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "SEVERIN",
+      "normalizedName": "SEVERIN",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BOMANN",
+      "normalizedName": "BOMANN",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "bomann.de"
+      ]
+    },
+    {
+      "canonicalName": "H.KOENIG",
+      "normalizedName": "H.KOENIG",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "LIVOO",
+      "normalizedName": "LIVOO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "FAGOR",
+      "normalizedName": "FAGOR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 83,
+          "repairability": 166,
+          "durability": 124,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 144,
+          "repairability": 176,
+          "durability": 160,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 60,
+          "repairability": 166,
+          "durability": 113,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-armoire",
+          "reliability": 72,
+          "repairability": 134,
+          "durability": 103,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-armoire",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "OBJETS POUR LA MAISON",
+      "normalizedName": "OBJETS POUR LA MAISON",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "TRISTAR",
+      "normalizedName": "TRISTAR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SENCOR",
+      "normalizedName": "SENCOR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BLACK",
+      "normalizedName": "BLACK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "POLTI",
+      "normalizedName": "POLTI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CALOR",
+      "normalizedName": "CALOR",
+      "company-id": "seb-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "VEDETTE",
+      "normalizedName": "VEDETTE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "vedette.fr"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 89,
+          "repairability": 172,
+          "durability": 131,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "NEDIS",
+      "normalizedName": "NEDIS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CLATRONIC",
+      "normalizedName": "CLATRONIC",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "LIEBHERR",
+      "normalizedName": "LIEBHERR",
+      "company-id": "liebherr-international-ag",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "home.liebherr.com",
+        "liebherr.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cave-de-service",
+          "reliability": 66,
+          "repairability": 199,
+          "durability": 132,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cave-de-service",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 112,
+          "repairability": 188,
+          "durability": 150,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-armoire",
+          "reliability": 120,
+          "repairability": 191,
+          "durability": 155,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 118,
+          "repairability": 185,
+          "durability": 152,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-haut",
+          "reliability": 145,
+          "repairability": 178,
+          "durability": 161,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-haut",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-sous-plan",
+          "reliability": 129,
+          "repairability": 174,
+          "durability": 152,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-sous-plan",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "ATOSA",
+      "normalizedName": "ATOSA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "atosa.pl",
+        "atosaiberia.com",
+        "atosausa.com"
+      ]
+    },
+    {
+      "canonicalName": "HATTEKER",
+      "normalizedName": "HATTEKER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PLUSTEK",
+      "normalizedName": "PLUSTEK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MPM",
+      "normalizedName": "MPM",
+      "company-id": "pt-mitra-pinasthika-mustika-tbk",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PROLINE",
+      "normalizedName": "PROLINE",
+      "company-id": "fnac-darty-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "darty.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "climatiseur",
+          "reliability": 170,
+          "repairability": 104,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-climatiseur",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-armoire",
+          "reliability": 185,
+          "repairability": 121,
+          "durability": 153,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "congelateur-coffre",
+          "reliability": 189,
+          "repairability": 124,
+          "durability": 157,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-congelateur-coffre",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 91,
+          "repairability": 132,
+          "durability": 112,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 121,
+          "repairability": 174,
+          "durability": 148,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 122,
+          "repairability": 156,
+          "durability": 139,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 139,
+          "repairability": 137,
+          "durability": 138,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 149,
+          "repairability": 145,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-hublot",
+          "reliability": 141,
+          "repairability": 154,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-hublot",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-linge-top",
+          "reliability": 80,
+          "repairability": 149,
+          "durability": 114,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-linge-ouverture-dessus",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "lave-vaisselle",
+          "reliability": 88,
+          "repairability": 157,
+          "durability": 122,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-lave-vaisselle",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-americain",
+          "reliability": 169,
+          "repairability": 140,
+          "durability": 154,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-americain",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-armoire",
+          "reliability": 129,
+          "repairability": 116,
+          "durability": 122,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-armoire",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-bas",
+          "reliability": 163,
+          "repairability": 126,
+          "durability": 144,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-bas",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-congelateur-en-haut",
+          "reliability": 145,
+          "repairability": 148,
+          "durability": 147,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-congelateur-en-haut",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "refrigerateur-sous-plan",
+          "reliability": 166,
+          "repairability": 112,
+          "durability": 139,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-refrigerateur-sous-plan",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "tv-led",
+          "reliability": 147,
+          "repairability": 129,
+          "durability": 138,
+          "url": "https://www.darty.com/barometre-sav/univers-tv/famille-tv-tv-led",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "DYMO",
+      "normalizedName": "DYMO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CECOTEC",
+      "normalizedName": "CECOTEC",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "cecotec.es"
+      ]
+    },
+    {
+      "canonicalName": "PANTUM",
+      "normalizedName": "PANTUM",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "GB",
+      "normalizedName": "GB",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PERIPAGE",
+      "normalizedName": "PERIPAGE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "AMICA",
+      "normalizedName": "AMICA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "amica-group.com",
+        "amica.pl"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "cuisiniere-induction",
+          "reliability": 103,
+          "repairability": 170,
+          "durability": 136,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-induction",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-mixte",
+          "reliability": 89,
+          "repairability": 165,
+          "durability": 127,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-mixte",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "cuisiniere-vitroceramique",
+          "reliability": 104,
+          "repairability": 167,
+          "durability": 135,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-cuisiniere-vitroceramique",
+          "retrievedAt": "2026-12-16"
+        },
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 105,
+          "repairability": 168,
+          "durability": 137,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "BIXOLON",
+      "normalizedName": "BIXOLON",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SWAN",
+      "normalizedName": "SWAN",
+      "company-id": "swan-energy-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PRO",
+      "normalizedName": "PRO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PRINCESS",
+      "normalizedName": "PRINCESS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ASKO",
+      "normalizedName": "ASKO",
+      "company-id": "hisense-home-appliances-group-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "asko.com"
+      ]
+    },
+    {
+      "canonicalName": "TOM",
+      "normalizedName": "TOM",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MELITTA",
+      "normalizedName": "MELITTA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DREAME",
+      "normalizedName": "DREAME",
+      "company-id": "dreame-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "WMF",
+      "normalizedName": "WMF",
+      "company-id": "seb-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "NEFF",
+      "normalizedName": "NEFF",
+      "company-id": "bsh-hausgerate-gmbh",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "neff-home.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 92,
+          "repairability": 196,
+          "durability": 144,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "OKI",
+      "normalizedName": "OKI",
+      "company-id": "oki-electric-industry-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DYSON",
+      "normalizedName": "DYSON",
+      "company-id": "dyson-gmbh",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "FAURE",
+      "normalizedName": "FAURE",
+      "company-id": "electrolux-ab",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "gaziniere",
+          "reliability": 146,
+          "repairability": 158,
+          "durability": 152,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-gaziniere",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "ESI",
+      "normalizedName": "ESI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PROFICOOK",
+      "normalizedName": "PROFICOOK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "NUMATIC",
+      "normalizedName": "NUMATIC",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "JIMMY",
+      "normalizedName": "JIMMY",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BABYLISS",
+      "normalizedName": "BABYLISS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "TELEFUNKEN",
+      "normalizedName": "TELEFUNKEN",
+      "company-id": "electrolux-ab",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "telefunken.com"
+      ]
+    },
+    {
+      "canonicalName": "UNOLD",
+      "normalizedName": "UNOLD",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CAMRY",
+      "normalizedName": "CAMRY",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KIT",
+      "normalizedName": "KIT",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CHIQ",
+      "normalizedName": "CHIQ",
+      "company-id": "sichuan-changhong-electric-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BLACKPEAR",
+      "normalizedName": "BLACKPEAR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "REMINGTON",
+      "normalizedName": "REMINGTON",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "DENON",
+      "normalizedName": "DENON",
+      "company-id": "d-m-holdings",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MUSE",
+      "normalizedName": "MUSE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "OCEANIC",
+      "normalizedName": "OCEANIC",
+      "company-id": "vestel-elektronik-sanayi-ve-ticaret-as",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "LACOR",
+      "normalizedName": "LACOR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CLOER",
+      "normalizedName": "CLOER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "BRIEBE",
+      "normalizedName": "BRIEBE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "NON RENSEIGNE",
+      "normalizedName": "NON RENSEIGNE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SOLAC",
+      "normalizedName": "SOLAC",
+      "company-id": "taurus-armas-sa",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "PIONEER",
+      "normalizedName": "PIONEER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CAMBRIDGE",
+      "normalizedName": "CAMBRIDGE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "TECHWOOD",
+      "normalizedName": "TECHWOOD",
+      "company-id": "vestel-elektronik-sanayi-ve-ticaret-as",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "IRIS",
+      "normalizedName": "IRIS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "GORENJE",
+      "normalizedName": "GORENJE",
+      "company-id": "hisense-home-appliances-group-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "gorenje.com"
+      ]
+    },
+    {
+      "canonicalName": "AUNA",
+      "normalizedName": "AUNA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "EVIDEA",
+      "normalizedName": "EVIDEA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ESSENTIEL B",
+      "normalizedName": "ESSENTIEL B",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "boulanger.com"
+      ]
+    },
+    {
+      "canonicalName": "GHIBLI",
+      "normalizedName": "GHIBLI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ROSIERES",
+      "normalizedName": "ROSIERES",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "four-encastrable",
+          "reliability": 64,
+          "repairability": 162,
+          "durability": 113,
+          "url": "https://www.darty.com/barometre-sav/univers-gros-electromenager/famille-gros-electromenager-four-encastrable",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "EDM",
+      "normalizedName": "EDM",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "HAEGER",
+      "normalizedName": "HAEGER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "STRONG",
+      "normalizedName": "STRONG",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ALESSI",
+      "normalizedName": "ALESSI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MARANTZ",
+      "normalizedName": "MARANTZ",
+      "company-id": "sound-united-llc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "SEGA",
+      "normalizedName": "SEGA",
+      "company-id": "sega-sammy-holdings-inc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "POLAROID",
+      "normalizedName": "POLAROID",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "IBILI",
+      "normalizedName": "IBILI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KORONA",
+      "normalizedName": "KORONA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CUISINART",
+      "normalizedName": "CUISINART",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "AENO",
+      "normalizedName": "AENO",
+      "company-id": "asbisc-enterprises-plc",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "NEC",
+      "normalizedName": "NEC",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ME",
+      "normalizedName": "ME",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ALIENWARE",
+      "normalizedName": "ALIENWARE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ARTHUR MARTIN",
+      "normalizedName": "ARTHUR MARTIN",
+      "company-id": "electrolux-ab",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KLARSTEIN",
+      "normalizedName": "KLARSTEIN",
+      "company-id": "berlin-brands-group",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "klarstein.*"
+      ]
+    },
+    {
+      "canonicalName": "KLAISER",
+      "normalizedName": "KLAISER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "FUJIFILM",
+      "normalizedName": "FUJIFILM",
+      "company-id": "fujifilm-holdings-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "KENWOOD",
+      "normalizedName": "KENWOOD",
+      "company-id": "jvckenwood-corp",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "GRAEF",
+      "normalizedName": "GRAEF",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "HERZ",
+      "normalizedName": "HERZ",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "AORUS",
+      "normalizedName": "AORUS",
+      "company-id": "gigabyte-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "THOMAS",
+      "normalizedName": "THOMAS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "ESPERANZA",
+      "normalizedName": "ESPERANZA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "JATA",
+      "normalizedName": "JATA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "CREATE",
+      "normalizedName": "CREATE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "create-store.com"
+      ]
+    },
+    {
+      "canonicalName": "TOMTOP JMS",
+      "normalizedName": "TOMTOP JMS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "STAR",
+      "normalizedName": "STAR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "GASTROBACK",
+      "normalizedName": "GASTROBACK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MORPHY RICHARDS",
+      "normalizedName": "MORPHY RICHARDS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    },
+    {
+      "canonicalName": "MATERIEL CHR PRO",
+      "normalizedName": "MATERIEL CHR PRO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "materiel-chr-pro.com"
+      ]
+    },
+    {
+      "canonicalName": "HOTPOINT ARISTON",
+      "normalizedName": "HOTPOINT ARISTON",
+      "company-id": "arcelik-as",
+      "status": "reviewed",
+      "synonyms": [
+        "HOTPOINT/ARISTON"
+      ],
+      "sources": [],
+      "official-domains": [
+        "digitalassets-cdn.thron.com",
+        "docs.hotpoint.*",
+        "docs.whirlpool.*",
+        "hotpoint.*"
+      ]
+    },
+    {
+      "canonicalName": "YOLCO",
+      "normalizedName": "YOLCO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "yolco.eu",
+        "yolco.pl"
+      ]
+    },
+    {
+      "canonicalName": "VIDAXL",
+      "normalizedName": "VIDAXL",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "vidaxl.*"
+      ]
+    },
+    {
+      "canonicalName": "ALPINESTARS",
+      "normalizedName": "ALPINESTARS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "alpinestars.com"
+      ]
+    },
+    {
+      "canonicalName": "IXON",
+      "normalizedName": "IXON",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "ixon.com"
+      ]
+    },
+    {
+      "canonicalName": "FOX",
+      "normalizedName": "FOX",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "foxracing.com"
+      ]
+    },
+    {
+      "canonicalName": "SHOT",
+      "normalizedName": "SHOT",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "shotracegear.com"
+      ]
+    },
+    {
+      "canonicalName": "SCORPION",
+      "normalizedName": "SCORPION",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "scorpionexo.com"
+      ]
+    },
+    {
+      "canonicalName": "CHAFT",
+      "normalizedName": "CHAFT",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "chaft.fr"
+      ]
+    },
+    {
+      "canonicalName": "LS2",
+      "normalizedName": "LS2",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "ls2helmets.com"
+      ]
+    },
+    {
+      "canonicalName": "HELSTONS",
+      "normalizedName": "HELSTONS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "helstons.net"
+      ]
+    },
+    {
+      "canonicalName": "BERING",
+      "normalizedName": "BERING",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "bering-moto.com"
+      ]
+    },
+    {
+      "canonicalName": "FURYGAN",
+      "normalizedName": "FURYGAN",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "furygan.com"
+      ]
+    },
+    {
+      "canonicalName": "REVIT",
+      "normalizedName": "REVIT",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "revitsport.com"
+      ]
+    },
+    {
+      "canonicalName": "HJC",
+      "normalizedName": "HJC",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "hjchelmets.com"
+      ]
+    },
+    {
+      "canonicalName": "HJC RPHA",
+      "normalizedName": "HJC RPHA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "hjchelmets.com"
+      ]
+    },
+    {
+      "canonicalName": "DAINESE",
+      "normalizedName": "DAINESE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "dainese.com"
+      ]
+    },
+    {
+      "canonicalName": "MAXXE",
+      "normalizedName": "MAXXE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "maxxess.fr"
+      ]
+    },
+    {
+      "canonicalName": "KENNY",
+      "normalizedName": "KENNY",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "kenny-racing.com"
+      ]
+    },
+    {
+      "canonicalName": "SHARK",
+      "normalizedName": "SHARK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "shark-helmets.com"
+      ]
+    },
+    {
+      "canonicalName": "SEGURA",
+      "normalizedName": "SEGURA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "segura-moto.com"
+      ]
+    },
+    {
+      "canonicalName": "FIVE",
+      "normalizedName": "FIVE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "five-gloves.com"
+      ]
+    },
+    {
+      "canonicalName": "SHOEI",
+      "normalizedName": "SHOEI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "shoei.com"
+      ]
+    },
+    {
+      "canonicalName": "NOLAN",
+      "normalizedName": "NOLAN",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "nolanhelmets.com"
+      ]
+    },
+    {
+      "canonicalName": "ACERBIS",
+      "normalizedName": "ACERBIS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "acerbis.com"
+      ]
+    },
+    {
+      "canonicalName": "AIROH",
+      "normalizedName": "AIROH",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "airoh.com"
+      ]
+    },
+    {
+      "canonicalName": "GIVI",
+      "normalizedName": "GIVI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "givi.com"
+      ]
+    },
+    {
+      "canonicalName": "QUADLOCK",
+      "normalizedName": "QUADLOCK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "quadlockcase.com"
+      ]
+    },
+    {
+      "canonicalName": "IPONE",
+      "normalizedName": "IPONE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "ipone.com"
+      ]
+    },
+    {
+      "canonicalName": "MOTUL",
+      "normalizedName": "MOTUL",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "motul.com"
+      ]
+    },
+    {
+      "canonicalName": "ADIDAS",
+      "normalizedName": "ADIDAS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "adidas.*"
+      ]
+    },
+    {
+      "canonicalName": "NIKE",
+      "normalizedName": "NIKE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "nike.com"
+      ]
+    },
+    {
+      "canonicalName": "BLACKVIEW",
+      "normalizedName": "BLACKVIEW",
+      "company-id": "hong-kong-lelegao-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "blackview.hk",
+        "blackview.us"
+      ]
+    },
+    {
+      "canonicalName": "HUAWEI",
+      "normalizedName": "HUAWEI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "consumer.huawei.com",
+        "huawei.com"
+      ]
+    },
+    {
+      "canonicalName": "NOKIA",
+      "normalizedName": "NOKIA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "hmd.com",
+        "nokia.com"
+      ]
+    },
+    {
+      "canonicalName": "OUKITEL",
+      "normalizedName": "OUKITEL",
+      "company-id": "shenzhen-yunji-intelligent-technology-co-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "oukitel.com"
+      ]
+    },
+    {
+      "canonicalName": "DOOGEE",
+      "normalizedName": "DOOGEE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "doogee.com"
+      ]
+    },
+    {
+      "canonicalName": "MOTOROLA",
+      "normalizedName": "MOTOROLA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "motorola.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 156,
+          "repairability": 115,
+          "durability": 136,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "OPPO",
+      "normalizedName": "OPPO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "oppo.com"
+      ]
+    },
+    {
+      "canonicalName": "HONOR",
+      "normalizedName": "HONOR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "honor.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 162,
+          "repairability": 125,
+          "durability": 143,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "REALME",
+      "normalizedName": "REALME",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "realme.com"
+      ]
+    },
+    {
+      "canonicalName": "ONEPLUS",
+      "normalizedName": "ONEPLUS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "oneplus.com"
+      ]
+    },
+    {
+      "canonicalName": "GOOGLE",
+      "normalizedName": "GOOGLE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "google.com",
+        "store.google.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 107,
+          "repairability": 130,
+          "durability": 118,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "ULEFONE",
+      "normalizedName": "ULEFONE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "ulefone.com"
+      ]
+    },
+    {
+      "canonicalName": "CUBOT",
+      "normalizedName": "CUBOT",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "cubot.net"
+      ]
+    },
+    {
+      "canonicalName": "KAISER",
+      "normalizedName": "KAISER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "kaiser-olan.de"
+      ]
+    },
+    {
+      "canonicalName": "FOSSIBOT",
+      "normalizedName": "FOSSIBOT",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "fossibot.com"
+      ]
+    },
+    {
+      "canonicalName": "OSCAL",
+      "normalizedName": "OSCAL",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "oscal.hk"
+      ]
+    },
+    {
+      "canonicalName": "VIVO",
+      "normalizedName": "VIVO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "vivo.com"
+      ]
+    },
+    {
+      "canonicalName": "HOTWAV",
+      "normalizedName": "HOTWAV",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "hotwav.com"
+      ]
+    },
+    {
+      "canonicalName": "ZTE",
+      "normalizedName": "ZTE",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "zte.com.cn"
+      ]
+    },
+    {
+      "canonicalName": "BLACKBERRY",
+      "normalizedName": "BLACKBERRY",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "blackberry.com"
+      ]
+    },
+    {
+      "canonicalName": "TEKA",
+      "normalizedName": "TEKA",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "teka.com"
+      ]
+    },
+    {
+      "canonicalName": "DE DIETRICH",
+      "normalizedName": "DE DIETRICH",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "de-dietrich.com"
+      ]
+    },
+    {
+      "canonicalName": "TEFCOLD",
+      "normalizedName": "TEFCOLD",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "tefcold.*"
+      ]
+    },
+    {
+      "canonicalName": "DORO",
+      "normalizedName": "DORO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "doro.com"
+      ],
+      "serviceBarometer": [
+        {
+          "edition": "2026",
+          "family": "smartphone",
+          "reliability": 103,
+          "repairability": 120,
+          "durability": 111,
+          "url": "https://www.darty.com/barometre-sav/univers-telephonie-et-objets-connectes/famille-telephonie-et-objets-connectes-smartphone",
+          "retrievedAt": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "canonicalName": "DAIKIN",
+      "normalizedName": "DAIKIN",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "daikin.com"
+      ]
+    },
+    {
+      "canonicalName": "BARTSCHER",
+      "normalizedName": "BARTSCHER",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "bartscher.com"
+      ]
+    },
+    {
+      "canonicalName": "BALAY",
+      "normalizedName": "BALAY",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "balay.es"
+      ]
+    },
+    {
+      "canonicalName": "WIKO",
+      "normalizedName": "WIKO",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "wiko.com",
+        "wikomobile.com"
+      ]
+    },
+    {
+      "canonicalName": "ATLANTIC",
+      "normalizedName": "ATLANTIC",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "atlantic.fr"
+      ]
+    },
+    {
+      "canonicalName": "UMIDIGI",
+      "normalizedName": "UMIDIGI",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "umidigi.com"
+      ]
+    },
+    {
+      "canonicalName": "VEVOR",
+      "normalizedName": "VEVOR",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "vevor.com"
+      ]
+    },
+    {
+      "canonicalName": "VALBERG",
+      "normalizedName": "VALBERG",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "electrodepot.es",
+        "electrodepot.fr"
+      ]
+    },
+    {
+      "canonicalName": "NOTHING",
+      "normalizedName": "NOTHING",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "nothing.tech"
+      ]
+    },
+    {
+      "canonicalName": "SAYL",
+      "normalizedName": "SAYL",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "saylgroup.com"
+      ]
+    },
+    {
+      "canonicalName": "SOYES",
+      "normalizedName": "SOYES",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "soyes.cn",
+        "soyes.vip"
+      ]
+    },
+    {
+      "canonicalName": "3MK",
+      "normalizedName": "3MK",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "3mk.global",
+        "3mk.pl"
+      ]
+    },
+    {
+      "canonicalName": "AMORUS",
+      "normalizedName": "AMORUS",
+      "company-id": null,
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": [
+        "amorus.com"
+      ]
+    },
+    {
+      "canonicalName": "FALCON",
+      "normalizedName": "FALCON",
+      "company-id": "aga-rangemaster-group-ltd",
+      "status": "reviewed",
+      "synonyms": [],
+      "sources": [],
+      "official-domains": []
+    }
+  ],
+  "suggestions": [
+    {
+      "rawName": "MSI",
+      "normalizedName": "MSI",
+      "suggestedCanonicalName": "MSI",
+      "source": "legacy-mapping-review",
+      "evidenceCount": 1,
+      "confidence": 0.2,
+      "reason": "Legacy company mapping points to Motorola Solutions, Inc.; conflicts with Icecat supplier MSI and needs review."
+    },
+    {
+      "rawName": "BOSH",
+      "normalizedName": "BOSH",
+      "suggestedCanonicalName": "BOSCH",
+      "source": "legacy-mapping-review",
+      "evidenceCount": 1,
+      "confidence": 0.3,
+      "reason": "Possible typo of BOSCH; keep as review suggestion until validated."
+    },
+    {
+      "rawName": "DEL",
+      "normalizedName": "DEL",
+      "suggestedCanonicalName": "DELL",
+      "source": "legacy-mapping-review",
+      "evidenceCount": 1,
+      "confidence": 0.2,
+      "reason": "Legacy mapping has an empty company and resembles DELL; review before merging."
+    },
+    {
+      "rawName": "Salton Inc",
+      "normalizedName": "SALTON INC",
+      "suggestedCanonicalName": "SALTON INC",
+      "source": "legacy-mapping-review",
+      "evidenceCount": 1,
+      "confidence": 0.2,
+      "reason": "Legacy key was not normalized; company relationship should be reviewed."
+    }
+  ]
+}

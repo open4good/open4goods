@@ -34,3 +34,23 @@ parser:
 mappings:
   "UNIFIEE": "UNIFIED"
   "UNIFIÉE": "UNIFIED"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "LPDDR5X":
+    fr: "LPDDR5X"
+    de: "LPDDR5X"
+  "LPDDR5":
+    fr: "LPDDR5"
+    de: "LPDDR5"
+  "LPDDR4X":
+    fr: "LPDDR4X"
+    de: "LPDDR4X"
+  "DDR5":
+    fr: "DDR5"
+    de: "DDR5"
+  "DDR4":
+    fr: "DDR4"
+    de: "DDR4"
+  "UNIFIED":
+    fr: "Unifiée"
+    de: "Unified Memory"

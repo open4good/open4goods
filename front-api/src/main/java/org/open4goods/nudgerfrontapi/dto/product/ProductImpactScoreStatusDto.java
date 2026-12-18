@@ -1,11 +1,15 @@
 package org.open4goods.nudgerfrontapi.dto.product;
 
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * ImpactScore status of a product: whether it is rated under the vertical's current methodology, why not, and the
  * data behind the score (coverage, position, date, methodology). Design: {@code docs/impactscore/v2-design.md},
- * sections 4.1 and 4.2.
+ * sections 4.1 and 4.2; brand part: section 2.11.
  */
 public record ProductImpactScoreStatusDto(
         @Schema(description = "RATED when the product holds an ImpactScore of the vertical's current methodology, NOT_RATED otherwise",
@@ -42,6 +46,10 @@ public record ProductImpactScoreStatusDto(
         Integer betterThanPercent,
         @Schema(description = "Position label key (for example excellent): level of the product's position among the rated products of its vertical, from the thresholds of the vertical's position labels, in every methodology version; null when not rated, when position is null, or when the vertical has fewer rated products than its minRatedForPositionLabel (100 by default)",
                 example = "excellent", nullable = true)
-        String level
+        String level,
+        @Schema(description = "Brand part of the ImpactScore: the brand criteria of the vertical's active matrix (BRAND_RELIABILITY, GOU-4406), each with its value and source, or NO_VALUE. Out of the coverage: never counted in realWeightCoverage nor in the criteria counts. Absent when no brand criterion is active for the vertical, so that the JSON is unchanged",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        List<ProductImpactScoreBrandCriterionDto> brandCriteria
 ) {
 }

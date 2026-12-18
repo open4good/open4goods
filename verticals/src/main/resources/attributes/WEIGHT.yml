@@ -33,6 +33,8 @@ synonyms:
   all:
   - "POIDS"
   - "WEIGHT"
+  # German (GOU-4402)
+  - "GEWICHT"
   # "TRANCHE DE POIDS" (Rakuten) is a weight class ("70 à 100 kg"), not a weight: it gave 100 kg washing machines
   # (GOU-2707).
   

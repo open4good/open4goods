@@ -747,17 +747,17 @@ class AttributeRealtimeAggregationServiceTest {
 	 */
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
-			"RAM_UPGRADEABLE | 2x SO-DIMM | OUI",
-			"RAM_UPGRADEABLE | 1x SO-DIMM, Intégré | OUI",
-			"RAM_UPGRADEABLE | Intégré | NON",
+			"RAM_UPGRADEABLE | 2x SO-DIMM | YES",
+			"RAM_UPGRADEABLE | 1x SO-DIMM, Intégré | YES",
+			"RAM_UPGRADEABLE | Intégré | NO",
 			"RAM_TYPE | LPDDR5x-SDRAM | LPDDR5X",
 			"RAM_TYPE | DDR5-SDRAM | DDR5",
 			"STORAGE_TYPE | eMMC | EMMC",
 			"STORAGE_TYPE | SSD | SSD",
 			"EPEAT_TIER | ENERGY STAR, EPEAT Gold | GOLD",
 			"CPU_BRAND | Intel | INTEL",
-			"MARKET_POSITION | Business | PROFESSIONNEL",
-			"TOUCHSCREEN | Y | OUI",
+			"MARKET_POSITION | Business | BUSINESS",
+			"TOUCHSCREEN | Y | YES",
 			"DISPLAY_RESOLUTION | 1920 x 1200 pixels | 1920X1200" })
 	void laptopCatalogueKeysNormaliseTheIcecatWordings(String key, String raw, String expected) throws Exception {
 		VerticalConfig noVertical = realVerticals.getConfigByIdOrDefault(null);
@@ -933,9 +933,9 @@ class AttributeRealtimeAggregationServiceTest {
 	 * and GREY next to GRIS in every vertical (MCP audit, 29/11/2026).
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "tv|Midnight Black|NOIR", "tv|Glacier White|BLANC", "tv|Space Grey|GRIS",
-			"tv|Titanium Silver|ARGENT", "smartphones|Cosmic Red|ROUGE", "washing-machine|Dark Green|VERT",
-			"refrigerator|Inox Silver|ARGENT", "tv|Noir/Black|NOIR", "tv|Black|NOIR", "oven|Noir mat|NOIR" })
+	@CsvSource(delimiter = '|', value = { "tv|Midnight Black|BLACK", "tv|Glacier White|WHITE", "tv|Space Grey|GREY",
+			"tv|Titanium Silver|SILVER", "smartphones|Cosmic Red|RED", "washing-machine|Dark Green|GREEN",
+			"refrigerator|Inox Silver|SILVER", "tv|Noir/Black|BLACK", "tv|Black|BLACK", "oven|Noir mat|BLACK" })
 	void colourFoundInALongerValueIsMapped(String vertical, String raw, String expected) throws Exception {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
@@ -991,12 +991,12 @@ class AttributeRealtimeAggregationServiceTest {
 	 * COLOR configuration of every vertical.
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "smartphones|Multicolore|MULTICOLORE", "tv|Multicolor|MULTICOLORE",
-			"refrigerator|Multi-color|MULTICOLORE", "smartphones|Midnight Black|NOIR", "oven|Midnight Black|NOIR",
-			"smartphones|Storm grey|GRIS", "smartphones|Orange|ORANGE", "smartphones|Gold|OR", "smartphones|Doré|OR",
-			"smartphones|Rose gold|ROSE", "washing-machine|Blanc|BLANC", "dishwasher|Inox/Noir|NOIR",
-			"dishwasher|Multicouleur|MULTICOLORE", "smartphones|Pantone bordeaux|ROUGE",
-			"washing-machine|Blanc avec porte noire|BLANC" })
+	@CsvSource(delimiter = '|', value = { "smartphones|Multicolore|MULTICOLOR", "tv|Multicolor|MULTICOLOR",
+			"refrigerator|Multi-color|MULTICOLOR", "smartphones|Midnight Black|BLACK", "oven|Midnight Black|BLACK",
+			"smartphones|Storm grey|GREY", "smartphones|Orange|ORANGE", "smartphones|Gold|GOLD", "smartphones|Doré|GOLD",
+			"smartphones|Rose gold|PINK", "washing-machine|Blanc|WHITE", "dishwasher|Inox/Noir|BLACK",
+			"dishwasher|Multicouleur|MULTICOLOR", "smartphones|Pantone bordeaux|RED",
+			"washing-machine|Blanc avec porte noire|WHITE" })
 	void colourTokenIsAWholeWord(String vertical, String raw, String expected) throws Exception {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
@@ -1008,9 +1008,9 @@ class AttributeRealtimeAggregationServiceTest {
 	 * which are now tokens of their own. Values seen on the product pages.
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "refrigerator|Argenté|ARGENT", "smartphones|Ombre argentée|ARGENT",
-			"oven|Noire|NOIR", "air-conditioner|BLANCHE|BLANC", "tv|Grise|GRIS", "smartphones|Verte|VERT",
-			"smartphones|Bleue|BLEU", "smartphones|Violette|VIOLET", "smartphones|Dorée|OR" })
+	@CsvSource(delimiter = '|', value = { "refrigerator|Argenté|SILVER", "smartphones|Ombre argentée|SILVER",
+			"oven|Noire|BLACK", "air-conditioner|BLANCHE|WHITE", "tv|Grise|GREY", "smartphones|Verte|GREEN",
+			"smartphones|Bleue|BLUE", "smartphones|Violette|PURPLE", "smartphones|Dorée|GOLD" })
 	void colourAdjectiveIsMapped(String vertical, String raw, String expected) throws Exception {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
@@ -1021,9 +1021,9 @@ class AttributeRealtimeAggregationServiceTest {
 	 * GOU-2998: between two colours of a value, the first of the list wins, as before (NOIR comes first).
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "tv|Noir / Argent|NOIR", "tv|Black,Silver|NOIR",
-			"washing-machine|Noir, Blanc|NOIR", "washing-machine|Châssis : Blanc Bandeau : Blanc Hublot : Noir|NOIR",
-			"smartphones|Noir argenté|NOIR" })
+	@CsvSource(delimiter = '|', value = { "tv|Noir / Argent|BLACK", "tv|Black,Silver|BLACK",
+			"washing-machine|Noir, Blanc|BLACK", "washing-machine|Châssis : Blanc Bandeau : Blanc Hublot : Noir|BLACK",
+			"smartphones|Noir argenté|BLACK" })
 	void firstListedColourWins(String vertical, String raw, String expected) throws Exception {
 		AttributeConfig color = realAttribute(vertical, "COLOR");
 
@@ -1156,6 +1156,23 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("CLIMATE_CLASS");
 	}
 
+	/**
+	 * GOU-4461: the rakuten.com values of the 10 refrigerators still holding FROID STATIQUE / FROID VENTILÉ in prod
+	 * (8422248097048 "Froid ventilé", 3701335307273 "Froid statique") give the neutral codes. Those products kept their
+	 * former value because the index rejected their rewrite, not because of the mapping.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "Froid ventilé|FAN_COOLED", "Froid statique|STATIC",
+			"Froid brassé|FAN_ASSISTED" })
+	void onProductGivesTheCoolingSystemCodeOfARakutenValue(String raw, String expected) throws Exception {
+		Product product = new Product(8422248097048L);
+		addSourcedAttribute(product, "TYPE(S) DE FROID", raw, "rakuten.com");
+
+		service.onProduct(product, realVerticals.getConfigById("refrigerator"));
+
+		assertThat(product.getAttributes().getIndexed().get("COOLING_SYSTEM").getValue()).isEqualTo(expected);
+	}
+
 	private Product productWithClimateFlags(String datasource, String sn, String n, String st, String t) {
 		Product product = new Product(123L);
 		addSourcedAttribute(product, "CLIMATECLASSSN", sn, datasource);
@@ -1215,11 +1232,11 @@ class AttributeRealtimeAggregationServiceTest {
 	 * first. Between two separate tokens, the first of the list keeps the sub-category pages as they were.
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "dishwasher|INSTALLATION_TYPE|Semi-intégré|SEMI-INTÉGRÉ",
-			"dishwasher|INSTALLATION_TYPE|Intégré|INTÉGRÉ", "tv|DISPLAY_TECHNOLOGY|QD-OLED|QD-OLED",
-			"tv|DISPLAY_TECHNOLOGY|Neo QLED|NEO QLED", "tv|DISPLAY_TECHNOLOGY|LED|LED",
-			"tv|DISPLAY_TECHNOLOGY|QLED Mini LED|QLED", "dishwasher|INSTALLATION_TYPE|Pose libre ou encastrable|POSE LIBRE",
-			"oven|OVEN_CLEANING_MODE|Pyrolyse + hydrolyse|PYROLYSE" })
+	@CsvSource(delimiter = '|', value = { "dishwasher|INSTALLATION_TYPE|Semi-intégré|SEMI_INTEGRATED",
+			"dishwasher|INSTALLATION_TYPE|Intégré|FULLY_INTEGRATED", "tv|DISPLAY_TECHNOLOGY|QD-OLED|QD_OLED",
+			"tv|DISPLAY_TECHNOLOGY|Neo QLED|NEO_QLED", "tv|DISPLAY_TECHNOLOGY|LED|LED",
+			"tv|DISPLAY_TECHNOLOGY|QLED Mini LED|QLED", "dishwasher|INSTALLATION_TYPE|Pose libre ou encastrable|FREE_STANDING",
+			"oven|OVEN_CLEANING_MODE|Pyrolyse + hydrolyse|PYROLYSIS" })
 	void tokenInsideALongerOneIsIgnored(String vertical, String key, String raw, String expected) throws Exception {
 		AttributeConfig attribute = realAttribute(vertical, key);
 
@@ -1231,11 +1248,11 @@ class AttributeRealtimeAggregationServiceTest {
 	 * placeholder, so VOICE_AVAILABLE only listed TRUE (MCP audit, 29/11/2026).
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "AUTO_BRIGHTNESS_CONTROL_AVAILABLE|true|OUI",
-			"AUTO_BRIGHTNESS_CONTROL_AVAILABLE|false|NON", "AUTO_BRIGHTNESS_CONTROL_AVAILABLE|Y|OUI",
-			"AUTO_BRIGHTNESS_CONTROL_AVAILABLE|N|NON", "VOICE_AVAILABLE|TRUE|OUI", "VOICE_AVAILABLE|FALSE|NON",
-			"VOICE_AVAILABLE|yes|OUI", "VOICE_AVAILABLE|no|NON", "VOICE_AVAILABLE|Oui|OUI" })
-	void tvBooleanIsOuiOrNon(String key, String raw, String expected) throws Exception {
+	@CsvSource(delimiter = '|', value = { "AUTO_BRIGHTNESS_CONTROL_AVAILABLE|true|YES",
+			"AUTO_BRIGHTNESS_CONTROL_AVAILABLE|false|NO", "AUTO_BRIGHTNESS_CONTROL_AVAILABLE|Y|YES",
+			"AUTO_BRIGHTNESS_CONTROL_AVAILABLE|N|NO", "VOICE_AVAILABLE|TRUE|YES", "VOICE_AVAILABLE|FALSE|NO",
+			"VOICE_AVAILABLE|yes|YES", "VOICE_AVAILABLE|no|NO", "VOICE_AVAILABLE|Oui|YES" })
+	void tvBooleanIsYesOrNo(String key, String raw, String expected) throws Exception {
 		AttributeConfig attribute = realAttribute("tv", key);
 
 		assertThat(service.parseValue(raw, attribute, verticalConfig)).isEqualTo(expected);
@@ -1249,7 +1266,7 @@ class AttributeRealtimeAggregationServiceTest {
 
 		service.onProduct(product, verticalConfig);
 
-		assertThat(product.getAttributes().getIndexed().get("VOICE_AVAILABLE").getValue()).isEqualTo("NON");
+		assertThat(product.getAttributes().getIndexed().get("VOICE_AVAILABLE").getValue()).isEqualTo("NO");
 	}
 
 	/**
@@ -1377,10 +1394,10 @@ class AttributeRealtimeAggregationServiceTest {
 
 	/**
 	 * GOU-2276: the empty-placeholder test ran before the mappings and its list holds "false", so the
-	 * {@code "FALSE": "NON"} mapping of BATTERY_USER_REPLACEABLE never applied and only "OUI" was indexed.
+	 * {@code "FALSE": "NON"} mapping of BATTERY_USER_REPLACEABLE (now NO) never applied and only "OUI" was indexed.
 	 */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "false|NON", "true|OUI" })
+	@CsvSource(delimiter = '|', value = { "false|NO", "true|YES" })
 	void onProductMapsTheEprelBooleanOfBatteryUserReplaceable(String eprelValue, String expected) throws Exception {
 		verticalConfig.getAttributesConfig()
 				.setConfigs(List.of(realAttribute("smartphones", "BATTERY_USER_REPLACEABLE")));
@@ -1393,9 +1410,9 @@ class AttributeRealtimeAggregationServiceTest {
 				.isEqualTo(expected);
 	}
 
-	/** GOU-3046: the Icecat Y/N cool door and child lock become OUI/NON and no longer feed the display text. */
+	/** GOU-3046: the Icecat Y/N cool door and child lock become YES/NO and no longer feed the display text. */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "PORTE FROIDE|Y|COOL_DOOR|OUI", "SECURITE ENFANT|N|CHILD_LOCK|NON" })
+	@CsvSource(delimiter = '|', value = { "PORTE FROIDE|Y|COOL_DOOR|YES", "SECURITE ENFANT|N|CHILD_LOCK|NO" })
 	void onProductIndexesTheIcecatBooleansOfOvenSafety(String rawName, String value, String key, String expected)
 			throws Exception {
 		verticalConfig.getAttributesConfig().setConfigs(List.of(realAttribute("oven", "COOL_DOOR"),
@@ -1411,9 +1428,9 @@ class AttributeRealtimeAggregationServiceTest {
 
 	/** GOU-3046: DISPOSITIF_DE_SECURITE is a display text; a bare boolean is not indexed. */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "Gifam cool door|PORTE FROIDE",
+	@CsvSource(delimiter = '|', value = { "Gifam cool door|COOL_DOOR",
 			"Indicateur de chaleur résiduelle (table de cuisson)|INDICATEUR DE CHALEUR RÉSIDUELLE",
-			"Verrou de porte|VERROUILLAGE", "Auto stop system|ARRÊT AUTOMATIQUE", "Y|", "NON|" })
+			"Verrou de porte|DOOR_LOCK", "Auto stop system|AUTO_SHUTOFF", "Y|", "NON|" })
 	void parseValueGroupsTheOvenSecurityText(String raw, String expected) throws Exception {
 		AttributeConfig attribute = realAttribute("oven", "DISPOSITIF_DE_SECURITE");
 
@@ -1795,12 +1812,12 @@ class AttributeRealtimeAggregationServiceTest {
 		verticalConfig.getAttributesConfig().setConfigs(List.of(weight));
 
 		weight.setValueDerivation(new AttributeValueDerivationConfig("12", null, null, List.of("aspirateur"), null,
-				null, null));
+				null, null, null, null));
 		Product outsideRange = productWithCategory("Aspirateurs traîneaux");
 		service.onProduct(outsideRange, verticalConfig);
 
 		weight.setValueDerivation(new AttributeValueDerivationConfig("4", null, null, List.of("aspirateur"), null,
-				null, null));
+				null, null, null, null));
 		Product admitted = productWithCategory("Aspirateurs traîneaux");
 		service.onProduct(admitted, verticalConfig);
 

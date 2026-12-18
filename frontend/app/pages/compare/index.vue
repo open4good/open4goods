@@ -987,6 +987,7 @@ import { formatBestPrice, formatOffersCount } from '~/utils/_product-pricing'
 import {
   formatAttributeValue,
   resolveAttributeRawValueByKey,
+  resolveAttributeValueLabelByKey,
   type ResolvedProductAttribute,
 } from '~/utils/_product-attributes'
 import { resolveScoreNumericValue } from '~/utils/score-values'
@@ -1575,14 +1576,21 @@ const resolveAttributeRow = (
   const rawValues = productEntries.value.map(entry =>
     resolveAttributeRawValueByKey(entry.product, key)
   )
-  const resolvedAttributes = rawValues.map<ResolvedProductAttribute>(raw => ({
-    key,
-    label: label ?? config?.name ?? key,
-    rawValue: raw,
-    unit: config?.unit,
-    icon: config?.icon,
-    suffix: config?.suffix ?? null,
-  }))
+  const resolvedAttributes = productEntries.value.map<ResolvedProductAttribute>(
+    (entry, index) => ({
+      key,
+      label: label ?? config?.name ?? key,
+      rawValue: rawValues[index],
+      unit: config?.unit,
+      icon: config?.icon,
+      suffix: config?.suffix ?? null,
+      valueLabel: resolveAttributeValueLabelByKey(
+        entry.product,
+        key,
+        rawValues[index]
+      ),
+    })
+  )
 
   const formattedValues = resolvedAttributes.map(attribute =>
     formatAttributeValue(attribute, t, n)

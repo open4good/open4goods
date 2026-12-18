@@ -123,6 +123,10 @@ import {
   toBrandSourceDate,
 } from '~/utils/_brand-source-date'
 import { toExternalHttpUrl } from '~/utils/_external-url'
+import {
+  barometerEditionYear,
+  barometerFamilyLabel,
+} from '~/utils/_impact-score-brand-part'
 import type { BrandServiceBarometerDto } from '~~/shared/api-client'
 
 // Fnac Darty Baromètre SAV (GOU-4001): information only, as published. The three
@@ -159,23 +163,13 @@ const toNote = (value: number | null | undefined): number | null =>
 
 // Family ids come from the referential ("lave-linge-hublot"); a family without
 // label in the locale is shown from its id, hyphens read as spaces.
-const familyLabel = (family: string): string => {
-  const key = `brands.barometer.families.${family}`
-  if (te(key)) {
-    return t(key)
-  }
-  const words = family.replace(/[-_]+/g, ' ').trim()
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
+const familyLabel = (family: string): string =>
+  barometerFamilyLabel(family, t, te)
 
 // "9ᵉ édition, 2026": the year is the edition id when it is one, else the
 // publication year.
 const editionLabel = (entry: BrandServiceBarometerDto, edition: string) => {
-  const publishedYear = toBrandSourceDate(entry.publishedAt, 'en')?.iso.slice(
-    0,
-    4
-  )
-  const year = /^\d{4}$/.test(edition) ? edition : (publishedYear ?? edition)
+  const year = barometerEditionYear(edition, entry.publishedAt)
   const number = entry.editionNumber
   return typeof number === 'number' && number > 0
     ? t('brands.barometer.edition', { number, year }, number)

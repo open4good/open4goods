@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -141,7 +142,7 @@ final class AffiliationTestSupport {
      */
     @FunctionalInterface
     interface Responder {
-        HttpResponse<String> respond(HttpRequest request) throws IOException;
+        HttpResponse<?> respond(HttpRequest request) throws IOException;
     }
 
     /**
@@ -172,6 +173,27 @@ final class AffiliationTestSupport {
         when(response.statusCode()).thenReturn(status);
         when(response.body()).thenReturn(body);
         return response;
+    }
+
+    /** A response whose body is read as bytes (clients that apply the encoding declared by the document). */
+    @SuppressWarnings("unchecked")
+    static HttpResponse<byte[]> bytes(int status, byte[] body) {
+        HttpResponse<byte[]> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(status);
+        when(response.body()).thenReturn(body);
+        return response;
+    }
+
+    /** {@link #bytes(int, byte[])} with a {@code Content-Type} header. */
+    static HttpResponse<byte[]> bytes(int status, byte[] body, String contentType) {
+        HttpResponse<byte[]> response = bytes(status, body);
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of("Content-Type", List.of(contentType)), (n, v) -> true));
+        return response;
+    }
+
+    /** {@link #bytes(int, byte[])} of a UTF-8 text. */
+    static HttpResponse<byte[]> bytes(int status, String body) {
+        return bytes(status, body.getBytes(StandardCharsets.UTF_8));
     }
 
     static String fixture(String name) {

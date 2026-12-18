@@ -1,7 +1,9 @@
 const HEAVY_CHUNK_NAMES = /^(vendor-echarts|vendor-pdf-viewer|echarts-loader)$/
-// Rendered only when the DA v1 flag is on (GOU-4007). The SSR preloads it when it renders it.
+// Rendered only when the DA v1 flag (GOU-4007) or the list card flag (GOU-4357) is on. The SSR preloads it when it
+// renders it.
 const FLAGGED_DYNAMIC_IMPORTS = new Set([
   'components/shared/error/ErrorPageV1.vue',
+  'components/product/ListProductGrid.vue',
 ])
 
 interface ManifestEntryLike {

@@ -6,7 +6,7 @@
 # Coverage snapshot: prod legacy endpoint returned no matching canonical-key stats
 # Taxonomy coverage: icecat ❌  eprel ❌  etim ❌  wikidata ✅
 # Purpose: Normalized product colour; maps merchant-specific colour labels
-#          (multilingual) to a canonical French colour value for filtering.
+#          (multilingual) to a language-neutral colour code for filtering (GOU-4417).
 # Note: Icecat featureId 9789 (x.v.Color) rejected — HDMI colour-space flag.
 #       featureId 21118 (Coloration) unconfirmed; flagged for manual review.
 # ============================================================================
@@ -104,79 +104,114 @@ parser:
     - "DORÉE"
 
 mappings:
-  # English to French
-  BLACK: "NOIR"
-  WHITE: "BLANC"
-  RED: "ROUGE"
-  BLUE: "BLEU"
-  GREEN: "VERT"
-  YELLOW: "JAUNE"
-  PINK: "ROSE"
-  PURPLE: "VIOLET"
-  BROWN: "MARRON"
-  GRAY: "GRIS"
-  GREY: "GRIS"
-  SILVER: "ARGENT"
-  GOLD: "OR"
-  MULTICOULEUR: "MULTICOLORE"
-  MULTICOLOR: "MULTICOLORE"
-  MULTI-COLOR: "MULTICOLORE"
-  # German to French
-  SCHWARZ: "NOIR"
-  BLAU: "BLEU"
-  GRAU: "GRIS"
-  WEISS: "BLANC"
-  GRÜN: "VERT"
-  BRAUN: "MARRON"
-  ROT: "ROUGE"
-  BUNT: "MULTICOLORE"
+  # English synonyms to codes
+  GRAY: "GREY"
+  MULTICOULEUR: "MULTICOLOR"
+  MULTI-COLOR: "MULTICOLOR"
+  # German to codes
+  SCHWARZ: "BLACK"
+  BLAU: "BLUE"
+  GRAU: "GREY"
+  WEISS: "WHITE"
+  GRÜN: "GREEN"
+  BRAUN: "BROWN"
+  ROT: "RED"
+  BUNT: "MULTICOLOR"
   # Additional French synonyms
-  ANTHRACITE: "GRIS"
-  BORDEAUX: "ROUGE"
-  NAVY: "BLEU"
-  NAVAL: "BLEU"
-  MARINE: "BLEU"
+  ANTHRACITE: "GREY"
+  BORDEAUX: "RED"
+  NAVY: "BLUE"
+  NAVAL: "BLUE"
+  MARINE: "BLUE"
   TAUPE: "BEIGE"
-  DORÉ: "OR"
+  DORÉ: "GOLD"
   ECRU: "BEIGE"
   ÉCRU: "BEIGE"
-  BRUN: "MARRON"
+  BRUN: "BROWN"
   CRÈME: "BEIGE"
-  TURQUOISE: "BLEU"
-  BRONZE: "OR"
-  CAMEL: "MARRON"
-  KAKI: "VERT"
-  OLIVE: "VERT"
-  CYAN: "BLEU"
-  MAGENTA: "ROSE"
-  BOIS: "MARRON"
-  CARBONE: "NOIR"
+  TURQUOISE: "BLUE"
+  BRONZE: "GOLD"
+  CAMEL: "BROWN"
+  KAKI: "GREEN"
+  OLIVE: "GREEN"
+  CYAN: "BLUE"
+  MAGENTA: "PINK"
+  BOIS: "BROWN"
+  CARBONE: "BLACK"
   SABLE: "BEIGE"
-  TITANIUM: "GRIS"
-  KRAFT: "MARRON"
+  TITANIUM: "GREY"
+  KRAFT: "BROWN"
   # Feminine and adjective forms (GOU-2998)
-  NOIRE: "NOIR"
-  BLANCHE: "BLANC"
-  GRISE: "GRIS"
-  VERTE: "VERT"
-  BLEUE: "BLEU"
-  VIOLETTE: "VIOLET"
-  ARGENTÉ: "ARGENT"
-  ARGENTÉE: "ARGENT"
-  DORÉE: "OR"
-  # Identity mappings for already normalized values
-  NOIR: "NOIR"
-  BLANC: "BLANC"
-  ROUGE: "ROUGE"
-  BLEU: "BLEU"
-  VERT: "VERT"
-  JAUNE: "JAUNE"
-  ROSE: "ROSE"
-  VIOLET: "VIOLET"
-  MARRON: "MARRON"
-  GRIS: "GRIS"
-  ARGENT: "ARGENT"
-  OR: "OR"
-  BEIGE: "BEIGE"
-  MULTICOLORE: "MULTICOLORE"
-  TRANSPARENT: "TRANSPARENT"
+  NOIRE: "BLACK"
+  BLANCHE: "WHITE"
+  GRISE: "GREY"
+  VERTE: "GREEN"
+  BLEUE: "BLUE"
+  VIOLETTE: "PURPLE"
+  ARGENTÉ: "SILVER"
+  ARGENTÉE: "SILVER"
+  DORÉE: "GOLD"
+  # Former French values, kept so that sources and stored values converge to the code (GOU-4417)
+  NOIR: "BLACK"
+  BLANC: "WHITE"
+  ROUGE: "RED"
+  BLEU: "BLUE"
+  VERT: "GREEN"
+  JAUNE: "YELLOW"
+  ROSE: "PINK"
+  VIOLET: "PURPLE"
+  MARRON: "BROWN"
+  GRIS: "GREY"
+  ARGENT: "SILVER"
+  OR: "GOLD"
+  MULTICOLORE: "MULTICOLOR"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "BLACK":
+    fr: "Noir"
+    de: "Schwarz"
+  "WHITE":
+    fr: "Blanc"
+    de: "Weiß"
+  "RED":
+    fr: "Rouge"
+    de: "Rot"
+  "BLUE":
+    fr: "Bleu"
+    de: "Blau"
+  "GREEN":
+    fr: "Vert"
+    de: "Grün"
+  "YELLOW":
+    fr: "Jaune"
+    de: "Gelb"
+  "ORANGE":
+    fr: "Orange"
+    de: "Orange"
+  "PINK":
+    fr: "Rose"
+    de: "Rosa"
+  "PURPLE":
+    fr: "Violet"
+    de: "Lila"
+  "BROWN":
+    fr: "Marron"
+    de: "Braun"
+  "GREY":
+    fr: "Gris"
+    de: "Grau"
+  "SILVER":
+    fr: "Argent"
+    de: "Silber"
+  "GOLD":
+    fr: "Or"
+    de: "Gold"
+  "BEIGE":
+    fr: "Beige"
+    de: "Beige"
+  "MULTICOLOR":
+    fr: "Multicolore"
+    de: "Mehrfarbig"
+  "TRANSPARENT":
+    fr: "Transparent"
+    de: "Transparent"

@@ -330,7 +330,7 @@ public class CategoryFilterService {
         }
         if (NUMERIC.equals(definition.type())) {
             return new FilterView(definition.key(), definition.name(), definition.type(), definition.unit(),
-                    finite(aggregation.min()), finite(aggregation.max()), null);
+                    finite(aggregation.min()), finite(aggregation.max()), null, null);
         }
         List<String> order = definition.valueOrder();
         // Configured order first (the sort is stable: values outside it keep their count order, after it).
@@ -340,8 +340,14 @@ public class CategoryFilterService {
                 .limit(MAX_VALUES)
                 .sorted(Comparator.comparingInt(value -> order.contains(value) ? order.indexOf(value) : order.size()))
                 .toList();
+        // Label of a value code, in the order of the values (ADR 0025 section 10); absent when it has none
+        Map<String, String> bucketLabels = filled.stream()
+                .filter(bucket -> StringUtils.hasText(bucket.key()) && StringUtils.hasText(bucket.label()))
+                .collect(Collectors.toMap(AggregationBucket::key, bucket -> bucket.label().trim(), (a, b) -> a));
+        Map<String, String> labels = new LinkedHashMap<>();
+        values.stream().filter(bucketLabels::containsKey).forEach(value -> labels.put(value, bucketLabels.get(value)));
         return new FilterView(definition.key(), definition.name(), definition.type(), definition.unit(), null, null,
-                values.isEmpty() ? null : values);
+                values.isEmpty() ? null : values, labels.isEmpty() ? null : labels);
     }
 
     private static Filter toFilter(FilterDefinition definition, ProductFilter filter) {

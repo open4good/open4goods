@@ -683,6 +683,33 @@ describe('ProductAttributesSection', () => {
     )
   })
 
+  it('shows the label front-api gives to a value code (ADR 0025)', async () => {
+    const product = buildProduct()
+    product.attributes = {
+      ...product.attributes,
+      indexedAttributes: {
+        INSTALLATION_TYPE: {
+          name: 'Installation',
+          value: 'FREE_STANDING',
+          label: 'Pose libre',
+          sourcing: { bestValue: 'FREE_STANDING', conflicts: false },
+        },
+        COLOR: { name: 'Couleur', value: 'BLACK' },
+      },
+    } as ProductDto['attributes']
+
+    const wrapper = await mountComponent(product, { attributeConfigs: [] })
+
+    const mainText = wrapper
+      .findAll('table.v-table-stub tbody tr')
+      .map(row => row.text())
+      .join(' ')
+    expect(mainText).toContain('Pose libre')
+    expect(mainText).not.toContain('FREE_STANDING')
+    // Without label, the value is shown as before
+    expect(mainText).toContain('BLACK')
+  })
+
   it('formats identity dates in UTC whatever the runtime time zone (SSR/client hydration)', async () => {
     const originalTimeZone = process.env.TZ
     // Browser time zone ahead of the UTC server: 23:30 UTC is already the next day.

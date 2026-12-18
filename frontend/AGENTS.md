@@ -324,6 +324,15 @@ paragraph, ancestors included).
   and the global search: before they reach its payload, `slimSearchProduct`
   (`app/utils/_search-result-payload.ts`) keeps the same card fields (GOU-3610).
   `ListingCardPayload.spec.ts` also requires identical HTML from a slimmed product.
+- List card of DA lot 2, variant B (GOU-4304, GOU-4357): `components/product/ListProductCard.vue` (96 x 96 image box,
+  `ImpactScoreNote` size `list` under the name, one offer line through `ProductPriceRows` `limit`, the new one first,
+  in a right column from 560 px, "Voir la fiche" without offer: the `#empty` slot of `ProductPriceRows`, shown when it
+  has no line with a usable price, so the card never repeats its offer logic; GOU-4392) in `ListProductGrid.vue`, which sends
+  `list-product-click`. Behind `runtimeConfig.public.listProductCardEnabled`, off by default
+  (`NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=true`): `CategoryPage.vue` then renders it instead of the card grid and the
+  list rows (the table stays), loaded async. While the flag exists, its styles go to `styles-on-demand`
+  (`FLAGGED_MODULE_STYLE`, `config/style-chunks.ts`) and its chunk is not prefetched (`FLAGGED_DYNAMIC_IMPORTS`): off,
+  the category page links and loads nothing more.
 
 ## DomainLanguage injection
 
@@ -393,6 +402,11 @@ Every downstream call should be wrapped in a thin service that:
   brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
   GOU-3501), method sentence linking to `/impact-score`. `CategoryFilterTerms` checks an option when any selected term
   has its normalised label, and unchecking it clears them all.
+- Lot 3 (GOU-4413): under each vertical block, past a rule, `BrandManufacturingSection` ("Fabrication") lists the
+  sites of `manufacturing`: localised country name (`countryName`), city for a `group_factory` only, confidence label,
+  then per source its link, licence (linked when `licenseUrl` is http(s)) and read date. A source without http(s) URL
+  or licence, a site without ISO country, known confidence or such a source show nothing; with no site left, "Lieu de
+  fabrication : inconnu" as is. No map, no distance, no visitor location, nothing on the product page.
 - Lot 2 (GOU-3733), below the vertical blocks and apart from them, each with a sentence saying it changes neither the
   ImpactScore nor the brand score: `BrandCommitmentsSection` ("Engagements déclarés": per company, a neutral yes/no
   chip per known type, CDP grade from `detail`, source link and read date; an unknown type or a commitment without
@@ -405,6 +419,15 @@ Every downstream call should be wrapped in a thin service that:
   of `barometerPublisherBrand` (Proline). Family labels: `brands.barometer.families.<id>`, else the id with hyphens
   read as spaces; add the label of a new family id there. An entry without http(s) `url` or without any note shows
   nothing.
+- Brand part of the ImpactScore (GOU-4409, study GOU-3874 § 7), rendered only from the fields front-api sends while a
+  brand criterion is active for the vertical (`brandCriteria`, absent otherwise, so nothing shows). Methodology page
+  `/{vertical}/ecoscore`: section "Part marque" (`CategoryImpactBrandPart`, anchor `category-impact-brand-part`, with
+  its navigation entry): source and edition, reliability only, weight, 0-200 scale, exclusions, Fnac Darty bias, out
+  of the coverage. Product page: card of `BRAND_RELIABILITY` (`ProductImpactSubscoreBrandSustainabilityCard`, fed
+  by `ScoreView.brandCriterion` from `impactScore.brandCriteria`): value, family, edition, source, effective weight and
+  "Donnée de marque, pas du produit", or "Pas de donnée de marque, poids reporté sur les critères du produit" without value; a score without
+  brand criterion keeps the generic card. A brand criterion without value is never listed as missing product data.
+  Helpers in `app/utils/_impact-score-brand-part.ts`.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)

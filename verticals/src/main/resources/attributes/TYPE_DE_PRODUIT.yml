@@ -16,3 +16,14 @@ parser:
   lowerCase: false
   upperCase: true
   removeParenthesis: false
+mappings:
+  "ORDINATEUR PORTABLE": "LAPTOP"
+  "STATION DE TRAVAIL MOBILE": "MOBILE_WORKSTATION"
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "LAPTOP":
+    fr: "Ordinateur portable"
+    de: "Notebook"
+  "MOBILE_WORKSTATION":
+    fr: "Station de travail mobile"
+    de: "Mobile Workstation"

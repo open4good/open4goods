@@ -1,9 +1,11 @@
 <template>
+  <slot v-if="!shownBadges.length && slots.empty" name="empty" />
   <div
+    v-else
     class="product-price-rows"
     :class="{ 'product-price-rows--compact': variant === 'compact' }"
   >
-    <template v-for="badge in offerBadges" :key="badge.key">
+    <template v-for="badge in shownBadges" :key="badge.key">
       <div
         class="product-price-rows__row"
         :class="`product-price-rows__row--${badge.appearance}`"
@@ -145,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 import { mdiTagOutline, mdiRecycle, mdiChevronDown, mdiStore } from '@mdi/js'
 import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import { useAnalytics } from '~/composables/useAnalytics'
@@ -166,7 +168,15 @@ import {
 const props = defineProps<{
   product: ProductDto | ProductCardDto
   variant?: 'default' | 'compact'
+  /** Number of offer lines shown, in order (new, occasion, best price); all by default. */
+  limit?: number
 }>()
+
+defineSlots<{
+  /** Rendered alone, without the rows box, when no offer line shows; it also replaces the "price unavailable" line (ListProductCard). */
+  empty?: () => unknown
+}>()
+const slots = useSlots()
 
 const { t, n } = useI18n()
 const {
@@ -190,9 +200,7 @@ const resolveUrl = (offer: PriceOffer | undefined) => {
 // and the price section. The backend `shortPrice` string is built with the
 // server locale (dot decimal, trailing zero dropped, e.g. "1280.5"): it only
 // serves as a last resort when no numeric price is available.
-const formatOfferPrice = (
-  offer: PriceOffer | undefined
-): string | null => {
+const formatOfferPrice = (offer: PriceOffer | undefined): string | null => {
   if (!offer) return null
   const price = offer.price
 
@@ -333,8 +341,8 @@ const offerBadges = computed<Badge[]>(() => {
         offer: occasionOffer,
         // The back-end `ProductCondition` keys are only NEW and OCCASION.
         hasAlternatives:
-          (props.product.offers?.offersByCondition?.['OCCASION']?.length ??
-            0) > 1,
+          (props.product.offers?.offersByCondition?.['OCCASION']?.length ?? 0) >
+          1,
         alternatives: getAlternatives('OCCASION', occasionOffer.url),
       })
     }
@@ -346,7 +354,8 @@ const offerBadges = computed<Badge[]>(() => {
   if (!entries.length) {
     const fallbackOffer = props.product.offers?.bestPrice
     const formatted =
-      formatOfferPrice(fallbackOffer) ?? formatBestPrice(props.product, t, n)
+      formatOfferPrice(fallbackOffer) ??
+      (slots.empty ? null : formatBestPrice(props.product, t, n))
     // An out-of-stock offer is never labelled as the best price.
     if (
       formatted &&
@@ -372,6 +381,12 @@ const offerBadges = computed<Badge[]>(() => {
 
   return entries
 })
+
+const shownBadges = computed(() =>
+  props.limit !== undefined
+    ? offerBadges.value.slice(0, props.limit)
+    : offerBadges.value
+)
 
 const productGtin = computed(
   () => props.product.gtin ?? props.product.base?.gtin ?? null

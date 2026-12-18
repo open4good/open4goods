@@ -27,7 +27,12 @@ parser:
   upperCase: true
   removeParenthesis: true
 mappings:
-  ANDROID: "ANDROID"
-  IOS: "IOS"
   IPHONE OS: "IOS"
-
+# Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
+values:
+  "ANDROID":
+    fr: "Android"
+    de: "Android"
+  "IOS":
+    fr: "iOS"
+    de: "iOS"

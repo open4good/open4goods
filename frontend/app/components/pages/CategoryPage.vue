@@ -113,6 +113,7 @@
           :filters="manualFilters"
           :subset-clauses="activeSubsetClauses"
           :field-metadata="filterFieldMap"
+          :value-labels="aggregationValueLabels"
           @remove-filter="onRemoveManualFilter"
           @remove-subset-clause="onRemoveSubsetClause"
           @clear-all="clearAllFilters"
@@ -314,6 +315,7 @@
                 :filters="manualFilters"
                 :subset-clauses="activeSubsetClauses"
                 :field-metadata="filterFieldMap"
+                :value-labels="aggregationValueLabels"
                 @remove-filter="onRemoveManualFilter"
                 @remove-subset-clause="onRemoveSubsetClause"
                 @clear-all="clearAllFilters"
@@ -612,6 +614,7 @@ import {
   type CategoryViewMode,
 } from '~/utils/_category-filter-state'
 import { mergeFilterRequests } from '~/utils/_merge-filter-requests'
+import { collectAggregationValueLabels } from '~/utils/_aggregation-value-labels'
 import {
   buildFilterRequestFromSubsets,
   buildFilterRequestFromCriteria,
@@ -662,6 +665,10 @@ const CtaCard = defineLazyHydratedComponent(
 )
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
+)
+// Behind `listProductCardEnabled` (GOU-4357): loaded only when the flag is on, off the page chunk.
+const ListProductGrid = defineAsyncComponent(
+  () => import('~/components/product/ListProductGrid.vue')
 )
 
 const route = useRoute()
@@ -1024,6 +1031,8 @@ const verticalId = computed(() => category.value?.id ?? null)
 // Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
 const runtimeConfig = useRuntimeConfig()
 const designV1Enabled = runtimeConfig.public.designV1Enabled === true
+const listProductCardEnabled =
+  runtimeConfig.public.listProductCardEnabled === true
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
@@ -1981,6 +1990,14 @@ const currentAggregations = computed<AggregationResponseDto[]>(
   () => productsData.value?.aggregations ?? []
 )
 
+// Labels of the value codes shown by the active filter chips (ADR 0025, section 10)
+const aggregationValueLabels = computed(() =>
+  collectAggregationValueLabels([
+    ...Object.values(baselineAggregationMap.value),
+    ...currentAggregations.value,
+  ])
+)
+
 const captureBaselineAggregations = (
   aggregations: AggregationResponseDto[] | null | undefined
 ) => {
@@ -2070,7 +2087,17 @@ const combinedFieldMap = computed<Record<string, FieldMetadataDto>>(() => ({
   ...sortFieldMap.value,
 }))
 
+// The list card replaces the card grid and the list rows, on mobile and desktop; the table stays.
+const showsListProductGrid = computed(
+  () =>
+    listProductCardEnabled && !(isDesktop.value && viewMode.value === 'table')
+)
+
 const viewComponent = computed(() => {
+  if (showsListProductGrid.value) {
+    return ListProductGrid
+  }
+
   if (!isDesktop.value) {
     return CategoryProductCardGrid
   }
@@ -2126,6 +2153,16 @@ const viewComponentProps = computed(() => {
     pageType: isSubCategoryPage.value ? 'subcategory' : 'category',
     vertical: verticalId.value,
     offset: pageNumber.value * pageSize.value,
+  }
+
+  if (showsListProductGrid.value) {
+    return {
+      ...base,
+      titleTag: 'h2' as const,
+      nofollowLinks: shouldRestrictCategoryProducts.value,
+      disabled: shouldRestrictCategoryProducts.value,
+      listTracking,
+    }
   }
 
   if (isDesktop.value) {

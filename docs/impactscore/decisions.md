@@ -157,3 +157,32 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   une seule fiche, un réfrigérateur sans offre noté le 26/11, avant le seuil de 0,70, donc hors de la cohorte notée ;
   0 dans les 8 autres verticales.
 - **Retour arrière** : revert de la PR.
+
+## Part marque : `BRAND_RELIABILITY` (07/12/2026)
+
+- **Décision** : Goulven retient les six recommandations de l'étude GOU-3874 (document `etude`) ; document `decisions`
+  de GOU-3433, 07/12/2026. Mise en œuvre : GOU-4405 et GOU-4426 (score par produit, drapeau), GOU-4406 (matrice).
+- **Intrant** : la seule note de fiabilité (0-200) du Baromètre SAV Fnac Darty, par marque commerciale et famille.
+  Jamais l'ImpactScore ; ni la réparabilité ni la durabilité du baromètre. Proline et les marques propres de Fnac Darty
+  sont exclues.
+- **Poids** : `v2.brandCriteriasPonderation.BRAND_RELIABILITY` à **0,05** dans les 8 verticales grand public
+  (réfrigérateurs, TV, lave-linge, smartphones, fours, lave-vaisselle, caves à vin, congélateurs), les autres poids V2
+  multipliés par 0,95 ; **0** en climatiseurs tant que la famille n'est pas vérifiée. Normalisation `MINMAX_FIXED`
+  0-200.
+- **Couverture (R1)** : hors de `minRealWeightCoverage` et de `minRealCriteriaCount`. Sans valeur, son poids va aux
+  critères réels, sans imputation. Statut noté ou non noté : 0 fiche change (étude, ES prod du 07/12).
+- **Activation** : désactivé au merge de GOU-4406 (`impactscore.brand-reliability-verticals` vide) : matrice, notes et
+  `methodologyRevision` inchangés. Par verticale, par sa propre PR : bêta sur `application-beta.yml`, prod avec
+  approbation board (go séparé de Goulven), après la simulation publiée sur GOU-1889 (GOU-4410).
+- **Bêta, vague 1 (18/12/2026)** : décision du CTO après la simulation (GOU-4410, PR #4355) : `tv`, `smartphones` et
+  `dishwasher` dans `application-beta.yml` de l'api et de front-api (GOU-4442). Prod inchangée (drapeau vide). Vague 2
+  après GOU-4440 et une nouvelle simulation.
+- **Retour arrière** : retirer la verticale du drapeau (PR), puis le batch suivant.
+
+## Cohorte européenne unique (17/12/2026)
+
+- **Décision** : D5 du registre de l'internationalisation (décisions de Goulven du 17/12/2026 ; GOU-4363). Règle d'architecture : [ADR 0025](../adr/0025-market-and-edition.md), § 9. Inscription : GOU-4365.
+- **Cohorte** : une seule par verticale pour tous les marchés, les produits avec une offre active dans un marché inclus dans la cohorte. La note, la position "meilleur que X %" et les libellés de position sont **les mêmes dans toutes les éditions**. Ni pondération ni cohorte par marché.
+- **Critère manquant** : un critère propre à un pays (par exemple un indice français pour un produit absent de France) est absent pour les autres produits et s'affiche "non renseigné" dans la langue de l'édition. La méthode de la verticale le traite comme tout critère manquant, sans pénalité : en méthode 2, son poids est réparti sur les critères renseignés, sans imputation ([`v2-design.md`](v2-design.md), § 2.1) ; en méthode 1, il reçoit la moyenne de la cohorte (`missingValuePolicy: NEUTRAL`). Seuils de couverture (`minRealWeightCoverage`, `minRealCriteriaCount`) inchangés. D5 parlait d'imputer la moyenne ; l'ADR garde la méthode en vigueur, écart soumis à Goulven (GOU-4365).
+- **Ouverture d'un pays** : le marché entre dans la cohorte par un réglage, basculé avec l'ouverture de son indexation. Cette bascule déplace les rangs : chaque ouverture est **une nouvelle version publiée** sur `/impact-score/versions`, datée du batch qui inclut le marché pour la première fois. Ce n'est pas une nouvelle `methodologyVersion`, sauf si la méthode change. L'effet sur les rangs des produits déjà notés est mesuré avant la bascule, sur la carte d'ouverture.
+- **Retour arrière** : retirer le marché de la cohorte (réglage), puis le batch suivant.

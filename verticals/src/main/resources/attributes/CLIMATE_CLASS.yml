@@ -32,6 +32,8 @@ synonyms:
     - "CLIMATECLASSSN"
     - "CLIMATECLASSST"
     - "CLIMATECLASST"
+    # German (GOU-4402)
+    - "KLIMAKLASSE"
   eprel:
     - "CLIMATECLASS"
 parser:

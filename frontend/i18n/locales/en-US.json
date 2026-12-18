@@ -1111,7 +1111,10 @@
       "untitledProduct": "Unnamed product",
       "viewCards": "Card view",
       "viewList": "List view",
-      "viewTable": "Table view"
+      "viewTable": "Table view",
+      "listCard": {
+        "seeProduct": "See the product"
+      }
     }
   },
   "cms": {
@@ -1207,6 +1210,38 @@
         },
         "missingData": "Missing data: {criteria}.",
         "notRatedNotLower": "This product is not rated lower: it is not rated. It appears after rated products in lists sorted by Impact Score."
+      },
+      "brandPart": {
+        "title": "Brand part of the ImpactScore",
+        "sources": {
+          "FNAC_DARTY_SERVICE_BAROMETER": "Fnac Darty after-sales barometer"
+        },
+        "editionYear": "{year} edition",
+        "card": {
+          "notice": "Brand data, not product data.",
+          "noValue": "No brand data, weight carried over to the product's criteria.",
+          "reliability": "Brand reliability",
+          "family": "Barometer family",
+          "edition": "Edition",
+          "publishedAt": "published on {date}",
+          "effectiveWeight": "Weight in this product's score",
+          "sourceLink": "See the Fnac Darty source",
+          "methodLink": "How the brand part is computed"
+        },
+        "method": {
+          "navigation": "Brand part",
+          "intro": "One criterion of the ImpactScore of {category} comes from the brand, not from the product: the reliability note that the {source} publishes for the brand, in the product's appliance family.",
+          "source": "Source: {source}, {edition}.",
+          "publishedAt": "Published on {date}.",
+          "sourceLink": "See the edition",
+          "noEdition": "No edition in force of the {source} covers {category}: no product has a brand value yet.",
+          "indicator": "Only the 2-year reliability note is used. The repairability and durability published by the barometer are not part of the ImpactScore.",
+          "weight": "Weight: {weight} of the score of a product that has a brand value. The weights of the other criteria are reduced pro rata.",
+          "normalisation": "The note published out of 200 is brought to 20 as is (0 gives 0/20, 200 gives 20/20), without ranking the brands against each other: the measured gap between two brands is kept.",
+          "exclusions": "No value for Proline and the other own brands of Fnac Darty (the retailer would rate its own brand), for a brand or a family under the publication threshold of the barometer, for an edition older than 24 months and for a product whose family is unknown. The weight is then carried over to the product's criteria: nothing is imputed.",
+          "bias": "The barometer only sees the appliances sold and repaired by Fnac Darty. A brand that sells little there can be missing without telling anything about its reliability.",
+          "coverage": "This brand data does not count in the coverage: it never makes a product with insufficient data rated and is not counted among the filled criteria."
+        }
       }
     },
     "impactScoreNote": {
@@ -4408,6 +4443,19 @@
       "method": "The brand score is the mean ImpactScore of its rated products in the category. No brand-specific criterion enters this calculation.",
       "methodLink": "Understand the ImpactScore",
       "empty": "No rated category for this brand."
+    },
+    "manufacturing": {
+      "title": "Manufacturing",
+      "notice": "Places of manufacture taken from the source, for information only: they change neither the ImpactScore nor the brand score.",
+      "unknown": "Place of manufacture: unknown",
+      "place": "{city}, {country}",
+      "confidence": {
+        "group_factory": "Group factory for this category",
+        "merchant_declared_country": "Country declared by the merchant"
+      },
+      "source": "Source:",
+      "license": "license:",
+      "retrievedAt": "read on"
     },
     "commitments": {
       "title": "Declared commitments",

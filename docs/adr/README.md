@@ -63,6 +63,16 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   output, an editor approves it, and the page is published at
   `/{vertical}/questions/{slug}`. Behind a flag, beta only.
 
+### Markets and editions
+
+- [ADR 0025: Market and edition](0025-market-and-edition.md). A market is a
+  country (currency, merchant scope); an edition is a market plus a language
+  (`fr-FR`, `de-AT`) on its own national domain. Offers and prices are per
+  market, texts per language, with no silent fallback: an untranslated page
+  is `noindex` and has no hreflang. hreflang is reciprocal and only targets
+  indexable pages. The ImpactScore uses one European cohort, the same note
+  everywhere, and each country opening is a published version.
+
 ### Content and identity
 
 - [ADR 0009: XWiki content and identity retirement](0009-xwiki-content-and-identity-retirement.md).

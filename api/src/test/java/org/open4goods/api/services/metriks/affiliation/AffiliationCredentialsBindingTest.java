@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.Banner;
@@ -60,7 +61,7 @@ class AffiliationCredentialsBindingTest {
             assertThat(tradeTracker.missingCredentials()).isEmpty();
 
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(4);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(4);
         }
     }
 
@@ -117,7 +118,7 @@ class AffiliationCredentialsBindingTest {
         try (ConfigurableApplicationContext context = start(Map.of(), "classpath:/application.yml")) {
             assertThat(context.getBeansOfType(MaterielNetReportClient.class)).isEmpty();
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(4);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(4);
         }
     }
 
@@ -132,7 +133,7 @@ class AffiliationCredentialsBindingTest {
                     .containsExactly("affiliate@example.com", "fake-materielnet-value");
             assertThat(client.missingCredentials()).isEmpty();
             assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
-                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST).hasSize(5);
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(5);
         }
     }
 
@@ -143,6 +144,41 @@ class AffiliationCredentialsBindingTest {
                 "classpath:/application.yml")) {
             assertThat(context.getBean(MaterielNetReportClient.class).missingCredentials()).containsExactly(
                     "metriks.affiliation.materielnet.login", "metriks.affiliation.materielnet.password");
+        }
+    }
+
+    /** TimeOne stays out of the report until enabled (GOU-4387): no event, no error in the totals. */
+    @Test
+    void timeOneIsNotRegisteredUntilEnabled() throws IOException {
+        try (ConfigurableApplicationContext context = start(Map.of(), "classpath:/application.yml")) {
+            assertThat(context.getBeansOfType(TimeOneReportClient.class)).isEmpty();
+            assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(4);
+        }
+    }
+
+    /** Enabled, it reads the partner id and key rendered in the api config tree. */
+    @Test
+    void timeOneEnabledReadsItsCredentials() throws IOException {
+        try (ConfigurableApplicationContext context = start(Map.of("METRIKS_AFFILIATION_TIMEONE_ENABLED", "true"),
+                "classpath:/application.yml", "--metriks.affiliation.timeone.partner-id=12345",
+                "--metriks.affiliation.timeone.api-key=fake-timeone-value")) {
+            TimeOneReportClient client = context.getBean(TimeOneReportClient.class);
+            assertThat(client).extracting("partnerId", "apiKey", "baseUrl")
+                    .containsExactly("12345", "fake-timeone-value", "https://api.performance.timeone.io");
+            assertThat(client.missingCredentials()).isEmpty();
+            assertThat(context.getBean(AffiliationMetriksService.class)).extracting("clients")
+                    .asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(5);
+        }
+    }
+
+    /** Enabled without credentials, it is reported as a missing credential, never as zero. */
+    @Test
+    void timeOneEnabledWithoutCredentialsReportsThemMissing() throws IOException {
+        try (ConfigurableApplicationContext context = start(Map.of("METRIKS_AFFILIATION_TIMEONE_ENABLED", "true"),
+                "classpath:/application.yml")) {
+            assertThat(context.getBean(TimeOneReportClient.class).missingCredentials()).containsExactly(
+                    "metriks.affiliation.timeone.partner-id", "metriks.affiliation.timeone.api-key");
         }
     }
 
@@ -179,7 +215,7 @@ class AffiliationCredentialsBindingTest {
 
     @Configuration(proxyBeanMethods = false)
     @Import({ AwinReportClient.class, EffiliationReportClient.class, KwankoReportClient.class, TradeTrackerReportClient.class,
-            MaterielNetReportClient.class, AffiliationMetriksService.class })
+            MaterielNetReportClient.class, TimeOneReportClient.class, AffiliationMetriksService.class })
     static class AffiliationConfig {
 
         /** Click reader without Elasticsearch: only the credential binding is under test. */

@@ -57,9 +57,38 @@ abstract class AbstractAffiliationReportClient implements AffiliationReportClien
      * @throws AffiliationReportException on timeout, I/O error, interruption or non-2xx status
      */
     protected String send(HttpRequest request, String step) throws AffiliationReportException {
-        HttpResponse<String> response;
+        HttpResponse<String> response = exchange(request, step);
+        int status = response.statusCode();
+        if (status < 200 || status >= 300) {
+            throw failure("HTTP " + status + " (" + step + ")");
+        }
+        return response.body();
+    }
+
+    /**
+     * Sends a request and returns the response whatever its status, for a client that reads a particular status
+     * itself (an authentication refusal). Transport failures are secret-free exceptions as in {@link #send}.
+     *
+     * @throws AffiliationReportException on timeout, I/O error or interruption
+     */
+    protected HttpResponse<String> exchange(HttpRequest request, String step) throws AffiliationReportException {
+        return execute(request, HttpResponse.BodyHandlers.ofString(), step);
+    }
+
+    /**
+     * Same as {@link #exchange} with the body as raw bytes, for a client whose parser applies the encoding declared
+     * in the document itself (XML prolog).
+     *
+     * @throws AffiliationReportException on timeout, I/O error or interruption
+     */
+    protected HttpResponse<byte[]> exchangeBytes(HttpRequest request, String step) throws AffiliationReportException {
+        return execute(request, HttpResponse.BodyHandlers.ofByteArray(), step);
+    }
+
+    private <T> HttpResponse<T> execute(HttpRequest request, HttpResponse.BodyHandler<T> handler, String step)
+            throws AffiliationReportException {
         try {
-            response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            return httpClient.send(request, handler);
         } catch (HttpTimeoutException e) {
             throw failure("délai dépassé (" + step + ")");
         } catch (IOException e) {
@@ -68,11 +97,6 @@ abstract class AbstractAffiliationReportClient implements AffiliationReportClien
             Thread.currentThread().interrupt();
             throw failure("appel interrompu (" + step + ")");
         }
-        int status = response.statusCode();
-        if (status < 200 || status >= 300) {
-            throw failure("HTTP " + status + " (" + step + ")");
-        }
-        return response.body();
     }
 
     /**

@@ -82,6 +82,13 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['/brands'].get.parameters[?(@.name == 'verticalId')].required")
                         .value(true))
                 .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists())
+                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.manufacturing.type")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.BrandManufacturingSiteDto.properties.country").exists())
+                .andExpect(jsonPath("$.components.schemas.BrandManufacturingSiteDto.properties.lat").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.BrandManufacturingSiteDto.properties.confidence.enum.length()")
+                        .value(2))
+                .andExpect(jsonPath("$.components.schemas.BrandSourceDto.properties.license").exists())
                 .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.brandValues.type")
                         .value("array"))
                 .andExpect(jsonPath("$.components.schemas.BrandDto.properties.serviceBarometer.type").value("array"))
@@ -90,6 +97,25 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.BrandServiceBarometerDto.properties.reliability.maximum")
                         .value(200))
                 .andExpect(jsonPath("$.components.schemas.BrandServiceBarometerDto.properties.verticalIds.type")
-                        .value("array"));
+                        .value("array"))
+                // GOU-4437: brand part of the ImpactScore, additive
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreStatusDto.properties.brandCriteria.type[0]")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreBrandCriterionDto.properties.status.enum.length()")
+                        .value(2))
+                .andExpect(jsonPath("$.components.schemas.ProductImpactScoreBrandCriterionDto.properties.effectiveWeight")
+                        .exists())
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteriaEnabled.type[0]")
+                        .value("boolean"))
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteriasPonderation")
+                        .exists())
+                // GOU-4438: source, edition and weight of the brand part, on the method and the brand page, additive
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreConfigDto.properties.brandCriteria.type[0]")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.brandCriteria.type[0]")
+                        .value("array"))
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.source.enum[0]")
+                        .value("FNAC_DARTY_SERVICE_BAROMETER"))
+                .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.edition").exists());
     }
 }
