@@ -1,7 +1,9 @@
 package org.open4goods.verticals;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -75,6 +77,22 @@ public final class ImpactScoreMethodology {
 			}
 		}
 		return overrides;
+	}
+
+	/**
+	 * Parses {@link VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY}: comma-separated vertical ids. Blank or
+	 * {@value #NO_OVERRIDE}: no vertical. The ids are checked at load time by {@link VerticalsConfigService}.
+	 *
+	 * @param raw the property value, may be {@code null}
+	 * @return the vertical ids, in declaration order
+	 */
+	public static Set<String> parseBrandCriteriaVerticals(String raw) {
+		Set<String> verticals = new LinkedHashSet<>();
+		if (StringUtils.isBlank(raw) || NO_OVERRIDE.equalsIgnoreCase(raw.trim())) {
+			return verticals;
+		}
+		Arrays.stream(raw.split(",")).map(String::trim).filter(StringUtils::isNotBlank).forEach(verticals::add);
+		return verticals;
 	}
 
 	/**

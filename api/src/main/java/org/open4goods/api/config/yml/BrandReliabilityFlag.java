@@ -7,6 +7,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.verticals.ImpactScoreMethodology;
+import org.open4goods.verticals.VerticalsConfigService;
 
 /**
  * Flag of the {@code BRAND_RELIABILITY} criterion (GOU-4405).
@@ -17,8 +19,11 @@ import org.apache.commons.lang3.StringUtils;
  */
 public record BrandReliabilityFlag(Set<String> verticals, Set<String> excludedBrands) {
 
-	/** Comma-separated vertical ids; blank or {@code none}: no vertical. */
-	public static final String VERTICALS_PROPERTY = "impactscore.brand-reliability-verticals";
+	/**
+	 * Comma-separated vertical ids; blank or {@code none}: no vertical. Shared with front-api, which must receive the
+	 * same value (GOU-4408).
+	 */
+	public static final String VERTICALS_PROPERTY = VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY;
 
 	/** Comma-separated brand names, resolved through the brand referential synonyms. */
 	public static final String EXCLUDED_BRANDS_PROPERTY = "impactscore.brand-reliability-excluded-brands";
@@ -39,7 +44,7 @@ public record BrandReliabilityFlag(Set<String> verticals, Set<String> excludedBr
 	 * @throws IllegalStateException when a listed vertical does not exist: the api does not start
 	 */
 	public static BrandReliabilityFlag parse(String verticals, String excludedBrands, Predicate<String> knownVertical) {
-		Set<String> ids = new LinkedHashSet<>(split(verticals));
+		Set<String> ids = ImpactScoreMethodology.parseBrandCriteriaVerticals(verticals);
 		ids.stream().filter(knownVertical.negate()).findFirst().ifPresent(id -> {
 			throw new IllegalStateException(VERTICALS_PROPERTY + ": " + id + " is not a vertical");
 		});

@@ -477,6 +477,9 @@ product's brand and family, set by `BrandReliabilityAggregationService`
   `activeCriteriasPonderation()` adds the brand criteria weighted above 0 and
   multiplies every other weight by `1 - Σ brand`; the revision changes. Without
   the flag, the matrix and its revision are the file's.
+  api and front-api read the same flag, profile by profile
+  (`BrandCriteriaVerticalsParityTest`, GOU-4408): front-api exposes the
+  matrix and the revision of the stored score.
 - **Out of the coverage (rule R1).** Neither in C nor in
   `minRealCriteriaCount`, `realCriteriaCount`, `totalCriteriaCount` or
   `realCriteria`, in the batch and in the exclusion (`ImpactScoreCoverage`): it

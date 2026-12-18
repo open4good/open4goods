@@ -19,6 +19,12 @@ springdoc:
   swagger-ui:
     use-root-path: true
 
+# Verticals whose V2 matrix takes BRAND_RELIABILITY (GOU-4406). Must equal the value of the api, profile by profile
+# (BrandCriteriaVerticalsParityTest): the api stores the score and its methodologyRevision with its matrix, front-api
+# exposes the matrix and the revision. An activation changes both application files in the same PR.
+impactscore:
+  brand-reliability-verticals: ""
+
 front:
   resource-root-path: "${FRONT_RESOURCE_ROOT_PATH:https://static.nudger.fr}"
   max-page-size: 50

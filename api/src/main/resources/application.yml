@@ -139,6 +139,8 @@ excluded-brand-cleanup:
 # the comma-separated verticals of brand-reliability-verticals. Blank: no product gets a value; an unknown vertical
 # stops the start. Turned on per environment by its own PR (application-beta.yml, then prod with board approval). The
 # own brands of Fnac Darty listed here never get a value, on top of the publisherBrands of the barometer editions.
+# front-api declares the same brand-reliability-verticals, profile by profile (GOU-4408,
+# BrandCriteriaVerticalsParityTest of front-api): an activation changes both modules in the same PR.
 impactscore:
   brand-reliability-verticals: ""
   brand-reliability-excluded-brands: PROLINE

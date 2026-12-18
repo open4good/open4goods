@@ -71,6 +71,13 @@ public class VerticalsConfigService {
 	 */
 	public static final String METHODOLOGY_VERSION_OVERRIDES_PROPERTY = "impactscore.methodology-version-overrides";
 
+	/**
+	 * Property listing the verticals whose V2 matrix takes the brand criteria (GOU-4406), comma-separated; blank or
+	 * {@code none}: none. api, which sets the {@code BRAND_RELIABILITY} score, and front-api, which exposes the matrix
+	 * and its revision, must receive the same value (GOU-4408, {@code BrandCriteriaVerticalsParityTest} of front-api).
+	 */
+	public static final String BRAND_CRITERIA_VERTICALS_PROPERTY = "impactscore.brand-reliability-verticals";
+
 	private static final String DEFAULT_CONFIG_FILENAME = "_default.yml";
 
 	private final List<String> configPaths = new ArrayList<>();

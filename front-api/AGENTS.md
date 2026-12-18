@@ -61,6 +61,10 @@ The module exposes configurable security settings via
 - `front.security.enabled` - toggle Spring Security.
 - `front.security.cors-allowed-hosts` - list of allowed CORS origins.
 
+`impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
+`BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api
+stores the score and its `methodologyRevision`, front-api exposes the matrix. Never set it in one module only.
+
 Rate limiting is configured via `front.rate-limit.*` mapped by
 `RateLimitProperties`:
 
