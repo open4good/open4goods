@@ -1,5 +1,5 @@
 export interface BrandSourceDate {
-  /** `YYYY-MM-DD`, for the `datetime` attribute of `<time>`. */
+  /** For the `datetime` attribute of `<time>`: `YYYY-MM-DD` for a calendar date, the full ISO 8601 UTC string for an instant. */
   iso: string
   label: string
 }
@@ -50,6 +50,33 @@ export const toBrandSourceDate = (
     iso,
     label: new Intl.DateTimeFormat(locale, {
       dateStyle: 'long',
+      timeZone: 'UTC',
+    }).format(date),
+  }
+}
+
+/**
+ * Date of an instant of a brand page, such as the collection time of a press article
+ * (`seenAt`, ISO 8601 UTC, GOU-4475). `iso` is the full instant; the label is its UTC
+ * day in the short localised style ("10 déc. 2026"), so the server and the client render
+ * the same day whatever their zone. Accepts the `Date` of the generated client or the
+ * string of the Nuxt route; null when missing or invalid.
+ */
+export const toBrandInstantDate = (
+  value: Date | string | null | undefined,
+  locale: string
+): BrandSourceDate | null => {
+  if (!value) {
+    return null
+  }
+  const date = value instanceof Date ? value : new Date(value.trim())
+  if (Number.isNaN(date.getTime())) {
+    return null
+  }
+  return {
+    iso: date.toISOString(),
+    label: new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
       timeZone: 'UTC',
     }).format(date),
   }

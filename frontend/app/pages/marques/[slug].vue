@@ -42,6 +42,8 @@
       :recall-count="data?.recallCount"
       class="mt-8"
     />
+    <!-- Press articles reviewed by Nudger, never controversies (GOU-4475). -->
+    <BrandNewsSection v-if="news.length" :news="news" class="mt-8" />
   </v-container>
 </template>
 
@@ -50,6 +52,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import BrandCommitmentsSection from '~/components/domains/brands/BrandCommitmentsSection.vue'
+import BrandNewsSection from '~/components/domains/brands/BrandNewsSection.vue'
 import BrandRecallsSection from '~/components/domains/brands/BrandRecallsSection.vue'
 import BrandServiceBarometerSection from '~/components/domains/brands/BrandServiceBarometerSection.vue'
 import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
@@ -92,6 +95,7 @@ const verticals = computed(() => data.value?.verticals ?? [])
 const commitments = computed(() => data.value?.commitments ?? [])
 const recalls = computed(() => data.value?.recalls ?? [])
 const serviceBarometer = computed(() => data.value?.serviceBarometer ?? [])
+const news = computed(() => data.value?.news ?? [])
 
 const seoTitle = computed(() =>
   t('brands.page.metaTitle', { brand: brandName.value })

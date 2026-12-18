@@ -4502,6 +4502,10 @@
         "safetyGate": "Safety Gate"
       }
     },
+    "news": {
+      "title": "In the press",
+      "notice": "Press articles selected and reviewed by Nudger. They are neither controversies nor verified facts. Collected via GDELT."
+    },
     "barometer": {
       "title": "Fnac Darty after-sales barometer",
       "notice": "Scores out of 200 published by Fnac Darty from the breakdowns and repairs of its after-sales service. They change neither the ImpactScore nor the brand score.",
