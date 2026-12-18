@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { MetrikLatest } from '~/types/metriks'
 import {
   formatMetrikValue,
+  getMetrikIcon,
   getParamsPreviousValue,
   isTopRowsMetrik,
   parseTopRows,
@@ -29,6 +30,12 @@ describe('formatMetrikValue — currency', () => {
 
   it('still formats a real zero', () => {
     expect(normalize(formatMetrikValue(0, 'currency', 'fr-FR'))).toBe('0,00 €')
+  })
+})
+
+describe('getMetrikIcon', () => {
+  it('gives the Google CSS events of front-api their own icon', () => {
+    expect(getMetrikIcon(['css'], 'css.sync.held')).toBe('mdi-store-outline')
   })
 })
 

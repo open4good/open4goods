@@ -723,6 +723,30 @@ page read it.
     list is deleted once its vertical is fully scanned, so Google holds exactly the listed eligible products. Listed
     GTINs not found are logged. Empty the list for the full send.
 
+### Metriks endpoint of the CSS work (GOU-4498)
+
+`GET /api/metriks/css` gives the CSS figures to the Metriks collector of open4goods-config as schema 2.0 events (same
+JSON shape as api's `/api/metriks/*`). It is opened by the Metriks key only (`front.security.metriks-key`,
+`ROLE_METRIKS`, see "Security"); hidden from the `front` OpenAPI contract (`@Hidden`), so the generated frontend
+client does not change. It always answers 200, `Cache-Control: no-store`, and exists whatever `front.css.enabled`.
+
+- Sources: files only (`CssDryRunService#readPersistedReport()`, `CssSyncStatsService`): never a scan, never a Google
+  call, aggregates only (no GTIN, instants truncated to the second).
+- Events (group `css`, unit `count`); every id below is emitted whatever the state:
+  - `css.eligibility.eligible` (`params.rows`: one row per vertical with `examined`, `eligible` and `exclusions` by
+    `CssExclusionReason`), `css.eligibility.examined`, `css.eligibility.excluded.<reason in lower case>` (one per
+    `CssExclusionReason`, 0 when none); `params.generatedAt` = date of the report;
+  - `css.sync.held` (`params.rows` by vertical, `params.expired`), `css.sync.expiring_24h`, and over the runs ended in
+    the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`, `css.sync.rejected_24h`
+    (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run).
+  - With a report or a state, also one event per vertical: `css.eligibility.vertical.<id>.eligible`,
+    `css.eligibility.vertical.<id>.examined`, `css.sync.vertical.<id>.held`.
+- `params.state` says what a value means: `ok`; `no_report` (no completed dry run, value null); `sync_disabled`
+  (`front.css.sync.enabled=false`, last figures of the files); `css_disabled` (`front.css.enabled=false`, value null);
+  these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report or state file that
+  exists but cannot be read gives `status: error` with a fixed `errorMessage` (details, path included, in the `WARN`
+  log only). A corrupt history reads as no run (`0`), as accepted in GOU-4497.
+
 ## Contribution votes ip/ua purge
 
 On every startup, once the application is ready, front-api runs on a background

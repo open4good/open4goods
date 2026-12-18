@@ -8,9 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+
 import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -18,29 +21,27 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SecurityProperties;
 import org.open4goods.nudgerfrontapi.controller.advice.GlobalExceptionHandler;
 import org.open4goods.nudgerfrontapi.controller.api.CssDryRunController;
+import org.open4goods.nudgerfrontapi.controller.api.MetriksController;
 import org.open4goods.nudgerfrontapi.service.css.CssDryRunService;
+import org.open4goods.nudgerfrontapi.service.css.CssDryRunService.PersistedReport;
+import org.open4goods.nudgerfrontapi.service.css.CssMetriksService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
@@ -50,13 +51,14 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 /**
  * HTTP-level tests of the Metriks key of front-api (GOU-4498) through the real {@link WebSecurityConfig} chain: real
  * {@link MetriksKeyFilter}, {@link SharedTokenFilter}, JWT resource server, URL rules and method security, the real
- * {@link CssDryRunController} for {@code /admin/css} and the real {@link GlobalExceptionHandler}, which turns a
- * {@code @PreAuthorize} refusal into a 403 as in production. No {@code /api/metriks} controller exists yet, so
- * {@link MetriksStubController}, declared here only, stands for it. The context holds only these beans: no
- * Elasticsearch, no scheduler, no network.
+ * {@link MetriksController} ({@code GET /api/metriks/css}, its CSS sources mocked: the events are tested by
+ * {@code CssMetriksServiceTest}), the real {@link CssDryRunController} for {@code /admin/css} and the real
+ * {@link GlobalExceptionHandler}, which turns a {@code @PreAuthorize} refusal into a 403 as in production. The context
+ * holds only these beans: no Elasticsearch, no scheduler, no network.
  * <p>
- * Path strictness ({@code /api/metriksX}, {@code //}, {@code ;}, context path) is covered by
- * {@link MetriksKeyFilterTest}: here, Spring Security's firewall rejects {@code ..} and encoded dots before the filter.
+ * Path strictness ({@code /api/metriksX}, {@code //}, {@code ;}, context path) and the {@code ROLE_METRIKS}-only
+ * identity are covered by {@link MetriksKeyFilterTest}: here, Spring Security's firewall rejects {@code ..} and
+ * encoded dots before the filter.
  */
 @SpringJUnitWebConfig(MetriksKeySecurityTest.SecurityTestConfig.class)
 @TestPropertySource(properties = {
@@ -73,7 +75,8 @@ class MetriksKeySecurityTest {
     static final String METRIKS_KEY = "test-metriks-key";
 
     private static final String METRIKS_CSS = "/api/metriks/css";
-    private static final String GUARDED = "/api/metriks/guarded";
+    /** Under the Metriks URL rule, but mapped to no controller: shows what the URL rule alone allows. */
+    private static final String METRIKS_UNMAPPED = "/api/metriks/unmapped";
     private static final String ADMIN_CSS = "/admin/css/dry-run";
 
     @Autowired
@@ -92,28 +95,24 @@ class MetriksKeySecurityTest {
     }
 
     @Test
-    void metriksKeyOpensMetriksCssWithTheMetriksRoleAloneAndNoSession() throws Exception {
+    void metriksKeyOpensMetriksCssWithoutSession() throws Exception {
         MvcResult result = mockMvc.perform(get(METRIKS_CSS).header(UrlConstants.APIKEY_PARAMETER, METRIKS_KEY))
                 .andExpect(status().isOk())
-                .andExpect(content().string(RolesConstants.ROLE_METRIKS))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.schemaVersion").value("2.0"))
+                .andExpect(jsonPath("$.events[0].id").value("css.eligibility.eligible"))
                 .andReturn();
 
         assertThat(result.getRequest().getSession(false)).isNull();
     }
 
     @Test
-    void metriksKeySatisfiesTheMethodSecurityOfAMetriksController() throws Exception {
-        mockMvc.perform(get(GUARDED).header(UrlConstants.APIKEY_PARAMETER, METRIKS_KEY))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void metriksKeyReplacesTheSharedTokenIdentity() throws Exception {
+        // The shared token alone gets 403 (below): the 200 shows the key replaced its ROLE_FRONTEND identity.
         mockMvc.perform(get(METRIKS_CSS)
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .header(UrlConstants.APIKEY_PARAMETER, METRIKS_KEY))
-                .andExpect(status().isOk())
-                .andExpect(content().string(RolesConstants.ROLE_METRIKS));
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -133,6 +132,15 @@ class MetriksKeySecurityTest {
     @Test
     void sharedTokenDoesNotOpenTheMetriksPaths() throws Exception {
         mockMvc.perform(get(METRIKS_CSS).header("X-Shared-Token", SHARED_TOKEN))
+                .andExpect(status().isForbidden());
+        // No controller there, so no @PreAuthorize: only the /api/metriks/** URL rule refuses the shared token.
+        mockMvc.perform(get(METRIKS_UNMAPPED).header("X-Shared-Token", SHARED_TOKEN))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void siteEditorDoesNotOpenTheMetriksPaths() throws Exception {
+        mockMvc.perform(get(METRIKS_CSS).with(jwt().authorities(new SimpleGrantedAuthority(RolesConstants.ROLE_EDITOR))))
                 .andExpect(status().isForbidden());
     }
 
@@ -202,38 +210,16 @@ class MetriksKeySecurityTest {
         void metriksKeyGrantsNothing() throws Exception {
             MockMvc nestedMockMvc = MockMvcBuilders.webAppContextSetup(nestedContext).apply(springSecurity()).build();
 
-            nestedMockMvc.perform(get(GUARDED).header(UrlConstants.APIKEY_PARAMETER, METRIKS_KEY))
+            nestedMockMvc.perform(get(METRIKS_CSS).header(UrlConstants.APIKEY_PARAMETER, METRIKS_KEY))
                     .andExpect(status().isForbidden());
-        }
-    }
-
-    /**
-     * Stands for the future {@code /api/metriks} controller (part 2 of GOU-4498). {@code /css} has no method security,
-     * so it shows what the chain alone allows, and returns the authorities it sees; {@code /guarded} has the
-     * {@code @PreAuthorize} such a controller declares.
-     */
-    @RestController
-    @RequestMapping("/api/metriks")
-    static class MetriksStubController {
-
-        @GetMapping("/css")
-        ResponseEntity<String> css(Authentication authentication) {
-            return ResponseEntity.ok(authentication.getAuthorities().stream()
-                    .map(GrantedAuthority::getAuthority).sorted().collect(Collectors.joining(",")));
-        }
-
-        @GetMapping("/guarded")
-        @PreAuthorize("hasAuthority('" + RolesConstants.ROLE_METRIKS + "')")
-        ResponseEntity<String> guarded() {
-            return ResponseEntity.ok("guarded");
         }
     }
 
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
-    @EnableConfigurationProperties(SecurityProperties.class)
-    @Import({ WebSecurityConfig.class, SharedTokenFilter.class, CssDryRunController.class,
-            GlobalExceptionHandler.class, MetriksStubController.class })
+    @EnableConfigurationProperties({ SecurityProperties.class, CssProperties.class })
+    @Import({ WebSecurityConfig.class, SharedTokenFilter.class, CssDryRunController.class, MetriksController.class,
+            CssMetriksService.class, GlobalExceptionHandler.class })
     static class SecurityTestConfig {
 
         @Bean
@@ -241,10 +227,15 @@ class MetriksKeySecurityTest {
             return new SimpleMeterRegistry();
         }
 
-        /** The real controller needs it; its report is empty, so an editor gets 204. */
+        /**
+         * The real controllers need it: no completed run since startup (an editor gets 204 on {@code /admin/css}) and
+         * no persisted report ({@code /api/metriks/css} answers explicit events).
+         */
         @Bean
         CssDryRunService cssDryRunService() {
-            return Mockito.mock(CssDryRunService.class);
+            CssDryRunService service = Mockito.mock(CssDryRunService.class);
+            when(service.readPersistedReport()).thenReturn(new PersistedReport(PersistedReport.State.ABSENT, null));
+            return service;
         }
     }
 }

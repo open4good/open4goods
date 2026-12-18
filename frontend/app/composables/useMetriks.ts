@@ -141,6 +141,7 @@ export function getParamsPreviousValue(
  */
 export function getMetrikIcon(groups: string[], id: string): string {
   if (groups.includes('affiliation')) return 'mdi-handshake-outline'
+  if (groups.includes('css')) return 'mdi-store-outline'
   if (groups.includes('seo')) return 'mdi-google'
   if (groups.includes('analytics')) return 'mdi-chart-line'
   if (groups.includes('goals') && groups.includes('sources'))

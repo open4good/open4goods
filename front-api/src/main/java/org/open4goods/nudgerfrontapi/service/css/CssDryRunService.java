@@ -112,21 +112,54 @@ public class CssDryRunService {
      * @return the report (aggregates only), empty with a WARN log when the file is missing or unreadable
      */
     public Optional<CssDryRunReport> persistedReport() {
+        return Optional.ofNullable(readPersistedReport().report());
+    }
+
+    /**
+     * Same read as {@link #persistedReport()}, telling a missing report (no run yet) from an unreadable one (a
+     * failure), for {@code GET /api/metriks/css} (GOU-4498). Never throws, never starts a run; logs a WARN when the
+     * report is missing or unreadable.
+     *
+     * @return the outcome, with the report only when {@link PersistedReport.State#PRESENT}
+     */
+    public PersistedReport readPersistedReport() {
         Path file = Path.of(properties.getOutputDirectory()).resolve(REPORT_FILE);
         if (!Files.isRegularFile(file)) {
             LOGGER.warn("CSS dry run report {} not found", file);
-            return Optional.empty();
+            return PersistedReport.ABSENT;
         }
         try {
             CssDryRunReport report = JSON.readValue(file.toFile(), CssDryRunReport.class);
             if (report == null || report.generatedAt() == null || report.verticals() == null) {
                 LOGGER.warn("CSS dry run report {} incomplete, ignored", file);
-                return Optional.empty();
+                return PersistedReport.UNREADABLE;
             }
-            return Optional.of(report);
-        } catch (IOException e) {
+            return new PersistedReport(PersistedReport.State.PRESENT, report);
+        } catch (IOException | RuntimeException e) {
             LOGGER.warn("CSS dry run report {} unreadable: {}", file, e.getMessage());
-            return Optional.empty();
+            return PersistedReport.UNREADABLE;
+        }
+    }
+
+    /**
+     * Outcome of {@link #readPersistedReport()}.
+     *
+     * @param state  whether the report is present, missing or unreadable
+     * @param report the report when {@link State#PRESENT}, null otherwise
+     */
+    public record PersistedReport(State state, CssDryRunReport report) {
+
+        static final PersistedReport ABSENT = new PersistedReport(State.ABSENT, null);
+        static final PersistedReport UNREADABLE = new PersistedReport(State.UNREADABLE, null);
+
+        /** Outcome of the read. */
+        public enum State {
+            /** The report was read. */
+            PRESENT,
+            /** No report file: no dry run has completed in the output directory yet. */
+            ABSENT,
+            /** The file exists but cannot be read or is incomplete: a failure. */
+            UNREADABLE
         }
     }
 

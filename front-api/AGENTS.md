@@ -103,7 +103,11 @@ through `OfferFreshnessService` and merchant domains through `MerchantDomainsSer
 "Google CSS dry run"); never send `rating`/`reviewCount`. The scheduled dry run (`front.css.dry-run-cron`, `-` =
 disabled by default) goes through `CssDryRunService#start()`; figures for monitoring come from the files only
 (`CssDryRunService#persistedReport()`, `CssSyncStatsService`, GOU-4497): never a scan or a Google call per HTTP
-request, never a GTIN in an aggregate.
+request, never a GTIN in an aggregate. `GET /api/metriks/css` (`MetriksController`, `CssMetriksService`, GOU-4498)
+exposes them to the Metriks collector: `ROLE_METRIKS` only, `@Hidden` from the frontend contract (hence no
+`domainLanguage`), always 200; keep its event ids stable (README "Metriks endpoint of the CSS work"), a missing report
+or a disabled module is an `ok` event marked in `params.state`, only an unreadable file is `error`, with a fixed
+message (never a path or an exception text).
 
 Open data metadata (`/opendata/*`) is read from the published `manifest.json`
 (`{open-data-config.public-base-url}/manifest.json`) by `OpenDataManifestService`, configured via
