@@ -1096,6 +1096,17 @@
           "FNAC_DARTY_SERVICE_BAROMETER": "Baromètre SAV Fnac Darty"
         },
         "editionYear": "édition {year}",
+        "card": {
+          "notice": "Donnée de marque, pas du produit.",
+          "noValue": "Pas de donnée de marque, poids reporté sur les critères du produit.",
+          "reliability": "Fiabilité de la marque",
+          "family": "Famille du baromètre",
+          "edition": "Édition",
+          "publishedAt": "publiée le {date}",
+          "effectiveWeight": "Poids dans la note de ce produit",
+          "sourceLink": "Voir la source Fnac Darty",
+          "methodLink": "Comment la part marque est calculée"
+        },
         "method": {
           "navigation": "Part marque",
           "intro": "Un critère de l'ImpactScore des {category} vient de la marque et non du produit : la note de fiabilité que le {source} publie pour la marque, dans la famille d'appareils du produit.",

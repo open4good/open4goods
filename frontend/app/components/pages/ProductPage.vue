@@ -302,6 +302,7 @@ import {
   resolveImpactScoreV2,
   resolvePanelPositionLevel,
 } from '~/utils/_impact-score-v2'
+import { resolveBrandCriterion } from '~/utils/_impact-score-brand-part'
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
 import {
@@ -1324,6 +1325,10 @@ const impactScores = computed(() => {
       importanceDescription: criterion?.utility ?? null,
       virtual: score.virtual ?? false,
       numericMapping: attributeConfig?.numericMapping ?? null,
+      brandCriterion: resolveBrandCriterion(
+        impactScoreV2.value,
+        normalizedScoreId
+      ),
     }
   })
 
@@ -1336,6 +1341,7 @@ const impactScores = computed(() => {
       on20: null,
       coefficient: coefficients[id] ?? null,
       notFilled: true,
+      brandCriterion: resolveBrandCriterion(impactScoreV2.value, id),
     })
   )
 

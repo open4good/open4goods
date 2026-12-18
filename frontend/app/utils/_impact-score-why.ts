@@ -119,8 +119,10 @@ export const computeWhyHighlights = (
       .sort(compareByDeviation(-1))
       .slice(0, limit)
       .map(strip),
+    // A brand criterion without value is brand data, out of the coverage: the
+    // product misses nothing (GOU-4409).
     missing: scores
-      .filter(score => score.notFilled)
+      .filter(score => score.notFilled && !score.brandCriterion)
       .sort(
         (a, b) =>
           (b.coefficient ?? 0) - (a.coefficient ?? 0) ||

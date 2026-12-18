@@ -423,7 +423,11 @@ Every downstream call should be wrapped in a thin service that:
   brand criterion is active for the vertical (`brandCriteria`, absent otherwise, so nothing shows). Methodology page
   `/{vertical}/ecoscore`: section "Part marque" (`CategoryImpactBrandPart`, anchor `category-impact-brand-part`, with
   its navigation entry): source and edition, reliability only, weight, 0-200 scale, exclusions, Fnac Darty bias, out
-  of the coverage. Helpers in `app/utils/_impact-score-brand-part.ts`.
+  of the coverage. Product page: card of `BRAND_RELIABILITY` (`ProductImpactSubscoreBrandSustainabilityCard`, fed
+  by `ScoreView.brandCriterion` from `impactScore.brandCriteria`): value, family, edition, source, effective weight and
+  "Donnée de marque, pas du produit", or "Pas de donnée de marque, poids reporté sur les critères du produit" without value; a score without
+  brand criterion keeps the generic card. A brand criterion without value is never listed as missing product data.
+  Helpers in `app/utils/_impact-score-brand-part.ts`.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)
