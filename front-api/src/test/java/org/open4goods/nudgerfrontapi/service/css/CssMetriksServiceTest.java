@@ -26,7 +26,10 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.controller.api.MetriksController;
 import org.open4goods.nudgerfrontapi.dto.metriks.MetriksEvent;
@@ -34,6 +37,8 @@ import org.open4goods.nudgerfrontapi.dto.metriks.MetriksResponse;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -46,6 +51,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * synchronisation disabled, CSS disabled), the error events of an unreadable file (fixed message, no path, no exception
  * text), the stable ids and the absence of any GTIN in the HTTP response.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class CssMetriksServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-18T12:00:00Z");
@@ -286,6 +292,42 @@ class CssMetriksServiceTest {
         assumeFalse(Files.isReadable(history), "running as a user that reads any file (root)");
 
         assertHistoryErrors(byId(service().collect()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "null", "{\"runs\":null}", "{\"runs\":[null]}",
+            "{\"runs\":[{\"finishedAt\":\"2026-12-18T10:00:00Z\",\"report\":null}]}",
+            "{\"runs\":[{\"finishedAt\":null,\"report\":{\"inserted\":1}}]}",
+            "{\"runs\":[{\"report\":{\"inserted\":1}}]}" })
+    void malformedHistoryGivesErrors(String content) throws Exception {
+        Path history = stateFile.resolveSibling("state-history.json");
+        Files.createDirectories(history.getParent());
+        Files.writeString(history, content);
+
+        assertHistoryErrors(byId(service().collect()));
+    }
+
+    @Test
+    void historyPathThatIsADirectoryGivesErrors() throws Exception {
+        Files.createDirectories(stateFile.resolveSibling("state-history.json"));
+
+        assertHistoryErrors(byId(service().collect()));
+    }
+
+    @Test
+    void unreadableStateIsLoggedWithoutTheGtin(CapturedOutput output) throws Exception {
+        // An unknown field in an entry: the Jackson path of the error goes through the GTIN key of the entry
+        Files.createDirectories(stateFile.getParent());
+        Files.writeString(stateFile, "{\"entries\":{\"" + HELD_GTINS.getFirst() + "\":{\"fingerprint\":\"f\","
+                + "\"vertical\":\"tv\",\"sentAt\":\"2026-12-17T06:00:00Z\",\"expiresAt\":\"2026-12-21T06:00:00Z\","
+                + "\"since\":1}}}");
+
+        MetriksResponse response = service().collect();
+
+        assertThat(byId(response).get("css.sync.held").status()).isEqualTo(MetriksEvent.STATUS_ERROR);
+        assertThat(output).contains("CSS Metriks: synchronisation state unreadable (")
+                .doesNotContain(HELD_GTINS.getFirst()).doesNotContain("400638");
+        assertNoLeak(json(response));
     }
 
     @Test

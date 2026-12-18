@@ -32,6 +32,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 /**
  * Metriks schema 2.0 events of the Google CSS work (GOU-4498), served by {@code GET /api/metriks/css}: the
  * eligibility of the last persisted dry run report and the synchronisation figures of its files (GOU-4497).
@@ -364,7 +366,9 @@ public class CssMetriksService {
             requireCounts(held.byVertical());
             return held;
         } catch (IOException | RuntimeException e) {
-            LOGGER.warn("CSS Metriks: synchronisation state unreadable: {}", e.toString());
+            // Never the exception text: a Jackson path through the state names the GTIN of the entry
+            LOGGER.warn("CSS Metriks: synchronisation state unreadable ({}{})", e.getClass().getSimpleName(),
+                    location(e));
             return null;
         }
     }
@@ -379,6 +383,14 @@ public class CssMetriksService {
             LOGGER.warn("CSS Metriks: synchronisation history unreadable: {}", e.toString());
             return null;
         }
+    }
+
+    /** @return the line and column of a JSON error, which carry no product data; empty otherwise */
+    private static String location(Exception e) {
+        if (e instanceof JsonProcessingException json && json.getLocation() != null) {
+            return " at line " + json.getLocation().getLineNr() + ", column " + json.getLocation().getColumnNr();
+        }
+        return "";
     }
 
     /** Throws when a key or a count is null: figures that cannot be built are a failure of the source, not a 500. */

@@ -27,9 +27,10 @@ Additional properties configure token generation:
 The Metriks workflow reads `/api/metriks/**` with its own key, `front.security.metriks-key` (GOU-4498), sent raw in
 the `Authorization` header (`curl -H "Authorization: $KEY" .../api/metriks/<segment>`). The key grants
 `ROLE_METRIKS` alone and only on `/api/metriks/<segment>`; anywhere else it authenticates nothing (401). The
-`/api/metriks/**` paths require `ROLE_METRIKS`: the shared token does not open them. Spaces and line breaks around
-the header value or the configured key are ignored. Without the property (the default), or with a blank one, no
-Metriks key is accepted.
+`/api/metriks/**` paths require `ROLE_METRIKS`: the shared token does not open them. Spaces, line breaks and
+control characters around the header value or the configured key are ignored (`trim()`), and the comparison only
+happens when neither is blank once trimmed. Without the property (the default), or with a blank one, no Metriks key
+is accepted.
 
 With this configuration all calls stay on the same origin and the built-in CORS
 rules apply correctly.
@@ -707,7 +708,8 @@ page read it.
   expired stays at 0, an entry without vertical counts under `unknown` with a `WARN`), those expiring within the delay
   and those already expired. Counts only, never a GTIN. The run that appends ignores an unreadable history (`WARN`)
   and replaces it; `lastRuns` reads it strictly (`CssSyncHistoryStore#read()`, GOU-4498): a missing history is no
-  run, a history that exists but cannot be read (corrupt, unknown field, not readable by the service) throws.
+  run, a history that exists but cannot be read (corrupt, unknown field, not readable by the service, `null`
+  document or run list, run without end or report, path that is not a regular file) throws.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,

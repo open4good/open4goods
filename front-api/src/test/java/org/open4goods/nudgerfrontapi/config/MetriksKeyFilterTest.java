@@ -74,8 +74,18 @@ class MetriksKeyFilterTest {
         assertThat(authenticate(" " + KEY + " ", "/api/metriks/css", "", KEY + "x")).isNull();
     }
 
+    @Test
+    void aKeyOfControlCharactersMatchesNothing() throws Exception {
+        // trim() removes them: compared after the trim, "" must never equal ""
+        assertThat(MetriksKeyFilter.matches("\u0007", "\u0001")).isFalse();
+        assertThat(MetriksKeyFilter.matches("\u0001", "\u0001")).isFalse();
+        assertThat(MetriksKeyFilter.matches("", "\u0001")).isFalse();
+        assertThat(authenticate("\u0001", "/api/metriks/css", "", "\u0007")).isNull();
+        assertThat(authenticate("\u0001\u001b", "/api/metriks/css", "", "\u0008")).isNull();
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = { "", " ", "\t", " \n " })
+    @ValueSource(strings = { "", " ", "\t", " \n ", "\u0001", "\u0000\u001b", "\u2003" })
     void acceptsNoKeyWhenNoneIsConfigured(String configured) throws Exception {
         assertThat(authenticate(null, "/api/metriks/css", "", KEY)).isNull();
         assertThat(authenticate(configured, "/api/metriks/css", "", KEY)).isNull();

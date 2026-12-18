@@ -17,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -107,6 +109,27 @@ class CssSyncStatsServiceTest {
                 + "\"rejected\":{},\"capped\":false,\"aborted\":false}}]}");
 
         assertThatThrownBy(() -> stats().lastRuns(DAY)).isInstanceOf(IOException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "null", "{\"runs\":null}", "{\"runs\":[null]}",
+            "{\"runs\":[{\"finishedAt\":\"2026-12-18T10:00:00Z\",\"report\":null}]}",
+            "{\"runs\":[{\"finishedAt\":null,\"report\":{\"inserted\":1}}]}",
+            "{\"runs\":[{\"report\":{\"inserted\":1}}]}" })
+    void malformedHistoryFailsTheFiguresButNotTheWriteSide(String content) throws Exception {
+        Files.writeString(tmp.resolve("state-history.json"), content);
+
+        assertThatThrownBy(() -> stats().lastRuns(DAY)).isInstanceOf(IOException.class);
+        // load() unchanged (GOU-4497): skips what it cannot use, the next run replaces the file
+        assertThat(CssSyncHistoryStore.nextTo(stateFile).load()).isEmpty();
+    }
+
+    @Test
+    void historyPathThatIsADirectoryFailsTheFigures() throws Exception {
+        Files.createDirectories(tmp.resolve("state-history.json"));
+
+        assertThatThrownBy(() -> stats().lastRuns(DAY)).isInstanceOf(IOException.class);
+        assertThat(CssSyncHistoryStore.nextTo(stateFile).load()).isEmpty();
     }
 
     @Test
