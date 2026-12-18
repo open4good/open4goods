@@ -190,6 +190,7 @@ class ImpactScoreConfigTest {
         String fileRevision = config.getMethodologyRevision();
         assertThat(config.activeCriteriasPonderation()).as("disabled: the file's matrix")
                 .isSameAs(config.getV2().getCriteriasPonderation());
+        assertThat(config.activeBrandCriteriasPonderation()).as("disabled: no active brand criterion").isEmpty();
 
         config.setBrandCriteriaEnabled(true);
         assertThat(config.activeCriteriasPonderation()).containsOnlyKeys("A", "B", "BRAND_RELIABILITY")
@@ -199,10 +200,13 @@ class ImpactScoreConfigTest {
         assertThat(config.getMethodologyRevision()).isNotEqualTo(fileRevision);
         assertThat(config.isOutOfCoverage("BRAND_RELIABILITY")).isTrue();
         assertThat(config.isOutOfCoverage("A")).isFalse();
+        assertThat(config.activeBrandCriteriasPonderation()).as("GOU-4437: weighted above 0 only")
+                .containsExactly(Map.entry("BRAND_RELIABILITY", 0.05));
 
         config.setMethodologyVersion(1);
         assertThat(config.activeCriteriasPonderation()).as("V1 never takes them").containsOnlyKeys("A", "B", "DATA_QUALITY");
         assertThat(config.isOutOfCoverage("BRAND_RELIABILITY")).isFalse();
+        assertThat(config.activeBrandCriteriasPonderation()).isEmpty();
 
         config.setMethodologyVersion(2);
         config.setBrandCriteriaEnabled(false);

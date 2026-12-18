@@ -536,6 +536,14 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   `confidence` (`group_factory` or `merchant_declared_country`, the latter always without `city` nor `operator`),
   `operator` and its licensed `sources` (`BrandSourceDto`: `label`, `url`, `license`, `licenseUrl`, `retrievedAt`). An
   empty list means unknown: the page shows it as such. No coordinates, distance or map in the contract.
+  Since GOU-4438, each vertical gives, additively, `brandCriteria` (`ImpactScoreBrandSourceDto`, the same list as the
+  category's `impactScoreConfig.brandCriteria`): one entry per active brand criterion of the vertical (`criterion`,
+  `source` = `FNAC_DARTY_SERVICE_BAROMETER`, `edition`, `publishedAt`, `url`, `weight` of the active matrix), built by
+  `ImpactScoreBrandSourceService`. The edition is the one in force (`ServiceBarometerEdition.inForce`, the rule of the
+  api batch) when one of its families covers the vertical, otherwise `null`. Absent from the JSON while no brand
+  criterion is active there (flag `impactscore.brand-reliability-verticals`, V2, weight above 0). The brand `score`
+  stays the mean ImpactScore of the brand's rated products (option P1 of GOU-3433): the brand part is never added to
+  it.
 - `GET /brands?verticalId=&domainLanguage=` (`BrandRankingDto`, GOU-3497): the brands of the vertical holding a
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing

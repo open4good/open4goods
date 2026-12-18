@@ -27,6 +27,13 @@ import {
   ImpactScoreAuditDtoToJSON,
   ImpactScoreAuditDtoToJSONTyped,
 } from './ImpactScoreAuditDto'
+import type { ImpactScoreBrandSourceDto } from './ImpactScoreBrandSourceDto'
+import {
+  ImpactScoreBrandSourceDtoFromJSON,
+  ImpactScoreBrandSourceDtoFromJSONTyped,
+  ImpactScoreBrandSourceDtoToJSON,
+  ImpactScoreBrandSourceDtoToJSONTyped,
+} from './ImpactScoreBrandSourceDto'
 
 /**
  *
@@ -47,6 +54,10 @@ export interface ImpactScoreConfigDto {
    */
   minRealWeightCoverage?: number | null
   /**
+   * Smallest number of criteria filled in for a product to be rated; null when there is no minimum, and in methodology version 1.
+   */
+  minRealCriteriaCount?: number | null
+  /**
    * Position labels, best first; empty in methodology version 1.
    */
   positionLabels?: Array<ImpactScorePositionLabelDto>
@@ -58,6 +69,18 @@ export interface ImpactScoreConfigDto {
    * Useful texts of the stored AI audit; null when the vertical has no audit.
    */
   audit?: ImpactScoreAuditDto
+  /**
+   * True when a brand criterion is active for the vertical: listed by impactscore.brand-reliability-verticals, in methodology version 2, weighted above 0 (GOU-4406). Absent otherwise, so that the JSON is unchanged
+   */
+  brandCriteriaEnabled?: boolean | null
+  /**
+   * Weight of each active brand criterion, also in criteriasPonderation, whose other weights are taken pro rata. Out of the coverage: it never makes a product rated, and a product without value carries its weight over to its own criteria. Absent when brandCriteriaEnabled is absent
+   */
+  brandCriteriasPonderation?: { [key: string]: number } | null
+  /**
+   * Source and weight of each active brand criterion (GOU-4438), in the order of brandCriteriasPonderation. Absent when brandCriteriaEnabled is absent
+   */
+  brandCriteria?: Array<ImpactScoreBrandSourceDto> | null
 }
 
 /**
@@ -95,6 +118,12 @@ export function ImpactScoreConfigDtoFromJSONTyped(
         : json['minRealWeightCoverage'] === null
           ? null
           : json['minRealWeightCoverage'],
+    minRealCriteriaCount:
+      json['minRealCriteriaCount'] === undefined
+        ? undefined
+        : json['minRealCriteriaCount'] === null
+          ? null
+          : json['minRealCriteriaCount'],
     positionLabels:
       json['positionLabels'] == null
         ? undefined
@@ -111,6 +140,26 @@ export function ImpactScoreConfigDtoFromJSONTyped(
       json['audit'] == null
         ? undefined
         : ImpactScoreAuditDtoFromJSON(json['audit']),
+    brandCriteriaEnabled:
+      json['brandCriteriaEnabled'] === undefined
+        ? undefined
+        : json['brandCriteriaEnabled'] === null
+          ? null
+          : json['brandCriteriaEnabled'],
+    brandCriteriasPonderation:
+      json['brandCriteriasPonderation'] === undefined
+        ? undefined
+        : json['brandCriteriasPonderation'] === null
+          ? null
+          : json['brandCriteriasPonderation'],
+    brandCriteria:
+      json['brandCriteria'] === undefined
+        ? undefined
+        : json['brandCriteria'] === null
+          ? null
+          : (json['brandCriteria'] as Array<any>).map(
+              ImpactScoreBrandSourceDtoFromJSON
+            ),
   }
 }
 
@@ -130,6 +179,7 @@ export function ImpactScoreConfigDtoToJSONTyped(
     criteriasPonderation: value['criteriasPonderation'],
     methodologyVersion: value['methodologyVersion'],
     minRealWeightCoverage: value['minRealWeightCoverage'],
+    minRealCriteriaCount: value['minRealCriteriaCount'],
     positionLabels:
       value['positionLabels'] == null
         ? undefined
@@ -138,5 +188,13 @@ export function ImpactScoreConfigDtoToJSONTyped(
           ),
     methodologyRevision: value['methodologyRevision'],
     audit: ImpactScoreAuditDtoToJSON(value['audit']),
+    brandCriteriaEnabled: value['brandCriteriaEnabled'],
+    brandCriteriasPonderation: value['brandCriteriasPonderation'],
+    brandCriteria:
+      value['brandCriteria'] == null
+        ? undefined
+        : (value['brandCriteria'] as Array<any>).map(
+            ImpactScoreBrandSourceDtoToJSON
+          ),
   }
 }

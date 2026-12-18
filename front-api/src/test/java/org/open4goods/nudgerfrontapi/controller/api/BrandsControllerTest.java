@@ -11,8 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,11 +28,14 @@ import org.open4goods.brand.model.ProductRecall;
 import org.open4goods.brand.model.RecallSource;
 import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.service.BrandPageService;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService;
+import org.open4goods.nudgerfrontapi.service.ImpactScoreBrandSourceService;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.BrandScore;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService.VerticalBrandScores;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -237,7 +243,8 @@ class BrandsControllerTest {
 
     private MockMvc mockMvc(BrandService brandService) {
         BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals,
-                brandRecallService, properties);
+                brandRecallService, properties, new ImpactScoreBrandSourceService(brandService,
+                        Clock.fixed(Instant.parse("2026-12-18T12:00:00Z"), ZoneOffset.UTC)));
         return MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
@@ -324,6 +331,38 @@ class BrandsControllerTest {
                 .andExpect(jsonPath("$.verticals[1].productCount").value(2))
                 .andExpect(jsonPath("$.verticals[1].score").value(nullValue()))
                 .andExpect(jsonPath("$.verticals[1].verticalAverage").value(10.4));
+    }
+
+    /**
+     * GOU-4438: a vertical whose brand criterion is active gives its source, edition in force and weight; the brand
+     * score stays the mean ImpactScore of the brand's rated products, and a vertical without active criterion has no
+     * {@code brandCriteria} key.
+     */
+    @Test
+    void brand_givesTheBrandPartOfAVerticalOnlyWhereItIsActive() throws Exception {
+        ImpactScoreV2Config v2 = new ImpactScoreV2Config();
+        v2.setCriteriasPonderation(new HashMap<>(Map.of("ENERGY", 1.0)));
+        v2.setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05)));
+        ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+        impactScoreConfig.setCriteriasPonderation(new HashMap<>(Map.of("ENERGY", 1.0)));
+        impactScoreConfig.setV2(v2);
+        impactScoreConfig.setMethodologyVersionOverride(2);
+        impactScoreConfig.setBrandCriteriaEnabled(true);
+        verticals.getConfigById("tv").setImpactScoreConfig(impactScoreConfig);
+
+        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verticals[0].verticalId").value("tv"))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria.length()").value(1))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria[0].criterion").value("BRAND_RELIABILITY"))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria[0].source").value("FNAC_DARTY_SERVICE_BAROMETER"))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria[0].edition").value("2026"))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria[0].publishedAt").value("2026-03-12"))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria[0].url").value("https://example.org/barometre-2026"))
+                .andExpect(jsonPath("$.verticals[0].brandCriteria[0].weight").value(0.05))
+                .andExpect(jsonPath("$.verticals[0].score.average").value(12.25))
+                .andExpect(jsonPath("$.verticals[1].verticalId").value("oven"))
+                .andExpect(jsonPath("$.verticals[1].brandCriteria").doesNotExist());
     }
 
     @Test

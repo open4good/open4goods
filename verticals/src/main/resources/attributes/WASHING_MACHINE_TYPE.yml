@@ -1,0 +1,73 @@
+# Washing machine family: front-loading, top-loading or washer-dryer (GOU-4440). No datasource gives it: derived from
+# the loading type of the sources, the merchant categories and the offer titles. A washer-dryer signal wins over the
+# loading type; front and top signals that disagree give no value. Routing attribute of the Baromètre SAV families
+# (lave-linge hublot, top, séchant) in brands-company-mapping.
+key: "WASHING_MACHINE_TYPE"
+faIcon: "mdi-washing-machine"
+name:
+  default: "Washing machine type"
+  fr: "Type de lave-linge"
+filteringType: "TEXT"
+asScore: false
+parser:
+  normalize: true
+  trim: true
+  lowerCase: false
+  upperCase: true
+  removeParenthesis: false
+valueDerivations:
+  - value: "WASHER_DRYER"
+    overrides:
+      - "FRONT_LOADING"
+      - "TOP_LOADING"
+    # "... > LAVE-LINGE SECHANT", "MACHINES A LAVER AVEC SECHE LINGE", "WASHER DRYERS"; not the parent
+    # "LAVE-LINGE ET SECHE-LINGE"
+    categoryPatterns:
+      - "\\bLAVE[- ]?LINGE SECHANT"
+      - "\\bAVEC SECHE[- ]?LINGE\\b"
+      - "\\bWASHER[- ]?DRYER"
+      - "\\bLAVANTE[- ]?SECHANTE"
+    titlePatterns:
+      - "\\bLAVE[- ]?LINGE[- ]SECHANT"
+      - "\\bLAVANTE[- ]SECHANTE"
+      - "\\bWASHER[- ]?DRYER"
+      - "\\bWASCHTROCKNER"
+  - value: "FRONT_LOADING"
+    attributes:
+      - "LOADING_TYPE"
+    attributePatterns:
+      - "\\bFRONT"
+      - "\\bHUBLOT\\b"
+      - "\\bCHARGE AVANT\\b"
+    categoryPatterns:
+      - "\\bLAVE[- ]?LINGE (HUBLOT|FRONTAL)\\b"
+    titlePatterns:
+      - "\\bLAVE[- ]?LINGE (A |AVEC )?HUBLOT\\b"
+      - "\\bLAVE[- ]?LINGE FRONTAL\\b"
+      - "\\bCHARGEMENT FRONTAL\\b"
+      - "\\bFRONT[- ]?LOAD"
+  - value: "TOP_LOADING"
+    attributes:
+      - "LOADING_TYPE"
+    attributePatterns:
+      - "\\bTOP\\b"
+      - "\\bDESSUS\\b"
+      - "\\bCHARGE SUPERIEURE\\b"
+    categoryPatterns:
+      - "\\bLAVE[- ]?LINGE TOP\\b"
+    titlePatterns:
+      - "\\bLAVE[- ]?LINGE TOP\\b"
+      - "\\bCHARGEMENT (PAR LE )?DESSUS\\b"
+      - "\\bOUVERTURE (PAR LE )?DESSUS\\b"
+      - "\\bTOP[- ]?LOAD"
+# Labels of the value codes by language (ADR 0025 section 10); technical tokens are written as they are.
+values:
+  "FRONT_LOADING":
+    fr: "Hublot"
+    de: "Frontlader"
+  "TOP_LOADING":
+    fr: "Top"
+    de: "Toplader"
+  "WASHER_DRYER":
+    fr: "Lavante-séchante"
+    de: "Waschtrockner"

@@ -173,6 +173,17 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   titles found in at least `minTitles` distinct titles (GOU-3349). `excludedPatterns` remove a text before the
   other patterns are tried. No signal, no value: the opposite value is never deduced. Rules: `api/AGENTS.md`.
   `OVEN_STEAM_COOKING` uses it; steam is no longer an `OVEN_ENERGY_TYPE` token.
+- `valueDerivations` (a list of the same blocks, in priority order) derives one of several codes (GOU-4440): each
+  entry with a signal is a candidate and drops the codes of its `overrides`; the value is given when a single code
+  remains, else none (merchants that disagree give no value). An entry with `value: "NC"` gives no value and only
+  drops its `overrides` (a "combiné" title can veto a one-door value). `LOADING_TYPE` and the routing attributes
+  `WASHING_MACHINE_TYPE` (washer-dryer over front or top), `FREEZER_TYPE`, `REFRIGERATOR_TYPE` (GOU-4443: `ONE_DOOR`
+  added; "combiné" vetoes one-door and table-top, "multi-portes" vetoes American and is not read as a value) and
+  `OVEN_INSTALLATION_TYPE` (built-in, free-standing cooker; the parent "fours et cuisinières" is excluded) use it;
+  the Baromètre SAV families of brands-company-mapping route on them.
+  `overridesSources` on an entry (GOU-4448, empty by default) lets a value read in a merchant category replace an
+  indexed value whose sources are all listed there; never on a title or attribute signal, never when the derivation
+  is ambiguous. `OVEN_INSTALLATION_TYPE` lists `rakuten.com` on `BUILT_IN` only. Rules: `api/AGENTS.md`.
 - The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
   win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of
   `attributes/{KEY}.yml` (GOU-3830): its contributions neither vote nor give a value, and the attribute stays absent

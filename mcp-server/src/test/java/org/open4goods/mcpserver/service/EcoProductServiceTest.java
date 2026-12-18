@@ -34,6 +34,8 @@ import org.open4goods.mcpserver.dto.ToolResults.CategoriesResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryFiltersResult;
 import org.open4goods.mcpserver.dto.ToolResults.CategoryStatsResult;
 import org.open4goods.mcpserver.dto.ToolResults.ComparisonResult;
+import org.open4goods.mcpserver.dto.ToolResults.CriterionView;
+import org.open4goods.mcpserver.dto.ToolResults.CriterionWeightView;
 import org.open4goods.mcpserver.dto.ToolResults.MethodologyResult;
 import org.open4goods.mcpserver.dto.ToolResults.NewPriceStats;
 import org.open4goods.mcpserver.dto.ToolResults.PriceAdviceResult;
@@ -608,6 +610,112 @@ class EcoProductServiceTest {
         assertThat(EcoProductService.signal(300.0, noUsualPrice)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(null, prices)).isEqualTo("DONNEES_INSUFFISANTES");
         assertThat(EcoProductService.signal(99.0, null)).isEqualTo("DONNEES_INSUFFISANTES");
+    }
+
+    /**
+     * GOU-4438: with the brand criterion active, front-api's brandCriteria gives a "brand" entry with its source and
+     * edition; the product criteria keep exactly their fields of before.
+     */
+    @Test
+    void methodologyGivesTheBrandCriterionAsABrandEntryOutOfTheCoverage() {
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/category/washing-machine")))
+                .andRespond(withSuccess(fixture("category-washing-machine-brand.json"), MediaType.APPLICATION_JSON));
+
+        MethodologyResult result = service.methodology("washing-machine");
+
+        assertThat(result.criteria()).extracting("id", "weightPercent", "type").contains(
+                tuple("ENERGY_CONSUMPTION_100_CYCLES", 23.7, null), tuple("BRAND_RELIABILITY", 5.0, "brand"));
+        CriterionWeightView brand = result.criteria().stream().filter(c -> "brand".equals(c.type())).findFirst()
+                .orElseThrow();
+        assertThat(brand.name()).isEqualTo("Fiabilité de la marque");
+        assertThat(brand.source()).startsWith("Baromètre SAV Fnac Darty");
+        assertThat(brand.edition()).isEqualTo("2026");
+        assertThat(brand.sourceUrl()).isEqualTo("https://www.fnacdarty.com/barometre-sav");
+        assertThat(brand.note()).startsWith("Donnée de marque, hors couverture");
+        for (CriterionWeightView criterion : result.criteria()) {
+            if (criterion != brand) {
+                assertThat(jsonMapper.convertValue(criterion, Map.class).keySet()).as("a product criterion is unchanged")
+                        .containsExactlyInAnyOrder("id", "name", "weightPercent");
+            }
+        }
+    }
+
+    /**
+     * GOU-4451: get_product and compare_products give the active brand criterion as a "brand" entry with its source,
+     * listed only for a product that has its value, never as a missing criterion; the ImpactScore is still the
+     * weighted sum, and the product criteria keep exactly their fields of before.
+     */
+    @Test
+    void productCriteriaGiveTheBrandCriterionAsABrandEntryOnlyWhenTheProductHasItsValue() {
+        expectProduct(RATED, "product-rated.json");
+        server.expect(requestTo(Matchers.startsWith(FRONT + "/products/" + HISENSE + "?")))
+                .andRespond(withSuccess(hisenseWithBrandReliability(), MediaType.APPLICATION_JSON));
+        server.expect(manyTimes(), requestTo(FRONT + "/category/washing-machine?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("category-washing-machine-brand.json"), MediaType.APPLICATION_JSON));
+
+        ComparisonResult result = service.compare(List.of(String.valueOf(RATED), String.valueOf(HISENSE)), "claude");
+
+        // Without brand value, no entry: the weight is spread over the product's criteria (rule R1).
+        List<CriterionView> rated = result.products().getFirst().criteria();
+        assertThat(rated).extracting("id").doesNotContain("BRAND_RELIABILITY").contains("WATER_CONSUMPTION");
+        assertThat(rated).extracting("type").containsOnlyNulls();
+
+        List<CriterionView> hisense = result.products().get(1).criteria();
+        CriterionView brand = hisense.stream().filter(c -> "brand".equals(c.type())).findFirst().orElseThrow();
+        assertThat(brand.id()).isEqualTo("BRAND_RELIABILITY");
+        assertThat(brand.name()).isEqualTo("Fiabilité de la marque");
+        assertThat(brand.scoreOn20()).isEqualTo(12.0);
+        assertThat(brand.source()).startsWith("Baromètre SAV Fnac Darty");
+        assertThat(brand.edition()).isEqualTo("2026");
+        assertThat(brand.sourceUrl()).isEqualTo("https://www.fnacdarty.com/barometre-sav");
+        assertThat(brand.note()).startsWith("Donnée de marque, hors couverture");
+        // The api's V2 formula with the brand criterion in the score: 4 x Σ weight x relative / Σ weight = 17.2258.
+        assertThat(result.products().get(1).product().impactScore().scoreOn20()).isEqualTo(17.2);
+        assertThat(hisense.stream().filter(c -> c.scoreOn20() != null)
+                .mapToDouble(c -> c.weightPercent() * c.scoreOn20() / 100).sum())
+                .isCloseTo(17.225758, org.assertj.core.data.Offset.offset(0.01));
+        assertThat(hisense.stream().filter(c -> c.weightPercent() != null).mapToDouble(CriterionView::weightPercent)
+                .sum()).isCloseTo(100.0, org.assertj.core.data.Offset.offset(0.05));
+        for (List<CriterionView> criteria : List.of(rated, hisense)) {
+            for (CriterionView criterion : criteria) {
+                if (criterion != brand) {
+                    assertThat(jsonMapper.convertValue(criterion, Map.class).keySet())
+                            .as("a product criterion is unchanged").isSubsetOf("id", "name", "scoreOn20",
+                                    "weightPercent", "imputed")
+                            .contains("id", "name");
+                }
+            }
+        }
+    }
+
+    @Test
+    void productSheetLeavesOutTheBrandCriterionOfAProductWithoutItsValue() {
+        expectProduct(HISENSE, "product-hisense.json");
+        server.expect(manyTimes(), requestTo(FRONT + "/category/washing-machine?domainLanguage=fr"))
+                .andRespond(withSuccess(fixture("category-washing-machine-brand.json"), MediaType.APPLICATION_JSON));
+
+        ProductSheet sheet = service.productSheet(String.valueOf(HISENSE), "claude");
+
+        assertThat(sheet.criteria()).extracting("id").doesNotContain("BRAND_RELIABILITY");
+        assertThat(sheet.criteria()).extracting("type").containsOnlyNulls();
+        // The missing repairability index stays listed as missing: only the brand datum is never a missing measure.
+        assertThat(sheet.criteria()).extracting("id", "scoreOn20")
+                .contains(tuple("REPAIRABILITY_OR_DURABILITY_INDEX", null));
+        assertThat(sheet.criteria().stream().filter(c -> c.scoreOn20() != null)
+                .mapToDouble(c -> c.weightPercent() * c.scoreOn20() / 100).sum())
+                .isCloseTo(17.544226, org.assertj.core.data.Offset.offset(0.01));
+    }
+
+    /** The Hisense fixture with a brand reliability of 3 out of 5 and the ImpactScore the api gives it then. */
+    private String hisenseWithBrandReliability() {
+        tools.jackson.databind.node.ObjectNode root = (tools.jackson.databind.node.ObjectNode) jsonMapper
+                .readTree(fixture("product-hisense.json"));
+        tools.jackson.databind.node.ObjectNode scores = (tools.jackson.databind.node.ObjectNode) root.get("scores")
+                .get("scores");
+        scores.set("BRAND_RELIABILITY", jsonMapper.readTree("{\"id\":\"BRAND_RELIABILITY\",\"virtual\":false,"
+                + "\"value\":150.0,\"relativ\":{\"value\":3.0}}"));
+        ((tools.jackson.databind.node.ObjectNode) scores.get("ECOSCORE")).put("value", 17.225758313488342);
+        return jsonMapper.writeValueAsString(root);
     }
 
     @Test

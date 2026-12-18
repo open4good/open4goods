@@ -1,7 +1,6 @@
 package org.open4goods.api.services.aggregation.services.batch.scores;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -31,16 +30,13 @@ import org.open4goods.model.product.Product;
  * exactly one (attribute absent, unknown value, a value routed to two families); among several families, one
  * without {@code routing} receives no product;</li>
  * <li>the brand has no reliability note for that family in that edition;</li>
- * <li>no edition is in force: the last published edition, until the next one, {@value #VALIDITY_MONTHS} months at
- * most after its {@code publishedAt}.</li>
+ * <li>no edition is in force ({@link ServiceBarometerEdition#inForce}): the last published edition, until the next
+ * one, {@value ServiceBarometerEdition#VALIDITY_MONTHS} months at most after its {@code publishedAt}.</li>
  * </ul>
  *
  * <p>Built for one run: the edition in force and the excluded brands are resolved once.
  */
 public class BrandReliabilityResolver {
-
-	/** An edition is valid at most this many months after its publication. */
-	static final int VALIDITY_MONTHS = 24;
 
 	private final BrandService brandService;
 	private final Optional<ServiceBarometerEdition> edition;
@@ -55,7 +51,7 @@ public class BrandReliabilityResolver {
 	 */
 	public BrandReliabilityResolver(BrandService brandService, Collection<String> excludedBrands, LocalDate today) {
 		this.brandService = brandService;
-		this.edition = editionInForce(brandService.getReferential().getServiceBarometerEditions(), today);
+		this.edition = ServiceBarometerEdition.inForce(brandService.getReferential().getServiceBarometerEditions(), today);
 		this.excludedBrands = excludedBrands.stream()
 				.map(name -> brandService.reviewedCanonicalName(name).orElse(brandService.sanitizeBrand(name)))
 				.collect(Collectors.toUnmodifiableSet());
@@ -94,32 +90,6 @@ public class BrandReliabilityResolver {
 	}
 
 	/**
-	 * Edition in force on a date: the last one published on or before it, if published at most
-	 * {@value #VALIDITY_MONTHS} months before. A later edition replaces an earlier one entirely, even for a brand or a
-	 * family it no longer rates. An edition without id or readable {@code publishedAt} is ignored.
-	 *
-	 * @param editions the editions of the referential
-	 * @param today    the date of the run
-	 * @return the edition in force, empty when none is
-	 */
-	static Optional<ServiceBarometerEdition> editionInForce(List<ServiceBarometerEdition> editions, LocalDate today) {
-		ServiceBarometerEdition last = null;
-		LocalDate lastPublished = null;
-		for (ServiceBarometerEdition candidate : editions) {
-			LocalDate published = publishedAt(candidate);
-			if (published != null && !published.isAfter(today) && StringUtils.isNotBlank(candidate.getEdition())
-					&& (lastPublished == null || published.isAfter(lastPublished))) {
-				last = candidate;
-				lastPublished = published;
-			}
-		}
-		if (last == null || today.isAfter(lastPublished.plusMonths(VALIDITY_MONTHS))) {
-			return Optional.empty();
-		}
-		return Optional.of(last);
-	}
-
-	/**
 	 * Family of the edition that rates a product of the vertical: the only family covering the vertical, unless its
 	 * {@code routing} excludes the product; with several families, the only one whose {@code routing} matches the
 	 * product. Among several families, one without {@code routing} receives no product and does not block the routed
@@ -151,17 +121,6 @@ public class BrandReliabilityResolver {
 		IndexedAttribute attribute = product.getAttributes().getIndexed().get(routing.getAttribute().trim());
 		String value = attribute == null ? null : StringUtils.trimToNull(attribute.getValue());
 		return value != null && routing.getValues().stream().anyMatch(expected -> value.equalsIgnoreCase(StringUtils.trim(expected)));
-	}
-
-	private static LocalDate publishedAt(ServiceBarometerEdition edition) {
-		if (StringUtils.isBlank(edition.getPublishedAt())) {
-			return null;
-		}
-		try {
-			return LocalDate.parse(edition.getPublishedAt().trim());
-		} catch (DateTimeParseException e) {
-			return null;
-		}
 	}
 
 	/**

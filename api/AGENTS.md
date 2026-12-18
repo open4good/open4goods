@@ -74,7 +74,10 @@ Preuve : `ApiGoogleSsoAccessTest` (contexte complet servi par Tomcat, y compris 
 ## Mapping de l'index produits
 
 `ProductIndexMappingRunner` (GOU-1835, `ApplicationRunner`) est la seule écriture du mapping de `products-moustik` :
-index absent → création avec settings et mapping, présent → `putMapping` de `product-mappings.json`. 3 tentatives
+index absent → création avec settings et mapping, présent → `index.mapping.total_fields.limit` de
+`product-settings.json` posé s'il dépasse celui de l'index (jamais baissé, GOU-4461), puis `putMapping` de
+`product-mappings.json`. ES rejette un document qui ajoute un champ au-delà de la limite (le reste du bulk passe) :
+une nouvelle clé d'attribut indexé consomme plusieurs champs, surveille la marge. 3 tentatives
 (`api.product-index-mapping.retry-delay`, défaut `2s`, doublé), un WARN à pile complète par échec, puis un ERROR et
 l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWriteMapping = false` : ne les remets pas à
 `true`, le constructeur du repository ferait de nouveau tomber `ui` et `api` sur une panne ES passagère. Doc :
@@ -731,6 +734,18 @@ distincts (2 par défaut, comparés sans casse). Les expressions sont insensible
 accents ; le texte trouvé par une `excludedPatterns` est retiré avant ("nettoyage vapeur" n'est pas une cuisson). Une
 source par signal : la datasource de l'attribut ou de la catégorie (nom `CATEGORY`), ou `offerNames`. Sans signal,
 l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM_COOKING` (fours) l'utilise.
+Une liste `valueDerivations` de ces blocs dérive l'un de plusieurs codes (GOU-4440) : chaque entrée qui trouve un
+signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est donnée que s'il reste un seul code, sinon
+aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
+seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Exemples : `LOADING_TYPE`,
+`WASHING_MACHINE_TYPE`, `FREEZER_TYPE`, `REFRIGERATOR_TYPE`, `OVEN_INSTALLATION_TYPE` (GOU-4443).
+Une entrée peut lister des datasources dans `overridesSources` (GOU-4448, vide par défaut) : un passage séparé, après
+la dérivation, remplace la valeur indexée par la valeur dérivée seulement si la dérivation laisse ce seul code, si une
+entrée de ce code avec `overridesSources` l'a trouvé dans une **catégorie marchande** (pas un titre ni un attribut),
+si **toutes** les sources de la valeur indexée sont listées (une valeur portée aussi par EPREL ou Icecat reste) et si
+la matrice admet `COMPUTED`. La provenance devient `COMPUTED` ; le log dédié garde la valeur remplacée
+(`{KEY} of {gtin} overrides {valeur} from [datasource=brut]`), et la valeur brute reste dans `attributes.all`.
+`OVEN_INSTALLATION_TYPE` : `BUILT_IN` remplace `rakuten.com`.
 
 ### Slug produit figé
 
@@ -975,7 +990,8 @@ score sur les produits des verticales du drapeau.
   `methodologyRevision` sont ceux du fichier. Une verticale inconnue arrête le démarrage (`BrandReliabilityFlag`,
   `VerticalsConfigService`). Pas de variable d'environnement : l'activation en bêta est sa propre PR sur
   `application-beta.yml` de l'api et le même profil de front-api, celle en prod sa propre PR, avec approbation board
-  (décision du CTO du 18/12, GOU-4426). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
+  (décision du CTO du 18/12, GOU-4426). **Bêta, vague 1** (GOU-4442) : `tv,smartphones,dishwasher` dans
+  `application-beta.yml` des deux modules ; prod vide (`BrandReliabilityVerticalsProfilesTest`). Marques propres de Fnac Darty : `impactscore.brand-reliability-excluded-brands`
   (`application.yml` : `PROLINE`).
 - Jamais imputé, V1 compris (`imputesMissingScores`), et hors du compte V1 de `DATA_QUALITY` : actif sans poids, le
   drapeau n'ajoute que ce score et ne change aucun ImpactScore. Métadonnées du score : `edition`, `publishedAt`,

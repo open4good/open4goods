@@ -403,6 +403,11 @@ Every downstream call should be wrapped in a thin service that:
   brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
   GOU-3501), method sentence linking to `/impact-score`. `CategoryFilterTerms` checks an option when any selected term
   has its normalised label, and unchecking it clears them all.
+- Lot 3 (GOU-4413): under each vertical block, past a rule, `BrandManufacturingSection` ("Fabrication") lists the
+  sites of `manufacturing`: localised country name (`countryName`), city for a `group_factory` only, confidence label,
+  then per source its link, licence (linked when `licenseUrl` is http(s)) and read date. A source without http(s) URL
+  or licence, a site without ISO country, known confidence or such a source show nothing; with no site left, "Lieu de
+  fabrication : inconnu" as is. No map, no distance, no visitor location, nothing on the product page.
 - Lot 2 (GOU-3733), below the vertical blocks and apart from them, each with a sentence saying it changes neither the
   ImpactScore nor the brand score: `BrandCommitmentsSection` ("Engagements déclarés": per company, a neutral yes/no
   chip per known type, CDP grade from `detail`, source link and read date; an unknown type or a commitment without
@@ -415,6 +420,15 @@ Every downstream call should be wrapped in a thin service that:
   of `barometerPublisherBrand` (Proline). Family labels: `brands.barometer.families.<id>`, else the id with hyphens
   read as spaces; add the label of a new family id there. An entry without http(s) `url` or without any note shows
   nothing.
+- Brand part of the ImpactScore (GOU-4409, study GOU-3874 § 7), rendered only from the fields front-api sends while a
+  brand criterion is active for the vertical (`brandCriteria`, absent otherwise, so nothing shows). Methodology page
+  `/{vertical}/ecoscore`: section "Part marque" (`CategoryImpactBrandPart`, anchor `category-impact-brand-part`, with
+  its navigation entry): source and edition, reliability only, weight, 0-200 scale, exclusions, Fnac Darty bias, out
+  of the coverage. Product page: card of `BRAND_RELIABILITY` (`ProductImpactSubscoreBrandSustainabilityCard`, fed
+  by `ScoreView.brandCriterion` from `impactScore.brandCriteria`): value, family, edition, source, effective weight and
+  "Donnée de marque, pas du produit", or "Pas de donnée de marque, poids reporté sur les critères du produit" without value; a score without
+  brand criterion keeps the generic card. A brand criterion without value is never listed as missing product data.
+  Helpers in `app/utils/_impact-score-brand-part.ts`.
 - Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)

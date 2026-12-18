@@ -1,0 +1,148 @@
+{
+  "id": "washing-machine",
+  "enabled": true,
+  "verticalHomeTitle": "Lave-linge",
+  "verticalHomeUrl": "lave-linge",
+  "impactScoreConfig": {
+    "criteriasPonderation": {
+      "WATER_CONSUMPTION": 0.1943182,
+      "WARRANTY": 0.1079546,
+      "ENERGY_CONSUMPTION_100_CYCLES": 0.2375,
+      "NOISE_LEVEL": 0.0323864,
+      "POWER_CONSUMPTION_OFF": 0.0215909,
+      "WEIGHT": 0.0323864,
+      "REPAIRABILITY_OR_DURABILITY_INDEX": 0.1295454,
+      "CLASSE_ENERGY": 0.1943182,
+      "BRAND_RELIABILITY": 0.05
+    },
+    "methodologyVersion": 2,
+    "methodologyRevision": "2026-12-18-brand",
+    "minRealWeightCoverage": 0.4,
+    "positionLabels": [
+      {
+        "level": "excellent",
+        "minBetterThan": 0.9
+      },
+      {
+        "level": "good",
+        "minBetterThan": 0.5
+      }
+    ],
+    "yamlPrompt": "INTERNAL PROMPT MUST NOT LEAK",
+    "aiJsonResponse": "INTERNAL RESPONSE MUST NOT LEAK",
+    "brandCriteriaEnabled": true,
+    "brandCriteriasPonderation": {
+      "BRAND_RELIABILITY": 0.05
+    },
+    "brandCriteria": [
+      {
+        "criterion": "BRAND_RELIABILITY",
+        "source": "FNAC_DARTY_SERVICE_BAROMETER",
+        "edition": "2026",
+        "publishedAt": "2026-03-12",
+        "url": "https://www.fnacdarty.com/barometre-sav",
+        "weight": 0.05
+      }
+    ]
+  },
+  "attributesConfig": {
+    "configs": [
+      {
+        "key": "WASHING_CAPACITY",
+        "name": "Capacité de lavage",
+        "unit": "kg",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "WIDTH",
+        "name": "Largeur",
+        "unit": "cm",
+        "suffix": " cm",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "INSTALLATION_TYPE",
+        "name": "Type d'installation",
+        "filteringType": "TEXT"
+      },
+      {
+        "key": "SPIN_SPEED",
+        "name": "Vitesse d'essorage",
+        "suffix": " tr/min",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "CLASSE_ENERGY",
+        "name": "Classe énergétique",
+        "filteringType": "TEXT",
+        "scoreTitle": "Classe énergétique",
+        "attributeValuesOrdering": "MAPPED",
+        "attributeValuesReverseOrder": false,
+        "parser": {
+          "upperCase": true,
+          "tokenMatch": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ]
+        },
+        "mappings": {
+          "AP": "A+",
+          "APP": "A++",
+          "APPP": "A+++"
+        }
+      },
+      {
+        "key": "DATA_QUALITY",
+        "name": "Qualité de la donnée",
+        "filteringType": "NUMERIC"
+      },
+      {
+        "key": "HAS_WIFI",
+        "name": "Wi-Fi",
+        "filteringType": "BOOLEAN"
+      },
+      {
+        "key": "ENERGY_CONSUMPTION_100_CYCLES",
+        "name": "Consommation d'énergie pour 100 cycles",
+        "scoreTitle": "Consommation d'énergie (100 cycles)",
+        "unit": "kWh/100 cycles"
+      },
+      {
+        "key": "WATER_CONSUMPTION",
+        "name": "Consommation d'eau par cycle",
+        "scoreTitle": "Consommation d'eau",
+        "unit": "L/cycle"
+      },
+      {
+        "key": "WARRANTY",
+        "name": "Durée de garantie",
+        "scoreTitle": "Garantie",
+        "unit": "an(s)"
+      },
+      {
+        "key": "POWER_CONSUMPTION_OFF",
+        "name": "Consommation électrique (arrêt/veille)",
+        "scoreTitle": "Consommation électrique (arrêt)",
+        "unit": "W"
+      },
+      {
+        "key": "WEIGHT",
+        "name": "Poids",
+        "scoreTitle": "Poids de l'objet",
+        "unit": "kg"
+      },
+      {
+        "key": "REPAIRABILITY_OR_DURABILITY_INDEX",
+        "name": "Indice de réparabilité ou de durabilité"
+      }
+    ]
+  }
+}

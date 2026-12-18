@@ -119,6 +119,16 @@ class ToolContractTest {
                 .path("required"))).containsExactlyInAnyOrder("id", "name");
         assertThat(names(property(sheet, property(sheet, sheet, "criteria"), "items").path("required")))
                 .containsExactlyInAnyOrder("id", "name");
+        // GOU-4451: a product's criteria publish the optional fields of a brand entry, as explain_impact_score.
+        JsonNode comparison = tools.get("compare_products").path("outputSchema");
+        JsonNode compared = property(comparison, property(comparison, comparison, "products"), "items");
+        for (JsonNode criterion : List.of(property(sheet, property(sheet, sheet, "criteria"), "items"),
+                property(comparison, property(comparison, compared, "criteria"), "items"))) {
+            assertThat(criterion.path("properties").path("type").path("description").asString())
+                    .startsWith("brand pour une donnée de marque");
+            assertThat(List.of("type", "source", "edition", "sourceUrl", "note"))
+                    .allMatch(field -> criterion.path("properties").has(field));
+        }
         // GOU-3093: the descriptions name the storage in GB and the one line per model.
         assertThat(tools.get("search_products").path("description").asString())
                 .contains("pouces, Go)", "une ligne par modèle", "variantGtins");
