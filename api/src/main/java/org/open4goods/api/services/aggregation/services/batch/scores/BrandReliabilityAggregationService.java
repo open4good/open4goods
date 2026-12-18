@@ -10,6 +10,7 @@ import org.open4goods.api.config.yml.BrandReliabilityFlag;
 import org.open4goods.api.services.aggregation.services.batch.scores.BrandReliabilityResolver.BrandReliability;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.exceptions.ValidationException;
+import org.open4goods.model.product.BrandReliabilityScore;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.rating.Cardinality;
@@ -30,14 +31,14 @@ import org.slf4j.Logger;
  */
 public class BrandReliabilityAggregationService extends AbstractScoreAggregationService {
 
-	public static final String SCORE_NAME = "BRAND_RELIABILITY";
+	public static final String SCORE_NAME = BrandReliabilityScore.SCORE_NAME;
 
-	/** Metadata keys of the score: the source of the value. */
-	public static final String EDITION = "edition";
-	public static final String PUBLISHED_AT = "publishedAt";
-	public static final String FAMILY = "family";
-	public static final String URL = "url";
-	public static final String RETRIEVED_AT = "retrievedAt";
+	/** Metadata keys of the score: the source of the value, read by front-api ({@link BrandReliabilityScore}). */
+	public static final String EDITION = BrandReliabilityScore.EDITION;
+	public static final String PUBLISHED_AT = BrandReliabilityScore.PUBLISHED_AT;
+	public static final String FAMILY = BrandReliabilityScore.FAMILY;
+	public static final String URL = BrandReliabilityScore.URL;
+	public static final String RETRIEVED_AT = BrandReliabilityScore.RETRIEVED_AT;
 
 	private final BrandService brandService;
 	private final BrandReliabilityFlag flag;

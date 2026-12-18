@@ -1,0 +1,6 @@
+# Beta-only overrides (profile `beta`, set by jvm-launch.sh of open4goods-config: spring.profiles.active=nudger,beta).
+
+# GOU-4442: BRAND_RELIABILITY, wave 1 (GOU-4410). Must equal impactscore.brand-reliability-verticals of the api
+# application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
+impactscore:
+  brand-reliability-verticals: tv,smartphones,dishwasher

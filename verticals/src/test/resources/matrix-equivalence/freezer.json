@@ -1298,6 +1298,50 @@
       "asScore" : false,
       "attributeValuesOrdering" : "COUNT",
       "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-fridge-outline",
+      "filteringType" : "TEXT",
+      "impactBetterIs" : "GREATER",
+      "key" : "FREEZER_TYPE",
+      "name" : {
+        "default" : "Freezer type",
+        "fr" : "Type de congélateur"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : true,
+        "upperCase" : true
+      },
+      "referentials" : {
+        "empty" : true
+      },
+      "userBetterIs" : "GREATER",
+      "valueDerivations" : [ {
+        "categoryPatterns" : [ "\\bCONGELATEURS? (COFFRES?|BAHUTS?)\\b", "\\bCHEST FREEZER" ],
+        "minTitles" : 2,
+        "titlePatterns" : [ "\\bCONGELATEURS? (COFFRES?|BAHUTS?)\\b", "\\bCHEST FREEZER" ],
+        "value" : "CHEST_FREEZER"
+      }, {
+        "categoryPatterns" : [ "\\bCONGELATEURS? (ARMOIRES?|VERTICAL|PORTE|TOP)\\b", "\\bUPRIGHT FREEZER" ],
+        "minTitles" : 2,
+        "titlePatterns" : [ "\\bCONGELATEURS? (ARMOIRES?|VERTICAL)\\b", "\\bUPRIGHT FREEZER" ],
+        "value" : "UPRIGHT_FREEZER"
+      } ],
+      "values" : {
+        "CHEST_FREEZER" : {
+          "de" : "Gefriertruhe",
+          "fr" : "Congélateur coffre"
+        },
+        "UPRIGHT_FREEZER" : {
+          "de" : "Gefrierschrank",
+          "fr" : "Congélateur armoire"
+        }
+      }
+    }, {
+      "asScore" : false,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
       "faIcon" : "mdi-arrow-expand-vertical",
       "filteringType" : "NUMERIC",
       "impactBetterIs" : "GREATER",

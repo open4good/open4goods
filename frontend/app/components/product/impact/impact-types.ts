@@ -1,5 +1,8 @@
 import type { InjectionKey, Ref } from 'vue'
-import type { ProductAttributeSourceDto } from '~~/shared/api-client'
+import type {
+  ProductAttributeSourceDto,
+  ProductImpactScoreBrandCriterionDto,
+} from '~~/shared/api-client'
 
 /**
  * Methodology page of the product's category, provided by the ImpactScore card
@@ -81,6 +84,8 @@ export type ScoreView = {
   virtual?: boolean
   /** V2: criterion of the active matrix with no value on this product. */
   notFilled?: boolean
+  /** Brand part (GOU-4409): set only while the brand criterion is active. */
+  brandCriterion?: ProductImpactScoreBrandCriterionDto | null
   numericMapping?: Record<string, number> | null
 }
 

@@ -23,6 +23,8 @@ const messages: Record<string, string> = {
   'category.ecoscorePage.navigation.method': 'Method',
   'category.ecoscorePage.navigation.transparency': 'Transparency',
   'category.ecoscorePage.navigation.aiAudit': 'AI audit',
+  'components.impactScore.brandPart.title': 'Brand part of the ImpactScore',
+  'components.impactScore.brandPart.method.navigation': 'Brand part',
   'category.ecoscorePage.sections.availableCriteria.title':
     'Available criteria for {category}',
   'category.ecoscorePage.sections.availableCriteria.subtitle':
@@ -139,6 +141,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string, params: Record<string, unknown> = {}) =>
       translate(key, params),
+    te: (key: string) => key in messages,
     locale: localeRef,
   }),
 }))
@@ -426,6 +429,8 @@ describe('Category ecosystem Impact Score page', () => {
       'Transparency',
       'AI audit',
     ])
+    // No brand criterion active in the category: no brand part section.
+    expect(wrapper.find('#category-impact-brand-part').exists()).toBe(false)
 
     const criteriaCards = wrapper.findAll('[data-test="impact-criteria-card"]')
     expect(criteriaCards).toHaveLength(3)
@@ -591,5 +596,44 @@ describe('Category ecosystem Impact Score page', () => {
     for (const forbidden of ['POWER_DENSITY', 'DATA_QUALITY', 'imputed']) {
       expect(text).not.toContain(forbidden)
     }
+  })
+
+  it('adds the brand part section while a brand criterion is active', async () => {
+    selectCategoryBySlugMock.mockResolvedValueOnce({
+      ...categoryFixture,
+      impactScoreConfig: {
+        ...categoryFixture.impactScoreConfig,
+        methodologyVersion: 2,
+        brandCriteriaEnabled: true,
+        brandCriteria: [
+          {
+            criterion: 'BRAND_RELIABILITY',
+            source: 'FNAC_DARTY_SERVICE_BAROMETER',
+            edition: '2026',
+            publishedAt: '2026-10-08',
+            url: 'https://www.darty.com/barometre-sav',
+            weight: 0.05,
+          },
+        ],
+      },
+    } as unknown as VerticalConfigFullDto)
+
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    expect(
+      wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
+    ).toEqual([
+      'Available criteria',
+      'Method',
+      'Brand part',
+      'Transparency',
+      'AI audit',
+    ])
+    const section = wrapper.get('#category-impact-brand-part')
+    expect(section.get('h2').text()).toBe('Brand part of the ImpactScore')
+    expect(
+      section.find('[data-test="category-brand-part-source"]').exists()
+    ).toBe(true)
   })
 })

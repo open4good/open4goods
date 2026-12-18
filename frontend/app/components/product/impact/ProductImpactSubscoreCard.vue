@@ -37,6 +37,7 @@ const specializationMap: Record<string, Component> = {
   REPAIRABILITY_INDEX: ProductImpactSubscoreRepairabilityIndexCard,
   CLASSE_ENERGY: ProductImpactSubscoreClasseEnergyCard,
   BRAND_SUSTAINABILITY: ProductImpactSubscoreBrandSustainabilityCard,
+  BRAND_RELIABILITY: ProductImpactSubscoreBrandSustainabilityCard,
   DATA_QUALITY: ProductImpactSubscoreDataQualityCard,
 }
 

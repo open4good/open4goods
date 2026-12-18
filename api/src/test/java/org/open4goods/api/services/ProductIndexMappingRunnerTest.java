@@ -2,19 +2,26 @@ package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.open4goods.api.services.ProductIndexMappingRunner.Action;
 import org.open4goods.model.product.Product;
 import org.slf4j.LoggerFactory;
@@ -22,6 +29,7 @@ import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
+import org.springframework.data.elasticsearch.core.index.Settings;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -41,8 +49,9 @@ class ProductIndexMappingRunnerTest {
     private final ElasticsearchOperations operations = mock(ElasticsearchOperations.class);
     private final IndexOperations indexOperations = mock(IndexOperations.class);
     private final List<Duration> sleeps = new ArrayList<>();
+    private final Map<String, Long> writtenLimits = new LinkedHashMap<>();
     private final ProductIndexMappingRunner runner = new ProductIndexMappingRunner(operations, RETRY_DELAY,
-            sleeps::add);
+            sleeps::add, writtenLimits::put);
 
     private final Logger logger = (Logger) LoggerFactory.getLogger(ProductIndexMappingRunner.class);
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -90,6 +99,66 @@ class ProductIndexMappingRunnerTest {
         assertThat(events(Level.INFO)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
                 .startsWith("Products index mapping: index products-moustik, action MAPPING_UPDATED, attempt 1/3, ");
         assertThat(events(Level.WARN)).isEmpty();
+    }
+
+    /**
+     * GOU-4461: the prod index was at its 1,500 fields, so the products needing a new field were rejected. The limit of
+     * {@code product-settings.json} is raised on the existing index before the mapping is put.
+     */
+    @Test
+    void presentIndex_getsTheConfiguredTotalFieldsLimitWhenItsOwnIsLower() {
+        when(indexOperations.exists()).thenReturn(true);
+        when(indexOperations.createSettings()).thenReturn(totalFieldsLimit(2000));
+        when(indexOperations.getSettings(true)).thenReturn(totalFieldsLimit(1500));
+        when(indexOperations.putMapping()).thenReturn(true);
+
+        assertThat(runner.applyMapping()).contains(Action.MAPPING_UPDATED);
+
+        assertThat(writtenLimits).containsExactly(Map.entry(Product.DEFAULT_REPO, 2000L));
+        InOrder order = inOrder(indexOperations);
+        order.verify(indexOperations).getSettings(true);
+        order.verify(indexOperations).putMapping();
+        assertThat(events(Level.INFO)).extracting(ILoggingEvent::getFormattedMessage).first().asString()
+                .isEqualTo("Products index mapping: index products-moustik, index.mapping.total_fields.limit raised"
+                        + " from 1500 to 2000");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 2000, 3000 })
+    void presentIndex_keepsATotalFieldsLimitAtLeastAsHigh(int current) {
+        when(indexOperations.exists()).thenReturn(true);
+        when(indexOperations.createSettings()).thenReturn(totalFieldsLimit(2000));
+        when(indexOperations.getSettings(true)).thenReturn(totalFieldsLimit(current));
+        when(indexOperations.putMapping()).thenReturn(true);
+
+        assertThat(runner.applyMapping()).contains(Action.MAPPING_UPDATED);
+
+        assertThat(writtenLimits).isEmpty();
+        assertThat(events(Level.INFO)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
+                .contains("action MAPPING_UPDATED");
+    }
+
+    @Test
+    void failedLimitUpdate_isRetriedLikeTheMapping() {
+        when(indexOperations.exists()).thenReturn(true);
+        when(indexOperations.createSettings()).thenReturn(totalFieldsLimit(2000));
+        when(indexOperations.getSettings(true)).thenReturn(totalFieldsLimit(1500));
+        when(indexOperations.putMapping()).thenReturn(true);
+        List<Long> attempts = new ArrayList<>();
+        ProductIndexMappingRunner failingOnce = new ProductIndexMappingRunner(operations, RETRY_DELAY, sleeps::add,
+                (index, limit) -> {
+                    attempts.add(limit);
+                    if (attempts.size() == 1) {
+                        throw new IOException("connection reset");
+                    }
+                });
+
+        assertThat(failingOnce.applyMapping()).contains(Action.MAPPING_UPDATED);
+
+        assertThat(attempts).containsExactly(2000L, 2000L);
+        assertThat(events(Level.WARN)).singleElement().satisfies(warn -> assertThat(
+                ThrowableProxyUtil.asString(warn.getThrowableProxy())).contains("total fields limit update failed")
+                .contains("Caused by: java.io.IOException: connection reset"));
     }
 
     @Test
@@ -157,7 +226,7 @@ class ProductIndexMappingRunnerTest {
         when(indexOperations.exists()).thenThrow(new DataAccessResourceFailureException("unreachable"));
         ProductIndexMappingRunner interrupted = new ProductIndexMappingRunner(operations, RETRY_DELAY, delay -> {
             throw new InterruptedException();
-        });
+        }, writtenLimits::put);
 
         try {
             assertThat(interrupted.applyMapping()).isEmpty();
@@ -169,6 +238,10 @@ class ProductIndexMappingRunnerTest {
         verify(indexOperations, times(1)).exists();
         assertThat(events(Level.ERROR)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
                 .contains("interrupted after 1 attempt(s)");
+    }
+
+    private static Settings totalFieldsLimit(int limit) {
+        return new Settings(Map.of("index", Map.of("mapping", Map.of("total_fields", Map.of("limit", limit)))));
     }
 
     private List<ILoggingEvent> events(Level level) {

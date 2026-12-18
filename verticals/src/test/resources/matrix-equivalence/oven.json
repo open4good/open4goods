@@ -1075,6 +1075,7 @@
         "trim" : true,
         "upperCase" : true
       },
+      "preferredSources" : [ "eprel", "icecat.biz" ],
       "referentials" : {
         "empty" : true
       },
@@ -1082,6 +1083,21 @@
         "all" : [ "TYPE D’INSTALLATION", "TYPE DE POSE DU FOUR", "TYPE D'INSTALLATION", "TYPE DE POSE" ]
       },
       "userBetterIs" : "GREATER",
+      "valueDerivations" : [ {
+        "categoryPatterns" : [ "\\bFOURS? ENCASTRABLES?\\b" ],
+        "minTitles" : 2,
+        "overridesSources" : [ "rakuten.com" ],
+        "titlePatterns" : [ "\\bFOURS? ENCASTRABLES?\\b", "\\bBUILT[- ]?IN OVEN" ],
+        "value" : "BUILT_IN"
+      }, {
+        "attributePatterns" : [ "\\bCUISINIERES?\\b", "\\bGAZINIERES?\\b", "\\bFREESTANDING COOKER" ],
+        "attributes" : [ "TYPE_DE_PRODUIT" ],
+        "categoryPatterns" : [ "\\bCUISINIERES?\\b", "\\bGAZINIERES?\\b", "\\bPIANOS? DE CUISSON\\b", "\\bFOURS? POSABLES?\\b" ],
+        "excludedPatterns" : [ "\\bFOURS? ET CUISINIERES?\\b", "\\bCUISINIERES? ET FOURS?\\b" ],
+        "minTitles" : 2,
+        "titlePatterns" : [ "\\bCUISINIERES?\\b", "\\bGAZINIERES?\\b", "\\bPIANOS? DE CUISSON\\b" ],
+        "value" : "FREE_STANDING"
+      } ],
       "values" : {
         "BUILT_IN" : {
           "de" : "Einbau",

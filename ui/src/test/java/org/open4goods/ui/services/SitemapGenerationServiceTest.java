@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,10 +37,12 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.ui.config.yml.UiConfig;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
@@ -270,6 +273,40 @@ class SitemapGenerationServiceTest {
 		ImpactScoreMeta meta = new ImpactScoreMeta();
 		meta.setMethodologyVersion(methodologyVersion);
 		return meta;
+	}
+
+	@Test
+	void categorySitemapDatesGuidesFromTheirFrontMatterOnly() throws Exception {
+		tv.setGuides(new ArrayList<>(List.of("guide-date", "guide-sans-date")));
+		WikiPageConfig wikiPage = new WikiPageConfig();
+		wikiPage.setVerticalUrl("comment-choisir");
+		tv.i18n("fr").getWikiPages().add(wikiPage);
+		when(verticalsConfigService.getGuideLastModified("tv", "guide-date")).thenReturn(LocalDate.parse("2026-09-15"));
+		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
+
+		assertThat(service.generate()).isTrue();
+
+		Map<String, String> lastMods = lastModsByLoc(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")));
+		// The vertical home lists products: it keeps the latest product change.
+		assertThat(lastMods.get("https://nudger.fr/televiseurs")).startsWith("2026-10-2");
+		// A dated guide carries its front-matter date, an undated guide no lastmod.
+		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/guide-date", "2026-09-15");
+		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/guide-sans-date", null);
+		// The Impact Score page and the editorial pages do not follow the products.
+		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/ecoscore", null);
+		assertThat(lastMods).containsEntry("https://nudger.fr/televiseurs/comment-choisir", null);
+	}
+
+	private static Map<String, String> lastModsByLoc(Document xml) {
+		NodeList urls = xml.getElementsByTagNameNS("*", "url");
+		Map<String, String> lastMods = new HashMap<>();
+		for (int i = 0; i < urls.getLength(); i++) {
+			Element url = (Element) urls.item(i);
+			NodeList lastMod = url.getElementsByTagNameNS("*", "lastmod");
+			lastMods.put(url.getElementsByTagNameNS("*", "loc").item(0).getTextContent().trim(),
+					lastMod.getLength() == 0 ? null : lastMod.item(0).getTextContent().trim());
+		}
+		return lastMods;
 	}
 
 	private static VerticalConfig vertical(String id, String frHomeUrl) {

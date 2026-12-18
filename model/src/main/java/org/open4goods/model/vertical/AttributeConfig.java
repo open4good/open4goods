@@ -185,6 +185,12 @@ public class AttributeConfig {
 	private AttributeValueDerivationConfig valueDerivation;
 
 	/**
+	 * Derivations of several values, in priority order, when no datasource gave the attribute (GOU-4440): each entry
+	 * gives its {@code value} on its own signals, see {@link #valueDerivationEntries()}.
+	 */
+	private List<AttributeValueDerivationConfig> valueDerivations = new ArrayList<>();
+
+	/**
 	 * If set, text attributes will be converted to numerics using this table conversion
 	 */
 	private Map<String,Double> numericMapping = new HashMap<>();
@@ -709,6 +715,27 @@ public class AttributeConfig {
 
 	public void setValueDerivation(AttributeValueDerivationConfig valueDerivation) {
 		this.valueDerivation = valueDerivation;
+	}
+
+	public List<AttributeValueDerivationConfig> getValueDerivations() {
+		return valueDerivations;
+	}
+
+	public void setValueDerivations(List<AttributeValueDerivationConfig> valueDerivations) {
+		this.valueDerivations = valueDerivations == null ? new ArrayList<>() : valueDerivations;
+	}
+
+	/**
+	 * @return {@code valueDerivation} then {@code valueDerivations}, empty when the attribute is never derived
+	 */
+	@JsonIgnore
+	public List<AttributeValueDerivationConfig> valueDerivationEntries() {
+		List<AttributeValueDerivationConfig> entries = new ArrayList<>();
+		if (valueDerivation != null) {
+			entries.add(valueDerivation);
+		}
+		entries.addAll(valueDerivations);
+		return entries;
 	}
 
 	public Map<String, String> getMappings() {

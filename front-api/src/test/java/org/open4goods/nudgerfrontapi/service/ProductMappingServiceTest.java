@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.offset;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -50,6 +51,7 @@ import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductTexts;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.rating.Cardinality;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.PdfInfo;
 import org.open4goods.model.resource.Resource;
@@ -1425,6 +1427,104 @@ class ProductMappingServiceTest {
         assertThat(impactScore.level()).isEqualTo("good");
     }
 
+    // GOU-4437: brand part of the ImpactScore (v2-design.md, 2.11), absent while the criterion is not active
+
+    /** The fields of impactScore before GOU-4437: what an old client reads. */
+    private static final Set<String> IMPACT_SCORE_FIELDS = Set.of("status", "notRatedReason", "methodologyVersion",
+            "methodologyRevision", "scoredAt", "currentMethodologyVersion", "realWeightCoverage", "realCriteriaCount",
+            "totalCriteriaCount", "position", "ratedCount", "betterThanPercent", "level");
+
+    @Test
+    void brandPartIsAbsentWhileTheBrandCriterionIsNotActive() throws Exception {
+        VerticalConfig withoutBrand = verticalWithMethodology(2);
+        VerticalConfig flagEmpty = verticalWithMethodology(2);
+        flagEmpty.getImpactScoreConfig().getV2().setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05)));
+
+        ProductDto before = mapScoredProduct(scoredProduct(2), withoutBrand);
+        ProductDto after = mapScoredProduct(scoredProduct(2), flagEmpty);
+
+        assertThat(after.scores().impactScore().brandCriteria()).isNull();
+        Map<String, Object> json = ProductDtoFixtures.MAPPER.convertValue(after.scores().impactScore(), Map.class);
+        assertThat(json.keySet()).as("an old client sees no new field").isEqualTo(IMPACT_SCORE_FIELDS);
+        assertThat(ProductDtoFixtures.MAPPER.writeValueAsString(after.scores()))
+                .as("flag empty: the same JSON as a vertical without brand criterion")
+                .isEqualTo(ProductDtoFixtures.MAPPER.writeValueAsString(before.scores()));
+    }
+
+    @Test
+    void brandPartShowsTheValueItsSourceAndItsEffectiveWeight() throws Exception {
+        VerticalConfig vertical = verticalWithBrandCriterion();
+        Product product = scoredProduct(2);
+        product.getImpactScoreMeta().setMethodologyRevision(vertical.getImpactScoreConfig().getMethodologyRevision());
+        product.getScores().put("BRAND_RELIABILITY", brandReliability(162.0));
+
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(product, vertical).scores().impactScore();
+
+        assertThat(impactScore.realWeightCoverage()).as("out of the coverage: unchanged").isEqualTo(0.8);
+        assertThat(impactScore.brandCriteria()).singleElement().satisfies(brand -> {
+            assertThat(brand.criterion()).isEqualTo("BRAND_RELIABILITY");
+            assertThat(brand.status()).isEqualTo("VALUED");
+            assertThat(brand.value()).as("the note as published, 0-200").isEqualTo(162.0);
+            assertThat(brand.valueOn20()).isCloseTo(16.2, offset(1e-9));
+            assertThat(brand.family()).isEqualTo("lave-linge hublot");
+            assertThat(brand.edition()).isEqualTo("2026");
+            assertThat(brand.publishedAt()).isEqualTo("2026-11-20");
+            assertThat(brand.url()).isEqualTo("https://example.org/barometre");
+            assertThat(brand.weight()).isEqualTo(0.05);
+            // ENERGY at 1.0 x 0.95 in the active matrix, C = 0.8: 0.05 / (0.8 x 0.95 + 0.05)
+            assertThat(brand.effectiveWeight()).isCloseTo(0.05 / 0.81, offset(1e-12));
+        });
+    }
+
+    @Test
+    void brandPartWithoutValueCarriesItsWeightOverToTheProductCriteria() throws Exception {
+        VerticalConfig vertical = verticalWithBrandCriterion();
+        Product product = scoredProduct(2);
+        product.getImpactScoreMeta().setMethodologyRevision(vertical.getImpactScoreConfig().getMethodologyRevision());
+        Score virtual = brandReliability(162.0);
+        virtual.setVirtual(true);
+        product.getScores().put("BRAND_RELIABILITY", virtual);
+
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(product, vertical).scores().impactScore();
+
+        assertThat(impactScore.brandCriteria()).as("a virtual score is no value: never imputed").singleElement()
+                .satisfies(brand -> {
+                    assertThat(brand.status()).isEqualTo("NO_VALUE");
+                    assertThat(brand.value()).isNull();
+                    assertThat(brand.valueOn20()).isNull();
+                    assertThat(brand.family()).isNull();
+                    assertThat(brand.edition()).isNull();
+                    assertThat(brand.url()).isNull();
+                    assertThat(brand.weight()).isEqualTo(0.05);
+                    assertThat(brand.effectiveWeight()).isNull();
+                });
+        product.getScores().remove("BRAND_RELIABILITY");
+        assertThat(mapScoredProduct(product, vertical).scores().impactScore().brandCriteria()).singleElement()
+                .satisfies(brand -> assertThat(brand.status()).isEqualTo("NO_VALUE"));
+    }
+
+    @Test
+    void brandPartHasNoEffectiveWeightForAScoreOfAnotherRevisionOrNotRated() throws Exception {
+        VerticalConfig vertical = verticalWithBrandCriterion();
+        Product otherRevision = scoredProduct(2);
+        otherRevision.getScores().put("BRAND_RELIABILITY", brandReliability(162.0));
+
+        assertThat(mapScoredProduct(otherRevision, vertical).scores().impactScore().brandCriteria()).singleElement()
+                .satisfies(brand -> {
+                    assertThat(brand.status()).isEqualTo("VALUED");
+                    assertThat(brand.effectiveWeight()).as("scored with revision 0123abcd").isNull();
+                });
+
+        Product notRated = scoredProduct(2);
+        notRated.getImpactScoreMeta().setMethodologyRevision(vertical.getImpactScoreConfig().getMethodologyRevision());
+        notRated.getScores().remove("ECOSCORE");
+        notRated.getScores().put("BRAND_RELIABILITY", brandReliability(162.0));
+        ProductImpactScoreStatusDto impactScore = mapScoredProduct(notRated, vertical).scores().impactScore();
+        assertThat(impactScore.status()).isEqualTo("NOT_RATED");
+        assertThat(impactScore.brandCriteria()).singleElement()
+                .satisfies(brand -> assertThat(brand.effectiveWeight()).isNull());
+    }
+
     @Test
     void compositeScoresAreNamedByTheVerticalNudgeToolScores() throws Exception {
         Product product = scoredProduct(2);
@@ -1706,6 +1806,28 @@ class ProductMappingServiceTest {
         product.getRanking().setGlobalPosition(position);
         product.getRanking().setGlobalCount(count);
         return product;
+    }
+
+    /** A V2 vertical whose matrix takes BRAND_RELIABILITY at 0.05 (flag impactscore.brand-reliability-verticals). */
+    private static VerticalConfig verticalWithBrandCriterion() {
+        VerticalConfig vertical = verticalWithMethodology(2);
+        vertical.getImpactScoreConfig().getV2().setBrandCriteriasPonderation(new HashMap<>(Map.of("BRAND_RELIABILITY", 0.05)));
+        vertical.getImpactScoreConfig().setBrandCriteriaEnabled(true);
+        return vertical;
+    }
+
+    /** A BRAND_RELIABILITY score as the api batch stores it: the note 0-200, normalised on 0-5, and its source. */
+    private static Score brandReliability(double note) {
+        Score score = new Score("BRAND_RELIABILITY", note);
+        Cardinality absolute = new Cardinality();
+        absolute.setValue(note);
+        score.setAbsolute(absolute);
+        Cardinality relativ = new Cardinality();
+        relativ.setValue(note * 5.0 / 200.0);
+        score.setRelativ(relativ);
+        score.setMetadatas(new HashMap<>(Map.of("edition", "2026", "publishedAt", "2026-11-20",
+                "family", "lave-linge hublot", "url", "https://example.org/barometre")));
+        return score;
     }
 
     private static VerticalConfig verticalWithMethodology(int version) {

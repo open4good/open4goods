@@ -837,8 +837,9 @@ réparabilité 4,9 k, RappelConso environ 14 k, Safety Gate environ 23 k, Open P
 2. **Chaque produit s'alourdit et se réécrit.** Une source ajoute des valeurs d'attributs,
    une attribution, des rappels ; la projection réécrit le document entier. Le saut par hash de
    contenu (section 3.2, étape 2) est donc obligatoire.
-3. **Le budget de champs.** `product-settings.json` limite l'index produits à 1 500 champs, et
-   `attributes.indexed` est dynamique : chaque attribut configuré en consomme plusieurs.
+3. **Le budget de champs.** `product-settings.json` limite l'index produits à 2 000 champs (1 500
+   avant GOU-4461, atteints en prod le 18/12/2026), et `attributes.indexed` est dynamique : chaque
+   attribut configuré en consomme plusieurs.
 4. **`eprel-products` existe déjà et grossit.** La prod importe tous les groupes EPREL (pas de
    `groups-to-index`) et ne supprime jamais une fiche. Nos verticales n'utilisent que 14
    groupes : `ovens`, `smartphonestablets20231669`, `airconditioners`, `dishwashers2019`,

@@ -231,6 +231,33 @@
             </section>
 
             <section
+              v-if="brandCriteria.length"
+              :id="sectionIds.brandPart"
+              class="category-ecoscore__section"
+              role="region"
+              :aria-labelledby="`${sectionIds.brandPart}-title`"
+            >
+              <v-sheet
+                class="category-ecoscore__surface"
+                elevation="0"
+                rounded="xl"
+              >
+                <header class="category-ecoscore__header">
+                  <h2
+                    :id="`${sectionIds.brandPart}-title`"
+                    class="category-ecoscore__title"
+                  >
+                    {{ t('components.impactScore.brandPart.title') }}
+                  </h2>
+                </header>
+                <CategoryImpactBrandPart
+                  :brand-criteria="brandCriteria"
+                  :category-label="categoryLabel"
+                />
+              </v-sheet>
+            </section>
+
+            <section
               :id="sectionIds.transparency"
               class="category-ecoscore__section"
               role="region"
@@ -538,12 +565,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import CategoryHero from '~/components/category/CategoryHero.vue'
+import CategoryImpactBrandPart from '~/components/category/CategoryImpactBrandPart.vue'
 import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
+import { BRAND_PART_SECTION_ID } from '~/utils/_impact-score-brand-part'
 import type {
   AttributeConfigDto,
   CategoryBreadcrumbItemDto,
@@ -634,6 +663,11 @@ const heroBreadcrumbs = computed<CategoryBreadcrumbItemDto[]>(() =>
 
 const impactScoreConfig = computed<ImpactScoreConfigDto | null>(
   () => category.value?.impactScoreConfig ?? null
+)
+
+// Brand part (GOU-4409): absent from the config while no brand criterion is active.
+const brandCriteria = computed(
+  () => impactScoreConfig.value?.brandCriteria ?? []
 )
 
 const methodologyVersion = computed(
@@ -816,6 +850,7 @@ const navAriaLabel = computed(() =>
 const sectionIds = {
   criteria: 'category-impact-criteria',
   method: 'category-impact-method',
+  brandPart: BRAND_PART_SECTION_ID,
   transparency: 'category-impact-transparency',
   aiAudit: 'category-impact-ai-audit',
 } as const
@@ -833,6 +868,15 @@ const navigationSections = computed(() => [
     label: t('category.ecoscorePage.navigation.method'),
     icon: 'mdi-clipboard-text-outline',
   },
+  ...(brandCriteria.value.length
+    ? [
+        {
+          id: sectionIds.brandPart as SectionId,
+          label: t('components.impactScore.brandPart.method.navigation'),
+          icon: 'mdi-tag-outline',
+        },
+      ]
+    : []),
   {
     id: sectionIds.transparency as SectionId,
     label: t('category.ecoscorePage.navigation.transparency'),

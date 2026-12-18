@@ -4,7 +4,7 @@
 # then icecat.biz), then ANY. The featuredValues and exclusions of matrices/_default.yml apply before the
 # ones of this file. Increment matrixVersion on every change of this file.
 vertical: "freezer"
-matrixVersion: 1
+matrixVersion: 2
 status: legacy
 icecatCategoryId: -1
 attributes:
@@ -136,6 +136,9 @@ attributes:
     sources:
       - source: "EPREL"
       - source: "ICECAT"
+      - source: "ANY"
+  - key: "FREEZER_TYPE"
+    sources:
       - source: "ANY"
   - key: "HEIGHT"
     sources:
