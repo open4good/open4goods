@@ -218,6 +218,21 @@ class BrandReferentialCompatibilityTest {
         assertThat(service.isServiceBarometerPublisherBrand(null)).isFalse();
     }
 
+    /** GOU-4405: a publisher brand written as a synonym in the edition still matches its canonical brand. */
+    @Test
+    void publisherBrandWrittenAsASynonymMatchesTheCanonicalBrand() throws Exception {
+        BrandService service = referential("""
+                { "version": 3,
+                  "serviceBarometerEditions": [ { "edition": "2026", "publisherBrands": ["Proline Darty"] } ],
+                  "brands": [ { "canonicalName": "PROLINE", "company-id": "acme", "synonyms": ["Proline Darty"] },
+                              { "canonicalName": "ACME", "company-id": "acme" } ] }
+                """);
+
+        assertThat(service.isServiceBarometerPublisherBrand("PROLINE")).isTrue();
+        assertThat(service.isServiceBarometerPublisherBrand("proline")).isTrue();
+        assertThat(service.isServiceBarometerPublisherBrand("ACME")).isFalse();
+    }
+
     @Test
     void incompleteServiceBarometerEntriesFallBackWithoutFailingTheBrand() throws Exception {
         BrandService service = referential("""
