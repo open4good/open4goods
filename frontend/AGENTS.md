@@ -180,17 +180,15 @@ paragraph, ancestors included).
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
   italic, not preloaded; weights are 400, 600 and 700 only (`docs/design/typographie.md`).
 - The default CI server renders the DA v1 (GOU-4203) and sets `NUXT_CATEGORY_HUBS_PREVIEW=true`, as beta.
-  `playwright.ci.config.ts` starts the same build a third time with `NUXT_PUBLIC_DESIGN_V1_ENABLED=false`
-  (port 4106, `CI_APP_DESIGN_V1_OFF_PORT`), read only by the flag off tests below.
-- `tests/ci/vuetify-theme-stylesheet.spec.ts` (GOU-4319): on the home page, the reference article and `/televiseurs`, light and dark, it fails when the server theme sheet is outside `<head>`, over 60 000 characters, carries another theme than `nudger-v1` and `dark-v1` (`light` and `dark` with the flag off), or lacks a colour class an element of the page carries; after hydration, when the client sheet is not the full one, in the same element.
-- `tests/ci/theme-color-scheme.spec.ts` (GOU-3961): with the flag off and on, it fails when a dark system without cookie leaves the home page or `/televiseurs` (390 and
+- `tests/ci/vuetify-theme-stylesheet.spec.ts` (GOU-4319): on the home page, the reference article and `/televiseurs`, light and dark, it fails when the server theme sheet is outside `<head>`, over 60 000 characters, carries another theme than `nudger-v1` and `dark-v1`, or lacks a colour class an element of the page carries; after hydration, when the client sheet is not the full one, in the same element.
+- `tests/ci/theme-color-scheme.spec.ts` (GOU-3961): it fails when a dark system without cookie leaves the home page or `/televiseurs` (390 and
   1440 px) with another theme class on `.v-application` or a `--v-theme-background` different from
   `:root`, when the cookie is not stored, when a light system changes anything, or when a `light`
   or `dark` cookie is not rendered as is. On a product page, it fails when the cards of `#alternatives`,
   hydrated on scroll, keep another theme class than the page: dark system, `dark` cookie, and a switch
   made before they hydrate, both ways (GOU-4089). On the home page, with a dark theme cookie, it fails
   when a chip of the category row under the hero search reads under 4.5:1 on its real background, at
-  390 and 1440 px, at rest and with "view all" hovered, flag off and on (GOU-3989).
+  390 and 1440 px, at rest and with "view all" hovered (GOU-3989).
 - `tests/ci/dark-theme-v1.spec.ts` (GOU-3893) runs on the default build with a dark theme cookie:
   home, `/televiseurs`, a sub-category, a product page, search, comparator, `/impact-score` and an article,
   at 390 and 1440 px. It fails on a light surface left in dark A (fill or gradient stop of relative
@@ -206,14 +204,11 @@ paragraph, ancestors included).
   against the worst stop of a gradient background, and on that block left light in dark A.
 - `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the default build: `/opendata` and
   `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text
-  under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined;
-  on the flag off build, it checks that the links, the "Recommandé" chip and the stat notes keep
-  today's colours.
+  under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined.
 - `tests/ci/impact-score-docs-aa-v1.spec.ts` (GOU-4211) runs on the default build: the documentation
   cards of `/impact-score`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against
   the effective background, a tonal chip's underlay included (the tag chips and the selected `impact-score` tag
-  filter, GOU-4210, read `text.secondary`, never #00DE9F; the filter shows its check); on the flag off build, it
-  checks that the tags and the selected filter keep `primary`.
+  filter, GOU-4210, read `text.secondary`, never #00DE9F; the filter shows its check).
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) runs on the default build. It fails when the title,
   meta, canonical or JSON-LD of 5 articles are missing, when the H2/H3 anchors (body and served
   `toc`, GOU-3388) do not match, on a 404 or a `Hydration` message, when the product widgets or the
