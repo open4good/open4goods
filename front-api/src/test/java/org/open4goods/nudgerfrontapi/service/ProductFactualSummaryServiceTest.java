@@ -13,6 +13,8 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
@@ -34,13 +36,20 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * Unit tests for {@link ProductFactualSummaryService} on the shipped TV templates: determinism, length, fact
+ * Unit tests for {@link ProductFactualSummaryService} on the shipped TV and lot 1 templates: determinism, length, fact
  * threshold, dropped sentences and French formats.
  */
 class ProductFactualSummaryServiceTest {
 
     /** A fresh offer: one hour old. */
     private static final long PRICE_TIME = System.currentTimeMillis() - 3_600_000L;
+
+    /** Lot 1 of the factual summary (GOU-4571): turned on by the owner decision of 19/12 (GOU-4548). */
+    private static final Set<String> LOT_ONE = Set.of("refrigerator", "freezer", "wine-cooler", "dishwasher");
+
+    /** The verticals whose YAML flag is on: TV (GOU-2946) and lot 1. */
+    private static final Set<String> ENABLED_VERTICALS = Set.of("tv", "refrigerator", "freezer", "wine-cooler",
+            "dishwasher");
 
     private static VerticalsConfigService verticals;
 
@@ -65,15 +74,48 @@ class ProductFactualSummaryServiceTest {
     }
 
     @Test
-    void flagIsOnOnlyInTvAmongShippedVerticals() {
+    void flagIsOnOnlyInTvAndLotOneVerticals() {
         VerticalsConfigService fresh = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
 
         assertThat(fresh.getConfigsWithoutDefault()).isNotEmpty()
                 .allSatisfy(config -> assertThat(config.getFactualSummary().isEnabled())
-                        .as(config.getId()).isEqualTo("tv".equals(config.getId())));
+                        .as(config.getId()).isEqualTo(ENABLED_VERTICALS.contains(config.getId())));
         Product product = fullTv(8806097120667L);
         assertThat(service.build(product, fresh.getConfigById("tv"), DomainLanguage.fr)).isNotNull();
+        for (String id : LOT_ONE) {
+            assertThat(service.build(appliance(3_500_000_000_000L, id, false), fresh.getConfigById(id),
+                    DomainLanguage.fr)).as(id).isNotNull();
+        }
+    }
+
+    /**
+     * Lot 1 (GOU-4571): with the 4 facts most rated products of the vertical have (rank, one weak criterion,
+     * warranty, price), and with every fact the vertical can cite, the text keeps 80 to 150 words in both languages
+     * whatever the wording picked, and all its facts.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher"})
+    void lotOneVerticalGivesEightyToOneHundredFiftyWords(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        for (boolean rich : new boolean[] {false, true}) {
+            for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+                for (DomainLanguage language : DomainLanguage.values()) {
+                    Product product = appliance(gtin, verticalId, rich);
+                    ProductFactualSummaryDto summary = service.build(product, vertical, language);
+
+                    assertThat(summary).as("%s %s %s rich=%s", verticalId, gtin, language, rich).isNotNull();
+                    assertThat(ProductFactualSummaryService.countWords(summary.text())).as(summary.text())
+                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(rich ? 6 : 4);
+                    assertThat(summary.text()).doesNotContain("{", "}", "||", "[[", "null", "NaN", "Liebherr", "KGN39");
+                    if ("wine-cooler".equals(verticalId) && language == DomainLanguage.fr) {
+                        // "Cette cave à vin": feminine in French, never "il"
+                        assertThat(summary.text()).doesNotContain(" il ", "Il ");
+                    }
+                }
+            }
+        }
     }
 
     @Test
@@ -284,7 +326,45 @@ class ProductFactualSummaryServiceTest {
         criterion(product, "MINAVAILABILITYSPAREPARTSYEARS", 7.0, 4.9, 6.0);
         index(product, "POWER_CONSUMPTION_STANDBY", 0.5);
         index(product, "USAGE_COST_YEAR", 15.19);
+        freshOffer(product);
+        return product;
+    }
 
+    /**
+     * An appliance of a lot 1 vertical, rated in V2, rank 120 of 469, with a noise level worse than the average,
+     * a 2-year warranty and a fresh best price of 768 EUR (4 facts). Rich: also criteria better than the average,
+     * each vertical citing those of its matrix (energy, weight, water, standby), and a repairability index (6 facts).
+     */
+    private static Product appliance(long gtin, String vertical, boolean rich) {
+        Product product = new Product(gtin);
+        product.setVertical(vertical);
+        product.getAttributes().addReferentielAttribute(org.open4goods.model.attribute.ReferentielKey.BRAND, "Liebherr");
+        product.getAttributes().addReferentielAttribute(org.open4goods.model.attribute.ReferentielKey.MODEL, "KGN392");
+        Score ecoscore = new Score(Product.ECOSCORE_NAME, 11.8);
+        ecoscore.setRanking(349);
+        product.getScores().put(Product.ECOSCORE_NAME, ecoscore);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(2);
+        product.setImpactScoreMeta(meta);
+        EcoScoreRanking ranking = new EcoScoreRanking();
+        ranking.setGlobalPosition(120);
+        ranking.setGlobalCount(469);
+        product.setRanking(ranking);
+        criterion(product, "NOISE_LEVEL", 41.0, 1.3, 37.5);
+        criterion(product, "WARRANTY", 2.0, 2.5, 2.0);
+        if (rich) {
+            criterion(product, "ENERGY_CONSUMPTION_ANNUAL", 82.0, 5.0, 201.3);
+            criterion(product, "WATER_CONSUMPTION", 6.5, 5.0, 9.6);
+            criterion(product, "WEIGHT", 26.0, 4.3, 52.9);
+            criterion(product, "POWER_CONSUMPTION_STANDBY", 0.3, 3.5, 0.6);
+            index(product, "REPAIRABILITY_INDEX", 9.4);
+        }
+        freshOffer(product);
+        return product;
+    }
+
+    /** A fresh best offer of 768 EUR, seen an hour ago. */
+    private static void freshOffer(Product product) {
         AggregatedPrice offer = new AggregatedPrice();
         offer.setPrice(768.0);
         offer.setCurrency(Currency.EUR);
@@ -296,7 +376,6 @@ class ProductFactualSummaryServiceTest {
         prices.setOffers(offers);
         prices.setMinPrice(offer);
         product.setPrice(prices);
-        return product;
     }
 
     private static void criterion(Product product, String key, double value, double relative, double average) {

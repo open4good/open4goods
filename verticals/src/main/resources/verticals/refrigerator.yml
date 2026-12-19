@@ -60,6 +60,11 @@ mdiIcon: mdi-fridge-outline
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
 
+# Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
+# lot 1 GOU-4571. Rollback: enabled: false.
+factualSummary:
+  enabled: true
+
 popular: true
 
 # The mainly presented attributes for this category
@@ -139,6 +144,22 @@ i18n:
     verticalMetaDescription: "Comparez les réfrigérateurs par prix, classe énergie, kWh par an et Impact Score noté sur 20 : le modèle sobre qui tient dans votre budget."
     verticalHomeDescription: "Comparez les réfrigérateurs selon leur impact environnemental, leur volume utile, leur classe énergétique et leur prix. Repérez les modèles les moins énergivores (kWh/an, étiquette énergie) pour conserver vos aliments."
 
+    # Factual product summary (GOU-2802), as in tv.yml; placeholders in front-api README, "Factual product
+    # summary". Never name the product. No energy, spareParts or softwareUpdates sentence: no
+    # usagePowerAttribute, and matrices/refrigerator.yml has no MINAVAILABILITY* attribute, so they could never render.
+    factualSummary:
+      position: "||Avec {score}/20 à l'ImpactScore, ce réfrigérateur se classe au {position} rang sur {count} modèles notés et devance {percent} des réfrigérateurs comparés | Noté {score}/20 à l'ImpactScore, ce modèle arrive au {position} rang des {count} réfrigérateurs évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} réfrigérateurs notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : ce réfrigérateur occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
+      strengths: "||Ses points forts face aux autres réfrigérateurs : | Il se distingue des autres réfrigérateurs sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
+      weakness: "||En revanche, il reste en retrait sur | Son point faible face aux autres réfrigérateurs : | À l'inverse, il fait moins bien que la moyenne sur | Point à surveiller avant de choisir ce modèle :|| {criteria}."
+      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des réfrigérateurs étant de {average}||"
+      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      repairability: "||Son indice de réparabilité officiel, affiché à la vente, est de {index}/10 | L'indice de réparabilité officiel affiché pour ce réfrigérateur atteint {index}/10 | Côté réparation, l'indice officiel affiché à la vente lui attribue la note de {index}/10||."
+      warranty: "||La garantie annoncée pour ce réfrigérateur est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      priceBelow: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des réfrigérateurs référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des réfrigérateurs, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des réfrigérateurs, de {median} | À {price} le {date}, il se situe {gap} sous le prix médian des réfrigérateurs, qui est de {median}||."
+      priceAbove: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des réfrigérateurs référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des réfrigérateurs, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des réfrigérateurs, de {median} | À {price} le {date}, il se situe {gap} au-dessus du prix médian des réfrigérateurs, qui est de {median}||."
+      priceNear: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, proche du prix médian des réfrigérateurs référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, au niveau du prix médian des réfrigérateurs, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, un niveau proche du prix médian des réfrigérateurs, de {median} | À {price} le {date}, il se situe au niveau du prix médian des réfrigérateurs, qui est de {median}||."
+      advice: "||Conseil d'usage : réglez-le autour de 4\u00A0°C, la température conseillée pour les aliments frais, car chaque degré plus froid augmente sa consommation d'électricité | Conseil d'usage : laissez refroidir les plats avant de les ranger et refermez vite la porte, pour garder le froid à l'intérieur et limiter le givre | Conseil d'usage : laissez quelques centimètres entre l'appareil et le mur, loin du four et du soleil, pour que la chaleur s'évacue | Conseil d'usage : nettoyez les joints de porte et vérifiez leur étanchéité une fois par an, car un joint usé laisse entrer l'air chaud||."
+
     # A mapping beetween custom page names behind this vertical and wiki pages (sample)
   #    wikiPages:
   #      - wikiUrl: verticals:refrigerators:guide-achat-frigos:WebHome
@@ -167,6 +188,20 @@ i18n:
     verticalMetaTitle: "Refrigerators comparison: price, consumption and Impact Score | Nudger"
     verticalMetaDescription: "Compare refrigerators by price, energy class, kWh per year and Impact Score out of 20: a low-impact model that fits your budget."
     verticalHomeDescription: "Compare refrigerators by environmental impact, useful capacity, energy class, and price. Find efficient models that keep food fresh while using less electricity every day."
+
+    # Factual product summary (GOU-2802), see the fr block.
+    factualSummary:
+      position: "||With {score}/20 on the ImpactScore, this refrigerator ranks {position} out of {count} rated models, ahead of {percent} of the refrigerators compared | Rated {score}/20 on the ImpactScore, this model comes {position} of the {count} refrigerators assessed, ahead of {percent} of them in the ranking | Its ImpactScore of {score}/20 puts it {position} out of {count} rated refrigerators, better than {percent} of the other models compared | ImpactScore {score}/20: this refrigerator ranks {position} out of {count} and does better than {percent} of the models in its category||."
+      strengths: "||Its strong points against other refrigerators: | It stands out from other refrigerators on | Among its measured strengths, we note | On the plus side, this model stands out on|| {criteria}."
+      weakness: "||On the other hand, it lags behind on | Its weak point against other refrigerators: | Conversely, it does worse than average on | Point to check before choosing this model:|| {criteria}."
+      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the refrigerator average being {average}||"
+      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      repairability: "||Its official repairability index, shown at the point of sale, is {index}/10 | The official repairability index shown for this refrigerator reaches {index}/10 | For repairs, the official index shown at the point of sale gives it {index}/10||."
+      warranty: "||The warranty announced for this refrigerator runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
+      priceBelow: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, {gap} below the median price of the refrigerators listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the refrigerators listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the refrigerators listed ({median}) | At {price} on {date}, it sits {gap} below the median price of the refrigerators listed, which is {median}||."
+      priceAbove: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, {gap} above the median price of the refrigerators listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the refrigerators listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the refrigerators listed ({median}) | At {price} on {date}, it sits {gap} above the median price of the refrigerators listed, which is {median}||."
+      priceNear: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, close to the median price of the refrigerators listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, in line with the median price of the refrigerators listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is close to the median price of the refrigerators listed ({median}) | At {price} on {date}, it sits in line with the median price of the refrigerators listed, which is {median}||."
+      advice: "||Usage tip: set it to about 4\u00A0°C, the recommended temperature for fresh food, as each colder degree raises its electricity use | Usage tip: let dishes cool before putting them away and close the door quickly, to keep the cold inside and limit frost | Usage tip: leave a few centimetres between the appliance and the wall, away from the oven and the sun, so the heat can escape | Usage tip: clean the door seals and check once a year that they are tight, as a worn seal lets warm air in||."
 
 #####################################################################################################################################
 # NUDGE TOOL CONFIGURATION

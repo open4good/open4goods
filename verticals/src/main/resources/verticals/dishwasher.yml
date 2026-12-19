@@ -66,6 +66,11 @@ enabled: true
 masterCanonical:
   enabled: true
 
+# Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
+# lot 1 GOU-4571. Rollback: enabled: false.
+factualSummary:
+  enabled: true
+
 popular: true
 
 # The mainly presented attributes for this category
@@ -128,6 +133,23 @@ i18n:
     verticalMetaDescription: "Comparez les lave-vaisselle par prix, litres d'eau et kWh par cycle et Impact Score noté sur 20 pour choisir un modèle économe."
     verticalHomeDescription: "Comparez les lave-vaisselles (pose libre, encastrables, 45/60 cm, nombre de couverts, niveau sonore…) selon l’Impact Score et le prix."
 
+    # Factual product summary (GOU-2802), as in tv.yml; placeholders in front-api README, "Factual product
+    # summary". Never name the product. No energy, spareParts or softwareUpdates sentence: no
+    # usagePowerAttribute, and matrices/dishwasher.yml has no MINAVAILABILITY* attribute, so they could never render.
+    factualSummary:
+      position: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle se classe au {position} rang sur {count} modèles notés et devance {percent} des lave-vaisselle comparés | Noté {score}/20 à l'ImpactScore, ce modèle arrive au {position} rang des {count} lave-vaisselle évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} lave-vaisselle notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : ce lave-vaisselle occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
+      strengths: "||Ses points forts face aux autres lave-vaisselle : | Il se distingue des autres lave-vaisselle sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
+      weakness: "||En revanche, il reste en retrait sur | Son point faible face aux autres lave-vaisselle : | À l'inverse, il fait moins bien que la moyenne sur | Point à surveiller avant de choisir ce modèle :|| {criteria}."
+      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des lave-vaisselle étant de {average}||"
+      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      repairability: "||Son indice de réparabilité officiel, affiché à la vente, est de {index}/10 | L'indice de réparabilité officiel affiché pour ce lave-vaisselle atteint {index}/10 | Côté réparation, l'indice officiel affiché à la vente lui attribue la note de {index}/10||."
+      durability: "||Son indice de durabilité officiel, affiché à la vente, est de {index}/10 | L'indice de durabilité officiel affiché pour ce lave-vaisselle atteint {index}/10 | Côté durée de vie, l'indice officiel affiché à la vente lui attribue la note de {index}/10||."
+      warranty: "||La garantie annoncée pour ce lave-vaisselle est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      priceBelow: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des lave-vaisselle référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des lave-vaisselle, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des lave-vaisselle, de {median} | À {price} le {date}, il se situe {gap} sous le prix médian des lave-vaisselle, qui est de {median}||."
+      priceAbove: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des lave-vaisselle référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des lave-vaisselle, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des lave-vaisselle, de {median} | À {price} le {date}, il se situe {gap} au-dessus du prix médian des lave-vaisselle, qui est de {median}||."
+      priceNear: "||Le {date}, son meilleur prix relevé[[ parmi {offers} offres]] était de {price}, proche du prix médian des lave-vaisselle référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, au niveau du prix médian des lave-vaisselle, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, un niveau proche du prix médian des lave-vaisselle, de {median} | À {price} le {date}, il se situe au niveau du prix médian des lave-vaisselle, qui est de {median}||."
+      advice: "||Conseil d'usage : lancez-le bien rempli et en programme éco, le plus économe en eau et en énergie, même s'il dure plus longtemps | Conseil d'usage : ne rincez pas la vaisselle sous le robinet avant de la charger, car retirer les restes d'aliments suffit et économise de l'eau | Conseil d'usage : nettoyez le filtre régulièrement et surveillez le sel régénérant et le liquide de rinçage pour garder un lavage efficace | Conseil d'usage : utilisez le départ différé pour le faire tourner pendant les heures creuses, si votre contrat d'électricité en prévoit||."
+
     # A mapping beetween custom page names behind this vertical and wiki pages (sample)
   #    wikiPages:
   #      - wikiUrl: verticals:dishwashers:guide-achat-fours:WebHome
@@ -157,6 +179,21 @@ i18n:
     verticalMetaTitle: "Dishwashers comparison: price, consumption and Impact Score | Nudger"
     verticalMetaDescription: "Compare dishwashers by price, litres of water and kWh per cycle and Impact Score out of 20 to pick an efficient model."
     verticalHomeDescription: "Compare dishwashers (built-in or freestanding, 45/60 cm, capacity, noise level) by Impact Score and price."
+
+    # Factual product summary (GOU-2802), see the fr block.
+    factualSummary:
+      position: "||With {score}/20 on the ImpactScore, this dishwasher ranks {position} out of {count} rated models, ahead of {percent} of the dishwashers compared | Rated {score}/20 on the ImpactScore, this model comes {position} of the {count} dishwashers assessed, ahead of {percent} of them in the ranking | Its ImpactScore of {score}/20 puts it {position} out of {count} rated dishwashers, better than {percent} of the other models compared | ImpactScore {score}/20: this dishwasher ranks {position} out of {count} and does better than {percent} of the models in its category||."
+      strengths: "||Its strong points against other dishwashers: | It stands out from other dishwashers on | Among its measured strengths, we note | On the plus side, this model stands out on|| {criteria}."
+      weakness: "||On the other hand, it lags behind on | Its weak point against other dishwashers: | Conversely, it does worse than average on | Point to check before choosing this model:|| {criteria}."
+      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the dishwasher average being {average}||"
+      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      repairability: "||Its official repairability index, shown at the point of sale, is {index}/10 | The official repairability index shown for this dishwasher reaches {index}/10 | For repairs, the official index shown at the point of sale gives it {index}/10||."
+      durability: "||Its official durability index, shown at the point of sale, is {index}/10 | The official durability index shown for this dishwasher reaches {index}/10 | For lifespan, the official index shown at the point of sale gives it {index}/10||."
+      warranty: "||The warranty announced for this dishwasher runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
+      priceBelow: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, {gap} below the median price of the dishwashers listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the dishwashers listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the dishwashers listed ({median}) | At {price} on {date}, it sits {gap} below the median price of the dishwashers listed, which is {median}||."
+      priceAbove: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, {gap} above the median price of the dishwashers listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the dishwashers listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the dishwashers listed ({median}) | At {price} on {date}, it sits {gap} above the median price of the dishwashers listed, which is {median}||."
+      priceNear: "||On {date}, its best recorded price[[ among {offers} offers]] was {price}, close to the median price of the dishwashers listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, in line with the median price of the dishwashers listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is close to the median price of the dishwashers listed ({median}) | At {price} on {date}, it sits in line with the median price of the dishwashers listed, which is {median}||."
+      advice: "||Usage tip: run it full and on the eco programme, the most sparing in water and energy, even if it takes longer | Usage tip: there is no need to rinse dishes under the tap before loading them, as scraping off the food leftovers is enough and saves water | Usage tip: clean the filter regularly and keep an eye on the regeneration salt and the rinse aid, to keep washing efficient | Usage tip: use the delayed start to run it during off-peak hours, when electricity is cheaper, if your contract includes them||."
 
 #####################################################################################################################################
 # NUDGE TOOL CONFIGURATION
