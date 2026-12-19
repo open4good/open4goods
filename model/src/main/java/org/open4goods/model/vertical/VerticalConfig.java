@@ -85,6 +85,14 @@ public class VerticalConfig {
 	private Boolean eprelRequired;
 
 	/**
+	 * Whether a product without EPREL data, in a vertical that does not require it, is excluded for
+	 * {@code missing_eprel_low_coverage} when the ImpactScore thresholds would not rate it. {@code null} (default) and
+	 * {@code true} keep the rule; {@code false} lifts it, the product then stays in the catalogue without rating
+	 * (hidden laptop vertical, GOU-4532).
+	 */
+	private Boolean lowCoverageExclusion;
+
+	/**
 	 * The corresponding EPREL taxonomy IDs.
 	 */
 	private List<String> eprelGroupNames = new ArrayList<>();
@@ -1011,6 +1019,14 @@ public class VerticalConfig {
 
 	public void setEprelRequired(Boolean eprelRequired) {
 		this.eprelRequired = eprelRequired;
+	}
+
+	public Boolean getLowCoverageExclusion() {
+		return lowCoverageExclusion;
+	}
+
+	public void setLowCoverageExclusion(Boolean lowCoverageExclusion) {
+		this.lowCoverageExclusion = lowCoverageExclusion;
 	}
 
 	public List<String> getGlobalTechnicalFilters() {

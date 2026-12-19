@@ -22,7 +22,10 @@ import org.open4goods.model.vertical.VerticalConfig;
  * one of {@link ImpactScoreConfig#excludedEprelCategories()} is excluded, in V1 as in V2: a scope rule of the
  * vertical (GOU-3490). A vertical without EPREL label declares {@code eprelRequired: false} in its YAML
  * ({@link VerticalConfig#getEprelRequired()}), read even without ImpactScore configuration; without ImpactScore
- * criterion no coverage is checked either (GOU-4202, laptops). Required vertical attributes are checked as before.
+ * criterion no coverage is checked either (GOU-4202, laptops). A vertical declaring {@code lowCoverageExclusion: false}
+ * ({@link VerticalConfig#getLowCoverageExclusion()}) lifts the coverage rule: its products without EPREL data stay,
+ * not rated by the batch below the thresholds (hidden laptop vertical, GOU-4532). Required vertical attributes are
+ * checked as before.
  * Without vertical configuration the default one applies: the EPREL filter is kept.
  *
  * <p>The rule reads the product's attributes and EPREL data, never its scores: the batch clears the scores of an
@@ -77,7 +80,7 @@ public final class ExclusionRules {
 		if (product.getEprelDatas() == null) {
 			if (isEprelRequired(vConf, impactScoreConfig)) {
 				causes.add(MISSING_EPREL);
-			} else if (hasCriteria(impactScoreConfig)
+			} else if (isLowCoverageExcluded(vConf) && hasCriteria(impactScoreConfig)
 					&& ImpactScoreCoverage.notRatedReasonFromAttributes(product, vConf) != null) {
 				causes.add(MISSING_EPREL_LOW_COVERAGE);
 			}
@@ -106,6 +109,14 @@ public final class ExclusionRules {
 			return vConf.getEprelRequired();
 		}
 		return impactScoreConfig == null || impactScoreConfig.isEprelRequired();
+	}
+
+	/**
+	 * Whether the coverage rule applies to a product without EPREL data: unless the vertical declares
+	 * {@code lowCoverageExclusion: false}.
+	 */
+	private static boolean isLowCoverageExcluded(VerticalConfig vConf) {
+		return vConf == null || !Boolean.FALSE.equals(vConf.getLowCoverageExclusion());
 	}
 
 	/** Whether the active matrix weights at least one criterion: without one, there is no coverage to reach. */

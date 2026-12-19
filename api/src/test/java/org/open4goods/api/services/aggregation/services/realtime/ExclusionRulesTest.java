@@ -291,4 +291,53 @@ class ExclusionRulesTest {
 		assertThat(ExclusionRules.evaluate(product(true, true, false, true), required).excludedCauses())
 				.containsExactly("missing_eprel");
 	}
+
+	/** GOU-4532: without the flag, or with {@code true}, the coverage rule applies as before. */
+	@Test
+	void coverageRuleAppliesWithoutTheFlagOrWithTrue() {
+		VerticalConfig absent = vertical(2, false);
+		assertThat(absent.getLowCoverageExclusion()).isNull();
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, true), absent).excludedCauses())
+				.containsExactly("missing_eprel_low_coverage");
+
+		VerticalConfig kept = vertical(2, false);
+		kept.setLowCoverageExclusion(true);
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, true), kept).excludedCauses())
+				.containsExactly("missing_eprel_low_coverage");
+		assertThat(ExclusionRules.evaluate(product(true, true, false, true), kept).excluded()).isFalse();
+	}
+
+	/**
+	 * GOU-4532: {@code lowCoverageExclusion: false} lifts missing_eprel_low_coverage only; brand, model and required
+	 * attributes stay required.
+	 */
+	@Test
+	void flagFalseLiftsOnlyTheCoverageRule() {
+		VerticalConfig lifted = vertical(2, false);
+		lifted.setLowCoverageExclusion(false);
+
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, true), lifted).excluded()).isFalse();
+		assertThat(ExclusionRules.evaluate(with(bare(true, true, false, true), HEAVY, "n/a"), lifted).excluded())
+				.isFalse();
+		assertThat(ExclusionRules.evaluate(bare(false, false, false, false), lifted).excludedCauses())
+				.containsExactly("missing_brand", "missing_model", "missing_attr_required_attr");
+
+		VerticalConfig laptop = vertical(1, null);
+		laptop.setEprelRequired(false);
+		laptop.setLowCoverageExclusion(false);
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, true), laptop).excluded()).isFalse();
+		assertThat(ExclusionRules.evaluate(bare(true, false, false, true), laptop).excludedCauses())
+				.containsExactly("missing_model");
+	}
+
+	/** GOU-4532: the flag never lifts the EPREL filter itself, nor the excluded EPREL categories. */
+	@Test
+	void flagFalseKeepsTheEprelFilterAndTheExcludedCategories() {
+		VerticalConfig required = vertical(2, true, List.of("OTHER"));
+		required.setLowCoverageExclusion(false);
+		assertThat(ExclusionRules.evaluate(bare(true, true, false, true), required).excludedCauses())
+				.containsExactly("missing_eprel");
+		assertThat(ExclusionRules.evaluate(withCategory("OTHER"), required).excludedCauses())
+				.containsExactly("eprel_category_OTHER");
+	}
 }

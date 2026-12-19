@@ -320,7 +320,10 @@ air conditioner does not remove it, and the decision is stable since offer names
 **EPREL rule of a vertical (GOU-4202).** `eprelRequired: false` in the vertical YAML (`laptop`) keeps a product
 without EPREL label when it has a brand and a model, even without ImpactScore criterion; without criterion, no coverage
 is checked. The key wins over `v2.eprelRequired`. Absent (every other vertical), the ImpactScore configuration decides as
-before (`ExclusionRules`, `docs/impactscore/v2-design.md`).
+before (`ExclusionRules`, `docs/impactscore/v2-design.md`). `lowCoverageExclusion: false` (`laptop` while hidden,
+GOU-4532) also keeps a product without EPREL label that the ImpactScore thresholds would not rate: no
+`missing_eprel_low_coverage`, the product stays not rated. Absent or `true`, the coverage rule applies; set it back to
+`true`, or remove it, when the vertical opens.
 
 **Icecat category rule (GOU-3919).** A vertical with `icecatCategoryRequired: true` (`laptop`) is dropped when
 Icecat files the product in another category than the `icecatCategoryId` of its matrix (151 "Laptops"): an

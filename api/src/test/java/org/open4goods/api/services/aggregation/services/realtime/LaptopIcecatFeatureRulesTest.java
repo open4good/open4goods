@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
+import org.open4goods.api.services.aggregation.services.batch.scores.ImpactScoreCoverage;
 import org.open4goods.api.services.uudc.UUDCRegistry;
 import org.open4goods.api.util.SpringContextHolder;
 import org.open4goods.brand.service.BrandService;
@@ -30,6 +31,7 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -211,27 +213,36 @@ class LaptopIcecatFeatureRulesTest {
 	}
 
 	/**
-	 * GOU-4202: the shipped laptop vertical never excludes a laptop with brand and model for missing_eprel. Since its
-	 * scoring layer (GOU-4311), it keeps it when the V2 thresholds rate it (3 real criteria), and excludes it for
-	 * missing_eprel_low_coverage otherwise.
+	 * GOU-4202: the shipped laptop vertical never excludes a laptop with brand and model for missing_eprel. Its scoring
+	 * layer (GOU-4311) would exclude a laptop that the V2 thresholds do not rate for missing_eprel_low_coverage; while
+	 * the vertical is hidden, {@code lowCoverageExclusion: false} keeps it (GOU-4532), and it stays not rated below 3
+	 * real criteria.
 	 */
 	@Test
-	void aLaptopWithoutEprelIsKeptWhenItCanBeRated() {
+	void aLaptopWithoutEprelIsKeptAndRatedOnlyFromThreeRealCriteria() {
 		Product product = new Product(199251207075L);
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, "HP");
 		product.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL, "15-FD0000");
 
-		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
-				.containsExactly(ExclusionRules.MISSING_EPREL_LOW_COVERAGE);
+		assertThat(laptop.getLowCoverageExclusion()).isFalse();
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses()).isEmpty();
+		assertThat(ImpactScoreCoverage.notRatedReasonFromAttributes(product, laptop))
+				.isEqualTo(ImpactScoreMeta.NotRatedReason.NO_REAL_CRITERIA);
 
 		product.getAttributes().getIndexed().put("TCO_CERTIFIED", new IndexedAttribute("TCO_CERTIFIED", "10"));
 		product.getAttributes().getIndexed().put("RAM_UPGRADEABLE", new IndexedAttribute("RAM_UPGRADEABLE", "YES"));
-		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses()).isEmpty();
+		assertThat(ImpactScoreCoverage.notRatedReasonFromAttributes(product, laptop))
 				.as("two real criteria, fewer than minRealCriteriaCount")
-				.containsExactly(ExclusionRules.MISSING_EPREL_LOW_COVERAGE);
+				.isEqualTo(ImpactScoreMeta.NotRatedReason.FEW_CRITERIA);
 
 		product.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", "1.5"));
 		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses()).isEmpty();
+		assertThat(ImpactScoreCoverage.notRatedReasonFromAttributes(product, laptop)).isNull();
+
+		product.getAttributes().getReferentielAttributes().remove(ReferentielKey.MODEL);
+		assertThat(ExclusionRules.evaluate(product, laptop).excludedCauses())
+				.containsExactly(ExclusionRules.MISSING_MODEL);
 		assertThat(laptop.isEnabled()).isFalse();
 	}
 
