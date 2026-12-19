@@ -1,6 +1,7 @@
 package org.open4goods.api.services.completion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -26,22 +27,32 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
+import org.open4goods.brand.service.BrandService;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.eprel.EprelModelAlias;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import ch.qos.logback.classic.Level;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 class EprelCompletionServiceTest {
 
@@ -1029,27 +1040,38 @@ class EprelCompletionServiceTest {
 
     /**
      * GOU-4622: a product that is not due for a new EPREL search gets its oven consumption derived again from its
-     * stored record, without searching; an inconsistent record removes the value an earlier rule left.
+     * stored record, without searching; an inconsistent record removes the value an earlier rule left. The fragments go
+     * through the real attribute aggregation and the shipped oven vertical, which store the attribute under its
+     * normalized name and index it.
      */
     @Test
     void processDerivesTheOvenConsumptionAgainFromTheStoredRecord() throws Exception {
+        VerticalConfig oven = new VerticalsConfigService(new SerialisationService(),
+                Mockito.mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver())
+                .getConfigById("oven");
+        AttributeRealtimeAggregationService attributes = new AttributeRealtimeAggregationService(
+                Mockito.mock(BrandService.class), LoggerFactory.getLogger(EprelCompletionServiceTest.class),
+                Mockito.mock(IcecatFeatureResolver.class), ShippedSourceClasses.RESOLVER, new SimpleMeterRegistry());
+        when(aggregator.onDatafragment(any(), eq(product))).thenAnswer(call -> {
+            attributes.onDataFragment(call.getArgument(0), product, oven);
+            return product;
+        });
+        String stored = IdHelper.normalizeAttributeName(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE);
         product.setEprelDatas(ovenRecord("ELECTRIC", 71, 61, 0.52, 0.73, true));
         product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, NOW.toEpochMilli());
 
         assertThat(service.process(vertical, product)).isFalse();
 
-        verify(aggregator).onDatafragment(argThat(fragment ->
-                "0.52".equals(valueOf(fragment, EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE))), eq(product));
         Mockito.verifyNoInteractions(eprelSearchService);
+        assertThat(product.getAttributes().getAll()).containsKey(stored);
+        assertThat(product.getAttributes().getIndexed().get("OVEN_ENERGY_CONSUMPTION_CYCLE").getNumericValue())
+                .isEqualTo(0.52);
 
-        org.open4goods.model.attribute.ProductAttribute stale = new org.open4goods.model.attribute.ProductAttribute();
-        stale.setName(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE);
-        product.getAttributes().getAll().put(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE, stale);
         product.setEprelDatas(ovenRecord("ELECTRIC", 48, 94.7, 0.71, 0.01, true));
-
         service.process(vertical, product);
 
-        assertThat(product.getAttributes().getAll()).doesNotContainKey(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE);
+        assertThat(product.getAttributes().getAll()).doesNotContainKey(stored);
+        assertThat(product.getAttributes().getIndexed()).doesNotContainKey("OVEN_ENERGY_CONSUMPTION_CYCLE");
     }
 
     /** An EPREL oven record of one cavity, in the shape of {@code categorySpecificAttributes}. */

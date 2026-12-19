@@ -40,6 +40,7 @@ import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.eprel.OvenCavityEnergy;
+import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
@@ -2129,7 +2130,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	/**
 	 * Emits the consumption kept from the first cavity of an oven record ({@link OvenCavityEnergy#keptConsumptionKwh})
 	 * under {@link #OVEN_CONSUMPTION_ATTRIBUTE}. Without a kept value, the attribute an earlier record left on the
-	 * product is removed: no stale consumption survives an inconsistent declaration.
+	 * product is removed: no stale consumption survives an inconsistent declaration. The product stores it under its
+	 * normalized name ({@link IdHelper#normalizeAttributeName}), as {@link DataFragment#addAttribute} names it.
 	 */
 	void addOvenEnergyConsumption(DataFragment dataFragment, Product data, Map<String, Object> attributes) {
 		if (!hasOvenCavities(attributes)) {
@@ -2139,7 +2141,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 				? OvenCavityEnergy.keptConsumptionKwh(cavity)
 				: null;
 		if (kwh == null) {
-			data.getAttributes().getAll().remove(OVEN_CONSUMPTION_ATTRIBUTE);
+			data.getAttributes().getAll().remove(IdHelper.normalizeAttributeName(OVEN_CONSUMPTION_ATTRIBUTE));
 			return;
 		}
 		addAttributeValue(dataFragment, OVEN_CONSUMPTION_ATTRIBUTE, BigDecimal.valueOf(kwh).toPlainString());
