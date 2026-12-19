@@ -73,46 +73,57 @@ const rankingPolicyPath = computed(() =>
   resolveLocalizedRoutePath('ranking-and-listing', locale.value)
 )
 
-const { data: categoryName } = await useAsyncData<string>(
+// The render day is read on the server and kept in the payload: no hydration mismatch at midnight.
+const { data: header } = await useAsyncData<{ name: string; day: string }>(
   () => `top-rated-inset-category:${props.vertical}:${props.categorytitle ?? ''}`,
   async () => {
+    const day = new Intl.DateTimeFormat(locale.value, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Europe/Paris',
+    }).format(new Date())
     if (props.categorytitle?.trim()) {
-      return props.categorytitle.trim()
+      return { name: props.categorytitle.trim(), day }
     }
     try {
       const category = await fetchCategoryById(props.vertical)
-      return (
-        category.verticalHomeTitle?.trim() ||
-        category.verticalMetaTitle?.trim() ||
-        ''
-      )
+      return {
+        name:
+          category.verticalHomeTitle?.trim() ||
+          category.verticalMetaTitle?.trim() ||
+          '',
+        day,
+      }
     } catch {
-      return ''
+      return { name: '', day }
     }
   },
   { getCachedData: getLazyHydrationCachedData }
 )
 
-const category = computed(() => categoryName.value || '')
-const categoryLower = computed(() => category.value.toLocaleLowerCase(locale.value))
+const category = computed(() => header.value?.name || '')
 
-// Charter (docs/design/ton-editorial.md): a page title is "the name of a thing, not a slogan" and E1
-// prefers a figure with its source to a qualifier; the name of the category leads, no superlative.
+// Charter (docs/design/ton-editorial.md): a title is "the name of a thing, not a slogan"; E1 asks for a
+// figure with its unit, source and date rather than a qualifier (the lead under the title).
 const title = computed(() =>
   category.value
     ? t('topRatedInset.title', { category: category.value })
     : t('topRatedInset.titleNoCategory')
 )
-const seeAllLabel = computed(() =>
-  t('topRatedInset.seeAll', { category: categoryLower.value })
-)
+// Charter, "Boutons et libellés": 1 to 4 words; the title above names the category.
+const seeAllLabel = computed(() => t('topRatedInset.seeAll'))
 
 const formatCount = (value: number) =>
   new Intl.NumberFormat(locale.value).format(value)
 
 const lead = (shown: number, total: number | null) =>
   total && total > shown
-    ? t('topRatedInset.lead', { shown, total: formatCount(total) })
+    ? t(
+        'topRatedInset.lead',
+        { shown, total: formatCount(total), day: header.value?.day ?? '' },
+        shown
+      )
     : t('topRatedInset.leadNoTotal')
 </script>
 

@@ -39,10 +39,12 @@ const probe = () => {
   }
   const cardList = [...cards.values()].filter(vis)
   const vh = innerHeight
+  // Boîte visible : rectangle de la carte rogné par chaque ancêtre qui masque son débordement (rangée défilante de A).
+  const clip = (e) => { const r = e.getBoundingClientRect(); let { left, right, top, bottom } = r; for (let x = e.parentElement; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') { const q = x.getBoundingClientRect(); if (s.overflowX !== 'visible') { left = Math.max(left, q.left); right = Math.min(right, q.right) } if (s.overflowY !== 'visible' && x !== document.documentElement && x !== document.body) { top = Math.max(top, q.top); bottom = Math.min(bottom, q.bottom) } } } return { left, right, top, bottom, full: left <= r.left + 1 && right >= r.right - 1, any: right - left > 1 && bottom - top > 1 } }
   const out = { products: cardList.length }
   out.firstProduct = cardList.length ? Math.min(...cardList.map(top)) : null
-  out.firstScreenFull = cardList.filter((c) => { const r = c.getBoundingClientRect(); return r.top + scrollY >= 0 && r.bottom + scrollY <= vh && r.right <= innerWidth + 1 }).length
-  out.firstScreenPartial = cardList.filter((c) => { const r = c.getBoundingClientRect(); return r.top + scrollY < vh && r.left < innerWidth }).length
+  out.firstScreenFull = cardList.filter((c) => { const r = c.getBoundingClientRect(); const k = clip(c); return k.full && r.top + scrollY >= 0 && r.bottom + scrollY <= vh && r.right <= innerWidth + 1 }).length
+  out.firstScreenPartial = cardList.filter((c) => { const r = c.getBoundingClientRect(); const k = clip(c); return k.any && r.top + scrollY < vh && k.left < innerWidth }).length
   const ml = [...document.querySelectorAll('a[href]')].filter((a) => MERCH.test(a.getAttribute('href')) && vis(a))
   out.firstMerchant = ml.length ? Math.min(...ml.map(top)) : null
   // prix rognés dans les cartes (même règle que GOU-4306)
