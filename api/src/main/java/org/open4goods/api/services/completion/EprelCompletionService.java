@@ -39,6 +39,8 @@ import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.eprel.OvenCavityEnergy;
+import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.model.util.ProductModelCandidateHelper.ModelCandidateSource;
@@ -71,6 +73,13 @@ import org.slf4j.LoggerFactory;
 public class EprelCompletionService extends AbstractCompletionService {
 
 	public static final String EPREL_DS_NAME = "eprel";
+
+	/**
+	 * Raw attribute of the cycle consumption kept from the first oven cavity of an EPREL record
+	 * ({@link OvenCavityEnergy#keptConsumptionKwh}, GOU-4622): the only EPREL synonym of
+	 * {@code OVEN_ENERGY_CONSUMPTION_CYCLE}.
+	 */
+	public static final String OVEN_CONSUMPTION_ATTRIBUTE = "ovenEnergyConsumptionCycle";
 
 	/**
 	 * Key of {@code datasourceCodes} holding the {@link #searchSignature signature} of the inputs of the last
@@ -335,6 +344,28 @@ public class EprelCompletionService extends AbstractCompletionService {
 	public String getDatasourceName() {
 		// No datasource name for resource completion
 		return EPREL_DS_NAME;
+	}
+
+	/**
+	 * Processes the product when {@link #shouldProcess} says so; otherwise derives again, from its stored EPREL record,
+	 * the oven consumption ({@link #OVEN_CONSUMPTION_ATTRIBUTE}, GOU-4622), so that a change of that rule applies to
+	 * every product at the next batch instead of after its next EPREL search.
+	 */
+	@Override
+	public boolean process(VerticalConfig vertical, Product data) {
+		if (super.process(vertical, data)) {
+			return true;
+		}
+		if (data.getEprelDatas() != null && hasOvenCavities(data.getEprelDatas().getCategorySpecificAttributes())) {
+			DataFragment df = initDataFragment(data);
+			addOvenEnergyConsumption(df, data, data.getEprelDatas().getCategorySpecificAttributes());
+			try {
+				aggregator.onDatafragment(df, data);
+			} catch (AggregationSkipException e) {
+				logger.error("Error occurs during EPREL oven consumption aggregation", e);
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -2020,6 +2051,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			DataFragment df = initDataFragment(data);
 			addCategoryAttributes(df, chars, "");
 			addCoreEprelAttributes(df, data.getEprelDatas());
+			addOvenEnergyConsumption(df, data, chars);
 			fragment.add(df);
 
 		}
@@ -2093,6 +2125,30 @@ public class EprelCompletionService extends AbstractCompletionService {
 		} catch (NumberFormatException e) {
 			// unreadable value: left missing
 		}
+	}
+
+	/**
+	 * Emits the consumption kept from the first cavity of an oven record ({@link OvenCavityEnergy#keptConsumptionKwh})
+	 * under {@link #OVEN_CONSUMPTION_ATTRIBUTE}. Without a kept value, the attribute an earlier record left on the
+	 * product is removed: no stale consumption survives an inconsistent declaration. The product stores it under its
+	 * normalized name ({@link IdHelper#normalizeAttributeName}), as {@link DataFragment#addAttribute} names it.
+	 */
+	void addOvenEnergyConsumption(DataFragment dataFragment, Product data, Map<String, Object> attributes) {
+		if (!hasOvenCavities(attributes)) {
+			return;
+		}
+		Double kwh = ((List<?>) attributes.get("cavities")).getFirst() instanceof Map<?, ?> cavity
+				? OvenCavityEnergy.keptConsumptionKwh(cavity)
+				: null;
+		if (kwh == null) {
+			data.getAttributes().getAll().remove(IdHelper.normalizeAttributeName(OVEN_CONSUMPTION_ATTRIBUTE));
+			return;
+		}
+		addAttributeValue(dataFragment, OVEN_CONSUMPTION_ATTRIBUTE, BigDecimal.valueOf(kwh).toPlainString());
+	}
+
+	private static boolean hasOvenCavities(Map<String, Object> attributes) {
+		return attributes != null && attributes.get("cavities") instanceof List<?> cavities && !cavities.isEmpty();
 	}
 
 	private DataFragment initDataFragment(Product data) {

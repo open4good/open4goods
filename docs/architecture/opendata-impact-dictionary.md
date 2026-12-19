@@ -87,7 +87,7 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 
 | Colonne | Unité | Définition | Source |
 |---|---|---|---|
-| `oven_energy_consumption_cycle_kwh_cycle` | kWh/cycle | Consommation d'énergie par cycle | Attribut `OVEN_ENERGY_CONSUMPTION_CYCLE` (EPREL, Icecat, marchands) |
+| `oven_energy_consumption_cycle_kwh_cycle` | kWh/cycle | Consommation d'énergie par cycle | Attribut `OVEN_ENERGY_CONSUMPTION_CYCLE` (EPREL : mode le plus efficace, contrôlé par l'indice, GOU-4622) |
 | `oven_energy_consumption_cycle_source` | - | Sources qui confirment la valeur publiée de Consommation d'énergie par cycle, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `OVEN_ENERGY_CONSUMPTION_CYCLE` |
 | `warranty_year` | Year(s) | Durée de garantie | Attribut `WARRANTY` (EPREL, Icecat, marchands) |
 | `warranty_source` | - | Sources qui confirment la valeur publiée de Durée de garantie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WARRANTY` |

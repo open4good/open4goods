@@ -46,6 +46,10 @@ The `verticals` module stores YAML configuration describing product verticals.
   A vertical that rates the same quantity on another scale gets its `numericMapping` from
   `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner and oven `CLASSE_ENERGY`, A+++ to D); the
   loader refuses a vertical id there without its matrix. It also refuses an unknown field in a matrix.
+- One quantity, one EPREL synonym: an indexed attribute keeps one source per datasource, the first one read, so two
+  EPREL fields of one key make the value depend on the field order. When EPREL declares a quantity in several fields,
+  `EprelCompletionService` derives one raw attribute and only it is a synonym (`batteryEnduranceCycles`;
+  `ovenEnergyConsumptionCycle`, the lower oven mode checked against the efficiency index, GOU-4622).
 - The catalogue keeps names, synonyms, parser, mappings, scoring and comparison rules. `preferredSources` and
   `referentials.icecat` are refused there; EPREL, ETIM and Wikidata referentials stay.
 - `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.

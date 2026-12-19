@@ -492,6 +492,20 @@ product's brand and family, set by `BrandReliabilityAggregationService`
   the same in every vertical, so it is set with the score, which has no
   attribute.
 
+### 2.12 Ovens: one EPREL consumption, checked against the efficiency index (GOU-4622)
+
+Decision of 2026-12-19 (`decisions.md`, analysis in the document `analyse` of GOU-4622).
+
+- **Kept consumption.** `EprelCompletionService` reads the first cavity of the EPREL record and keeps the lower of
+  its conventional and fan-forced consumptions (kWh), the mode the EEI is computed on, when it is within 15 % of
+  `EEI x SEC / 100` (`OvenCavityEnergy`, Regulation (EU) No 65/2014: `SEC = 0.0042 V + 0.55` kWh for an electric
+  cavity, `0.044 V + 3.53` MJ for a gas one). It is emitted alone as `ovenEnergyConsumptionCycle`, the only EPREL
+  synonym of `OVEN_ENERGY_CONSUMPTION_CYCLE`, and derived again at every batch from the stored record. An
+  inconsistent value is dropped, the other mode is not taken instead.
+- **Effect** (production, 2026-12-19, against `main` after GOU-4589): the value of 845 of the 1,983 kept ovens
+  changes; 19 ovens leave the rated cohort; the consumption bounds go from 0.54 / 1.48 to 0.52 / 1.08 kWh and the
+  electric median from 12.00 to 10.68. Gas ovens are separated by the next lot (decision of the same day).
+
 ## 3. Exclusion
 
 - `updateExcludeStatus` adds `missing_eprel` only when
