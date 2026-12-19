@@ -179,6 +179,8 @@ jobs:
           GOOGLE_SSO_CLIENT_SECRET: ${{ secrets.GOOGLE_SSO_CLIENT_SECRET }}
           O4G_MACHINE_TOKEN: ${{ secrets.O4G_MACHINE_TOKEN }}
           FRONT_API_JWT_SECRET: ${{ secrets.FRONT_API_JWT_SECRET }}
+          API_METRIKS_KEY: ${{ secrets.API_METRIKS_KEY }}
+          FRONT_API_METRIKS_KEY: ${{ secrets.FRONT_API_METRIKS_KEY }}
         run: scripts/deploy/render-service-secrets.sh --if-present apply beta frontend
 
       - name: Publish frontend

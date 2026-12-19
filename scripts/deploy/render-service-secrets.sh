@@ -86,6 +86,7 @@
 # | api       | O4G_SBA_PASSWORD                | tree    | o4g.actuator.monitor.password                                                  | optional |
 # | api       | O4G_INTERNAL_API_KEY            | tree    | admin-key                                                                      | optional |
 # | api       | API_METRIKS_KEY                 | tree    | metriks-key (opens /api/metriks/** only, Metriks workflow)                     | optional |
+# | api       | API_METRIKS_PLAUSIBLE_API_KEY   | tree    | metriks.plausible.api-key (Plausible Stats API, read only, GOU-4574)           | optional |
 # | api       | AGENT_RUNNER_TOKEN              | tree    | questions.orchestrator.runner-token (agent-runner bearer, GOU-2817)            | optional |
 # | api       | GOOGLE_SSO_CLIENT_ID            | tree    | spring.security.oauth2.client.registration.google.client-id                    | optional |
 # | api       | GOOGLE_SSO_CLIENT_SECRET        | tree    | spring.security.oauth2.client.registration.google.client-secret                | optional |
@@ -126,6 +127,8 @@
 # | frontend  | O4G_MACHINE_TOKEN               | env     | NUXT_MACHINE_TOKEN (runtimeConfig.machineToken)                                | optional |
 # | frontend  | O4G_MACHINE_TOKEN               | env     | MACHINE_TOKEN (token check of publish-frontend.sh)                             | optional |
 # | frontend  | FRONT_API_JWT_SECRET            | env     | FRONT_SECURITY_JWT_SECRET (server/utils/auth.ts, read at request time)          | optional |
+# | frontend  | API_METRIKS_KEY                 | env     | NUXT_METRIKS_API_KEY (runtimeConfig.metriksApiKey, server only, GOU-4574)      | optional |
+# | frontend  | FRONT_API_METRIKS_KEY           | env     | NUXT_METRIKS_FRONT_API_KEY (runtimeConfig.metriksFrontApiKey, server only)     | optional |
 # | agent-runner | AGENT_RUNNER_TOKEN           | env     | RUNNER_TOKEN (runner.token, Bearer token of every runner request)              | optional |
 # | agent-runner | AGENT_RUNNER_ANTHROPIC_API_KEY | env   | ANTHROPIC_API_KEY (runner.claude.api-key, Claude Code runs)                    | optional |
 # | agent-runner | AGENT_RUNNER_CODEX_API_KEY   | env     | CODEX_API_KEY (runner.codex.api-key, Codex runs)                               | optional |
@@ -146,6 +149,8 @@
 #   O4G_MACHINE_TOKEN     front-api (X-Shared-Token check) <-> frontend and mcp-server (send it); it must
 #                         match [A-Za-z0-9/._-] because the frontend reads an env line.
 #   FRONT_API_JWT_SECRET  front-api (signs) <-> frontend (verifies admin tokens); same rule.
+#   API_METRIKS_KEY       api (metriks-key) <-> frontend (sends it to /api/metriks/**, GOU-4574); same rule.
+#   FRONT_API_METRIKS_KEY front-api (front.security.metriks-key) <-> frontend (same, GOU-4574); same rule.
 #   AGENT_RUNNER_TOKEN    agent-runner (checks the Bearer token) <-> api (sends it; its row comes with the
 #                         orchestrator, GOU-2817); same rule.
 #   O4G_INTERNAL_API_KEY  front-api (front.affiliation-partners.api-key, sent to api) <->
@@ -203,6 +208,7 @@ api O4G_SBA_PASSWORD tree spring.boot.admin.client.password optional
 api O4G_SBA_PASSWORD tree o4g.actuator.monitor.password optional
 api O4G_INTERNAL_API_KEY tree admin-key optional
 api API_METRIKS_KEY tree metriks-key optional
+api API_METRIKS_PLAUSIBLE_API_KEY tree metriks.plausible.api-key optional
 api AGENT_RUNNER_TOKEN tree questions.orchestrator.runner-token optional
 api GOOGLE_SSO_CLIENT_ID tree spring.security.oauth2.client.registration.google.client-id optional
 api GOOGLE_SSO_CLIENT_SECRET tree spring.security.oauth2.client.registration.google.client-secret optional
@@ -243,6 +249,8 @@ frontend GOOGLE_SSO_CLIENT_SECRET env NUXT_GOOGLE_OAUTH_CLIENT_SECRET required
 frontend O4G_MACHINE_TOKEN env NUXT_MACHINE_TOKEN optional
 frontend O4G_MACHINE_TOKEN env MACHINE_TOKEN optional
 frontend FRONT_API_JWT_SECRET env FRONT_SECURITY_JWT_SECRET optional
+frontend API_METRIKS_KEY env NUXT_METRIKS_API_KEY optional
+frontend FRONT_API_METRIKS_KEY env NUXT_METRIKS_FRONT_API_KEY optional
 agent-runner AGENT_RUNNER_TOKEN env RUNNER_TOKEN optional
 agent-runner AGENT_RUNNER_ANTHROPIC_API_KEY env ANTHROPIC_API_KEY optional
 agent-runner AGENT_RUNNER_CODEX_API_KEY env CODEX_API_KEY optional
