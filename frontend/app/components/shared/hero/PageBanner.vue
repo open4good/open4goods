@@ -1,7 +1,7 @@
 <template>
   <section
     class="page-banner"
-    :class="`page-banner--${tone}`"
+    :class="[`page-banner--${tone}`, { 'page-banner--detached': detached }]"
     :aria-labelledby="headingId"
     data-testid="page-banner"
   >
@@ -74,6 +74,9 @@ withDefaults(
     // `headingLevel` of PageHeader: h2 when the page has its own h1 above (`/questions`, GOU-4203).
     headingLevel?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
     tone?: 'plain' | 'gradient'
+    // The banner is not flush with the app bar (in a container, or under other content): it stays in its box
+    // instead of running under the rounded corners of the bar.
+    detached?: boolean
     breadcrumbs?: Array<{ title: string; link?: string }>
     breadcrumbAriaLabel?: string
     meta?: string | null
@@ -83,6 +86,7 @@ withDefaults(
   {
     headingLevel: 'h1',
     tone: 'plain',
+    detached: false,
     breadcrumbs: () => [],
     breadcrumbAriaLabel: '',
     meta: null,
@@ -221,11 +225,20 @@ const hasAside = computed(() => Boolean(slots.aside))
     outline: 2px solid rgb(var(--v-theme-focus-ring))
     outline-offset: 2px
 
+// The banner runs under the rounded corners of the app bar (`--app-bar-radius`), which otherwise show the grey
+// page background at scroll 0. A shadow only: the box keeps its height.
+.page-banner--plain:not(.page-banner--detached)
+  box-shadow: 0 calc(-1 * var(--app-bar-radius)) 0 rgb(var(--v-theme-surface-card))
+
 // Category banner on the gradient: two stops, #0088D6 retired. Every text takes `text.on-gradient`; chips and
 // the sub-category card keep an opaque `surface.card` with a 1 px `text.on-gradient` outline (required).
 .page-banner--gradient
-  background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
+  // Under the corners of the app bar, a shadow cannot carry the gradient: it is painted under a transparent top
+  // border, whose height the margin takes back.
+  background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end))) border-box
+  border-top: var(--app-bar-radius) solid transparent
   border-bottom: 0
+  margin-top: calc(-1 * var(--app-bar-radius))
   color: rgb(var(--v-theme-text-on-gradient))
 
   .page-banner__title,

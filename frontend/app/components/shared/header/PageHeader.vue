@@ -135,6 +135,7 @@ const {
 // === DA v1 banner (docs/design/bandeau-en-tete.md, choice 9 A) ===
 // With designV1Enabled, every PageHeader renders the common white banner with a rule: no eyebrow, no
 // background, one action; the media column moves under the banner. Off, the markup below stays as it is.
+// A banner titled h2 or lower sits under the h1 of its page (`/questions`), not under the app bar: detached.
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const { t } = useI18n()
 const slots = useSlots()
@@ -246,6 +247,7 @@ const handleIntersection = (
       :title="title"
       :heading-id="headingLabelId"
       :heading-level="headingLevel"
+      :detached="headingLevel !== 'h1'"
       :breadcrumbs="bannerBreadcrumbs"
       :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
       :meta="meta"

@@ -30,6 +30,7 @@
         <header class="docs-page__header">
           <PageBanner
             v-if="designV1Enabled"
+            detached
             :title="doc.title ?? ''"
             :heading-id="headingId"
             :breadcrumbs="bannerBreadcrumbs"

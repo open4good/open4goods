@@ -267,6 +267,9 @@ const verticals = computed(() => props.verticals)
 
 <style scoped lang="sass">
 .pwa-landing
+  // Its background runs under the rounded corners of the app bar; the padding gives the content back its place.
+  margin-top: calc(-1 * var(--app-bar-radius))
+  padding-top: var(--app-bar-radius)
   padding-bottom: calc(env(safe-area-inset-bottom) + 88px)
   background: linear-gradient(135deg, rgba(var(--v-theme-surface-primary-100), 0.8), rgba(var(--v-theme-surface-default), 0.9))
 

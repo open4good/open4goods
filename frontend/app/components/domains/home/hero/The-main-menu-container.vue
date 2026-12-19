@@ -26,7 +26,7 @@ const handleToggleDrawer = () => emit('toggle-drawer')
 .main-menu-app-bar
   color: rgb(var(--v-theme-text-neutral-strong))
   background-color: rgb(var(--v-theme-surface-default))
-  border-radius: 0 0 40px 40px
+  border-radius: 0 0 var(--app-bar-radius) var(--app-bar-radius)
   box-shadow: 0 16px 28px rgba(var(--v-theme-shadow-primary-600), 0.12);
 
 // DA v1 (GOU-3893): the header has its own role (`surface.header`, couleurs.md § 1), not the page surface.

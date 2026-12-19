@@ -684,6 +684,8 @@ const scrollToNext = () => {
 // `text.on-gradient`; the search field and the chips an opaque `surface.card` with a 1 px `text.on-gradient` outline.
 .home-hero--gradient
   background: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end)))
+  // Runs under the rounded corners of the app bar. Painted outside the box: the hero keeps its `100dvh`.
+  border-image: linear-gradient(120deg, rgb(var(--v-theme-gradient-start)), rgb(var(--v-theme-gradient-end))) 0 fill / 0 / var(--app-bar-radius) 0 0
 
   .home-hero__title,
   .home-hero__title-subtitle,
