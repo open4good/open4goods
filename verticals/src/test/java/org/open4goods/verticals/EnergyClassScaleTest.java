@@ -24,6 +24,9 @@ class EnergyClassScaleTest {
 
     private static final List<String> AIR_CONDITIONER_SCALE = List.of("A+++", "A++", "A+", "A", "B", "C", "D");
 
+    /** Label of Delegated Regulation (EU) 65/2014, the one of the EPREL ovens ({@code energyClassRange APPP_D}). */
+    private static final List<String> OVEN_SCALE = List.of("A+++", "A++", "A+", "A", "B", "C", "D");
+
     @ParameterizedTest
     @ValueSource(strings = { "CLASSE_ENERGY", "CLASSE_ENERGY_SDR", "CLASSE_ENERGY_HDR" })
     void legacyLabelsAreNotScoredAndCurrentLabelsAreStrictlyOrdered(String key) throws Exception {
@@ -71,5 +74,36 @@ class EnergyClassScaleTest {
         assertThat(attribute.getSynonyms()).isEqualTo(tvClass.getSynonyms());
         assertThat(attribute.getParser().getTokenMatch()).isEqualTo(tvClass.getParser().getTokenMatch());
         assertThat(attribute.getMappings()).isEqualTo(tvClass.getMappings());
+    }
+
+    /**
+     * GOU-4589: ovens carry the A+++ to D label. Read on the A to G scale, A++ and A+ had no score and A scored 100, so
+     * the first ovens of the ranking were A++ without a class score and A cookers at 20/20.
+     */
+    @Test
+    void ovensScoreEveryClassOfTheirLabelInOrder() throws Exception {
+        VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        AttributeConfig attribute = service.getConfigById("oven").getAttributesConfig()
+                .getAttributeConfigByKey("CLASSE_ENERGY");
+
+        assertThat(attribute.getNumericMapping()).containsOnlyKeys(OVEN_SCALE);
+        double previous = Double.MAX_VALUE;
+        for (String label : OVEN_SCALE) {
+            double score = attribute.getNumericMapping().get(label);
+            assertThat(score).as("%s must score below the previous class", label).isLessThan(previous);
+            previous = score;
+        }
+        assertThat(attribute.getNumericMapping().get("A++")).isGreaterThan(attribute.getNumericMapping().get("A"));
+        assertThat(attribute.getNumericMapping()).containsEntry("A+++", attribute.getScoring().getNormalization()
+                .getParams().getFixedMax()).containsEntry("D", attribute.getScoring().getNormalization().getParams()
+                .getFixedMin());
+        assertThat(attribute.isAsScore()).isTrue();
+
+        // The other verticals of the catalogue keep the A to G scale
+        for (String verticalId : List.of("dishwasher", "washing-machine", "refrigerator", "tv")) {
+            assertThat(service.getConfigById(verticalId).getAttributesConfig().getAttributeConfigByKey("CLASSE_ENERGY")
+                    .getNumericMapping()).as("scale of %s", verticalId).containsOnlyKeys(SCALE);
+        }
     }
 }

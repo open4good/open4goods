@@ -2003,6 +2003,98 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-4589: EPREL lists the conventional and the fan-forced consumption of an oven cavity under two names of the
+	 * same key, and an indexed attribute keeps one source per datasource: the first field read wins, and the other
+	 * is dropped. Two freestanding cookers declare 0.01 kWh for the fan-forced one (NIKKEI SN554WE, EPREL 2758893, and
+	 * BEKO CSS42014FS, EPREL 2124909), and were rated 20/20 on it. The value outside the plausible range of the
+	 * vertical does not vote: the conventional consumption, which their efficiency index confirms, is indexed.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "NIKKEI SN554WE|0.71|0.01|0.71", "BEKO CSS42014FS|0.74|0.01|0.74" })
+	void onProductIgnoresAnOvenCycleConsumptionOfOneHundredthOfAKilowattHour(String model, String conventional,
+			String fanForced, String expected) throws Exception {
+		// Both orders: the record is stored with the fan-forced field first, and only one source per datasource is kept
+		for (boolean fanForcedFirst : new boolean[] { true, false }) {
+			Product product = new Product(123L);
+			product.getAttributes().setAll(new LinkedHashMap<>());
+			if (fanForcedFirst) {
+				addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLEFANFORCED", fanForced, "eprel");
+			}
+			addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLE", conventional, "eprel");
+			if (!fanForcedFirst) {
+				addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLEFANFORCED", fanForced, "eprel");
+			}
+
+			service.onProduct(product, realVerticals.getConfigById("oven"));
+
+			IndexedAttribute consumption = product.getAttributes().getIndexed().get("OVEN_ENERGY_CONSUMPTION_CYCLE");
+			assertThat(consumption).as("consumption of %s, fan-forced first: %s", model, fanForcedFirst).isNotNull();
+			assertThat(consumption.getNumericValue()).as("consumption of %s, fan-forced first: %s", model, fanForcedFirst)
+					.isEqualTo(Double.parseDouble(expected));
+		}
+	}
+
+	/**
+	 * GOU-4589: a cooker whose only EPREL consumption is 0.01 kWh has no consumption: neither the product page nor the
+	 * ImpactScore uses it.
+	 */
+	@Test
+	void onProductDoesNotIndexAnOvenCycleConsumptionOfOneHundredthOfAKilowattHour() throws Exception {
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLEFANFORCED", "0.01", "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById("oven"));
+
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("OVEN_ENERGY_CONSUMPTION_CYCLE");
+	}
+
+	/**
+	 * GOU-4589: the EPREL record of the KAISER EG 9346 (gas, 2910017) declares 5.65 for its conventional
+	 * consumption, the MJ figure of the gas cavity (1.57 kWh), and 1.58 kWh for the fan-forced one. 5.65 is out of
+	 * range; the plausible source is indexed.
+	 */
+	@Test
+	void onProductIgnoresAGasOvenConsumptionExpressedInMegajoules() throws Exception {
+		Product product = new Product(123L);
+		product.getAttributes().setAll(new LinkedHashMap<>());
+		addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLE", "5.65", "eprel");
+		addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLEFANFORCED", "1.58", "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById("oven"));
+
+		assertThat(product.getAttributes().getIndexed().get("OVEN_ENERGY_CONSUMPTION_CYCLE").getNumericValue())
+				.isEqualTo(1.58);
+	}
+
+	/**
+	 * GOU-4589: an oven keeps a gas cavity consumption of 2.0 to 2.4 kWh, and a plausible electric one.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = { "0.44", "0.52", "1.3", "2.42" })
+	void onProductKeepsAPlausibleOvenCycleConsumption(String raw) throws Exception {
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "CAVITIES[0]-ENERGYCONSUMPTIONCYCLE", raw, "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById("oven"));
+
+		assertThat(product.getAttributes().getIndexed().get("OVEN_ENERGY_CONSUMPTION_CYCLE").getNumericValue())
+				.isEqualTo(Double.parseDouble(raw));
+	}
+
+	/**
+	 * GOU-4589: the 0.8 efficiency index of a class B oven (ORBEGOZO HO 985) is not an index of Regulation 65/2014.
+	 */
+	@Test
+	void onProductDoesNotIndexAnImplausibleOvenEfficiencyIndex() throws Exception {
+		Product product = new Product(123L);
+		addSourcedAttribute(product, "CAVITIES[0]-ENERGYEFFICIENCYINDEX", "0.8", "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById("oven"));
+
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("OVEN_ENERGY_EFFICIENCY_INDEX");
+	}
+
+	/**
 	 * Returns the attribute configuration shipped for a vertical, with its real synonyms, parser and mappings.
 	 */
 	private static AttributeConfig realAttribute(String verticalId, String key) {
