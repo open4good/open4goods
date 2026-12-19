@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -65,7 +66,10 @@ class CssMetriksServiceTest {
                     Arrays.stream(CssExclusionReason.values())
                             .map(r -> "css.eligibility.excluded." + r.name().toLowerCase())),
             Stream.of("css.sync.held", "css.sync.expiring_24h", "css.sync.inserted_24h", "css.sync.renewed_24h",
-                    "css.sync.deleted_24h", "css.sync.rejected_24h", "css.sync.runs_24h"))
+                    "css.sync.deleted_24h", "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h",
+                    "css.sync.capped_24h", "css.verdict.products", "css.verdict.approved", "css.verdict.pending",
+                    "css.verdict.disapproved", "css.verdict.no_status", "css.verdict.approved_per_100",
+                    "css.verdict.with_issues", "css.verdict.quota_usage_max"))
             .toList();
 
     @TempDir
@@ -100,7 +104,8 @@ class CssMetriksServiceTest {
         assertThat(events.values()).extracting(MetriksEvent::status).containsOnly(MetriksEvent.STATUS_OK);
         assertThat(events.values()).allSatisfy(e -> {
             assertThat(e.groups()).containsExactly("css");
-            assertThat(e.unit()).isEqualTo("count");
+            assertThat(e.unit()).isEqualTo(e.id().equals("css.verdict.approved_per_100")
+                    || e.id().equals("css.verdict.quota_usage_max") ? "percent" : "count");
             assertThat(e.description()).isNotBlank();
             assertThat(e.tags()).isNotEmpty();
         });
@@ -234,7 +239,8 @@ class CssMetriksServiceTest {
         Map<String, Long> nullReason = new java.util.HashMap<>();
         nullReason.put(null, 1L);
         when(stats.lastRuns(CssMetriksService.WINDOW)).thenReturn(
-                new CssSyncStatsService.SyncWindow("2026-12-17T12:00:00Z", 1, 0, 0, 0, nullReason, null));
+                new CssSyncStatsService.SyncWindow("2026-12-17T12:00:00Z", 1, 0, 0, 0, nullReason, null, 0, 0,
+                        Map.of()));
         CssMetriksService service = new CssMetriksService(properties, this::dryRun, () -> stats, CLOCK);
 
         Map<String, MetriksEvent> events = byId(service.collect());
@@ -438,6 +444,125 @@ class CssMetriksServiceTest {
         assertThat(body).doesNotContainPattern("\\d{8,}");
     }
 
+    @Test
+    void verdictGivesTheTotalsOfTheLastReadWithoutGtin() throws Exception {
+        properties.getVerdict().setEnabled(true);
+        CssVerdictStore.of(properties).writeSummary(new CssVerdictSummary(NOW.minus(Duration.ofHours(3)).toString(),
+                null, "FR", 203, 150, 3, 50, 0, 60, List.of("css_organic_experiences"),
+                List.of(new CssVerdictSummary.Issue("image_link_broken", "image_link", "disapproved", 40)),
+                List.of(new CssVerdictSummary.Quota("css-products-list", 30, 1000, 100),
+                        new CssVerdictSummary.Quota("css-product-inputs-insert", 500, 2000, 200))));
+
+        MetriksResponse response = service().collect();
+        Map<String, MetriksEvent> events = byId(response);
+
+        assertThat(verdictIds()).allSatisfy(id -> {
+            assertThat(events.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_OK);
+            assertThat(events.get(id).params()).as(id).containsEntry("state", "ok").containsEntry("country", "FR")
+                    .containsEntry("readAt", "2026-12-18T09:00:00Z");
+        });
+        assertThat(events.get("css.verdict.products").value()).isEqualTo(203L);
+        assertThat(events.get("css.verdict.approved").value()).isEqualTo(150L);
+        assertThat(events.get("css.verdict.pending").value()).isEqualTo(3L);
+        assertThat(events.get("css.verdict.disapproved").value()).isEqualTo(50L);
+        assertThat(events.get("css.verdict.approved_per_100").value()).isEqualTo(73.9);
+        assertThat(events.get("css.verdict.with_issues").value()).isEqualTo(60L);
+        assertThat(events.get("css.verdict.with_issues").params().get("rows")).isEqualTo(List.of(Map.of("code",
+                "image_link_broken", "attribute", "image_link", "servability", "disapproved", "count", 40L)));
+        assertThat(events.get("css.verdict.quota_usage_max").value()).isEqualTo(25.0);
+        assertNoLeak(json(response));
+    }
+
+    @Test
+    void failedOrStaleVerdictIsAnErrorNeverAZero() throws Exception {
+        properties.getVerdict().setEnabled(true);
+        CssVerdictStore store = CssVerdictStore.of(properties);
+        store.writeSummary(CssVerdictSummary.failed(NOW.minus(Duration.ofHours(1)).toString(), "PERMISSION_DENIED",
+                "FR"));
+
+        Map<String, MetriksEvent> failed = byId(service().collect());
+
+        assertThat(verdictIds()).allSatisfy(id -> {
+            assertThat(failed.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
+            assertThat(failed.get(id).value()).as(id).isNull();
+            assertThat(failed.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.VERDICT_FAILED);
+            assertThat(failed.get(id).params()).as(id).containsEntry("failure", "PERMISSION_DENIED");
+        });
+
+        store.writeSummary(new CssVerdictSummary(NOW.minus(Duration.ofDays(3)).toString(), null, "FR", 1, 1, 0, 0, 0,
+                0, List.of(), List.of(), List.of()));
+        Map<String, MetriksEvent> stale = byId(service().collect());
+        assertThat(verdictIds()).allSatisfy(id -> {
+            assertThat(stale.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
+            assertThat(stale.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.VERDICT_STALE);
+        });
+
+        Files.writeString(tmp.resolve("dry-run").resolve("verdict").resolve("summary.json"), "{\"readAt\":");
+        Map<String, MetriksEvent> unreadable = byId(service().collect());
+        assertThat(unreadable.get("css.verdict.approved").errorMessage())
+                .isEqualTo(CssMetriksService.VERDICT_UNREADABLE);
+    }
+
+    @Test
+    void verdictDisabledOrNotYetReadIsMarkedWithoutFigures() throws Exception {
+        Map<String, MetriksEvent> disabled = byId(service().collect());
+        assertThat(verdictIds()).allSatisfy(id -> {
+            assertThat(disabled.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_OK);
+            assertThat(disabled.get(id).value()).as(id).isNull();
+            assertThat(disabled.get(id).params()).as(id).containsEntry("state", "verdict_disabled");
+        });
+
+        properties.getVerdict().setEnabled(true);
+        Map<String, MetriksEvent> noRead = byId(service().collect());
+        assertThat(noRead.get("css.verdict.approved").params()).containsEntry("state", "no_verdict");
+        assertThat(noRead.get("css.verdict.approved").value()).isNull();
+    }
+
+    @Test
+    void failedAndCappedRunsAreCounted() throws Exception {
+        CssSyncHistoryStore history = CssSyncHistoryStore.nextTo(stateFile);
+        history.append(NOW.minus(Duration.ofHours(5)), new CssSyncReport(4, 1, 0, 0, 0, 0, Map.of(), false, true,
+                "IllegalStateException"));
+        history.append(NOW.minus(Duration.ofHours(4)), new CssSyncReport(4, 2, 0, 0, 0, 0, Map.of(), true, false));
+        history.append(NOW.minus(Duration.ofHours(3)), new CssSyncReport(4, 2, 0, 0, 0, 0, Map.of(), false, true));
+
+        Map<String, MetriksEvent> events = byId(service().collect());
+
+        assertThat(events.get("css.sync.aborted_24h").value()).isEqualTo(2L);
+        assertThat(events.get("css.sync.aborted_24h").params().get("rows"))
+                .isEqualTo(List.of(Map.of("reason", "IllegalStateException", "count", 1L)));
+        assertThat(events.get("css.sync.capped_24h").value()).isEqualTo(1L);
+        assertThat(events.get("css.sync.runs_24h").value()).isEqualTo(3L);
+    }
+
+    @Test
+    void failedDryRunKeepsThePreviousFilesAndIsNoLongerShownOk() throws Exception {
+        dryRun().run();
+        Path ndjson = tmp.resolve("dry-run").resolve("tv.ndjson");
+        String before = Files.readString(ndjson);
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(
+                CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100), CssTestFixtures.offer("shop-c.fr", 90)),
+                null));
+
+        assertThatThrownBy(() -> dryRun().run()).isInstanceOf(RuntimeException.class);
+
+        assertThat(Files.readString(ndjson)).isEqualTo(before);
+        assertThat(tmp.resolve("dry-run").resolve("tv.ndjson.tmp")).doesNotExist();
+        Map<String, MetriksEvent> events = byId(service().collect());
+        for (String id : eligibilityIds()) {
+            assertThat(events.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
+            assertThat(events.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.DRY_RUN_FAILED);
+            assertThat(events.get(id).params()).as(id).containsEntry("state", "failed")
+                    .containsEntry("generatedAt", "2026-12-18T04:00:00Z");
+        }
+        assertThat(events.get("css.eligibility.vertical.tv.eligible").status()).isEqualTo(MetriksEvent.STATUS_ERROR);
+
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(
+                CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100), CssTestFixtures.offer("shop-b.fr", 110))));
+        dryRun().run();
+        assertThat(byId(service().collect()).get("css.eligibility.eligible").status()).isEqualTo(MetriksEvent.STATUS_OK);
+    }
+
     // ------------------------------------------------------------------
 
     private CssMetriksService service() {
@@ -492,7 +617,7 @@ class CssMetriksServiceTest {
 
     private static void assertHistoryErrors(Map<String, MetriksEvent> events) {
         for (String id : List.of("css.sync.inserted_24h", "css.sync.renewed_24h", "css.sync.deleted_24h",
-                "css.sync.rejected_24h", "css.sync.runs_24h")) {
+                "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h", "css.sync.capped_24h")) {
             assertThat(events.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
             assertThat(events.get(id).value()).as(id).isNull();
             assertThat(events.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.HISTORY_UNREADABLE);
@@ -506,6 +631,10 @@ class CssMetriksServiceTest {
 
     private static List<String> syncIds() {
         return FIXED_IDS.stream().filter(id -> id.startsWith("css.sync.")).toList();
+    }
+
+    private static List<String> verdictIds() {
+        return FIXED_IDS.stream().filter(id -> id.startsWith("css.verdict.")).toList();
     }
 
     private static String json(MetriksResponse response) throws Exception {

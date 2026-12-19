@@ -45,7 +45,7 @@ class CssContextStartupTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(PropertiesOnly.class, CssEligibilityService.class, CssProductInputMapper.class,
                     CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class,
-                    CssDryRunStartupRunner.class, CssSyncStatsService.class)
+                    CssDryRunStartupRunner.class, CssSyncStatsService.class, CssVerdictService.class)
             .withBean(ProductRepository.class, () -> mock(ProductRepository.class))
             .withBean(VerticalsConfigService.class, () -> mock(VerticalsConfigService.class))
             .withBean(MerchantDomainsService.class, () -> mock(MerchantDomainsService.class))
@@ -62,7 +62,19 @@ class CssContextStartupTest {
             assertThat(context).doesNotHaveBean(CssSyncService.class);
             assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
             assertThat(context).doesNotHaveBean(CssSyncStatsService.class);
+            assertThat(context).doesNotHaveBean(CssVerdictService.class);
         });
+    }
+
+    @Test
+    void verdictReadStartsWithTheSynchronisationDisabled() {
+        runner.withPropertyValues("front.css.enabled=true", "front.css.verdict.enabled=true",
+                "front.css.sync.simulated=true").run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(CssVerdictService.class);
+                    assertThat(context).hasSingleBean(SimulatedCssProductsClient.class);
+                    assertThat(context).doesNotHaveBean(CssSyncService.class);
+                });
     }
 
     @Test

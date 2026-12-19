@@ -737,7 +737,8 @@ page read it.
   `css.products.expired`, timer `css.products.sync.duration` (a run), timer
   `css.products.call.duration{operation=insert|delete,result=success|<gRPC code>|UNEXPECTED}` (one call, as seen by
   front-api; `UNEXPECTED` is not an answer of Google and fails the run). The last log line of a run gives its duration,
-  its calls and their average time.
+  its calls and their average time; it is logged at `WARN` (prod logs `org.open4goods` at `warn`), as the end of a
+  dry run and of a verdict read (GOU-4496).
 - History (GOU-4497): each completed run report is appended to `<state-file stem>-history.json` next to the state
   file (atomic write, runs of the last 30 days, at most 500). `CssSyncStatsService` (exists with
   `front.css.enabled=true`, even when the sync is disabled) reads the files only: `lastRuns(window)` sums inserts,
@@ -748,6 +749,9 @@ page read it.
   and replaces it; `lastRuns` reads it strictly (`CssSyncHistoryStore#read()`, GOU-4498): a missing history is no
   run, a history that exists but cannot be read (corrupt, unknown field, not readable by the service, `null`
   document or run list, run without end or report, path that is not a regular file) throws.
+  A run that throws is kept too (GOU-4496): `aborted`, `failure` = exception class or refusal reason (never its
+  message, which may name a GTIN), counters reached before the failure; `lastRuns` also counts the `aborted` and
+  `capped` runs and the failures by cause.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,
@@ -767,6 +771,24 @@ page read it.
     list is deleted once its vertical is fully scanned, so Google holds exactly the listed eligible products. Listed
     GTINs not found are logged. Empty the list for the full send.
 
+### Verdict of Google (GOU-4496)
+
+`front.css.verdict.*` reads, once a day, the verdict of Google on the products it holds. **Read only** (no insert, no
+delete) and **independent of the synchronisation**, which may stay disabled: it needs `front.css.enabled=true` and
+`front.css.verdict.enabled=true` (default `false`). Covered by the agreement of Goulven on the first send (GOU-2082).
+
+- Client: the same as the synchronisation (`CssSyncConfig` creates it when the sync or the verdict is enabled), with
+  `front.css.sync.account-id` (CSS domain), `service-account-json`, `scope` and `simulated`.
+- Read (`CssVerdictService`, thread `css-verdict`, `initial-delay` 10 min then `interval` 1 day): `cssProducts.list`
+  by pages of 1,000 (`pageToken`), then `quotas.list`, paced at `front.css.sync.max-requests-per-second`.
+- Files in `<front.css.output-directory>/verdict` (`CssVerdictStore`, atomic writes): `AAAA-MM-JJ.ndjson`, one line
+  per GTIN (the `CssProduct` without its attributes: `destinationStatuses`, `itemLevelIssues`, `lastUpdateDate`,
+  `googleExpirationDate`), kept 30 days; `summary.json`, the totals of the last read, or its cause when it failed.
+- Totals for `front.css.verdict.country` (`FR`): `disapproved` when a destination refuses the country, else `pending`
+  when one has it pending, else `approved` when one approves it, else `noStatus`; the 20 most frequent issues
+  applying to the country (code, attribute, servability, products); the quota groups. The `destination` values are
+  not documented by Google: they are logged at each read and kept in `summary.json`, never assumed by the code.
+
 ### Metriks endpoint of the CSS work (GOU-4498)
 
 `GET /api/metriks/css` gives the CSS figures to the Metriks collector of open4goods-config as schema 2.0 events (same
@@ -774,15 +796,20 @@ JSON shape as api's `/api/metriks/*`). It is opened by the Metriks key only (`fr
 `ROLE_METRIKS`, see "Security"); hidden from the `front` OpenAPI contract (`@Hidden`), so the generated frontend
 client does not change. It always answers 200, `Cache-Control: no-store`, and exists whatever `front.css.enabled`.
 
-- Sources: files only (`CssDryRunService#readPersistedReport()`, `CssSyncStatsService`): never a scan, never a Google
-  call, aggregates only (no GTIN, instants truncated to the second).
+- Sources: files only (`CssDryRunService#readPersistedReport()`, `CssSyncStatsService`, `CssVerdictStore`): never a
+  scan, never a Google call, aggregates only (no GTIN, instants truncated to the second).
 - Events (group `css`, unit `count`); every id below is emitted whatever the state:
   - `css.eligibility.eligible` (`params.rows`: one row per vertical with `examined`, `eligible` and `exclusions` by
     `CssExclusionReason`), `css.eligibility.examined`, `css.eligibility.excluded.<reason in lower case>` (one per
     `CssExclusionReason`, 0 when none); `params.generatedAt` = date of the report;
   - `css.sync.held` (`params.rows` by vertical, `params.expired`), `css.sync.expiring_24h`, and over the runs ended in
     the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`, `css.sync.rejected_24h`
-    (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run).
+    (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run),
+    `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`;
+  - verdict of Google (GOU-4496, `params.readAt`, `params.country`): `css.verdict.products`, `css.verdict.approved`,
+    `css.verdict.pending`, `css.verdict.disapproved`, `css.verdict.no_status`, `css.verdict.approved_per_100`
+    (unit `percent`, null with no product), `css.verdict.with_issues` (`params.rows`: top 20 issues),
+    `css.verdict.quota_usage_max` (unit `percent`, highest daily use of a quota group, `params.rows` by group).
   - One event per vertical known by the report or the state (union of both, `unknown` excluded from eligibility):
     `css.eligibility.vertical.<id>.eligible`, `css.eligibility.vertical.<id>.examined`,
     `css.sync.vertical.<id>.held`. A known vertical with no product in a source gives 0 instead of disappearing
@@ -793,9 +820,14 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report, state or history
   file that exists but cannot be read (an unknown field included, as for the write side), or whose figures cannot be
   built, gives `status: error` on the events that depend on it (history: `inserted_24h`, `renewed_24h`,
-  `deleted_24h`, `rejected_24h`, `runs_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
+  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
   only). A corrupt history is still replaced by the next sync run (GOU-4497), which clears the error; with
   `front.css.sync.enabled=false` no run appends, so the error stays until the file is fixed or removed.
+- Failed runs (GOU-4496): a dry run that fails keeps the previous report and its NDJSON files (new files are written
+  aside, then moved) and leaves `report-failure.json`: the eligibility events become `error` (`params.state`
+  `failed`, `params.generatedAt` of the kept report) until a dry run ends. Verdict: `verdict_disabled` and
+  `no_verdict` are `ok` events without value; a failed read (`failed`, cause in `params.failure`), a summary older
+  than two intervals (`stale`) or an unreadable one (`unreadable`) give `error`, never a zero.
 
 ## Contribution votes ip/ua purge
 

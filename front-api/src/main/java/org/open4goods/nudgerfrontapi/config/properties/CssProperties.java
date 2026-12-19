@@ -64,6 +64,17 @@ public class CssProperties {
     /** Synchronisation with Google (GOU-2081), disabled by default. */
     private Sync sync = new Sync();
 
+    /** Daily read of the verdict of Google (GOU-4496), disabled by default. */
+    private Verdict verdict = new Verdict();
+
+    public Verdict getVerdict() {
+        return verdict;
+    }
+
+    public void setVerdict(Verdict verdict) {
+        this.verdict = verdict;
+    }
+
     public Sync getSync() {
         return sync;
     }
@@ -361,6 +372,58 @@ public class CssProperties {
 
         public void setMaxConsecutiveFailures(int maxConsecutiveFailures) {
             this.maxConsecutiveFailures = maxConsecutiveFailures;
+        }
+    }
+
+    /**
+     * Daily read of the verdict of Google on the products it holds ({@code front.css.verdict.*}, GOU-4496): read only,
+     * independent of {@code front.css.sync.enabled}. Needs {@code front.css.enabled=true}; reuses the account, the
+     * service account, the scope, {@code simulated} and {@code max-requests-per-second} of {@code front.css.sync}.
+     */
+    public static class Verdict {
+
+        /** Enables the daily read of {@code cssProducts.list} and {@code quotas.list}. */
+        private boolean enabled = false;
+
+        /** Delay before the first read after startup. */
+        private Duration initialDelay = Duration.ofMinutes(10);
+
+        /** Delay between two reads (fixed delay after the end of a read). */
+        private Duration interval = Duration.ofDays(1);
+
+        /** Country of the totals ({@code approvedCountries}, {@code pendingCountries}, {@code disapprovedCountries}). */
+        private String country = "FR";
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public Duration getInitialDelay() {
+            return initialDelay;
+        }
+
+        public void setInitialDelay(Duration initialDelay) {
+            this.initialDelay = initialDelay;
+        }
+
+        public Duration getInterval() {
+            return interval;
+        }
+
+        public void setInterval(Duration interval) {
+            this.interval = interval;
+        }
+
+        public String getCountry() {
+            return country;
+        }
+
+        public void setCountry(String country) {
+            this.country = country;
         }
     }
 }
