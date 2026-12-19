@@ -34,6 +34,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.SubsetCriteriaOperator;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.workers.FullProductIndexationWorker;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.productrepository.workers.PartialProductIndexationWorker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -293,6 +294,9 @@ public class ProductRepository {
 
 	/** Retries done by Elasticsearch on a version conflict of a scripted update (see {@link IndexationConfig}) */
 	private int updateRetryOnConflict = 3;
+
+	/** Documents refused by Elasticsearch in the bulks of the full indexation queue (GOU-4535) */
+	private final IndexationRejections fullIndexationRejections = new IndexationRejections();
 
 	public ProductRepository() {
 
@@ -2357,6 +2361,14 @@ public class ProductRepository {
 
 	public BlockingQueue<Product> getFullProductQueue() {
 		return fullProductQueue;
+	}
+
+	/**
+	 * @return the documents refused by Elasticsearch in the bulks of the full indexation queue, counted since the
+	 *         start (GOU-4535)
+	 */
+	public IndexationRejections getFullIndexationRejections() {
+		return fullIndexationRejections;
 	}
 
 	public BlockingQueue<ProductPartialUpdateHolder> getPartialProductQueue() {
