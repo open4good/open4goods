@@ -2,8 +2,13 @@
   <div class="category-ecoscore" data-test="category-ecoscore">
     <CategoryHero
       v-if="category"
-      :title="heroTitle"
-      :description="heroDescription"
+      :title="protoPlanche.on.value ? `Impact Score des ${categoryLabel.toLowerCase()}` : heroTitle"
+      :description="
+        protoPlanche.on.value
+          ? `Les critères qui font la note des ${categoryLabel.toLowerCase()}, leur poids et la source de chaque donnée.`
+          : heroDescription
+      "
+      :banner="protoPlanche.on.value ? 'plain' : undefined"
       :image="heroImage"
       :breadcrumbs="heroBreadcrumbs"
     />
@@ -67,8 +72,44 @@
                   </p>
                 </header>
 
+                <!-- PROTOTYPE GOU-4593 (lot 8) : critères en tableau, triés par poids, une barre par poids. -->
+                <table
+                  v-if="protoPlanche.on.value && criteriaCards.length"
+                  class="proto-criteria"
+                >
+                  <caption class="sr-only">Critères et poids dans la note</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Critère</th>
+                      <th scope="col" class="proto-criteria__weight-head">Poids</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="criterion in [...criteriaCards].sort((a, b) => (b.coefficient ?? 0) - (a.coefficient ?? 0))"
+                      :key="criterion.key"
+                    >
+                      <th scope="row">
+                        <span class="proto-criteria__label">{{ criterion.label }}</span>
+                        <span v-if="criterion.description" class="proto-criteria__desc">{{
+                          criterion.description
+                        }}</span>
+                      </th>
+                      <td class="proto-criteria__weight">
+                        <span class="proto-criteria__value">{{
+                          criterion.coefficient !== null ? formatPercentage(criterion.coefficient) : '—'
+                        }}</span>
+                        <span
+                          class="proto-criteria__bar"
+                          aria-hidden="true"
+                          :style="{ width: `${Math.round(Math.min(1, (criterion.coefficient ?? 0) / 0.4) * 100)}%` }"
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
                 <v-row
-                  v-if="criteriaCards.length"
+                  v-else-if="criteriaCards.length"
                   class="category-ecoscore__criteria-grid"
                   dense
                   justify="center"
@@ -626,6 +667,8 @@ const siteName = computed(() => String(t('siteIdentity.siteName')))
 const heroTitle = computed(
   () => category.value?.verticalHomeTitle ?? siteName.value
 )
+// PROTOTYPE GOU-4593 : état de la planche (cookie nudger-proto).
+const protoPlanche = useProtoPlanche()
 const heroDescription = computed(
   () => category.value?.verticalHomeDescription ?? null
 )

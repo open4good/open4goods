@@ -26,7 +26,11 @@
           </i18n-t>
         </div>
       </template>
-      <form class="search-hero__form mt-6" @submit.prevent="handleSearchSubmit">
+      <form
+        class="search-hero__form"
+        :class="protoPlanche.on.value ? 'mt-3' : 'mt-6'"
+        @submit.prevent="handleSearchSubmit"
+      >
         <SearchSuggestField
           v-model="searchInput"
           class="search-hero__field"
@@ -167,7 +171,23 @@
       </v-alert>
 
       <template v-else>
-        <div v-if="showNoResultsHero" class="search-page__no-results">
+        <!-- PROTOTYPE GOU-4593 (lot 5) : état vide = le h1 dit « aucun résultat », puis les catégories notées. -->
+        <div v-if="showNoResultsHero && protoPlanche.on.value" class="proto-search-empty">
+          <p class="text-body-large mb-4">
+            Vérifiez l'orthographe, essayez une marque ou une référence, ou partez d'une catégorie notée :
+          </p>
+          <ProtoVerticalGrid :verticals="verticals" />
+          <v-btn
+            v-if="isFiltered"
+            variant="outlined"
+            color="action-secondary"
+            class="mt-4"
+            @click="clearFilters"
+          >
+            {{ t('category.filters.reset') }}
+          </v-btn>
+        </div>
+        <div v-else-if="showNoResultsHero" class="search-page__no-results">
           <v-icon
             icon="mdi-magnify-close"
             size="80"
@@ -204,7 +224,10 @@
           -->
           <v-col v-if="hasVerticalResults" cols="12">
             <section class="search-page__column">
-              <div class="search-page__column-header d-flex justify-center">
+              <div
+                v-if="!protoPlanche.on.value"
+                class="search-page__column-header d-flex justify-center"
+              >
                 <div class="search-page__column-heading text-center">
                   <v-icon
                     icon="mdi-star-check-outline"
@@ -238,6 +261,34 @@
                 </p>
               </div>
 
+              <!-- PROTOTYPE GOU-4593 (lot 5) : groupes à plat, en-tête d'une ligne avec le lien de catégorie. -->
+              <template v-else-if="protoPlanche.on.value">
+                <section
+                  v-for="group in limitedGroups"
+                  :key="group.key"
+                  class="proto-search-group"
+                >
+                  <header class="proto-search-group__head">
+                    <h2 class="proto-search-group__title">{{ group.title }}</h2>
+                    <span v-if="group.countLabel" class="proto-search-group__count">{{
+                      group.countLabel
+                    }}</span>
+                    <NuxtLink
+                      v-if="group.verticalHomeUrl"
+                      :to="group.verticalHomeUrl"
+                      class="proto-search-group__link"
+                      :aria-label="t('search.groups.viewCategoryAria', { title: group.title })"
+                    >
+                      Voir la catégorie
+                    </NuxtLink>
+                  </header>
+                  <ListProductGrid
+                    :products="group.products"
+                    :popular-attributes="group.popularAttributes"
+                    :list-tracking="{ pageType: 'search', vertical: group.verticalId }"
+                  />
+                </section>
+              </template>
               <v-expansion-panels
                 v-else
                 v-model="openPanels"
@@ -295,7 +346,25 @@
             </section>
           </v-col>
 
-          <v-col v-if="hasGlobalResults" cols="12">
+          <!-- PROTOTYPE GOU-4593 (lot 5, variante B) : produits non notés repliés derrière un bouton. -->
+          <v-col
+            v-if="hasGlobalResults && protoPlanche.b.value && !protoShowOthers"
+            cols="12"
+          >
+            <v-btn
+              variant="outlined"
+              color="action-secondary"
+              block
+              class="proto-search-others-btn"
+              @click="protoShowOthers = true"
+            >
+              Voir les {{ rightColumnResultsCount }} produits non notés
+            </v-btn>
+          </v-col>
+          <v-col
+            v-if="hasGlobalResults && (!protoPlanche.b.value || protoShowOthers)"
+            cols="12"
+          >
             <section class="search-page__column">
               <div
                 class="search-page__column-header search-page__column-header--with-actions d-flex justify-center"
@@ -516,12 +585,32 @@ const countOthers = computed(
 // DA v1 banner (docs/design/bandeau-en-tete.md): the h1 names the query, the counts move to the meta
 // line without count-up, the hint and the eyebrow go. Off, the hero stays as it is.
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
-const heroTitle = computed(() =>
-  designV1Enabled && routeQuery.value.trim()
-    ? t('search.hero.resultsTitle', { query: routeQuery.value.trim() })
+// PROTOTYPE GOU-4593 (lot 5) : guillemets français, « aucun résultat » dans le h1, compteurs du résultat en méta.
+const protoPlanche = useProtoPlanche()
+const protoShowOthers = ref(false)
+const heroTitle = computed(() => {
+  const query = routeQuery.value.trim()
+  if (protoPlanche.on.value && query) {
+    return showNoResultsHero.value
+      ? `Aucun résultat pour « ${query} »`
+      : `Résultats pour « ${query} »`
+  }
+  return designV1Enabled && query
+    ? t('search.hero.resultsTitle', { query })
     : t('search.hero.title')
-)
+})
 const heroMeta = computed(() => {
+  if (protoPlanche.on.value && routeQuery.value.trim()) {
+    if (showNoResultsHero.value) return undefined
+    const format = new Intl.NumberFormat(locale.value)
+    const parts = [
+      `${format.format(evaluatedProductsCount.value)} produits notés`,
+    ]
+    if (rightColumnResultsCount.value) {
+      parts.push(`${format.format(rightColumnResultsCount.value)} non notés`)
+    }
+    return parts.join(' · ')
+  }
   if (!designV1Enabled || !countEvaluated.value) {
     return undefined
   }
@@ -1019,7 +1108,16 @@ const { data: verticalsData } = await useAsyncData<VerticalConfigDto[]>(
     }),
   // Fields read by the result groups and the category suggestions: the full
   // configs (sub-categories, nudge tool) weigh about 100 kB in the payload.
-  { transform: verticals => (verticals ?? []).map(pickSearchVerticalFields) }
+  // PROTOTYPE GOU-4593 : la grille de l'état vide lit aussi l'image, l'ordre et l'état de la catégorie.
+  {
+    transform: verticals =>
+      (verticals ?? []).map(vertical => ({
+        ...pickSearchVerticalFields(vertical),
+        imageSmall: vertical.imageSmall,
+        order: vertical.order,
+        enabled: vertical.enabled,
+      })),
+  }
 )
 
 const verticals = computed(() => verticalsData.value ?? [])

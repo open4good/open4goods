@@ -37,6 +37,11 @@ import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
 // page height never drops between the server fallback and the hero (CLS).
 // `suspensible: false`: inside the page <Suspense>, Vue would otherwise
 // ignore the loading component and render nothing until the chunk arrives.
+// PROTOTYPE GOU-4593 : état de la planche (cookie nudger-proto).
+const protoPlanche = useProtoPlanche()
+const NudgeToolWizard = defineAsyncComponent(
+  () => import('~/components/nudge-tool/NudgeToolWizard.vue')
+)
 const HomeHeroSection = defineAsyncComponent({
   loader: () => import('~/components/home/sections/HomeHeroSection.vue'),
   loadingComponent: HomeHeroFallback,
@@ -692,8 +697,17 @@ useHead(() => ({
 
 <template>
   <div>
+    <ProtoHomeHero
+      v-if="protoPlanche.on.value"
+      v-model:search-query="searchQuery"
+      :verticals="rawCategories"
+      :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
+      @submit="handleSearchSubmit"
+      @select-category="handleCategorySuggestion"
+      @select-product="handleProductSuggestion"
+    />
     <PwaMobileLanding
-      v-if="shouldRenderMobileLanding"
+      v-if="shouldRenderMobileLanding && !protoPlanche.on.value"
       v-model:search-query="searchQuery"
       class="d-md-none"
       :verticals="rawCategories"
@@ -703,7 +717,10 @@ useHead(() => ({
       @select-product="handleProductSuggestion"
     />
     <div class="home-page">
-      <div class="home-page__desktop-hero d-none d-md-block">
+      <div
+        v-if="!protoPlanche.on.value"
+        class="home-page__desktop-hero d-none d-md-block"
+      >
         <ClientOnly>
           <HomeHeroSection
             v-if="!isMobileLayout"
@@ -768,6 +785,26 @@ useHead(() => ({
           </section>
         </ParallaxWidget>
 
+        <!-- PROTOTYPE GOU-4593 (lot 7) : l'assistant dans sa propre section, sous les promesses. -->
+        <section
+          v-if="protoPlanche.on.value"
+          id="home-assistant"
+          class="proto-home-assistant"
+          aria-labelledby="proto-home-assistant-title"
+        >
+          <div class="proto-home-assistant__inner">
+            <h2 id="proto-home-assistant-title" class="proto-home-assistant__title">
+              Pas sûr de ce qu'il vous faut ?
+            </h2>
+            <p class="proto-home-assistant__text">
+              L'assistant vous pose quelques questions et propose les produits les mieux classés qui y répondent.
+            </p>
+            <ClientOnly>
+              <NudgeToolWizard :verticals="rawCategories" />
+              <template #fallback><div class="proto-home-assistant__holder" /></template>
+            </ClientOnly>
+          </div>
+        </section>
         <section
           id="home-promises"
           class="home-page__section-wrapper home-page__stack home-page__promises"

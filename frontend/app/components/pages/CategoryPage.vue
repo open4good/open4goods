@@ -382,7 +382,7 @@
           -->
           <template v-else-if="!productError">
             <p
-              v-if="showNotRatedAfterRatedNotice"
+              v-if="showNotRatedAfterRatedNotice && !protoPlanche.on.value"
               class="category-page__not-rated-notice text-body-medium text-medium-emphasis mb-3"
               role="note"
             >
@@ -398,6 +398,17 @@
                 @update:sort-order="onTableSortOrderUpdate"
               />
             </v-fade-transition>
+            <!-- PROTOTYPE GOU-4593 : avis « non notés » sous la liste, avec le lien de méthode. -->
+            <p
+              v-if="showNotRatedAfterRatedNotice && protoPlanche.on.value"
+              class="proto-not-rated-after text-body-medium"
+              role="note"
+            >
+              {{ t('components.impactScore.v2.notRatedAfterRated') }}
+              <NuxtLink :to="protoRankingPath">{{
+                t('category.products.rankingPolicyLink')
+              }}</NuxtLink>
+            </p>
 
             <div
               v-if="!currentProducts.length"
@@ -1026,6 +1037,9 @@ const verticalId = computed(() => category.value?.id ?? null)
 // Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
 const runtimeConfig = useRuntimeConfig()
 const designV1Enabled = runtimeConfig.public.designV1Enabled === true
+// PROTOTYPE GOU-4593 : état de la planche (cookie nudger-proto).
+const protoPlanche = useProtoPlanche()
+const protoRankingPath = '/classement-et-referencement'
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )

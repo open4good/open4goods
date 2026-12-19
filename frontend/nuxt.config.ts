@@ -542,7 +542,7 @@ export default defineNuxtConfig({
     vueI18n: './i18n.config.ts',
   },
   // Note: Vuetify styles are now handled by moduleOptions.styles: 'sass' for tree-shaking
-  css: ['~/assets/sass/main.sass'],
+  css: ['~/assets/sass/main.sass', '~/assets/css/proto-planche.css'],
 
   sitemap: {
     credits: false,

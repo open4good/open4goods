@@ -1,5 +1,9 @@
 <template>
-  <div class="text-title-large font-weight-bold lh-1 text-high-emphasis">
+  <!-- PROTOTYPE GOU-4593 (lot 7) : zéro emoji. -->
+  <div
+    v-if="!protoPlanche.on.value"
+    class="text-title-large font-weight-bold lh-1 text-high-emphasis"
+  >
     <span class="d-inline-block" :class="variantClass">🤘</span>
   </div>
   <div
@@ -17,6 +21,7 @@
 
 <script setup lang="ts">
 import { usePreferredReducedMotion } from '@vueuse/core'
+const protoPlanche = useProtoPlanche()
 import { storeToRefs } from 'pinia'
 import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
 

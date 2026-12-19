@@ -1,6 +1,37 @@
 <template>
   <div class="categories-page" data-testid="categories-index-page">
+    <!-- PROTOTYPE GOU-4593 (lot 4) : bandeau commun blanc à filet, recherche en action, grille illustrée en tête. -->
+    <template v-if="protoPlanche.on.value">
+      <PageBanner
+        tone="plain"
+        heading-id="categories-index-title"
+        :title="heroTitle"
+        :breadcrumbs="breadcrumbs"
+        :breadcrumb-aria-label="t('categories.navigation.hero.breadcrumbAriaLabel')"
+        :meta="`${highlightedVerticals.length} catégories notées`"
+      >
+        <template #intro><p>{{ heroDescription }}</p></template>
+        <template #action>
+          <v-text-field
+            v-model="searchTerm"
+            :label="t('categories.navigation.hero.searchLabel')"
+            :placeholder="t('categories.navigation.hero.searchPlaceholder')"
+            prepend-inner-icon="mdi-magnify"
+            clearable
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            @click:clear="clearSearch"
+          />
+        </template>
+      </PageBanner>
+      <v-container v-if="navigationData" class="proto-categories__grid" max-width="xl">
+        <h2 class="text-title-large mb-3">Catégories notées</h2>
+        <ProtoVerticalGrid :verticals="highlightedVerticals.map(v => v.vertical ?? {})" />
+      </v-container>
+    </template>
     <CategoryNavigationHero
+      v-else
       v-model="searchTerm"
       :title="heroTitle"
       :description="heroDescription"
@@ -90,6 +121,8 @@ const searchTerm = ref('')
 const normalizedSearchTerm = computed(() =>
   normalizeSearchValue(searchTerm.value)
 )
+// PROTOTYPE GOU-4593 : état de la planche (cookie nudger-proto).
+const protoPlanche = useProtoPlanche()
 const hasSearch = computed(() => normalizedSearchTerm.value.length > 0)
 
 const { data, pending, error, refresh } =

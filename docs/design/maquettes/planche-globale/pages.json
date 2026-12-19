@@ -1,0 +1,20 @@
+[
+ ["categories", "/categories", "4", "Liste des catégories"],
+ ["cat-tv", "/televiseurs", "4", "Catégorie Téléviseurs"],
+ ["souscat-55", "/televiseurs/televiseur-55-pouces", "4", "Sous-catégorie TV 55 pouces"],
+ ["cat-smartphones", "/smartphones", "4", "Catégorie Smartphones"],
+ ["recherche", "/rechercher?q=lave-linge", "5", "Recherche « lave-linge »"],
+ ["recherche-vide", "/rechercher?q=zzqxwvk", "5", "Recherche sans résultat"],
+ ["comparer-2", "/comparer#8806099005948Vs8806091985590", "6", "Comparateur, 2 téléviseurs"],
+ ["comparer-3", "/comparer#7333394049205Vs4242003978375Vs7333394013220", "6", "Comparateur, 3 lave-linge"],
+ ["accueil", "/", "7", "Accueil"],
+ ["impact-score", "/impact-score", "8", "Impact Score (méthode générale)"],
+ ["methode-tv", "/televiseurs/ecoscore", "8", "Méthode Impact Score des téléviseurs"],
+ ["opendata", "/opendata", "9", "Open data"],
+ ["equipe", "/equipe", "9", "Équipe"],
+ ["mentions", "/mentions-legales", "9", "Mentions légales"],
+ ["connexion", "/auth/login", "9", "Connexion"],
+ ["404", "/page-qui-n-existe-pas", "9", "Page introuvable (404)"],
+ ["marque", "/marques/samsung", "hors", "Page marque (bêta)"],
+ ["fiche", "/televiseurs/8806099005948-tv-samsung-tq55s90haexxc-2026-55-oled-4k-uhd", "ctx", "Fiche produit v3 (contexte)"]
+]

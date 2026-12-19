@@ -1,5 +1,8 @@
 <template>
-  <div class="compare-page">
+  <div
+    class="compare-page"
+    :style="protoPlanche.on.value ? { '--proto-cols': String(Math.max(productCount, 2)) } : undefined"
+  >
     <PageHeader
       :title="heroTitle"
       :eyebrow="t('compare.hero.eyebrow')"
@@ -7,11 +10,11 @@
       container="lg"
       background="image"
       background-image-asset-key="compareBackground"
-      :meta="productCount ? compareSummary : undefined"
+      :meta="protoPlanche.on.value ? protoMeta : productCount ? compareSummary : undefined"
       class="mb-8"
     >
       <template #subtitle>
-        <p class="page-header__subtitle">{{ heroSubtitle }}</p>
+        <p v-if="!protoPlanche.on.value" class="page-header__subtitle">{{ heroSubtitle }}</p>
         <p
           v-if="productCount && !designV1Enabled"
           class="d-flex align-center justify-center gap-2 mt-2 text-medium-emphasis"
@@ -25,7 +28,7 @@
         </p>
       </template>
 
-      <template v-if="heroBackLink" #actions>
+      <template v-if="heroBackLink && !protoPlanche.on.value" #actions>
         <v-btn
           :to="heroBackLink"
           variant="text"
@@ -70,15 +73,106 @@
       {{ t('compare.alerts.verticalMismatch') }}
     </v-alert>
 
+    <!--
+      PROTOTYPE GOU-4593 (lot 6) : en-tête produits (vignette, note, modèle, marque, meilleur prix, lien marchand)
+      et repères tirés des champs existants. Rendu serveur : un squelette de même hauteur réserve la place
+      (le hash n'arrive jamais au serveur), pour que rien ne bouge au chargement.
+    -->
+    <v-container v-if="protoPlanche.on.value" class="proto-cmp">
+      <div v-if="!protoReady" class="proto-cmp__skeleton" aria-busy="true">
+        <div class="proto-cmp__head">
+          <div v-for="n in 2" :key="n" class="proto-cmp__card proto-cmp__card--skeleton" />
+        </div>
+        <div class="proto-cmp__verdict proto-cmp__verdict--skeleton" />
+        <div v-for="n in 6" :key="`row-${n}`" class="proto-cmp__skeleton-row" />
+      </div>
+      <template v-else-if="canDisplayComparison">
+        <div class="proto-cmp__head" role="list" aria-label="Produits comparés">
+          <article
+            v-for="product in products"
+            :key="product.gtin"
+            class="proto-cmp__card proto-cmp__product"
+            role="listitem"
+          >
+            <NuxtLink
+              v-if="productLink(product)"
+              :to="productLink(product)"
+              class="proto-cmp__media"
+              :aria-label="t('compare.a11y.viewProduct', { name: product.title })"
+            >
+              <img
+                v-if="product.coverImage"
+                :src="product.coverImage"
+                alt=""
+                width="88"
+                height="88"
+                decoding="async"
+              />
+            </NuxtLink>
+            <ImpactScoreNote
+              size="list"
+              class="proto-cmp__score"
+              v-bind="resolveImpactScoreNote(product.product)"
+            />
+            <p class="proto-cmp__brand">{{ product.brand ?? '—' }}</p>
+            <NuxtLink
+              v-if="productLink(product)"
+              :to="productLink(product)"
+              class="proto-cmp__model"
+            >{{ productModelLabel(product) }}</NuxtLink>
+            <p v-else class="proto-cmp__model">{{ productModelLabel(product) }}</p>
+            <template v-if="protoOffer(product)">
+              <p class="proto-cmp__price">{{ protoPrice(protoOffer(product)!.price) }}</p>
+              <p class="proto-cmp__merchant">{{ protoOffer(product)!.datasourceName }}</p>
+              <a
+                :href="protoOffer(product)!.url"
+                class="proto-cmp__offer"
+                rel="nofollow sponsored noopener"
+                target="_blank"
+              >Voir l'offre</a>
+            </template>
+            <p v-else class="proto-cmp__price proto-cmp__price--none">Pas d'offre neuve</p>
+            <p v-if="product.product.offers?.bestOccasionOffer?.price" class="proto-cmp__used">
+              Occasion dès {{ protoPrice(product.product.offers.bestOccasionOffer.price) }}
+            </p>
+            <button
+              type="button"
+              class="proto-cmp__remove"
+              :aria-label="t('compare.actions.remove', { name: product.title })"
+              @click="handleRemove(product.gtin)"
+            >
+              {{ t('compare.actions.removeShort') }}
+            </button>
+          </article>
+        </div>
+        <p class="proto-cmp__verdict" role="note">
+          <span v-for="line in protoVerdict" :key="line">{{ line }}</span>
+        </p>
+        <v-alert
+          v-if="criteriaSetsDiffer"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-4"
+          role="status"
+        >
+          {{ t('components.impactScore.v2.differentCriteria') }}
+        </v-alert>
+      </template>
+    </v-container>
+
     <v-progress-linear
-      v-if="loading"
+      v-if="loading && !protoPlanche.on.value"
       indeterminate
       color="primary"
       class="mb-10"
       :aria-label="t('compare.states.loading')"
     />
 
-    <div v-else-if="!products.length" class="compare-page__empty">
+    <div
+      v-else-if="!products.length && (!protoPlanche.on.value || protoReady)"
+      class="compare-page__empty"
+    >
       <v-icon
         icon="mdi-compare-horizontal"
         size="64"
@@ -1135,6 +1229,10 @@ const normalizedVerticalTitle = computed(() => {
 })
 
 const heroTitle = computed(() => {
+  // PROTOTYPE GOU-4593 : titre fixe (le nom de catégorie part dans la méta) pour qu'il ne change pas au chargement.
+  if (protoPlanche.on.value) {
+    return t('compare.title')
+  }
   if (normalizedVerticalTitle.value) {
     return t('compare.hero.title', {
       verticalTitle: normalizedVerticalTitle.value,
@@ -1455,6 +1553,58 @@ const provenanceUpdatedLabel = (entry: CompareProductEntry): string | null => {
 
 onMounted(async () => {
   await syncHash(route.hash)
+  protoReady.value = true
+})
+
+// PROTOTYPE GOU-4593 (lot 6).
+const protoPlanche = useProtoPlanche()
+const protoReady = ref(false)
+const protoPriceFormat = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR',
+})
+const protoPrice = (value?: number | null) =>
+  typeof value === 'number' ? protoPriceFormat.format(value) : '—'
+const protoOffer = (entry: CompareProductEntry) => {
+  const offer = entry.product.offers?.bestNewOffer
+  return offer?.url && typeof offer.price === 'number' ? offer : null
+}
+const protoMeta = computed(() =>
+  protoReady.value && productCount.value
+    ? [
+        normalizedVerticalTitle.value
+          ? normalizedVerticalTitle.value.charAt(0).toUpperCase() +
+            normalizedVerticalTitle.value.slice(1)
+          : '',
+        `${productCount.value} produits`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '\u00a0'
+)
+// Repères : seulement des champs existants (meilleure note, prix neuf le plus bas), aucun avis rédigé.
+const protoVerdict = computed(() => {
+  const entries = products.value
+  const scored = entries.filter(entry => typeof entry.impactScore === 'number')
+  const priced = entries.filter(entry => protoOffer(entry))
+  const best = scored.length
+    ? scored.reduce((a, b) => ((b.impactScore ?? 0) > (a.impactScore ?? 0) ? b : a))
+    : null
+  const cheapest = priced.length
+    ? priced.reduce((a, b) => (protoOffer(b)!.price! < protoOffer(a)!.price! ? b : a))
+    : null
+  const name = (entry: CompareProductEntry) =>
+    [entry.brand, productModelLabel(entry)].filter(Boolean).join(' ')
+  if (best && cheapest && best.gtin === cheapest.gtin) {
+    return [`${name(best)} : meilleure note et prix neuf le plus bas.`]
+  }
+  const lines: string[] = []
+  if (best) lines.push(`Meilleure note : ${name(best)}.`)
+  if (cheapest)
+    lines.push(
+      `Prix neuf le plus bas : ${name(cheapest)}, ${protoPrice(protoOffer(cheapest)!.price)}.`
+    )
+  return lines
 })
 
 watch(

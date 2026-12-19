@@ -4,7 +4,11 @@
       variant="hero-standard"
       :eyebrow="t('opendata.hero.eyebrow')"
       :title="t('opendata.hero.title')"
-      :subtitle="t('opendata.hero.subtitle')"
+      :subtitle="
+        protoPlanche.on.value
+          ? 'Les données produits de Nudger sont ouvertes : trois jeux, mis à jour chaque semaine, sous licence ODbL. Téléchargez-les librement.'
+          : t('opendata.hero.subtitle')
+      "
       layout="2-columns"
       background="image"
       background-image-asset-key="openDataBackground"
@@ -121,6 +125,9 @@
 </template>
 
 <script setup lang="ts">
+// PROTOTYPE GOU-4593 (lot 9) : ton de la charte éditoriale (« vous », sans familiarité).
+const protoPlanche = useProtoPlanche()
+
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
@@ -230,7 +237,9 @@ const stats = computed(() => {
       icon: 'mdi-cloud-download-outline',
       label: String(t('opendata.stats.totalSize.label')),
       value: overview?.totalDatasetSize ?? t('opendata.stats.placeholder'),
-      description: String(t('opendata.stats.totalSize.description')),
+      description: protoPlanche.on.value
+        ? 'Archives CSV compressées.'
+        : String(t('opendata.stats.totalSize.description')),
     },
   ]
 })

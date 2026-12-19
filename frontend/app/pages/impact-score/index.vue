@@ -2,6 +2,18 @@
   <div class="impact-score-page">
     <ImpactScoreHero />
 
+    <!-- PROTOTYPE GOU-4593 (lot 8) : sommaire en ancres (rangée défilante sur mobile, colonne collante à 1440). -->
+    <v-container v-if="protoPlanche.on.value" class="proto-toc-wrap page-column">
+      <nav class="proto-toc" aria-label="Sur cette page">
+        <p class="proto-toc__title">Sur cette page</p>
+        <ol class="proto-toc__list">
+          <li v-for="entry in protoToc" :key="entry.id">
+            <a :href="`#${entry.id}`">{{ entry.label }}</a>
+          </li>
+        </ol>
+      </nav>
+    </v-container>
+
     <v-container class="impact-score-page__sections page-column py-12 py-md-16">
       <section
         id="what"
@@ -23,10 +35,11 @@
       </section>
 
       <ImpactScoreMethodology
+        id="method"
         class="impact-score-page__section"
         :verticals="verticals"
       />
-      <ImpactScoreAvailableCriteria class="impact-score-page__section" />
+      <ImpactScoreAvailableCriteria id="criteria" class="impact-score-page__section" />
 
       <section
         id="not"
@@ -176,12 +189,26 @@
         <!-- eslint-enable vue/no-v-html -->
       </section>
 
-      <ImpactScoreDocsPanel class="impact-score-page__section" />
+      <ImpactScoreDocsPanel id="docs" class="impact-score-page__section" />
     </v-container>
   </div>
 </template>
 
 <script setup lang="ts">
+// PROTOTYPE GOU-4593 (lot 8) : sommaire de la page.
+const protoPlanche = useProtoPlanche()
+const protoToc = [
+  { id: 'what', label: "Ce que c'est" },
+  { id: 'method', label: 'Méthode' },
+  { id: 'criteria', label: 'Critères' },
+  { id: 'not', label: "Ce que ce n'est pas" },
+  { id: 'read', label: 'Lire la note' },
+  { id: 'colour', label: 'La couleur' },
+  { id: 'limits', label: 'Limites' },
+  { id: 'history', label: 'Historique' },
+  { id: 'docs', label: 'Documentation' },
+]
+
 import type {
   ProductImpactScoreStatusDto,
   VerticalConfigDto,

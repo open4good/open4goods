@@ -28,9 +28,15 @@ const isClientErrorToastOpen = computed({
   },
 })
 
+// PROTOTYPE GOU-4593: board state as a class on <html> (proto-on, proto-b), read by proto-planche.css.
+const protoPlanche = useProtoPlanche()
+
 useHead(() => ({
   htmlAttrs: {
     lang: documentLanguage.value || 'fr',
+    class: protoPlanche.on.value
+      ? `proto-on${protoPlanche.b.value ? ' proto-b' : ''}`
+      : undefined,
   },
 }))
 </script>

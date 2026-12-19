@@ -1,0 +1,324 @@
+/* PROTOTYPE GOU-4593, NOT FOR MERGE. DA phase 4 board: proposal styles, active under html.proto-on. */
+
+/* ===== Lot 4 et 5 : barre de liste sur une ligne (catégories, sous-catégories, recherche) ===== */
+html.proto-on .category-results-toolbar {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: rgb(var(--v-theme-surface-page));
+  border: 0;
+  border-bottom: 1px solid rgb(var(--v-theme-border-subtle));
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html.proto-on .category-results-toolbar__section--left {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+}
+html.proto-on .results-count, html.proto-on .category-results-count,
+html.proto-on .category-results-toolbar__section--left > :nth-child(2) {
+  white-space: nowrap;
+}
+html.proto-on .category-results-toolbar__ranking-link { white-space: nowrap; }
+@media (max-width: 959px) {
+  html.proto-on .category-results-toolbar__section--center,
+  html.proto-on .category-results-toolbar__sort-order,
+  html.proto-on .category-results-toolbar__ranking-link { display: none !important; }
+  html.proto-on .category-results-toolbar__sort {
+    flex: 0 0 168px;
+    margin-left: auto;
+  }
+  html.proto-on .category-results-toolbar__sort-select { min-width: 0; flex: 1 1 auto; }
+  html.proto-on .category-results-toolbar__sort-select .v-field__clearable { display: none; }
+  html.proto-on .category-results-toolbar [data-testid='results-toolbar-filter-button'] {
+    padding-inline: 12px;
+    min-width: 0;
+  }
+}
+@media (min-width: 960px) {
+  html.proto-on .category-results-toolbar {
+    display: grid;
+    padding: 4px 0 12px;
+    background: transparent;
+  }
+}
+
+/* ===== Lot 4 : filtres rapides en une rangée (titre de groupe à gauche de ses puces) ===== */
+html.proto-on .category-page__fast-filters { margin-bottom: 12px !important; }
+html.proto-on .category-fast-filters {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+html.proto-on .category-fast-filters__scroller { padding: 2px 0 6px; }
+html.proto-on .category-fast-filters__inner { margin: 0; gap: 16px; }
+html.proto-on .category-fast-filters__group,
+html.proto-on .category-fast-filters__group--column {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+html.proto-on .category-fast-filters__group > span:first-child {
+  width: auto !important;
+  text-align: left !important;
+  text-transform: none !important;
+  white-space: nowrap;
+  color: rgb(var(--v-theme-text-secondary));
+  font-size: 0.875rem;
+}
+html.proto-on .category-fast-filters__chip-group { flex-wrap: nowrap !important; }
+html.proto-on .category-fast-filters__chip {
+  height: 32px !important;
+  border-radius: 999px !important;
+  border-color: rgb(var(--v-theme-border-control)) !important;
+}
+html.proto-on .category-fast-filters__nav { display: none; }
+/* Ordinateur : tous les groupes visibles, sur plusieurs lignes, sans défilement caché (retour de Goulven, /smartphones). */
+@media (min-width: 960px) {
+  html.proto-on .category-fast-filters__scroller { overflow: visible; }
+  html.proto-on .category-fast-filters__inner { flex-wrap: wrap; row-gap: 8px; column-gap: 24px; }
+}
+/* Variante B du lot 4 : pleine largeur (bandeau, filtres et liste) sur catégorie, sous-catégorie et recherche. */
+html.proto-b .category-page,
+html.proto-b .search-page { --layout-content-max-width: 100vw; }
+
+/* Lien du guide des tailles : rôle text.link (plus le bleu du navigateur). */
+html.proto-on .category-size-guide-link { margin-bottom: 8px !important; }
+html.proto-on .category-size-guide-link__anchor { color: rgb(var(--v-theme-text-link)); text-underline-offset: 2px; }
+html.proto-on .category-page__container { padding-top: 16px !important; }
+
+/* Avis « non notés » sous la liste, avec le lien « Comment nous classons ». */
+html.proto-on .proto-not-rated-after { margin: 0 0 24px; color: rgb(var(--v-theme-text-secondary)); }
+html.proto-on .proto-not-rated-after a { color: rgb(var(--v-theme-text-link)); }
+
+/* ===== Lot 4 : sous-catégorie, mobile ===== */
+@media (max-width: 599px) {
+  /* Le fil d'Ariane s'arrête à la catégorie : la page courante est le h1 juste en dessous. */
+  html.proto-on .category-hero--v1 .page-banner__breadcrumbs .category-navigation-breadcrumbs__item:last-child:not(:first-child:nth-last-child(-n+2)) { display: none; }
+  html.proto-on .category-hero--v1 .page-banner__breadcrumbs .category-navigation-breadcrumbs__item:nth-last-child(2):not(:first-child) .category-navigation-breadcrumbs__divider { display: none; }
+  html.proto-on .category-hero--v1 .page-banner__aside { padding: 12px; }
+  html.proto-on .category-hero--v1 .category-hero__info-title { font-size: 1rem; line-height: 1.4; }
+  html.proto-on .category-hero--v1 .category-hero__info-body p {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0;
+  }
+}
+
+/* ===== Lot 5 : recherche ===== */
+html.proto-on .search-page .page-header--v1 { margin-bottom: 8px !important; }
+html.proto-on .search-page__results { padding-top: 8px !important; padding-bottom: 32px !important; }
+html.proto-on .search-page__layout > .v-col { padding-top: 0; }
+html.proto-on .proto-search-group { margin-bottom: 24px; }
+html.proto-on .proto-search-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgb(var(--v-theme-border-subtle));
+}
+html.proto-on .proto-search-group__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  color: rgb(var(--v-theme-text-primary));
+}
+html.proto-on .proto-search-group__count { color: rgb(var(--v-theme-text-secondary)); font-size: 0.875rem; white-space: nowrap; }
+html.proto-on .proto-search-group__link {
+  margin-left: auto;
+  white-space: nowrap;
+  color: rgb(var(--v-theme-text-link));
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+html.proto-on .search-page__column-header--with-actions { justify-content: flex-start !important; margin-bottom: 8px; }
+html.proto-on .search-page__column-header--with-actions .search-page__column-title { text-align: left !important; }
+html.proto-on .search-page__column-header--with-actions .search-page__column-heading { justify-content: flex-start; }
+html.proto-on .search-page__column-header--with-actions .search-page__column-heading-icon { display: none; }
+html.proto-on .search-page__column-header--with-actions h2 { font-size: 1.125rem !important; }
+html.proto-on .proto-search-empty { max-width: 960px; margin: 0 auto; padding: 8px 0 32px; color: rgb(var(--v-theme-text-secondary)); }
+html.proto-on .proto-search-others-btn { min-height: 48px; }
+
+/* ===== Lot 6 : comparateur ===== */
+html.proto-on .compare-page .page-header--v1 { margin-bottom: 0 !important; }
+html.proto-on .compare-page__content > .compare-section:first-child { display: none; }
+html.proto-on .proto-cmp { padding-top: 16px; padding-bottom: 0; }
+html.proto-on .proto-cmp__skeleton { min-height: 100vh; }
+html.proto-on .proto-cmp__head {
+  display: grid;
+  grid-template-columns: repeat(var(--proto-cols, 2), minmax(0, 1fr));
+  gap: 8px;
+}
+html.proto-on .proto-cmp__card {
+  height: 344px;
+  border: 1px solid rgb(var(--v-theme-border-subtle));
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface-card));
+  overflow: hidden;
+}
+html.proto-on .proto-cmp__card--skeleton,
+html.proto-on .proto-cmp__verdict--skeleton,
+html.proto-on .proto-cmp__skeleton-row { background: rgba(var(--v-theme-border-subtle), 0.45); border-color: transparent; }
+html.proto-on .proto-cmp__skeleton-row { height: 56px; border-radius: 8px; margin-top: 12px; }
+html.proto-on .proto-cmp__product {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 8px 4px;
+}
+html.proto-on .proto-cmp__media {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 88px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: #fff;
+}
+html.proto-on .proto-cmp__media img { max-width: 100%; height: 88px; object-fit: contain; }
+html.proto-on .proto-cmp__score { margin-bottom: 2px; }
+html.proto-on .proto-cmp__brand { margin: 0; font-size: 0.8125rem; color: rgb(var(--v-theme-text-secondary)); }
+html.proto-on .proto-cmp__model {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: 2.5em; margin: 0;
+  font-size: 0.9375rem; font-weight: 700; line-height: 1.25;
+  color: rgb(var(--v-theme-text-primary)); text-decoration: none; overflow-wrap: anywhere;
+}
+html.proto-on .proto-cmp__price { margin: 4px 0 0; font-size: 1.125rem; font-weight: 700; color: rgb(var(--v-theme-text-primary)); white-space: nowrap; }
+html.proto-on .proto-cmp__price--none { font-size: 0.875rem; font-weight: 400; color: rgb(var(--v-theme-text-secondary)); }
+html.proto-on .proto-cmp__merchant { margin: 0; font-size: 0.8125rem; color: rgb(var(--v-theme-text-secondary)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.proto-on .proto-cmp__offer {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 40px; margin-top: 6px; padding: 0 8px;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-action-bg, 0 222 159));
+  color: #004A63; font-weight: 700; font-size: 0.875rem; text-decoration: none; white-space: nowrap;
+}
+html.proto-on .proto-cmp__used { margin: 4px 0 0; font-size: 0.8125rem; color: rgb(var(--v-theme-text-secondary)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html.proto-on .proto-cmp__remove {
+  margin-top: auto; min-height: 24px; padding: 0; border: 0; background: none; cursor: pointer;
+  font-size: 0.8125rem; color: rgb(var(--v-theme-text-secondary)); text-decoration: underline; text-underline-offset: 2px;
+}
+html.proto-on .proto-cmp__verdict {
+  display: flex; flex-direction: column; gap: 2px;
+  min-height: 48px; margin: 12px 0 0; padding: 8px 12px;
+  border-left: 3px solid rgb(var(--v-theme-text-accent));
+  background: rgb(var(--v-theme-surface-card));
+  font-size: 0.9375rem; line-height: 1.4; color: rgb(var(--v-theme-text-primary));
+}
+html.proto-on .compare-page__content { padding-top: 8px; }
+html.proto-on .compare-section { margin-top: 24px !important; }
+html.proto-on .compare-section__title { font-size: 1.25rem !important; margin-bottom: 8px !important; }
+@media (max-width: 960px) {
+  /* Tableau : une ligne par critère, une colonne par produit, alignées sur l'en-tête (plus de vignette par cellule). */
+  html.proto-on .compare-grid__value-mobile { display: none !important; }
+  html.proto-on .compare-grid__values { grid-template-columns: repeat(var(--proto-cols, 2), minmax(0, 1fr)) !important; gap: 8px !important; }
+  html.proto-on .compare-grid__value { display: flex !important; padding: 8px !important; border-radius: 8px !important; min-height: 0 !important; }
+  html.proto-on .compare-grid__values > .compare-grid__value { min-height: 0 !important; }
+  html.proto-on .compare-grid__row { gap: 6px !important; }
+  html.proto-on .compare-grid--compact { gap: 12px !important; }
+  html.proto-on .compare-grid__value-content { align-items: flex-start; }
+}
+@media (min-width: 961px) {
+  html.proto-on .proto-cmp__head { grid-template-columns: minmax(180px, 220px) repeat(var(--proto-cols, 2), minmax(0, 1fr)); gap: 16px; }
+  html.proto-on .proto-cmp__head::before { content: ''; }
+  html.proto-on .proto-cmp__card { height: 340px; }
+  html.proto-on .proto-cmp__product { padding: 12px 16px 8px; }
+  html.proto-on .proto-cmp__media, html.proto-on .proto-cmp__media img { height: 104px; }
+  html.proto-on .proto-cmp__offer { width: auto; padding: 0 16px; }
+  html.proto-on .proto-cmp__verdict { margin-left: calc(min(220px, 100%) + 16px); }
+}
+
+/* ===== Lot 7 : accueil ===== */
+html.proto-on .proto-home-assistant { padding: 32px 16px; background: rgb(var(--v-theme-surface-page)); }
+html.proto-on .proto-home-assistant__inner { max-width: 960px; margin: 0 auto; }
+html.proto-on .proto-home-assistant__title { margin: 0 0 4px; font-size: 1.375rem; font-weight: 700; color: rgb(var(--v-theme-text-primary)); }
+html.proto-on .proto-home-assistant__text { margin: 0 0 16px; color: rgb(var(--v-theme-text-secondary)); }
+html.proto-on .proto-home-assistant__holder { min-height: 520px; }
+
+/* ===== Lot 8 : /impact-score et page méthode ===== */
+html.proto-on .impact-score-page { background: rgb(var(--v-theme-surface-page)) !important; }
+html.proto-on .impact-score-page__sections { gap: 0 !important; padding-top: 8px !important; }
+html.proto-on .impact-score-page__section {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid rgb(var(--v-theme-border-subtle)) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 32px 0 !important;
+  scroll-margin-top: 80px;
+}
+html.proto-on .impact-score-page__section:first-child { border-top: 0 !important; padding-top: 8px !important; }
+html.proto-on .impact-score-page__section > p,
+html.proto-on .impact-score-page__section > ul { max-width: 72ch; }
+html.proto-on .proto-toc-wrap { padding-bottom: 0; }
+html.proto-on .proto-toc { border-bottom: 1px solid rgb(var(--v-theme-border-subtle)); padding: 8px 0; }
+html.proto-on .proto-toc__title { margin: 0 0 4px; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--v-theme-text-secondary)); }
+html.proto-on .proto-toc__list {
+  display: flex; gap: 4px 16px; margin: 0; padding: 0; list-style: none;
+  overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+}
+html.proto-on .proto-toc__list a {
+  display: inline-flex; align-items: center; min-height: 32px;
+  color: rgb(var(--v-theme-text-link)); font-weight: 600; font-size: 0.9375rem; text-underline-offset: 2px;
+}
+@media (min-width: 960px) {
+  html.proto-on .proto-toc__list { flex-wrap: wrap; overflow: visible; }
+}
+/* Page méthode : critères en tableau à poids. */
+html.proto-on .category-ecoscore__surface { box-shadow: none !important; border: 1px solid rgb(var(--v-theme-border-subtle)); border-radius: 16px !important; }
+html.proto-on .proto-criteria { width: 100%; border-collapse: collapse; margin: 8px 0 24px; }
+html.proto-on .proto-criteria thead th {
+  text-align: left; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--v-theme-text-secondary));
+  padding: 8px 0; border-bottom: 1px solid rgb(var(--v-theme-border-subtle));
+}
+html.proto-on .proto-criteria__weight-head { text-align: right !important; width: 96px; }
+html.proto-on .proto-criteria tbody th, html.proto-on .proto-criteria tbody td {
+  padding: 12px 0; border-bottom: 1px solid rgb(var(--v-theme-border-subtle)); vertical-align: top; text-align: left; font-weight: 400;
+}
+html.proto-on .proto-criteria__label { display: block; font-weight: 700; color: rgb(var(--v-theme-text-primary)); }
+html.proto-on .proto-criteria__desc { display: block; margin-top: 2px; font-size: 0.875rem; color: rgb(var(--v-theme-text-secondary)); max-width: 60ch; }
+html.proto-on .proto-criteria__weight { width: 96px; padding-left: 12px !important; text-align: right !important; }
+html.proto-on .proto-criteria__value { display: block; font-weight: 700; color: rgb(var(--v-theme-text-primary)); }
+html.proto-on .proto-criteria__bar { display: block; height: 6px; margin: 6px 0 0 auto; border-radius: 999px; background: rgb(var(--v-theme-text-accent)); min-width: 4px; }
+
+/* ===== Lot 9 : charte (open data, équipe, mentions, connexion, 404) ===== */
+html.proto-on :is(.team-page, .opendata-page, .cms-page) .v-card {
+  box-shadow: none !important;
+  border: 1px solid rgb(var(--v-theme-border-subtle)) !important;
+  border-radius: 16px !important;
+  background: rgb(var(--v-theme-surface-card)) !important;
+}
+html.proto-on :is(.team-page, .opendata-page) :is(h2, h3) { text-align: left !important; }
+html.proto-on :is(.team-page, .opendata-page) :is(p, .v-card-text, .v-card-subtitle) { text-align: left !important; font-style: normal !important; }
+html.proto-on .opendata-page [class*='__glow'], html.proto-on .opendata-hero__visual { display: none !important; }
+html.proto-on .opendata-dataset-card [class*='__features'] > * { background: transparent !important; box-shadow: none !important; padding-left: 0 !important; }
+html.proto-on .opendata-page .v-card .v-card { border: 0 !important; border-top: 1px solid rgb(var(--v-theme-border-subtle)) !important; border-radius: 0 !important; }
+/* Équipe : carte à plat, photo dans la carte, texte aligné à gauche. */
+html.proto-on .team-members-section__header { text-align: left !important; justify-content: flex-start !important; }
+html.proto-on .team-member-card { overflow: visible; padding-top: 0 !important; margin-top: 0 !important; }
+html.proto-on .team-member-card__avatar {
+  position: static !important; transform: none !important; margin: 16px 16px 0 !important;
+  width: 72px !important; height: 72px !important; box-shadow: none !important; border: 0 !important;
+}
+html.proto-on .team-member-card .v-card-item, html.proto-on .team-member-card__name,
+html.proto-on .team-member-card__title { text-align: left !important; justify-content: flex-start !important; }
+html.proto-on .team-member-card__actions { justify-content: flex-start !important; padding-left: 16px !important; }
+html.proto-on .team-member-card__bio { -webkit-line-clamp: unset !important; }
+/* Mentions et pages de contenu : texte sans carte, 72 caractères par ligne, titres à l'échelle. */
+html.proto-on .cms-page__content { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: 0 !important; }
+html.proto-on .cms-page__content :is(p, ul, ol, dl) { max-width: 72ch; }
+html.proto-on .cms-page__content h2 { font-size: 1.375rem !important; line-height: 1.3 !important; margin: 32px 0 8px !important; }
+html.proto-on .cms-page__content h3 { font-size: 1.125rem !important; margin: 24px 0 8px !important; }

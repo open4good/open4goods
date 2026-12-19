@@ -1,4 +1,11 @@
 <script setup lang="ts">
+// PROTOTYPE GOU-4593 (lot 7) : zéro emoji dans les promesses.
+const protoPlancheState = useProtoPlanche()
+const protoStrip = (value: string) =>
+  protoPlancheState.on.value
+    ? value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim()
+    : value
+
 import { computed, ref } from 'vue'
 
 import RoundedCornerCard from '~/components/shared/cards/RoundedCornerCard.vue'
@@ -62,15 +69,15 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
   if (isHeroVariant.value) {
     return [
       {
-        title: t('home.hero.highlights.impact.title'),
+        title: protoStrip(t('home.hero.highlights.impact.title')),
         segments: [{ text: t('home.hero.highlights.impact.subtitle') }],
       },
       {
-        title: t('home.hero.highlights.price.title'),
+        title: protoStrip(t('home.hero.highlights.price.title')),
         segments: [{ text: t('home.hero.highlights.price.subtitle') }],
       },
       {
-        title: t('home.hero.highlights.ethics.title'),
+        title: protoStrip(t('home.hero.highlights.ethics.title')),
         segments: [
           {
             text: t('home.hero.highlights.ethics.subtitle'),
@@ -91,7 +98,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
 
   return [
     {
-      title: t('home.hero.highlights.impact.title'),
+      title: protoStrip(t('home.hero.highlights.impact.title')),
       icon: 'mdi-leaf',
       segments: [
         { text: t('home.hero.impactHighlight.lead') + ' ' },
@@ -104,7 +111,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ],
     },
     {
-      title: t('home.hero.highlights.price.title'),
+      title: protoStrip(t('home.hero.highlights.price.title')),
       icon: 'mdi-currency-eur',
       segments: [
         { text: 'Sans se faire avoir sur les prix ! ' },
@@ -117,7 +124,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ],
     },
     {
-      title: t('home.hero.highlights.ethics.title'),
+      title: protoStrip(t('home.hero.highlights.ethics.title')),
       icon: 'mdi-shield-check',
       segments: [
         {
