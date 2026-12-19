@@ -1,9 +1,6 @@
-import { proxyRequest } from 'h3'
+import { sendApiAsset } from '../../utils/asset-proxy'
 
-export default defineEventHandler(event => {
-  const config = useRuntimeConfig(event)
-  return proxyRequest(
-    event,
-    `${config.apiUrl}${event.path.replace('/api', '')}`
-  )
-})
+/** Datasource icon served by front-api (`/icon/<datasourceName>`). */
+export default defineEventHandler(event =>
+  sendApiAsset(event, 'icon', 'datasourceName', useRuntimeConfig(event).apiUrl)
+)

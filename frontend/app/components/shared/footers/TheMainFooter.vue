@@ -22,21 +22,9 @@
   border-top: 1px solid rgba(var(--v-theme-border-primary-strong), 0.4);
   box-shadow: 0 -18px 48px rgba(var(--v-theme-shadow-primary-600), 0.22);
 }
-.v-theme--light.main-footer {
-  background: #00657f !important;
-}
-
 .v-theme--nudger-v1.main-footer,
 .v-theme--dark-v1.main-footer {
   background: rgb(var(--v-theme-surface-inverse)) !important;
-}
-
-.v-theme--dark.main-footer {
-  background: linear-gradient(
-    135deg,
-    rgba(var(--v-theme-surface-default), 0.96) 0%,
-    rgba(var(--v-theme-surface-muted-contrast), 0.96) 100%
-  ) !important;
 }
 
 .main-footer :deep(a) {

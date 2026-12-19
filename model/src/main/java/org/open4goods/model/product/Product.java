@@ -826,7 +826,7 @@ public class Product implements Standardisable {
 	}
 
 	public boolean hasOccasions() {
-		return price.getConditions().contains(ProductCondition.OCCASION);
+		return price.getConditions().stream().anyMatch(ProductCondition::isUsed);
 	}
 
 	public String alternateIdsAsText() {

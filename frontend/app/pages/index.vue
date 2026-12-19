@@ -718,7 +718,6 @@ useHead(() => ({
             :impact-score-categories-count="impactScoreCategoriesCount"
             :products-without-vertical-count="productsWithoutVerticalCount"
             :should-reduce-motion="shouldReduceMotion"
-            hero-background-i18n-key="hero.background"
             @submit="handleSearchSubmit"
             @select-category="handleCategorySuggestion"
             @select-product="handleProductSuggestion"

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import enUS from '../../../i18n/locales/en-US.json'
@@ -64,18 +64,13 @@ describe.each([
   ['fr-FR', frFR, "Ce que c'est"],
   ['en-US', enUS, 'What it is'],
 ])('/impact-score page (%s)', (locale, messages, firstTitle) => {
-  afterEach(() => {
-    useRuntimeConfig().public.designV1Enabled = false
-  })
-
-  it('renders the 5 blocks in order, with the example and the history link', async () => {
+  it('renders the 6 blocks in order, with the example and the history link', async () => {
     state.locale = locale
-    useRuntimeConfig().public.designV1Enabled = false
     const wrapper = await mountPage()
     const ids = wrapper
       .findAll('section[id]')
       .map(section => section.attributes('id'))
-    expect(ids).toEqual(['what', 'not', 'read', 'limits', 'history'])
+    expect(ids).toEqual(['what', 'not', 'read', 'colour', 'limits', 'history'])
 
     const titles = wrapper.findAll('h2').map(h2 => h2.text())
     expect(titles[0]).toBe(firstTitle)
@@ -91,17 +86,8 @@ describe.each([
     )
   })
 
-  it('flag off: no colour block nor pastille (GOU-4200)', async () => {
+  it('colour block after "how to read", titled, with its 3 paragraphs and 5 pastilles (GOU-4200)', async () => {
     state.locale = locale
-    useRuntimeConfig().public.designV1Enabled = false
-    const wrapper = await mountPage()
-    expect(wrapper.find('#colour').exists()).toBe(false)
-    expect(wrapper.find('.ImpactScoreNoteDemo').exists()).toBe(false)
-  })
-
-  it('flag on: colour block after "how to read", titled, with its 3 paragraphs and 5 pastilles (GOU-4200)', async () => {
-    state.locale = locale
-    useRuntimeConfig().public.designV1Enabled = true
     const wrapper = await mountPage()
     const ids = wrapper
       .findAll('section[id]')

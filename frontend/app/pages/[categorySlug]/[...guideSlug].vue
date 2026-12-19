@@ -417,7 +417,6 @@ if (markdownGuide) {
     :fallback-title="fallbackTitle"
     :fallback-description="fallbackDescription"
     :breadcrumbs="heroBreadcrumbs"
-    :hero-image="categoryImage"
     layout-variant="wide"
   >
     <template v-if="shouldDisplaySidebar" #sidebar>

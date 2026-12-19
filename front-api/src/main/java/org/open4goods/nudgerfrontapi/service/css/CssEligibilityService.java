@@ -126,13 +126,14 @@ public class CssEligibilityService {
     }
 
     /**
-     * Usable fresh offers of the headline offer's condition, which give the price range and the offer count
-     * (GOU-4562).
+     * Usable fresh offers of the headline offer's condition bucket, which give the price range and the offer count
+     * (GOU-4562): new, or every second-hand condition, refurbished included (GOU-4578).
      *
      * @param product  product to read
      * @param headline its headline offer ({@link #headlineOffer(Product)})
-     * @return the usable offers of the same condition not known to be out of stock, cheapest first: the offers the
-     *         JSON-LD price range of the page summarises
+     * @return the usable offers of the same bucket not known to be out of stock, cheapest first: the offers the
+     *         JSON-LD price range of the page summarises (by exact condition until GOU-4579: the same offers while
+     *         none is refurbished)
      */
     public List<AggregatedPrice> headlineConditionOffers(Product product, AggregatedPrice headline) {
         return OfferFreshnessService.headlineConditionOffers(offerFreshnessService.freshPrices(product), headline)

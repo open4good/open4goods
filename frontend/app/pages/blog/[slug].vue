@@ -12,9 +12,6 @@ const CmsFullPageRenderer = defineAsyncComponent(
 )
 
 const route = useRoute()
-const { t } = useI18n()
-// DA v1: the banner breadcrumb of the article replaces the back button.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const { currentArticle, loading, error, fetchArticle } = useBlog()
 
 const assistantCategoryMappings: Record<string, string> = {
@@ -87,15 +84,6 @@ const assistantCategoryId = computed(() =>
     <div class="blog-page__layout">
       <aside class="blog-page__rail" />
       <div class="blog-page__main">
-        <v-btn
-          v-if="!designV1Enabled"
-          variant="text"
-          prepend-icon="mdi-arrow-left"
-          to="/blog"
-        >
-          {{ t('blog.article.back') }}
-        </v-btn>
-
         <v-skeleton-loader
           v-if="loading"
           type="heading, image, paragraph, paragraph"

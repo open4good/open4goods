@@ -139,6 +139,31 @@ class ProductViewMapperTest {
                 .isEqualTo("darty.com");
     }
 
+    /** GOU-4578: front-api sends REFURBISHED offers under their own key; they are second-hand offers. */
+    @Test
+    void aRefurbishedOfferIsASecondHandOffer() throws Exception {
+        Product product = new JsonMapper().readValue("""
+                {"gtin":1,"base":{"vertical":"dishwasher"},"offers":{"offersCount":2,"hasOccasions":true,
+                "bestNewOffer":{"datasourceName":"fnac.com","condition":"NEW","affiliationToken":"t1","price":500.0},
+                "bestOccasionOffer":{"datasourceName":"backmarket.fr","condition":"REFURBISHED","affiliationToken":"t2","price":300.0},
+                "offersByCondition":{
+                  "NEW":[{"datasourceName":"fnac.com","condition":"NEW","affiliationToken":"t1","price":500.0}],
+                  "REFURBISHED":[{"datasourceName":"backmarket.fr","condition":"REFURBISHED","affiliationToken":"t2","price":300.0}]}}}
+                """, Product.class);
+
+        assertThat(mapper.offers(product, ProductViewMapper.OCCASION, 5, "claude"))
+                .extracting(offer -> offer.merchant() + "/" + offer.condition())
+                .containsExactly("backmarket.fr/occasion");
+        assertThat(mapper.offers(product, ProductViewMapper.NEW, 5, "claude"))
+                .extracting(offer -> offer.merchant() + "/" + offer.condition())
+                .containsExactly("fnac.com/neuf");
+        assertThat(mapper.summary(product, true, ProductViewMapper.OCCASION, "claude").bestOffer().merchant())
+                .isEqualTo("backmarket.fr");
+        // equal price: new before second-hand, refurbished included
+        assertThat(java.util.stream.Stream.of(price("b", "REFURBISHED", 10.0), price("b", "NEW", 10.0))
+                .sorted(ProductViewMapper.OFFER_ORDER).map(Price::condition)).containsExactly("NEW", "REFURBISHED");
+    }
+
     @Test
     void theMedianNeedsThreeRecordsAndIgnoresASpike() {
         assertThat(ProductViewMapper.median(List.of(549.0, 599.0))).isNull();

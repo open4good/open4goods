@@ -43,7 +43,7 @@ import { resolveNoteCategoryKey } from '~/utils/_impact-score-note'
 // v1 note component (docs/design/note-et-score.md § 2, 3 and 5, choices 13 B and 14): round pastille,
 // number in ink, "/20" in secondary ink, level word. The colour carries only the rank in the category
 // (`positionLevel`); a level is never shown without its category. Server rendered, CSS only, fixed width
-// per size. Wired into the pages under `designV1Enabled` (GOU-3885).
+// per size. Wired into the pages since GOU-3885.
 export type ImpactScoreNoteSize = 'list' | 'card' | 'header'
 
 const props = defineProps({

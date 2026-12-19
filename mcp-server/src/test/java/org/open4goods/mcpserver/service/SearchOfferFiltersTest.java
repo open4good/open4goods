@@ -94,7 +94,7 @@ class SearchOfferFiltersTest {
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"scores.ECOSCORE.value","order":"desc"}]},
                          "filters":{"filters":[{"field":"price.minPrice.price","operator":"range","max":300.0},
-                                               {"field":"price.conditions","operator":"term","terms":["OCCASION"]},
+                                               {"field":"price.conditions","operator":"term","terms":["OCCASION","REFURBISHED"]},
                                                {"field":"offersCount","operator":"range","min":1.0}]}}
                         """, true))
                 .andRespond(withSuccess(fixture("cards-smartphones-used-under-300.json"), MediaType.APPLICATION_JSON));
