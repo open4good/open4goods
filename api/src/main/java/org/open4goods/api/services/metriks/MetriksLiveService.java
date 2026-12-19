@@ -9,10 +9,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -24,13 +29,17 @@ import java.util.stream.Collectors;
 
 import org.open4goods.api.dto.metriks.MetriksLiveResponse;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Day;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse.MerchantDay;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.NetworkDay;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.NetworkSeries;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse.OriginDay;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse.Sale;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Source;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Top;
 import org.open4goods.api.dto.metriks.MetriksLiveResponse.Window;
 import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService;
 import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService.Figures;
+import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService.MerchantSale;
 import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService.NetworkDays;
 import org.open4goods.api.services.metriks.affiliation.AffiliationReportClient;
 import org.open4goods.api.services.metriks.plausible.PlausibleException;
@@ -38,7 +47,10 @@ import org.open4goods.api.services.metriks.plausible.PlausibleStatsClient;
 import org.open4goods.api.services.metriks.plausible.PlausibleStatsClient.DayTotals;
 import org.open4goods.api.services.metriks.plausible.PlausibleStatsClient.Ranked;
 import org.open4goods.api.services.metriks.plausible.PlausibleStatsClient.Totals;
+import org.open4goods.services.contribution.model.AffiliationClick;
+import org.open4goods.services.contribution.model.AffiliationClickStats.DayBreakdown;
 import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
+import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationNetwork;
 import org.open4goods.services.contribution.service.AffiliationClickStatsService;
 import org.slf4j.Logger;
@@ -52,7 +64,8 @@ import jakarta.annotation.PreDestroy;
 /**
  * Builds {@code GET /api/metriks/live} (GOU-4573): Plausible traffic, outbound clicks ({@code affiliation-clicks})
  * and affiliation revenue, per day over the 56 days ending yesterday in Europe/Paris, plus the traffic of the page
- * windows. Read only everywhere.
+ * windows; then, per day, the clicks and revenue of each merchant, the clicks of each origin, and the sales with the
+ * origin of their click. Read only everywhere.
  * <p>
  * Every source is read in parallel within one deadline: a source still running is cancelled and in error. A failed
  * source is {@code error} with a secret-free message and its figures are {@code null}, the others are still served;
@@ -139,7 +152,8 @@ public class MetriksLiveService {
             WINDOWS.forEach(span -> windows.put(span.key(),
                     new Window(span.start(last), span.end(last), null, null, null, null, null)));
             return new MetriksLiveResponse(now, ZONE.getId(), first, last, sources, first.datesUntil(last.plusDays(1))
-                    .map(date -> new Day(date, null, null, null, null, null, null, null)).toList(), networks, windows);
+                    .map(date -> new Day(date, null, null, null, null, null, null, null)).toList(), networks, windows,
+                    null, null, null);
         }
     }
 
@@ -156,9 +170,10 @@ public class MetriksLiveService {
             }
         }
         tasks.put("clicks", () -> clicks.countByDay(first, last, ZONE));
+        tasks.put("clicks.detail", () -> clicks.breakdownByDay(first, last, ZONE));
         List<String> revenue = new ArrayList<>(REVENUE);
         for (AffiliationReportClient client : affiliation.clients()) {
-            tasks.put(client.network(), () -> affiliation.readDays(client, first, last));
+            tasks.put(client.network(), () -> sold(client, first, last));
             if (!revenue.contains(client.network())) {
                 revenue.add(client.network());
             }
@@ -167,7 +182,18 @@ public class MetriksLiveService {
 
         String trafficError = outcomes.entrySet().stream().filter(e -> e.getKey().startsWith("plausible."))
                 .map(e -> e.getValue().error()).filter(error -> error != null).findFirst().orElse(null);
-        Outcome clicked = outcomes.get("clicks");
+        // One status for the clicks: any click read in error leaves every click figure null (as /affiliation).
+        String clickError = outcomes.get("clicks").error() != null ? outcomes.get("clicks").error()
+                : outcomes.get("clicks.detail").error();
+        Map<String, AffiliationClick> clicksOfSales = new HashMap<>();
+        for (String network : revenue) {
+            Outcome outcome = outcomes.get(network);
+            if (outcome != null && outcome.error() == null) {
+                clickError = clickError != null ? clickError : outcome.<Revenue>value().clicksError();
+                clicksOfSales.putAll(outcome.<Revenue>value().clicks());
+            }
+        }
+        Outcome clicked = clickError == null ? outcomes.get("clicks") : new Outcome(null, clickError);
         List<Source> sources = new ArrayList<>(List.of(
                 new Source("plausible", "traffic", status(trafficError), trafficError),
                 new Source("clicks", "clicks", status(clicked.error()), clicked.error())));
@@ -176,7 +202,7 @@ public class MetriksLiveService {
         for (String network : revenue) {
             Outcome outcome = outcomes.get(network);
             String error = outcome == null ? null : outcome.error() != null ? outcome.error()
-                    : outcome.<NetworkDays>value().error();
+                    : outcome.<Revenue>value().read().error();
             if (outcome == null) {
                 sources.add(new Source(network, "revenue", "disabled", "Réseau non activé"));
             } else if (error != null) {
@@ -184,7 +210,7 @@ public class MetriksLiveService {
                 complete = false;
             } else {
                 sources.add(new Source(network, "revenue", OK, null));
-                read.put(network, outcome.value());
+                read.put(network, outcome.<Revenue>value().read());
             }
         }
         CLICKS_ONLY.forEach(network -> sources.add(
@@ -228,7 +254,85 @@ public class MetriksLiveService {
                     tops(outcomes.get("plausible.sources." + span.key())),
                     tops(outcomes.get("plausible.pages." + span.key()))));
         }
-        return new MetriksLiveResponse(now, ZONE.getId(), first, last, sources, days, networks, windows);
+        List<DayBreakdown> breakdown = clicked.error() == null ? outcomes.get("clicks.detail").value() : null;
+        return new MetriksLiveResponse(now, ZONE.getId(), first, last, sources, days, networks, windows,
+                merchantDays(read, breakdown), breakdown == null ? null : sales(read, clicksOfSales),
+                breakdown == null ? null : breakdown.stream().flatMap(day -> day.origins().stream()
+                        .map(origin -> new OriginDay(day.date(), origin.origin(), origin.clicks()))).toList());
+    }
+
+    /** One network per sale date, with the clicks its sales come from (looked up here, within the deadline). */
+    private Revenue sold(AffiliationReportClient client, LocalDate first, LocalDate last) {
+        NetworkDays read = affiliation.readDays(client, first, last);
+        List<String> refs = read.sales().stream().map(MerchantSale::clickRef).filter(ref -> ref != null && !ref.isBlank())
+                .map(String::trim).distinct().toList();
+        try {
+            return new Revenue(read, refs.isEmpty() ? Map.of() : clicks.findByIds(refs), null);
+        } catch (RuntimeException e) {
+            String message = AffiliationMetriksService.clicksError(e);
+            LOGGER.warn("Metriks live {} : clics des ventes en erreur : {}", client.network(), message);
+            return new Revenue(read, Map.of(), message);
+        }
+    }
+
+    /**
+     * Rows (date, network, merchant) with a click or a sale. As in {@code affiliation.merchants.sales}: the clicks of
+     * a merchant without any click over the 56 days are {@code null} (advertiser not matched to its datasource), and
+     * so are the sales of a network not read, or of a merchant without sale whose programme is not known. With the
+     * clicks in error and no sale read, the list is {@code null}: an empty list would say "no merchant".
+     */
+    private List<MerchantDay> merchantDays(Map<String, NetworkDays> read, List<DayBreakdown> breakdown) {
+        Map<String, MerchantDay> rows = new TreeMap<>();
+        Set<String> sold = new HashSet<>();
+        Set<String> clicked = new HashSet<>();
+        for (NetworkDays network : read.values()) {
+            for (MerchantSale sale : network.sales()) {
+                sold.add(network.network() + "\u0000" + sale.merchant());
+                rows.merge(sale.date() + "\u0000" + network.network() + "\u0000" + sale.merchant(), new MerchantDay(
+                        sale.date(), sale.merchant(), network.network(), 0L, sale.commission(), 1L), MetriksLiveService::plus);
+            }
+        }
+        for (DayBreakdown day : breakdown == null ? List.<DayBreakdown>of() : breakdown) {
+            for (MerchantClicks click : day.merchants()) {
+                clicked.add(click.network() + "\u0000" + click.merchant());
+                rows.merge(day.date() + "\u0000" + click.network() + "\u0000" + click.merchant(), new MerchantDay(
+                        day.date(), click.merchant(), click.network(), click.clicks(), BigDecimal.ZERO, 0L),
+                        MetriksLiveService::plus);
+            }
+        }
+        if (breakdown == null && rows.isEmpty()) {
+            return null;
+        }
+        return rows.values().stream().map(row -> {
+            String merchant = row.network() + "\u0000" + row.merchant();
+            boolean measured = read.containsKey(row.network())
+                    && (sold.contains(merchant) || affiliation.hasProgramme(row.network(), row.merchant()));
+            return new MerchantDay(row.date(), row.merchant(), row.network(),
+                    breakdown != null && clicked.contains(merchant) ? row.clicks() : null,
+                    measured ? money(row.commission()) : null, measured ? row.sales() : null);
+        }).toList();
+    }
+
+    private static MerchantDay plus(MerchantDay a, MerchantDay b) {
+        return new MerchantDay(a.date(), a.merchant(), a.network(), a.clicks() + b.clicks(),
+                a.commission().add(b.commission()), a.sales() + b.sales());
+    }
+
+    /** The sales of the networks read, by date, with the origin and the GTIN of their click when it is found. */
+    private static List<Sale> sales(Map<String, NetworkDays> read, Map<String, AffiliationClick> clicks) {
+        List<Sale> sales = new ArrayList<>();
+        for (NetworkDays network : read.values()) {
+            for (MerchantSale sale : network.sales()) {
+                AffiliationClick click = sale.clickRef() == null ? null : clicks.get(sale.clickRef().trim());
+                String gtin = click == null ? null : click.getGtin();
+                sales.add(new Sale(sale.date(), network.network(), sale.merchant(),
+                        sale.status().name().toLowerCase(Locale.ROOT), money(sale.commission()),
+                        click == null ? null : AffiliationMetriksService.originOf(click),
+                        gtin == null || gtin.isBlank() ? List.of() : List.of(gtin)));
+            }
+        }
+        sales.sort(Comparator.comparing(Sale::date));
+        return sales;
     }
 
     /**
@@ -271,7 +375,7 @@ public class MetriksLiveService {
             if (cause instanceof PlausibleException) {
                 return new Outcome(null, AffiliationMetriksService.scrub(cause.getMessage(), plausible.secretValues()));
             }
-            if ("clicks".equals(key) && cause instanceof RuntimeException failure) {
+            if (key.startsWith("clicks") && cause instanceof RuntimeException failure) {
                 return new Outcome(null, AffiliationMetriksService.clicksError(failure));
             }
             return new Outcome(null, "erreur inattendue (" + cause.getClass().getSimpleName() + ")");
@@ -308,6 +412,10 @@ public class MetriksLiveService {
         LocalDate start(LocalDate last) {
             return end(last).minusDays(days - 1L);
         }
+    }
+
+    /** A network read, the clicks of its sales by id, and the secret-free error of their lookup. */
+    private record Revenue(NetworkDays read, Map<String, AffiliationClick> clicks, String clicksError) {
     }
 
     /** Value of a task, or its secret-free error. */

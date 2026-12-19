@@ -8,9 +8,12 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -22,7 +25,10 @@ import org.open4goods.api.services.metriks.affiliation.AffiliationReportTransact
 import org.open4goods.api.services.metriks.affiliation.MerchantDatasourceResolver;
 import org.open4goods.api.services.metriks.plausible.PlausibleException;
 import org.open4goods.api.services.metriks.plausible.PlausibleStatsClient;
+import org.open4goods.services.contribution.model.AffiliationClick;
+import org.open4goods.services.contribution.model.AffiliationClickStats.DayBreakdown;
 import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
+import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationNetwork;
 import org.open4goods.services.contribution.service.AffiliationClickStatsService;
 
@@ -36,12 +42,43 @@ final class MetriksLiveTestSupport {
 
     static MetriksLiveService service(Clock clock, PlausibleStatsClient plausible, FakeClicks clicks,
             Duration deadline, AffiliationReportClient... networks) {
-        return new MetriksLiveService(plausible, new AffiliationMetriksService(List.of(networks), clicks,
-                MerchantDatasourceResolver.none()), clicks, clock, Duration.ofHours(1), Duration.ofMinutes(10), deadline);
+        return service(clock, plausible, clicks, deadline,
+                new AffiliationMetriksService(List.of(networks), clicks, MerchantDatasourceResolver.none()));
+    }
+
+    static MetriksLiveService service(Clock clock, PlausibleStatsClient plausible, FakeClicks clicks,
+            Duration deadline, AffiliationMetriksService affiliation) {
+        return new MetriksLiveService(plausible, affiliation, clicks, clock, Duration.ofHours(1), Duration.ofMinutes(10),
+                deadline);
     }
 
     static AffiliationReportTransaction sale(String date, AffiliationReportStatus status, String commission) {
         return new AffiliationReportTransaction(LocalDate.parse(date), status, new BigDecimal(commission), "EUR");
+    }
+
+    /** A sale of an advertiser, with the click reference the network echoes. */
+    static AffiliationReportTransaction sale(String date, AffiliationReportStatus status, String commission,
+            String advertiserId, String advertiserName, String clickRef) {
+        return new AffiliationReportTransaction(LocalDate.parse(date), status, new BigDecimal(commission), "EUR",
+                advertiserId, advertiserName, clickRef);
+    }
+
+    /**
+     * A resolver knowing two Awin programmes: advertiser {@code 123} is the datasource {@code darty.com}, and
+     * {@code fnac.com} carries a programme too.
+     */
+    static MerchantDatasourceResolver darty() {
+        return new MerchantDatasourceResolver() {
+            @Override
+            public Optional<String> datasourceOf(String network, String advertiserId) {
+                return "awin".equals(network) && "123".equals(advertiserId) ? Optional.of("darty.com") : Optional.empty();
+            }
+
+            @Override
+            public boolean hasProgramme(String network, String datasource) {
+                return "awin".equals(network) && List.of("darty.com", "fnac.com").contains(datasource);
+            }
+        };
     }
 
     /** A clock the test moves. */
@@ -129,12 +166,24 @@ final class MetriksLiveTestSupport {
         }
     }
 
-    /** Clicks of every day: 2 Awin, 1 other; {@link #failure} thrown when set; {@link #days} overrides the answer. */
+    /**
+     * Clicks of every day: 2 Awin, 1 other; {@link #failure} thrown when set; {@link #days} overrides the answer.
+     * The per-merchant and per-origin breakdown is {@link #breakdown} ({@link #breakdownFailure}), the clicks found by
+     * id are {@link #byId} ({@link #lookupFailure}).
+     */
     static final class FakeClicks extends AffiliationClickStatsService {
         final AtomicInteger calls = new AtomicInteger();
         final List<String> requests = new ArrayList<>();
+        final List<List<String>> lookups = Collections.synchronizedList(new ArrayList<>());
+        final CountDownLatch lookupInterrupted = new CountDownLatch(1);
+        CountDownLatch lookupRelease;
         RuntimeException failure;
+        RuntimeException breakdownFailure;
+        RuntimeException lookupFailure;
         List<DayClicks> days;
+        List<DayBreakdown> breakdown = List.of();
+        Map<String, AffiliationClick> byId = Map.of();
+        List<MerchantClicks> merchants = List.of();
 
         FakeClicks() {
             super(null);
@@ -159,6 +208,40 @@ final class MetriksLiveTestSupport {
                 clicks.put("other", 1L);
                 return new DayClicks(day, clicks, 3);
             }).toList();
+        }
+
+        @Override
+        public List<DayBreakdown> breakdownByDay(LocalDate first, LocalDate last, ZoneId zone) {
+            if (breakdownFailure != null) {
+                throw breakdownFailure;
+            }
+            return breakdown;
+        }
+
+        @Override
+        public Map<String, AffiliationClick> findByIds(Collection<String> ids) {
+            lookups.add(List.copyOf(ids));
+            if (lookupRelease != null) {
+                try {
+                    lookupRelease.await();
+                } catch (InterruptedException e) {
+                    lookupInterrupted.countDown();
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("interrupted");
+                }
+            }
+            if (lookupFailure != null) {
+                throw lookupFailure;
+            }
+            Map<String, AffiliationClick> found = new LinkedHashMap<>();
+            ids.stream().filter(byId::containsKey).forEach(id -> found.put(id, byId.get(id)));
+            return found;
+        }
+
+        /** Used by {@code /api/metriks/affiliation} only. */
+        @Override
+        public List<MerchantClicks> countByMerchant(long start, long end) {
+            return merchants;
         }
     }
 

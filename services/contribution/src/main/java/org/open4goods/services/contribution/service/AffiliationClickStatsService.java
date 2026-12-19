@@ -12,6 +12,7 @@ import java.util.Map;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.AffiliationClickStats;
 import org.open4goods.services.contribution.model.AffiliationClickStats.ClickCounts;
+import org.open4goods.services.contribution.model.AffiliationClickStats.DayBreakdown;
 import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.OriginClicks;
@@ -100,16 +101,8 @@ public class AffiliationClickStatsService {
                         .terms(MultiTermLookup.of(t -> t.field(AffiliationClick.FIELD_MERCHANT)),
                                 MultiTermLookup.of(t -> t.field(AffiliationClick.FIELD_NETWORK)))
                         .size(topMerchants))))
-                .withAggregation(AGG_CONTENT, Aggregation.of(a -> a.terms(t -> t
-                        .field(AffiliationClick.FIELD_CONTENT_PATH)
-                        .size(topOrigins))))
-                .withAggregation(AGG_NO_CONTENT, Aggregation.of(a -> a
-                        .filter(f -> f.bool(b -> b.mustNot(n -> n.exists(e -> e.field(
-                                AffiliationClick.FIELD_CONTENT_PATH)))))
-                        .aggregations(AGG_ORIGIN, Aggregation.of(o -> o.terms(t -> t
-                                .field(AffiliationClick.FIELD_ORIGIN_PATH)
-                                .missing(OriginClicks.NO_ORIGIN)
-                                .size(topOrigins))))))
+                .withAggregation(AGG_CONTENT, contentAggregation(topOrigins))
+                .withAggregation(AGG_NO_CONTENT, noContentAggregation(topOrigins))
                 .withMaxResults(0)
                 .withTrackTotalHits(true)
                 .build();
@@ -213,10 +206,7 @@ public class AffiliationClickStatsService {
     public List<MerchantClicks> countByMerchant(long start, long end) {
         NativeQuery query = NativeQuery.builder()
                 .withQuery(tsRange(start, end))
-                .withAggregation(AGG_TOP, Aggregation.of(a -> a.multiTerms(m -> m
-                        .terms(MultiTermLookup.of(t -> t.field(AffiliationClick.FIELD_MERCHANT)),
-                                MultiTermLookup.of(t -> t.field(AffiliationClick.FIELD_NETWORK)))
-                        .size(MAX_MERCHANT_PAIRS))))
+                .withAggregation(AGG_TOP, merchantsAggregation())
                 .withMaxResults(0)
                 .build();
         SearchHits<AffiliationClick> hits = elasticsearchOperations.search(query, AffiliationClick.class,
@@ -225,17 +215,49 @@ public class AffiliationClickStatsService {
         if (aggregations == null) {
             throw new IllegalStateException("Elasticsearch returned no aggregation for " + AffiliationClick.INDEX_NAME);
         }
-        var multiTerms = aggregate(aggregations, AGG_TOP).multiTerms();
-        if (multiTerms.sumOtherDocCount() > 0) {
-            throw new IllegalStateException("More than " + MAX_MERCHANT_PAIRS + " (merchant, network) pairs in "
-                    + AffiliationClick.INDEX_NAME);
+        return allMerchants(aggregate(aggregations, AGG_TOP));
+    }
+
+    /**
+     * Counts the clicks of each day of {@code [first, last]} per (merchant, network) pair and per origin (the rule of
+     * {@link #countByOrigin(long, long)}), every pair and every origin, with a single {@code date_histogram} request
+     * whose days are those of {@code zone}.
+     *
+     * @param first first day, inclusive
+     * @param last  last day, inclusive
+     * @param zone  time zone of the days
+     * @return the days with at least one click, in order
+     * @throws IllegalStateException when a day has more than {@value #MAX_MERCHANT_PAIRS} pairs or {@value #MAX_ORIGINS}
+     *                               origins (never truncated)
+     * @throws RuntimeException      when Elasticsearch cannot answer (unreachable, missing index...)
+     */
+    public List<DayBreakdown> breakdownByDay(LocalDate first, LocalDate last, ZoneId zone) {
+        NativeQuery query = NativeQuery.builder()
+                .withQuery(tsRange(first.atStartOfDay(zone).toInstant().toEpochMilli(),
+                        last.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()))
+                .withAggregation(AGG_DAYS, Aggregation.of(a -> a
+                        .dateHistogram(h -> h.field(AffiliationClick.FIELD_TS).calendarInterval(CalendarInterval.Day)
+                                .timeZone(zone.getId()).format("yyyy-MM-dd"))
+                        .aggregations(AGG_TOP, merchantsAggregation())
+                        .aggregations(AGG_CONTENT, contentAggregation(MAX_ORIGINS))
+                        .aggregations(AGG_NO_CONTENT, noContentAggregation(MAX_ORIGINS))))
+                .withMaxResults(0)
+                .build();
+        SearchHits<AffiliationClick> hits = elasticsearchOperations.search(query, AffiliationClick.class,
+                IndexCoordinates.of(AffiliationClick.INDEX_NAME));
+        ElasticsearchAggregations aggregations = (ElasticsearchAggregations) hits.getAggregations();
+        if (aggregations == null) {
+            throw new IllegalStateException("Elasticsearch returned no aggregation for " + AffiliationClick.INDEX_NAME);
         }
-        List<MerchantClicks> clicks = new ArrayList<>();
-        for (MultiTermsBucket bucket : multiTerms.buckets().array()) {
-            List<FieldValue> key = bucket.key();
-            clicks.add(new MerchantClicks(key.get(0).stringValue(), key.get(1).stringValue(), bucket.docCount()));
+        List<DayBreakdown> days = new ArrayList<>();
+        for (DateHistogramBucket bucket : aggregate(aggregations, AGG_DAYS).dateHistogram().buckets().array()) {
+            if (bucket.docCount() > 0) {
+                Map<String, Aggregate> sub = bucket.aggregations();
+                days.add(new DayBreakdown(LocalDate.parse(bucket.keyAsString()), allMerchants(sub.get(AGG_TOP)),
+                        allOrigins(sub.get(AGG_CONTENT), sub.get(AGG_NO_CONTENT).filter().aggregations().get(AGG_ORIGIN))));
+            }
         }
-        return List.copyOf(clicks);
+        return List.copyOf(days);
     }
 
     /**
@@ -251,16 +273,8 @@ public class AffiliationClickStatsService {
     public List<OriginClicks> countByOrigin(long start, long end) {
         NativeQuery query = NativeQuery.builder()
                 .withQuery(tsRange(start, end))
-                .withAggregation(AGG_CONTENT, Aggregation.of(a -> a.terms(t -> t
-                        .field(AffiliationClick.FIELD_CONTENT_PATH)
-                        .size(MAX_ORIGINS))))
-                .withAggregation(AGG_NO_CONTENT, Aggregation.of(a -> a
-                        .filter(f -> f.bool(b -> b.mustNot(n -> n.exists(e -> e.field(
-                                AffiliationClick.FIELD_CONTENT_PATH)))))
-                        .aggregations(AGG_ORIGIN, Aggregation.of(o -> o.terms(t -> t
-                                .field(AffiliationClick.FIELD_ORIGIN_PATH)
-                                .missing(OriginClicks.NO_ORIGIN)
-                                .size(MAX_ORIGINS))))))
+                .withAggregation(AGG_CONTENT, contentAggregation(MAX_ORIGINS))
+                .withAggregation(AGG_NO_CONTENT, noContentAggregation(MAX_ORIGINS))
                 .withMaxResults(0)
                 .build();
         SearchHits<AffiliationClick> hits = elasticsearchOperations.search(query, AffiliationClick.class,
@@ -269,8 +283,50 @@ public class AffiliationClickStatsService {
         if (aggregations == null) {
             throw new IllegalStateException("Elasticsearch returned no aggregation for " + AffiliationClick.INDEX_NAME);
         }
-        Aggregate content = aggregate(aggregations, AGG_CONTENT);
-        Aggregate origin = aggregate(aggregations, AGG_NO_CONTENT).filter().aggregations().get(AGG_ORIGIN);
+        return allOrigins(aggregate(aggregations, AGG_CONTENT),
+                aggregate(aggregations, AGG_NO_CONTENT).filter().aggregations().get(AGG_ORIGIN));
+    }
+
+    /** Every (merchant, network) pair, at most {@value #MAX_MERCHANT_PAIRS}. */
+    private static Aggregation merchantsAggregation() {
+        return Aggregation.of(a -> a.multiTerms(m -> m
+                .terms(MultiTermLookup.of(t -> t.field(AffiliationClick.FIELD_MERCHANT)),
+                        MultiTermLookup.of(t -> t.field(AffiliationClick.FIELD_NETWORK)))
+                .size(MAX_MERCHANT_PAIRS)));
+    }
+
+    /** Clicks per {@code contentPath}. */
+    private static Aggregation contentAggregation(int size) {
+        return Aggregation.of(a -> a.terms(t -> t.field(AffiliationClick.FIELD_CONTENT_PATH).size(size)));
+    }
+
+    /** Clicks without {@code contentPath}, per {@code originPath} ({@value OriginClicks#NO_ORIGIN} when missing). */
+    private static Aggregation noContentAggregation(int size) {
+        return Aggregation.of(a -> a
+                .filter(f -> f.bool(b -> b.mustNot(n -> n.exists(e -> e.field(AffiliationClick.FIELD_CONTENT_PATH)))))
+                .aggregations(AGG_ORIGIN, Aggregation.of(o -> o.terms(t -> t
+                        .field(AffiliationClick.FIELD_ORIGIN_PATH)
+                        .missing(OriginClicks.NO_ORIGIN)
+                        .size(size)))));
+    }
+
+    /** Pairs of {@link #merchantsAggregation()}, most clicked first; throws rather than truncate. */
+    private static List<MerchantClicks> allMerchants(Aggregate pairs) {
+        var multiTerms = pairs.multiTerms();
+        if (multiTerms.sumOtherDocCount() > 0) {
+            throw new IllegalStateException("More than " + MAX_MERCHANT_PAIRS + " (merchant, network) pairs in "
+                    + AffiliationClick.INDEX_NAME);
+        }
+        List<MerchantClicks> clicks = new ArrayList<>();
+        for (MultiTermsBucket bucket : multiTerms.buckets().array()) {
+            List<FieldValue> key = bucket.key();
+            clicks.add(new MerchantClicks(key.get(0).stringValue(), key.get(1).stringValue(), bucket.docCount()));
+        }
+        return List.copyOf(clicks);
+    }
+
+    /** Every origin of {@link #contentAggregation} and {@link #noContentAggregation}; throws rather than truncate. */
+    private static List<OriginClicks> allOrigins(Aggregate content, Aggregate origin) {
         if ((content.isSterms() && content.sterms().sumOtherDocCount() > 0)
                 || (origin != null && origin.isSterms() && origin.sterms().sumOtherDocCount() > 0)) {
             throw new IllegalStateException("More than " + MAX_ORIGINS + " origins in " + AffiliationClick.INDEX_NAME);

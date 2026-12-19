@@ -257,8 +257,15 @@ public class MetriksController {
                     + "commissionValidated (EUR) and sales, by sale date, declined excluded; generated commissions = "
                     + "pending + validated. 'windows': 1d (yesterday), prev1d, 7d [D-7, D-1], prev7d [D-14, D-8], "
                     + "28d [D-28, D-1], prev28d [D-56, D-29], each with start, end and the Plausible aggregate "
-                    + "(visitors, visits, pageviews), plus topSources (10) and topPages (20) for 1d, 7d and 28d. A "
-                    + "figure of a source in error is null, never 0. Always answers 200.")
+                    + "(visitors, visits, pageviews), plus topSources (10) and topPages (20) for 1d, 7d and 28d. "
+                    + "'merchantDays': date, merchant (named as in /affiliation), network, clicks, commission (pending + "
+                    + "validated) and sales, rows with a click or a sale only. 'sales': the sales of the networks read, "
+                    + "declined excluded: date, network, merchant, status (pending, validated), commission, origin "
+                    + "(contentPath of the click, else originPath, else '(none)'; null without attached click) and gtins "
+                    + "(GTIN of the clicked product, none or one). 'originClicks': date, origin, clicks, rows with a "
+                    + "click only. A figure of a source in error is null, never 0; when the clicks are in error, "
+                    + "'sales' and 'originClicks' are null, and so is 'merchantDays' when no sale is read either. "
+                    + "Always answers 200.")
     @ApiResponse(responseCode = "200", description = "Live Metriks figures")
     public MetriksLiveResponse getLiveMetrics() {
         return metriksLiveService.live();
