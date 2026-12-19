@@ -4,16 +4,18 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
-import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -43,6 +45,13 @@ import com.google.shopping.type.Price;
  * the governed attributes ({@link ProductSeoMetaService#buildFactualDescription}): Google refuses prices, promotional
  * text and the name of the site there, so the meta description of the page must never be sent (GOU-4536).
  * </p>
+ * <p>
+ * The title is the product type and the label of the page title, without capitals of emphasis
+ * ({@link ProductSeoMetaService#channelTitle}). The product details are the governed attributes of the vertical under
+ * their label ({@link ProductSeoMetaService#governedAttributeFacts}), never a raw attribute: no price, no promotion, no
+ * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). The {@code item_group_id}
+ * is sent only where the duplicate groups of the batch are true variants ({@link #itemGroupId}, GOU-4566).
+ * </p>
  */
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = "enabled", havingValue = "true")
@@ -52,25 +61,39 @@ public class CssProductInputMapper {
     private static final String CERTIFICATION_NAME = "EPREL";
     private static final String CERTIFICATION_AUTHORITY = "European_Commission";
 
+    /** Longest {@code item_group_id} Google accepts. */
+    static final int MAX_ITEM_GROUP_ID_LENGTH = 50;
+    /** Longest {@code mpn} sent: a longer one is a sentence or a concatenation. */
+    static final int MAX_MPN_LENGTH = 40;
+    /** A feed reference: an underscore followed by digits ({@code 406962_AABWP44299_6_MANOFR}). */
+    private static final Pattern FEED_REFERENCE = Pattern.compile("_\\d");
+    /** A GTIN-like number. */
+    private static final Pattern GTIN_LIKE = Pattern.compile("\\d{8,14}");
+    /** A word without digit: in an {@code mpn} of several words, the sign of a sentence. */
+    private static final Pattern PLAIN_WORD = Pattern.compile("[^\\d]+");
+
     private final CssEligibilityService eligibility;
+    private final ProductSeoMetaService seoMetaService;
     private final AffiliationService affiliationService;
     private final CssProperties properties;
     private final Clock clock;
 
     /**
      * @param eligibility        eligibility rules and shared product fields
+     * @param seoMetaService     title and governed attributes, as the product page builds them
      * @param affiliationService builds the {@code /contrib/} link of the headline offer
      * @param properties         CSS settings
      */
     @Autowired
-    public CssProductInputMapper(CssEligibilityService eligibility, AffiliationService affiliationService,
-            CssProperties properties) {
-        this(eligibility, affiliationService, properties, Clock.systemUTC());
+    public CssProductInputMapper(CssEligibilityService eligibility, ProductSeoMetaService seoMetaService,
+            AffiliationService affiliationService, CssProperties properties) {
+        this(eligibility, seoMetaService, affiliationService, properties, Clock.systemUTC());
     }
 
-    CssProductInputMapper(CssEligibilityService eligibility, AffiliationService affiliationService,
-            CssProperties properties, Clock clock) {
+    CssProductInputMapper(CssEligibilityService eligibility, ProductSeoMetaService seoMetaService,
+            AffiliationService affiliationService, CssProperties properties, Clock clock) {
         this.eligibility = eligibility;
+        this.seoMetaService = seoMetaService;
         this.affiliationService = affiliationService;
         this.properties = properties;
         this.clock = clock;
@@ -99,10 +122,12 @@ public class CssProductInputMapper {
         List<AggregatedPrice> sameCurrency = offers.stream().filter(o -> o.getCurrency() == headline.getCurrency())
                 .toList();
         AggregatedPrice highest = sameCurrency.getLast();
+        String name = eligibility.title(product);
+        String title = seoMetaService.channelTitle(product, name, verticalConfig, DomainLanguage.fr);
 
         Attributes.Builder attributes = Attributes.newBuilder()
                 .setCppLink(canonicalUrl)
-                .setTitle(eligibility.title(product))
+                .setTitle(StringUtils.hasText(title) ? title : name)
                 .setImageLink(eligibility.imageUrl(product))
                 .addAllAdditionalImageLinks(eligibility.additionalImageUrls(product))
                 .setGtin(product.gtin())
@@ -119,16 +144,17 @@ public class CssProductInputMapper {
         if (headline.getShippingCost() != null) {
             attributes.setHeadlineOfferShippingPrice(price(headline.getShippingCost(), currency));
         }
-        String description = ProductSeoMetaService.buildFactualDescription(product, eligibility.title(product),
-                verticalConfig, DomainLanguage.fr);
+        String description = ProductSeoMetaService.buildFactualDescription(product,
+                StringUtils.hasText(title) ? title : name, verticalConfig, DomainLanguage.fr);
         if (StringUtils.hasText(description)) {
             attributes.setDescription(description);
         }
         if (StringUtils.hasText(product.brand())) {
             attributes.setBrand(product.brand());
         }
-        if (StringUtils.hasText(product.model())) {
-            attributes.setMpn(product.model());
+        String mpn = plausibleMpn(product.model(), product.brand(), product.gtin());
+        if (mpn != null) {
+            attributes.setMpn(mpn);
         }
         String taxonomy = product.getGoogleTaxonomyId() != null ? String.valueOf(product.getGoogleTaxonomyId())
                 : verticalConfig != null && verticalConfig.getGoogleTaxonomyId() != null
@@ -140,7 +166,11 @@ public class CssProductInputMapper {
         if (productType != null) {
             attributes.addProductTypes(productType);
         }
-        details(product).forEach(attributes::addProductDetails);
+        String itemGroupId = itemGroupId(product, verticalConfig);
+        if (itemGroupId != null) {
+            attributes.setItemGroupId(itemGroupId);
+        }
+        details(product, verticalConfig).forEach(attributes::addProductDetails);
         String registrationNumber = eprelRegistrationNumber(product.getEprelDatas());
         if (registrationNumber != null) {
             attributes.addCertifications(Certification.newBuilder().setName(CERTIFICATION_NAME)
@@ -174,17 +204,82 @@ public class CssProductInputMapper {
         return StringUtils.hasText(product.getVertical()) ? product.getVertical() : null;
     }
 
-    private List<ProductDetail> details(Product product) {
-        if (product.getAttributes() == null || product.getAttributes().getAll() == null) {
-            return List.of();
-        }
-        return product.getAttributes().getAll().values().stream()
-                .filter(a -> a != null && StringUtils.hasText(a.getName()) && StringUtils.hasText(a.getValue()))
-                .sorted(Comparator.comparing(ProductAttribute::getName))
+    /**
+     * Governed attributes of the vertical under their French label, in the order of the vertical: the facts of the
+     * description, never a raw attribute.
+     */
+    private List<ProductDetail> details(Product product, VerticalConfig verticalConfig) {
+        return ProductSeoMetaService.governedAttributeFacts(product, verticalConfig, DomainLanguage.fr).stream()
                 .limit(properties.getMaxProductDetails())
-                .map(a -> ProductDetail.newBuilder().setSectionName(DETAILS_SECTION)
-                        .setAttributeName(a.getName()).setAttributeValue(a.getValue()).build())
+                .map(fact -> ProductDetail.newBuilder().setSectionName(DETAILS_SECTION)
+                        .setAttributeName(fact.name()).setAttributeValue(fact.value()).build())
                 .toList();
+    }
+
+    /**
+     * Shared identifier of the variants of a model (a smartphone in 128 and 256 Go), required by Google in France. The
+     * batch groups the pages of a vertical by brand and base model ({@link ProductDuplicateGroups}); only in the
+     * verticals kept out of the canonical to the master page ({@link ProductDuplicateGroups#EXCLUDED_VERTICALS}) are
+     * these groups true variants (capacity, colour). Elsewhere a group is one product under several GTINs, never
+     * variants: nothing is sent.
+     *
+     * @param product        product to read
+     * @param verticalConfig its vertical, may be null
+     * @return the group key without its vertical ({@code SAMSUNG-SMA175F}), or null outside a group of variants
+     */
+    static String itemGroupId(Product product, VerticalConfig verticalConfig) {
+        if (verticalConfig == null || ProductDuplicateGroups.isConcerned(verticalConfig)) {
+            return null;
+        }
+        // Not activeGroup(): a group of variants needs no master page
+        ProductDuplicateGroup group = product.getDuplicateGroup();
+        if (group == null || !StringUtils.hasText(group.getKey()) || group.getGtins() == null
+                || group.getGtins().size() < 2 || !verticalConfig.getId().equals(group.getVertical())
+                || !verticalConfig.getId().equals(product.getVertical())) {
+            return null;
+        }
+        String key = group.getKey();
+        String prefix = verticalConfig.getId() + "|";
+        String id = (key.startsWith(prefix) ? key.substring(prefix.length()) : key).replace('|', '-');
+        return StringUtils.hasText(id) && id.length() <= MAX_ITEM_GROUP_ID_LENGTH ? id : null;
+    }
+
+    /**
+     * Manufacturer part number to send, only when it is plausible: Google asks for an {@code mpn} only when it is sure.
+     * The model is cleaned of its trailing manufacturer reference and of its leading brand; it is then refused when it
+     * equals or holds the GTIN, looks like a GTIN, is longer than {@value #MAX_MPN_LENGTH} characters, holds a feed
+     * reference ({@code _} followed by digits), has no digit, or is a sentence: several words, one of them without
+     * digit ({@code Thomson Smart TV 32HG2S15W}).
+     *
+     * @param model raw model of the product
+     * @param brand brand of the product, may be null
+     * @param gtin  GTIN of the product
+     * @return the {@code mpn}, or null when none is plausible
+     */
+    static String plausibleMpn(String model, String brand, String gtin) {
+        String mpn = ProductSeoMetaService.cleanModel(model);
+        if (!StringUtils.hasText(mpn)) {
+            return null;
+        }
+        mpn = mpn.trim().replaceAll("\\s+", " ");
+        if (StringUtils.hasText(brand)
+                && mpn.toLowerCase(Locale.ROOT).startsWith(brand.trim().toLowerCase(Locale.ROOT) + " ")) {
+            mpn = mpn.substring(brand.trim().length()).trim();
+        }
+        if (mpn.isEmpty() || mpn.length() > MAX_MPN_LENGTH || GTIN_LIKE.matcher(mpn).matches()
+                || StringUtils.hasText(gtin) && mpn.contains(gtin.trim()) || FEED_REFERENCE.matcher(mpn).find()
+                || mpn.chars().noneMatch(Character::isDigit)) {
+            return null;
+        }
+        String[] words = mpn.split(" ");
+        if (words.length > 1) {
+            for (String word : words) {
+                if (PLAIN_WORD.matcher(word).matches()) {
+                    return null;
+                }
+            }
+        }
+        return mpn;
     }
 
     /**

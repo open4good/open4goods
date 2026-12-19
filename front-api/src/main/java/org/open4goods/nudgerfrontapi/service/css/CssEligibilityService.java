@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.service.css;
 
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -13,11 +14,16 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.resource.ImageInfo;
+import org.open4goods.model.resource.Resource;
+import org.open4goods.model.resource.ResourceType;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService.MerchantDomain;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
+import org.open4goods.nudgerfrontapi.service.ProductDuplicateGroupService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -34,6 +40,11 @@ import org.springframework.util.StringUtils;
  * merchant link and have been seen less than {@code front.css.headline-max-age} ago (GOU-4562). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
  * not proven, so Google would receive a projector as a television.
  * </p>
+ * <p>
+ * The cover must be a real image of known dimensions, at least {@value #MIN_COVER_SIDE} px on each side, never the
+ * « no image » icon. A page whose canonical points to its master page ({@link ProductDuplicateGroupService}, the rule
+ * of the page) is not sent: its master GTIN is (GOU-4566).
+ * </p>
  */
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = "enabled", havingValue = "true")
@@ -41,26 +52,34 @@ public class CssEligibilityService {
 
     private static final DomainLanguage LANGUAGE = DomainLanguage.fr;
     private static final String IMAGES_PATH = "/images/";
+    private static final String ICONS_PATH = "/icons/";
+
+    /** Smallest side of a cover, in pixels: Google refuses smaller images from 31/01/2027. */
+    static final int MIN_COVER_SIDE = 500;
 
     private final OfferFreshnessService offerFreshnessService;
+    private final ProductDuplicateGroupService duplicateGroupService;
     private final CssProperties properties;
     private final ApiProperties apiProperties;
     private final Clock clock;
 
     /**
      * @param offerFreshnessService single freshness filter of the offers
+     * @param duplicateGroupService duplicate group of a page and its master page, as the page exposes it
      * @param properties            CSS settings
      * @param apiProperties         resource root of the images
      */
     @Autowired
-    public CssEligibilityService(OfferFreshnessService offerFreshnessService, CssProperties properties,
-            ApiProperties apiProperties) {
-        this(offerFreshnessService, properties, apiProperties, Clock.systemUTC());
+    public CssEligibilityService(OfferFreshnessService offerFreshnessService,
+            ProductDuplicateGroupService duplicateGroupService, CssProperties properties, ApiProperties apiProperties) {
+        this(offerFreshnessService, duplicateGroupService, properties, apiProperties, Clock.systemUTC());
     }
 
-    CssEligibilityService(OfferFreshnessService offerFreshnessService, CssProperties properties,
-            ApiProperties apiProperties, Clock clock) {
+    CssEligibilityService(OfferFreshnessService offerFreshnessService,
+            ProductDuplicateGroupService duplicateGroupService, CssProperties properties, ApiProperties apiProperties,
+            Clock clock) {
         this.offerFreshnessService = offerFreshnessService;
+        this.duplicateGroupService = duplicateGroupService;
         this.properties = properties;
         this.apiProperties = apiProperties;
         this.clock = clock;
@@ -80,9 +99,7 @@ public class CssEligibilityService {
         Set<String> domains = new TreeSet<>();
         merchantReason(product, resolver, domains, reasons);
         headlineReason(product, reasons);
-        if (!StringUtils.hasText(imageUrl(product))) {
-            reasons.add(CssExclusionReason.NO_IMAGE);
-        }
+        coverReason(product, reasons);
         if (title(product) == null) {
             reasons.add(CssExclusionReason.NO_REAL_TITLE);
         }
@@ -95,7 +112,53 @@ public class CssEligibilityService {
         if (product.isExcluded()) {
             reasons.add(CssExclusionReason.CATALOGUE_EXCLUDED);
         }
+        ProductDuplicateGroupDto group = duplicateGroupService.map(product, verticalConfig, LANGUAGE);
+        if (group != null && !group.master()) {
+            reasons.add(CssExclusionReason.NON_MASTER_DUPLICATE);
+        }
         return new CssEligibility(reasons, domains);
+    }
+
+    /**
+     * One reason at most for the cover: missing, the « no image » icon, of unknown dimensions or too small.
+     */
+    private static void coverReason(Product product, Set<CssExclusionReason> reasons) {
+        String cover = product.getCoverImagePath();
+        if (!StringUtils.hasText(cover)) {
+            reasons.add(CssExclusionReason.NO_IMAGE);
+            return;
+        }
+        if (cover.startsWith(ICONS_PATH)) {
+            reasons.add(CssExclusionReason.PLACEHOLDER_IMAGE);
+            return;
+        }
+        Resource resource = coverResource(product);
+        ImageInfo info = resource == null ? null : resource.getImageInfo();
+        if (info == null || info.getWidth() == null || info.getHeight() == null) {
+            reasons.add(CssExclusionReason.COVER_SIZE_UNKNOWN);
+        } else if (info.getWidth() < MIN_COVER_SIDE || info.getHeight() < MIN_COVER_SIDE) {
+            reasons.add(CssExclusionReason.COVER_TOO_SMALL);
+        }
+    }
+
+    /**
+     * Resource of the cover: the image whose path ({@link Resource#path()}, a {@code .webp} whatever the extension of
+     * the source) is the cover path the batch stored.
+     *
+     * @param product product to read
+     * @return the resource, or null when no image has the cover path
+     */
+    static Resource coverResource(Product product) {
+        String cover = product.getCoverImagePath();
+        if (!StringUtils.hasText(cover) || product.getResources() == null) {
+            return null;
+        }
+        return product.getResources().stream()
+                .filter(r -> r != null && r.getResourceType() == ResourceType.IMAGE
+                        && StringUtils.hasText(r.getFileName()) && StringUtils.hasText(r.getCacheKey()))
+                .filter(r -> cover.equals(r.path()))
+                .findFirst()
+                .orElse(null);
     }
 
     /**
@@ -256,19 +319,30 @@ public class CssEligibilityService {
 
     /**
      * @param product product to read
-     * @return the absolute URLs of the other processed images, without the cover
+     * @return the absolute URLs of the other processed images, without the cover: compared on the resource (cache key
+     *         or content), never on the URL, since the cover is served as {@code .webp} and the others with their
+     *         extension (GOU-4566)
      */
     public List<String> additionalImageUrls(Product product) {
         String root = apiProperties.getResourceRootPath();
-        String cover = imageUrl(product);
+        Resource cover = coverResource(product);
+        String coverPath = product.getCoverImagePath();
         return product.images().stream()
                 .filter(r -> StringUtils.hasText(r.getFileName()) && StringUtils.hasText(r.getCacheKey())
                         && StringUtils.hasText(r.getExtension()) && StringUtils.hasText(root))
+                .filter(r -> !isCover(r, cover, coverPath))
                 .map(r -> root + IMAGES_PATH + r.getFileName() + "_" + r.getCacheKey() + "." + r.getExtension())
-                .filter(url -> !url.equals(cover))
                 .distinct()
                 .limit(10)
                 .toList();
+    }
+
+    private static boolean isCover(Resource image, Resource cover, String coverPath) {
+        if (image.path().equals(coverPath)) {
+            return true;
+        }
+        return cover != null && (image.getCacheKey().equals(cover.getCacheKey())
+                || cover.getMd5() != null && Objects.equals(image.getMd5(), cover.getMd5()));
     }
 
     private String absolute(String path) {

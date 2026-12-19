@@ -880,7 +880,7 @@
       "name": "front.css.max-product-details",
       "type": "java.lang.Integer",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
-      "description": "Maximum number of product details per input.",
+      "description": "Maximum number of product details per input: governed attributes of the vertical only (GOU-4566).",
       "defaultValue": 30
     },
     {

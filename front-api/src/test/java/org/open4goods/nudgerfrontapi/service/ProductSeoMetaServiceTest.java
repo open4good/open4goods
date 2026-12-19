@@ -152,6 +152,33 @@ class ProductSeoMetaServiceTest {
         });
     }
 
+    /** GOU-4566: the CSS product details are the facts of the description, as name and value. */
+    @Test
+    void governedAttributeFactsAreTheFactsOfTheDescription() {
+        Product product = product("BOSCH", "SMS4HVW33E");
+        number(product, "PLACE_SETTINGS", 14);
+        number(product, "NOISE_LEVEL", 44.5);
+        index(product, "INSTALLATION_TYPE", "PROMO -20% POSE OFFERTE");
+
+        assertThat(ProductSeoMetaService.governedAttributeFacts(product, factualConfig(), DomainLanguage.fr))
+                .containsExactly(new ProductSeoMetaService.AttributeFact("Nombre de couverts", "14"),
+                        new ProductSeoMetaService.AttributeFact("Niveau sonore", "44,5 dB"));
+        assertThat(ProductSeoMetaService.governedAttributeFacts(product, null, DomainLanguage.fr)).isEmpty();
+    }
+
+    /** GOU-4566: product type, display brand and model, never capitals of emphasis; model codes keep their case. */
+    @Test
+    void channelTitleIsTypeBrandAndModelWithoutCapitalsOfEmphasis() {
+        assertThat(service.channelTitle(product("BOSCH", "SMS4HVW33E"), "BOSCH SMS4HVW33E", factualConfig(),
+                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E");
+        assertThat(service.channelTitle(product("SONY", "BRAVIA KD-55X85L"), null, factualConfig(),
+                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Sony Bravia KD-55X85L");
+        // Fallback name already holding the type: not repeated; short acronyms kept
+        assertThat(service.channelTitle(product("BOSCH", null), "BOSCH LAVE-VAISSELLE SERIE 4 SILENCE OLED",
+                factualConfig(), DomainLanguage.fr)).isEqualTo("Bosch Lave-vaisselle Serie 4 Silence OLED");
+        assertThat(service.channelTitle(product(null, null), null, factualConfig(), DomainLanguage.fr)).isNull();
+    }
+
     private static void number(Product product, String key, double value) {
         index(product, key, String.valueOf(value));
         product.getAttributes().getIndexed().get(key).setNumericValue(value);

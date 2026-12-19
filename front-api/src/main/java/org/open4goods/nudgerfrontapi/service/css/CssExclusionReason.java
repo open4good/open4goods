@@ -42,5 +42,23 @@ public enum CssExclusionReason {
      * The headline offer was last seen longer ago than {@code front.css.headline-max-age} (24 h): Google checks the
      * merchant's current price (GOU-4562). No other offer is sent instead.
      */
-    STALE_HEADLINE_OFFER
+    STALE_HEADLINE_OFFER,
+
+    /** The cover is the « no image » icon the batch sets when no image fits ({@code /icons/no-image.png}, GOU-4566). */
+    PLACEHOLDER_IMAGE,
+
+    /**
+     * The dimensions of the cover are unknown: its resource or its image information is missing, so its size cannot be
+     * checked (GOU-4566).
+     */
+    COVER_SIZE_UNKNOWN,
+
+    /** The cover is smaller than 500 × 500 px: Google refuses it from 31/01/2027 (GOU-4566). */
+    COVER_TOO_SMALL,
+
+    /**
+     * The page points its canonical to the master page of its duplicate group ({@code masterCanonical}): only the
+     * master GTIN is sent, never two CSS products for one product (GOU-4566).
+     */
+    NON_MASTER_DUPLICATE
 }

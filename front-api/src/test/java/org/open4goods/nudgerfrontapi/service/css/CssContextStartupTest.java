@@ -16,6 +16,8 @@ import org.open4goods.nudgerfrontapi.controller.api.CssDryRunController;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
+import org.open4goods.nudgerfrontapi.service.ProductDuplicateGroupService;
+import org.open4goods.nudgerfrontapi.service.ProductSeoMetaService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.boot.SpringApplication;
@@ -52,6 +54,8 @@ class CssContextStartupTest {
             .withBean(MerchantDomainsService.class, () -> mock(MerchantDomainsService.class))
             .withBean(OfferFreshnessService.class, () -> mock(OfferFreshnessService.class))
             .withBean(AffiliationService.class, () -> mock(AffiliationService.class))
+            .withBean(ProductSeoMetaService.class, () -> mock(ProductSeoMetaService.class))
+            .withBean(ProductDuplicateGroupService.class, () -> mock(ProductDuplicateGroupService.class))
             .withBean(MeterRegistry.class, SimpleMeterRegistry::new);
 
     @Test

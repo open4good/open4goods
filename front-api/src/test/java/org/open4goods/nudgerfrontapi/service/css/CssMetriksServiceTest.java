@@ -610,8 +610,7 @@ class CssMetriksServiceTest {
         when(domains.domainResolver()).thenReturn(CssTestFixtures.resolver());
         Clock runClock = Clock.fixed(Instant.parse("2026-12-18T04:00:00.123456789Z"), ZoneOffset.UTC);
         return new CssDryRunService(repository, verticals, domains, CssTestFixtures.eligibility(),
-                new CssProductInputMapper(CssTestFixtures.eligibility(), CssTestFixtures.affiliation(), properties,
-                        runClock), properties, runClock);
+                CssTestFixtures.mapper(properties, runClock), properties, runClock);
     }
 
     /** Three held products (two tv, one fridge; two expiring within 24 h) and one expired, keyed by GTIN. */
