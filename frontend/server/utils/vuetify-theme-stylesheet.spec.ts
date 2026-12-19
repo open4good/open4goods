@@ -2,21 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { createVuetify } from 'vuetify'
 
 import { vuetifyThemes } from '~~/config/theme/palettes'
-import { mergeCurrentThemesIntoDesignV1 } from '~~/shared/constants/theme'
+import { dropVuetifyDefaultThemes } from '~~/shared/constants/theme'
 
 import {
   moveVuetifyThemeStylesheetToHead,
   pruneVuetifyThemeCss,
 } from './vuetify-theme-stylesheet'
 
-// Vuetify's sheet as the server renders it with the DA v1 on.
+// Vuetify's sheet as the server renders it.
 const theme = createVuetify({
   theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
 }).theme as unknown as {
-  themes: { value: Parameters<typeof mergeCurrentThemesIntoDesignV1>[0] }
+  themes: { value: Parameters<typeof dropVuetifyDefaultThemes>[0] }
   styles: { value: string }
 }
-mergeCurrentThemesIntoDesignV1(theme.themes.value)
+dropVuetifyDefaultThemes(theme.themes.value)
 const sheet = theme.styles.value
 const minified = sheet.replace(/\s*([{};])\s*/g, '$1').replaceAll(';}', '}')
 const COLOUR_RULE = /\.((?:bg|text|border|on)-[\w-]+)\{[^}]*\}/g

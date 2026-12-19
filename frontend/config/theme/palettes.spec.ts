@@ -50,7 +50,7 @@ describe('DA v1 theme roles', () => {
     expect(roles).toHaveLength(50)
   })
 
-  it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
+  it.each(['nudger-v1', 'dark-v1'] as const)(
     'defines every role in %s',
     theme => {
       roles.forEach(role => {
@@ -72,21 +72,8 @@ describe('DA v1 theme roles', () => {
     })
   })
 
-  it('keeps the current values in the current themes', () => {
-    const { nudger, dark } = vuetifyPalettes
-
-    expect(nudger['text-primary']).toBe(nudger['text-neutral-strong'])
-    expect(nudger['surface-page']).toBe('#F4F4F4')
-    expect(nudger['surface-inverse']).toBe('#00657F')
-    expect(nudger['action-bg']).toBe(nudger.primary)
-    expect(dark['surface-page']).toBe(dark['surface-default'])
-    expect(dark['text-secondary']).toBe(dark['text-neutral-secondary'])
-  })
-
-  // The pastille is not live yet: every theme takes its v1 colours, 3:1 on the surfaces of note-et-score.md § 5.
+  // The pastille colours pass 3:1 on the surfaces of note-et-score.md § 5.
   it.each([
-    ['nudger', 'clair', ['surface-card', 'surface-page']],
-    ['dark', 'sombre-a', ['surface-page', 'surface-card', 'surface-raised']],
     ['nudger-v1', 'clair', ['surface-card', 'surface-page']],
     ['dark-v1', 'sombre-a', ['surface-page', 'surface-card', 'surface-raised']],
   ] as const)('gives %s the %s pastille colours', (theme, source, surfaces) => {
@@ -106,25 +93,21 @@ describe('DA v1 theme roles', () => {
     })
   })
 
-  it('renders the old keys with v1 values under the v1 themes', () => {
+  it('renders the old keys with the values of their roles', () => {
     const v1Light = vuetifyPalettes['nudger-v1']
     const v1Dark = vuetifyPalettes['dark-v1']
 
-    Object.keys(vuetifyPalettes.nudger).forEach(key =>
-      expect(v1Light, key).toHaveProperty(key)
-    )
+    expect(Object.keys(v1Dark).sort()).toEqual(Object.keys(v1Light).sort())
     expect(v1Light['text-neutral-soft']).toBe('#576B73')
     expect(v1Light.background).toBe('#F4F4F4')
     expect(v1Dark['surface-default']).toBe('#0F1A1F')
     expect(v1Dark.surface).toBe('#16232A')
     expect(v1Dark.primary).toBe('#00DE9F')
-    expect(v1Light['energy-class-a']).toBe(
-      vuetifyPalettes.nudger['energy-class-a']
-    )
+    expect(v1Light['energy-class-a']).toBe('#00A651')
+    expect(v1Dark['energy-class-a']).toBe('#00A651')
   })
 
-  // Vuetify merges every light theme with `light` (and dark one with `dark`) and computes the missing `on-*`
-  // keys: check what it renders, not the palette objects alone.
+  // Vuetify computes the missing `on-*` keys: check what it renders, not the palette objects alone.
   it.each(['nudger-v1', 'dark-v1'] as const)(
     'renders readable text on the Vuetify colours of %s',
     theme => {
@@ -227,7 +210,7 @@ describe('DA v1 theme roles', () => {
   )
 
   // The footer is surface-inverse with text-on-inverse text (TheMainFooter.vue, GOU-3962).
-  it.each(['nudger', 'dark', 'nudger-v1', 'dark-v1'] as const)(
+  it.each(['nudger-v1', 'dark-v1'] as const)(
     'renders a readable footer in %s',
     theme => {
       const colors = vuetifyPalettes[theme]
@@ -236,15 +219,6 @@ describe('DA v1 theme roles', () => {
       ).toBeGreaterThanOrEqual(4.5)
     }
   )
-
-  // GOU-3970: the chart colours were hard-coded, the same in light and dark.
-  it('keeps the hard-coded chart colours while the flag is off', () => {
-    CHART_COLOR_KEYS.forEach(key => {
-      expect(vuetifyPalettes.nudger[key], key).toMatch(/^#[0-9A-F]{6}$/)
-      expect(vuetifyPalettes.dark[key], key).toBe(vuetifyPalettes.nudger[key])
-    })
-    expect(vuetifyPalettes.nudger['chart-price-line']).toBe('#2563EB')
-  })
 
   it.each(['nudger-v1', 'dark-v1'] as const)(
     'gives %s chart colours from its roles, a text role for labels',
@@ -263,7 +237,9 @@ describe('DA v1 theme roles', () => {
     }
   )
 
-  it('removes the unused light palette', () => {
-    expect(Object.keys(vuetifyPalettes)).not.toContain('light')
+  // GOU-4552: the v1 themes are the only ones.
+  it('registers only the v1 themes', () => {
+    expect(Object.keys(vuetifyPalettes)).toEqual(['nudger-v1', 'dark-v1'])
+    expect(Object.keys(vuetifyThemes)).toEqual(['nudger-v1', 'dark-v1'])
   })
 })

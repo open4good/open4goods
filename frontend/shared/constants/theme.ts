@@ -4,15 +4,14 @@ export type ThemeName = (typeof THEME_NAMES)[number]
 
 export const THEME_PREFERENCE_KEY = 'open4goods-preferred-theme'
 
-// Vuetify themes of the DA v1 (docs/design/couleurs.md), used instead of `light` and `dark` when
-// runtimeConfig.public.designV1Enabled is on. The cookie keeps storing the preference (`light` or `dark`).
+// Vuetify themes of the DA v1 (docs/design/couleurs.md), the only ones since GOU-4552: the preference `light` or
+// `dark` (cookie or system) renders `nudger-v1` or `dark-v1`. The cookie keeps storing the preference.
 export const DESIGN_V1_THEME_NAMES = {
   light: 'nudger-v1',
   dark: 'dark-v1',
 } as const satisfies Record<ThemeName, string>
 
-export type VuetifyThemeName =
-  ThemeName | (typeof DESIGN_V1_THEME_NAMES)[ThemeName]
+export type VuetifyThemeName = (typeof DESIGN_V1_THEME_NAMES)[ThemeName]
 
 export const resolveThemeName = (
   value: string | null | undefined,
@@ -25,13 +24,7 @@ export const resolveThemeName = (
   return fallback
 }
 
-export const resolveVuetifyThemeName = (
-  preference: ThemeName,
-  designV1Enabled: boolean
-): VuetifyThemeName =>
-  designV1Enabled ? DESIGN_V1_THEME_NAMES[preference] : preference
-
-// Preference (`light` or `dark`) behind a Vuetify theme name, v1 names included.
+// Preference (`light` or `dark`) behind a Vuetify theme name.
 export const themePreferenceFromVuetifyName = (
   value: string | null | undefined,
   fallback: ThemeName = 'light'
@@ -48,29 +41,16 @@ export type VuetifyThemeDefinition = {
   variables?: Record<string, unknown>
 }
 
-// With the flag on, `light` and `dark` are never rendered, but Vuetify writes them into each page and builds
-// `nudger-v1` and `dark-v1` on top of them: their colours and variables are merged into the v1 themes, then
-// they are dropped (GOU-4319, the symmetric of GOU-3879). Idempotent: once dropped, nothing left to merge.
-export const mergeCurrentThemesIntoDesignV1 = (
-  themes: Record<string, VuetifyThemeDefinition | undefined>
-) => {
-  THEME_NAMES.forEach(name => {
-    const base = themes[name]
-    const designV1Name = DESIGN_V1_THEME_NAMES[name]
-    const designV1 = themes[designV1Name]
+// Vuetify always registers its own `light` and `dark` themes next to the configured ones and writes the variables
+// of every theme into each page. `nudger-v1` and `dark-v1` carry every key Vuetify resolves
+// (config/theme/palettes.ts): the two are dropped, so that the theme sheet only holds the themes a visitor can get
+// (GOU-4319, GOU-4552). Idempotent.
+const VUETIFY_DEFAULT_THEME_NAMES = ['light', 'dark'] as const
 
-    if (!base || !designV1) {
-      return
-    }
-
-    themes[designV1Name] = {
-      ...base,
-      ...designV1,
-      colors: { ...base.colors, ...designV1.colors },
-      variables: { ...base.variables, ...designV1.variables },
-    }
+export const dropVuetifyDefaultThemes = (themes: Record<string, unknown>) => {
+  VUETIFY_DEFAULT_THEME_NAMES.forEach(name =>
     Reflect.deleteProperty(themes, name)
-  })
+  )
 }
 
 // `useState` key of the Vuetify theme the server rendered the page in, kept in the payload with the HTML.

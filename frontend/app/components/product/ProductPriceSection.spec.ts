@@ -608,10 +608,10 @@ describe('ProductPriceSection', () => {
     await wrapper.unmount()
   })
 
-  // GOU-3970: the chart colours come from the active theme (light or dark, v1 or not), not from the code.
+  // GOU-3970: the chart colours come from the active theme (nudger-v1 or dark-v1), not from the code.
   it('reads the chart colours from the active theme and follows a theme change', async () => {
     const vuetify = createVuetify({
-      theme: { defaultTheme: 'light', themes: vuetifyThemes },
+      theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
     })
     const wrapper = await mountComponent({}, {}, vuetify)
     const lineSeries = () => {
@@ -626,10 +626,6 @@ describe('ProductPriceSection', () => {
       [1, 3, 5]
         .map(start => Number.parseInt(hex.slice(start, start + 2), 16))
         .join(', ')
-
-    // Flag off: the values hard-coded until GOU-3970.
-    expect(lineSeries().lineStyle.color).toBe('rgb(37, 99, 235)')
-    expect(lineSeries().areaStyle.color).toBe('rgba(37, 99, 235, 0.12)')
 
     for (const theme of ['nudger-v1', 'dark-v1'] as const) {
       vuetify.theme.change(theme)

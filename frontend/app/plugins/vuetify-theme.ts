@@ -6,12 +6,11 @@ import type { Ref } from 'vue'
 
 import {
   DESIGN_V1_THEME_NAMES,
-  mergeCurrentThemesIntoDesignV1,
+  dropVuetifyDefaultThemes,
   RENDERED_THEME_STATE_KEY,
   THEME_NAMES,
   THEME_PREFERENCE_KEY,
   resolveThemeName,
-  resolveVuetifyThemeName,
   type ThemeName,
   type VuetifyThemeDefinition,
   type VuetifyThemeName,
@@ -52,14 +51,6 @@ const applyVuetifyTheme = (nuxtApp: NuxtApp, value: VuetifyThemeName) => {
   if (globalThemeName && globalThemeName.value !== value) {
     globalThemeName.value = value
   }
-}
-
-// Vuetify writes the CSS variables of every registered theme into each page: with the flag off, the v1
-// themes are dropped so that the rendered HTML stays as before (GOU-3879).
-const dropDesignV1Themes = (themes: Record<string, unknown>) => {
-  Object.values(DESIGN_V1_THEME_NAMES).forEach(name =>
-    Reflect.deleteProperty(themes, name)
-  )
 }
 
 // The cookie was written by this plugin from the system preference, not chosen by the visitor: it
@@ -114,7 +105,6 @@ const themePlugin = defineNuxtPlugin({
   enforce: 'pre',
   setup(nuxt) {
     const nuxtApp = nuxt as NuxtApp
-    const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
     const storedPreference = useCookie<string | null>(THEME_PREFERENCE_KEY, {
       sameSite: 'lax',
       path: '/',
@@ -127,25 +117,19 @@ const themePlugin = defineNuxtPlugin({
     let themeName = resolveThemeName(storedPreference.value)
     // Kept in the payload: a section hydrated late hydrates in it, then follows the page theme
     // (`defineLazyHydratedComponent`, GOU-4086).
-    useState<VuetifyThemeName>(RENDERED_THEME_STATE_KEY, () =>
-      resolveVuetifyThemeName(themeName, designV1Enabled)
+    useState<VuetifyThemeName>(
+      RENDERED_THEME_STATE_KEY,
+      () => DESIGN_V1_THEME_NAMES[themeName]
     )
 
     const syncTheme = () => {
       const themes = resolveVuetifyInstance(nuxtApp)?.theme?.themes?.value
 
       if (themes) {
-        if (designV1Enabled) {
-          mergeCurrentThemesIntoDesignV1(themes)
-        } else {
-          dropDesignV1Themes(themes)
-        }
+        dropVuetifyDefaultThemes(themes)
       }
 
-      applyVuetifyTheme(
-        nuxtApp,
-        resolveVuetifyThemeName(themeName, designV1Enabled)
-      )
+      applyVuetifyTheme(nuxtApp, DESIGN_V1_THEME_NAMES[themeName])
     }
 
     // Ensure the preferred theme is already set before Vue renders on the server.

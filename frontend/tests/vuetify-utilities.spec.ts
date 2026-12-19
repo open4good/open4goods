@@ -26,6 +26,9 @@ const SETTINGS_FILES = new Set([
   join(FRONTEND_DIR, 'app/assets/sass/vuetify-settings.scss'),
   join(FRONTEND_DIR, 'app/assets/sass/base/_vuetify-colors.scss'),
 ])
+// The theme palettes write out Vuetify's variables, `'elevation-overlay-color': 'black'` included: a value, not a
+// `color` prop (GOU-4552).
+const THEME_PALETTES_FILE = join(FRONTEND_DIR, 'config/theme/palettes.ts')
 // Static files served as is, never rendered by Vuetify. The release workflow writes the release notes there
 // before the tests: a PR title naming a purged class (`pt-md-10`, #3851) failed the v1.0.94 release.
 const PUBLIC_DIR = join(FRONTEND_DIR, 'app/public')
@@ -40,7 +43,8 @@ const listSourceFiles = (dir: string): string[] =>
     }
     return SOURCE_EXTENSIONS.has(extname(entry.name)) &&
       !entry.name.includes('.spec.') &&
-      !SETTINGS_FILES.has(path)
+      !SETTINGS_FILES.has(path) &&
+      path !== THEME_PALETTES_FILE
       ? [path]
       : []
   })

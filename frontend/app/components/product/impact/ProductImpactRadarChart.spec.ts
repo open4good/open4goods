@@ -16,7 +16,9 @@ interface RadarChartInstance {
 }
 
 const createTestVuetify = () =>
-  createVuetify({ theme: { defaultTheme: 'light', themes: vuetifyThemes } })
+  createVuetify({
+    theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+  })
 
 // '#RRGGBB' → 'rgba(r, g, b, alpha)', as the chart writes it.
 const rgba = (hex: string, alpha: number) =>
@@ -158,12 +160,6 @@ describe('ProductImpactRadarChart', () => {
     const gridColors = () =>
       (wrapper.vm as unknown as RadarChartInstance).option!.radar.splitArea
         .areaStyle.color
-
-    // Flag off (light theme): the colours hard-coded until GOU-3970.
-    expect(gridColors()).toEqual([
-      'rgba(33, 150, 243, 0.12)',
-      'rgba(33, 150, 243, 0.05)',
-    ])
 
     for (const theme of ['nudger-v1', 'dark-v1'] as const) {
       vuetify.theme.change(theme)
