@@ -547,7 +547,7 @@ product's brand and family, set by `BrandReliabilityAggregationService`
 | Place | Effect of a product that is no longer excluded |
 |---|---|
 | Listings and search (`SearchService`, `excluded=false`, `offersCount > 0`) | Listed |
-| Sort by ImpactScore (`scores.ECOSCORE.value`) | An unrated product has no value and sorts last (ES default `_last`); covered by a test |
+| Sort by ImpactScore (`scores.ECOSCORE.value`) | When the ImpactScore is the first sort key, a script key comes first (`ProductRepository.currentImpactScoreSort`). Products rated with the current methodology of their vertical come first; stale scores and unrated products come after them, in both directions (GOU-4588); covered by `SearchServiceImpactScoreMethodologyIT` |
 | "Top X %" filters and `impact_*` subsets | The painless script skips documents without `ranking`, so unrated products are not included |
 | Sitemap (`exportVerticalForSitemap`) | With a recent offer: present, rated or not. Without: present only with a current-version score (4.2) |
 | "Rated products" counter (GOU-436) | Counts `exists scores.ECOSCORE.value`: rated products only. Unchanged |
@@ -628,7 +628,11 @@ exact share, so a share of 0.897 shows 89 % with `good`, never 90 % with
 `good`. The factual summary uses the same percent.
 
 The same rule applies to queries, so the sitemap keeps no "Not rated" product
-on the strength of its score. `exportVerticalForSitemap(vertical,
+on the strength of its score. It also applies to the search (GOU-4588): the sort
+(see above), the filters on `scores.ECOSCORE.*` (ANDed with the rule), and the
+histogram and stats of the ImpactScore, whose "missing" bucket also counts the
+stale scores. `ProductRepository.currentImpactScoreQuery(Map)` holds the rule
+for several verticals. `exportVerticalForSitemap(vertical,
 currentVersion)` replaces `exists scores.ECOSCORE.value` with:
 
 - version 1: `exists value` AND (no `impactScoreMeta.methodologyVersion` OR

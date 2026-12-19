@@ -95,6 +95,12 @@ and Elasticsearch rejects the whole search, which made every sorted listing
 return a 500 (GOU-1940). `ProductRepositorySortTieBreakIT` checks both against
 the production mapping.
 
+When the ImpactScore leads the sort, a script key
+(`ProductRepository.currentImpactScoreSort`) comes first: products rated with
+their vertical's current methodology, then stale scores and unrated products,
+in both directions (GOU-4588). The requested score order and the GTIN
+tie-break follow.
+
 The category page server-renders its listing with the default sort
 (ImpactScore descending) and reuses it after hydration only while that sort is
 still applied. A failed search shows an error with a retry action instead of
