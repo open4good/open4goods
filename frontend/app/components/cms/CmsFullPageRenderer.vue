@@ -1,7 +1,6 @@
 <template>
   <div class="cms-page" :class="{ 'cms-page--wide': isWideLayout }">
     <PageBanner
-      v-if="designV1Enabled"
       :title="effectivePageTitle"
       :heading-id="headingId"
       :breadcrumbs="bannerBreadcrumbs"
@@ -11,45 +10,6 @@
         <p>{{ effectiveMetaDescription }}</p>
       </template>
     </PageBanner>
-    <section v-else class="cms-page__hero" role="banner">
-      <v-container class="cms-page__hero-container" fluid>
-        <v-sheet class="cms-page__hero-wrapper" elevation="0">
-          <div
-            v-if="hasHeroImage"
-            class="cms-page__hero-media"
-            aria-hidden="true"
-          >
-            <v-img :src="heroImage" alt="" class="cms-page__hero-image" cover>
-              <template #placeholder>
-                <v-skeleton-loader
-                  type="image"
-                  class="cms-page__hero-image-placeholder"
-                />
-              </template>
-            </v-img>
-          </div>
-
-          <div class="cms-page__hero-content">
-            <CategoryNavigationBreadcrumbs
-              v-if="hasHeroBreadcrumbs"
-              v-bind="heroBreadcrumbProps"
-              class="cms-page__hero-breadcrumbs"
-            />
-
-            <div class="cms-page__hero-copy">
-              <h1 class="cms-page__hero-title">{{ effectivePageTitle }}</h1>
-              <p
-                v-if="effectiveMetaDescription"
-                class="cms-page__hero-description"
-              >
-                {{ effectiveMetaDescription }}
-              </p>
-            </div>
-          </div>
-        </v-sheet>
-      </v-container>
-    </section>
-
     <v-progress-linear
       v-if="pending"
       color="primary"
@@ -105,10 +65,9 @@
 import { computed, defineAsyncComponent, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import CategoryNavigationBreadcrumbs from '~/components/category/navigation/CategoryNavigationBreadcrumbs.vue'
 import { useFullPage } from '~/composables/cms/useFullPage'
 
-// Async: keeps the banner stylesheet out of the page when the flag is off.
+// Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
 )
@@ -123,7 +82,6 @@ const props = defineProps<{
   fallbackTitle?: string | null
   fallbackDescription?: string | null
   breadcrumbs?: BreadcrumbInput[] | null
-  heroImage?: string | null
   layoutVariant?: 'default' | 'wide'
 }>()
 
@@ -172,14 +130,8 @@ const heroBreadcrumbs = computed(() => {
 
 const hasHeroBreadcrumbs = computed(() => heroBreadcrumbs.value.length > 0)
 
-const heroBreadcrumbProps = computed(() => ({
-  items: heroBreadcrumbs.value,
-  ariaLabel: t('category.hero.breadcrumbAriaLabel'),
-}))
-
 // DA v1: white banner with a rule (docs/design/bandeau-en-tete.md): the page breadcrumb, else Accueil › title,
 // and the description as intro; no hero image.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const headingId = useId()
 
 const bannerBreadcrumbs = computed(() =>
@@ -196,8 +148,6 @@ const hasSidebar = computed(() => Boolean(slots.sidebar))
 const isWideLayout = computed(
   () => (props.layoutVariant ?? 'default') === 'wide'
 )
-const heroImage = computed(() => props.heroImage?.trim() ?? '')
-const hasHeroImage = computed(() => heroImage.value.length > 0)
 
 const canonicalUrl = useCanonicalUrl()
 
@@ -253,100 +203,6 @@ useHead(() => ({
   gap: clamp(2rem, 4vw, 4rem)
   background: rgb(var(--v-theme-surface-default))
 
-.cms-page__hero
-  position: relative
-  overflow: hidden
-  padding-block: clamp(3rem, 6vw, 3.5rem)
-  background: linear-gradient(
-    135deg,
-    rgba(var(--v-theme-hero-gradient-start), 0.92) 0%,
-    rgba(var(--v-theme-hero-gradient-mid), 0.88) 45%,
-    rgba(var(--v-theme-hero-gradient-end), 0.9) 100%
-  )
-  color: rgb(var(--v-theme-hero-overlay-strong))
-
-.cms-page__hero::after
-  content: ''
-  position: absolute
-  inset: 0
-  background: radial-gradient(
-    circle at 20% 20%,
-    rgba(var(--v-theme-hero-overlay-soft), 0.2) 0%,
-    transparent 60%
-  )
-  pointer-events: none
-
-.cms-page__hero-container
-  position: relative
-  z-index: 1
-
-.cms-page__hero-wrapper
-  position: relative
-  display: grid
-  grid-template-columns: minmax(0, 1fr)
-  gap: var(--space-24)
-  overflow: hidden
-  min-height: clamp(180px, 28vw, 260px)
-  background: inherit
-  border-radius: var(--radius-card, clamp(18px, 3vw, 28px))
-  color: inherit
-
-.cms-page__hero-media
-  display: none
-  position: relative
-  align-items: center
-  justify-content: center
-  border-radius: var(--radius-card, clamp(16px, 3vw, 24px))
-  overflow: hidden
-
-.cms-page__hero-image,
-.cms-page__hero-image-placeholder
-  width: 100%
-  height: 100%
-
-.cms-page__hero-content
-  display: flex
-  flex-direction: column
-  gap: var(--space-16)
-  align-items: center
-
-.cms-page__hero-breadcrumbs
-  color: rgba(var(--v-theme-hero-overlay-strong), 0.9)
-
-  :deep(.category-navigation-breadcrumbs)
-    color: inherit
-
-  :deep(.category-navigation-breadcrumbs__separator)
-    color: rgba(var(--v-theme-hero-overlay-strong), 0.6)
-
-  :deep(.category-navigation-breadcrumbs__current)
-    color: rgba(var(--v-theme-hero-overlay-strong), 0.95)
-
-  :deep(.category-navigation-breadcrumbs__link)
-    color: inherit
-
-  :deep(.category-navigation-breadcrumbs__link--interactive:hover),
-  :deep(.category-navigation-breadcrumbs__link--interactive:focus-visible)
-    color: rgba(var(--v-theme-hero-overlay-strong), 0.95)
-    text-decoration: underline
-
-.cms-page__hero-copy
-  display: flex
-  flex-direction: column
-  gap: var(--space-12)
-  align-items: center
-
-.cms-page__hero-title
-  margin: 0
-  font-size: var(--font-size-display)
-  font-weight: 700
-  line-height: 1.1
-
-.cms-page__hero-description
-  margin: 0
-  font-size: var(--font-size-title-3)
-  color: rgba(var(--v-theme-hero-overlay-soft), 0.92)
-
 .cms-page__loader
   margin-inline: auto
   width: min(900px, 90vw)
@@ -365,7 +221,6 @@ useHead(() => ({
 .cms-page__container--wide
   max-width: min(1560px, 100%) !important
 
-.cms-page--wide .cms-page__hero-container,
 .cms-page--wide .cms-page__container
   max-width: min(1560px, 100%)
   margin-inline: auto
@@ -403,12 +258,6 @@ useHead(() => ({
   overflow-wrap: anywhere
 
 @media (min-width: 960px)
-  .cms-page__hero-wrapper
-    gap: clamp(1.25rem, 3vw, 3rem)
-
-  .cms-page__hero-media
-    display: flex
-
   .cms-page__layout
     gap: var(--space-32)
 
@@ -429,9 +278,6 @@ useHead(() => ({
     column-gap: clamp(1.75rem, 3vw, 2.5rem)
 
 @media (max-width: 959px)
-  .cms-page__hero-wrapper
-    border-radius: var(--radius-card, clamp(12px, 4vw, 20px))
-
   .cms-page__sidebar
     margin-bottom: var(--space-24)
     order: 0
