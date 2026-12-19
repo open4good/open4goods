@@ -30,5 +30,17 @@ public enum CssExclusionReason {
     NO_CANONICAL_URL,
 
     /** Excluded from the catalogue ({@code Product#isExcluded()}): not a product of its vertical, or incomplete. */
-    CATALOGUE_EXCLUDED
+    CATALOGUE_EXCLUDED,
+
+    /**
+     * The headline offer, the one the top of the product page puts forward, has no price, currency, merchant or URL,
+     * or is known to be out of stock (GOU-4562). No other offer is sent instead.
+     */
+    UNUSABLE_HEADLINE_OFFER,
+
+    /**
+     * The headline offer was last seen longer ago than {@code front.css.headline-max-age} (24 h): Google checks the
+     * merchant's current price (GOU-4562). No other offer is sent instead.
+     */
+    STALE_HEADLINE_OFFER
 }

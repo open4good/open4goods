@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
 
@@ -107,12 +107,6 @@ const mountList = async (products: ProductDto[]) => {
             return () => h('div', { 'data-test': 'price-rows' }, 'price')
           },
         }),
-        ImpactScore: defineComponent({
-          name: 'ImpactScore',
-          setup() {
-            return () => h('div', { 'data-test': 'impact-score' }, 'score')
-          },
-        }),
         CompareToggleButton: defineComponent({
           name: 'CompareToggleButton',
           props: {
@@ -158,11 +152,6 @@ const buildProduct = (overrides: Partial<ProductDto> = {}): ProductDto => ({
   base: overrides.base,
 })
 
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe('CategoryProductListView', () => {
   it('renders dense product rows with link, image alt, sorted attribute, and compare toggle', async () => {
     const wrapper = await mountList([buildProduct()])
@@ -201,32 +190,7 @@ describe('CategoryProductListView', () => {
     expect(wrapper.find('[data-test="product-row-link"]').exists()).toBe(false)
   })
 
-  it('renders the not-rated fallback when a product has no impact score', async () => {
-    const wrapper = await mountList([buildProduct({ scores: undefined })])
-
-    expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('category.products.notRated')
-  })
-
-  it('renders "not rated" for a V2 NOT_RATED product even when a score is present', async () => {
-    const wrapper = await mountList([
-      buildProduct({
-        scores: {
-          scores: { ECOSCORE: { value: 12, absolute: { value: 12 } } },
-          impactScore: {
-            status: 'NOT_RATED',
-            notRatedReason: 'LOW_COVERAGE',
-            currentMethodologyVersion: 2,
-          },
-        } as ProductDto['scores'],
-      }),
-    ])
-
-    expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('category.products.notRated')
-  })
-
-  describe('DA v1 note (designV1Enabled)', () => {
+  describe('DA v1 note', () => {
     const ranked = buildProduct({
       base: { vertical: 'tv' },
       scores: {
@@ -235,25 +199,12 @@ describe('CategoryProductListView', () => {
       } as ProductDto['scores'],
     })
 
-    afterEach(() => {
-      useRuntimeConfig().public.designV1Enabled = false
-    })
-
-    it('renders the list pastille with its level when the flag is on', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
+    it('renders the list pastille with its level', async () => {
       const wrapper = await mountList([ranked])
 
       const note = wrapper.get('.impact-score-note')
       expect(note.classes()).toContain('impact-score-note--list')
       expect(note.attributes('data-level')).toBe('excellent')
-      expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(false)
-    })
-
-    it('keeps the current rendering when the flag is off', async () => {
-      const wrapper = await mountList([ranked])
-
-      expect(wrapper.find('.impact-score-note').exists()).toBe(false)
-      expect(wrapper.find('[data-test="impact-score"]').exists()).toBe(true)
     })
   })
 })

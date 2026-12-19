@@ -146,6 +146,24 @@
       "description": "Default CSV mapping applied to generated datasource definitions."
     },
     {
+      "name": "metriks.plausible.base-url",
+      "type": "java.lang.String",
+      "description": "Base URL of the Plausible instance read by the live Metriks endpoint (Stats API v2, POST /api/v2/query, read only). Default: the self-hosted instance that tracks the site; the Stats API key is only valid there.",
+      "defaultValue": "https://plausible.nudger.fr"
+    },
+    {
+      "name": "metriks.plausible.site-id",
+      "type": "java.lang.String",
+      "description": "Plausible site id (domain) read by the live Metriks endpoint. The site is expected to report in the Europe/Paris timezone.",
+      "defaultValue": "nudger.fr"
+    },
+    {
+      "name": "metriks.plausible.api-key",
+      "type": "java.lang.String",
+      "description": "Plausible Stats API key (bearer) read by the live Metriks endpoint. Secret, rendered in the api config tree from API_METRIKS_PLAUSIBLE_API_KEY. Empty: the plausible source is in error (missing credential).",
+      "defaultValue": ""
+    },
+    {
       "name": "metriks.affiliation.awin.publisher-id",
       "type": "java.lang.String",
       "description": "Awin publisher id (numeric) read by the Metriks affiliation report. Empty: the Awin events are in error (missing credential). Production: METRIKS_AFFILIATION_AWIN_PUBLISHER_ID in /etc/open4goods/api.env.",

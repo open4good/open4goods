@@ -56,6 +56,17 @@ class AffiliationServiceTest {
                 affiliationClickRepository, new AffiliationClickRefService(properties));
     }
 
+    /** GOU-4562: the Google CSS input carries this link, so the same offer must always give the same token. */
+    @Test
+    void sameOfferGivesTheSameToken() {
+        String first = affiliationService.encryptAffiliationLink("darty.com", "https://darty.com/p", "4006381333931");
+        assertThat(affiliationService.encryptAffiliationLink("darty.com", "https://darty.com/p", "4006381333931"))
+                .isEqualTo(first);
+        assertThat(affiliationService.encryptAffiliationLink("darty.com", "https://darty.com/q", "4006381333931"))
+                .isNotEqualTo(first);
+        assertThat(affiliationService.decryptAffiliationLink(first).getUrl()).isEqualTo("https://darty.com/p");
+    }
+
     @Test
     void trackRedirectShouldKeepTheTokenUrlWhenTheClickRefIsSwitchedOff() {
         String token = affiliationService.encryptAffiliationLink("darty.com", AWIN_URL, "0123456789012");

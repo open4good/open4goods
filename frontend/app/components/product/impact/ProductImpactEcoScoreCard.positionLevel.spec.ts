@@ -13,8 +13,8 @@ import type {
   ProductScoresDto,
 } from '~~/shared/api-client'
 
-// GOU-4068: with designV1Enabled the ImpactScore panel of the product page
-// names the rank in the category (V1 included), like the hero pill.
+// GOU-4068: the ImpactScore panel of the product page names the rank in the
+// category (V1 included), like the hero pill.
 
 const i18n = createI18n({
   legacy: false,
@@ -44,7 +44,7 @@ const status = (
 })
 
 // Same wiring as ProductPage → ProductImpactSection → the card.
-const mountPanel = (scores: ProductScoresDto, designV1Enabled: boolean) =>
+const mountPanel = (scores: ProductScoresDto) =>
   mount(ProductImpactEcoScoreCard, {
     props: {
       score,
@@ -64,7 +64,7 @@ const mountPanel = (scores: ProductScoresDto, designV1Enabled: boolean) =>
         },
       ],
       impactStatus: resolveImpactScoreV2(scores),
-      positionLevel: resolvePanelPositionLevel(scores, designV1Enabled),
+      positionLevel: resolvePanelPositionLevel(scores),
     },
     global: {
       plugins: [i18n],
@@ -88,49 +88,32 @@ const panelWord = (wrapper: ReturnType<typeof mountPanel>) => {
 }
 
 describe('ProductImpactEcoScoreCard level word', () => {
-  it('flag on, V1 with a rank level: names the rank, not the thresholds', () => {
-    const wrapper = mountPanel({ impactScore: status(1, 'fair') }, true)
+  it('V1 with a rank level: names the rank, not the thresholds', () => {
+    const wrapper = mountPanel({ impactScore: status(1, 'fair') })
     expect(panelWord(wrapper)).toBe('Below the median')
     expect(
       wrapper.find('.impact-score-panel').classes('impact-score-panel--mid')
     ).toBe(true)
   })
 
-  it('flag on, V1 without a rank level: no level word', () => {
-    expect(panelWord(mountPanel({ impactScore: status(1) }, true))).toBeNull()
-    expect(panelWord(mountPanel({}, true))).toBeNull()
+  it('V1 without a rank level: no level word', () => {
+    expect(panelWord(mountPanel({ impactScore: status(1) }))).toBeNull()
+    expect(panelWord(mountPanel({}))).toBeNull()
   })
 
-  it('flag on, V2: names the rank', () => {
-    const wrapper = mountPanel({ impactScore: status(2, 'poor') }, true)
+  it('V2: names the rank', () => {
+    const wrapper = mountPanel({ impactScore: status(2, 'poor') })
     expect(panelWord(wrapper)).toBe('Among the lowest ranked')
-  })
-
-  it('flag off, V1: keeps the fixed threshold word', () => {
-    const wrapper = mountPanel({ impactScore: status(1, 'fair') }, false)
-    expect(panelWord(wrapper)).toBe('Good')
-    expect(
-      wrapper.find('.impact-score-panel').classes('impact-score-panel--high')
-    ).toBe(true)
-  })
-
-  it('flag off, V2: keeps the rank word', () => {
-    const wrapper = mountPanel({ impactScore: status(2, 'excellent') }, false)
-    expect(panelWord(wrapper)).toBe('Among the best ranked')
   })
 })
 
 describe('resolvePanelPositionLevel', () => {
-  it('reads the rank level only with the flag on', () => {
+  it('reads the rank level', () => {
     const scores = { impactScore: status(1, 'good') }
-    expect(resolvePanelPositionLevel(scores, true)).toBe('good')
-    expect(resolvePanelPositionLevel(scores, false)).toBeUndefined()
+    expect(resolvePanelPositionLevel(scores)).toBe('good')
     expect(
-      resolvePanelPositionLevel(
-        { impactScore: status(1, 'insufficient') },
-        true
-      )
+      resolvePanelPositionLevel({ impactScore: status(1, 'insufficient') })
     ).toBeNull()
-    expect(resolvePanelPositionLevel(null, true)).toBeNull()
+    expect(resolvePanelPositionLevel(null)).toBeNull()
   })
 })

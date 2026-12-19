@@ -61,7 +61,6 @@
                 :product="product"
                 :breadcrumbs="productBreadcrumbs"
                 :vertical-id="categoryDetail?.id ?? ''"
-                :vertical-plural-name="normalizedVerticalTitle"
                 :impact-score="impactScoreOutOf20 ?? undefined"
                 :popular-attributes="heroPopularAttributes"
                 :has-category="!!categoryDetail"
@@ -1209,12 +1208,9 @@ const impactCriterionLabel = (
   label: string | null | undefined
 ): string => resolveImpactCriterionLabel(scoreId, label, t, te)
 
-// designV1Enabled: the impact panel names the rank, V1 included (GOU-4068).
+// The impact panel names the rank, V1 included (GOU-4068).
 const impactPanelPositionLevel = computed(() =>
-  resolvePanelPositionLevel(
-    product.value?.scores,
-    runtimeConfig.public.designV1Enabled === true
-  )
+  resolvePanelPositionLevel(product.value?.scores)
 )
 
 // V2: a criterion of the active matrix that the product does not have is

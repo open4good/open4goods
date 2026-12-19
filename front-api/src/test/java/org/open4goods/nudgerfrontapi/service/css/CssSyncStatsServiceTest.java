@@ -61,6 +61,23 @@ class CssSyncStatsServiceTest {
     }
 
     @Test
+    void historyWrittenBeforeTheErrorCountsStillReads() throws Exception {
+        // A run of the history file as written before GOU-4569: no error count, no withheld delete
+        Files.writeString(tmp.resolve("state-history.json"), "{\"runs\":[{\"finishedAt\":\"2026-12-18T05:00:00Z\","
+                + "\"report\":{\"examined\":10,\"inserted\":2,\"renewed\":0,\"deleted\":1,\"unchanged\":7,"
+                + "\"expired\":0,\"rejected\":{},\"capped\":false,\"aborted\":false,\"failure\":null}}]}");
+
+        CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);
+
+        assertThat(window.runs()).isEqualTo(1);
+        assertThat(window.inserted()).isEqualTo(2);
+        assertThat(window.productErrors()).isZero();
+        assertThat(window.verticalErrors()).isZero();
+        assertThat(window.deletesWithheld()).isZero();
+        assertThat(window.withheld()).isEmpty();
+    }
+
+    @Test
     void windowIncludesExactly24HoursAndSurvivesANewBean() throws Exception {
         CssSyncHistoryStore writer = CssSyncHistoryStore.nextTo(stateFile);
         writer.append(NOW.minus(DAY).minusSeconds(60), report(100, 100, 100, Map.of("INVALID_ARGUMENT", 9L)));

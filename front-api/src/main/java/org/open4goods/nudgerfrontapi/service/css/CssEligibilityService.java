@@ -1,5 +1,6 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
+import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +18,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService.MerchantDomain;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -28,7 +30,8 @@ import org.springframework.util.StringUtils;
  * (offers read through {@link OfferFreshnessService}, domains resolved by
  * {@link org.open4goods.nudgerfrontapi.service.MerchantDomainsService#domainResolver()}, so the registrable domain
  * and the affiliation networks exclusion are the rules of the merchant domains count), an image, a real title, a
- * valid GTIN and a canonical URL. A product excluded from the catalogue is never sent (GOU-4536): its vertical is
+ * valid GTIN and a canonical URL. Its headline offer, the one the top of the product page puts forward, must have a
+ * merchant link and have been seen less than {@code front.css.headline-max-age} ago (GOU-4562). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
  * not proven, so Google would receive a projector as a television.
  * </p>
  */
@@ -42,17 +45,25 @@ public class CssEligibilityService {
     private final OfferFreshnessService offerFreshnessService;
     private final CssProperties properties;
     private final ApiProperties apiProperties;
+    private final Clock clock;
 
     /**
      * @param offerFreshnessService single freshness filter of the offers
      * @param properties            CSS settings
      * @param apiProperties         resource root of the images
      */
+    @Autowired
     public CssEligibilityService(OfferFreshnessService offerFreshnessService, CssProperties properties,
             ApiProperties apiProperties) {
+        this(offerFreshnessService, properties, apiProperties, Clock.systemUTC());
+    }
+
+    CssEligibilityService(OfferFreshnessService offerFreshnessService, CssProperties properties,
+            ApiProperties apiProperties, Clock clock) {
         this.offerFreshnessService = offerFreshnessService;
         this.properties = properties;
         this.apiProperties = apiProperties;
+        this.clock = clock;
     }
 
     /**
@@ -68,6 +79,7 @@ public class CssEligibilityService {
         Set<CssExclusionReason> reasons = EnumSet.noneOf(CssExclusionReason.class);
         Set<String> domains = new TreeSet<>();
         merchantReason(product, resolver, domains, reasons);
+        headlineReason(product, reasons);
         if (!StringUtils.hasText(imageUrl(product))) {
             reasons.add(CssExclusionReason.NO_IMAGE);
         }
@@ -98,8 +110,63 @@ public class CssEligibilityService {
             return List.of();
         }
         return fresh.getOffers().stream()
-                .filter(o -> o.getPrice() != null && o.getPrice() > 0 && o.getCurrency() != null)
+                .filter(CssEligibilityService::isUsable)
                 .toList();
+    }
+
+    /**
+     * Headline offer of a product: the offer the top of the product page puts forward
+     * ({@link OfferFreshnessService#headlineOffer}, GOU-4562). Never replaced by another offer.
+     *
+     * @param product product to read
+     * @return the headline offer, or null without fresh offer
+     */
+    public AggregatedPrice headlineOffer(Product product) {
+        return OfferFreshnessService.headlineOffer(offerFreshnessService.freshPrices(product));
+    }
+
+    /**
+     * Usable fresh offers of the headline offer's condition, which give the price range and the offer count
+     * (GOU-4562).
+     *
+     * @param product  product to read
+     * @param headline its headline offer ({@link #headlineOffer(Product)})
+     * @return the usable offers of the same condition not known to be out of stock, cheapest first: the offers the
+     *         JSON-LD price range of the page summarises
+     */
+    public List<AggregatedPrice> headlineConditionOffers(Product product, AggregatedPrice headline) {
+        return OfferFreshnessService.headlineConditionOffers(offerFreshnessService.freshPrices(product), headline)
+                .stream()
+                .filter(CssEligibilityService::isUsable)
+                .filter(offer -> !isOutOfStock(offer))
+                .toList();
+    }
+
+    /**
+     * Tells whether the headline offer can be sent: a price, a currency, a merchant and a URL (its {@code /contrib/}
+     * link), not known to be out of stock, seen less than {@code front.css.headline-max-age} ago. Checked only when the product has a usable
+     * offer: otherwise {@link CssExclusionReason#NO_FRESH_OFFER} says it.
+     */
+    private void headlineReason(Product product, Set<CssExclusionReason> reasons) {
+        if (usableOffers(product).isEmpty()) {
+            return;
+        }
+        AggregatedPrice headline = headlineOffer(product);
+        if (headline == null || !isUsable(headline) || !StringUtils.hasText(headline.getDatasourceName())
+                || !StringUtils.hasText(headline.getUrl()) || isOutOfStock(headline)) {
+            reasons.add(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
+        } else if (headline.getTimeStamp() == null
+                || headline.getTimeStamp() < clock.millis() - properties.getHeadlineMaxAge().toMillis()) {
+            reasons.add(CssExclusionReason.STALE_HEADLINE_OFFER);
+        }
+    }
+
+    private static boolean isOutOfStock(AggregatedPrice offer) {
+        return offer.getQuantityInStock() != null && offer.getQuantityInStock() <= 0;
+    }
+
+    private static boolean isUsable(AggregatedPrice offer) {
+        return offer.getPrice() != null && offer.getPrice() > 0 && offer.getCurrency() != null;
     }
 
     private void merchantReason(Product product, Function<String, MerchantDomain> resolver, Set<String> domains,

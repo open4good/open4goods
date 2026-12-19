@@ -11,21 +11,6 @@
       background-image-asset-key="searchBackground"
       class="mb-8"
     >
-      <template v-if="!designV1Enabled" #description>
-        <div
-          class="text-body-large"
-          style="font-size: 1.05rem; line-height: 1.6; opacity: 0.9"
-        >
-          <i18n-t keypath="search.hero.subtitle" tag="span">
-            <template #reviewed>
-              <NumberCountUp :to="countEvaluated" />
-            </template>
-            <template #others>
-              <NumberCountUp :to="countOthers" :delay="1200" />
-            </template>
-          </i18n-t>
-        </div>
-      </template>
       <form class="search-hero__form mt-6" @submit.prevent="handleSearchSubmit">
         <SearchSuggestField
           v-model="searchInput"
@@ -56,13 +41,6 @@
           </template>
         </SearchSuggestField>
       </form>
-
-      <p
-        v-if="!designV1Enabled"
-        class="search-hero__hint mt-2 text-body-medium"
-      >
-        {{ t('search.form.hint') }}
-      </p>
 
       <p
         v-if="showInitialState"
@@ -513,16 +491,15 @@ const countOthers = computed(
   () => stats.value?.productsWithoutVerticalCount ?? 0
 )
 
-// DA v1 banner (docs/design/bandeau-en-tete.md): the h1 names the query, the counts move to the meta
-// line without count-up, the hint and the eyebrow go. Off, the hero stays as it is.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
+// DA v1 banner (docs/design/bandeau-en-tete.md): the h1 names the query, the counts are on the meta
+// line without count-up.
 const heroTitle = computed(() =>
-  designV1Enabled && routeQuery.value.trim()
+  routeQuery.value.trim()
     ? t('search.hero.resultsTitle', { query: routeQuery.value.trim() })
     : t('search.hero.title')
 )
 const heroMeta = computed(() => {
-  if (!designV1Enabled || !countEvaluated.value) {
+  if (!countEvaluated.value) {
     return undefined
   }
   const format = new Intl.NumberFormat(locale.value)
@@ -531,12 +508,10 @@ const heroMeta = computed(() => {
     others: format.format(countOthers.value),
   })
 })
-const heroBreadcrumbs = designV1Enabled
-  ? [
-      { label: t('navigation.home'), href: '/' },
-      { label: t('search.hero.breadcrumb') },
-    ]
-  : undefined
+const heroBreadcrumbs = [
+  { label: t('navigation.home'), href: '/' },
+  { label: t('search.hero.breadcrumb') },
+]
 const filtersOpen = ref(false)
 // Client-only fetches (aggregations, filtered search) report pending while the
 // page hydrates; showing the loader only once mounted keeps the hydrated DOM
