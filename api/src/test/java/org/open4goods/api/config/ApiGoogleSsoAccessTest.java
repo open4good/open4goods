@@ -269,6 +269,18 @@ class ApiGoogleSsoAccessTest {
     }
 
     @Test
+    void theMetriksKeyOpensTheLiveEndpoint_whichNeedsAKey() throws Exception {
+        // Real MetriksLiveService bean: no credential is configured here, so no source is called.
+        HttpResponse<String> response = send(request("/api/metriks/live").header("Authorization", METRIKS_KEY));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"zone\":\"Europe/Paris\"")
+                .contains("Credential manquant : metriks.plausible.api-key");
+        assertThat(send(request("/api/metriks/live")).statusCode()).isEqualTo(401);
+        assertThat(send(request("/api/metriks/live").header("Authorization", TEST_KEY)).statusCode()).isEqualTo(403);
+    }
+
+    @Test
     void theAdminKeyStillOpensTheMetriksEndpoints() throws Exception {
         assertThat(send(request(METRIKS_ENDPOINT).header("Authorization", ADMIN_KEY)).statusCode()).isEqualTo(200);
     }

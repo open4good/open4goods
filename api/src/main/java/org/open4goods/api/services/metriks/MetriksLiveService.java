@@ -132,8 +132,14 @@ public class MetriksLiveService {
                     new Source("clicks", "clicks", ERROR, message)));
             REVENUE.forEach(network -> sources.add(new Source(network, "revenue", ERROR, message)));
             CLICKS_ONLY.forEach(network -> sources.add(new Source(network, "clicks_only", ERROR, message)));
+            List<NetworkSeries> networks = sources.stream().skip(2).map(source -> new NetworkSeries(source.id(),
+                    first.datesUntil(last.plusDays(1)).map(day -> new NetworkDay(day, null, null, null, null)).toList()))
+                    .toList();
+            Map<String, Window> windows = new LinkedHashMap<>();
+            WINDOWS.forEach(span -> windows.put(span.key(),
+                    new Window(span.start(last), span.end(last), null, null, null, null, null)));
             return new MetriksLiveResponse(now, ZONE.getId(), first, last, sources, first.datesUntil(last.plusDays(1))
-                    .map(date -> new Day(date, null, null, null, null, null, null, null)).toList(), List.of(), Map.of());
+                    .map(date -> new Day(date, null, null, null, null, null, null, null)).toList(), networks, windows);
         }
     }
 

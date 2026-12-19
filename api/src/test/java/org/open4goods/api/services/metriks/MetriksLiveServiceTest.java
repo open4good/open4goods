@@ -247,6 +247,12 @@ class MetriksLiveServiceTest {
             assertThat(source.message()).isEqualTo("erreur inattendue (NullPointerException)");
         });
         assertThat(response.days()).hasSize(56).allSatisfy(day -> assertThat(day.visitors()).isNull());
+        // Same shape as a normal response: the six windows and every network, with null figures.
+        assertThat(response.windows()).containsOnlyKeys("1d", "prev1d", "7d", "prev7d", "28d", "prev28d")
+                .allSatisfy((key, window) -> assertThat(window.visitors()).isNull());
+        assertThat(response.windows().get("7d").start()).isEqualTo(LocalDate.parse("2026-10-19"));
+        assertThat(response.networks()).hasSize(8).allSatisfy(series -> assertThat(series.days()).hasSize(56)
+                .allSatisfy(day -> assertThat(day.clicks()).isNull()));
         clock.advance(Duration.ofMinutes(9));
         assertThat(service.live()).isSameAs(response);
         assertThat(clicks.calls).hasValue(1);
