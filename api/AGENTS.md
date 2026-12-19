@@ -73,6 +73,12 @@ mvn --offline -pl api -am clean install
   (TimeOne, Materiel.net non activés) : `disabled`. Le calcul ne lève jamais. Cache `metriks.live.cache-ttl`
   (`PT1H`), ou `metriks.live.error-ttl` (`PT10M`) si une source est en erreur, un seul calcul à la fois. "1d" = hier
   à Paris ; Plausible doit rapporter dans le même fuseau (réglage du site).
+  `merchantDays`, `sales` et `originClicks` : clics par jour, marchand et origine (`breakdownByDay`, une requête),
+  ventes non refusées de `readDays` (marchand nommé par la même méthode que `affiliation.merchants.sales`), clic de
+  chaque vente cherché par `clickRef` dans la tâche de son réseau (même délai). Clics d'un marchand sans aucun clic
+  sur 56 jours, ventes d'un réseau non lu ou d'un marchand sans vente ni programme connu : `null`, comme dans
+  `/affiliation`. Une lecture de clics en erreur (jours, détail ou recherche par id) met la source `clicks` en
+  `error` : tous les clics sont `null`, `sales` et `originClicks` aussi (l'origine d'une vente serait inconnue).
 - Personnes : `oauth2Login` Google, câblé seulement si la registration `google` existe
   (`spring.security.oauth2.client.registration.google.*`, rendue depuis `GOOGLE_SSO_CLIENT_ID/SECRET`). E-mail
   vérifié et présent dans `api.security.google-sso.role-allowlist` (`ApiOidcUserService`), sinon 403. Pas de

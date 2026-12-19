@@ -19,6 +19,8 @@ import org.open4goods.api.services.metriks.MetriksLiveTestSupport.FakeNetwork;
 import org.open4goods.api.services.metriks.MetriksLiveTestSupport.FakePlausible;
 import org.open4goods.api.services.metriks.MetriksLiveTestSupport.MovableClock;
 import org.open4goods.api.services.metriks.affiliation.AffiliationReportException;
+import org.open4goods.api.services.metriks.affiliation.AffiliationReportStatus;
+import org.open4goods.api.services.metriks.affiliation.AffiliationReportTransaction;
 import org.open4goods.api.services.metriks.plausible.PlausibleException;
 import org.open4goods.api.services.metriks.plausible.PlausibleStatsClient;
 import org.slf4j.LoggerFactory;
@@ -80,6 +82,14 @@ class MetriksLiveSecretLeakTest {
     }
 
     private void assertNoSecret(MetriksLiveResponse response) {
+        assertNoSecretText(response);
+        // Every source failed, and was logged.
+        assertThat(response.sources()).filteredOn(source -> !"disabled".equals(source.status()))
+                .allSatisfy(source -> assertThat(source.status()).isEqualTo("error"));
+        assertThat(appender.list).isNotEmpty();
+    }
+
+    private void assertNoSecretText(MetriksLiveResponse response) {
         List<String> texts = new ArrayList<>();
         response.sources().forEach(source -> texts.add(String.valueOf(source.message())));
         texts.add(new ObjectMapper().writeValueAsString(response));
@@ -94,10 +104,6 @@ class MetriksLiveSecretLeakTest {
                 assertThat(text).doesNotContain(secret);
             }
         }
-        // Every source failed, and was logged.
-        assertThat(response.sources()).filteredOn(source -> !"disabled".equals(source.status()))
-                .allSatisfy(source -> assertThat(source.status()).isEqualTo("error"));
-        assertThat(appender.list).isNotEmpty();
     }
 
     @Test
@@ -131,5 +137,30 @@ class MetriksLiveSecretLeakTest {
 
         assertNoSecret(service(clock, echoing, clicks, Duration.ofSeconds(5), awin, effiliation).live());
         assertNoSecret(service(clock, crashing, clicks, Duration.ofSeconds(5), awin, effiliation).live());
+    }
+
+    @Test
+    void clickBreakdownAndLookupFailuresEchoingTheirAddress_areReducedToTheirType() {
+        awin.failure = null;
+        awin.transactions = List.of(new AffiliationReportTransaction(java.time.LocalDate.parse("2026-10-25"),
+                AffiliationReportStatus.PENDING, new java.math.BigDecimal("1.00"), "EUR", "1", "Darty", "click-1"));
+        clicks.failure = null;
+        clicks.breakdownFailure = new IllegalStateException("http://elastic:" + ES_PASSWORD + "@localhost:9200");
+        MetriksLiveResponse broken = service(clock, new FakePlausible(), clicks, Duration.ofSeconds(5), awin,
+                effiliation).live();
+        clicks.breakdownFailure = null;
+        clicks.lookupFailure = new IllegalStateException("http://elastic:" + ES_PASSWORD + "@localhost:9200");
+        MetriksLiveResponse lookup = service(clock, new FakePlausible(), clicks, Duration.ofSeconds(5), awin,
+                effiliation).live();
+
+        for (MetriksLiveResponse response : List.of(broken, lookup)) {
+            assertNoSecretText(response);
+            assertThat(response.sources()).filteredOn(source -> "clicks".equals(source.id()))
+                    .extracting(source -> source.message())
+                    .containsExactly("Clics indisponibles : Elasticsearch en erreur (IllegalStateException)");
+        }
+        assertThat(clicks.lookups).containsExactly(List.of("click-1"), List.of("click-1"));
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+                .anyMatch(log -> log.contains("clics des ventes en erreur"));
     }
 }

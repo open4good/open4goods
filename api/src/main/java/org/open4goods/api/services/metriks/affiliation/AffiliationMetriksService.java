@@ -320,7 +320,7 @@ public class AffiliationMetriksService {
     }
 
     /** Article or guide path of a click, otherwise its originating page, otherwise {@value OriginClicks#NO_ORIGIN}. */
-    private static String originOf(AffiliationClick click) {
+    public static String originOf(AffiliationClick click) {
         if (click.getContentPath() != null && !click.getContentPath().isBlank()) {
             return click.getContentPath();
         }
@@ -342,21 +342,12 @@ public class AffiliationMetriksService {
                 continue;
             }
             String network = entry.getKey();
-            Map<String, List<AffiliationReportTransaction>> byAdvertiser = new LinkedHashMap<>();
-            for (AffiliationReportTransaction transaction : result.transactions()) {
-                byAdvertiser.computeIfAbsent(transaction.advertiserId() == null ? "" : transaction.advertiserId(),
-                        k -> new ArrayList<>()).add(transaction);
-            }
-            for (Map.Entry<String, List<AffiliationReportTransaction>> advertiser : byAdvertiser.entrySet()) {
+            for (Map.Entry<String, List<AffiliationReportTransaction>> advertiser
+                    : byAdvertiser(result.transactions()).entrySet()) {
                 String id = advertiser.getKey().isEmpty() ? null : advertiser.getKey();
-                Optional<String> datasource = id == null ? Optional.empty()
-                        : merchantResolver.datasourceOf(network, id);
-                String name = advertiser.getValue().stream().map(AffiliationReportTransaction::advertiserName)
-                        .filter(Objects::nonNull).findFirst().orElse(null);
-                String merchant = datasource.orElseGet(() -> name != null ? name
-                        : id != null ? "Annonceur " + id : UNKNOWN_ADVERTISER);
-                MerchantRow row = rows.computeIfAbsent(network + "\u0000" + merchant,
-                        k -> new MerchantRow(merchant, network, datasource.isPresent()));
+                Merchant merchant = merchantOf(network, id, advertiser.getValue());
+                MerchantRow row = rows.computeIfAbsent(network + "\u0000" + merchant.name(),
+                        k -> new MerchantRow(merchant.name(), network, merchant.datasource()));
                 row.advertiserIds.add(id);
                 row.salesMeasured = true;
                 for (Window window : WINDOWS) {
@@ -376,7 +367,7 @@ public class AffiliationMetriksService {
                 if (row == null) {
                     row = new MerchantRow(click.merchant(), click.network(), true);
                     // A click-only merchant has a real 0 sale only when its network is read and its programme known.
-                    row.salesMeasured = result != null && merchantResolver.hasProgramme(click.network(), click.merchant());
+                    row.salesMeasured = result != null && hasProgramme(click.network(), click.merchant());
                     rows.put(key, row);
                 }
                 row.clicksMeasured = true;
@@ -519,12 +510,58 @@ public class AffiliationMetriksService {
     public NetworkDays readDays(AffiliationReportClient client, LocalDate first, LocalDate last) {
         NetworkResult fetched = fetch(client, first, last);
         Map<LocalDate, Figures> days = new java.util.TreeMap<>();
-        for (AffiliationReportTransaction transaction : fetched.transactions()) {
-            if (counted(transaction, first, last)) {
-                days.merge(transaction.transactionDate(), Figures.of(transaction), Figures::plus);
+        List<MerchantSale> sales = new ArrayList<>();
+        for (Map.Entry<String, List<AffiliationReportTransaction>> advertiser
+                : byAdvertiser(fetched.transactions()).entrySet()) {
+            String merchant = merchantOf(client.network(), advertiser.getKey().isEmpty() ? null : advertiser.getKey(),
+                    advertiser.getValue()).name();
+            for (AffiliationReportTransaction transaction : advertiser.getValue()) {
+                if (counted(transaction, first, last)) {
+                    days.merge(transaction.transactionDate(), Figures.of(transaction), Figures::plus);
+                    sales.add(new MerchantSale(transaction.transactionDate(), merchant, transaction.status(),
+                            transaction.commission(), transaction.clickRef()));
+                }
             }
         }
-        return new NetworkDays(client.network(), days, fetched.error());
+        sales.sort(Comparator.comparing(MerchantSale::date));
+        return new NetworkDays(client.network(), days, List.copyOf(sales), fetched.error());
+    }
+
+    /**
+     * @return {@code true} when the datasource {@code merchant} is known to carry a programme of {@code network}: a
+     *         merchant of a network read with no sale then has a real 0, otherwise its sales are not measured
+     */
+    public boolean hasProgramme(String network, String merchant) {
+        return merchantResolver.hasProgramme(network, merchant);
+    }
+
+    /** Transactions per advertiser id ({@code ""} when the network gives none), in order of appearance. */
+    private static Map<String, List<AffiliationReportTransaction>> byAdvertiser(
+            List<AffiliationReportTransaction> transactions) {
+        Map<String, List<AffiliationReportTransaction>> byAdvertiser = new LinkedHashMap<>();
+        for (AffiliationReportTransaction transaction : transactions) {
+            byAdvertiser.computeIfAbsent(transaction.advertiserId() == null ? "" : transaction.advertiserId(),
+                    k -> new ArrayList<>()).add(transaction);
+        }
+        return byAdvertiser;
+    }
+
+    /**
+     * Merchant of one advertiser of {@code network}: its datasource when {@link MerchantDatasourceResolver} knows the
+     * programme, otherwise the name the network gives on one of its {@code transactions}, otherwise
+     * {@code Annonceur <id>}, otherwise {@value #UNKNOWN_ADVERTISER}.
+     */
+    private Merchant merchantOf(String network, String advertiserId, List<AffiliationReportTransaction> transactions) {
+        Optional<String> datasource = advertiserId == null ? Optional.empty()
+                : merchantResolver.datasourceOf(network, advertiserId);
+        String name = transactions.stream().map(AffiliationReportTransaction::advertiserName)
+                .filter(Objects::nonNull).findFirst().orElse(null);
+        return new Merchant(datasource.orElseGet(() -> name != null ? name
+                : advertiserId != null ? "Annonceur " + advertiserId : UNKNOWN_ADVERTISER), datasource.isPresent());
+    }
+
+    /** Merchant name, and whether it is a datasource name (so that its clicks can be counted). */
+    private record Merchant(String name, boolean datasource) {
     }
 
     private static long startMillis(Window window, LocalDate today) {
@@ -716,9 +753,20 @@ public class AffiliationMetriksService {
      *
      * @param network network key
      * @param days    figures of each day with a counted sale, empty on error
+     * @param sales   the counted sales, by date, empty on error
      * @param error   secret-free error message, {@code null} when the network was read
      */
-    public record NetworkDays(String network, Map<LocalDate, Figures> days, String error) {
+    public record NetworkDays(String network, Map<LocalDate, Figures> days, List<MerchantSale> sales, String error) {
+    }
+
+    /**
+     * One counted sale (not declined) of a network.
+     *
+     * @param merchant merchant, named as in {@value #MERCHANTS_SALES_ID}
+     * @param clickRef click reference echoed by the network, {@code null} when absent
+     */
+    public record MerchantSale(LocalDate date, String merchant, AffiliationReportStatus status, BigDecimal commission,
+            String clickRef) {
     }
 
     /**

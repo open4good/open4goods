@@ -38,6 +38,16 @@ public record AffiliationClickStats(Map<String, Long> clicksShort, Map<String, L
     }
 
     /**
+     * Clicks of one day per merchant and per origin.
+     *
+     * @param date      day, in the time zone of the request
+     * @param merchants clicks of each (merchant, network) pair, most clicked first
+     * @param origins   clicks of each origin, most clicked first, ties ordered by origin
+     */
+    public record DayBreakdown(LocalDate date, List<MerchantClicks> merchants, List<OriginClicks> origins) {
+    }
+
+    /**
      * Clicks of one merchant through one network.
      *
      * @param merchant datasource name

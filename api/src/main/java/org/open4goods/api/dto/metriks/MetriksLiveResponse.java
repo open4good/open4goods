@@ -21,10 +21,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param days        one row per day, {@code firstDay} to {@code lastDay}
  * @param networks    per network, one row per day
  * @param windows     traffic of {@code 1d}, {@code prev1d}, {@code 7d}, {@code prev7d}, {@code 28d}, {@code prev28d}
+ * @param merchantDays clicks and revenue per day and merchant, rows with a click or a sale only
+ * @param sales        the sales of the networks read, declined excluded, by date; {@code null} when the clicks
+ *                     cannot be read (their origin is then unknown)
+ * @param originClicks clicks per day and origin, rows with a click only; {@code null} when the clicks cannot be read
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record MetriksLiveResponse(Instant generatedAt, String zone, LocalDate firstDay, LocalDate lastDay,
-        List<Source> sources, List<Day> days, List<NetworkSeries> networks, Map<String, Window> windows) {
+        List<Source> sources, List<Day> days, List<NetworkSeries> networks, Map<String, Window> windows,
+        List<MerchantDay> merchantDays, List<Sale> sales, List<OriginDay> originClicks) {
 
     /**
      * @param id      {@code plausible}, {@code clicks} or a network key
@@ -78,5 +83,39 @@ public record MetriksLiveResponse(Instant generatedAt, String zone, LocalDate fi
      */
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Top(String key, long visitors, long visits, long pageviews) {
+    }
+
+    /**
+     * Clicks and revenue of one merchant on one day, merchant named as in {@code /api/metriks/affiliation}.
+     *
+     * @param clicks     {@code null} when the clicks cannot be read or the merchant has no click over the 56 days (an
+     *                   advertiser not matched to its datasource)
+     * @param commission generated commission (pending + validated, EUR); with {@code sales}, {@code null} when the
+     *                   network is not read (error, disabled, clicks only) or the merchant has no sale and no known
+     *                   programme
+     */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record MerchantDay(LocalDate date, String merchant, String network, Long clicks, BigDecimal commission,
+            Long sales) {
+    }
+
+    /**
+     * One sale, not declined.
+     *
+     * @param status {@code pending} or {@code validated}
+     * @param origin {@code contentPath} of the click of the sale, otherwise its {@code originPath} (otherwise
+     *               {@code (none)}); {@code null} when the sale has no click attached
+     * @param gtins  GTIN of the clicked product (none or one)
+     */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record Sale(LocalDate date, String network, String merchant, String status, BigDecimal commission,
+            String origin, List<String> gtins) {
+    }
+
+    /**
+     * Clicks of one origin on one day ({@code contentPath}, otherwise {@code originPath}, otherwise {@code (none)}).
+     */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record OriginDay(LocalDate date, String origin, long clicks) {
     }
 }

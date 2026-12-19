@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.AffiliationClickStats;
+import org.open4goods.services.contribution.model.AffiliationClickStats.DayBreakdown;
 import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.OriginClicks;
@@ -259,6 +260,47 @@ class AffiliationClickStatsServiceIT {
         assertThat(days.get(0).clicks()).containsEntry("awin", 0L).hasSize(7);
         assertThat(days.get(2).clicks()).containsEntry("awin", 3L).containsEntry("effiliation", 1L)
                 .containsEntry("other", 0L).hasSize(7);
+    }
+
+    @Test
+    void breakdownByDay_givesTheMerchantsAndOriginsOfEachDayInTheZone() {
+        createIndex();
+        String awin = "https://www.awin1.com/a";
+        List<AffiliationClick> clicks = new ArrayList<>();
+        // Paris day of 25/10 (25 hours, 24T22:00Z to 25T23:00Z).
+        clicks.add(AffiliationClick.of("darty.com", awin, null, "/fours/foo", "/blog/four", Instant.parse("2026-10-24T22:30:00Z").toEpochMilli()));
+        clicks.add(AffiliationClick.of("darty.com", awin, null, "/fours/foo", null, Instant.parse("2026-10-25T01:30:00Z").toEpochMilli()));
+        clicks.add(AffiliationClick.of("darty.com", awin, null, null, null, Instant.parse("2026-10-25T22:30:00Z").toEpochMilli()));
+        clicks.add(AffiliationClick.of("boulanger.com", "https://track.effiliation.com/r", null, "/blog/four", null,
+                Instant.parse("2026-10-25T22:59:00Z").toEpochMilli()));
+        // 24/10 at 23:59 in Paris; the first click above (24T22:30Z) is the 25th in Paris but the 24th in UTC.
+        clicks.add(AffiliationClick.of("darty.com", awin, null, "/fours/bar", null, Instant.parse("2026-10-24T21:59:00Z").toEpochMilli()));
+        // 26/10 at 00:30 in Paris (25T23:30Z): the 26th, out of the range.
+        clicks.add(AffiliationClick.of("darty.com", awin, null, "/fours/foo", null, Instant.parse("2026-10-25T23:30:00Z").toEpochMilli()));
+        operations.save(clicks);
+        operations.indexOps(AffiliationClick.class).refresh();
+        AffiliationClickStatsService service = new AffiliationClickStatsService(operations);
+
+        List<DayBreakdown> days = service.breakdownByDay(LocalDate.parse("2026-10-23"), LocalDate.parse("2026-10-25"),
+                ZoneId.of("Europe/Paris"));
+
+        // The 23rd has no click: absent.
+        assertThat(days).extracting(DayBreakdown::date).containsExactly(LocalDate.parse("2026-10-24"),
+                LocalDate.parse("2026-10-25"));
+        assertThat(days.get(0).merchants()).containsExactly(new MerchantClicks("darty.com", "awin", 1));
+        assertThat(days.get(0).origins()).containsExactly(new OriginClicks("/fours/bar", 1));
+        assertThat(days.get(1).merchants()).containsExactly(new MerchantClicks("darty.com", "awin", 3),
+                new MerchantClicks("boulanger.com", "effiliation", 1));
+        // contentPath first, else originPath, else (none); the same path from both sides is summed.
+        assertThat(days.get(1).origins()).containsExactly(new OriginClicks("/blog/four", 2),
+                new OriginClicks("(none)", 1), new OriginClicks("/fours/foo", 1));
+        // Same rules as the window counts over the same range.
+        long start = LocalDate.parse("2026-10-23").atStartOfDay(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();
+        long end = LocalDate.parse("2026-10-26").atStartOfDay(ZoneId.of("Europe/Paris")).toInstant().toEpochMilli();
+        assertThat(service.countByMerchant(start, end)).containsExactly(new MerchantClicks("darty.com", "awin", 4),
+                new MerchantClicks("boulanger.com", "effiliation", 1));
+        assertThat(service.countByOrigin(start, end)).containsExactly(new OriginClicks("/blog/four", 2),
+                new OriginClicks("(none)", 1), new OriginClicks("/fours/bar", 1), new OriginClicks("/fours/foo", 1));
     }
 
     @Test
