@@ -884,6 +884,13 @@
       "defaultValue": 30
     },
     {
+      "name": "front.css.headline-max-age",
+      "type": "java.time.Duration",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Maximum age of the headline offer: a product whose headline offer was seen longer ago is not eligible (STALE_HEADLINE_OFFER) and no other offer replaces it (GOU-4562).",
+      "defaultValue": "24h"
+    },
+    {
       "name": "front.css.sync.enabled",
       "type": "java.lang.Boolean",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",

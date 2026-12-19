@@ -80,7 +80,7 @@ public class AggregatedPrices implements Standardisable {
 		final ProductCondition bucket = condition.bucket();
 		return offers.stream()
 				.filter(e -> e.getProductState() != null && e.getProductState().bucket() == bucket)
-				.sorted(Comparator.comparingDouble(AggregatedPrice::getPrice))
+				.sorted(AggregatedPrice.DISPLAY_ORDER)
 				.collect(Collectors.toList());
 	}
 
@@ -104,16 +104,17 @@ public class AggregatedPrices implements Standardisable {
 	}
 
 	/**
-	 * Sort offers, always the cheapest compensated order first, then price sorting
-	 * @param productState
-	 * @return
+	 * Offers of a condition in {@link AggregatedPrice#DISPLAY_ORDER}: cheapest first, stable at equal price.
+	 *
+	 * @param productState condition of the offers
+	 * @return the offers of that condition, cheapest first
 	 */
 	public List<AggregatedPrice> sortedOffers(ProductCondition productState) {
 
 		// Find the cheapest in any case
 		final List<AggregatedPrice> res = offers.stream()
-				.sorted(Comparator.comparingDouble(AggregatedPrice::getPrice))
-				.filter(e->e.getProductState().equals(productState))
+				.filter(e -> e.getProductState() == productState)
+				.sorted(AggregatedPrice.DISPLAY_ORDER)
 				.collect(Collectors.toList());
 
 		return res;

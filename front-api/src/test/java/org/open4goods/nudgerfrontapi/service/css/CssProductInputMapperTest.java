@@ -7,6 +7,9 @@ import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +24,9 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.nudgerfrontapi.service.AffiliationPartnerService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
+import org.open4goods.services.contribution.model.ContributionVote;
 
 import com.google.protobuf.util.JsonFormat;
 import com.google.shopping.css.v1.CssProductInput;
@@ -31,7 +36,7 @@ class CssProductInputMapperTest {
     private static final Instant NOW = Instant.parse("2026-11-10T10:00:00Z");
 
     private final CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(),
-            new CssProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+            CssTestFixtures.affiliation(), new CssProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void mapsRequiredFields() {
@@ -59,7 +64,7 @@ class CssProductInputMapperTest {
     /** GOU-4578: Google distinguishes new, used and refurbished; no call to the CSS API is made. */
     @ParameterizedTest
     @CsvSource({ "NEW,new", "OCCASION,used", "REFURBISHED,refurbished" })
-    void headlineOfferConditionFollowsTheConditionOfTheCheapestOffer(ProductCondition condition, String expected) {
+    void headlineOfferConditionIsTheConditionOfTheHeadlineOffer(ProductCondition condition, String expected) {
         AggregatedPrice cheapest = offer("darty.com", 90);
         cheapest.setProductState(condition);
         Product p = product(cheapest, offer("boulanger.com", 120));
@@ -68,14 +73,111 @@ class CssProductInputMapperTest {
                 .isEqualTo(expected);
     }
 
+    /**
+     * GOU-4578: a refurbished offer is second-hand, so it can be the headline offer (the cheapest non-new one), and
+     * its price range and offer count cover the whole second-hand bucket, occasion offers included.
+     */
     @Test
-    void cppLinkIsTheCanonicalUrlAndHeadlineLinkTheProductPage() {
+    void aRefurbishedOfferCanBeTheHeadlineOfferAndTheRangeCoversTheWholeSecondHandBucket() {
+        AggregatedPrice refurbished = offer("backmarket.fr", 250);
+        refurbished.setProductState(ProductCondition.REFURBISHED);
+        AggregatedPrice occasion = offer("rakuten.fr", 300);
+        occasion.setProductState(ProductCondition.OCCASION);
+        Product p = product(offer("darty.com", 200), refurbished, occasion);
+
+        var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
+
+        assertThat(a.getHeadlineOfferCondition()).isEqualTo("refurbished");
+        assertThat(a.getHeadlineOfferPrice().getAmountMicros()).isEqualTo(250_000_000L);
+        assertThat(a.getLowPrice().getAmountMicros()).isEqualTo(250_000_000L);
+        assertThat(a.getHighPrice().getAmountMicros()).isEqualTo(300_000_000L);
+        assertThat(a.getNumberOfOffers()).isEqualTo(2);
+    }
+
+    @Test
+    void cppLinkIsTheCanonicalUrlAndHeadlineLinkTheContribLinkOfTheOfferButton() {
         Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
         CssProductInput input = mapper.map(p, CssTestFixtures.vertical());
         String path = ProductCanonicalUrl.fullSlug(p, CssTestFixtures.vertical(), DomainLanguage.fr);
         assertThat(path).isEqualTo("/televisions/acme-x-100-4006381333931");
         assertThat(input.getAttributes().getCppLink()).isEqualTo("https://nudger.fr" + path);
-        assertThat(input.getAttributes().getHeadlineOfferLink()).isEqualTo("https://nudger.fr" + path);
+        // Same expression as the button of the offer on the page (ProductMappingService#mapAggregatedPrice).
+        String buttonPath = AffiliationPartnerService.CONTRIB_ENDPOINT + CssTestFixtures.affiliation()
+                .encryptAffiliationLink("darty.com", "https://darty.com/p", CssTestFixtures.GTIN);
+        assertThat(input.getAttributes().getHeadlineOfferLink())
+                .isEqualTo("https://nudger.fr" + buttonPath)
+                .startsWith("https://nudger.fr/contrib/")
+                .isNotEqualTo(input.getAttributes().getCppLink());
+        ContributionVote vote = CssTestFixtures.affiliation()
+                .decryptAffiliationLink(buttonPath.substring(AffiliationPartnerService.CONTRIB_ENDPOINT.length()));
+        assertThat(vote.getUrl()).isEqualTo("https://darty.com/p");
+        assertThat(vote.getGtin()).isEqualTo(CssTestFixtures.GTIN);
+    }
+
+    /** GOU-4562: the page puts the occasion forward, so Google gets it, with the occasion offers only. */
+    @Test
+    void headlineOfferIsTheOccasionOfferOfTheTopOfThePage() {
+        AggregatedPrice newOffer = offer("darty.com", 500);
+        AggregatedPrice otherNew = offer("fnac.com", 520);
+        AggregatedPrice occasion = offer("backmarket.fr", 300);
+        occasion.setProductState(ProductCondition.OCCASION);
+        occasion.setShippingCost(9.9);
+        AggregatedPrice otherOccasion = offer("rakuten.fr", 340);
+        otherOccasion.setProductState(ProductCondition.OCCASION);
+        // Left out of the range and the count, as in the JSON-LD of the page.
+        AggregatedPrice outOfStock = offer("ebay.fr", 310);
+        outOfStock.setProductState(ProductCondition.OCCASION);
+        outOfStock.setQuantityInStock(0);
+        Product p = product(newOffer, otherNew, occasion, otherOccasion, outOfStock);
+
+        var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
+
+        assertThat(OfferFreshnessService.headlineOffer(
+                new OfferFreshnessService(new OfferFreshnessProperties()).freshPrices(p))).isSameAs(occasion);
+        assertThat(a.getHeadlineOfferPrice().getAmountMicros()).isEqualTo(300_000_000L);
+        assertThat(a.getHeadlineOfferCondition()).isEqualTo("used");
+        assertThat(a.getHeadlineOfferShippingPrice().getAmountMicros()).isEqualTo(9_900_000L);
+        assertThat(a.getLowPrice().getAmountMicros()).isEqualTo(300_000_000L);
+        assertThat(a.getHighPrice().getAmountMicros()).isEqualTo(340_000_000L);
+        assertThat(a.getNumberOfOffers()).isEqualTo(2);
+        assertThat(a.getHeadlineOfferLink()).isEqualTo("https://nudger.fr" + AffiliationPartnerService.CONTRIB_ENDPOINT
+                + CssTestFixtures.affiliation().encryptAffiliationLink("backmarket.fr", "https://backmarket.fr/p",
+                        CssTestFixtures.GTIN));
+    }
+
+    @Test
+    void newHeadlineOfferIgnoresNothingButOccasions() {
+        Product p = product(offer("darty.com", 500), offer("fnac.com", 520));
+        var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
+        assertThat(a.getHeadlineOfferCondition()).isEqualTo("new");
+        assertThat(a.getHeadlineOfferPrice().getAmountMicros()).isEqualTo(500_000_000L);
+        assertThat(a.getNumberOfOffers()).isEqualTo(2);
+    }
+
+    /** GOU-4562: at equal price the headline offer, hence the fingerprint, never changes from one run to the next. */
+    @Test
+    void equalPricesGiveTheSameInputWhateverTheOrderOfTheOffers() throws Exception {
+        String first = null;
+        CssProductInput input = null;
+        for (int run = 0; run < 20; run++) {
+            AggregatedPrice darty = offer("darty.com", 100);
+            AggregatedPrice boulanger = offer("boulanger.com", 100);
+            AggregatedPrice fnac = offer("fnac.com", 100);
+            fnac.setShippingCost(5.0);
+            List<AggregatedPrice> offers = new ArrayList<>(List.of(darty, boulanger, fnac));
+            Collections.rotate(offers, run);
+            input = mapper.map(product(offers.toArray(AggregatedPrice[]::new)), CssTestFixtures.vertical());
+            String json = JsonFormat.printer().print(input);
+            if (first == null) {
+                first = json;
+            }
+            assertThat(json).isEqualTo(first);
+        }
+        // At equal price: the known shipping cost first (an unknown one comes last), then the merchant name.
+        String token = input.getAttributes().getHeadlineOfferLink()
+                .substring(("https://nudger.fr" + AffiliationPartnerService.CONTRIB_ENDPOINT).length());
+        assertThat(CssTestFixtures.affiliation().decryptAffiliationLink(token).getDatasourceName())
+                .isEqualTo("fnac.com");
     }
 
     @Test

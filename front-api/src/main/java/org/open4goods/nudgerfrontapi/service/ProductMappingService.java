@@ -1067,7 +1067,9 @@ public class ProductMappingService {
      * <p>
      * Only fresh offers are mapped (see {@link OfferFreshnessService}): the offer list, the best prices, the
      * offer count and the {@code /contrib/} links are all derived from them, so a product whose offers are
-     * all stale is mapped as a product without offer, and gets the Amazon search link. Price histories and
+     * all stale is mapped as a product without offer, and gets the Amazon search link. The headline offer is the
+     * single rule of the top of the page, the JSON-LD and the Google CSS input
+     * ({@link OfferFreshnessService#headlineOffer}, GOU-4562). Price histories and
      * trends are kept, and the date an offer was last seen per condition is read from the indexed prices,
      * stale offers included.
      */
@@ -1080,6 +1082,8 @@ public class ProductMappingService {
                 : mapAggregatedPrice(aggregatedPrices.bestNewOffer(), gtin);
         ProductAggregatedPriceDto bestOccasion = aggregatedPrices == null ? null
                 : mapAggregatedPrice(aggregatedPrices.bestOccasionOffer(), gtin);
+        ProductAggregatedPriceDto headlineOffer = mapAggregatedPrice(
+                OfferFreshnessService.headlineOffer(aggregatedPrices), gtin);
 
         Map<ProductCondition, List<ProductAggregatedPriceDto>> offersByCondition = Collections.emptyMap();
         ProductPriceHistoryDto newHistory = null;
@@ -1133,7 +1137,8 @@ public class ProductMappingService {
                 occasionTrend,
                 amazonSearchLink,
                 offerFreshnessService.lastOfferSeen(product.getPrice(), ProductCondition.NEW),
-                offerFreshnessService.lastOfferSeen(product.getPrice(), ProductCondition.OCCASION));
+                offerFreshnessService.lastOfferSeen(product.getPrice(), ProductCondition.OCCASION),
+                headlineOffer);
     }
 
     /**
@@ -1607,6 +1612,7 @@ public class ProductMappingService {
         }
         String url = price.getUrl();
         if (StringUtils.hasText(price.getDatasourceName()) && StringUtils.hasText(price.getUrl())) {
+            // Same path as AffiliationService#offerContribPath, the headlineOfferLink sent to Google (GOU-4562).
             url = AffiliationPartnerService.CONTRIB_ENDPOINT
                     + affiliationService.encryptAffiliationLink(price.getDatasourceName(), price.getUrl(), gtin);
         }

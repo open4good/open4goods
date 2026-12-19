@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
+import static org.mockito.Mockito.mock;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -16,7 +18,11 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService.MerchantDomain;
+import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
+import org.open4goods.services.contribution.repository.AffiliationClickRepository;
+import org.open4goods.services.contribution.repository.ContributionVoteRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
 
 /** Builders shared by the CSS tests. */
 final class CssTestFixtures {
@@ -31,6 +37,12 @@ final class CssTestFixtures {
         api.setResourceRootPath("https://static.nudger.fr");
         return new CssEligibilityService(new OfferFreshnessService(new OfferFreshnessProperties()), new CssProperties(),
                 api);
+    }
+
+    /** Real token builder: the headline offer link must be the {@code /contrib/} link of the page. */
+    static AffiliationService affiliation() {
+        return new AffiliationService(new SerialisationService(), mock(ContributionVoteRepository.class),
+                mock(AffiliationClickRepository.class), null);
     }
 
     /** Resolver reading the datasource name as the domain, network when it contains "awin". */

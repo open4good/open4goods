@@ -96,6 +96,7 @@ export interface ProductJsonLdInput {
     } | null
     offers?: {
       offersCount?: number | null
+      headlineOffer?: { condition?: string | null } | null
       offersByCondition?: Record<
         string,
         Array<{
@@ -536,17 +537,37 @@ const OUT_OF_STOCK = 'https://schema.org/OutOfStock'
 
 /**
  * Offers summarised by the AggregateOffer price range (lowPrice, highPrice,
- * offerCount). Used offers stay in the `offers` list with their own
- * itemCondition, but the range describes the new offers that are not known to
- * be out of stock. Most feeds give no stock quantity: such an offer is still
- * the price the page shows, so it counts (its availability stays omitted).
+ * offerCount): the offers of the headline offer's condition (GOU-4562), the
+ * offer the top of the page puts forward and the Google CSS input describes,
+ * read from `offers.headlineOffer`, never recomputed here. Offers known to be
+ * out of stock are left out of the range; most feeds give no stock quantity:
+ * such an offer is still the price the page shows, so it counts (its
+ * availability stays omitted). Without a headline condition (a payload older
+ * than the field), the new offers are summarised as before.
  * The set is never empty when offers exist, because Google requires lowPrice
  * on every AggregateOffer: it falls back to any offer not known to be out of
- * stock (used-only products), then to every listed offer.
+ * stock, then to every listed offer.
  */
 const selectAggregatedOffers = (
-  offers: Array<Record<string, JsonLdValue>>
+  offers: Array<Record<string, JsonLdValue>>,
+  headlineCondition?: string | null
 ): Array<Record<string, JsonLdValue>> => {
+  const headlineItemCondition = resolveOfferItemCondition(headlineCondition)
+  if (headlineItemCondition) {
+    const sameCondition = offers.filter(
+      offer => offer.itemCondition === headlineItemCondition
+    )
+    const available = sameCondition.filter(
+      offer => offer.availability !== OUT_OF_STOCK
+    )
+    if (available.length > 0) {
+      return available
+    }
+    if (sameCondition.length > 0) {
+      return sameCondition
+    }
+  }
+
   const notOutOfStock = offers.filter(
     offer => offer.availability !== OUT_OF_STOCK
   )
@@ -582,7 +603,10 @@ export const buildProductJsonLdGraph = (
 
   const offersByCondition = product.offers?.offersByCondition ?? {}
   const offers = buildOfferList(input.site.url, offersByCondition)
-  const aggregatedOffers = selectAggregatedOffers(offers)
+  const aggregatedOffers = selectAggregatedOffers(
+    offers,
+    product.offers?.headlineOffer?.condition
+  )
   const offerPrices = aggregatedOffers
     .map(offer => offer.price)
     .filter((price): price is number => typeof price === 'number')

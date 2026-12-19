@@ -17,6 +17,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.ProductSeoMetaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,7 +34,10 @@ import com.google.shopping.type.Price;
 /**
  * Maps a {@link Product} to a Google CSS {@link CssProductInput} (GOU-2080). Pure mapping: no client, no call to Google.
  * <p>
- * Prices come from the same fresh offers as the product page ({@link CssEligibilityService#usableOffers}). The
+ * The headline offer is the one the top of the product page puts forward, with its condition
+ * ({@link CssEligibilityService#headlineOffer}, GOU-4562); the price range and the offer count describe the fresh
+ * offers of that condition only. Its link is the {@code /contrib/} link of its button on the page, made absolute,
+ * never the {@code cppLink}: Google opens it to check the offer at the merchant. The
  * mapper never sets {@code rating}, {@code reviewCount}, {@code minRating} or {@code maxRating}: the ImpactScore
  * is not a review rating. The description is composed from the governed attributes
  * ({@link ProductSeoMetaService#buildFactualDescription}): Google refuses prices, promotional text and the name of the
@@ -49,20 +53,25 @@ public class CssProductInputMapper {
     private static final String CERTIFICATION_AUTHORITY = "European_Commission";
 
     private final CssEligibilityService eligibility;
+    private final AffiliationService affiliationService;
     private final CssProperties properties;
     private final Clock clock;
 
     /**
-     * @param eligibility eligibility rules and shared product fields
-     * @param properties  CSS settings
+     * @param eligibility        eligibility rules and shared product fields
+     * @param affiliationService builds the {@code /contrib/} link of the headline offer
+     * @param properties         CSS settings
      */
     @Autowired
-    public CssProductInputMapper(CssEligibilityService eligibility, CssProperties properties) {
-        this(eligibility, properties, Clock.systemUTC());
+    public CssProductInputMapper(CssEligibilityService eligibility, AffiliationService affiliationService,
+            CssProperties properties) {
+        this(eligibility, affiliationService, properties, Clock.systemUTC());
     }
 
-    CssProductInputMapper(CssEligibilityService eligibility, CssProperties properties, Clock clock) {
+    CssProductInputMapper(CssEligibilityService eligibility, AffiliationService affiliationService,
+            CssProperties properties, Clock clock) {
         this.eligibility = eligibility;
+        this.affiliationService = affiliationService;
         this.properties = properties;
         this.clock = clock;
     }
@@ -76,13 +85,20 @@ public class CssProductInputMapper {
      * @throws IllegalArgumentException when the product has no usable offer or no canonical URL
      */
     public CssProductInput map(Product product, VerticalConfig verticalConfig) {
-        List<AggregatedPrice> offers = eligibility.usableOffers(product);
+        AggregatedPrice headline = eligibility.headlineOffer(product);
+        List<AggregatedPrice> offers = eligibility.headlineConditionOffers(product, headline);
         String canonicalUrl = eligibility.canonicalUrl(product, verticalConfig);
-        if (offers.isEmpty() || canonicalUrl == null) {
-            throw new IllegalArgumentException("Product " + product.gtin() + " has no usable offer or canonical URL");
+        String contribPath = affiliationService.offerContribPath(headline, product.gtin());
+        if (offers.stream().noneMatch(o -> o == headline) || canonicalUrl == null || contribPath == null) {
+            throw new IllegalArgumentException("Product " + product.gtin()
+                    + " has no usable headline offer, no merchant link or no canonical URL");
         }
-        AggregatedPrice lowest = offers.stream().min(Comparator.comparingDouble(AggregatedPrice::getPrice)).orElseThrow();
-        AggregatedPrice highest = offers.stream().max(Comparator.comparingDouble(AggregatedPrice::getPrice)).orElseThrow();
+        String currency = headline.getCurrency().name();
+        // Price range and count of the headline offer's condition only, in its currency: never an occasion offer
+        // next to a new headline offer, as on the page.
+        List<AggregatedPrice> sameCurrency = offers.stream().filter(o -> o.getCurrency() == headline.getCurrency())
+                .toList();
+        AggregatedPrice highest = sameCurrency.getLast();
 
         Attributes.Builder attributes = Attributes.newBuilder()
                 .setCppLink(canonicalUrl)
@@ -90,18 +106,18 @@ public class CssProductInputMapper {
                 .setImageLink(eligibility.imageUrl(product))
                 .addAllAdditionalImageLinks(eligibility.additionalImageUrls(product))
                 .setGtin(product.gtin())
-                .setLowPrice(price(lowest.getPrice(), lowest.getCurrency().name()))
-                .setHighPrice(price(highest.getPrice(), highest.getCurrency().name()))
-                .setNumberOfOffers(offers.size())
-                .setHeadlineOfferPrice(price(lowest.getPrice(), lowest.getCurrency().name()))
-                .setHeadlineOfferLink(canonicalUrl)
+                .setLowPrice(price(sameCurrency.getFirst().getPrice(), currency))
+                .setHighPrice(price(highest.getPrice(), currency))
+                .setNumberOfOffers(sameCurrency.size())
+                .setHeadlineOfferPrice(price(headline.getPrice(), currency))
+                .setHeadlineOfferLink(trimTrailingSlash(properties.getSiteBaseUrl()) + contribPath)
                 .setExpirationDate(timestamp(clock.instant().plus(properties.getExpiration())))
                 .addAllIncludedDestinations(properties.getIncludedDestinations());
-        if (lowest.getProductState() != null) {
-            attributes.setHeadlineOfferCondition(headlineOfferCondition(lowest.getProductState()));
+        if (headline.getProductState() != null) {
+            attributes.setHeadlineOfferCondition(headlineOfferCondition(headline.getProductState()));
         }
-        if (lowest.getShippingCost() != null) {
-            attributes.setHeadlineOfferShippingPrice(price(lowest.getShippingCost(), lowest.getCurrency().name()));
+        if (headline.getShippingCost() != null) {
+            attributes.setHeadlineOfferShippingPrice(price(headline.getShippingCost(), currency));
         }
         String description = ProductSeoMetaService.buildFactualDescription(product, eligibility.title(product),
                 verticalConfig, DomainLanguage.fr);
@@ -177,6 +193,10 @@ public class CssProductInputMapper {
     static Price price(double amount, String currencyCode) {
         long micros = BigDecimal.valueOf(amount).movePointRight(6).setScale(0, RoundingMode.HALF_UP).longValueExact();
         return Price.newBuilder().setAmountMicros(micros).setCurrencyCode(currencyCode).build();
+    }
+
+    private static String trimTrailingSlash(String url) {
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     private static Timestamp timestamp(Instant instant) {
