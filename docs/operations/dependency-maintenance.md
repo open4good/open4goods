@@ -48,10 +48,9 @@ maintenance.
    separately. From the Dependency Dashboard, close and recreate existing
    ordinary individual Renovate PRs so the next Renovate run produces the four
    domain groups.
-5. Dependency changes reach `main` only through that manual review. The current
-   private-repository settings do not provide enforceable branch protection or
-   GitHub auto-merge, so the release workflow's successful-main-CI condition
-   remains the deployment safeguard. This policy does not change the product API
+5. Dependency changes reach `main` only through that manual review, then the
+   merge queue and its required `PR gate` check (see the Merge section of
+   [AGENTS.md](../../AGENTS.md)). This policy does not change the product API
    or require an ADR.
 
 ## Validation expectations
