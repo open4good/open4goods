@@ -501,6 +501,13 @@ class CssMetriksServiceTest {
         Map<String, MetriksEvent> unreadable = byId(service().collect());
         assertThat(unreadable.get("css.verdict.approved").errorMessage())
                 .isEqualTo(CssMetriksService.VERDICT_UNREADABLE);
+
+        // Figures that cannot be built: errors, never a 500
+        Files.writeString(tmp.resolve("dry-run").resolve("verdict").resolve("summary.json"),
+                "{\"readAt\":\"not a date\",\"country\":\"FR\"}");
+        Map<String, MetriksEvent> inconsistent = byId(service().collect());
+        assertThat(verdictIds()).allSatisfy(id -> assertThat(inconsistent.get(id).errorMessage()).as(id)
+                .isEqualTo(CssMetriksService.VERDICT_UNREADABLE));
     }
 
     @Test

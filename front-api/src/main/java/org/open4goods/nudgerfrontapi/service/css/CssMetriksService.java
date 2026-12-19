@@ -163,7 +163,7 @@ public class CssMetriksService {
 
         List<MetriksEvent> events = new ArrayList<>(eligibilityEvents(report, eligibilityVerticals));
         events.addAll(syncEvents(stats, held, window, syncVerticals));
-        events.addAll(verdictEvents());
+        events.addAll(safeVerdictEvents());
         return MetriksResponse.of(new MetriksPeriod(today, today), events);
     }
 
@@ -690,6 +690,16 @@ public class CssMetriksService {
             new String[] { V_QUOTA, "CSS : consommation du quota Google",
                     "Plus forte consommation journalière d'un groupe de quota de l'API CSS, en % ; un groupe par "
                             + "ligne dans params.rows." });
+
+    /** A summary whose figures cannot be built (bad date, missing list) gives errors, never a 500. */
+    private List<MetriksEvent> safeVerdictEvents() {
+        try {
+            return verdictEvents();
+        } catch (RuntimeException e) {
+            LOGGER.warn("CSS Metriks: verdict summary inconsistent: {}", e.toString());
+            return verdictErrors(VERDICT_UNREADABLE, Map.of("state", STATE_UNREADABLE));
+        }
+    }
 
     /** Events of {@code verdict/summary.json}; ids are emitted whatever the state. */
     private List<MetriksEvent> verdictEvents() {
