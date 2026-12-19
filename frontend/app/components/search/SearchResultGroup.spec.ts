@@ -40,6 +40,8 @@ const NuxtLinkStub: Component = {
   },
 }
 
+const ListProductGridStub = createStub('div')
+
 type SearchResultGroupProps = InstanceType<typeof SearchResultGroup>['$props']
 
 const emptyProducts: SearchResultGroupProps['products'] = []
@@ -49,7 +51,7 @@ const mountGroup = (props: SearchResultGroupProps) =>
     props,
     global: {
       stubs: {
-        CategoryProductCardGrid: createStub('div'),
+        ListProductGrid: ListProductGridStub,
         NuxtLink: NuxtLinkStub,
         VIcon: createStub('span'),
       },
@@ -92,6 +94,21 @@ describe('SearchResultGroup', () => {
     expect(
       wrapper.find('[data-test="search-result-group-link"]').exists()
     ).toBe(false)
+  })
+
+  // GOU-4544: the accessories render the list cards B and send `list-product-click` like the other groups.
+  it('renders the list card grid with the search tracking', () => {
+    const products = [
+      { gtin: 1 },
+      { gtin: 2 },
+    ] as SearchResultGroupProps['products']
+    const wrapper = mountGroup({ title: 'Accessoires', products })
+
+    const grid = wrapper.findComponent(ListProductGridStub)
+    expect(grid.exists()).toBe(true)
+    expect(grid.attributes('class')).toContain('search-result-group__grid')
+    expect(grid.vm.$attrs.products).toEqual(products)
+    expect(grid.vm.$attrs['list-tracking']).toEqual({ pageType: 'search' })
   })
 
   it('omits the count block when no label is provided', () => {

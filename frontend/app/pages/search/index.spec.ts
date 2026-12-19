@@ -141,22 +141,24 @@ describe('search page', () => {
     }
   })
 
-  // GOU-4358: list card B behind `listProductCardEnabled`, same event, same positions.
-  it('envoie list-product-click depuis la carte de liste quand le drapeau est actif', async () => {
+  // GOU-4544: the table view stays for the global results; the groups keep their list cards.
+  it('garde le mode tableau des résultats globaux', async () => {
+    const { wrapper } = await mountWith('lave-linge', [], [group(2)])
+    ;(wrapper.vm as unknown as { viewMode: string }).viewMode = 'table'
+    await vi.waitFor(() =>
+      expect(wrapper.find('.category-product-table').exists()).toBe(true)
+    )
+    expect(wrapper.findAll('.list-product-grid')).toHaveLength(1)
+  })
+
+  // GOU-4358, GOU-4544: list card B in the groups, the global results and the accessories.
+  it('rend la carte de liste partout, accessoires compris', async () => {
     const plausibleTrack = vi.fn()
     const app = useNuxtApp() as unknown as { $plausible: unknown }
-    const config = useRuntimeConfig().public as {
-      plausible?: object
-      listProductCardEnabled?: boolean
-    }
-    const original = [
-      app.$plausible,
-      config.plausible,
-      config.listProductCardEnabled,
-    ] as const
+    const config = useRuntimeConfig().public as { plausible?: object }
+    const original = [app.$plausible, config.plausible] as const
     app.$plausible = { trackEvent: plausibleTrack }
     config.plausible = { ...original[1], enabled: true }
-    config.listProductCardEnabled = true
     try {
       const linked = (gtin: number) => ({
         product: { ...product(gtin, `P${gtin}`), fullSlug: `/p/${gtin}` },
@@ -164,16 +166,21 @@ describe('search page', () => {
       })
       const { wrapper } = await mountWith(
         'lave-linge',
-        [],
+        [linked(2), linked(3)],
         [{ verticalId: 'washing-machine', results: [101, 102].map(linked) }]
       )
       await vi.waitFor(() =>
         expect(wrapper.find('.list-product-card').exists()).toBe(true)
       )
-      // Groups and global results both render the grid; the props of the old views must not fall through as
-      // HTML attributes (sortField, fieldMetadata).
+      // Groups, global results and accessories render the grid; the props of the old views must not fall through
+      // as HTML attributes (sortField, fieldMetadata).
       const grids = wrapper.findAll('.list-product-grid')
-      expect(grids).toHaveLength(2)
+      expect(grids).toHaveLength(3)
+      expect(
+        wrapper.findAll(
+          '[data-test="search-accessories"] .list-product-grid .list-product-card'
+        )
+      ).toHaveLength(2)
       for (const grid of grids) {
         const names = Object.keys(grid.attributes()).map(name =>
           name.toLowerCase()
@@ -183,6 +190,11 @@ describe('search page', () => {
       }
       await wrapper
         .find('.search-page [data-list-position="2"] [data-list-product-link]')
+        .trigger('click')
+      await wrapper
+        .find(
+          '[data-test="search-accessories"] [data-list-position="2"] [data-list-product-link]'
+        )
         .trigger('click')
       expect(plausibleTrack.mock.calls).toEqual([
         [
@@ -195,11 +207,11 @@ describe('search page', () => {
             },
           },
         ],
+        ['list-product-click', { props: { pageType: 'search', position: 2 } }],
       ])
     } finally {
       app.$plausible = original[0]
       config.plausible = original[1]
-      config.listProductCardEnabled = original[2]
     }
   })
 })

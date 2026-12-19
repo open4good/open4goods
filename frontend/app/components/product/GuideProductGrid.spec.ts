@@ -1,8 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { clearNuxtData, useNuxtApp, useRuntimeConfig } from '#imports'
+import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GuideProductGrid from './GuideProductGrid.vue'
+import ListProductGrid from './ListProductGrid.vue'
 import { deserializeCategoryHashState } from '~/utils/_category-filter-state'
 
 const trackEventMock = vi.hoisted(() => vi.fn())
@@ -14,10 +15,6 @@ vi.mock('~/composables/useAnalytics', () => ({
   useAnalytics: () => ({ trackEvent: trackEventMock }),
 }))
 
-vi.mock('~/components/category/products/CategoryProductCardGrid.vue', () => ({
-  default: { name: 'CategoryProductCardGridStub', template: '<div />' },
-}))
-
 describe('GuideProductGrid', () => {
   const fetchMock = vi.fn()
   // globalThis.$fetch is swapped on every SSR request: the component must use
@@ -27,22 +24,14 @@ describe('GuideProductGrid', () => {
   )
   const nuxtApp = useNuxtApp()
   const originalFetch = nuxtApp.$fetch
-  // `listProductCardEnabled` is on by default (GOU-4362): the cases below cover the previous cards until their code
-  // is removed, the flag block turns it on.
-  const publicConfig = useRuntimeConfig().public as {
-    listProductCardEnabled?: boolean
-  }
-  const originalListProductCard = publicConfig.listProductCardEnabled
 
   beforeEach(() => {
-    publicConfig.listProductCardEnabled = false
     fetchMock.mockResolvedValue({ products: { data: [] } })
     nuxtApp.$fetch = fetchMock as unknown as typeof nuxtApp.$fetch
     vi.stubGlobal('$fetch', globalFetchMock)
   })
 
   afterEach(() => {
-    publicConfig.listProductCardEnabled = originalListProductCard
     vi.unstubAllGlobals()
     nuxtApp.$fetch = originalFetch
     fetchMock.mockReset()
@@ -107,10 +96,8 @@ describe('GuideProductGrid', () => {
     })
     await flushPromises()
 
-    const grid = wrapper.findComponent({
-      name: 'CategoryProductCardGridStub',
-    })
-    expect(grid.vm.$attrs).toMatchObject({ 'priority-count': 0 })
+    const grid = wrapper.findComponent(ListProductGrid)
+    expect(grid.props('priorityCount')).toBe(0)
   })
 
   // GOU-4321: about 3 KB a product in the payload of an article, unused by the cards.
@@ -135,10 +122,8 @@ describe('GuideProductGrid', () => {
     })
     await flushPromises()
 
-    const grid = wrapper.findComponent({
-      name: 'CategoryProductCardGridStub',
-    })
-    expect(grid.vm.$attrs.products).toEqual([
+    const grid = wrapper.findComponent(ListProductGrid)
+    expect(grid.props('products')).toEqual([
       {
         gtin: 1,
         offers: {
@@ -180,10 +165,8 @@ describe('GuideProductGrid', () => {
       await flushPromises()
 
       expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(15)
-      const grid = wrapper.findComponent({
-        name: 'CategoryProductCardGridStub',
-      })
-      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      const grid = wrapper.findComponent(ListProductGrid)
+      const products = grid.props('products') as Array<{ gtin: number }>
       expect(products.map(product => product.gtin)).toEqual([1, 4, 5])
     })
 
@@ -222,10 +205,8 @@ describe('GuideProductGrid', () => {
       await flushPromises()
 
       expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(16)
-      const grid = wrapper.findComponent({
-        name: 'CategoryProductCardGridStub',
-      })
-      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      const grid = wrapper.findComponent(ListProductGrid)
+      const products = grid.props('products') as Array<{ gtin: number }>
       expect(products.map(product => product.gtin)).toEqual([1, 3, 5])
     })
 
@@ -239,10 +220,8 @@ describe('GuideProductGrid', () => {
       await flushPromises()
 
       expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(3)
-      const grid = wrapper.findComponent({
-        name: 'CategoryProductCardGridStub',
-      })
-      const products = grid.vm.$attrs.products as Array<{ gtin: number }>
+      const grid = wrapper.findComponent(ListProductGrid)
+      const products = grid.props('products') as Array<{ gtin: number }>
       expect(products.map(product => product.gtin)).toEqual([2, 3])
     })
   })
@@ -402,44 +381,21 @@ describe('GuideProductGrid', () => {
       })
       await flushPromises()
 
-      const grid = wrapper.findComponent({
-        name: 'CategoryProductCardGridStub',
-      })
-      expect(grid.vm.$attrs['list-tracking']).toEqual({
+      const grid = wrapper.findComponent(ListProductGrid)
+      expect(grid.props('listTracking')).toEqual({
         pageType: expected,
         vertical: 'tv-click',
       })
     }
   )
 
-  // GOU-4359: behind `listProductCardEnabled` the grid renders the list cards; both events stay emitted.
-  describe('list product card flag', () => {
-    const config = useRuntimeConfig().public as {
-      listProductCardEnabled?: boolean
-    }
+  // GOU-4359: the grid renders the list cards; both events stay emitted.
+  describe('list product cards', () => {
     const products = [1, 2].map(gtin => ({
       gtin,
       fullSlug: `/televiseurs/${gtin}-tv`,
       base: { bestName: `TV ${gtin}`, vertical: 'tv' },
     }))
-
-    afterEach(() => {
-      config.listProductCardEnabled = false
-    })
-
-    it('keeps the current cards when the flag is off', async () => {
-      config.listProductCardEnabled = false
-      fetchMock.mockResolvedValue({ products: { data: products } })
-      const wrapper = await mountSuspended(GuideProductGrid, {
-        props: { vertical: 'tv-flag-off' },
-      })
-      await flushPromises()
-
-      expect(wrapper.find('.list-product-grid').exists()).toBe(false)
-      expect(
-        wrapper.findComponent({ name: 'CategoryProductCardGridStub' }).exists()
-      ).toBe(true)
-    })
 
     it.each([
       [undefined, 'h3'],
@@ -447,7 +403,6 @@ describe('GuideProductGrid', () => {
     ] as const)(
       'puts the card names one level under the widget title (%s)',
       async (title, tag) => {
-        config.listProductCardEnabled = true
         fetchMock.mockResolvedValue({ products: { data: products } })
         const wrapper = await mountSuspended(GuideProductGrid, {
           props: { vertical: `tv-flag-title-${tag}`, title },
@@ -466,18 +421,12 @@ describe('GuideProductGrid', () => {
     ] as const)(
       'renders the list cards and sends both events on click (%s)',
       async (listPageType, expected) => {
-        config.listProductCardEnabled = true
         fetchMock.mockResolvedValue({ products: { data: products } })
         const wrapper = await mountSuspended(GuideProductGrid, {
           props: { vertical: 'tv-flag-on', listPageType },
         })
         await flushPromises()
 
-        expect(
-          wrapper
-            .findComponent({ name: 'CategoryProductCardGridStub' })
-            .exists()
-        ).toBe(false)
         expect(
           wrapper.findAll('.list-product-grid [role="listitem"]')
         ).toHaveLength(2)

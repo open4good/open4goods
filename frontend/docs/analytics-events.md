@@ -136,8 +136,9 @@ Props:
 - `vertical`: vertical id, when the list has one
 
 Sent by `useListProductClick` (`app/composables/useListProductClick.ts`), called
-by `CategoryProductCardGrid` and `CategoryProductListView` when the page gives
-them `listTracking`; each card item carries `data-list-position`, its product
+by `ListProductGrid` (list card B, every list above since GOU-4544) when the page
+gives it `listTracking`; `CategoryProductCardGrid` and `CategoryProductListView`
+call it the same way. Each card item carries `data-list-position`, its product
 link `data-list-product-link`. The guide and article widgets keep sending
 `product-widget-click` too. The module stays out of `useAnalytics`, which the
 entry chunk loads. A Plausible goal named `list-product-click` must exist for it

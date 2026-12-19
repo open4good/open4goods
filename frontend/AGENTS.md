@@ -332,15 +332,15 @@ paragraph, ancestors included).
   `ImpactScoreNote` size `list` under the name, one offer line through `ProductPriceRows` `limit`, the new one first,
   in a right column from 560 px, "Voir la fiche" without offer: the `#empty` slot of `ProductPriceRows`, shown when it
   has no line with a usable price, so the card never repeats its offer logic; GOU-4392) in `ListProductGrid.vue`, which sends
-  `list-product-click`. Behind `runtimeConfig.public.listProductCardEnabled`, on by default since GOU-4362
-  (`NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=false` brings back the previous cards until their code is removed):
-  `CategoryPage.vue` renders it instead of the card grid and the list rows (the table stays), loaded async. Its styles are in
-  `styles-core` since GOU-4362 (category, search and reading pages render it; in `styles-on-demand`, a sheet linked
-  in the server HTML, they were a second blocking request on an article, `tests/ci/blocking-stylesheets.spec.ts`); while
-  the flag exists, its chunk is not prefetched (`FLAGGED_DYNAMIC_IMPORTS`). The search page
-  (`pages/search/index.vue`, result groups and global results, GOU-4358) and `GuideProductGrid.vue` (guides and blog
-  articles, GOU-4359) follow the same pattern: async `ListProductGrid`, not prefetched, with only the props it
-  declares; in guides `product-widget-click` is still sent.
+  `list-product-click`. The only list card of the listing pages since GOU-4544 (flag `listProductCardEnabled`
+  removed): `CategoryPage.vue` renders it on mobile and desktop (the desktop table, `CategoryProductTable`, stays), the
+  search page (`pages/search/index.vue`, result groups and global results, GOU-4358; table kept) and its accessories
+  group (`SearchResultGroup.vue`, `pageType: 'search'`, GOU-4544), and `GuideProductGrid.vue` (guides and blog
+  articles, GOU-4359; `product-widget-click` is still sent). Each imports `ListProductGrid` statically and passes only
+  the props it declares. Its styles are in `styles-core` since GOU-4362 (category, search and reading pages render it;
+  in `styles-on-demand`, a sheet linked in the server HTML, they were a second blocking request on an article,
+  `tests/ci/blocking-stylesheets.spec.ts`). `CategoryProductCardGrid` remains for `ProductAlternatives` and
+  `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
 
 ## DomainLanguage injection
 

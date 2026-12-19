@@ -281,8 +281,7 @@
                         />
                       </v-btn>
                     </div>
-                    <component
-                      :is="groupViewComponent"
+                    <ListProductGrid
                       :products="group.products"
                       :popular-attributes="group.popularAttributes"
                       :list-tracking="{
@@ -449,9 +448,8 @@ import type {
 } from '~/types/search-suggest'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
-import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
-import CategoryProductListView from '~/components/category/products/CategoryProductListView.vue'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
+import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import CategoryFilterList from '~/components/category/filters/CategoryFilterList.vue'
 import {
   CATEGORY_DEFAULT_VIEW_MODE,
@@ -1179,59 +1177,18 @@ const rightColumnPending = computed(() => {
   return pending.value
 })
 
-// Behind `listProductCardEnabled` (GOU-4358): loaded only when the flag is on, off the page chunk.
-const ListProductGrid = defineAsyncComponent(
-  () => import('~/components/product/ListProductGrid.vue')
+// List cards in the result groups and the global results (GOU-4358); the table stays.
+const viewComponent = computed(() =>
+  viewMode.value === 'table' ? CategoryProductTable : ListProductGrid
 )
-const listProductCardEnabled =
-  useRuntimeConfig().public.listProductCardEnabled === true
-
-// The list card replaces the result groups and the card grid / list rows of the global results; the table stays.
-const groupViewComponent = listProductCardEnabled
-  ? ListProductGrid
-  : CategoryProductListView
-
-const viewComponent = computed(() => {
-  if (listProductCardEnabled && viewMode.value !== 'table') {
-    return ListProductGrid
-  }
-
-  if (viewMode.value === 'list') {
-    return CategoryProductListView
-  }
-
-  if (viewMode.value === 'table') {
-    return CategoryProductTable
-  }
-
-  return CategoryProductCardGrid
-})
 
 const viewComponentProps = computed(() => {
-  const listTracking = {
-    pageType: 'search' as const,
-    offset: pageNumber.value * pageSize.value,
-  }
-
-  // Only the props ListProductGrid declares: the others would fall through as HTML attributes on its root.
-  if (listProductCardEnabled && viewMode.value !== 'table') {
+  if (viewMode.value === 'table') {
     return {
       products: rightColumnProducts.value,
       popularAttributes: [] as AttributeConfigDto[],
-      listTracking,
-    }
-  }
-
-  const base = {
-    products: rightColumnProducts.value,
-    popularAttributes: [] as AttributeConfigDto[],
-    sortField: sortField.value,
-    fieldMetadata: filterFieldMap.value,
-  }
-
-  if (viewMode.value === 'table') {
-    return {
-      ...base,
+      sortField: sortField.value,
+      fieldMetadata: filterFieldMap.value,
       itemsPerPage: pageSize.value,
       sortOrder: sortOrder.value,
       attributeKeys: [],
@@ -1239,9 +1196,14 @@ const viewComponentProps = computed(() => {
     }
   }
 
+  // Only the props ListProductGrid declares: the others would fall through as HTML attributes on its root.
   return {
-    ...base,
-    listTracking,
+    products: rightColumnProducts.value,
+    popularAttributes: [] as AttributeConfigDto[],
+    listTracking: {
+      pageType: 'search' as const,
+      offset: pageNumber.value * pageSize.value,
+    },
   }
 })
 
