@@ -21,16 +21,10 @@
     </ClientOnly>
 
     <!-- DA v1: v-main keeps the app bar room after hydration, as the default layout. -->
-    <ClientOnly v-if="!designV1Enabled">
-      <template #fallback>
-        <div class="pre-hydration-app-bar-spacer" aria-hidden="true" />
-      </template>
-    </ClientOnly>
-
-    <v-main :class="{ 'error-main--v1': designV1Enabled }">
+    <v-main class="error-main--v1">
       <!-- DA v1 (docs/design/bandeau-en-tete.md, choice 9 A): white banner with a rule, the search as its action. -->
       <ErrorPageV1
-        v-if="designV1Enabled && !v1LoadFailed"
+        v-if="!v1LoadFailed"
         v-model:search-query="searchQuery"
         v-bind="errorPageV1Props"
         @search="handleSearchSubmit"
@@ -223,9 +217,8 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const localePath = useLocalePath()
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 // Async: keeps the v1 page and its banner out of the entry chunk (GOU-4007).
-// When its chunk fails to load, the current page renders instead of an empty main.
+// When its chunk fails to load, the page below renders instead of an empty main.
 const v1LoadFailed = ref(false)
 const ErrorPageV1 = defineAsyncComponent({
   loader: () => import('~/components/shared/error/ErrorPageV1.vue'),
@@ -430,12 +423,6 @@ const handleContactSupport = () => {
 <style scoped lang="sass">
 .error-app
   background: rgb(var(--v-theme-surface-default))
-
-.pre-hydration-app-bar-spacer
-  height: 64px
-
-  @media (max-width: 959px)
-    height: 56px
 
 .error-page
   position: relative
