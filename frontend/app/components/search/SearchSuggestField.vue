@@ -167,17 +167,10 @@
               <template #append>
                 <!-- No position level in the suggestions: neutral pastille, score alone. -->
                 <ImpactScoreNote
-                  v-if="designV1Enabled && item.ecoscoreValue !== null"
+                  v-if="item.ecoscoreValue !== null"
                   class="search-suggest-field__impact"
                   size="list"
                   :score="item.ecoscoreValue"
-                />
-                <ImpactScore
-                  v-else-if="item.ecoscoreValue !== null"
-                  class="search-suggest-field__impact"
-                  :score="item.ecoscoreValue"
-                  size="small"
-                  flat
                 />
               </template>
             </v-list-item>
@@ -291,7 +284,6 @@ import type {
   ProductSuggestionItem,
   SuggestionItem,
 } from '~/types/search-suggest'
-import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -354,7 +346,6 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale, n } = useI18n()
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const requestURL = useRequestURL()
 const runtimeConfig = useRuntimeConfig()
 const display = useDisplay()

@@ -72,7 +72,6 @@
           class="product-hero__verdict"
           :product="product"
           :impact-score="impactScore"
-          :vertical-plural-name="verticalPluralName"
           @navigate="scrollToSectionId"
         />
 
@@ -169,11 +168,6 @@ const props = defineProps({
   },
   /** Category of the product, for the better-rated alternative. */
   verticalId: {
-    type: String,
-    default: '',
-  },
-  /** Plural name of the vertical, used in the verdict sentence. */
-  verticalPluralName: {
     type: String,
     default: '',
   },

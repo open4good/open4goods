@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DeepReadonly } from 'vue'
 import { computed, nextTick, onMounted, ref, toRefs, watch } from 'vue'
-import { useTheme } from 'vuetify'
 import NudgeToolWizard from '~/components/nudge-tool/NudgeToolWizard.vue'
 import CategoryBadgesRow from '~/components/shared/navigation/CategoryBadgesRow.vue'
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
@@ -12,21 +11,10 @@ import type {
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import HomeHeroHighlights from '~/components/home/sections/HomeHeroHighlights.vue'
 
-import {
-  useHeroBackgroundAsset,
-  useThemedAsset,
-} from '~~/app/composables/useThemedAsset'
-
-const isHeroImageLoaded = ref(false)
-const hasMounted = ref(false)
-const heroReadyFallbackDelayMs = 900
-
 const props = defineProps<{
   searchQuery: string
   minSuggestionQueryLength: number
   verticals?: readonly DeepReadonly<VerticalConfigDto>[]
-  heroImageLight?: string
-  heroImageDark?: string
   partnersCount?: number
   openDataMillions?: number
   productsCount?: number
@@ -34,7 +22,6 @@ const props = defineProps<{
   impactScoreProductsCount?: number
   impactScoreCategoriesCount?: number
   productsWithoutVerticalCount?: number
-  heroBackgroundI18nKey?: string
   shouldReduceMotion?: boolean
 }>()
 
@@ -45,12 +32,7 @@ const emit = defineEmits<{
   'select-product': [payload: ProductSuggestionItem]
 }>()
 
-const theme = useTheme()
-const heroBackgroundAsset = useHeroBackgroundAsset()
 const { te, tm } = useI18n()
-// DA v1 (designV1Enabled, choice 1 A): the hero sits on the gradient of the category banner, without photo,
-// veil or image skeleton (docs/design/bandeau-en-tete.md); the photo is then never requested (GOU-4093).
-const isDesignV1 = useRuntimeConfig().public.designV1Enabled === true
 
 const resolveString = (key: string): string => {
   if (!key) {
@@ -88,9 +70,6 @@ const resolveList = (key: string): string[] => {
   return []
 }
 
-const resolveHeroKey = (path: string) =>
-  path.startsWith('home.') ? path : `home.${path}`
-
 const resolveSearchPlaceholder = () => {
   const placeholders = resolveList('home.hero.search.placeholders')
   if (placeholders.length) {
@@ -117,91 +96,13 @@ const updateSearchQuery = (value: string) => {
   emit('update:searchQuery', value)
 }
 
-const showHeroSkeleton = computed(() => !isHeroImageLoaded.value)
-const heroBackgroundI18nKey = computed(
-  () => props.heroBackgroundI18nKey?.trim() || 'hero.background'
-)
-const heroBackgroundI18nValue = computed(() =>
-  resolveString(resolveHeroKey(heroBackgroundI18nKey.value))
-)
-
-const resolveHeroBackgroundSource = (value?: string): string | undefined => {
-  if (!value) {
-    return undefined
-  }
-
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return undefined
-  }
-
-  if (trimmed.startsWith('/') || trimmed.startsWith('http')) {
-    return trimmed
-  }
-
-  return undefined
-}
-
-const heroBackgroundOverridePath = computed(() => {
-  const value = heroBackgroundI18nValue.value?.trim()
-
-  if (!value || value.startsWith('/') || value.startsWith('http')) {
-    return undefined
-  }
-
-  return value
-})
-const heroBackgroundOverrideAsset = useThemedAsset(heroBackgroundOverridePath)
-const heroBackgroundOverride = computed(
-  () =>
-    resolveHeroBackgroundSource(heroBackgroundI18nValue.value) ??
-    heroBackgroundOverrideAsset.value
-)
-const heroBackgroundSrc = computed(() => {
-  const themedAsset = heroBackgroundOverride.value?.trim()
-
-  if (themedAsset) {
-    return themedAsset
-  }
-
-  const fallbackAsset = heroBackgroundAsset.value?.trim()
-  if (fallbackAsset) {
-    return fallbackAsset
-  }
-
-  /* Hydration mismatch fix: Always use light theme default during SSR and initial render. */
-  /* Only switch to theme-aware value after hydration completes to avoid mismatch. */
-  const lightImage = props.heroImageLight?.trim()
-  const darkImage = props.heroImageDark?.trim()
-
-  if (!hasMounted.value) {
-    return lightImage ?? ''
-  }
-
-  const isDarkMode = Boolean(theme.global.current.value.dark)
-  return isDarkMode ? (darkImage ?? '') : (lightImage ?? '')
-})
-
 const animatedSubtitle = computed(() =>
   resolveString('home.hero.animatedSubtitle')
 )
 
-const handleHeroImageLoad = () => {
-  isHeroImageLoaded.value = true
-}
-
 onMounted(async () => {
-  // Mark as mounted to enable theme-aware rendering without hydration mismatch
-  hasMounted.value = true
-
   // Ensure the DOM is fully mounted and initial state (opacity: 0) is rendered
   await nextTick()
-
-  window.setTimeout(() => {
-    if (!isHeroImageLoaded.value) {
-      isHeroImageLoaded.value = true
-    }
-  }, heroReadyFallbackDelayMs)
 
   if (shouldReduceMotion.value) {
     heroRevealReady.value = true
@@ -247,39 +148,16 @@ const scrollToNext = () => {
     element.scrollIntoView({ behavior: 'smooth' })
   }
 }
-
-/* Preload removed: The hero image is loaded eagerly with fetchpriority="high",
-   making the link preload redundant and causing browser warnings about unused preloads. */
 </script>
 
 <template>
   <HeroSurface
     tag="section"
-    class="home-hero"
-    :class="{ 'home-hero--gradient': isDesignV1 }"
+    class="home-hero home-hero--gradient"
     aria-labelledby="home-hero-title"
     variant="none"
     :bleed="true"
   >
-    <div v-if="!isDesignV1" class="home-hero__background" aria-hidden="true">
-      <v-fade-transition>
-        <div v-if="showHeroSkeleton" class="home-hero__background-loader">
-          <v-skeleton-loader
-            type="image"
-            class="home-hero__background-skeleton"
-          />
-        </div>
-      </v-fade-transition>
-      <img
-        class="home-hero__background-media"
-        :src="heroBackgroundSrc"
-        alt=""
-        fetchpriority="high"
-        decoding="async"
-        @load="handleHeroImageLoad"
-      />
-      <div class="home-hero__background-overlay" />
-    </div>
     <v-container fluid class="home-hero__container">
       <div
         class="home-hero__inner home-reveal-group"
@@ -419,7 +297,6 @@ const scrollToNext = () => {
         <v-btn
           icon="mdi-chevron-down"
           variant="text"
-          :color="isDesignV1 ? undefined : 'white'"
           size="large"
           class="home-hero__scroll-btn"
           aria-label="Scroll to content"
@@ -440,60 +317,6 @@ const scrollToNext = () => {
   padding-block: var(--home-hero-padding)
   padding-top: calc(var(--home-hero-padding) + env(safe-area-inset-top))
   padding-bottom: calc(var(--home-hero-padding) + env(safe-area-inset-bottom))
-
-.home-hero__background
-  position: absolute
-  inset: 0
-  z-index: 0
-  pointer-events: none
-  height: 100%
-
-.home-hero__background-loader
-  position: absolute
-  inset: 0
-  z-index: 0
-  display: flex
-  align-items: center
-  justify-content: center
-  background: linear-gradient(135deg, rgba(var(--v-theme-hero-gradient-start), 0.12), rgba(var(--v-theme-hero-gradient-end), 0.18))
-
-.home-hero__background-skeleton
-  width: 100%
-  height: 100%
-  opacity: 0.45
-
-.home-hero__background-media
-  position: absolute
-  inset: 0
-  width: 100%
-  height: 100%
-  opacity: 0.98
-  object-fit: cover
-
-.home-hero__background-overlay
-  position: absolute
-  inset: 0
-  height: 100%
-  background: linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.5) 0%,
-      rgba(0, 0, 0, 0.1) 40%,
-      transparent 100%
-    ), radial-gradient(
-      circle at 16% 24%,
-      rgba(var(--v-theme-hero-gradient-start), 0.22),
-      transparent 32%
-    ), radial-gradient(
-      circle at 78% 12%,
-      rgba(var(--v-theme-hero-gradient-end), 0.24),
-      transparent 36%
-    ), linear-gradient(
-      180deg,
-      rgba(var(--v-theme-surface-page), 0.1) 0%,
-      rgba(var(--v-theme-surface-page), 0.15) 35%,
-      rgba(var(--v-theme-surface-page), 0.65) 100%
-    )
-  pointer-events: none
 
 .home-hero__container
   padding-inline: clamp(1.5rem, 5vw, 4rem)

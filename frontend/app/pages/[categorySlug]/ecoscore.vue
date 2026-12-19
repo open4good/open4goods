@@ -4,7 +4,6 @@
       v-if="category"
       :title="heroTitle"
       :description="heroDescription"
-      :image="heroImage"
       :breadcrumbs="heroBreadcrumbs"
     />
 

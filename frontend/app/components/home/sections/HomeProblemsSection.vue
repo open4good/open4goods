@@ -19,13 +19,9 @@ const sectionTitle = computed(() => t('home.problems.title'))
 const sectionDescription = computed(() => t('home.problems.description'))
 const isVisible = computed(() => Boolean(props.reveal))
 
-// DA v1 only (designV1Enabled): secondary (#00A1C2) as an icon colour → `text.link` (couleurs.md, rule 1). Inline
-// style rather than a `.v-theme--nudger-v1, .v-theme--dark-v1` rule, which the scoped block repeats with its
-// attribute (CSS budget, GOU-3957).
-const iconStyle =
-  useRuntimeConfig().public.designV1Enabled === true
-    ? { color: 'rgb(var(--v-theme-text-link))' }
-    : undefined
+// DA v1: secondary (#00A1C2) as an icon colour → `text.link` (couleurs.md, rule 1). Inline style rather than a
+// scoped rule, which the scoped block repeats with its attribute (CSS budget, GOU-3957).
+const iconStyle = { color: 'rgb(var(--v-theme-text-link))' }
 </script>
 
 <template>

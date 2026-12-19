@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
+import { describe, expect, it, vi, afterEach } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import { useNuxtApp, useRuntimeConfig, useState } from '#app'
+import { useNuxtApp, useState } from '#app'
 import enUS from '../../../../i18n/locales/en-US.json'
 import frFR from '../../../../i18n/locales/fr-FR.json'
 import HomeHeroSection from './HomeHeroSection.vue'
@@ -109,11 +109,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe('HomeHeroSection', () => {
   it('renders the title and subtitle from the home hero copy', async () => {
     const wrapper = await mountComponent()
@@ -130,62 +125,23 @@ describe('HomeHeroSection', () => {
     await wrapper.unmount()
   })
 
-  it('uses the background image from the home hero background', async () => {
+  it('puts the hero on the gradient, without any background image', async () => {
     const wrapper = await mountComponent()
     await flushPromises()
-    await new Promise(resolve => setTimeout(resolve, 50))
-    const background = wrapper.find('.home-hero__background-media')
 
-    expect(background.attributes('src')).toContain(
-      messages['home.hero.background']
+    expect(wrapper.find('.home-hero').classes()).toContain(
+      'home-hero--gradient'
+    )
+    expect(wrapper.find('.home-hero__background').exists()).toBe(false)
+    expect(wrapper.find('.home-hero img').exists()).toBe(false)
+    expect(wrapper.find('.home-hero').attributes('style') ?? '').not.toContain(
+      'background-image'
+    )
+    expect(wrapper.find('.home-hero__title').text()).toBe(
+      messages['home.hero.title']
     )
 
     await wrapper.unmount()
-  })
-
-  describe('with designV1Enabled', () => {
-    const setDesignV1 = (enabled: boolean) => {
-      useRuntimeConfig().public.designV1Enabled = enabled
-    }
-
-    afterEach(() => {
-      setDesignV1(false)
-    })
-
-    it('keeps the photo, its veil and its skeleton while the flag is off', async () => {
-      setDesignV1(false)
-      const wrapper = await mountComponent()
-      await flushPromises()
-
-      expect(wrapper.find('.home-hero').classes()).not.toContain(
-        'home-hero--gradient'
-      )
-      expect(wrapper.find('.home-hero__background-media').exists()).toBe(true)
-      expect(wrapper.find('.home-hero__background-overlay').exists()).toBe(true)
-      expect(wrapper.find('.home-hero__background-loader').exists()).toBe(true)
-
-      await wrapper.unmount()
-    })
-
-    it('puts the hero on the gradient, without any background image, when the flag is on', async () => {
-      setDesignV1(true)
-      const wrapper = await mountComponent()
-      await flushPromises()
-
-      expect(wrapper.find('.home-hero').classes()).toContain(
-        'home-hero--gradient'
-      )
-      expect(wrapper.find('.home-hero__background').exists()).toBe(false)
-      expect(wrapper.find('.home-hero img').exists()).toBe(false)
-      expect(
-        wrapper.find('.home-hero').attributes('style') ?? ''
-      ).not.toContain('background-image')
-      expect(wrapper.find('.home-hero__title').text()).toBe(
-        messages['home.hero.title']
-      )
-
-      await wrapper.unmount()
-    })
   })
 
   // VField cancels a click whose target is not the focused element (GOU-4146). jsdom does not reproduce

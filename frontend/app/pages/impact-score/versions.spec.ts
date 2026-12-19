@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import enUS from '../../../i18n/locales/en-US.json'
@@ -49,11 +49,6 @@ const mountPage = async () => {
   })
 }
 
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe.each([
   ['fr-FR', frFR],
   ['en-US', enUS],
@@ -75,22 +70,8 @@ describe.each([
 })
 
 describe('/impact-score/versions page banner (GOU-4006)', () => {
-  afterEach(() => {
-    useRuntimeConfig().public.designV1Enabled = false
-  })
-
-  it('keeps the back link and its h1 when designV1Enabled is off', async () => {
+  it('renders the white banner with a rule', async () => {
     state.locale = 'fr-FR'
-    const wrapper = await mountPage()
-
-    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
-    expect(wrapper.get('nav a').attributes('href')).toBe('/impact-score')
-    expect(wrapper.findAll('h1')).toHaveLength(1)
-  })
-
-  it('renders the white banner with a rule when designV1Enabled is on', async () => {
-    state.locale = 'fr-FR'
-    useRuntimeConfig().public.designV1Enabled = true
     const wrapper = await mountPage()
 
     const banner = wrapper.get('[data-testid="page-banner"]')

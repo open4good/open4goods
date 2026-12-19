@@ -136,6 +136,16 @@ numericMappingByVertical:
     "B": 40.0
     "C": 25.0
     "D": 10.0
+  # Ovens carry the A+++ to D label of Delegated Regulation (EU) 65/2014 (EPREL energyClassRange APPP_D): A+++ is
+  # their best class. Read on the A to G scale, A++ and A+ had no score and A scored 100 (GOU-4589).
+  "oven":
+    "A+++": 100.0
+    "A++": 85.0
+    "A+": 70.0
+    "A": 55.0
+    "B": 40.0
+    "C": 25.0
+    "D": 10.0
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:
   "A+++":

@@ -54,15 +54,22 @@ import io.micrometer.core.instrument.Timer;
  * send ({@link CssSyncState}, fingerprint of the {@link CssProductInput} per {@code rawProvidedId}) and sends only:
  * <ul>
  * <li>an insert (upsert) for a new or modified eligible product;</li>
- * <li>a delete for a product that is no longer eligible (or no longer in the index, once its vertical was fully
- * scanned);</li>
+ * <li>a delete for a product that is no longer eligible, losing its fresh offers included (or no longer in the
+ * index, once its vertical was fully scanned); a product whose input already expired at Google is only
+ * forgotten;</li>
  * <li>an insert again, before {@code expirationDate}, for an unchanged product still eligible
- * ({@code front.css.sync.resend-before}). A product losing its fresh offers is not sent again and expires by
- * itself.</li>
+ * ({@code front.css.sync.resend-before}).</li>
  * </ul>
  * With {@code front.css.sync.gtins} (closed list of the first sample), the other products are ignored and, once their
  * vertical is fully scanned, deleted from Google if they were sent before.
  * A failed call leaves the state of that product untouched, so the next run retries it without resending the rest.
+ * <p>
+ * Incidents (GOU-4569). An error on a product skips that product, an error in the read of a vertical skips that
+ * vertical: the run goes on and its report counts them. The deletes of the run are sent last, once every vertical is
+ * read, and only when the affiliation partners are loaded and they stay within {@code front.css.sync.max-delete-ratio}
+ * of the held products; otherwise none is sent (warning, counted in the report): a withheld product is not renewed
+ * and expires at Google by itself.
+ * </p>
  * <p>
  * Threads (GOU-4530). One run at a time, on the thread of this service ({@code css-sync}), never on the shared
  * {@code @Scheduled} thread of front-api. The calls of a vertical overlap, up to
@@ -238,6 +245,10 @@ public class CssSyncService implements DisposableBean {
         final BlockingQueue<Answer> answers = new LinkedBlockingQueue<>();
         final Map<String, Long> rejected = new TreeMap<>();
         long examined, inserted, renewed, deleted, unchanged, expired, calls, sinceSave, callNanos;
+        long productErrors, verticalErrors, deletesWithheld;
+        String deleteGuard;
+        /** Deletes of the products no longer eligible, sent once every vertical is read. */
+        final List<Call> deletes = new ArrayList<>();
         int consecutiveFailures, inFlight;
         boolean capped, aborted, interrupted;
         /** Set once a product was refused by the quota after every new try: the next ones are not worth the pauses. */
@@ -369,7 +380,8 @@ public class CssSyncService implements DisposableBean {
         String cause = e instanceof CssClientException c ? c.reason() : e.getClass().getSimpleName();
         CssSyncReport report = run == null ? new CssSyncReport(0, 0, 0, 0, 0, 0, Map.of(), false, true, cause)
                 : new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged, run.expired,
-                        new TreeMap<>(run.rejected), run.capped, true, cause);
+                        new TreeMap<>(run.rejected), run.capped, true, cause, run.productErrors, run.verticalErrors,
+                        run.deletesWithheld, run.deleteGuard);
         last = report;
         try {
             history.append(clock.instant(), report);
@@ -380,7 +392,10 @@ public class CssSyncService implements DisposableBean {
     }
 
     private CssSyncReport doRun(Run run) throws IOException {
+        // Before and after the resolver: partners loaded in between would let a resolver without them pass the guard
+        boolean partnersLoaded = merchantDomainsService.partnersLoaded();
         Function<String, MerchantDomain> resolver = merchantDomainsService.domainResolver();
+        partnersLoaded &= merchantDomainsService.partnersLoaded();
         Set<String> selected = run.sync.getVerticals();
         Set<String> gtins = closedList(run.sync.getGtins());
         Set<String> seen = new HashSet<>();
@@ -392,6 +407,7 @@ public class CssSyncService implements DisposableBean {
                         run.expired++;
                         meterRegistry.counter("css.products.expired").increment();
                     });
+            long held = run.state.entries().size() - run.expired;
             for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
                 if (!selected.isEmpty() && !selected.contains(vertical.getId())) {
                     continue;
@@ -404,9 +420,10 @@ public class CssSyncService implements DisposableBean {
                 }
             }
             // Products gone from the index of a fully scanned vertical are no longer eligible
-            send(run, run.state.entries().entrySet().stream()
+            run.state.entries().entrySet().stream()
                     .filter(e -> !seen.contains(e.getKey()) && scannedVerticals.contains(e.getValue().vertical()))
-                    .map(e -> Call.delete(e.getKey(), e.getValue().vertical())).toList());
+                    .map(e -> Call.delete(e.getKey(), e.getValue().vertical())).forEach(run.deletes::add);
+            sendDeletes(run, held, partnersLoaded);
         } finally {
             store.save(run.state);
         }
@@ -415,7 +432,8 @@ public class CssSyncService implements DisposableBean {
                     gtins.stream().filter(g -> !seen.contains(g)).toList());
         }
         CssSyncReport report = new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged,
-                run.expired, run.rejected, run.capped, run.aborted);
+                run.expired, run.rejected, run.capped, run.aborted, null, run.productErrors, run.verticalErrors,
+                run.deletesWithheld, run.deleteGuard);
         last = report;
         try {
             history.append(clock.instant(), report);
@@ -429,13 +447,42 @@ public class CssSyncService implements DisposableBean {
     }
 
     /**
+     * Sends the deletes of the run, unless a guard withholds them all (GOU-4569): the affiliation partners are not
+     * loaded (a restart while the api was down: the merchant domains of their portals are unknown, so products wrongly
+     * fall under the merchant threshold), or the deletes exceed {@code max-delete-ratio} of the held products.
+     *
+     * @param held products held by Google at the start of the run (expiration not passed)
+     */
+    private void sendDeletes(Run run, long held, boolean partnersLoaded) {
+        // Only the products still held: the others are forgotten, with no call
+        long planned = run.deletes.stream().map(c -> run.state.entries().get(c.id()))
+                .filter(e -> e != null && !Instant.parse(e.expiresAt()).isBefore(run.now)).count();
+        String guard = null;
+        if (planned > 0 && !partnersLoaded) {
+            guard = CssSyncReport.GUARD_NO_PARTNERS;
+        } else if (planned > run.sync.getMaxDeleteRatio() * held) {
+            guard = CssSyncReport.GUARD_TOO_MANY_DELETES;
+        }
+        if (guard == null) {
+            send(run, run.deletes);
+            return;
+        }
+        run.deleteGuard = guard;
+        run.deletesWithheld = planned;
+        meterRegistry.counter("css.products.deletes.withheld", "guard", guard).increment(planned);
+        LOGGER.warn("CSS synchronisation: {} deletes withheld ({}) for {} held products, max ratio {}", planned, guard,
+                held, run.sync.getMaxDeleteRatio());
+    }
+
+    /**
      * Reads the whole vertical, then sends what changed (GOU-4523). The read ends before the first call: sending
      * 1,000 products at 2 requests/s outlived the 1 minute scroll of {@code exportAll}, and even a page of 500 of
      * the point in time read takes 250 s to send, close to its 5 minute keep-alive. A read that fails or stays
-     * incomplete ({@link ProductRepository#getProductsMatchingVerticalId(VerticalConfig)}) throws before any call
-     * of the vertical: nothing is sent or deleted, the state of the products already sent is kept.
+     * incomplete ({@link ProductRepository#getProductsMatchingVerticalId(VerticalConfig)}) skips the vertical
+     * before any call (GOU-4569): nothing is sent or deleted, the state of the products already sent is kept. An
+     * error on one product skips that product only. Its deletes go to {@link Run#deletes}, sent after every vertical.
      *
-     * @return true when the vertical was entirely scanned (neither capped nor aborted)
+     * @return true when the vertical was entirely scanned (neither capped, aborted nor failed)
      */
     private boolean scanVertical(Run run, VerticalConfig vertical, Function<String, MerchantDomain> resolver,
             Set<String> gtins, Set<String> seen) throws IOException {
@@ -443,6 +490,7 @@ public class CssSyncService implements DisposableBean {
             return false;
         }
         List<Call> pending = new ArrayList<>();
+        List<Call> deletes = new ArrayList<>();
         try (Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
             for (var it = products.iterator(); it.hasNext();) {
                 Product product = it.next();
@@ -452,31 +500,53 @@ public class CssSyncService implements DisposableBean {
                     continue;
                 }
                 run.examined++;
-                CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
                 if (id != null) {
+                    // Seen even on an error: a product of the index is never deleted as gone
                     seen.add(id);
                 }
-                if (!result.eligible()) {
-                    if (id != null && run.state.entries().containsKey(id)) {
-                        pending.add(Call.delete(id, vertical.getId()));
+                try {
+                    Call call = plan(run, product, vertical, resolver);
+                    if (call != null) {
+                        (call.isDelete() ? deletes : pending).add(call);
                     }
-                    continue;
+                } catch (RuntimeException e) {
+                    run.productErrors++;
+                    meterRegistry.counter("css.products.errors").increment();
+                    LOGGER.warn("CSS synchronisation: product {} of {} skipped on an error", id, vertical.getId(), e);
                 }
-                CssProductInput input = mapper.map(product, vertical);
-                String fingerprint = fingerprint(input);
-                CssSyncState.Entry known = run.state.entries().get(id);
-                boolean changed = known == null || !known.fingerprint().equals(fingerprint);
-                boolean renew = known != null && !changed
-                        && Instant.parse(known.expiresAt()).minus(run.sync.getResendBefore()).isBefore(run.now);
-                if (!changed && !renew) {
-                    run.unchanged++;
-                    continue;
-                }
-                pending.add(new Call(id, vertical.getId(), input, fingerprint, renew, 1));
             }
+        } catch (RuntimeException e) {
+            run.verticalErrors++;
+            meterRegistry.counter("css.verticals.errors").increment();
+            LOGGER.error("CSS synchronisation: vertical {} skipped, its read failed", vertical.getId(), e);
+            return false;
         }
+        run.deletes.addAll(deletes);
         send(run, pending);
         return !run.capped && !run.aborted;
+    }
+
+    /**
+     * @return the call a product needs: a delete when it is no longer eligible and was sent, an insert when it is new,
+     *         modified or close to its expiration, null otherwise
+     */
+    private Call plan(Run run, Product product, VerticalConfig vertical, Function<String, MerchantDomain> resolver) {
+        String id = product.gtin();
+        CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
+        if (!result.eligible()) {
+            return id != null && run.state.entries().containsKey(id) ? Call.delete(id, vertical.getId()) : null;
+        }
+        CssProductInput input = mapper.map(product, vertical);
+        String fingerprint = fingerprint(input);
+        CssSyncState.Entry known = run.state.entries().get(id);
+        boolean changed = known == null || !known.fingerprint().equals(fingerprint);
+        boolean renew = known != null && !changed
+                && Instant.parse(known.expiresAt()).minus(run.sync.getResendBefore()).isBefore(run.now);
+        if (!changed && !renew) {
+            run.unchanged++;
+            return null;
+        }
+        return new Call(id, vertical.getId(), input, fingerprint, renew, 1);
     }
 
     /**

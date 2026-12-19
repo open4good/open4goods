@@ -22,14 +22,9 @@
         </v-alert>
       </div>
 
-      <div
-        v-else-if="doc"
-        class="docs-page__layout"
-        :class="{ 'docs-page__layout--banner': designV1Enabled }"
-      >
+      <div v-else-if="doc" class="docs-page__layout docs-page__layout--banner">
         <header class="docs-page__header">
           <PageBanner
-            v-if="designV1Enabled"
             detached
             :title="doc.title ?? ''"
             :heading-id="headingId"
@@ -41,37 +36,6 @@
               <p>{{ doc.description }}</p>
             </template>
           </PageBanner>
-          <slot v-else name="header">
-            <p class="docs-page__eyebrow">
-              {{ t('docs.labels.documentation') }}
-            </p>
-            <h1 class="docs-page__title">{{ doc.title }}</h1>
-            <p v-if="doc.description" class="docs-page__description">
-              {{ doc.description }}
-            </p>
-
-            <div v-if="showMeta" class="docs-page__meta">
-              <div v-if="doc.updatedAt" class="docs-page__meta-item">
-                <v-icon icon="mdi-calendar" size="18" class="me-1" />
-                <span>{{ t('docs.labels.updated') }}</span>
-                <span class="ms-1">{{ formatDate(doc.updatedAt) }}</span>
-              </div>
-
-              <div v-if="doc.tags?.length" class="docs-page__meta-item">
-                <span class="me-2">{{ t('docs.labels.tags') }}</span>
-                <v-chip
-                  v-for="tag in doc.tags"
-                  :key="tag"
-                  size="small"
-                  class="me-2"
-                  color="primary"
-                  variant="tonal"
-                >
-                  {{ tag }}
-                </v-chip>
-              </div>
-            </div>
-          </slot>
         </header>
 
         <div class="docs-page__body">
@@ -154,7 +118,7 @@ import {
   type DocsLocale,
 } from '~/composables/useDocsContent'
 
-// Async: keeps the banner stylesheet out of the docs when the flag is off.
+// Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
 )
@@ -299,7 +263,6 @@ const formatDate = (value: string) => {
 // DA v1: white banner with a rule (docs/design/bandeau-en-tete.md) over the page and its table of contents:
 // Accueil › Documentation › title, the update date as meta line, the description as intro. Its h1 replaces
 // the header one: the banner adds no h1.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const headingId = useId()
 
 const bannerBreadcrumbs = computed(() => [
@@ -430,43 +393,6 @@ useHead(() => ({
   grid-area: header;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-}
-
-.docs-page__eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 600;
-  color: rgb(var(--v-theme-text-neutral-soft));
-  font-size: 0.75rem;
-}
-
-.docs-page__title {
-  font-size: clamp(2rem, 3vw, 2.8rem);
-  overflow-wrap: break-word;
-  font-weight: 700;
-  color: rgb(var(--v-theme-text-neutral-strong));
-}
-
-.docs-page__description {
-  font-size: 1.05rem;
-  color: rgb(var(--v-theme-text-neutral-secondary));
-  max-width: 60ch;
-}
-
-.docs-page__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.docs-page__meta-item {
-  display: inline-flex;
-  flex-wrap: wrap;
-  row-gap: 0.5rem;
-  align-items: center;
-  gap: 0.35rem;
-  color: rgb(var(--v-theme-text-neutral-secondary));
 }
 
 .docs-page__body {

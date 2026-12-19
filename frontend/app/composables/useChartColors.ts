@@ -2,7 +2,6 @@ import { computed } from 'vue'
 import { useTheme } from 'vuetify'
 
 import type { ChartColorKey } from '~~/config/theme/palettes'
-import { DESIGN_V1_THEME_NAMES } from '~~/shared/constants/theme'
 
 export type RgbChannels = [number, number, number]
 
@@ -25,17 +24,12 @@ export const rgbaColor = (channels: RgbChannels, alpha = 1): string =>
 /**
  * Chart colours of the active Vuetify theme (`chart-*` keys of config/theme/palettes.ts, GOU-3970). ECharts
  * takes colours as strings, not CSS variables: read them here so that an option computed from them follows a
- * theme change (light or dark, v1 or not).
+ * theme change (light or dark).
  */
 export const useChartColors = () => {
   const theme = useTheme()
 
   const colors = computed(() => theme.current.value.colors)
-  const isDesignV1 = computed(() =>
-    (Object.values(DESIGN_V1_THEME_NAMES) as string[]).includes(
-      theme.global.name.value
-    )
-  )
 
   // The `chart-*` keys are hex strings (palettes.ts); Vuetify types a theme colour more broadly.
   const hexOf = (key: ChartColorKey): string | null => {
@@ -51,5 +45,5 @@ export const useChartColors = () => {
   const chartColor = (key: ChartColorKey, alpha = 1): string =>
     hexOf(key) ? rgbaColor(chartChannels(key), alpha) : ''
 
-  return { chartColor, chartChannels, isDesignV1 }
+  return { chartColor, chartChannels }
 }

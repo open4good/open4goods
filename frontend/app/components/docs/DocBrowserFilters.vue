@@ -36,7 +36,7 @@
           size="small"
           variant="tonal"
           color="primary"
-          :filter="designV1Enabled"
+          filter
         >
           {{ tag }}
         </v-chip>
@@ -60,7 +60,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const internalSelectedTags = computed({
   get: () => props.selectedTags,

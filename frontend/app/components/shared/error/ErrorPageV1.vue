@@ -126,9 +126,8 @@
 </template>
 
 <script setup lang="ts">
-// Rendered by app/error.vue when designV1Enabled is on, loaded async so that the error page
-// adds nothing to the entry chunk while the flag is off (GOU-4007). The strings and handlers
-// stay in error.vue.
+// Rendered by app/error.vue, loaded async so that the error page adds nothing to the entry
+// chunk (GOU-4007). The strings and handlers stay in error.vue.
 import PageBanner from '~/components/shared/hero/PageBanner.vue'
 
 defineProps<{

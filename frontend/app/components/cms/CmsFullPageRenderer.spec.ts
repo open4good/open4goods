@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 
 const useFullPageMock = vi.hoisted(() => vi.fn())
@@ -126,17 +126,12 @@ const mountComponent = async (
   return wrapper
 }
 
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe('CmsFullPageRenderer', () => {
   beforeEach(() => {
     useFullPageMock.mockResolvedValue(createFullPageResponse())
   })
 
-  it('renders hero breadcrumbs when provided', async () => {
+  it('renders the page breadcrumbs in the banner when provided', async () => {
     const wrapper = await mountComponent({
       breadcrumbs: [
         { title: 'Home', link: '/' },
@@ -175,19 +170,6 @@ describe('CmsFullPageRenderer', () => {
     expect(sidebar.text()).toContain('Sidebar content')
   })
 
-  it('renders hero media when an image is provided', async () => {
-    const wrapper = await mountComponent({
-      heroImage: 'https://cdn.example.com/hero.png',
-    })
-
-    const media = wrapper.find('.cms-page__hero-media')
-    expect(media.exists()).toBe(true)
-
-    const image = wrapper.findComponent({ name: 'VImg' })
-    expect(image.exists()).toBe(true)
-    expect(image.props('src')).toBe('https://cdn.example.com/hero.png')
-  })
-
   it('enables wide layout variant when requested', async () => {
     const wrapper = await mountComponent(
       { layoutVariant: 'wide' },
@@ -203,31 +185,23 @@ describe('CmsFullPageRenderer', () => {
     expect(layout.classes()).toContain('cms-page__layout--wide')
   })
 
-  describe('with designV1Enabled (bandeau-en-tete.md, GOU-4006)', () => {
-    afterEach(() => {
-      useRuntimeConfig().public.designV1Enabled = false
-    })
+  // DA v1 (bandeau-en-tete.md, GOU-4006)
+  it('renders the white banner with a rule, without hero', async () => {
+    const wrapper = await mountComponent()
 
-    it('renders the white banner with a rule instead of the hero', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
-      const wrapper = await mountComponent({
-        heroImage: 'https://cdn.example.com/hero.png',
-      })
+    const banner = wrapper.get('[data-testid="page-banner"]')
+    expect(banner.classes()).toContain('page-banner--plain')
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+    expect(banner.get('h1').text()).toBe('Guide Title')
+    expect(banner.get('.page-banner__intro').text()).toBe('Meta description')
+    expect(wrapper.find('.cms-page__hero').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'VImg' }).exists()).toBe(false)
 
-      const banner = wrapper.get('[data-testid="page-banner"]')
-      expect(banner.classes()).toContain('page-banner--plain')
-      expect(wrapper.findAll('h1')).toHaveLength(1)
-      expect(banner.get('h1').text()).toBe('Guide Title')
-      expect(banner.get('.page-banner__intro').text()).toBe('Meta description')
-      expect(wrapper.find('.cms-page__hero').exists()).toBe(false)
-      expect(wrapper.findComponent({ name: 'VImg' }).exists()).toBe(false)
-
-      // Without breadcrumbs from the page, the trail is home › page title.
-      const crumbs = banner.findAll('.category-navigation-breadcrumbs__item')
-      expect(crumbs.map(crumb => crumb.text())).toEqual([
-        'navigation.home',
-        'Guide Title',
-      ])
-    })
+    // Without breadcrumbs from the page, the trail is home › page title.
+    const crumbs = banner.findAll('.category-navigation-breadcrumbs__item')
+    expect(crumbs.map(crumb => crumb.text())).toEqual([
+      'navigation.home',
+      'Guide Title',
+    ])
   })
 })
