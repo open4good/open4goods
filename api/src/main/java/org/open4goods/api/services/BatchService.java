@@ -37,6 +37,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -664,6 +665,7 @@ public class BatchService {
 	public void batch() {
 		long start = System.nanoTime();
 		timings.info("Start of batch");
+		IndexationRejections.Snapshot rejectionsAtStart = rejections();
 		// Deleted in finally: a failed batch must not hold the beta deployments until the marker gets stale.
 		batchRunningMarker.begin();
 		try {
@@ -688,7 +690,29 @@ public class BatchService {
 			batchRunningMarker.end();
 		}
 
+		logRejections(rejectionsAtStart);
 		timings.info("End of batch in {} s", seconds(start));
+	}
+
+	/** The rejections of the full indexation counted so far; none if the repository has no counter (a mock). */
+	private IndexationRejections.Snapshot rejections() {
+		IndexationRejections rejections = dataRepository.getFullIndexationRejections();
+		return rejections == null ? IndexationRejections.Snapshot.NONE : rejections.snapshot();
+	}
+
+	/**
+	 * Logs in WARN on the {@link #TIMINGS_LOGGER} the products Elasticsearch refused to index since the start of the
+	 * batch, by cause (GOU-4535): a refused bulk item is not retried, the product keeps its previous version in the
+	 * index. The indexation queue being asynchronous, the last products queued may still be waiting.
+	 *
+	 * @param atStart the rejections counted at the start of the batch
+	 */
+	void logRejections(IndexationRejections.Snapshot atStart) {
+		IndexationRejections.Snapshot rejected = rejections().since(atStart);
+		if (rejected.total() > 0) {
+			timings.warn("Batch : {} products rejected by Elasticsearch since the start of batch, not written : {}",
+					rejected.total(), rejected.byCause());
+		}
 	}
 
 	/**
@@ -813,12 +837,17 @@ public class BatchService {
 	 * {@code lastChange} read at load time; offers added by the batch (Amazon completion) are merged with the
 	 * realtime ones.
 	 *
+	 * <p>The {@code end} line of the timings ends with {@code rejected=N}: the products Elasticsearch refused to index
+	 * from the full queue since the start of this vertical (GOU-4535). The queue being asynchronous, the tail of a
+	 * vertical can be counted on the next one; {@link #batch()} warns of the total.
+	 *
 	 * @param vertical the vertical to batch
 	 */
 	public void batch(VerticalConfig vertical) {
 		Set<Product> allProducts = new HashSet<>();
 		long start = System.nanoTime();
 		timings.info("Batch of vertical {} : start", vertical.getId());
+		long rejectedAtStart = rejections().total();
 
 		logger.info("Loading products in memory for vertical {}", vertical);
 
@@ -927,10 +956,11 @@ public class BatchService {
 				+ "offers added by the batch", refreshed, vertical.getId(), merged);
 		long end = System.nanoTime();
 		timings.info("Batch of vertical {} : end in {} s ({} products, {} completed) ; load and classification {} s, "
-				+ "completion {} s, aggregation {} s, scoring {} s, indexation queue {} s", vertical.getId(),
+				+ "completion {} s, aggregation {} s, scoring {} s, indexation queue {} s, rejected={}", vertical.getId(),
 				(end - start) / 1_000_000_000L, allProducts.size(), products.size(), (loaded - start) / 1_000_000_000L,
 				(completed - loaded) / 1_000_000_000L, (aggregated - completed) / 1_000_000_000L,
-				(scored - aggregated) / 1_000_000_000L, (end - scored) / 1_000_000_000L);
+				(scored - aggregated) / 1_000_000_000L, (end - scored) / 1_000_000_000L,
+				rejections().total() - rejectedAtStart);
 	}
 
 	/**

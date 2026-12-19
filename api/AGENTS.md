@@ -856,6 +856,12 @@ de logging existante restent inchangées). Chemin : propriété `api.batch.timin
 ou le dossier de `logging.file.name`, sinon `/opt/open4goods/logs` s'il existe (bêta/prod) ; absent en dev et tests.
 Rétention : 10 Mo par fichier, 10 archives `.gz` au plus, 100 Mo au total. `nohup-api.log` ne garde qu'un
 redémarrage, ce fichier survit aux redémarrages.
+Écritures refusées (GOU-4535) : un document refusé par Elasticsearch dans un bulk de la file complète
+(`FullProductIndexationWorker`, par exemple `400 Limit of total fields [1500] has been exceeded`) n'est pas réessayé ;
+`ProductRepository.getFullIndexationRejections()` le compte par cause (statut et début de la raison, 80 caractères).
+La ligne `Batch of vertical <id> : end in ...` finit par `rejected=N`, les refus comptés depuis le début de la
+verticale (file asynchrone : la fin d'une verticale peut tomber sur la suivante), et la fin du batch écrit un `WARN`
+`Batch : N products rejected by Elasticsearch ...` avec les causes si N > 0.
 Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGtin=... byModel=...` d'`EprelMatchMetrics`
 (une par verticale en fin de batch) sont à INFO dans `application.yml` et écrites de même dans `eprel-match.log`
 (`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe
