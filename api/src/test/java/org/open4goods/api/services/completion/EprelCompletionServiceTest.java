@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,12 +15,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
@@ -48,6 +53,7 @@ class EprelCompletionServiceTest {
 
     private EprelCompletionService service;
     private EprelSearchService eprelSearchService;
+    private StandardAggregator aggregator;
     private ApiProperties apiProperties;
     private VerticalConfig vertical;
     private Product product;
@@ -61,7 +67,7 @@ class EprelCompletionServiceTest {
         apiProperties = Mockito.mock(ApiProperties.class);
         eprelSearchService = Mockito.mock(EprelSearchService.class);
         AggregationFacadeService aggregationFacadeService = Mockito.mock(AggregationFacadeService.class);
-        StandardAggregator aggregator = Mockito.mock(StandardAggregator.class);
+        aggregator = Mockito.mock(StandardAggregator.class);
 
         when(apiProperties.logsFolder()).thenReturn("/tmp/logs");
         when(apiProperties.aggLogLevel()).thenReturn(Level.INFO);
@@ -994,6 +1000,85 @@ class EprelCompletionServiceTest {
         eprelProduct.setCategorySpecificAttributes(missing);
         fragments = (java.util.Set<org.open4goods.model.datafragment.DataFragment>) method.invoke(service, data, vertical);
         assertThat(valueOf(fragments.iterator().next(), "batteryEnduranceCycles")).isNull();
+    }
+
+    /**
+     * GOU-4622: real EPREL oven cavities. The kept consumption is the lower of the two modes when it agrees with the
+     * efficiency index within 15 % (EEI x SEC / 100, SEC of the heat source), whatever the order of the fields; an
+     * inconsistent lower mode gives no consumption, the other mode is not taken instead.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "-", value = {
+            "INDESIT IO 278P X and HOTPOINT HAO3 K78PSU1Z B (2298100, 2336187)|ELECTRIC|71|61|0.52|0.73|0.52",
+            "FALCON CLAS90FXEI (1441878), EEI of the conventional mode, fan-forced 11 % lower|ELECTRIC|114|112.8|1.16|1.03|1.03",
+            "GLEM A855GI (103684), gas|GAS|95|94.1|2.01|-|2.01",
+            "KAISER EG 9346 (2910017), gas, conventional MJ figure in the kWh field|GAS|124|63.5|5.65|1.58|1.58",
+            "NIKKEI SN554WE (2758893), fan-forced 0.01|ELECTRIC|48|94.7|0.71|0.01|-",
+            "ORBEGOZO HO 985 (1941378), EEI 0.8 and 10 L|ELECTRIC|10|0.8|0.8|0.8|-",
+            "KAISER EG 6374, gas figures declared electric|ELECTRIC|68|105|-|1.48|-" })
+    void ovenConsumptionIsTheLowerModeConsistentWithTheEfficiencyIndex(String record, String heatSource, double volume,
+            double eei, Double conventional, Double fanForced, String kept) throws Exception {
+        for (boolean fanForcedFirst : new boolean[] { true, false }) {
+            Product data = new Product(1234567890123L);
+            data.setEprelDatas(ovenRecord(heatSource, volume, eei, conventional, fanForced, fanForcedFirst));
+
+            assertThat(valueOf(eprelFragment(data), EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE))
+                    .as("%s, fan-forced first: %s", record, fanForcedFirst).isEqualTo(kept);
+        }
+    }
+
+    /**
+     * GOU-4622: a product that is not due for a new EPREL search gets its oven consumption derived again from its
+     * stored record, without searching; an inconsistent record removes the value an earlier rule left.
+     */
+    @Test
+    void processDerivesTheOvenConsumptionAgainFromTheStoredRecord() throws Exception {
+        product.setEprelDatas(ovenRecord("ELECTRIC", 71, 61, 0.52, 0.73, true));
+        product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, NOW.toEpochMilli());
+
+        assertThat(service.process(vertical, product)).isFalse();
+
+        verify(aggregator).onDatafragment(argThat(fragment ->
+                "0.52".equals(valueOf(fragment, EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE))), eq(product));
+        Mockito.verifyNoInteractions(eprelSearchService);
+
+        org.open4goods.model.attribute.ProductAttribute stale = new org.open4goods.model.attribute.ProductAttribute();
+        stale.setName(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE);
+        product.getAttributes().getAll().put(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE, stale);
+        product.setEprelDatas(ovenRecord("ELECTRIC", 48, 94.7, 0.71, 0.01, true));
+
+        service.process(vertical, product);
+
+        assertThat(product.getAttributes().getAll()).doesNotContainKey(EprelCompletionService.OVEN_CONSUMPTION_ATTRIBUTE);
+    }
+
+    /** An EPREL oven record of one cavity, in the shape of {@code categorySpecificAttributes}. */
+    private static EprelProduct ovenRecord(String heatSource, double volume, double eei, Double conventional,
+            Double fanForced, boolean fanForcedFirst) {
+        Map<String, Object> cavity = new LinkedHashMap<>();
+        cavity.put("volume", volume);
+        cavity.put("heatSourceType", heatSource);
+        cavity.put("energyEfficiencyIndex", eei);
+        if (fanForcedFirst) {
+            cavity.put("energyConsumptionCycleFanForced", fanForced);
+        }
+        cavity.put("energyConsumptionCycle", conventional);
+        if (!fanForcedFirst) {
+            cavity.put("energyConsumptionCycleFanForced", fanForced);
+        }
+        EprelProduct eprelProduct = new EprelProduct();
+        eprelProduct.setCategorySpecificAttributes(new LinkedHashMap<>(Map.of("numberCavities", 1, "cavities",
+                List.of(cavity))));
+        return eprelProduct;
+    }
+
+    @SuppressWarnings("unchecked")
+    private org.open4goods.model.datafragment.DataFragment eprelFragment(Product data) throws Exception {
+        java.lang.reflect.Method method = EprelCompletionService.class
+                .getDeclaredMethod("getEprelAttributesFragments", Product.class, VerticalConfig.class);
+        method.setAccessible(true);
+        return ((java.util.Set<org.open4goods.model.datafragment.DataFragment>) method.invoke(service, data, vertical))
+                .iterator().next();
     }
 
     private static String valueOf(org.open4goods.model.datafragment.DataFragment fragment, String name) {

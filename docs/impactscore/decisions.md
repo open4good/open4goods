@@ -204,3 +204,24 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   - faut-il une nouvelle version de méthode ;
   - faut-il comparer les fours gaz aux fours électriques sur la même échelle.
 - **Retour arrière** : revert de la PR, puis le batch suivant.
+
+## Fours : une seule consommation EPREL, contrôlée par l'indice (19/12/2026)
+
+- **Décision** : Goulven, 19/12/2026 (GOU-4613) : garder la consommation du mode le plus efficace déclaré et écarter
+  une grandeur incohérente avec l'indice. Tolérance chiffrée par l'analyse de GOU-4622 (document `analyse`). Le
+  merge suit le go de Goulven sur le tableau avant/après de cette analyse.
+- **Règle** : de la cavité 0 de la fiche EPREL, le plus bas de `energyConsumptionCycle` et
+  `energyConsumptionCycleFanForced` (kWh), gardé seulement si `|EC - EEI x SEC / 100| <= 15 %` de
+  `EEI x SEC / 100`, avec `SEC = 0,0042 V + 0,55` kWh (cavité électrique) ou `(0,044 V + 3,53) / 3,6` kWh
+  (cavité gaz), V en litres. Sinon, pas de valeur : le critère est absent, l'autre mode n'est pas repris.
+- **Tolérance de 15 %** : écart médian 0,32 %, 1,5 % au 95e percentile, aucun écart entre 12,4 % et 28,6 % sur les
+  2 002 fours notés du 19/12. 19 GTIN écartés, tous des erreurs de saisie : 0,01 kWh (NIKKEI SN554WE, BEKO
+  CSS42014 x3), consommations de cavité gaz déclarées électriques (KAISER EG 6345 ELFEM, EG 6372, EG 6374 : 13
+  GTIN), KKT KOLBE x2, ORBEGOZO HO 985 (indice 0,8). Le plus bas des deux modes est le plus proche de l'indice pour
+  1 595 des 1 623 fours qui en déclarent deux différents. KAISER EG 9346 (MJ dans le champ kWh du mode
+  conventionnel) est lu à 1,58 kWh, cohérent.
+- **Mise en oeuvre** : `EprelCompletionService` émet la valeur sous `ovenEnergyConsumptionCycle`, seul synonyme EPREL
+  de `OVEN_ENERGY_CONSUMPTION_CYCLE` (les deux champs bruts avaient la même datasource et le premier lu gagnait :
+  0,52 kWh pour HOTPOINT, 0,73 pour INDESIT sur la même fiche). Recalculée à chaque batch depuis la fiche stockée.
+  Les bornes de 0,2 à 3,0 kWh de GOU-4589 restent un second garde-fou.
+- **Retour arrière** : revert de la PR, puis le batch suivant.

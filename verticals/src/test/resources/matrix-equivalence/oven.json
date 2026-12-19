@@ -1407,7 +1407,7 @@
         "fr" : "kWh/cycle"
       },
       "synonyms" : {
-        "all" : [ "ENERGYCONSUMPTIONCYCLE", "ENERGYCONSUMPTIONCYCLEFANFORCED", "CAVITIES[0]-ENERGYCONSUMPTIONCYCLE", "CAVITIES[0]-ENERGYCONSUMPTIONCYCLEFANFORCED" ]
+        "all" : [ "OVENENERGYCONSUMPTIONCYCLE" ]
       },
       "userBetterIs" : "LOWER"
     }, {

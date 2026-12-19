@@ -29,12 +29,13 @@ participateInScores:
   - ENERGY_CONSUMPTION
 participateInACV:
   - USE
+# GOU-4622: one EPREL quantity per oven. EprelCompletionService keeps, from the first cavity, the lower of the
+# conventional and fan-forced consumptions when it agrees with the efficiency index within 15 %
+# (OvenCavityEnergy), and emits it alone under ovenEnergyConsumptionCycle. The raw EPREL fields are no longer
+# synonyms: both had the datasource eprel, and an indexed attribute keeps one source per datasource, the first read.
 synonyms:
   all:
-    - "CAVITIES[0]-ENERGYCONSUMPTIONCYCLE"
-    - "CAVITIES[0]-ENERGYCONSUMPTIONCYCLEFANFORCED"
-    - "ENERGYCONSUMPTIONCYCLE"
-    - "ENERGYCONSUMPTIONCYCLEFANFORCED"
+    - "OVENENERGYCONSUMPTIONCYCLE"
 parser:
   normalize: true
   trim: true
