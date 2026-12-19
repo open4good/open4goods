@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.open4goods.model.Localisable;
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
@@ -227,6 +228,87 @@ public class ProductSeoMetaService {
             }
         }
         return cutAtWordBoundary(head, MAX_DESCRIPTION_LENGTH);
+    }
+
+    /**
+     * Build a purely factual description, for the channels that refuse any commercial text (Google CSS, GOU-4536): the
+     * product type and name, then the governed attributes of the vertical ({@code popularAttributes}, then
+     * {@code technicalFilters} and {@code ecoFilters}) as {@code name : value}. No price, no ImpactScore, no call to
+     * compare offers, never the name of the site.
+     * <p>
+     * Only measured values and values holding a label in the attribute catalogue are kept: a raw text comes from a
+     * merchant or a data provider. The warranty is left out, it is a commitment of the seller.
+     * </p>
+     *
+     * @param product        product to describe
+     * @param name           product name, already shown to the reader
+     * @param vConfig        vertical configuration, may be {@code null}
+     * @param domainLanguage requested language
+     * @return the description, or {@code null} without a name
+     */
+    public static String buildFactualDescription(Product product, String name, VerticalConfig vConfig,
+            DomainLanguage domainLanguage) {
+        if (product == null || !StringUtils.hasText(name)) {
+            return null;
+        }
+        String type = resolveProductType(vConfig, domainLanguage);
+        List<String> sentences = new ArrayList<>();
+        sentences.add(type == null || containsWord(name, type) ? name : StringUtils.capitalize(type) + " " + name);
+        if (vConfig != null && vConfig.getAttributesConfig() != null && product.getAttributes() != null
+                && product.getAttributes().getIndexed() != null) {
+            Set<String> keys = new LinkedHashSet<>();
+            for (List<String> list : Arrays.asList(vConfig.getPopularAttributes(), vConfig.getTechnicalFilters(),
+                    vConfig.getEcoFilters())) {
+                if (list != null) {
+                    keys.addAll(list);
+                }
+            }
+            keys.removeIf(key -> key == null || ProductFactualSummaryService.WARRANTY_ATTRIBUTE.equals(key));
+            for (String key : keys) {
+                String fact = attributeFact(product.getAttributes().getIndexed().get(key),
+                        vConfig.getAttributesConfig().getAttributeConfigByKey(key), type, domainLanguage);
+                if (fact != null) {
+                    sentences.add(fact);
+                }
+            }
+        }
+        return normalizeSpaces(String.join(". ", sentences) + ".");
+    }
+
+    /** Whether a name already holds the product type ("Thomson Smart TV 32HG2S15W"), whatever the case. */
+    private static boolean containsWord(String name, String word) {
+        return Pattern.compile("\\b" + Pattern.quote(word) + "\\b",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS).matcher(name).find();
+    }
+
+    /**
+     * {@code name : value} of a governed attribute, or {@code null} when its value is missing or not governed, or when
+     * it only repeats the product type (a wine cooler has {@code Cave à vin : Oui}).
+     */
+    private static String attributeFact(IndexedAttribute attribute, AttributeConfig config, String type,
+            DomainLanguage domainLanguage) {
+        if (attribute == null || config == null) {
+            return null;
+        }
+        String lang = languageTag(domainLanguage);
+        String name = localised(config.getName(), lang);
+        if (name == null || name.equalsIgnoreCase(type)) {
+            return null;
+        }
+        // "Diagonale (en pouces)": the unit follows the value
+        name = name.replaceAll("\\s*\\([^)]*\\)", "").trim();
+        String value = config.valueLabel(attribute.getValue(), lang);
+        Double numeric = attribute.getNumericValue();
+        if (value == null && config.getFilteringType() == AttributeType.NUMERIC && numeric != null
+                && Double.isFinite(numeric)) {
+            String suffix = localised(config.getSuffix(), lang);
+            // "Nombre de couverts : 14", not "14 couverts"
+            boolean repeated = suffix != null && suffix.length() > 3
+                    && name.toLowerCase(Locale.ROOT).contains(suffix.toLowerCase(Locale.ROOT));
+            value = withUnits(formatNumber(numeric, isFrench(domainLanguage) ? Locale.FRANCE : Locale.UK),
+                    localised(config.getUnit(), lang), repeated ? null : suffix);
+        }
+        return StringUtils.hasText(value) ? name + (isFrench(domainLanguage) ? " : " : ": ") + value.trim() : null;
     }
 
     /**
@@ -641,7 +723,7 @@ public class ProductSeoMetaService {
      * @param domainLanguage requested language
      * @return product type or {@code null}
      */
-    String resolveProductType(VerticalConfig vConfig, DomainLanguage domainLanguage) {
+    static String resolveProductType(VerticalConfig vConfig, DomainLanguage domainLanguage) {
         if (vConfig == null) {
             return null;
         }

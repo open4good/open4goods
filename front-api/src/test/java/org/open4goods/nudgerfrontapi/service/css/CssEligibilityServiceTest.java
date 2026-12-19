@@ -86,6 +86,15 @@ class CssEligibilityServiceTest {
     }
 
     @Test
+    void productExcludedFromTheCatalogueIsNeverSent() {
+        Product p = eligible();
+        p.setExcluded(true);
+        CssEligibility result = evaluate(p);
+        assertThat(result.eligible()).isFalse();
+        assertThat(result.reasons()).containsExactly(CssExclusionReason.CATALOGUE_EXCLUDED);
+    }
+
+    @Test
     void gtinChecksum() {
         assertThat(CssEligibilityService.isValidGtin(CssTestFixtures.GTIN)).isTrue();
         assertThat(CssEligibilityService.isValidGtin("96385074")).isTrue();

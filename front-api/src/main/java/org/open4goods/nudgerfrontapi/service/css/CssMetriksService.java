@@ -352,6 +352,7 @@ public class CssMetriksService {
             case NO_REAL_TITLE -> "sans vrai titre";
             case INVALID_GTIN -> "GTIN invalide";
             case NO_CANONICAL_URL -> "sans URL canonique";
+            case CATALOGUE_EXCLUDED -> "produit exclu du catalogue";
         };
     }
 

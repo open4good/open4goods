@@ -665,13 +665,21 @@ page read it.
 
 - Eligibility (`CssEligibilityService`, one `CssExclusionReason` per failed rule): at least
   `front.css.min-merchant-domains` (2) distinct merchant domains with a fresh offer, an image, a real title (not the
-  GTIN, not a generic title), a valid GTIN, a canonical URL. Offers are read through `OfferFreshnessService` and the
+  GTIN, not a generic title), a valid GTIN, a canonical URL, not excluded from the catalogue (`Product#isExcluded()`,
+  GOU-4536). Offers are read through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
 - Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
   `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, `lowPrice`/`highPrice`/`numberOfOffers`/headline
   offer from the same fresh prices as the product page (amounts in micros, decimal arithmetic),
   `includedDestinations`, short `expirationDate`. `rating`, `reviewCount` and the ImpactScore are never sent.
   `productHighlights` is not filled: the index holds no such data.
+  - `description` (GOU-4536) is composed by `ProductSeoMetaService.buildFactualDescription`: product type, name, then the
+    governed attributes of the vertical (`popularAttributes`, `technicalFilters`, `ecoFilters`) as `name : value`. Google
+    refuses prices, promotional text and the name of the site there: never send the meta description of the page.
+  - `certifications`: the code is the EPREL **registration number**, from which Google finds the energy class. Without a
+    number, no certification is sent.
+- Images: Google reads them on `static.nudger.fr`, served by the `ui` module (`ui/src/main/resources/static/robots.txt`).
+  Closing `/images/` to Google gets every product page refused.
 - Dry run (`front.css.enabled=true`): `POST /admin/css/dry-run` (site editor role, like `/admin/cache/reset`) starts
   a background run (409 if one is running); `GET /admin/css/dry-run` returns the last report. Files written in
   `front.css.output-directory`: one `<vertical>.ndjson` per vertical (one `CssProductInput` per line) and

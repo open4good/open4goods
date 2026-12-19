@@ -28,7 +28,8 @@ import org.springframework.util.StringUtils;
  * (offers read through {@link OfferFreshnessService}, domains resolved by
  * {@link org.open4goods.nudgerfrontapi.service.MerchantDomainsService#domainResolver()}, so the registrable domain
  * and the affiliation networks exclusion are the rules of the merchant domains count), an image, a real title, a
- * valid GTIN and a canonical URL.
+ * valid GTIN and a canonical URL. A product excluded from the catalogue is never sent (GOU-4536): its vertical is
+ * not proven, so Google would receive a projector as a television.
  * </p>
  */
 @Service
@@ -78,6 +79,9 @@ public class CssEligibilityService {
         }
         if (canonicalPath(product, verticalConfig) == null) {
             reasons.add(CssExclusionReason.NO_CANONICAL_URL);
+        }
+        if (product.isExcluded()) {
+            reasons.add(CssExclusionReason.CATALOGUE_EXCLUDED);
         }
         return new CssEligibility(reasons, domains);
     }
@@ -168,14 +172,6 @@ public class CssEligibilityService {
             }
         }
         return null;
-    }
-
-    /**
-     * @param value a localisable value (title, description)
-     * @return its French value, or null
-     */
-    public static String french(java.util.Map<String, String> value) {
-        return localise(value);
     }
 
     /**

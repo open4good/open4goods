@@ -1,2 +1,10 @@
+# Host of the static resources (static.nudger.fr). Google must read the product images to review the product
+# pages sent by the CSS API (GOU-4536). Everything else stays closed: documents, videos, other crawlers.
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Storebot-Google
+Allow: /images/
+Disallow: /
+
 User-agent: *
 Disallow: /

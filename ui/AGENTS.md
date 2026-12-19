@@ -14,6 +14,9 @@ built and deployed (`ui-latest.jar`, port 8082) because it does three jobs:
    With `web-config.web-authentication: true` (beta), `GET /images/**`,
    `/videos/**` and `/pdfs/**` stay anonymous for the front's IPX; every other
    route needs authentication (`WebSecurityConfig`, GOU-4034).
+   `robots.txt` opens `/images/` to the Google crawlers only, everything else
+   is closed: Google refuses the product pages of the CSS API when it cannot
+   read their images (GOU-4536).
 2. **Sitemaps.** `SitemapGenerationService` writes
    `/opt/open4goods/sitemap/{lang}/*.xml` daily; the Nuxt containers mount and
    serve that folder.

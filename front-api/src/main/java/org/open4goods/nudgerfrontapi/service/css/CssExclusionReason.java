@@ -27,5 +27,8 @@ public enum CssExclusionReason {
     INVALID_GTIN,
 
     /** The canonical URL cannot be computed (no slug). */
-    NO_CANONICAL_URL
+    NO_CANONICAL_URL,
+
+    /** Excluded from the catalogue ({@code Product#isExcluded()}): not a product of its vertical, or incomplete. */
+    CATALOGUE_EXCLUDED
 }
