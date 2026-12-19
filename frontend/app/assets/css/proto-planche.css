@@ -333,3 +333,7 @@ html.proto-on .team-member-card { align-items: stretch !important; text-align: l
 html.proto-on .team-member-card__avatar { left: auto !important; background: none !important; }
 html.proto-on .team-member-card__name { margin-top: 8px !important; }
 html.proto-on .team-member-card__bio, html.proto-on .team-member-card__title { text-align: left !important; }
+@media (min-width: 960px) {
+  html.proto-on .category-results-toolbar__sort-select { min-width: 190px !important; flex: 0 0 190px !important; }
+}
+html.proto-b .search-page__results { max-width: calc(100vw - 32px) !important; }
