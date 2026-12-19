@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -181,6 +182,8 @@ public class SearchService {
 	private final ApiProperties apiProperties;
 	private final OfferFreshnessService offerFreshnessService;
 	private final GlobalSearchRelevance globalSearchRelevance;
+	/** Relevance rules per query language: stop words, {@code of} and {@code for} words (GOU-4418). */
+	private final Map<SearchLanguage, GlobalSearchRelevance> languageRelevances = new EnumMap<>(SearchLanguage.class);
 	private final MasterCanonicalProperties masterCanonicalProperties;
 	private volatile List<VerticalSuggestionEntry> verticalSuggestions = List.of();
 
@@ -193,7 +196,11 @@ public class SearchService {
 		this.productMappingService = productMappingService;
 		this.apiProperties = apiProperties;
 		this.offerFreshnessService = offerFreshnessService;
-		this.globalSearchRelevance = new GlobalSearchRelevance(globalSearchProperties, offerFreshnessService);
+		for (SearchLanguage language : SearchLanguage.values()) {
+			languageRelevances.put(language,
+					new GlobalSearchRelevance(globalSearchProperties, offerFreshnessService, language));
+		}
+		this.globalSearchRelevance = languageRelevances.get(SearchLanguage.FR);
 		this.masterCanonicalProperties = masterCanonicalProperties;
 	}
 
@@ -1049,8 +1056,8 @@ public class SearchService {
 	 * </p>
 	 *
 	 * @param query                    raw user query
-	 * @param domainLanguage           localisation hint (currently unused but kept for future
-	 *                                 enhancements)
+	 * @param domainLanguage           language of the query ({@link SearchLanguage#of}): offer name fields and
+	 *                                 relevance rules, French when {@code null}
 	 * @param filters                  optional filter criteria scoped to the global search
 	 * @param sort                     optional sort definition for global search results
 	 * @param missingVerticalPageable  pagination for missing-vertical results
@@ -1069,8 +1076,9 @@ public class SearchService {
 				? missingVerticalPageable
 				: PageRequest.of(0, GLOBAL_SEARCH_LIMIT);
 
-		Query accessoryQuery = globalSearchRelevance.accessoryQuery(sanitizedQuery);
-		Query longTailAccessoryQuery = globalSearchRelevance.longTailAccessoryQuery(sanitizedQuery);
+		GlobalSearchRelevance relevance = languageRelevances.get(SearchLanguage.of(domainLanguage));
+		Query accessoryQuery = relevance.accessoryQuery(sanitizedQuery);
+		Query longTailAccessoryQuery = relevance.longTailAccessoryQuery(sanitizedQuery);
 		MissingVerticalPagedResult missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, domainLanguage,
 				normalizedFilters, sort, effectivePageable, longTailAccessoryQuery, false);
 
@@ -1912,8 +1920,8 @@ public class SearchService {
 			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Pageable pageable,
 			Query accessoryQuery, boolean fuzzy) {
 
-		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy,
-				SearchLanguage.of(domainLanguage));
+		SearchLanguage language = SearchLanguage.of(domainLanguage);
+		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy, language);
 		Query longTailQuery = accessoryQuery == null ? base
 				: Query.of(q -> q.bool(b -> b.must(base).mustNot(accessoryQuery)));
 		int pageSize = Math.max(1, pageable.getPageSize());
@@ -1926,7 +1934,7 @@ public class SearchService {
 		if (accessoryQuery != null) {
 			// Names "<part> <query object>" that Elasticsearch cannot tell (GOU-2474): set apart in Java.
 			Map<Boolean, List<SearchHit<Product>>> split = displayable.stream().collect(Collectors.partitioningBy(
-					hit -> globalSearchRelevance.isForeignHeadProduct(sanitizedQuery, hit.getContent())));
+					hit -> languageRelevances.get(language).isForeignHeadProduct(sanitizedQuery, hit.getContent())));
 			foreignHeads = split.get(true);
 			displayable = split.get(false);
 		}

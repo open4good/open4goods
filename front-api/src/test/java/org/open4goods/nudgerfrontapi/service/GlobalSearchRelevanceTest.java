@@ -82,6 +82,54 @@ class GlobalSearchRelevanceTest {
     }
 
     @Test
+    void germanQueriesUseTheGermanForOfAndFillerWords() {
+        GlobalSearchRelevance german = new GlobalSearchRelevance(properties(List.of("filter", "trommel")),
+                new OfferFreshnessService(new OfferFreshnessProperties()), SearchLanguage.DE);
+        GlobalSearchRelevance french = new GlobalSearchRelevance(properties(List.of("filter", "trommel")),
+                new OfferFreshnessService(new OfferFreshnessProperties()));
+
+        assertThat(german.isAccessoryName("waschmaschine", "Bosch Motor für Waschmaschine")).isTrue();
+        // The part name stands after the head words: only the "of" word "der" tells it
+        assertThat(german.isAccessoryName("waschmaschine", "Bosch Serie 6 Trommel der Waschmaschine")).isTrue();
+        assertThat(german.isAccessoryName("waschmaschine", "Bosch Waschmaschine 8 kg")).isFalse();
+        assertThat(german.isAccessoryName("motor fur waschmaschine", "Bosch Motor für Waschmaschine")).isFalse();
+        assertThat(german.accessoryQuery("waschmaschine").toString()).contains("\"fur waschmaschine\"")
+                .doesNotContain("pour");
+        assertThat(german.isForeignHeadName("waschmaschine", "Die Waschmaschine von Bosch", null)).isFalse();
+        // The French rules stay the French ones
+        assertThat(french.isAccessoryName("waschmaschine", "Bosch Motor für Waschmaschine")).isFalse();
+        assertThat(french.isAccessoryName("waschmaschine", "Bosch Serie 6 Trommel der Waschmaschine")).isFalse();
+        assertThat(french.accessoryQuery("waschmaschine").toString()).contains("\"pour waschmaschine\"");
+        assertThat(french.isForeignHeadName("waschmaschine", "Die Waschmaschine von Bosch", null)).isTrue();
+    }
+
+    @Test
+    void englishQueriesUseTheEnglishForAndOfWords() {
+        GlobalSearchRelevance english = new GlobalSearchRelevance(properties(List.of("filter", "drum")),
+                new OfferFreshnessService(new OfferFreshnessProperties()), SearchLanguage.EN);
+
+        assertThat(english.isAccessoryName("washing machine", "Bosch Motor for Washing Machine")).isTrue();
+        assertThat(english.isAccessoryName("washing machine", "Bosch Series 6 Drum of washing machine")).isTrue();
+        assertThat(english.isAccessoryName("washing machine", "Bosch Washing Machine 8 kg")).isFalse();
+        assertThat(english.isAccessoryName("motor for washing machine", "Bosch Motor for Washing Machine")).isFalse();
+        assertThat(english.accessoryQuery("washing machine").toString()).contains("\"for washing machine\"")
+                .doesNotContain("pour");
+    }
+
+    @Test
+    void frenchKeepsTheWordsOfTheRulesBeforeLanguages() {
+        // Lists of GlobalSearchRelevance before GOU-4418: the French search does not change
+        assertThat(SearchLanguage.FR.forWord()).isEqualTo("pour");
+        assertThat(SearchLanguage.FR.ofWords()).containsExactly("de", "du", "des", "d");
+        assertThat(SearchLanguage.FR.queryStopWords()).containsExactlyInAnyOrder("pour", "de", "du", "des", "la", "le",
+                "les", "et", "avec", "sans", "un", "une", "compatible", "compatibles");
+        assertThat(SearchLanguage.FR.headFillerWords()).containsExactlyInAnyOrder("a", "au", "aux", "de", "d", "du",
+                "des", "le", "la", "les", "l", "un", "une", "et", "the");
+        assertThat(SearchLanguage.of(null)).isEqualTo(SearchLanguage.FR);
+        assertThat(SearchLanguage.of(org.open4goods.model.localization.DomainLanguage.fr)).isEqualTo(SearchLanguage.FR);
+    }
+
+    @Test
     void realProductsStayProducts() {
         GlobalSearchRelevance configured = configured();
 

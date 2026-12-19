@@ -820,6 +820,24 @@ class SearchServiceTest {
     }
 
     @Test
+    void globalSearch_englishQueryUsesTheEnglishRelevanceRules() throws Exception {
+        Product machine = GlobalSearchRelevanceTest.displayable(1, "Delonghi coffee machine Magnifica", now());
+        Product diffuser = GlobalSearchRelevanceTest.displayable(2, "Diffuser for coffee machine", now());
+        List<NativeQuery> queries = stubGlobalSearch(List.of(), List.of(machine), List.of(diffuser));
+
+        GlobalSearchResult result = serviceWithAccessoryTerms().globalSearch("coffee machine", DomainLanguage.en, null,
+                org.springframework.data.domain.Sort.unsorted(), null);
+
+        assertThat(gtins(result.missingVerticalResults())).containsExactly(1L);
+        NativeQuery verticalQuery = queries.stream().filter(q -> isVerticalQuery(q)).findFirst().orElseThrow();
+        assertThat(verticalQuery.getQuery().boosting().negative().toString()).contains("\"for coffee machine\"")
+                .doesNotContain("pour");
+        NativeQuery accessoryQuery = queries.stream().filter(SearchServiceTest::isAccessoryQuery).findFirst()
+                .orElseThrow();
+        assertThat(accessoryQuery.getQuery().toString()).contains("\"for coffee machine\"").doesNotContain("pour");
+    }
+
+    @Test
     void search_excludesProductsWhoseOnlyIndexedOfferIsStale_withTheConfiguredMaxAge() {
         OfferFreshnessService freshness = freshness(Duration.ofDays(3));
         SearchService service = new SearchService(repository, verticalsConfigService, productMappingService,
