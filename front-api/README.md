@@ -334,7 +334,10 @@ when the vertical sets `factualSummary.enabled: true` (`false` in
 `front.factual-summary.enabled-verticals` (env
 `FRONT_FACTUAL_SUMMARY_ENABLED_VERTICALS`, empty by default) turns it on for
 more verticals in one environment only, whatever the YAML flag: beta check of a
-vertical before the PR that sets its flag.
+vertical before the PR that sets its flag. Exception: the owner decision GOU-4548
+(19/12/2026) extends the summary to every vertical but `washing-machine` without
+a prior beta check; the check follows the merge, and the rollback is
+`factualSummary.enabled: false` in the faulty vertical.
 
 One sentence per fact, in this order, each dropped when its fact or one of its
 placeholders is missing (never filled):

@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +52,13 @@ class ProductFactualSummaryServiceTest {
     private static final Set<String> ENABLED_VERTICALS = Set.of("tv", "refrigerator", "freezer", "wine-cooler",
             "dishwasher");
 
+    /**
+     * A pronoun standing for the product (il, elle, it, -le, -la): each sentence picks its wording on its own, so
+     * after the first one it could follow a sentence about the warranty or the price and read as standing for it.
+     */
+    private static final Pattern PRODUCT_PRONOUN = Pattern.compile(
+            "(?<!\\p{L})(il|elle|it)(?!\\p{L})|\\p{L}-(la|le)(?!\\p{L})", Pattern.CASE_INSENSITIVE);
+
     private static VerticalsConfigService verticals;
 
     private VerticalConfig tv;
@@ -91,8 +99,10 @@ class ProductFactualSummaryServiceTest {
 
     /**
      * Lot 1 (GOU-4571): with the 4 facts most rated products of the vertical have (rank, one weak criterion,
-     * warranty, price), and with every fact the vertical can cite, the text keeps 80 to 150 words in both languages
-     * whatever the wording picked, and all its facts.
+     * warranty, price) and a single fresh offer, and with every fact the vertical can cite, the text keeps 80 to 150
+     * words in both languages and all its facts, on 60 GTINs (so 60 draws of the wordings), and no sentence but the
+     * first refers to the product by a pronoun. A repairability index is cited in dishwashers only: the 3 cold
+     * verticals have no legal index, so a merchant value must not be called official.
      */
     @ParameterizedTest
     @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher"})
@@ -107,14 +117,56 @@ class ProductFactualSummaryServiceTest {
                     assertThat(summary).as("%s %s %s rich=%s", verticalId, gtin, language, rich).isNotNull();
                     assertThat(ProductFactualSummaryService.countWords(summary.text())).as(summary.text())
                             .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
-                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(rich ? 6 : 4);
+                    boolean dishwasher = "dishwasher".equals(verticalId);
+                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(rich ? (dishwasher ? 6 : 5) : 4);
                     assertThat(summary.text()).doesNotContain("{", "}", "||", "[[", "null", "NaN", "Liebherr", "KGN39");
-                    if ("wine-cooler".equals(verticalId) && language == DomainLanguage.fr) {
-                        // "Cette cave à vin": feminine in French, never "il"
-                        assertThat(summary.text()).doesNotContain(" il ", "Il ");
+                    if (rich && dishwasher) {
+                        assertThat(summary.text()).containsAnyOf("indice", "index");
+                    } else {
+                        assertThat(summary.text()).doesNotContain("indice", "index");
                     }
+                    assertNoProductPronounAfterFirstSentence(summary.text());
                 }
             }
+        }
+    }
+
+    /**
+     * Lot 1 floor (GOU-4571): rank, repairability index, warranty and a single fresh offer, without any criterion.
+     * The cold verticals cite no index, so 3 facts and no text. Dishwashers get 4 facts: a few wordings fall under 80
+     * words, and that product gets no text, never a text out of bounds.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher"})
+    void lotOneFloorGivesNoTextOrEightyToOneHundredFiftyWords(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        int texts = 0;
+        for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+            for (DomainLanguage language : DomainLanguage.values()) {
+                Product product = appliance(gtin, verticalId, false);
+                product.getScores().remove("NOISE_LEVEL"); // no criterion
+                index(product, "REPAIRABILITY_INDEX", 9.4);
+                ProductFactualSummaryDto summary = service.build(product, vertical, language);
+                if (summary != null) {
+                    texts++;
+                    assertThat(ProductFactualSummaryService.countWords(summary.text())).as(summary.text())
+                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(4);
+                    assertNoProductPronounAfterFirstSentence(summary.text());
+                }
+            }
+        }
+        if ("dishwasher".equals(verticalId)) {
+            assertThat(texts).isPositive();
+        } else {
+            assertThat(texts).isZero();
+        }
+    }
+
+    private static void assertNoProductPronounAfterFirstSentence(String text) {
+        String[] sentences = text.split("(?<=\\.) ");
+        for (int i = 1; i < sentences.length; i++) {
+            assertThat(PRODUCT_PRONOUN.matcher(sentences[i]).find()).as(text).isFalse();
         }
     }
 
@@ -332,8 +384,9 @@ class ProductFactualSummaryServiceTest {
 
     /**
      * An appliance of a lot 1 vertical, rated in V2, rank 120 of 469, with a noise level worse than the average,
-     * a 2-year warranty and a fresh best price of 768 EUR (4 facts). Rich: also criteria better than the average,
-     * each vertical citing those of its matrix (energy, weight, water, standby), and a repairability index (6 facts).
+     * a 2-year warranty and a single fresh offer of 768 EUR (4 facts). Rich: also criteria better than the average,
+     * each vertical citing those of its matrix (energy, weight, water, standby), and a repairability index, cited by
+     * dishwashers only (5 or 6 facts).
      */
     private static Product appliance(long gtin, String vertical, boolean rich) {
         Product product = new Product(gtin);

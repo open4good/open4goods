@@ -228,6 +228,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - A template never names the product, never repeats a block of the page word for word, and stays
   grammatical for every value (avoid agreements with a variable: "le critère" + label in quotes, "au {position}
   rang"). A vertical is turned on by a separate PR, after the QA check in beta.
+- Exception (owner decision GOU-4548, 19/12/2026): the factual summary is extended to every vertical but
+  `washing-machine` (control) without a prior beta check; the beta check follows the merge, and the rollback is
+  `factualSummary.enabled: false` in the faulty vertical. Lot 1: `refrigerator`, `freezer`, `wine-cooler`,
+  `dishwasher` (GOU-4571).
 
 ## Canonical to the master page of duplicate pages
 
