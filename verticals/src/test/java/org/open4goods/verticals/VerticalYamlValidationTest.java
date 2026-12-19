@@ -288,6 +288,11 @@ class VerticalYamlValidationTest {
         assertThat(impactScore.getV2().getMinRealCriteriaCount()).isEqualTo(3);
         assertThat(impactScore.getV2().getMinRealWeightCoverage()).isEqualTo(0.5);
         assertThat(laptop.getEprelRequired()).isFalse();
+        // GOU-4532: no missing_eprel_low_coverage while hidden; the other verticals keep the rule
+        assertThat(laptop.getLowCoverageExclusion()).isFalse();
+        assertThat(verticalsConfigService.getConfigsWithoutDefault().stream()
+            .filter(v -> !"laptop".equals(v.getId())).map(VerticalConfig::getLowCoverageExclusion))
+            .as("lowCoverageExclusion outside laptop").containsOnlyNulls();
         Set<String> discarded = Set.of("EPEAT_TIER", "PCF_TOTAL_KGCO2E", "USB_C_CHARGING", "ENERGY_STAR_CERTIFIED",
             "BATTERY_CAPACITY_WH", "WARRANTY", "BATTERY_USER_REPLACEABLE", "MINAVAILABILITYSPAREPARTSYEARS",
             "MINAVAILABILITYSOFTWAREUPDATESYEARS", "DATA_QUALITY");

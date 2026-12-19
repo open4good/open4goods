@@ -141,7 +141,8 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   `true`). The filter cannot be lifted without V2, and going back to V1
   restores it, unless the vertical YAML declares `eprelRequired: false`
   (a vertical without EPREL label, `laptop`, GOU-4202), which wins and,
-  without weighted criterion, also skips the coverage rule;
+  without weighted criterion, also skips the coverage rule
+  (`lowCoverageExclusion: false` skips it too, GOU-4532, section 3);
 - `minRealWeightCoverage()`, `minRealCriteriaCount()` (`null` in V1), `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
@@ -505,6 +506,16 @@ product's brand and family, set by `BrandReliabilityAggregationService`
   products only: the dishwashers without EPREL and without enough criteria are
   mostly off topic (RAM, detergent) or professional models. A product with
   EPREL data is not concerned.
+- **Coverage rule lifted by the vertical** (GOU-4534, CTO decision on
+  GOU-4532). `lowCoverageExclusion: false` in the vertical YAML
+  (`VerticalConfig.getLowCoverageExclusion()`) skips
+  `missing_eprel_low_coverage`: a product without EPREL data and below the
+  thresholds stays in the catalogue and in search, not rated by the batch
+  (`NO_REAL_CRITERIA`, `FEW_CRITERIA`, `LOW_COVERAGE`). Absent or `true`
+  (every vertical but `laptop`), the rule applies. `laptop` sets it while
+  hidden: the rule excluded 18,748 of its 20,452 products with offers on
+  19/12 (prod); it goes back to `true`, or is removed, when the vertical
+  opens. The flag never lifts `missing_eprel` nor the EPREL categories.
 - **C of the exclusion is read from the attributes, never from the scores.**
   The batch clears the scores of an excluded product (`clearObsoleteScores`)
   and scores only non-excluded ones: a rule on the stored scores would keep a
