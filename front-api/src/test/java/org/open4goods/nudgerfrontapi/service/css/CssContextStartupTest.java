@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.controller.api.CssDryRunController;
+import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -45,11 +46,12 @@ class CssContextStartupTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(PropertiesOnly.class, CssEligibilityService.class, CssProductInputMapper.class,
                     CssDryRunService.class, CssDryRunController.class, CssSyncConfig.class, CssSyncService.class,
-                    CssDryRunStartupRunner.class, CssSyncStatsService.class)
+                    CssDryRunStartupRunner.class, CssSyncStatsService.class, CssVerdictService.class)
             .withBean(ProductRepository.class, () -> mock(ProductRepository.class))
             .withBean(VerticalsConfigService.class, () -> mock(VerticalsConfigService.class))
             .withBean(MerchantDomainsService.class, () -> mock(MerchantDomainsService.class))
             .withBean(OfferFreshnessService.class, () -> mock(OfferFreshnessService.class))
+            .withBean(AffiliationService.class, () -> mock(AffiliationService.class))
             .withBean(MeterRegistry.class, SimpleMeterRegistry::new);
 
     @Test
@@ -62,7 +64,19 @@ class CssContextStartupTest {
             assertThat(context).doesNotHaveBean(CssSyncService.class);
             assertThat(context).doesNotHaveBean(CssDryRunStartupRunner.class);
             assertThat(context).doesNotHaveBean(CssSyncStatsService.class);
+            assertThat(context).doesNotHaveBean(CssVerdictService.class);
         });
+    }
+
+    @Test
+    void verdictReadStartsWithTheSynchronisationDisabled() {
+        runner.withPropertyValues("front.css.enabled=true", "front.css.verdict.enabled=true",
+                "front.css.sync.simulated=true").run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(CssVerdictService.class);
+                    assertThat(context).hasSingleBean(SimulatedCssProductsClient.class);
+                    assertThat(context).doesNotHaveBean(CssSyncService.class);
+                });
     }
 
     @Test

@@ -959,6 +959,66 @@ class ProductMappingServiceTest {
     }
 
     /**
+     * GOU-4562: new at 500 EUR and occasion at 300 EUR. The top of the page puts the occasion forward, so does
+     * {@code headlineOffer}, with the link of its button; the JSON-LD and the Google CSS input read the same offer.
+     */
+    @Test
+    void headlineOfferIsTheOccasionOfferPutForwardByTheTopOfThePage() throws Exception {
+        long gtin = 56L;
+        Product product = new Product(gtin);
+        AggregatedPrice newOffer = offer("darty.com", 500, ProductCondition.NEW);
+        AggregatedPrice occasion = offer("backmarket.fr", 300, ProductCondition.OCCASION);
+        AggregatedPrices prices = new AggregatedPrices();
+        prices.setOffers(new HashSet<>(Set.of(newOffer, occasion)));
+        prices.setConditions(EnumSet.of(ProductCondition.NEW, ProductCondition.OCCASION));
+        product.setPrice(prices);
+
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(anyString(), anyString(), eq(product.gtin())))
+                .thenAnswer(invocation -> "token-" + invocation.getArgument(0));
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        assertThat(dto.offers().headlineOffer()).isEqualTo(dto.offers().bestOccasionOffer());
+        assertThat(dto.offers().headlineOffer().price()).isEqualTo(300.0);
+        assertThat(dto.offers().headlineOffer().condition()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(dto.offers().headlineOffer().url()).isEqualTo("/contrib/token-backmarket.fr");
+        assertThat(dto.offers().bestPrice().price()).isEqualTo(300.0);
+    }
+
+    @Test
+    void headlineOfferIsTheNewOfferWithoutOccasionAndNullWithoutOffer() throws Exception {
+        long gtin = 57L;
+        Product product = new Product(gtin);
+        AggregatedPrices prices = new AggregatedPrices();
+        prices.setOffers(new HashSet<>(Set.of(offer("darty.com", 500, ProductCondition.NEW),
+                offer("fnac.com", 480, ProductCondition.NEW))));
+        prices.setConditions(EnumSet.of(ProductCondition.NEW));
+        product.setPrice(prices);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+        assertThat(dto.offers().headlineOffer().datasourceName()).isEqualTo("fnac.com");
+        assertThat(dto.offers().headlineOffer().condition()).isEqualTo(ProductCondition.NEW);
+
+        Product empty = new Product(58L);
+        when(repository.getByIdWithoutEmbedding(58L)).thenReturn(empty);
+        assertThat(service.getProduct(58L, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr).offers()
+                .headlineOffer()).isNull();
+    }
+
+    private static AggregatedPrice offer(String merchant, double price, ProductCondition condition) {
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setDatasourceName(merchant);
+        offer.setUrl("https://" + merchant + "/p");
+        offer.setProductState(condition);
+        offer.setPrice(price);
+        offer.setCurrency(Currency.EUR);
+        offer.setTimeStamp(System.currentTimeMillis());
+        return offer;
+    }
+
+    /**
      * GOU-3377: the offer favicon comes from the merchant domain, not from the datasource name ("Boulanger" gave
      * {@code /api/favicon?url=https://Boulanger}, answered 400) nor from the offer URL (an awin1.com affiliation link).
      */

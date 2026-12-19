@@ -56,11 +56,6 @@
                     :variant="getSubsetStyle(group.key, subset).variant"
                     rounded="lg"
                     class="category-fast-filters__chip"
-                    :class="{
-                      'category-fast-filters__chip--white-text':
-                        !designV1Enabled &&
-                        getSubsetStyle(group.key, subset).isDark,
-                    }"
                   >
                     <span class="category-fast-filters__chip-label">
                       {{ resolveSubsetLabel(subset, group.key) }}
@@ -76,11 +71,6 @@
                 :variant="getSubsetStyle(group.key, subset).variant"
                 rounded="lg"
                 class="category-fast-filters__chip"
-                :class="{
-                  'category-fast-filters__chip--white-text':
-                    !designV1Enabled &&
-                    getSubsetStyle(group.key, subset).isDark,
-                }"
               >
                 <span class="category-fast-filters__chip-label">
                   {{ resolveSubsetLabel(subset, group.key) }}
@@ -126,8 +116,6 @@ const emit = defineEmits<{
 const loggedSubsets = new Set<string>()
 
 const { t } = useI18n()
-// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const subsets = computed(() => props.subsets ?? [])
 const activeSubsetIds = computed(() => props.activeSubsetIds ?? [])
@@ -259,7 +247,6 @@ const getSubsetStyle = (
 ): {
   color: string | undefined
   variant: 'flat' | 'outlined' | 'tonal'
-  isDark?: boolean
 } => {
   const isActive = isSubsetActive(subset)
 
@@ -277,7 +264,7 @@ const getSubsetStyle = (
     }
 
     if (isActive) {
-      return { color: color ?? 'primary', variant: 'flat', isDark: true }
+      return { color: color ?? 'primary', variant: 'flat' }
     } else if (color) {
       // For inactive impact scores, show them with color but outlined or tonal?
       // User said "solid design" potentially implies they want them always colored?
@@ -299,7 +286,7 @@ const getSubsetStyle = (
       // Active: Flat Error/Success/Info
       // Inactive: Outlined (Neutral) OR Outlined (Color).
       // Let's go with Active = Colored Flat.
-      return { color: color, variant: 'outlined', isDark: false }
+      return { color: color, variant: 'outlined' }
     }
   }
 
@@ -491,12 +478,6 @@ watch(groupedSubsets, () => {
   &__nav
     flex: 0 0 auto
     color: rgb(var(--v-theme-text-secondary))
-
-  // Flag off only: in v1 the flat chip keeps Vuetify's on-colour (white on #71E2A8 in dark: 1,6:1).
-  &__chip--white-text
-    color: rgb(var(--v-theme-text-on-inverse)) !important
-    :deep(.v-chip__content)
-      color: rgb(var(--v-theme-text-on-inverse)) !important
 
 @media (max-width: 959px)
 @media (max-width: 959px)

@@ -5,6 +5,7 @@ import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.util.UUID;
 
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.ContributionVote;
 import org.open4goods.services.contribution.repository.AffiliationClickRepository;
@@ -68,7 +69,8 @@ public class AffiliationService {
 
     /**
      * Serialises the provided datasource name, URL and product GTIN into a redirect token. The GTIN is recorded
-     * with the click when the token is consumed; tokens without GTIN remain valid.
+     * with the click when the token is consumed; tokens without GTIN remain valid. The same arguments always give
+     * the same token (GOU-4562).
      *
      * @param datasourceName the datasource generating the affiliation link
      * @param url            the destination URL to reach after decoding the token
@@ -79,6 +81,10 @@ public class AffiliationService {
         try {
             ContributionVote vote = new ContributionVote(datasourceName, url);
             vote.setGtin(StringUtils.hasText(gtin) ? gtin : null);
+            // Same offer, same token (GOU-4562): the redirect sets its own id and date, so none is serialised here
+            // and the Google CSS input does not change from one run to the next.
+            vote.setId(null);
+            vote.setTs(0L);
             String json = serialisationService.toJson(vote);
             String compressed = serialisationService.compressString(json);
             return URLEncoder.encode(compressed, Charset.defaultCharset());
@@ -86,6 +92,21 @@ public class AffiliationService {
         catch (SerialisationException exception) {
             throw new AffiliationTrackingException("Unable to serialise affiliation link", exception);
         }
+    }
+
+    /**
+     * Path of the {@code /contrib/} redirect of an offer, the link of its button on the product page (GOU-4562).
+     *
+     * @param offer offer to link, may be {@code null}
+     * @param gtin  GTIN of the product the offer belongs to, or {@code null}
+     * @return {@code /contrib/<token>}, or {@code null} when the offer has no merchant or no URL
+     */
+    public String offerContribPath(AggregatedPrice offer, String gtin) {
+        if (offer == null || !StringUtils.hasText(offer.getDatasourceName()) || !StringUtils.hasText(offer.getUrl())) {
+            return null;
+        }
+        return AffiliationPartnerService.CONTRIB_ENDPOINT
+                + encryptAffiliationLink(offer.getDatasourceName(), offer.getUrl(), gtin);
     }
 
     /**

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Exemple contraste-textes : color(srgb) et couleurs non lues (GOU-4581)</title>
+<!-- Lancer (depuis frontend/) :
+  (cd ../docs/design/outils/exemples && python3 -m http.server 8765 &)   # serveur local, à arrêter après
+  THEMES=light WIDTHS=1440 PW=$PWD/node_modules/@playwright/test/index.mjs \
+    node ../docs/design/outils/contraste-textes.mjs http://localhost:8765 /tmp/ex.json /contraste-color-srgb.html
+Attendu : 5 textes mesurés dont 3 échecs (ratios 2.85, 2.85, 1.07), 2 non lus (oklch texte, oklch fond) listés dans `unparsed`. -->
+<style>body{background:#fff;font:20px sans-serif;margin:16px}p{margin:8px 0;padding:4px}</style></head>
+<body>
+<p id="srgb-ok" style="color:color(srgb 0.1 0.1 0.1)">srgb sombre sur blanc (passe)</p>
+<p id="srgb-clair" style="color:color(srgb 0.6 0.6 0.6)">srgb gris clair sur blanc (échoue, ~2.8)</p>
+<p id="srgb-alpha" style="color:color(srgb 0 0 0 / 0.4)">srgb noir alpha 0.4 sur blanc (échoue, 2.85)</p>
+<p id="fond-srgb" style="background-color:color(srgb 0.1 0.1 0.4);color:#fff">texte blanc sur fond color(srgb) (passe)</p>
+<p id="degrade-srgb" style="background-image:linear-gradient(color(srgb 1 1 0),color(srgb 1 0.5 0));color:#fff">texte blanc sur dégradé color(srgb) (échoue)</p>
+<p id="oklch-texte" style="color:oklch(0.4 0.1 200)">texte oklch : non lu, listé dans unparsed</p>
+<p id="oklch-fond" style="background-color:oklch(0.9 0.05 100);color:#000">fond oklch : non lu, listé dans unparsed</p>
+</body></html>

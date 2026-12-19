@@ -99,9 +99,13 @@ A product query keeps `SearchService.singleStaleOfferQuery(offerFreshnessService
 
 Google CSS preparation is configured via `front.css.*` mapped by `CssProperties` (disabled by default; dry run
 by default; the Google client exists only with `front.css.sync.enabled=true` (GOU-2081, README "Google CSS
-synchronisation"), never in CI/beta: use `SimulatedCssProductsClient`). The eligibility reads offers
+synchronisation") or `front.css.verdict.enabled=true` (read only, GOU-4496, README "Verdict of Google"), never in
+CI/beta: use `SimulatedCssProductsClient`; the verdict path never inserts nor deletes). The eligibility reads offers
 through `OfferFreshnessService` and merchant domains through `MerchantDomainsService.domainResolver()` (see README
-"Google CSS dry run"); never send `rating`/`reviewCount`. The scheduled dry run (`front.css.dry-run-cron`, `-` =
+"Google CSS dry run"); never send `rating`/`reviewCount`. The offer sent as headline offer is
+`OfferFreshnessService.headlineOffer`, the one of the top of the page and `offers.headlineOffer` (GOU-4562, README
+"Headline offer"): never another rule, never a fallback to another offer, and `headlineOfferLink` is its `/contrib/`
+link, never `cppLink`. The scheduled dry run (`front.css.dry-run-cron`, `-` =
 disabled by default) goes through `CssDryRunService#start()`; figures for monitoring come from the files only
 (`CssDryRunService#persistedReport()`, `CssSyncStatsService`, GOU-4497): never a scan or a Google call per HTTP
 request, never a GTIN in an aggregate. `GET /api/metriks/css` (`MetriksController`, `CssMetriksService`, GOU-4498)

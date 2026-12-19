@@ -12,17 +12,6 @@
     >
       <template #subtitle>
         <p class="page-header__subtitle">{{ heroSubtitle }}</p>
-        <p
-          v-if="productCount && !designV1Enabled"
-          class="d-flex align-center justify-center gap-2 mt-2 text-medium-emphasis"
-        >
-          <v-icon
-            icon="mdi-package-variant-closed"
-            size="18"
-            aria-hidden="true"
-          />
-          <span>{{ compareSummary }}</span>
-        </p>
       </template>
 
       <template v-if="heroBackLink" #actions>
@@ -184,23 +173,9 @@
                 role="columnheader"
               >
                 <ImpactScoreNote
-                  v-if="designV1Enabled"
                   size="card"
                   class="compare-grid__product-impact"
                   v-bind="resolveImpactScoreNote(product.product)"
-                />
-                <ImpactScoreNotRated
-                  v-else-if="isNotRated(product)"
-                  :status="impactStatusOf(product)!"
-                  class="compare-grid__product-impact"
-                />
-                <ImpactScore
-                  v-else-if="product.impactScore !== null"
-                  :score="product.impactScore"
-                  :max="20"
-                  size="medium"
-                  class="compare-grid__product-impact"
-                  flat
                 />
                 <p
                   v-if="criteriaCountLabel(product)"
@@ -967,8 +942,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
-import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
-import ImpactScoreNotRated from '~/components/shared/ui/ImpactScoreNotRated.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import {
@@ -983,7 +956,11 @@ import {
 } from '~/services/compare/CompareService'
 import { useProductCompareStore } from '~/stores/useProductCompareStore'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
-import { formatBestPrice, formatOffersCount } from '~/utils/_product-pricing'
+import {
+  formatBestPrice,
+  formatOfferPrice,
+  formatOffersCount,
+} from '~/utils/_product-pricing'
 import {
   formatAttributeValue,
   resolveAttributeRawValueByKey,
@@ -995,7 +972,6 @@ import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import type {
   AttributeConfigDto,
-  ProductAggregatedPriceDto,
   ProductDto,
   ProductScoreDto,
   VerticalConfigFullDto,
@@ -1062,8 +1038,6 @@ const comparePath = computed(() =>
 )
 
 const productCount = computed(() => products.value.length)
-// DA v1: the count moves to the banner meta line (PageHeader `meta`).
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const canDisplayComparison = computed(() => productCount.value >= 2)
 
@@ -1314,41 +1288,6 @@ const filterSparseAttributeRows = (rows: AttributeRow[]): AttributeRow[] => {
   return rows.filter(row => hasEnoughAvailability(row.availability))
 }
 
-const formatPrice = (
-  offer: ProductAggregatedPriceDto | undefined,
-  product: ProductDto
-): string | null => {
-  if (!offer) {
-    return null
-  }
-
-  const price = offer.price
-  const currency = offer.currency ?? product.offers?.bestPrice?.currency
-  const shortPrice = offer.shortPrice?.trim()
-
-  if (shortPrice) {
-    if (currency && !/[^0-9.,\s-]/u.test(shortPrice)) {
-      return `${shortPrice} ${currency}`.trim()
-    }
-
-    return shortPrice
-  }
-
-  if (price == null) {
-    return null
-  }
-
-  if (currency) {
-    try {
-      return n(price, { style: 'currency', currency })
-    } catch {
-      return `${n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`.trim()
-    }
-  }
-
-  return n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
 const resolveScoreValue = (
   score: ProductScoreDto | null | undefined
 ): { display: string | null; numeric: number | null } => {
@@ -1482,8 +1421,11 @@ const priceRows = computed<AttributeRow[]>(() => {
       label: t('compare.pricing.newPrice'),
       values: productEntries.value.map(
         entry =>
-          formatPrice(entry.product.offers?.bestNewOffer, entry.product) ??
-          formatBestPrice(entry.product, t, n)
+          formatOfferPrice(
+            entry.product.offers?.bestNewOffer,
+            n,
+            entry.product.offers?.bestPrice?.currency
+          ) ?? formatBestPrice(entry.product, t, n)
       ),
       highlight: computeHighlightSet(newPrices, 'lower'),
       availability: newPrices.map(value => value != null),
@@ -1493,7 +1435,11 @@ const priceRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-rotate-orbit',
       label: t('compare.pricing.occasionPrice'),
       values: productEntries.value.map(entry =>
-        formatPrice(entry.product.offers?.bestOccasionOffer, entry.product)
+        formatOfferPrice(
+          entry.product.offers?.bestOccasionOffer,
+          n,
+          entry.product.offers?.bestPrice?.currency
+        )
       ),
       highlight: computeHighlightSet(occasionPrices, 'lower'),
       availability: occasionPrices.map(value => value != null),

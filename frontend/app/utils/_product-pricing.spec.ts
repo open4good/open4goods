@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
 import {
   AFFILIATE_LINK_REL,
   formatBestPrice,
+  formatOfferPrice,
   formatPrice,
   openAffiliateLinkInNewTab,
   resolveOfferHref,
   withAffiliationContent,
 } from './_product-pricing'
-import type { ProductDto } from '~~/shared/api-client'
+import type {
+  ProductAggregatedPriceDto,
+  ProductDto,
+} from '~~/shared/api-client'
 
 const frNumberFormatter = (value: number, options?: Intl.NumberFormatOptions) =>
   new Intl.NumberFormat('fr-FR', options).format(value)
@@ -32,6 +37,57 @@ describe('formatPrice', () => {
 
     expect(result).not.toMatch(/\d\.\d/)
     expect(result).toMatch(/^1.890,00$/u)
+  })
+})
+
+describe('formatOfferPrice', () => {
+  // Same `n` as the pages: vue-i18n in the French locale of the site.
+  const { n } = createI18n({ legacy: false, locale: 'fr-FR' }).global
+  const frEur = (value: number) =>
+    new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(value)
+  // Offer as front-api sends it: `shortPrice` is the server string, pattern
+  // "0.#" (1067.88 -> "1067.9").
+  const offer = (
+    price?: number,
+    currency?: 'EUR'
+  ): ProductAggregatedPriceDto => ({
+    price,
+    currency,
+    shortPrice: price == null ? null : String(Math.round(price * 10) / 10),
+  })
+
+  it('formats thousands and cents like the product page, without rounding (GOU-4598)', () => {
+    const result = formatOfferPrice(offer(1067.88, 'EUR'), n)
+
+    expect(result).toBe(frEur(1067.88))
+    // Narrow no-break space between thousands, no-break space before the symbol.
+    expect(result).toBe('1\u202f067,88\u00a0€')
+  })
+
+  it('always shows two decimals', () => {
+    expect(formatOfferPrice(offer(433.2, 'EUR'), n)).toBe(frEur(433.2))
+  })
+
+  it('shows ,00 for a price without cents', () => {
+    expect(formatOfferPrice(offer(999, 'EUR'), n)).toBe(frEur(999))
+  })
+
+  it('uses the fallback currency when the offer has none', () => {
+    expect(formatOfferPrice(offer(1067.88), n, 'EUR')).toBe(frEur(1067.88))
+  })
+
+  it('returns null without a numeric price, never the shortPrice', () => {
+    expect(formatOfferPrice(undefined, n)).toBeNull()
+    expect(formatOfferPrice(null, n)).toBeNull()
+    expect(formatOfferPrice(offer(undefined, 'EUR'), n)).toBeNull()
+    const shortPriceOnly: ProductAggregatedPriceDto = {
+      currency: 'EUR',
+      shortPrice: '1067.9',
+    }
+    expect(formatOfferPrice(shortPriceOnly, n)).toBeNull()
   })
 })
 

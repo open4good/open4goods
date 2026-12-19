@@ -36,7 +36,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 
 /**
  * Metriks schema 2.0 events of the Google CSS work (GOU-4498), served by {@code GET /api/metriks/css}: the
- * eligibility of the last persisted dry run report and the synchronisation figures of its files (GOU-4497).
+ * eligibility of the last persisted dry run report, the synchronisation figures of its files (GOU-4497) and the
+ * totals of the last read of the verdict of Google ({@code verdict/summary.json}, GOU-4496).
  * <ul>
  * <li>Reads files only: never starts a dry run, never scans the index, never calls Google.</li>
  * <li>Aggregates only: counts per vertical and per reason, never a GTIN.</li>
@@ -71,6 +72,16 @@ public class CssMetriksService {
     static final String STATE_FILE_UNREADABLE = "État de la synchro CSS illisible (détail dans les logs de front-api)";
     static final String HISTORY_UNREADABLE =
             "Historique de la synchro CSS illisible (détail dans les logs de front-api)";
+    static final String DRY_RUN_FAILED =
+            "Dernier mode à blanc CSS en échec : rapport précédent conservé (détail dans les logs de front-api)";
+    static final String VERDICT_UNREADABLE =
+            "Verdict Google CSS illisible (détail dans les logs de front-api)";
+    static final String VERDICT_FAILED = "Dernière lecture du verdict Google CSS en échec (cause dans params.failure)";
+    static final String VERDICT_STALE = "Verdict Google CSS périmé : aucune lecture depuis plus de deux intervalles";
+    static final String STATE_FAILED = "failed";
+    static final String STATE_VERDICT_DISABLED = "verdict_disabled";
+    static final String STATE_NO_VERDICT = "no_verdict";
+    static final String STATE_STALE = "stale";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CssMetriksService.class);
     private static final String UNIT = "count";
@@ -92,6 +103,20 @@ public class CssMetriksService {
     private static final String DELETED = "css.sync.deleted_24h";
     private static final String REJECTED = "css.sync.rejected_24h";
     private static final String RUNS = "css.sync.runs_24h";
+    private static final String ABORTED = "css.sync.aborted_24h";
+    private static final String CAPPED = "css.sync.capped_24h";
+    private static final String ERRORS = "css.sync.errors_24h";
+    private static final String WITHHELD = "css.sync.deletes_withheld_24h";
+    private static final List<String> VERDICT_TAGS = List.of("google-css", "verdict");
+    private static final String PERCENT = "percent";
+    private static final String V_PRODUCTS = "css.verdict.products";
+    private static final String V_APPROVED = "css.verdict.approved";
+    private static final String V_PENDING = "css.verdict.pending";
+    private static final String V_DISAPPROVED = "css.verdict.disapproved";
+    private static final String V_NO_STATUS = "css.verdict.no_status";
+    private static final String V_APPROVED_PER_100 = "css.verdict.approved_per_100";
+    private static final String V_ISSUES = "css.verdict.with_issues";
+    private static final String V_QUOTA = "css.verdict.quota_usage_max";
 
     private final CssProperties properties;
     private final Supplier<CssDryRunService> dryRunService;
@@ -131,7 +156,7 @@ public class CssMetriksService {
         CssSyncStatsService.SyncWindow window = stats == null ? null : readWindow(stats);
 
         // Verticals known by the report or the state: their events go to 0 instead of disappearing from /metriks
-        Set<String> reportVerticals = report != null && report.state() == PersistedReport.State.PRESENT
+        Set<String> reportVerticals = report != null && report.report() != null
                 && report.report().verticals() != null ? report.report().verticals().keySet() : Set.of();
         Set<String> stateVerticals = held == null ? Set.of() : held.byVertical().keySet();
         Set<String> eligibilityVerticals = idSegments(reportVerticals, stateVerticals.stream()
@@ -140,6 +165,7 @@ public class CssMetriksService {
 
         List<MetriksEvent> events = new ArrayList<>(eligibilityEvents(report, eligibilityVerticals));
         events.addAll(syncEvents(stats, held, window, syncVerticals));
+        events.addAll(safeVerdictEvents());
         return MetriksResponse.of(new MetriksPeriod(today, today), events);
     }
 
@@ -178,7 +204,8 @@ public class CssMetriksService {
             case PRESENT -> safeEligibilityFromReport(report.report(), verticals);
             case ABSENT -> eligibilityWithoutReport(STATE_NO_REPORT, " (aucun rapport)",
                     "Aucun rapport de mode à blanc persisté : aucun passage n'est encore terminé.", verticals);
-            case UNREADABLE -> eligibilityErrors(verticals);
+            case UNREADABLE -> eligibilityErrors(verticals, REPORT_UNREADABLE, Map.of("state", STATE_UNREADABLE));
+            case FAILED -> eligibilityErrors(verticals, DRY_RUN_FAILED, failedParams(report.report()));
         };
     }
 
@@ -188,7 +215,7 @@ public class CssMetriksService {
             return eligibilityFromReport(report, verticals);
         } catch (RuntimeException e) {
             LOGGER.warn("CSS Metriks: dry run report inconsistent: {}", e.toString());
-            return eligibilityErrors(verticals);
+            return eligibilityErrors(verticals, REPORT_UNREADABLE, Map.of("state", STATE_UNREADABLE));
         }
     }
 
@@ -260,23 +287,30 @@ public class CssMetriksService {
         return events;
     }
 
-    private List<MetriksEvent> eligibilityErrors(Set<String> verticals) {
-        Map<String, Object> params = Map.of("state", STATE_UNREADABLE);
+    /** A failed run keeps the date of the report it left in place. */
+    private static Map<String, Object> failedParams(CssDryRunReport report) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("state", STATE_FAILED);
+        params.put("generatedAt", toSecond(report.generatedAt()));
+        return params;
+    }
+
+    private List<MetriksEvent> eligibilityErrors(Set<String> verticals, String message, Map<String, Object> params) {
         List<MetriksEvent> events = new ArrayList<>();
-        events.add(error(ELIGIBLE, eligibleName(""), eligibleDescription(), REPORT_UNREADABLE, params,
+        events.add(error(ELIGIBLE, eligibleName(""), eligibleDescription(), message, params,
                 ELIGIBILITY_TAGS));
-        events.add(error(EXAMINED, examinedName(""), examinedDescription(), REPORT_UNREADABLE, params,
+        events.add(error(EXAMINED, examinedName(""), examinedDescription(), message, params,
                 ELIGIBILITY_TAGS));
         for (CssExclusionReason reason : CssExclusionReason.values()) {
             events.add(error(excludedId(reason), excludedName(reason, ""), excludedDescription(reason),
-                    REPORT_UNREADABLE, withReason(params, reason), ELIGIBILITY_TAGS));
+                    message, withReason(params, reason), ELIGIBILITY_TAGS));
         }
         for (String vertical : verticals) {
             events.add(error(VERTICAL_PREFIX + vertical + ".eligible", verticalEligibleName(vertical, ""),
-                    verticalEligibleDescription(), REPORT_UNREADABLE, withVertical(params, vertical),
+                    verticalEligibleDescription(), message, withVertical(params, vertical),
                     ELIGIBILITY_TAGS));
             events.add(error(VERTICAL_PREFIX + vertical + ".examined", verticalExaminedName(vertical, ""),
-                    verticalExaminedDescription(), REPORT_UNREADABLE, withVertical(params, vertical),
+                    verticalExaminedDescription(), message, withVertical(params, vertical),
                     ELIGIBILITY_TAGS));
         }
         return events;
@@ -353,6 +387,8 @@ public class CssMetriksService {
             case INVALID_GTIN -> "GTIN invalide";
             case NO_CANONICAL_URL -> "sans URL canonique";
             case CATALOGUE_EXCLUDED -> "produit exclu du catalogue";
+            case UNUSABLE_HEADLINE_OFFER -> "offre principale sans prix, sans lien ou en rupture";
+            case STALE_HEADLINE_OFFER -> "offre principale trop ancienne";
         };
     }
 
@@ -486,6 +522,16 @@ public class CssMetriksService {
         }
         Map<String, Object> rejectedParams = new LinkedHashMap<>(params);
         rejectedParams.put("rows", rejectedRows);
+        Map<String, Object> abortedParams = new LinkedHashMap<>(params);
+        abortedParams.put("rows", reasonRows(window.failures() == null ? Map.of() : window.failures()));
+        Map<String, Object> errorsParams = new LinkedHashMap<>(params);
+        errorsParams.put("products", window.productErrors());
+        errorsParams.put("verticals", window.verticalErrors());
+        Map<String, Object> withheldParams = new LinkedHashMap<>(params);
+        withheldParams.put("deletesWithheld", window.deletesWithheld());
+        withheldParams.put("rows", reasonRows(window.withheld() == null ? Map.of() : window.withheld()));
+        long withheldRuns = window.withheld() == null ? 0
+                : window.withheld().values().stream().mapToLong(Long::longValue).sum();
 
         return List.of(
                 ok(INSERTED, insertedName(marker), insertedDescription() + why, window.inserted(), params, SYNC_TAGS),
@@ -493,10 +539,28 @@ public class CssMetriksService {
                 ok(DELETED, deletedName(marker), deletedDescription() + why, window.deleted(), params, SYNC_TAGS),
                 ok(REJECTED, rejectedName(marker), rejectedDescription() + why, rejectedTotal, rejectedParams,
                         SYNC_TAGS),
-                ok(RUNS, runsName(marker), runsDescription() + why, window.runs(), params, SYNC_TAGS));
+                ok(RUNS, runsName(marker), runsDescription() + why, window.runs(), params, SYNC_TAGS),
+                ok(ABORTED, abortedName(marker), abortedDescription() + why, window.aborted(), abortedParams,
+                        SYNC_TAGS),
+                ok(CAPPED, cappedName(marker), cappedDescription() + why, window.capped(), params, SYNC_TAGS),
+                ok(ERRORS, errorsName(marker), errorsDescription() + why,
+                        window.productErrors() + window.verticalErrors(), errorsParams, SYNC_TAGS),
+                ok(WITHHELD, withheldName(marker), withheldDescription() + why, withheldRuns, withheldParams,
+                        SYNC_TAGS));
     }
 
-    /** The history exists but cannot be read: the five 24 h events are failures (the next run replaces it). */
+    private static List<Map<String, Object>> reasonRows(Map<String, Long> counts) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        new TreeMap<>(counts).forEach((reason, count) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("reason", reason);
+            row.put("count", count);
+            rows.add(row);
+        });
+        return rows;
+    }
+
+    /** The history exists but cannot be read: the 24 h events are failures (the next run replaces it). */
     private static List<MetriksEvent> windowErrors(Map<String, Object> base) {
         Map<String, Object> params = errorParams(base);
         return List.of(
@@ -504,7 +568,11 @@ public class CssMetriksService {
                 error(RENEWED, renewedName(""), renewedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
                 error(DELETED, deletedName(""), deletedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
                 error(REJECTED, rejectedName(""), rejectedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                error(RUNS, runsName(""), runsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
+                error(RUNS, runsName(""), runsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(ABORTED, abortedName(""), abortedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(CAPPED, cappedName(""), cappedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(ERRORS, errorsName(""), errorsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(WITHHELD, withheldName(""), withheldDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
     }
 
     private static String verticalHeldName(String vertical, String marker) {
@@ -530,7 +598,11 @@ public class CssMetriksService {
                 ok(RENEWED, renewedName(marker), renewedDescription() + why, null, params, SYNC_TAGS),
                 ok(DELETED, deletedName(marker), deletedDescription() + why, null, params, SYNC_TAGS),
                 ok(REJECTED, rejectedName(marker), rejectedDescription() + why, null, params, SYNC_TAGS),
-                ok(RUNS, runsName(marker), runsDescription() + why, null, params, SYNC_TAGS));
+                ok(RUNS, runsName(marker), runsDescription() + why, null, params, SYNC_TAGS),
+                ok(ABORTED, abortedName(marker), abortedDescription() + why, null, params, SYNC_TAGS),
+                ok(CAPPED, cappedName(marker), cappedDescription() + why, null, params, SYNC_TAGS),
+                ok(ERRORS, errorsName(marker), errorsDescription() + why, null, params, SYNC_TAGS),
+                ok(WITHHELD, withheldName(marker), withheldDescription() + why, null, params, SYNC_TAGS));
     }
 
     private static Map<String, Object> errorParams(Map<String, Object> base) {
@@ -595,6 +667,174 @@ public class CssMetriksService {
 
     private static String runsDescription() {
         return "Passages de synchro terminés dans les 24 h ; date du dernier passage dans params.lastRunAt.";
+    }
+
+    private static String abortedName(String marker) {
+        return "CSS : passages interrompus ou en échec (24 h)" + marker;
+    }
+
+    private static String abortedDescription() {
+        return "Passages de synchro arrêtés avant leur fin dans les 24 h : refus d'accès, trop d'échecs de suite, "
+                + "arrêt de front-api ou exception ; une cause d'échec par ligne dans params.rows.";
+    }
+
+    private static String cappedName(String marker) {
+        return "CSS : passages plafonnés (24 h)" + marker;
+    }
+
+    private static String cappedDescription() {
+        return "Passages de synchro arrêtés sur front.css.sync.max-products-per-run dans les 24 h.";
+    }
+
+    private static String errorsName(String marker) {
+        return "CSS : produits et verticales sautés sur une erreur (24 h)" + marker;
+    }
+
+    private static String errorsDescription() {
+        return "Produits (params.products) et verticales (params.verticals) sautés sur une erreur par les passages "
+                + "des 24 h ; le passage continue sans eux (GOU-4569).";
+    }
+
+    private static String withheldName(String marker) {
+        return "CSS : passages aux suppressions retenues (24 h)" + marker;
+    }
+
+    private static String withheldDescription() {
+        return "Passages des 24 h dont aucune suppression n'est partie : partenaires d'affiliation non chargés "
+                + "(NO_PARTNERS) ou plus de front.css.sync.max-delete-ratio des fiches détenues (TOO_MANY_DELETES) ; "
+                + "une cause par ligne dans params.rows, suppressions retenues dans params.deletesWithheld. Les "
+                + "fiches retenues expirent seules chez Google.";
+    }
+
+    // ------------------------------------------------------------------
+    // Verdict of Google (GOU-4496)
+    // ------------------------------------------------------------------
+
+    /** Every verdict event, in this order: ids, names and descriptions. */
+    private static final List<String[]> VERDICT_EVENTS = List.of(
+            new String[] { V_PRODUCTS, "CSS : fiches détenues selon Google",
+                    "Fiches que Google renvoie à la dernière lecture de cssProducts.list (date dans params.readAt)." },
+            new String[] { V_APPROVED, "CSS : fiches approuvées par Google",
+                    "Fiches approuvées pour le pays de params.country par chaque destination qui le cite." },
+            new String[] { V_PENDING, "CSS : fiches en attente chez Google",
+                    "Fiches en attente pour le pays de params.country dans une destination, refusées par aucune." },
+            new String[] { V_DISAPPROVED, "CSS : fiches refusées par Google",
+                    "Fiches refusées pour le pays de params.country par au moins une destination." },
+            new String[] { V_NO_STATUS, "CSS : fiches sans statut pour le pays",
+                    "Fiches dont aucune destination ne cite le pays de params.country." },
+            new String[] { V_APPROVED_PER_100, "CSS : fiches approuvées pour 100 détenues",
+                    "Repère : fiches approuvées pour 100 fiches que Google détient." },
+            new String[] { V_ISSUES, "CSS : fiches avec anomalies",
+                    "Fiches avec au moins une anomalie (itemLevelIssues) pour le pays ; les 20 anomalies les plus "
+                            + "fréquentes dans params.rows (code, attribute, servability, fiches)." },
+            new String[] { V_QUOTA, "CSS : consommation du quota Google",
+                    "Plus forte consommation journalière d'un groupe de quota de l'API CSS, en % ; un groupe par "
+                            + "ligne dans params.rows." });
+
+    /** A summary whose figures cannot be built (bad date, missing list) gives errors, never a 500. */
+    private List<MetriksEvent> safeVerdictEvents() {
+        try {
+            return verdictEvents();
+        } catch (RuntimeException e) {
+            LOGGER.warn("CSS Metriks: verdict summary inconsistent: {}", e.toString());
+            return verdictErrors(VERDICT_UNREADABLE, Map.of("state", STATE_UNREADABLE));
+        }
+    }
+
+    /** Events of {@code verdict/summary.json}; ids are emitted whatever the state. */
+    private List<MetriksEvent> verdictEvents() {
+        if (!properties.isEnabled() || !properties.getVerdict().isEnabled()) {
+            String why = properties.isEnabled()
+                    ? " Lecture du verdict désactivée (front.css.verdict.enabled=false)."
+                    : " Module CSS désactivé dans cet environnement (front.css.enabled=false).";
+            return verdictWithoutFigures(properties.isEnabled() ? STATE_VERDICT_DISABLED : STATE_CSS_DISABLED,
+                    properties.isEnabled() ? " (lecture désactivée)" : " (CSS désactivé)", why);
+        }
+        CssVerdictSummary summary;
+        try {
+            summary = CssVerdictStore.of(properties).readSummary();
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("CSS Metriks: verdict summary unreadable ({}{})", e.getClass().getSimpleName(), location(e));
+            return verdictErrors(VERDICT_UNREADABLE, Map.of("state", STATE_UNREADABLE));
+        }
+        if (summary == null) {
+            return verdictWithoutFigures(STATE_NO_VERDICT, " (aucune lecture)",
+                    " Aucune lecture du verdict n'est encore terminée.");
+        }
+        Map<String, Object> base = new LinkedHashMap<>();
+        base.put("readAt", toSecond(summary.readAt()));
+        base.put("country", summary.country());
+        if (summary.failure() != null) {
+            base.put("state", STATE_FAILED);
+            base.put("failure", summary.failure());
+            return verdictErrors(VERDICT_FAILED, base);
+        }
+        Instant readAt = Instant.parse(summary.readAt());
+        if (readAt.isBefore(clock.instant().minus(properties.getVerdict().getInterval().multipliedBy(2)))) {
+            base.put("state", STATE_STALE);
+            return verdictErrors(VERDICT_STALE, base);
+        }
+        base.put("state", STATE_OK);
+        base.put("destinations", summary.destinations());
+        List<Map<String, Object>> issueRows = new ArrayList<>();
+        summary.issues().forEach(i -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("code", i.code());
+            row.put("attribute", i.attribute());
+            row.put("servability", i.servability());
+            row.put("count", i.products());
+            issueRows.add(row);
+        });
+        List<Map<String, Object>> quotaRows = new ArrayList<>();
+        double quotaMax = 0;
+        for (CssVerdictSummary.Quota q : summary.quotas()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("name", q.name());
+            row.put("usage", q.usage());
+            row.put("limit", q.limit());
+            row.put("minuteLimit", q.minuteLimit());
+            quotaRows.add(row);
+            if (q.limit() > 0) {
+                quotaMax = Math.max(quotaMax, percent(q.usage(), q.limit()));
+            }
+        }
+        List<Number> values = List.of(summary.products(), summary.approved(), summary.pending(),
+                summary.disapproved(), summary.noStatus(), percent(summary.approved(), summary.products()),
+                summary.withIssues(), quotaMax);
+        List<MetriksEvent> events = new ArrayList<>();
+        for (int i = 0; i < VERDICT_EVENTS.size(); i++) {
+            String[] e = VERDICT_EVENTS.get(i);
+            Map<String, Object> params = new LinkedHashMap<>(base);
+            if (V_ISSUES.equals(e[0])) {
+                params.put("rows", issueRows);
+            } else if (V_QUOTA.equals(e[0])) {
+                params.put("rows", quotaRows);
+            }
+            events.add(new MetriksEvent(e[0], e[1], e[2], summary.products() == 0
+                    && V_APPROVED_PER_100.equals(e[0]) ? null : values.get(i), verdictUnit(e[0]),
+                    MetriksEvent.STATUS_OK, null, null, params, GROUPS, VERDICT_TAGS));
+        }
+        return events;
+    }
+
+    private static List<MetriksEvent> verdictWithoutFigures(String state, String marker, String why) {
+        return VERDICT_EVENTS.stream().map(e -> new MetriksEvent(e[0], e[1] + marker, e[2] + why, null,
+                verdictUnit(e[0]), MetriksEvent.STATUS_OK, null, null, new LinkedHashMap<>(Map.of("state", state)),
+                GROUPS, VERDICT_TAGS)).toList();
+    }
+
+    private static List<MetriksEvent> verdictErrors(String message, Map<String, Object> params) {
+        return VERDICT_EVENTS.stream().map(e -> new MetriksEvent(e[0], e[1], e[2], null, verdictUnit(e[0]),
+                MetriksEvent.STATUS_ERROR, message, null, new LinkedHashMap<>(params), GROUPS, VERDICT_TAGS)).toList();
+    }
+
+    private static String verdictUnit(String id) {
+        return V_APPROVED_PER_100.equals(id) || V_QUOTA.equals(id) ? PERCENT : UNIT;
+    }
+
+    /** @return {@code part / total} in %, one decimal; 0 when {@code total} is 0 */
+    private static double percent(long part, long total) {
+        return total == 0 ? 0 : Math.round(part * 1000.0 / total) / 10.0;
     }
 
     // ------------------------------------------------------------------

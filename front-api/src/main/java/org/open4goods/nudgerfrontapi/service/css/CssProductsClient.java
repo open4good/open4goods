@@ -1,6 +1,8 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import com.google.shopping.css.v1.CssProductInput;
+import com.google.shopping.css.v1.ListCssProductsResponse;
+import com.google.shopping.css.v1.ListQuotaGroupsResponse;
 
 /**
  * Port towards the Google CSS API (GOU-2081). Implementations: {@link GoogleCssProductsClient} (real calls) and
@@ -26,4 +28,23 @@ public interface CssProductsClient {
      * @throws CssClientException when Google refuses or the call fails
      */
     void delete(String rawProvidedId, String contentLanguage, String feedLabel);
+
+    /**
+     * Reads one page of the products Google holds, with their status ({@code cssProducts.list}, GOU-4496). Read only.
+     *
+     * @param pageSize  products per page, 1000 at most
+     * @param pageToken token of the page, empty for the first one
+     * @return the page, whose {@code nextPageToken} is empty on the last one
+     * @throws CssClientException when Google refuses or the call fails
+     */
+    ListCssProductsResponse listProducts(int pageSize, String pageToken);
+
+    /**
+     * Reads one page of the quota groups of the account ({@code quotas.list}, GOU-4496). Read only.
+     *
+     * @param pageToken token of the page, empty for the first one
+     * @return the page, whose {@code nextPageToken} is empty on the last one
+     * @throws CssClientException when Google refuses or the call fails
+     */
+    ListQuotaGroupsResponse listQuotaGroups(String pageToken);
 }

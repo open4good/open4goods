@@ -9,7 +9,8 @@ import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Settings of the Google CSS product pages preparation (GOU-2080, dry run only: nothing is sent to Google).
+ * Settings of the Google CSS product pages: preparation and dry run (GOU-2080), synchronisation with Google
+ * ({@link Sync}, GOU-2081: sends only with {@code front.css.sync.enabled=true}) and reading of its verdict.
  * <p>
  * Disabled by default: no CSS bean and no {@code /admin/css} endpoint exists until {@code front.css.enabled=true}
  * ({@code GET /api/metriks/css} always exists and then reports the module as disabled).
@@ -61,8 +62,25 @@ public class CssProperties {
     /** Maximum number of product details sent per input. */
     private int maxProductDetails = 30;
 
+    /**
+     * Maximum age of the headline offer (GOU-4562): Google checks the merchant's current price, so a product whose
+     * headline offer was last seen longer ago is not eligible, and no other offer replaces it.
+     */
+    private Duration headlineMaxAge = Duration.ofHours(24);
+
     /** Synchronisation with Google (GOU-2081), disabled by default. */
     private Sync sync = new Sync();
+
+    /** Daily read of the verdict of Google (GOU-4496), disabled by default. */
+    private Verdict verdict = new Verdict();
+
+    public Verdict getVerdict() {
+        return verdict;
+    }
+
+    public void setVerdict(Verdict verdict) {
+        this.verdict = verdict;
+    }
 
     public Sync getSync() {
         return sync;
@@ -168,6 +186,14 @@ public class CssProperties {
         this.maxProductDetails = maxProductDetails;
     }
 
+    public Duration getHeadlineMaxAge() {
+        return headlineMaxAge;
+    }
+
+    public void setHeadlineMaxAge(Duration headlineMaxAge) {
+        this.headlineMaxAge = headlineMaxAge;
+    }
+
     /**
      * Settings of the synchronisation with the Google CSS API ({@code front.css.sync.*}).
      * <p>
@@ -234,6 +260,14 @@ public class CssProperties {
          * sent ones is kept). An access refusal aborts at once.
          */
         private int maxConsecutiveFailures = 10;
+
+        /**
+         * Largest share of the held products (sent, expiration not passed) a run may delete (GOU-4569), from 0 to 1.
+         * Above it, the run deletes nothing and logs a warning: such a wave is more likely an incident (missing
+         * merchant domains, empty index) than real changes. The withheld products are not renewed and expire at
+         * Google by themselves.
+         */
+        private double maxDeleteRatio = 0.10;
 
         public boolean isEnabled() {
             return enabled;
@@ -361,6 +395,66 @@ public class CssProperties {
 
         public void setMaxConsecutiveFailures(int maxConsecutiveFailures) {
             this.maxConsecutiveFailures = maxConsecutiveFailures;
+        }
+
+        public double getMaxDeleteRatio() {
+            return maxDeleteRatio;
+        }
+
+        public void setMaxDeleteRatio(double maxDeleteRatio) {
+            this.maxDeleteRatio = maxDeleteRatio;
+        }
+    }
+
+    /**
+     * Daily read of the verdict of Google on the products it holds ({@code front.css.verdict.*}, GOU-4496): read only,
+     * independent of {@code front.css.sync.enabled}. Needs {@code front.css.enabled=true}; reuses the account, the
+     * service account, the scope, {@code simulated} and {@code max-requests-per-second} of {@code front.css.sync}.
+     */
+    public static class Verdict {
+
+        /** Enables the daily read of {@code cssProducts.list} and {@code quotas.list}. */
+        private boolean enabled = false;
+
+        /** Delay before the first read after startup. */
+        private Duration initialDelay = Duration.ofMinutes(10);
+
+        /** Delay between two reads (fixed delay after the end of a read). */
+        private Duration interval = Duration.ofDays(1);
+
+        /** Country of the totals ({@code approvedCountries}, {@code pendingCountries}, {@code disapprovedCountries}). */
+        private String country = "FR";
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public Duration getInitialDelay() {
+            return initialDelay;
+        }
+
+        public void setInitialDelay(Duration initialDelay) {
+            this.initialDelay = initialDelay;
+        }
+
+        public Duration getInterval() {
+            return interval;
+        }
+
+        public void setInterval(Duration interval) {
+            this.interval = interval;
+        }
+
+        public String getCountry() {
+            return country;
+        }
+
+        public void setCountry(String country) {
+            this.country = country;
         }
     }
 }

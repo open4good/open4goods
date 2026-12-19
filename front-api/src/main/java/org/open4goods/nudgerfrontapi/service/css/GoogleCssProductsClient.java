@@ -18,11 +18,20 @@ import com.google.shopping.css.v1.CssProductInput;
 import com.google.shopping.css.v1.CssProductInputsServiceClient;
 import com.google.shopping.css.v1.CssProductInputsServiceSettings;
 import com.google.shopping.css.v1.DeleteCssProductInputRequest;
+import com.google.shopping.css.v1.CssProductsServiceClient;
+import com.google.shopping.css.v1.CssProductsServiceSettings;
 import com.google.shopping.css.v1.InsertCssProductInputRequest;
+import com.google.shopping.css.v1.ListCssProductsRequest;
+import com.google.shopping.css.v1.ListCssProductsResponse;
+import com.google.shopping.css.v1.ListQuotaGroupsRequest;
+import com.google.shopping.css.v1.ListQuotaGroupsResponse;
+import com.google.shopping.css.v1.QuotaServiceClient;
+import com.google.shopping.css.v1.QuotaServiceSettings;
 
 /**
  * Real client of the Google CSS API (GOU-2081), based on {@link CssProductInputsServiceClient}. Created only when
- * {@code front.css.sync.enabled=true} and {@code front.css.sync.simulated=false} (see {@link CssSyncConfig}).
+ * {@code front.css.sync.enabled=true} or {@code front.css.verdict.enabled=true}, and {@code front.css.sync.simulated=false}
+ * (see {@link CssSyncConfig}).
  * <p>
  * The service account is read from {@code service-account-path} or {@code service-account-json}, never from the
  * repository.
@@ -31,6 +40,8 @@ import com.google.shopping.css.v1.InsertCssProductInputRequest;
 public class GoogleCssProductsClient implements CssProductsClient, DisposableBean {
 
     private final CssProductInputsServiceClient client;
+    private final CssProductsServiceClient products;
+    private final QuotaServiceClient quotas;
     private final String parent;
 
     /**
@@ -45,8 +56,13 @@ public class GoogleCssProductsClient implements CssProductsClient, DisposableBea
         try (InputStream credentialsStream = credentialsStream(sync)) {
             GoogleCredentials credentials = GoogleCredentials.fromStream(credentialsStream)
                     .createScoped(List.of(sync.getScope()));
-            this.client = CssProductInputsServiceClient.create(CssProductInputsServiceSettings.newBuilder()
-                    .setCredentialsProvider(FixedCredentialsProvider.create(credentials)).build());
+            FixedCredentialsProvider provider = FixedCredentialsProvider.create(credentials);
+            this.client = CssProductInputsServiceClient
+                    .create(CssProductInputsServiceSettings.newBuilder().setCredentialsProvider(provider).build());
+            this.products = CssProductsServiceClient
+                    .create(CssProductsServiceSettings.newBuilder().setCredentialsProvider(provider).build());
+            this.quotas = QuotaServiceClient
+                    .create(QuotaServiceSettings.newBuilder().setCredentialsProvider(provider).build());
         } catch (IOException e) {
             throw new IllegalStateException("Unable to create the Google CSS client", e);
         }
@@ -87,7 +103,32 @@ public class GoogleCssProductsClient implements CssProductsClient, DisposableBea
     }
 
     @Override
+    public ListCssProductsResponse listProducts(int pageSize, String pageToken) {
+        try {
+            // The callable reads one page: the caller paces the pages
+            return products.listCssProductsCallable().call(ListCssProductsRequest.newBuilder().setParent(parent)
+                    .setPageSize(pageSize).setPageToken(pageToken).build());
+        } catch (ApiException e) {
+            throw new CssClientException(e.getStatusCode().getCode().name(), "CSS products list failed: " + e.getMessage(),
+                    e);
+        }
+    }
+
+    @Override
+    public ListQuotaGroupsResponse listQuotaGroups(String pageToken) {
+        try {
+            return quotas.listQuotaGroupsCallable()
+                    .call(ListQuotaGroupsRequest.newBuilder().setParent(parent).setPageToken(pageToken).build());
+        } catch (ApiException e) {
+            throw new CssClientException(e.getStatusCode().getCode().name(), "CSS quotas list failed: " + e.getMessage(),
+                    e);
+        }
+    }
+
+    @Override
     public void destroy() {
         client.close();
+        products.close();
+        quotas.close();
     }
 }

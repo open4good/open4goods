@@ -2,6 +2,7 @@
 package org.open4goods.model.price;
 
 import java.text.DecimalFormat;
+import java.util.Comparator;
 import java.util.Locale;
 
 import org.open4goods.model.datafragment.DataFragment;
@@ -15,6 +16,17 @@ public class AggregatedPrice extends Price {
 	 * Shared formatter for prices with a single decimal (max).
 	 */
 	public static final DecimalFormat numberFormater = new DecimalFormat("0.#");
+
+	/**
+	 * Display order of the offers: cheapest first, then, at equal price, the lowest shipping cost, the merchant and
+	 * the URL (GOU-4562). Offers live in a hash set and {@link Price} has no {@code hashCode}, so without these tie
+	 * breakers two offers at the same price would swap from one read to the next. Unknown values come last.
+	 */
+	public static final Comparator<AggregatedPrice> DISPLAY_ORDER = Comparator
+			.comparing(AggregatedPrice::getPrice, Comparator.nullsLast(Comparator.naturalOrder()))
+			.thenComparing(AggregatedPrice::getShippingCost, Comparator.nullsLast(Comparator.naturalOrder()))
+			.thenComparing(AggregatedPrice::getDatasourceName, Comparator.nullsLast(Comparator.naturalOrder()))
+			.thenComparing(AggregatedPrice::getUrl, Comparator.nullsLast(Comparator.naturalOrder()));
 
 	private String datasourceName;
 

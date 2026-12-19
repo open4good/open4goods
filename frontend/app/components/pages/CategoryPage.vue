@@ -4,11 +4,7 @@
       v-if="category"
       :title="pageTitle"
       :description="pageDescription"
-      :image="heroImage"
       :breadcrumbs="pageBreadcrumbs"
-      :eyebrow="pageEyebrow"
-      :show-image="false"
-      variant="browser"
       banner="gradient"
       :right-info-card="activeSubCategory?.heroBlock ?? null"
       :subcategories="!isSubCategoryPage ? relatedSubCategories : null"
@@ -38,8 +34,7 @@
     <v-container
       v-if="category"
       fluid
-      class="py-6 category-page__container"
-      :class="{ 'category-page__container--column': designV1Enabled }"
+      class="py-6 category-page__container category-page__container--column"
     >
       <CategorySizeGuideLink
         v-if="!isSubCategoryPage"
@@ -865,9 +860,6 @@ const readMoreLongText = computed(() => readMore.value?.longText?.trim() || '')
 const hasReadMore = computed(
   () => Boolean(readMoreShortText.value) || Boolean(readMoreLongText.value)
 )
-const pageEyebrow = computed(
-  () => category.value?.verticalMetaTitle ?? category.value?.verticalHomeTitle
-)
 const pageBreadcrumbs = computed(() =>
   buildCategoryBreadcrumbs({
     homeTitle: t('navigation.home'),
@@ -1025,7 +1017,6 @@ type StructuredDataScript = {
 const verticalId = computed(() => category.value?.id ?? null)
 // Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
 const runtimeConfig = useRuntimeConfig()
-const designV1Enabled = runtimeConfig.public.designV1Enabled === true
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
