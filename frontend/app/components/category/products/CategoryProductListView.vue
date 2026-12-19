@@ -111,21 +111,9 @@
 
         <div class="category-product-list__score">
           <ImpactScoreNote
-            v-if="designV1Enabled"
             size="list"
             v-bind="resolveImpactScoreNote(product)"
           />
-          <ImpactScore
-            v-else-if="hasImpactScore(product)"
-            :score="impactScoreValue(product) ?? 0"
-            :max="20"
-            size="xs"
-            flat
-            :v2="resolveImpactScoreV2(product.scores)"
-          />
-          <span v-else class="category-product-list__score-fallback">
-            {{ $t('category.products.notRated') }}
-          </span>
         </div>
 
         <div v-if="hasVertical(product)" class="category-product-list__actions">
@@ -153,7 +141,6 @@ import type {
 import ProductImage from '~/components/product/ProductImage.vue'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
 import { mdiImageOffOutline } from '@mdi/js'
-import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import ProductPriceRows from '~/components/product/ProductPriceRows.vue'
@@ -162,11 +149,6 @@ import {
   formatAttributeValue,
   resolvePopularAttributes,
 } from '~/utils/_product-attributes'
-import { resolvePrimaryImpactScore } from '~/utils/_product-scores'
-import {
-  isImpactScoreNotRated,
-  resolveImpactScoreV2,
-} from '~/utils/_impact-score-v2'
 import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import { resolveSortedFieldDisplay } from '~/utils/_sort-attribute-display'
 import {
@@ -190,8 +172,6 @@ const onListClick = (event: MouseEvent) => {
   }
 }
 
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
-
 const { t, n, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
 
@@ -210,14 +190,6 @@ const resolveImage = (product: ProductCardDto) => {
 }
 
 const productLink = (product: ProductCardDto) => product.fullSlug ?? undefined
-
-const impactScoreValue = (product: ProductCardDto) =>
-  resolvePrimaryImpactScore(product)
-
-// A V2 "not rated" product shows the fallback even when a score is present.
-const hasImpactScore = (product: ProductCardDto) =>
-  impactScoreValue(product) != null &&
-  !isImpactScoreNotRated(resolveImpactScoreV2(product.scores))
 
 type DisplayedAttribute = {
   key: string
@@ -438,11 +410,6 @@ const sortedFieldDisplay = (
     align-items: center
     justify-content: flex-end
     gap: var(--space-8)
-
-  &__score-fallback
-    font-size: 0.82rem
-    font-weight: 600
-    color: rgb(var(--v-theme-text-primary))
 
   &__attributes
     display: flex

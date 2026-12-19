@@ -81,14 +81,12 @@ const stubs = {
     name: 'ProductHeroVerdictStub',
     props: {
       impactScore: { type: Number, default: null },
-      verticalPluralName: { type: String, default: '' },
     },
     setup(props) {
       return () =>
         h('div', {
           class: 'verdict-stub',
           'data-score': String(props.impactScore),
-          'data-items': props.verticalPluralName,
         })
     },
   }),
@@ -325,14 +323,12 @@ describe('ProductHero', () => {
         popularAttributes: [],
         hasCategory: true,
         impactScore: 14,
-        verticalPluralName: 'climatiseurs',
       },
       global: { plugins: [createI18nInstance()], stubs },
     })
 
     const verdict = wrapper.get('.verdict-stub')
     expect(verdict.attributes('data-score')).toBe('14')
-    expect(verdict.attributes('data-items')).toBe('climatiseurs')
     expect(wrapper.findAll('.impact-score-stub')).toHaveLength(0)
     await wrapper.unmount()
   })

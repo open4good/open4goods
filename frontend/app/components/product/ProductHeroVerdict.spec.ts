@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
-import { computed, defineComponent, h, ref } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref } from 'vue'
 import type { Ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
@@ -56,11 +56,8 @@ const i18n = createI18n({
             sentence: '{price}, {impact}.',
             sentenceImpactOnly: '{impact}.',
             sentencePriceOnly: '{price}.',
-            impactLabel: 'Impact Score',
             energyLabel: 'Classe énergie',
             priceLabel: 'Prix',
-            betterThan: 'mieux que {percent} % des {items}',
-            notRatedBadge: 'Non noté',
             notRatedDetail: 'pas encore noté dans sa catégorie',
             note: frFR.product.hero.verdict.note,
             energyPerYear: '{value} kWh/an',
@@ -69,7 +66,6 @@ const i18n = createI18n({
             price: { fair: 'Prix dans la moyenne', good: 'Bon prix' },
             impact: {
               unrated: "pas encore d'Impact Score",
-              v1: { good: 'bon impact' },
               v2: { fair: 'impact sous la médiane' },
             },
             impactLead: {
@@ -82,16 +78,6 @@ const i18n = createI18n({
     },
   },
 })
-
-const stubs = {
-  ImpactScore: defineComponent({
-    name: 'ImpactScoreStub',
-    props: { score: { type: Number, default: null } },
-    setup(props) {
-      return () => h('span', { class: 'score-stub' }, String(props.score))
-    },
-  }),
-}
 
 const v2Fridge = {
   base: { vertical: 'refrigerator' },
@@ -116,8 +102,8 @@ const v2Fridge = {
 
 const mountVerdict = (product: ProductDto, impactScore: number | null) =>
   mountSuspended(ProductHeroVerdict, {
-    props: { product, impactScore, verticalPluralName: 'réfrigérateurs' },
-    global: { plugins: [i18n], stubs },
+    props: { product, impactScore },
+    global: { plugins: [i18n] },
   })
 
 /** V2 product rated, without position fields (GOU-3871). */
@@ -137,11 +123,6 @@ const v2Unranked = (position: {
     },
   }) as unknown as ProductDto
 
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe('ProductHeroVerdict', () => {
   afterEach(() => {
     verdictState.realImpact = false
@@ -160,8 +141,7 @@ describe('ProductHeroVerdict', () => {
     expect(wrapper.get('.product-hero-verdict__sentence').text()).toBe(
       'Prix dans la moyenne, impact sous la médiane.'
     )
-    expect(wrapper.findAll('.score-stub')).toHaveLength(1)
-    expect(wrapper.text()).toContain('mieux que 48 % des réfrigérateurs')
+    expect(wrapper.findAll('.impact-score-note')).toHaveLength(1)
     expect(wrapper.get('.energy-class-arrow').text()).toBe('E')
     expect(wrapper.text()).toContain('234 kWh/an')
     expect(wrapper.text()).toContain('+1 %')
@@ -196,8 +176,7 @@ describe('ProductHeroVerdict', () => {
 
     const wrapper = await mountVerdict(notRated, null)
 
-    expect(wrapper.find('.score-stub').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Non noté')
+    expect(wrapper.find('.impact-score-note__value--none').exists()).toBe(true)
     expect(wrapper.get('.product-hero-verdict__sentence').text()).toBe(
       "Pas encore d'Impact Score."
     )
@@ -213,24 +192,15 @@ describe('ProductHeroVerdict', () => {
       12.3
     )
 
-    expect(wrapper.get('.score-stub').text()).toBe('12.3')
-    expect(wrapper.text()).not.toContain('Non noté')
+    expect(wrapper.get('.impact-score-note__value').text()).toBe('12,3')
     expect(wrapper.text()).not.toMatch(/pas encore/i)
     expect(wrapper.text()).not.toContain('positionLevels')
-    expect(wrapper.text()).toContain(
-      'Position dans la catégorie non disponible'
-    )
     expect(wrapper.find('.product-hero-verdict__sentence').exists()).toBe(false)
     await wrapper.unmount()
   })
 
-  describe('DA v1 note (designV1Enabled)', () => {
-    afterEach(() => {
-      useRuntimeConfig().public.designV1Enabled = false
-    })
-
-    it('replaces the note block by the header pastille and its frame sentence', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
+  describe('DA v1 note', () => {
+    it('renders the header pastille and its frame sentence', async () => {
       const wrapper = await mountVerdict(v2Fridge, 8.6)
 
       const note = wrapper.get(
@@ -240,7 +210,6 @@ describe('ProductHeroVerdict', () => {
       expect(note.text()).toContain(
         'Mieux classé que 48 % des réfrigérateurs notés par Nudger.'
       )
-      expect(wrapper.find('.score-stub').exists()).toBe(false)
       expect(wrapper.find('.product-hero-verdict__note-link').exists()).toBe(
         false
       )
@@ -248,7 +217,6 @@ describe('ProductHeroVerdict', () => {
     })
 
     it('links a low score to better rated products at a close price', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
       const poor = structuredClone(v2Fridge)
       poor.scores!.impactScore!.level = 'poor'
       const wrapper = await mountVerdict(poor, 8.6)
@@ -267,7 +235,6 @@ describe('ProductHeroVerdict', () => {
     })
 
     it('agrees the frame and the link with a feminine category', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
       const poor = structuredClone(v2Fridge)
       poor.base!.vertical = 'wine-cooler'
       poor.scores!.impactScore!.level = 'poor'
@@ -283,7 +250,6 @@ describe('ProductHeroVerdict', () => {
     })
 
     it('keeps the pastille neutral, without link, for a vertical missing from the table', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
       const unknown = structuredClone(v2Fridge)
       unknown.base!.vertical = 'unknown-vertical'
       unknown.scores!.impactScore!.level = 'poor'
@@ -316,13 +282,6 @@ describe('ProductHeroVerdict', () => {
         },
       } as unknown as ProductDto
 
-      const off = await mountVerdict(v1Fridge, 14.2)
-      expect(off.get('.product-hero-verdict__sentence').text()).toContain(
-        'bon impact'
-      )
-      await off.unmount()
-
-      useRuntimeConfig().public.designV1Enabled = true
       const on = await mountVerdict(v1Fridge, 14.2)
       expect(on.get('.product-hero-verdict__sentence').text()).toBe(
         'Prix dans la moyenne.'
@@ -332,17 +291,9 @@ describe('ProductHeroVerdict', () => {
       expect(note.text()).toContain('dans les réfrigérateurs notés')
       await on.unmount()
     })
-
-    it('keeps the current note block when the flag is off', async () => {
-      const wrapper = await mountVerdict(v2Fridge, 8.6)
-
-      expect(wrapper.find('.impact-score-note').exists()).toBe(false)
-      expect(wrapper.get('.score-stub').text()).toBe('8.6')
-      await wrapper.unmount()
-    })
   })
 
-  it('keeps the percent of a V2 product ranked without a position label', async () => {
+  it('leaves the impact out of the sentence for a V2 product ranked without a position label', async () => {
     verdictState.realImpact = true
     verdictState.price.value = {
       level: 'fair',
@@ -355,11 +306,10 @@ describe('ProductHeroVerdict', () => {
       12.3
     )
 
-    expect(wrapper.get('.score-stub').text()).toBe('12.3')
+    expect(wrapper.get('.impact-score-note__value').text()).toBe('12,3')
     expect(wrapper.get('.product-hero-verdict__sentence').text()).toBe(
       'Prix dans la moyenne.'
     )
-    expect(wrapper.text()).toContain('mieux que 60 % des réfrigérateurs')
     expect(wrapper.text()).not.toMatch(/pas encore/i)
     expect(wrapper.text()).not.toContain('non disponible')
     await wrapper.unmount()
