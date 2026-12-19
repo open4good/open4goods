@@ -95,6 +95,12 @@ and Elasticsearch rejects the whole search, which made every sorted listing
 return a 500 (GOU-1940). `ProductRepositorySortTieBreakIT` checks both against
 the production mapping.
 
+When the ImpactScore leads the sort, a script key
+(`ProductRepository.currentImpactScoreSort`) comes first: products rated with
+their vertical's current methodology, then stale scores and unrated products,
+in both directions (GOU-4588). The requested score order and the GTIN
+tie-break follow.
+
 The category page server-renders its listing with the default sort
 (ImpactScore descending) and reuses it after hydration only while that sort is
 still applied. A failed search shows an error with a retry action instead of
@@ -268,6 +274,21 @@ frontend JSON-LD `Offer`/`AggregateOffer` is built from the offer list and
 count, so it follows. A product whose offers are all stale is served as a
 product without offer. Price histories and trends are kept.
 
+### Headline offer (GOU-4562)
+
+`offers.headlineOffer` is the offer the top of the product page puts forward,
+computed once by `OfferFreshnessService.headlineOffer`: the cheapest fresh
+occasion offer when there is one, otherwise the cheapest fresh new offer. At
+equal price the order is `AggregatedPrice.DISPLAY_ORDER` (shipping cost, then
+merchant, then URL), so the same offers always give the same headline offer.
+The hero opens its condition first, the frontend JSON-LD `AggregateOffer`
+summarises the offers of its condition (out of stock ones left out), and the
+Google CSS input sends it. None of them recomputes it, and no consumer falls
+back to another offer when it rejects the headline offer.
+
+The `/contrib/` token of an offer is deterministic (no id nor date in it: the
+redirect sets them), so the same offer always gets the same link.
+
 `offers.newLastOfferSeen` / `offers.occasionLastOfferSeen` date the last offer
 of each condition, stale ones included (GOU-1699): the latest of
 `price.lastOfferSeen`, recorded by the api before it drops expired offers, and
@@ -329,7 +350,8 @@ would also hide products that still have fresh offers.
 word text built by rules from the product data, without AI. It is only built
 when the vertical sets `factualSummary.enabled: true` (`false` in
 `_default.yml`; `true` in `tv`, `refrigerator`, `freezer`, `wine-cooler` and
-`dishwasher`, GOU-4571) and has templates in
+`dishwasher`, GOU-4571, and in `oven`, `air-conditioner`, `smartphones` and
+`laptop`, GOU-4572) and has templates in
 `i18n.<lang>.factualSummary` (`fr` strictly; `en`, then `default`).
 `front.factual-summary.enabled-verticals` (env
 `FRONT_FACTUAL_SUMMARY_ENABLED_VERTICALS`, empty by default) turns it on for
@@ -348,7 +370,7 @@ placeholders is missing (never filled):
 | `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
 | `criterion` / `criterionWithoutAverage` | one criterion of the lists above | `label`, `value`, `average` |
 | `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
-| `durability`, else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`) | `index` |
+| `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
 | `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
 | `priceBelow` / `priceAbove` / `priceNear` | best fresh price against the median best price of the vertical (`ProductRepository.verticalMedianBestPrice`, cached one hour), near below 5 % | `price`, `date`, `median`, `gap`, `offers` (from 2 fresh offers) |
 | `advice` | usage advice of the vertical, not counted as a fact | - |
@@ -358,6 +380,8 @@ placeholders is missing (never filled):
 - A criterion compared with the vertical average is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
+  Value and average take two decimals when one of them is below 1, one
+  otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
 - `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
   the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
   the same product always gets the same text. `[[...]]` is an optional
@@ -670,11 +694,19 @@ page read it.
 - Eligibility (`CssEligibilityService`, one `CssExclusionReason` per failed rule): at least
   `front.css.min-merchant-domains` (2) distinct merchant domains with a fresh offer, an image, a real title (not the
   GTIN, not a generic title), a valid GTIN, a canonical URL, not excluded from the catalogue (`Product#isExcluded()`,
-  GOU-4536). Offers are read through `OfferFreshnessService` and the
+  GOU-4536). The headline offer (GOU-4562) needs a price, a merchant and a URL, must not be known out of stock
+  (`UNUSABLE_HEADLINE_OFFER`) and must have been seen less than `front.css.headline-max-age` (24 h) ago
+  (`STALE_HEADLINE_OFFER`): Google checks the merchant's current price. No other offer replaces it. Offers are read
+  through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
 - Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
-  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, `lowPrice`/`highPrice`/`numberOfOffers`/headline
-  offer from the same fresh prices as the product page (amounts in micros, decimal arithmetic),
+  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`. `headlineOfferPrice`, `headlineOfferCondition`
+  and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer");
+  `lowPrice`/`highPrice`/`numberOfOffers` describe the fresh offers of its condition not known out of stock, as the
+  JSON-LD of the page (amounts in micros, decimal arithmetic). `headlineOfferLink` is the `/contrib/` link of the
+  offer's button on the page, on `front.css.site-base-url` (`https://nudger.fr/contrib/...`), never `cppLink`: Google
+  opens it to check the offer at the merchant. It stays the same while the offer does not change, so the fingerprint
+  does too;
   `includedDestinations`, short `expirationDate`. `rating`, `reviewCount` and the ImpactScore are never sent.
   `productHighlights` is not filled: the index holds no such data.
   - `description` (GOU-4536) is composed by `ProductSeoMetaService.buildFactualDescription`: product type, name, then the

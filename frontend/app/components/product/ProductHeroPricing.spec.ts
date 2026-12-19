@@ -294,6 +294,70 @@ describe('ProductHeroPricing', () => {
     await wrapper.unmount()
   })
 
+  // GOU-4562: new at 500 EUR, occasion at 300 EUR. The panel open by default is
+  // the first one: the headline offer of front-api, also described by the
+  // JSON-LD and the Google CSS input.
+  it('opens the panel of the headline offer computed by front-api', async () => {
+    const newOffer = {
+      price: 500,
+      currency: 'EUR',
+      datasourceName: 'darty.com',
+      url: '/contrib/new',
+      condition: 'NEW',
+    }
+    const occasion = {
+      price: 300,
+      currency: 'EUR',
+      datasourceName: 'backmarket.fr',
+      url: '/contrib/occasion',
+      condition: 'OCCASION',
+    }
+    const wrapper = await createWrapper({
+      offersCount: 3,
+      bestPrice: occasion,
+      bestNewOffer: newOffer,
+      bestOccasionOffer: occasion,
+      headlineOffer: occasion,
+      offersByCondition: {
+        NEW: [newOffer],
+        OCCASION: [occasion, { ...occasion, price: 340, url: '/contrib/o2' }],
+      },
+    } as unknown as NonNullable<ProductDto['offers']>)
+
+    const panels = wrapper.findAll('.product-buy-box')
+    expect(panels).toHaveLength(2)
+    // The first panel is the one open by default (activeTab).
+    expect(panels[0]?.text()).toContain('Second-hand')
+    expect(panels[0]?.text()).toContain('300')
+    expect(panels[1]?.text()).toContain('500')
+
+    await wrapper.unmount()
+  })
+
+  it('puts the new offer first when front-api says it is the headline offer', async () => {
+    const newOffer = {
+      price: 500,
+      currency: 'EUR',
+      datasourceName: 'darty.com',
+      url: '/contrib/new',
+      condition: 'NEW',
+    }
+    const occasion = { ...newOffer, price: 300, condition: 'OCCASION' }
+    const wrapper = await createWrapper({
+      offersCount: 2,
+      bestPrice: occasion,
+      bestNewOffer: newOffer,
+      bestOccasionOffer: occasion,
+      headlineOffer: newOffer,
+    } as unknown as NonNullable<ProductDto['offers']>)
+
+    const panels = wrapper.findAll('.product-buy-box')
+    expect(panels[0]?.text()).toContain('New')
+    expect(panels[0]?.text()).toContain('500')
+
+    await wrapper.unmount()
+  })
+
   it('collapses empty condition panels and renders only the one with offers', async () => {
     const wrapper = await createWrapper({
       offersCount: 1,

@@ -20,13 +20,13 @@
         "fr" : "Classe énergétique"
       },
       "numericMapping" : {
-        "A" : 100.0,
-        "B" : 85.0,
-        "C" : 70.0,
-        "D" : 55.0,
-        "E" : 40.0,
-        "F" : 25.0,
-        "G" : 10.0
+        "A+++" : 100.0,
+        "A++" : 85.0,
+        "A+" : 70.0,
+        "A" : 55.0,
+        "B" : 40.0,
+        "C" : 25.0,
+        "D" : 10.0
       },
       "parser" : {
         "deleteTokens" : [ "CLASSE", "(ÉCHELLE A++ À E)", "NOT AVAILABLE", "N/A", "CLASS 3" ],

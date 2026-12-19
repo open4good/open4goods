@@ -2,8 +2,8 @@ package org.open4goods.nudgerfrontapi.service;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,6 +31,10 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class OfferFreshnessService {
+
+    /** Conditions of the headline offer, in priority order: the page puts the occasion offers first. */
+    private static final List<ProductCondition> HEADLINE_CONDITIONS = List.of(ProductCondition.OCCASION,
+            ProductCondition.NEW);
 
     private final Duration maxAge;
     private final Clock clock;
@@ -110,7 +114,7 @@ public class OfferFreshnessService {
         fresh.setOffers(offers);
         fresh.setMinPrice(offers.stream()
                 .filter(offer -> offer.getPrice() != null)
-                .min(Comparator.comparingDouble(AggregatedPrice::getPrice))
+                .min(AggregatedPrice.DISPLAY_ORDER)
                 .orElse(null));
         fresh.setConditions(offers.stream()
                 .map(AggregatedPrice::getProductState)
@@ -146,6 +150,52 @@ public class OfferFreshnessService {
     public AggregatedPrice bestPrice(Product product) {
         AggregatedPrices fresh = freshPrices(product);
         return fresh == null ? null : fresh.getMinPrice();
+    }
+
+    /**
+     * Headline offer of a product (GOU-4562): the offer the top of the product page puts forward, and the only one
+     * the JSON-LD price range and the Google CSS input describe.
+     * <p>
+     * The cheapest occasion offer when there is one, otherwise the cheapest new offer, otherwise the cheapest offer
+     * whatever its condition. Ties at equal price follow {@link AggregatedPrice#DISPLAY_ORDER}, so the same offers
+     * always give the same headline offer. Never fall back to another offer when the headline offer is rejected
+     * somewhere: the page would show one offer and the consumer describe another.
+     *
+     * @param fresh fresh prices of the product ({@link #freshPrices(Product)}), may be {@code null}
+     * @return the headline offer, or {@code null} when no fresh offer has a price
+     */
+    public static AggregatedPrice headlineOffer(AggregatedPrices fresh) {
+        if (fresh == null) {
+            return null;
+        }
+        for (ProductCondition condition : HEADLINE_CONDITIONS) {
+            AggregatedPrice offer = fresh.bestOffer(condition);
+            if (offer != null && offer.getPrice() != null) {
+                return offer;
+            }
+        }
+        AggregatedPrice cheapest = fresh.getMinPrice();
+        return cheapest != null && cheapest.getPrice() != null ? cheapest : null;
+    }
+
+    /**
+     * Fresh offers of the headline offer's condition (GOU-4562): the offers summarised by the price range and the
+     * offer count next to the headline offer.
+     *
+     * @param fresh    fresh prices of the product, may be {@code null}
+     * @param headline headline offer ({@link #headlineOffer(AggregatedPrices)}), may be {@code null}
+     * @return the offers of the same condition in {@link AggregatedPrice#DISPLAY_ORDER}, the headline offer first;
+     *         empty without headline offer
+     */
+    public static List<AggregatedPrice> headlineConditionOffers(AggregatedPrices fresh, AggregatedPrice headline) {
+        if (fresh == null || headline == null || fresh.getOffers() == null) {
+            return List.of();
+        }
+        return fresh.getOffers().stream()
+                .filter(Objects::nonNull)
+                .filter(offer -> offer.getProductState() == headline.getProductState())
+                .sorted(AggregatedPrice.DISPLAY_ORDER)
+                .toList();
     }
 
     /**

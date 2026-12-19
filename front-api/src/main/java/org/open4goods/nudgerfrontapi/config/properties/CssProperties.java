@@ -62,6 +62,12 @@ public class CssProperties {
     /** Maximum number of product details sent per input. */
     private int maxProductDetails = 30;
 
+    /**
+     * Maximum age of the headline offer (GOU-4562): Google checks the merchant's current price, so a product whose
+     * headline offer was last seen longer ago is not eligible, and no other offer replaces it.
+     */
+    private Duration headlineMaxAge = Duration.ofHours(24);
+
     /** Synchronisation with Google (GOU-2081), disabled by default. */
     private Sync sync = new Sync();
 
@@ -178,6 +184,14 @@ public class CssProperties {
 
     public void setMaxProductDetails(int maxProductDetails) {
         this.maxProductDetails = maxProductDetails;
+    }
+
+    public Duration getHeadlineMaxAge() {
+        return headlineMaxAge;
+    }
+
+    public void setHeadlineMaxAge(Duration headlineMaxAge) {
+        this.headlineMaxAge = headlineMaxAge;
     }
 
     /**

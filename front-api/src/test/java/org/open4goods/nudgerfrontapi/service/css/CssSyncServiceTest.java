@@ -209,7 +209,8 @@ class CssSyncServiceTest {
         };
         when(domains.domainResolver()).thenReturn(resolver);
         when(domains.partnersLoaded()).thenAnswer(i -> partnersLoaded);
-        CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock);
+        CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(),
+                CssTestFixtures.affiliation(), properties, clock);
         CssSyncService service = new CssSyncService(repository, verticalsConfig, domains, CssTestFixtures.eligibility(),
                 mapper, client, properties, meters, clock, millis -> {
                     beforeSleep.run();
