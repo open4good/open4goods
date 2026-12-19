@@ -219,8 +219,9 @@ public class AffiliationService {
      *
      * @param crawler raw header value, possibly {@code null}
      * @return the trimmed value when it matches {@code ^[A-Za-z0-9._-]{1,64}$}; {@code null} when the header is absent
-     *         or blank (treated as absent), or malformed (a truncated warning is logged and the click is counted as
-     *         without the header, so a malformed value opens no uncounted path)
+     *         or blank (treated as absent), or malformed (a truncated warning is logged, any character outside
+     *         printable ASCII shown as {@code ?}, and the click is counted as without the header, so a malformed value
+     *         opens no uncounted path)
      */
     public static String sanitiseCrawlerToken(String crawler) {
         if (crawler == null) {
@@ -233,7 +234,7 @@ public class AffiliationService {
         if (!CRAWLER_TOKEN.matcher(value).matches()) {
             String shown = value.length() > CRAWLER_LOG_LENGTH ? value.substring(0, CRAWLER_LOG_LENGTH) + "..." : value;
             LOGGER.warn("Ignoring malformed X-Affiliation-Crawler header ({} characters, starts with '{}'): the click is counted",
-                    value.length(), shown.replaceAll("[\\p{Cntrl}]", "?"));
+                    value.length(), shown.replaceAll("[^\\x20-\\x7E]", "?"));
             return null;
         }
         return value;

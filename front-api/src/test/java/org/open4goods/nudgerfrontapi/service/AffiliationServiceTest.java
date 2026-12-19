@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -25,7 +26,12 @@ import org.open4goods.services.contribution.repository.AffiliationClickRepositor
 import org.open4goods.services.contribution.repository.ContributionVoteRepository;
 import org.open4goods.services.contribution.service.ContributionService;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Unit tests for {@link AffiliationService}.
@@ -317,6 +323,23 @@ class AffiliationServiceTest {
             "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"})
     void sanitiseCrawlerTokenShouldIgnoreAbsentBlankOrMalformedValues(String value) {
         assertEquals(null, AffiliationService.sanitiseCrawlerToken(value));
+    }
+
+    @Test
+    void malformedCrawlerTokenShouldBeLoggedInPrintableAsciiOnly() {
+        Logger logger = (Logger) LoggerFactory.getLogger(AffiliationService.class);
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            // U+0085 (NEL) is a C1 control character: it can reach the header through Tomcat's ISO-8859-1 decoding.
+            assertEquals(null, AffiliationService.sanitiseCrawlerToken("a\u0085b"));
+            assertThat(logs.list).singleElement().extracting(ILoggingEvent::getFormattedMessage, STRING)
+                    .contains("starts with 'a?b'").doesNotContain("\u0085");
+        }
+        finally {
+            logger.detachAppender(logs);
+        }
     }
 
     @Test

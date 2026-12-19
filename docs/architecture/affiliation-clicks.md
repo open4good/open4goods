@@ -234,6 +234,10 @@ Contract, `GET` and `POST /affiliations/redirect`:
 
 - Optional header `X-Affiliation-Crawler: <robot token>` (e.g. `Storebot-Google`),
   documented in the OpenAPI of both operations.
+- The header is honoured only for a call authenticated by the frontend machine
+  token (`X-Shared-Token`, authority `ROLE_FRONTEND`). On an editor session
+  (`ROLE_EDITOR`), a valid header is ignored with a `WARN` and the click is
+  counted (click, vote and click reference).
 - The value is trimmed and must match `^[A-Za-z0-9._-]{1,64}$`. An empty value
   is treated as absent. A malformed value is ignored with a truncated `WARN`
   and the click is counted as today, so a malformed header opens no uncounted
@@ -249,13 +253,18 @@ Contract, `GET` and `POST /affiliations/redirect`:
   An invalid token gives the same `400` as before.
 - Without the header, `trackRedirect` is unchanged.
 
-Trust invariant: the whole controller is under `ROLE_FRONTEND` or `ROLE_EDITOR`,
-so an external client does not reach front-api. The frontend sets the header only
-from the crawler it verified itself (reverse then forward DNS of the client IP,
-GOU-4563) and never relays a header received from the client. Any caller
-holding the machine token could use the header to obtain an uncounted redirect
-(it carries no data beyond what the token already holds); the frontend invariant
-is what keeps real visitors counted.
+Trust invariants, to check in the review of any change to this controller or to
+the frontend server routes:
+
+- front-api honours the header only for the machine token, never for an editor
+  session (contract above, `AffiliationCrawlerHeaderTest`).
+- In the frontend, only the calls of `useAffiliationService` may set the
+  header, and only from the crawler the frontend verified itself (reverse then
+  forward DNS of the client IP, GOU-4563).
+- A frontend server route must not relay the client request headers to
+  `apiUrl`: it calls a fixed upstream path with an explicit list of headers.
+- The IP of a verified crawler must come from a source the client cannot forge
+  (GOU-4563).
 
 ## Metriks events
 
@@ -505,6 +514,7 @@ in beta.
   "Integration tests"); run them with
   `mvn -Pit verify -pl services/contribution -Dit.test='AffiliationClick*IT' -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`.
 - `AffiliationServiceTest`, `AffiliationControllerTest`,
+  `AffiliationCrawlerHeaderTest` (GOU-4599, real security chain),
   `AffiliationClicksMappingRunnerTest` and `AmazonSearchLinkServiceTest` in
   front-api.
 - `server/routes/contrib/[...token].spec.ts` and

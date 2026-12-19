@@ -3,17 +3,23 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Set;
 
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.exception.InvalidAffiliationTokenException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,10 +53,20 @@ public class AffiliationController {
     public static final String CONTENT_HEADER = "X-Affiliation-Content";
 
     /**
-     * Optional header carrying the token of a crawler verified by the frontend (e.g. {@code Storebot-Google}). Only the
-     * frontend sets it, from its own verification, never from an incoming request header (GOU-4599).
+     * Optional header carrying the token of a crawler verified by the frontend (e.g. {@code Storebot-Google}), honoured
+     * only for a call authenticated by the frontend machine token (GOU-4599).
      */
     public static final String CRAWLER_HEADER = "X-Affiliation-Crawler";
+
+    /** OpenAPI description of {@link #CRAWLER_HEADER}, shared by the GET and POST operations. */
+    static final String CRAWLER_HEADER_DESCRIPTION = "Token of the robot verified by the frontend (e.g. "
+            + "'Storebot-Google'). Honoured only for a call authenticated by the frontend machine token "
+            + "(ROLE_FRONTEND); on an editor session it is ignored and the click is counted. When honoured, the "
+            + "redirect is not counted as a click: no click, no vote, no click reference. Letters, digits, '.', '_' "
+            + "and '-', at most 64 characters; an empty value is ignored and a malformed one is ignored with a "
+            + "warning (the click is then counted).";
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AffiliationController.class);
 
     private final AffiliationService affiliationService;
 
@@ -67,7 +83,7 @@ public class AffiliationController {
      * @param contentPath    {@code X-Affiliation-Content} header (optional, ignored unless a bare {@code /blog/} or
      *                       {@code /guides/} path)
      * @param crawler        {@code X-Affiliation-Crawler} header (optional, token of a robot verified by the
-     *                       frontend: the redirect is then not counted)
+     *                       frontend: the redirect of a machine-token call is then not counted)
      * @return a non-cacheable 302 redirect towards the decoded affiliation URL
      */
     @GetMapping("/redirect")
@@ -93,11 +109,7 @@ public class AffiliationController {
                                     + "ignored; it never blocks the redirect.",
                             schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four")),
                     @Parameter(name = AffiliationController.CRAWLER_HEADER, in = ParameterIn.HEADER, required = false,
-                            description = "Token of the robot verified by the frontend (e.g. 'Storebot-Google'). "
-                                    + "When present, the redirect is not counted as a click: no click, no vote, no "
-                                    + "click reference. Letters, digits, '.', '_' and '-', at most 64 characters; an "
-                                    + "empty value is ignored and a malformed one is ignored with a warning (the click "
-                                    + "is then counted).",
+                            description = AffiliationController.CRAWLER_HEADER_DESCRIPTION,
                             schema = @Schema(type = "string", maxLength = 64, pattern = "^[A-Za-z0-9._-]{1,64}$",
                                     example = "Storebot-Google"))
             },
@@ -136,7 +148,7 @@ public class AffiliationController {
      * @param contentPath    {@code X-Affiliation-Content} header (optional, ignored unless a bare {@code /blog/} or
      *                       {@code /guides/} path)
      * @param crawler        {@code X-Affiliation-Crawler} header (optional, token of a robot verified by the
-     *                       frontend: the redirect is then not counted)
+     *                       frontend: the redirect of a machine-token call is then not counted)
      * @return a non-cacheable 302 redirect towards the decoded affiliation URL
      */
     @PostMapping("/redirect")
@@ -162,11 +174,7 @@ public class AffiliationController {
                                     + "ignored; it never blocks the redirect.",
                             schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four")),
                     @Parameter(name = AffiliationController.CRAWLER_HEADER, in = ParameterIn.HEADER, required = false,
-                            description = "Token of the robot verified by the frontend (e.g. 'Storebot-Google'). "
-                                    + "When present, the redirect is not counted as a click: no click, no vote, no "
-                                    + "click reference. Letters, digits, '.', '_' and '-', at most 64 characters; an "
-                                    + "empty value is ignored and a malformed one is ignored with a warning (the click "
-                                    + "is then counted).",
+                            description = AffiliationController.CRAWLER_HEADER_DESCRIPTION,
                             schema = @Schema(type = "string", maxLength = 64, pattern = "^[A-Za-z0-9._-]{1,64}$",
                                     example = "Storebot-Google"))
             },
@@ -198,7 +206,7 @@ public class AffiliationController {
 
     private ResponseEntity<Void> handleRedirect(String token, DomainLanguage domainLanguage, String originPath,
             String contentPath, String crawlerHeader) {
-        String crawler = AffiliationService.sanitiseCrawlerToken(crawlerHeader);
+        String crawler = honouredCrawler(crawlerHeader);
         String url = crawler != null
                 ? affiliationService.resolveCrawlerRedirect(token, crawler)
                 : affiliationService.trackRedirect(token, originPath, contentPath);
@@ -214,6 +222,38 @@ public class AffiliationController {
         catch (IllegalArgumentException exception) {
             throw new InvalidAffiliationTokenException("Decoded URL is not a valid URI.", exception);
         }
+    }
+
+    /**
+     * Crawler token honoured for this call (GOU-4599): the valid {@code X-Affiliation-Crawler} value of a machine-token
+     * call. On any other call (editor session) a valid header is ignored with a warning and the click is counted.
+     *
+     * @param crawlerHeader raw header value, possibly {@code null}
+     * @return the crawler token, or {@code null} when the redirect is counted
+     */
+    private static String honouredCrawler(String crawlerHeader) {
+        String crawler = AffiliationService.sanitiseCrawlerToken(crawlerHeader);
+        if (crawler != null && !isMachineTokenCall()) {
+            LOGGER.warn("Ignoring X-Affiliation-Crawler '{}' outside a machine-token call: the click is counted", crawler);
+            return null;
+        }
+        return crawler;
+    }
+
+    /**
+     * Tells whether the current call is authenticated by the frontend machine token: authority
+     * {@code ROLE_FRONTEND}, set by {@code SharedTokenFilter} from {@code X-Shared-Token}, and no editor authority
+     * ({@code ROLE_EDITOR}, editor session).
+     *
+     * @return {@code true} only for a machine-token call
+     */
+    private static boolean isMachineTokenCall() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return false;
+        }
+        Set<String> authorities = AuthorityUtils.authorityListToSet(authentication.getAuthorities());
+        return authorities.contains(RolesConstants.ROLE_FRONTEND) && !authorities.contains(RolesConstants.ROLE_EDITOR);
     }
 
     /**
