@@ -44,9 +44,21 @@ public class CssSyncStatsService {
      * @param aborted   runs stopped before their end, failed ones included (GOU-4496)
      * @param capped    runs stopped on {@code max-products-per-run}
      * @param failures  failed runs by cause
+     * @param productErrors   products skipped on an error (GOU-4569)
+     * @param verticalErrors  verticals skipped on an error of their read (GOU-4569)
+     * @param deletesWithheld deletes withheld by a guard (GOU-4569)
+     * @param withheld        runs whose deletes were withheld, by guard
      */
     public record SyncWindow(String from, long runs, long inserted, long renewed, long deleted,
-            Map<String, Long> rejected, String lastRunAt, long aborted, long capped, Map<String, Long> failures) {
+            Map<String, Long> rejected, String lastRunAt, long aborted, long capped, Map<String, Long> failures,
+            long productErrors, long verticalErrors, long deletesWithheld, Map<String, Long> withheld) {
+
+        /** A window without product or vertical error and without withheld delete. */
+        public SyncWindow(String from, long runs, long inserted, long renewed, long deleted,
+                Map<String, Long> rejected, String lastRunAt, long aborted, long capped, Map<String, Long> failures) {
+            this(from, runs, inserted, renewed, deleted, rejected, lastRunAt, aborted, capped, failures, 0, 0, 0,
+                    Map.of());
+        }
     }
 
     /**
@@ -90,8 +102,10 @@ public class CssSyncStatsService {
         Instant from = now.minus(window);
         List<CssSyncHistoryStore.Run> runs = historyStore.read();
         long count = 0, inserted = 0, renewed = 0, deleted = 0, aborted = 0, capped = 0;
+        long productErrors = 0, verticalErrors = 0, deletesWithheld = 0;
         Map<String, Long> rejected = new TreeMap<>();
         Map<String, Long> failures = new TreeMap<>();
+        Map<String, Long> withheld = new TreeMap<>();
         for (CssSyncHistoryStore.Run run : runs) {
             Instant at = Instant.parse(run.finishedAt());
             if (at.isBefore(from) || at.isAfter(now)) {
@@ -107,13 +121,19 @@ public class CssSyncStatsService {
             if (report.failure() != null) {
                 failures.merge(report.failure(), 1L, Long::sum);
             }
+            productErrors += report.productErrors();
+            verticalErrors += report.verticalErrors();
+            deletesWithheld += report.deletesWithheld();
+            if (report.deleteGuard() != null) {
+                withheld.merge(report.deleteGuard(), 1L, Long::sum);
+            }
             if (report.rejected() != null) {
                 report.rejected().forEach((reason, n) -> rejected.merge(reason, n, Long::sum));
             }
         }
         String lastRunAt = runs.isEmpty() ? null : runs.getLast().finishedAt();
         return new SyncWindow(from.toString(), count, inserted, renewed, deleted, rejected, lastRunAt, aborted, capped,
-                failures);
+                failures, productErrors, verticalErrors, deletesWithheld, withheld);
     }
 
     /**
