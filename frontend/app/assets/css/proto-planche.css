@@ -368,4 +368,7 @@ html.proto-b .search-page__results { max-width: calc(100vw - 32px) !important; }
   .proto-home-hero__grid { padding: 16px; }
 }
 /* Accueil : l'image de la section « solution » passe dans le premier écran à 1440 sous le nouveau bandeau ; ratio réservé (1024 × 1536). */
-html.proto-on .home-solution__image { aspect-ratio: 2 / 3; }
+html.proto-on .home-solution__image { aspect-ratio: 2 / 3; width: min(66%, 320px); height: auto; display: block; margin-inline: auto; }
+html.proto-on .home-solution__list { margin: 0; padding: 0; row-gap: clamp(1rem, 2.5vw, 1.5rem); }
+html.proto-on .home-solution__label { font-size: clamp(1.05rem, 2.4vw, 1.25rem); }
+html.proto-on .home-solution__icon { font-size: clamp(1.65rem, 5vw, 2rem); }
