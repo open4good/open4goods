@@ -50,7 +50,7 @@ public class FaviconController {
             headers.set(HttpHeaders.CONTENT_TYPE, response.contentType());
             return ResponseEntity.ok().headers(headers).body(response.faviconData());
         } catch (FaviconException e) {
-            logger.error("Error retrieving favicon: {}", e.getMessage());
+            logger.debug("No favicon: {}", e.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }
