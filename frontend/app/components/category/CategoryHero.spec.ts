@@ -1,15 +1,8 @@
-import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createVuetify } from 'vuetify'
 import type { CategoryBreadcrumbItemDto } from '~~/shared/api-client'
-
-const runtimeConfig = vi.hoisted(() => ({
-  public: { designV1Enabled: false as boolean },
-}))
-
-mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -28,10 +21,7 @@ vi.mock('vue-i18n', () => ({
 interface MountProps {
   title: string
   description?: string | null
-  image?: string | null
   breadcrumbs?: CategoryBreadcrumbItemDto[]
-  eyebrow?: string | null
-  showImage?: boolean
   rightInfoCard?: { title?: string; body?: string; mdiIcon?: string } | null
   subcategories?: Array<{ id?: string; slug?: string; h1Title?: string }>
   parentUrl?: string | null
@@ -70,12 +60,6 @@ describe('CategoryHero', () => {
               }
             },
           }),
-          VSheet: { template: '<div class="v-sheet"><slot /></div>' },
-          VImg: {
-            template: '<div class="v-img"><slot /></div>',
-            props: ['src', 'alt', 'cover'],
-          },
-          VSkeletonLoader: { template: '<div class="v-skeleton" />' },
           NuxtLink: { template: '<a><slot /></a>' },
         },
       },
@@ -87,7 +71,6 @@ describe('CategoryHero', () => {
       title: 'Energy efficient dishwashers',
       description:
         'Compare eco-designed dishwashers to reduce energy consumption.',
-      image: 'https://cdn.example.com/hero.jpg',
       breadcrumbs: [
         { title: 'Home', link: '/' },
         { title: 'Appliances', link: '/appliances' },
@@ -109,16 +92,6 @@ describe('CategoryHero', () => {
     const lastBreadcrumb = breadcrumbItems.at(1)
     expect(lastBreadcrumb?.find('a').exists()).toBe(false)
     expect(lastBreadcrumb?.text()).toContain('Appliances')
-
-    const section = wrapper.get('section')
-    expect(section.attributes('aria-labelledby')).toBeTruthy()
-    expect(
-      wrapper
-        .get('.category-hero__title')
-        .element.compareDocumentPosition(
-          wrapper.get('.category-hero__breadcrumbs').element
-        ) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
   })
 
   it('renders markdown description and right info card through MDC', async () => {
@@ -132,7 +105,7 @@ describe('CategoryHero', () => {
       },
     })
 
-    const descriptionStrong = wrapper.get('.category-hero__description strong')
+    const descriptionStrong = wrapper.get('.page-banner__intro strong')
     expect(descriptionStrong.text()).toBe('built-in dishwashers')
     expect(wrapper.get('.category-hero__info-title').text()).toBe(
       'Did you know?'
@@ -140,75 +113,16 @@ describe('CategoryHero', () => {
     expect(wrapper.get('.category-hero__info-body strong').text()).toBe(
       'installation flexible'
     )
-    expect(
-      wrapper.get('.category-hero__info-icon .v-icon').classes()
-    ).toContain('mdi-lightbulb-on-outline')
-  })
-
-  it('conditionally renders the image based on showImage prop', async () => {
-    const defaultProps = {
-      title: 'Test',
-      image: 'https://example.com/image.jpg',
-    }
-
-    const wrapperWithImage = await mountComponent({
-      ...defaultProps,
-      showImage: true,
-    })
-    expect(wrapperWithImage.find('.category-hero__media').exists()).toBe(true)
-
-    const wrapperWithoutImage = await mountComponent({
-      ...defaultProps,
-      showImage: false,
-    })
-    expect(wrapperWithoutImage.find('.category-hero__media').exists()).toBe(
-      false
+    expect(wrapper.get('.category-hero__info-icon').classes()).toContain(
+      'mdi-lightbulb-on-outline'
     )
   })
 
-  it('centers the hero copy for solo and info-card layouts', async () => {
-    const soloWrapper = await mountComponent({
-      title: 'Centered category',
-      showImage: false,
-    })
-
-    expect(soloWrapper.get('.category-hero__wrapper').classes()).toContain(
-      'category-hero__wrapper--solo'
-    )
-
-    const infoWrapper = await mountComponent({
-      title: 'Centered with info card',
-      showImage: false,
-      rightInfoCard: {
-        title: 'Did you know?',
-      },
-    })
-
-    const infoWrapperClasses = infoWrapper
-      .get('.category-hero__wrapper')
-      .classes()
-    expect(infoWrapperClasses).not.toContain('category-hero__wrapper--solo')
-    expect(infoWrapperClasses).toContain('category-hero__wrapper--info')
-  })
-
-  describe('with designV1Enabled', () => {
-    afterEach(() => {
-      runtimeConfig.public.designV1Enabled = false
-    })
-
-    it('keeps the current hero while the flag is off', async () => {
-      const wrapper = await mountComponent({ title: 'TVs', banner: 'gradient' })
-
-      expect(wrapper.find('.page-banner').exists()).toBe(false)
-      expect(wrapper.find('.category-hero__wrapper').exists()).toBe(true)
-    })
-
+  describe('DA v1 banner', () => {
     it('renders the plain banner by default: breadcrumb before the h1, no image', async () => {
-      runtimeConfig.public.designV1Enabled = true
       const wrapper = await mountComponent({
         title: 'TVs ImpactScore',
         description: 'How we rate **TVs**.',
-        image: 'https://example.com/image.jpg',
         breadcrumbs: [
           { title: 'Home', link: '/' },
           { title: 'TVs', link: '/televiseurs' },
@@ -232,7 +146,6 @@ describe('CategoryHero', () => {
     })
 
     it('renders the gradient banner picked by the page, with « All » as the current chip', async () => {
-      runtimeConfig.public.designV1Enabled = true
       const wrapper = await mountComponent({
         title: 'TVs',
         banner: 'gradient',
@@ -257,7 +170,6 @@ describe('CategoryHero', () => {
     })
 
     it('puts the sub-category card in the banner aside', async () => {
-      runtimeConfig.public.designV1Enabled = true
       const wrapper = await mountComponent({
         title: '32 inch TVs',
         banner: 'gradient',

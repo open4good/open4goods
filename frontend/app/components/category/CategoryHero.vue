@@ -1,6 +1,5 @@
 <template>
   <PageBanner
-    v-if="designV1Enabled"
     class="category-hero--v1"
     data-testid="category-hero"
     :tone="banner"
@@ -39,96 +38,6 @@
       </div>
     </template>
   </PageBanner>
-  <HeroSurface
-    v-else
-    tag="section"
-    class="category-hero"
-    :class="`category-hero--${variant}`"
-    :aria-labelledby="headingId"
-    data-testid="category-hero"
-    variant="halo"
-  >
-    <v-sheet
-      class="category-hero__wrapper"
-      :class="{
-        'category-hero__wrapper--solo': !hasInfoCard && !shouldShowImage,
-        'category-hero__wrapper--info': hasInfoCard,
-      }"
-      elevation="0"
-    >
-      <div class="category-hero__content">
-        <div class="category-hero__copy">
-          <h1 :id="headingId" class="category-hero__title">
-            {{ title }}
-          </h1>
-          <CategoryNavigationBreadcrumbs
-            v-if="heroBreadcrumbs.length"
-            v-bind="heroBreadcrumbProps"
-            class="category-hero__breadcrumbs animate-in-up"
-            style="--delay: 120ms"
-          />
-          <div v-if="description" class="category-hero__description">
-            <MDC :value="description" />
-          </div>
-
-          <CategoryNavigationSubcategoryChips
-            v-if="subcategories?.length"
-            :subcategories="subcategories"
-            :parent-url="parentUrl"
-            class="category-hero__subcategory-chips animate-in-up"
-            style="--delay: 200ms"
-          />
-
-          <v-row
-            density="comfortable"
-            class="category-hero__actions-row animate-in-up"
-            style="--delay: 240ms"
-          >
-            <v-col cols="12" class="flex-grow-1">
-              <slot name="actions" />
-            </v-col>
-          </v-row>
-        </div>
-      </div>
-
-      <aside
-        v-if="hasInfoCard"
-        class="category-hero__info-card animate-in-up"
-        style="--delay: 200ms"
-      >
-        <v-avatar
-          class="category-hero__info-icon"
-          color="surface-primary-120"
-          size="40"
-        >
-          <v-icon :icon="infoCardIcon" size="22" />
-        </v-avatar>
-        <h2 v-if="rightInfoCard?.title" class="category-hero__info-title">
-          {{ rightInfoCard.title }}
-        </h2>
-        <div v-if="rightInfoCard?.body" class="category-hero__info-body">
-          <MDC :value="rightInfoCard.body" />
-        </div>
-      </aside>
-
-      <div
-        v-else-if="shouldShowImage"
-        class="category-hero__media"
-        aria-hidden="true"
-      >
-        <v-img
-          :src="image ?? undefined"
-          alt=""
-          class="category-hero__image"
-          cover
-        >
-          <template #placeholder>
-            <v-skeleton-loader type="image" class="h-100" />
-          </template>
-        </v-img>
-      </div>
-    </v-sheet>
-  </HeroSurface>
 </template>
 
 <script setup lang="ts">
@@ -140,8 +49,6 @@ import type {
   VerticalSubCategoryHeroBlockDto,
 } from '~~/shared/api-client'
 
-import CategoryNavigationBreadcrumbs from '~/components/category/navigation/CategoryNavigationBreadcrumbs.vue'
-import CategoryNavigationSubcategoryChips from '~/components/category/navigation/CategoryNavigationSubcategoryChips.vue'
 import PageBanner from '~/components/shared/hero/PageBanner.vue'
 import type { PageBannerChip } from '~/components/shared/hero/PageBanner.vue'
 
@@ -154,28 +61,20 @@ const props = withDefaults(
   defineProps<{
     title: string
     description?: string | null
-    image?: string | null
     breadcrumbs?: CategoryBreadcrumbItemDto[]
-    eyebrow?: string | null
-    showImage?: boolean
     rightInfoCard?: VerticalSubCategoryHeroBlockDto | null
     subcategories?: VerticalSubCategoryDto[] | null
     parentUrl?: string | null
-    variant?: 'editorial' | 'browser'
-    // DA v1 only (designV1Enabled): the page picks the gradient, never the component for all its uses.
+    // The page picks the gradient, never the component for all its uses.
     banner?: 'plain' | 'gradient'
     meta?: string | null
   }>(),
   {
     description: null,
-    image: null,
     breadcrumbs: () => [],
-    eyebrow: null,
-    showImage: true,
     rightInfoCard: null,
     subcategories: null,
     parentUrl: null,
-    variant: 'editorial',
     banner: 'plain',
     meta: null,
   }
@@ -183,7 +82,6 @@ const props = withDefaults(
 
 const headingId = useId()
 const { t } = useI18n()
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const breadcrumbs = computed(() => props.breadcrumbs ?? [])
 const hasInfoCard = computed(
@@ -194,8 +92,6 @@ const hasInfoCard = computed(
 const infoCardIcon = computed(
   () => props.rightInfoCard?.mdiIcon?.trim() || 'mdi-information-outline'
 )
-const shouldShowImage = computed(() => Boolean(props.image && props.showImage))
-const variant = computed(() => props.variant)
 
 const heroBreadcrumbs = computed<HeroBreadcrumbItem[]>(() => {
   const items = breadcrumbs.value
@@ -240,11 +136,6 @@ const bannerChips = computed<PageBannerChip[]>(() => {
       })),
   ]
 })
-
-const heroBreadcrumbProps = computed(() => ({
-  items: heroBreadcrumbs.value,
-  ariaLabel: t('category.hero.breadcrumbAriaLabel'),
-}))
 
 defineExpose({ headingId, t })
 </script>
