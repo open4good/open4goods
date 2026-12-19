@@ -1,6 +1,6 @@
 ---
 title: "Quelle taille de TV choisir selon la distance de recul ?"
-description: "Quelle taille de TV pour 2, 3 ou 4 m de recul ? Dimensions largeur x hauteur de 32 à 85 pouces, calculateur et TV les mieux notées. Mis à jour en nov. 2026."
+description: "Quelle taille de TV pour 2, 3 ou 4 m de recul ? Dimensions largeur x hauteur de 32 à 85 pouces, calculateur et TV les mieux notées. Mis à jour en déc. 2026."
 author: "l'équipe Nudger"
 language: fr
 tags:
@@ -135,7 +135,7 @@ La bonne taille dépend de votre recul, de votre pièce et de votre usage, pas s
 
 ### Quelle taille de TV pour 2 mètres de recul ?
 
-Entre 50 et 65 pouces, selon la résolution. En Full HD, restez autour de 50 pouces ; en 4K UHD, un 55 ou un 65 pouces reste net à cette distance.
+Entre 50 et 65 pouces en 4K UHD : un 55 ou un 65 pouces reste net à cette distance. En Full HD, restez sous 50 pouces.
 
 ### Une TV 55 pouces, c'est trop grand pour un petit salon ?
 
