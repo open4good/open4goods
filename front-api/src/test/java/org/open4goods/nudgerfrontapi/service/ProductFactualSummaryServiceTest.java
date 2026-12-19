@@ -9,10 +9,13 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
@@ -34,13 +37,27 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * Unit tests for {@link ProductFactualSummaryService} on the shipped TV templates: determinism, length, fact
+ * Unit tests for {@link ProductFactualSummaryService} on the shipped TV and lot 1 templates: determinism, length, fact
  * threshold, dropped sentences and French formats.
  */
 class ProductFactualSummaryServiceTest {
 
     /** A fresh offer: one hour old. */
     private static final long PRICE_TIME = System.currentTimeMillis() - 3_600_000L;
+
+    /** Lot 1 of the factual summary (GOU-4571): turned on by the owner decision of 19/12 (GOU-4548). */
+    private static final Set<String> LOT_ONE = Set.of("refrigerator", "freezer", "wine-cooler", "dishwasher");
+
+    /** The verticals whose YAML flag is on: TV (GOU-2946) and lot 1. */
+    private static final Set<String> ENABLED_VERTICALS = Set.of("tv", "refrigerator", "freezer", "wine-cooler",
+            "dishwasher");
+
+    /**
+     * A pronoun standing for the product (il, elle, it, -le, -la): each sentence picks its wording on its own, so
+     * after the first one it could follow a sentence about the warranty or the price and read as standing for it.
+     */
+    private static final Pattern PRODUCT_PRONOUN = Pattern.compile(
+            "(?<!\\p{L})(il|elle|it)(?!\\p{L})|\\p{L}-(la|le)(?!\\p{L})", Pattern.CASE_INSENSITIVE);
 
     private static VerticalsConfigService verticals;
 
@@ -65,15 +82,92 @@ class ProductFactualSummaryServiceTest {
     }
 
     @Test
-    void flagIsOnOnlyInTvAmongShippedVerticals() {
+    void flagIsOnOnlyInTvAndLotOneVerticals() {
         VerticalsConfigService fresh = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
 
         assertThat(fresh.getConfigsWithoutDefault()).isNotEmpty()
                 .allSatisfy(config -> assertThat(config.getFactualSummary().isEnabled())
-                        .as(config.getId()).isEqualTo("tv".equals(config.getId())));
+                        .as(config.getId()).isEqualTo(ENABLED_VERTICALS.contains(config.getId())));
         Product product = fullTv(8806097120667L);
         assertThat(service.build(product, fresh.getConfigById("tv"), DomainLanguage.fr)).isNotNull();
+        for (String id : LOT_ONE) {
+            assertThat(service.build(appliance(3_500_000_000_000L, id, false), fresh.getConfigById(id),
+                    DomainLanguage.fr)).as(id).isNotNull();
+        }
+    }
+
+    /**
+     * Lot 1 (GOU-4571): with the 4 facts most rated products of the vertical have (rank, one weak criterion,
+     * warranty, price) and a single fresh offer, and with every fact the vertical can cite, the text keeps 80 to 150
+     * words in both languages and all its facts, on 60 GTINs (so 60 draws of the wordings), and no sentence but the
+     * first refers to the product by a pronoun. A repairability index is cited in dishwashers only: the 3 cold
+     * verticals have no legal index, so a merchant value must not be called official.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher"})
+    void lotOneVerticalGivesEightyToOneHundredFiftyWords(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        for (boolean rich : new boolean[] {false, true}) {
+            for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+                for (DomainLanguage language : DomainLanguage.values()) {
+                    Product product = appliance(gtin, verticalId, rich);
+                    ProductFactualSummaryDto summary = service.build(product, vertical, language);
+
+                    assertThat(summary).as("%s %s %s rich=%s", verticalId, gtin, language, rich).isNotNull();
+                    assertThat(ProductFactualSummaryService.countWords(summary.text())).as(summary.text())
+                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                    boolean dishwasher = "dishwasher".equals(verticalId);
+                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(rich ? (dishwasher ? 6 : 5) : 4);
+                    assertThat(summary.text()).doesNotContain("{", "}", "||", "[[", "null", "NaN", "Liebherr", "KGN39");
+                    if (rich && dishwasher) {
+                        assertThat(summary.text()).containsAnyOf("indice", "index");
+                    } else {
+                        assertThat(summary.text()).doesNotContain("indice", "index");
+                    }
+                    assertNoProductPronounAfterFirstSentence(summary.text());
+                }
+            }
+        }
+    }
+
+    /**
+     * Lot 1 floor (GOU-4571): rank, repairability index, warranty and a single fresh offer, without any criterion.
+     * The cold verticals cite no index, so 3 facts and no text. Dishwashers get 4 facts: a few wordings fall under 80
+     * words, and that product gets no text, never a text out of bounds.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher"})
+    void lotOneFloorGivesNoTextOrEightyToOneHundredFiftyWords(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        int texts = 0;
+        for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+            for (DomainLanguage language : DomainLanguage.values()) {
+                Product product = appliance(gtin, verticalId, false);
+                product.getScores().remove("NOISE_LEVEL"); // no criterion
+                index(product, "REPAIRABILITY_INDEX", 9.4);
+                ProductFactualSummaryDto summary = service.build(product, vertical, language);
+                if (summary != null) {
+                    texts++;
+                    assertThat(ProductFactualSummaryService.countWords(summary.text())).as(summary.text())
+                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(4);
+                    assertNoProductPronounAfterFirstSentence(summary.text());
+                }
+            }
+        }
+        if ("dishwasher".equals(verticalId)) {
+            assertThat(texts).isPositive();
+        } else {
+            assertThat(texts).isZero();
+        }
+    }
+
+    private static void assertNoProductPronounAfterFirstSentence(String text) {
+        String[] sentences = text.split("(?<=\\.) ");
+        for (int i = 1; i < sentences.length; i++) {
+            assertThat(PRODUCT_PRONOUN.matcher(sentences[i]).find()).as(text).isFalse();
+        }
     }
 
     @Test
@@ -284,7 +378,46 @@ class ProductFactualSummaryServiceTest {
         criterion(product, "MINAVAILABILITYSPAREPARTSYEARS", 7.0, 4.9, 6.0);
         index(product, "POWER_CONSUMPTION_STANDBY", 0.5);
         index(product, "USAGE_COST_YEAR", 15.19);
+        freshOffer(product);
+        return product;
+    }
 
+    /**
+     * An appliance of a lot 1 vertical, rated in V2, rank 120 of 469, with a noise level worse than the average,
+     * a 2-year warranty and a single fresh offer of 768 EUR (4 facts). Rich: also criteria better than the average,
+     * each vertical citing those of its matrix (energy, weight, water, standby), and a repairability index, cited by
+     * dishwashers only (5 or 6 facts).
+     */
+    private static Product appliance(long gtin, String vertical, boolean rich) {
+        Product product = new Product(gtin);
+        product.setVertical(vertical);
+        product.getAttributes().addReferentielAttribute(org.open4goods.model.attribute.ReferentielKey.BRAND, "Liebherr");
+        product.getAttributes().addReferentielAttribute(org.open4goods.model.attribute.ReferentielKey.MODEL, "KGN392");
+        Score ecoscore = new Score(Product.ECOSCORE_NAME, 11.8);
+        ecoscore.setRanking(349);
+        product.getScores().put(Product.ECOSCORE_NAME, ecoscore);
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyVersion(2);
+        product.setImpactScoreMeta(meta);
+        EcoScoreRanking ranking = new EcoScoreRanking();
+        ranking.setGlobalPosition(120);
+        ranking.setGlobalCount(469);
+        product.setRanking(ranking);
+        criterion(product, "NOISE_LEVEL", 41.0, 1.3, 37.5);
+        criterion(product, "WARRANTY", 2.0, 2.5, 2.0);
+        if (rich) {
+            criterion(product, "ENERGY_CONSUMPTION_ANNUAL", 82.0, 5.0, 201.3);
+            criterion(product, "WATER_CONSUMPTION", 6.5, 5.0, 9.6);
+            criterion(product, "WEIGHT", 26.0, 4.3, 52.9);
+            criterion(product, "POWER_CONSUMPTION_STANDBY", 0.3, 3.5, 0.6);
+            index(product, "REPAIRABILITY_INDEX", 9.4);
+        }
+        freshOffer(product);
+        return product;
+    }
+
+    /** A fresh best offer of 768 EUR, seen an hour ago. */
+    private static void freshOffer(Product product) {
         AggregatedPrice offer = new AggregatedPrice();
         offer.setPrice(768.0);
         offer.setCurrency(Currency.EUR);
@@ -296,7 +429,6 @@ class ProductFactualSummaryServiceTest {
         prices.setOffers(offers);
         prices.setMinPrice(offer);
         product.setPrice(prices);
-        return product;
     }
 
     private static void criterion(Product product, String key, double value, double relative, double average) {
