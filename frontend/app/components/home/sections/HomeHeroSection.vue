@@ -34,8 +34,6 @@ const props = defineProps<{
   impactScoreProductsCount?: number
   impactScoreCategoriesCount?: number
   productsWithoutVerticalCount?: number
-  reviewedProductsCount?: number
-  aiSummaryRemainingCredits?: number
   heroBackgroundI18nKey?: string
   shouldReduceMotion?: boolean
 }>()
@@ -402,11 +400,8 @@ const scrollToNext = () => {
                     :products-without-vertical-count="
                       productsWithoutVerticalCount
                     "
-                    :reviewed-products-count="reviewedProductsCount"
-                    :ai-summary-remaining-credits="aiSummaryRemainingCredits"
                     highlights-i18n-key="hero.highlightsCompact"
                     :highlights-fallback-keys="['home.hero.highlightsCompact']"
-                    ai-summary-i18n-key="home.hero.aiSummaryCompact"
                     :enable-links="false"
                     scroll-target-id="home-promises"
                     variant="hero"

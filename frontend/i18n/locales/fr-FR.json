@@ -194,24 +194,6 @@
           ]
         }
       ],
-      "aiSummary": {
-        "title": "Fiches produits sur-puissantes 💪",
-        "creditsLabel": "synthèses restantes : {count}",
-        "creditsFallback": "Crédits restants : indisponible",
-        "description": "Un outil qui vous propose un panorama de votre produit. Une seule génération IA par fiche, mise en cache : ces synthèses sont aussi mises à disposition des autres utilisateurs. Gratuit, sans inscription.",
-        "reviewedProductsSuffix": "{reviewedProductsCount} fiches produits générées jusqu'à présent.",
-        "dialog": {
-          "description": "Rendez-vous sur les pages produits pas encore synthétisées pour lancer vos générations !",
-          "confirm": "Compris !"
-        }
-      },
-      "aiSummaryCompact": {
-        "title": "Fiches produits sur-puissantes 💪",
-        "creditsLabel": "synthèses restantes : {count}",
-        "creditsFallback": "Crédits restants : indisponible",
-        "description": "Une synthèse IA claire en un coup d'œil, gratuite et sans inscription.",
-        "reviewedProductsSuffix": "{reviewedProductsCount} fiches produits générées jusqu'à présent."
-      },
       "example": {
         "title": "Exemple ?",
         "description": "Découvrez un produit au hasard pour explorer notre catalogue.",

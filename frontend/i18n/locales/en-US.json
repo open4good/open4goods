@@ -316,24 +316,6 @@
           ]
         }
       ],
-      "aiSummary": {
-        "title": "Community AI summary",
-        "creditsLabel": "Credits remaining: {count}",
-        "creditsFallback": "Credits remaining: unavailable",
-        "description": "A powerful tool with real AI inside, giving you a panoramic view of your product. Free and community-driven.",
-        "reviewedProductsSuffix": "{reviewedProductsCount} product pages generated so far.",
-        "dialog": {
-          "description": "Visit product pages that have not been summarised yet to use your generations!",
-          "confirm": "Got it!"
-        }
-      },
-      "aiSummaryCompact": {
-        "title": "Community AI summary",
-        "creditsLabel": "Credits remaining: {count}",
-        "creditsFallback": "Credits remaining: unavailable",
-        "description": "A one-glance AI summary, free and community-driven.",
-        "reviewedProductsSuffix": "{reviewedProductsCount} product pages generated so far."
-      },
       "example": {
         "title": "Example?",
         "description": "Discover a random product to explore our catalog.",
