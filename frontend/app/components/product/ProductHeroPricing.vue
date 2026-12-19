@@ -115,6 +115,24 @@ const aggregatedBestOffer = computed<AggregatedOffer | null>(
   () => props.product.offers?.bestPrice ?? null
 )
 
+// Headline offer (GOU-4562): computed once by front-api, also described by the
+// JSON-LD and the Google CSS input. Its condition comes first and its panel is
+// open by default. Older payloads without it keep the occasion-first rule.
+const headlineOffer = computed<AggregatedOffer | null>(
+  () => props.product.offers?.headlineOffer ?? null
+)
+
+const headlineCondition = computed<OfferCondition | null>(() => {
+  switch (headlineOffer.value?.condition) {
+    case 'NEW':
+      return 'new'
+    case 'OCCASION':
+      return 'occasion'
+    default:
+      return null
+  }
+})
+
 const bestOffersByCondition = computed<
   Record<OfferCondition, AggregatedOffer | null>
 >(() => {
@@ -138,10 +156,19 @@ const bestOffersByCondition = computed<
     mapped.new = aggregated
   }
 
+  if (headlineCondition.value) {
+    mapped[headlineCondition.value] = headlineOffer.value
+  }
+
   return mapped
 })
 
 const conditionOrder = computed<OfferCondition[]>(() => {
+  if (headlineCondition.value) {
+    return headlineCondition.value === 'occasion'
+      ? ['occasion', 'new']
+      : ['new', 'occasion']
+  }
   const hasOccasion = !!props.product.offers?.bestOccasionOffer
   return hasOccasion ? ['occasion', 'new'] : ['new', 'occasion']
 })

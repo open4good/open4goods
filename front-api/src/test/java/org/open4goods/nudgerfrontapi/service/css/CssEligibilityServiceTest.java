@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.offer;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 
 class CssEligibilityServiceTest {
@@ -53,6 +56,40 @@ class CssEligibilityServiceTest {
         assertThat(evaluate(product(offer("darty.com", 100), stale)).reasons())
                 .containsExactly(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS);
         assertThat(evaluate(product(stale)).reasons()).containsExactly(CssExclusionReason.NO_FRESH_OFFER);
+    }
+
+    /**
+     * GOU-4562: a headline offer seen 25 h ago is fresh for the page (2 days) but not for Google, and the next offer
+     * never replaces it.
+     */
+    @Test
+    void headlineOfferSeenMoreThan24HoursAgoIsExcludedWithoutFallback() {
+        long now = System.currentTimeMillis();
+        AggregatedPrice headline = offer("darty.com", 100);
+        headline.setTimeStamp(now - Duration.ofHours(25).toMillis());
+        Product p = product(headline, offer("boulanger.com", 120));
+
+        assertThat(service.headlineOffer(p)).isSameAs(headline);
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.STALE_HEADLINE_OFFER);
+
+        headline.setTimeStamp(now - Duration.ofHours(23).toMillis());
+        assertThat(evaluate(p).eligible()).isTrue();
+    }
+
+    @Test
+    void headlineOfferWithoutMerchantLinkIsExcluded() {
+        AggregatedPrice headline = offer("darty.com", 100);
+        headline.setUrl(null);
+        assertThat(evaluate(product(headline, offer("boulanger.com", 120))).reasons())
+                .containsExactly(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
+    }
+
+    @Test
+    void headlineOfferKnownOutOfStockIsExcludedWithoutFallback() {
+        AggregatedPrice headline = offer("darty.com", 100);
+        headline.setQuantityInStock(0);
+        assertThat(evaluate(product(headline, offer("boulanger.com", 120))).reasons())
+                .containsExactly(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
     }
 
     @Test

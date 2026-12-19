@@ -573,6 +573,45 @@ describe('product-jsonld', () => {
       expect(aggregate?.offers).toHaveLength(3)
     })
 
+    // GOU-4562: new at 500 EUR, occasion at 300 EUR. The page puts the
+    // occasion forward (offers.headlineOffer), so the range is the occasion
+    // offers', like the Google CSS input.
+    it('summarises the offers of the headline offer condition', () => {
+      const graph = buildProductJsonLdGraph({
+        ...(mockInput as unknown as ProductJsonLdInput),
+        product: {
+          ...mockProduct,
+          offers: {
+            headlineOffer: { condition: 'OCCASION', price: 300 },
+            offersByCondition: {
+              NEW: [offer(500, 'NEW')],
+              OCCASION: [
+                offer(300, 'OCCASION'),
+                offer(340, 'OCCASION'),
+                offer(310, 'OCCASION', 0),
+              ],
+            },
+          },
+        } as unknown as ProductJsonLdInput['product'],
+      })
+      const aggregate = (
+        graph?.['@graph'] as unknown as Array<{
+          '@type': string
+          offers?: {
+            offerCount?: number
+            lowPrice?: number
+            highPrice?: number
+            offers: unknown[]
+          }
+        }>
+      )?.find(n => n['@type'] === 'Product')?.offers
+
+      expect(aggregate?.lowPrice).toBe(300)
+      expect(aggregate?.highPrice).toBe(340)
+      expect(aggregate?.offerCount).toBe(2)
+      expect(aggregate?.offers).toHaveLength(4)
+    })
+
     it('excludes new offers known to be out of stock', () => {
       const aggregate = aggregateOf({
         NEW: [offer(450, 'NEW', 0), offer(499.99, 'NEW')],
