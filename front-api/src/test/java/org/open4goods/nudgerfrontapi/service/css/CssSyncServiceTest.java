@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,18 +17,27 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Spliterator;
 import java.util.Spliterators;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
@@ -43,31 +53,41 @@ import com.google.shopping.css.v1.CssProductInput;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /** Synchronisation scenarios with the simulated client: no network call. */
+@Timeout(60)
 class CssSyncServiceTest {
 
     @TempDir
     Path tmp;
 
     private final Map<String, Product> index = new LinkedHashMap<>();
+    private final List<VerticalConfig> verticals = new ArrayList<>(List.of(CssTestFixtures.vertical()));
+    /** Products of the verticals other than the first one, by vertical id. */
+    private final Map<String, Map<String, Product>> otherIndexes = new LinkedHashMap<>();
     /** Order of the reads, the end of the read and the calls, to prove the read ends before sending. */
-    private final List<String> events = new ArrayList<>();
+    private final List<String> events = Collections.synchronizedList(new ArrayList<>());
     private final SimulatedCssProductsClient client = new SimulatedCssProductsClient() {
         @Override
         public void insert(CssProductInput input) {
-            events.add("insert " + input.getRawProvidedId());
-            super.insert(input);
+            overlap("insert", input.getRawProvidedId(), () -> super.insert(input));
         }
 
         @Override
         public void delete(String rawProvidedId, String contentLanguage, String feedLabel) {
-            events.add("delete " + rawProvidedId);
-            super.delete(rawProvidedId, contentLanguage, feedLabel);
+            overlap("delete", rawProvidedId, () -> super.delete(rawProvidedId, contentLanguage, feedLabel));
         }
     };
+    /** What a call does before its answer, by product: wait, fail... Runs on the call thread. */
+    private final Map<String, Runnable> behaviours = new ConcurrentHashMap<>();
+    private final AtomicInteger inFlight = new AtomicInteger();
+    private final AtomicInteger maxInFlight = new AtomicInteger();
+    private final List<CssSyncService> services = new ArrayList<>();
     /** Set to make the read of the vertical fail after this many products. */
     private Integer failReadAfter;
     private ProductRepository repository;
+    /** Waits of the run thread; each one moves the test clock, as a real sleep does. */
     private final List<Long> sleeps = new ArrayList<>();
+    private Runnable beforeSleep = () -> {
+    };
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private CssProperties properties;
     private TestClock clock;
@@ -81,23 +101,104 @@ class CssSyncServiceTest {
         clock = new TestClock(Instant.parse("2026-11-10T08:00:00Z"));
     }
 
+    @AfterEach
+    void stop() {
+        services.forEach(CssSyncService::destroy);
+    }
+
+    private void overlap(String operation, String id, Runnable answer) {
+        events.add(operation + " " + id);
+        maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
+        try {
+            behaviours.getOrDefault(id, () -> {
+            }).run();
+            answer.run();
+        } finally {
+            inFlight.decrementAndGet();
+            events.add("answered " + id);
+        }
+    }
+
+    /** A slow answer: the run thread has time to go on if it does not wait for it. */
+    private static void slow() {
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static void waitUntil(BooleanSupplier condition) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("timeout");
+            }
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(2));
+        }
+    }
+
+    private Map<String, CssSyncState.Entry> savedState() {
+        try {
+            return new CssSyncStateStore(tmp.resolve("state.json")).load().entries();
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Waits for another thread; a wait that never ends fails the test instead of blocking it. */
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(20, TimeUnit.SECONDS)) {
+                throw new AssertionError("timeout");
+            }
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Keeps a call in flight until the run has recorded these failures, plus the time to leave its sending loop. */
+    private void answerOnceFailed(String reason, int failures) {
+        waitUntil(() -> meters.find("css.products.call.duration").tag("result", reason).timers().stream()
+                .mapToLong(t -> t.count()).sum() >= failures);
+        slow();
+    }
+
+    private static Runnable refuse(String reason) {
+        return () -> {
+            throw new CssClientException(reason, "refused", null);
+        };
+    }
+
+    private List<String> calls() {
+        synchronized (events) {
+            return events.stream().filter(e -> e.startsWith("insert") || e.startsWith("delete")).toList();
+        }
+    }
+
     private CssSyncService service() {
         repository = mock(ProductRepository.class);
-        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> read());
-        VerticalsConfigService verticals = mock(VerticalsConfigService.class);
-        VerticalConfig vertical = CssTestFixtures.vertical();
-        when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(vertical));
+        when(repository.getProductsMatchingVerticalId(any()))
+                .thenAnswer(i -> read(otherIndexes.getOrDefault(i.<VerticalConfig>getArgument(0).getId(), index)));
+        VerticalsConfigService verticalsConfig = mock(VerticalsConfigService.class);
+        when(verticalsConfig.getConfigsWithoutDefault(true)).thenReturn(verticals);
         MerchantDomainsService domains = mock(MerchantDomainsService.class);
         Function<String, MerchantDomain> resolver = CssTestFixtures.resolver();
         when(domains.domainResolver()).thenReturn(resolver);
         CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock);
-        return new CssSyncService(repository, verticals, domains, CssTestFixtures.eligibility(), mapper, client,
-                properties, meters, clock, sleeps::add);
+        CssSyncService service = new CssSyncService(repository, verticalsConfig, domains, CssTestFixtures.eligibility(),
+                mapper, client, properties, meters, clock, millis -> {
+                    beforeSleep.run();
+                    sleeps.add(millis);
+                    clock.advance(Duration.ofMillis(millis));
+                });
+        services.add(service);
+        return service;
     }
 
     /** The vertical read as the point in time read does: lazily, failing like an incomplete read when asked. */
-    private Stream<Product> read() {
-        List<Product> products = new ArrayList<>(index.values());
+    private Stream<Product> read(Map<String, Product> indexed) {
+        List<Product> products = new ArrayList<>(indexed.values());
         Iterator<Product> source = products.iterator();
         Iterator<Product> reader = new Iterator<>() {
             int read;
@@ -275,6 +376,7 @@ class CssSyncServiceTest {
 
     @Test
     void tooManyConsecutiveFailuresAbortTheRun() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(1); // exact count: no other call in flight at the abort
         properties.getSync().setMaxConsecutiveFailures(2);
         for (int i = 1; i <= 5; i++) {
             put(i, "P" + i, true);
@@ -325,7 +427,8 @@ class CssSyncServiceTest {
         CssSyncReport first = service().run();
         assertThat(first.inserted()).isEqualTo(2);
         assertThat(first.examined()).isEqualTo(2);
-        assertThat(client.inserted()).extracting(i -> i.getRawProvidedId()).containsExactly(gtin(2), gtin(4));
+        assertThat(client.inserted()).extracting(i -> i.getRawProvidedId())
+                .containsExactlyInAnyOrder(gtin(2), gtin(4));
 
         // Next runs (every 6 h) never extend the sample
         clock.advance(Duration.ofHours(6));
@@ -364,8 +467,9 @@ class CssSyncServiceTest {
         service().run();
 
         verify(repository, never()).exportAll(anyString());
-        assertThat(events).containsExactly("read " + gtin(1), "read " + gtin(2), "read " + gtin(3), "read closed",
-                "delete " + gtin(1), "insert " + gtin(2), "insert " + gtin(3));
+        assertThat(events.subList(0, 4)).containsExactly("read " + gtin(1), "read " + gtin(2), "read " + gtin(3),
+                "read closed");
+        assertThat(calls()).containsExactlyInAnyOrder("delete " + gtin(1), "insert " + gtin(2), "insert " + gtin(3));
     }
 
     @Test
@@ -403,13 +507,493 @@ class CssSyncServiceTest {
 
         service().run();
 
-        // The test clock does not move while sending: the 2nd and 3rd calls wait the whole interval
+        // The test clock only moves while the run waits: the 2nd and 3rd calls wait the whole interval
         assertThat(sleeps).containsExactly(500L, 500L);
+    }
+
+    @Test
+    void callsOverlapUpToTheLimitAndStayAtTheRateLimit() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(3);
+        properties.getSync().setMaxRequestsPerSecond(2);
+        CountDownLatch threeInFlight = new CountDownLatch(3);
+        for (int i = 1; i <= 9; i++) {
+            put(i, "P" + i, true);
+            // No answer before three calls are in flight: a sequential run would time out here
+            behaviours.put(gtin(i), () -> {
+                threeInFlight.countDown();
+                await(threeInFlight);
+            });
+        }
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.inserted()).isEqualTo(9);
+        assertThat(maxInFlight).hasValue(3);
+        // Every call but the first waited its turn, those in flight together included
+        assertThat(sleeps).hasSize(8).containsOnly(500L);
+        assertThat(meters.get("css.products.call.duration").tags("operation", "insert", "result", "success").timer()
+                .count()).isEqualTo(9);
+    }
+
+    @Test
+    void oneConcurrentRequestKeepsTheCallsSequential() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(0); // at least 1
+        for (int i = 1; i <= 5; i++) {
+            put(i, "P" + i, true);
+        }
+
+        assertThat(service().run().inserted()).isEqualTo(5);
+        assertThat(maxInFlight).hasValue(1);
+    }
+
+    @Test
+    void parallelRunWithFailuresKeepsAnExactStateAndTheNextRunSendsOnlyWhatFailed() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(8);
+        List<String> failed = new ArrayList<>();
+        for (int i = 1; i <= 200; i++) {
+            put(i, "P" + i, true);
+            if (i % 7 == 0) {
+                client.failFor(gtin(i));
+                failed.add("insert " + gtin(i));
+            }
+        }
+        // Calls answer in another order than the one they were made in: no ten failures in a row though
+        properties.getSync().setMaxConsecutiveFailures(1000);
+
+        CssSyncReport first = service().run();
+        assertThat(first.inserted()).isEqualTo(200 - failed.size());
+        assertThat(first.rejectedCount()).isEqualTo(failed.size());
+        assertThat(savedState()).hasSize(200 - failed.size());
+
+        client.stopFailing();
+        events.clear();
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport second = service().run();
+
+        assertThat(second.unchanged()).isEqualTo(200 - failed.size());
+        assertThat(calls()).containsExactlyInAnyOrderElementsOf(failed);
+        assertThat(savedState()).hasSize(200);
+    }
+
+    @Test
+    void tenFailuresInARowStopTheCallsAndThoseInFlightAreRecorded() throws IOException {
+        put(1, "slow", true);
+        behaviours.put(gtin(1), () -> answerOnceFailed("INTERNAL", 10)); // accepted, but after the abort
+        for (int i = 2; i <= 50; i++) {
+            put(i, "P" + i, true);
+            behaviours.put(gtin(i), refuse("INTERNAL"));
+        }
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.aborted()).isTrue();
+        // 10 failures, then at most the two other calls in flight with the slow one
+        assertThat(report.rejectedCount()).isBetween(10L, 12L);
+        assertThat(calls()).hasSize((int) report.rejectedCount() + 1);
+        assertThat(report.inserted()).isEqualTo(1);
+        assertThat(savedState()).containsOnlyKeys(gtin(1));
+    }
+
+    @Test
+    void successBetweenFailuresKeepsTheRunGoing() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(1);
+        properties.getSync().setMaxConsecutiveFailures(2);
+        for (int i = 1; i <= 6; i++) {
+            put(i, "P" + i, true);
+            if (i % 2 == 0) {
+                client.failFor(gtin(i));
+            }
+        }
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.aborted()).isFalse();
+        assertThat(report.inserted()).isEqualTo(3);
+        assertThat(report.rejectedCount()).isEqualTo(3);
+    }
+
+    @Test
+    void accessRefusalStopsTheRunAtOnce() throws IOException {
+        for (String reason : List.of("PERMISSION_DENIED", "UNAUTHENTICATED")) {
+            index.clear();
+            events.clear();
+            for (int i = 1; i <= 50; i++) {
+                put(i, "P" + i, true);
+                behaviours.put(gtin(i), refuse(reason));
+            }
+
+            CssSyncReport report = service().run();
+
+            assertThat(report.aborted()).isTrue();
+            assertThat(report.rejected()).containsOnlyKeys(reason);
+            assertThat(calls()).hasSizeBetween(1, 4); // the calls in flight at the first refusal
+        }
+    }
+
+    @Test
+    void quotaRefusalPausesThenTriesAgain() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(1);
+        put(1, "A", true);
+        put(2, "B", true);
+        AtomicInteger refusals = new AtomicInteger(2);
+        behaviours.put(gtin(1), () -> {
+            if (refusals.getAndDecrement() > 0) {
+                refuse("RESOURCE_EXHAUSTED").run();
+            }
+        });
+
+        CssSyncReport report = service().run();
+
+        assertThat(sleeps).containsExactly(10_000L, 20_000L);
+        assertThat(calls()).containsExactly("insert " + gtin(1), "insert " + gtin(1), "insert " + gtin(1),
+                "insert " + gtin(2));
+        assertThat(report.inserted()).isEqualTo(2);
+        assertThat(report.rejected()).isEmpty();
+        assertThat(meters.get("css.products.call.duration").tags("result", "RESOURCE_EXHAUSTED").timer().count())
+                .isEqualTo(2);
+    }
+
+    @Test
+    void quotaRefusalIsRejectedAfterThreeNewTries() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(1);
+        put(1, "A", true);
+        put(2, "B", true);
+        behaviours.put(gtin(1), refuse("RESOURCE_EXHAUSTED"));
+
+        CssSyncReport report = service().run();
+
+        assertThat(sleeps).containsExactly(10_000L, 20_000L, 40_000L);
+        assertThat(report.rejected()).containsExactly(Map.entry("RESOURCE_EXHAUSTED", 1L));
+        assertThat(report.inserted()).isEqualTo(1);
+        assertThat(report.aborted()).isFalse();
+    }
+
+    @Test
+    void rateLimitAppliesAgainAfterAQuotaPause() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(1);
+        properties.getSync().setMaxRequestsPerSecond(2);
+        for (int i = 1; i <= 3; i++) {
+            put(i, "P" + i, true);
+        }
+        AtomicInteger refusals = new AtomicInteger(1);
+        behaviours.put(gtin(1), () -> {
+            if (refusals.getAndDecrement() > 0) {
+                refuse("RESOURCE_EXHAUSTED").run();
+            }
+        });
+
+        assertThat(service().run().inserted()).isEqualTo(3);
+        assertThat(sleeps).containsExactly(10_000L, 500L, 500L);
+    }
+
+    @Test
+    void callsRefusedTogetherByTheQuotaShareOnePause() throws IOException {
+        Map<String, Boolean> refused = new ConcurrentHashMap<>();
+        CountDownLatch othersInFlight = new CountDownLatch(3);
+        CountDownLatch pausing = new CountDownLatch(1);
+        for (int i = 1; i <= 4; i++) {
+            String id = gtin(i);
+            boolean first = i == 1;
+            put(i, "P" + i, true);
+            behaviours.put(id, () -> {
+                if (refused.putIfAbsent(id, true) == null) {
+                    if (first) {
+                        await(othersInFlight);
+                    } else {
+                        othersInFlight.countDown();
+                        await(pausing);
+                    }
+                    refuse("RESOURCE_EXHAUSTED").run();
+                }
+            });
+        }
+        // The run already waits when the three other refusals come in: dated at the start of the pause, read at its end
+        beforeSleep = () -> {
+            pausing.countDown();
+            waitUntil(() -> clock.callThreadReads.get() >= 4);
+        };
+
+        assertThat(service().run().inserted()).isEqualTo(4);
+        assertThat(sleeps).containsExactly(10_000L);
+    }
+
+    @Test
+    void productsAlwaysRefusedByTheQuotaPauseTheRunOnlyOnce() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(1);
+        for (int i = 1; i <= 8; i++) {
+            put(i, "P" + i, true);
+            if (i % 2 == 1) {
+                behaviours.put(gtin(i), refuse("RESOURCE_EXHAUSTED"));
+            }
+        }
+
+        CssSyncReport report = service().run();
+
+        assertThat(sleeps).containsExactly(10_000L, 20_000L, 40_000L);
+        assertThat(report.rejected()).containsExactly(Map.entry("RESOURCE_EXHAUSTED", 4L));
+        assertThat(report.inserted()).isEqualTo(4);
+        assertThat(report.aborted()).isFalse();
+    }
+
+    @Test
+    void nextVerticalIsReadOnceEveryCallOfThePreviousOneIsAnswered() throws IOException {
+        Product second = put(4, "Réfrigérateur", true);
+        index.clear();
+        for (int i = 1; i <= 3; i++) {
+            put(i, "P" + i, true);
+            behaviours.put(gtin(i), CssSyncServiceTest::slow);
+        }
+        VerticalConfig fridge = CssTestFixtures.vertical();
+        fridge.setId("refrigerator");
+        verticals.add(fridge);
+        otherIndexes.put("refrigerator", Map.of(gtin(4), second));
+
+        assertThat(service().run().inserted()).isEqualTo(4);
+
+        List<String> seen = List.copyOf(events);
+        assertThat(seen.subList(0, seen.indexOf("read " + gtin(4)))).contains("answered " + gtin(1),
+                "answered " + gtin(2), "answered " + gtin(3));
+        assertThat(savedState().get(gtin(4)).vertical()).isEqualTo("refrigerator");
+    }
+
+    @Test
+    void lostAnswerFailsTheRunAndReleasesTheLocks() throws IOException {
+        put(1, "A", true);
+        CssSyncService service = service();
+        Duration timeout = service.answerTimeout;
+        service.answerTimeout = Duration.ofMillis(100);
+        clock.failOnCallThreads = true; // the call thread dies before it hands its answer over
+
+        assertThatThrownBy(service::run).isInstanceOf(IllegalStateException.class).hasMessageContaining("No answer");
+
+        clock.failOnCallThreads = false;
+        service.answerTimeout = timeout;
+        assertThat(service.run().inserted()).isEqualTo(1);
+    }
+
+    @Test
+    void callThatNeverEndsDoesNotHoldTheLocks() throws IOException {
+        put(1, "A", true);
+        CountDownLatch cut = new CountDownLatch(1);
+        behaviours.put(gtin(1), () -> {
+            try {
+                Thread.sleep(Duration.ofSeconds(30));
+            } catch (InterruptedException e) {
+                cut.countDown();
+            }
+        });
+        CssSyncService service = service();
+        Duration timeout = service.answerTimeout;
+        service.answerTimeout = Duration.ofMillis(100);
+
+        assertThatThrownBy(service::run).isInstanceOf(IllegalStateException.class).hasMessageContaining("No answer");
+        await(cut); // given up by the run, not waited for until its end
+
+        behaviours.clear();
+        service.answerTimeout = timeout;
+        assertThat(service.run().inserted()).isEqualTo(1);
+    }
+
+    @Test
+    void capIsNeverExceededNewTriesIncluded() throws IOException {
+        properties.getSync().setMaxProductsPerRun(5);
+        for (int i = 1; i <= 20; i++) {
+            put(i, "P" + i, true);
+        }
+        behaviours.put(gtin(1), refuse("RESOURCE_EXHAUSTED"));
+
+        CssSyncReport report = service().run();
+
+        assertThat(calls()).hasSize(5);
+        assertThat(report.capped()).isTrue();
+        // Each product called is either sent or rejected once, even when the cap leaves no room for the new try
+        assertThat(report.rejected()).containsExactly(Map.entry("RESOURCE_EXHAUSTED", 1L));
+        assertThat(report.inserted()).isEqualTo(savedState().size());
+    }
+
+    @Test
+    void goneProductsAreDeletedOnceEveryInsertIsAnswered() throws IOException {
+        for (int i = 1; i <= 6; i++) {
+            put(i, "P" + i, true);
+        }
+        service().run();
+        index.remove(gtin(5));
+        index.remove(gtin(6));
+        // Fewer inserts than calls allowed in flight: only the wait before the deletes can hold these back
+        for (int i = 1; i <= 2; i++) {
+            put(i, "P" + i + " modifié", true);
+            behaviours.put(gtin(i), CssSyncServiceTest::slow);
+        }
+        events.clear();
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(report.deleted()).isEqualTo(2);
+        List<String> seen = List.copyOf(events);
+        int firstDelete = seen.indexOf(seen.stream().filter(e -> e.startsWith("delete")).findFirst().orElseThrow());
+        assertThat(seen.subList(0, firstDelete)).contains("answered " + gtin(1), "answered " + gtin(2));
+    }
+
+    @Test
+    void unexpectedErrorFailsTheRunOnceTheCallsInFlightAreRecorded() throws IOException {
+        properties.getSync().setMaxConcurrentRequests(2); // both first calls in flight, the others not made yet
+        put(1, "slow", true);
+        behaviours.put(gtin(1), () -> answerOnceFailed("UNEXPECTED", 1));
+        put(2, "bug", true);
+        behaviours.put(gtin(2), () -> {
+            throw new IllegalArgumentException("bug");
+        });
+        put(3, "never called", true);
+
+        assertThatThrownBy(() -> service().run()).isInstanceOf(IllegalStateException.class)
+                .hasRootCauseInstanceOf(IllegalArgumentException.class);
+
+        assertThat(savedState()).containsOnlyKeys(gtin(1));
+    }
+
+    @Test
+    void stopMakesNoNewCallAndSavesTheCallsInFlight() throws Exception {
+        properties.getSync().setMaxConcurrentRequests(2);
+        properties.getSync().setInitialDelay(Duration.ZERO);
+        CountDownLatch called = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
+        for (int i = 1; i <= 10; i++) {
+            put(i, "P" + i, true);
+            behaviours.put(gtin(i), () -> {
+                called.countDown();
+                await(release);
+            });
+        }
+        CssSyncService service = service();
+        service.onApplicationReady();
+        await(called);
+
+        Thread stop = Thread.ofPlatform().start(service::destroy);
+        // The stop request is there once the run thread no longer waits for an answer in the normal state
+        while (stop.getState() != Thread.State.TIMED_WAITING) {
+            Thread.sleep(5);
+        }
+        release.countDown();
+        stop.join();
+
+        assertThat(calls()).hasSize(2);
+        assertThat(service.lastReport().aborted()).isTrue();
+        assertThat(service.lastReport().inserted()).isEqualTo(2);
+        assertThat(savedState()).hasSize(2);
+    }
+
+    @Test
+    void stopSavesTheStateWithoutWaitingForASlowCall() throws Exception {
+        properties.getSync().setMaxConcurrentRequests(1);
+        properties.getSync().setInitialDelay(Duration.ZERO);
+        CountDownLatch called = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        for (int i = 1; i <= 8; i++) {
+            put(i, "P" + i, true);
+        }
+        behaviours.put(gtin(6), () -> {
+            called.countDown();
+            await(release);
+        });
+        CssSyncService service = service();
+        service.onApplicationReady();
+        await(called);
+        assertThat(savedState()).isEmpty(); // fewer products than between two checkpoints
+
+        Thread stop = Thread.ofPlatform().start(service::destroy);
+        waitUntil(() -> savedState().size() == 5);
+        release.countDown();
+        stop.join();
+
+        assertThat(savedState()).hasSize(6).containsKey(gtin(6));
+    }
+
+    @Test
+    void stopSavesEachAnswerEvenWhenAnotherCallIsSlower() throws Exception {
+        properties.getSync().setInitialDelay(Duration.ZERO);
+        CountDownLatch called = new CountDownLatch(2);
+        Map<String, CountDownLatch> releases = Map.of(gtin(1), new CountDownLatch(1), gtin(2), new CountDownLatch(1));
+        releases.forEach((id, release) -> behaviours.put(id, () -> {
+            called.countDown();
+            await(release);
+        }));
+        put(1, "A", true);
+        put(2, "slower", true);
+        CssSyncService service = service();
+        service.onApplicationReady();
+        await(called);
+
+        Thread stop = Thread.ofPlatform().start(service::destroy);
+        waitUntil(() -> stop.getState() == Thread.State.TIMED_WAITING); // the stop request is sent
+        releases.get(gtin(1)).countDown();
+        waitUntil(() -> savedState().size() == 1);
+        releases.get(gtin(2)).countDown();
+        stop.join();
+
+        assertThat(savedState()).containsOnlyKeys(gtin(1), gtin(2));
+    }
+
+    @Test
+    void intervalCountsFromTheEndOfTheRun() throws Exception {
+        properties.getSync().setInitialDelay(Duration.ZERO);
+        properties.getSync().setInterval(Duration.ofMillis(200));
+        CssSyncService service = service();
+        List<Long> starts = Collections.synchronizedList(new ArrayList<>());
+        List<Long> ends = Collections.synchronizedList(new ArrayList<>());
+        doAnswer(i -> {
+            starts.add(System.nanoTime());
+            Thread.sleep(250); // longer than the interval: counted from the start, the next run would follow at once
+            ends.add(System.nanoTime());
+            return Stream.empty();
+        }).when(repository).getProductsMatchingVerticalId(any());
+
+        service.onApplicationReady();
+        waitUntil(() -> starts.size() >= 2);
+
+        assertThat(starts.get(1) - ends.get(0)).isGreaterThanOrEqualTo(TimeUnit.MILLISECONDS.toNanos(200));
+    }
+
+    @Test
+    void secondReadyEventSchedulesNothingMore() {
+        properties.getSync().setInitialDelay(Duration.ZERO);
+        properties.getSync().setInterval(Duration.ofHours(1));
+        CssSyncService service = service();
+
+        service.onApplicationReady();
+        service.onApplicationReady();
+        waitUntil(() -> service.lastReport() != null);
+        slow();
+
+        verify(repository).getProductsMatchingVerticalId(any());
+    }
+
+    @Test
+    void runsHaveTheirOwnThreadAndOneFailureDoesNotCancelTheNextOnes() throws Exception {
+        properties.getSync().setInitialDelay(Duration.ZERO);
+        properties.getSync().setInterval(Duration.ofMillis(20));
+        CssSyncService service = service();
+        CountDownLatch twoRuns = new CountDownLatch(2);
+        List<String> threads = Collections.synchronizedList(new ArrayList<>());
+        doAnswer(i -> {
+            threads.add(Thread.currentThread().getName());
+            twoRuns.countDown();
+            throw new OutOfMemoryError("simulated");
+        }).when(repository).getProductsMatchingVerticalId(any());
+
+        service.onApplicationReady();
+        await(twoRuns);
+        service.destroy();
+
+        assertThat(threads).containsOnly("css-sync");
     }
 
     /** Clock moved by hand. */
     private static final class TestClock extends Clock {
-        private Instant now;
+        private volatile Instant now;
+        /** Times read by the call threads, which date their answers. */
+        final AtomicInteger callThreadReads = new AtomicInteger();
+        volatile boolean failOnCallThreads;
 
         TestClock(Instant now) {
             this.now = now;
@@ -431,7 +1015,14 @@ class CssSyncServiceTest {
 
         @Override
         public Instant instant() {
-            return now;
+            Instant read = now;
+            if (Thread.currentThread().getName().startsWith("css-sync-call-")) {
+                if (failOnCallThreads) {
+                    throw new OutOfMemoryError("simulated");
+                }
+                callThreadReads.incrementAndGet();
+            }
+            return read;
         }
     }
 }

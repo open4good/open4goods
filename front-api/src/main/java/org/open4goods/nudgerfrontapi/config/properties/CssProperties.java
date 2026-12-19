@@ -207,11 +207,17 @@ public class CssProperties {
         /** An unchanged product is sent again when its expiration is closer than this delay. */
         private Duration resendBefore = Duration.ofHours(24);
 
-        /** Maximum number of calls (inserts and deletes) per run, 0 for no limit. */
+        /** Maximum number of calls (inserts, deletes and new tries) per run, 0 for no limit. */
         private int maxProductsPerRun = 0;
 
         /** Maximum number of calls per second, 0 for no limit. */
         private double maxRequestsPerSecond = 2.0;
+
+        /**
+         * Maximum number of calls in flight at the same time (GOU-4530), at least 1. Only lets the run reach
+         * {@code maxRequestsPerSecond} when Google answers slowly, never exceed it.
+         */
+        private int maxConcurrentRequests = 4;
 
         /** Verticals synchronised, empty for all enabled verticals. */
         private Set<String> verticals = new LinkedHashSet<>();
@@ -223,7 +229,10 @@ public class CssProperties {
          */
         private Set<String> gtins = new LinkedHashSet<>();
 
-        /** A run is aborted after this number of consecutive failed calls (state of the sent ones is kept). */
+        /**
+         * A run is aborted after this number of consecutive failed calls, in the order of the answers (state of the
+         * sent ones is kept). An access refusal aborts at once.
+         */
         private int maxConsecutiveFailures = 10;
 
         public boolean isEnabled() {
@@ -320,6 +329,14 @@ public class CssProperties {
 
         public void setMaxRequestsPerSecond(double maxRequestsPerSecond) {
             this.maxRequestsPerSecond = maxRequestsPerSecond;
+        }
+
+        public int getMaxConcurrentRequests() {
+            return maxConcurrentRequests;
+        }
+
+        public void setMaxConcurrentRequests(int maxConcurrentRequests) {
+            this.maxConcurrentRequests = maxConcurrentRequests;
         }
 
         public Set<String> getVerticals() {

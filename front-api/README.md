@@ -704,14 +704,32 @@ page read it.
   pages of 500, fails on an incomplete read), then its calls are sent; the read never waits for the throttled calls.
   A read failure stops the run before any call of that vertical: nothing deleted, state of the products already sent
   kept. The CSS dry run reads the same way.
+- Calls (GOU-4530): the calls of a vertical overlap, up to `max-concurrent-requests` (4). Made one by one, they
+  followed the response time of Google: 0.66 calls per second in prod on 2026-12-19. `max-requests-per-second` stays
+  the ceiling: more calls in flight only let the run reach it. Only the gRPC call runs on the `css-sync-call-*`
+  threads; the run thread alone holds the pace, the cap, the state and the counters. Every call of a vertical has its
+  answer recorded before the next vertical, before the final deletes and before the last save of the state.
+- Thread (GOU-4530): the runs have their own thread (`css-sync`), so a long run no longer delays the `@Scheduled` jobs
+  of front-api. `initial-delay` counts from the end of the startup, `interval` from the end of the previous run. At
+  shutdown, no new call is made and the state is saved at once, then at each answer of the calls in flight for 10 s;
+  a product answered later is sent again by the next run.
 - State: JSON file `front.css.sync.state-file`, written atomically and protected by a file lock (`.lock`), so it survives
   a restart and two instances sharing the file never run together. front-api is one jar per environment (beta, prod):
   a local file is enough; with several hosts, enable the sync on one instance only or share the volume.
 - Safeguards: `max-requests-per-second` (2), `max-products-per-run` (0 = no limit), `verticals` filter, `gtins`
-  closed list (empty = all products; GOU-2082 sample), a failed call leaves the state of that product untouched (retried next run, the rest is not
-  resent), run aborted after `max-consecutive-failures` consecutive failures.
+  closed list (empty = all products; GOU-2082 sample), a failed call leaves the state of that product untouched
+  (retried next run, the rest is not resent).
+- Failures: `PERMISSION_DENIED` and `UNAUTHENTICATED` abort the run at once. `RESOURCE_EXHAUSTED` pauses every call
+  (10, 20, then 40 s) and tries that product again, 3 times at most, then rejects it; a new try counts in the rate
+  limit and in `max-products-per-run`. After a first rejection, the other quota refusals of the run are rejected
+  without any pause: products that Google always refuses do not hold the rest back. Other failures are not tried
+  again, and `max-consecutive-failures` (10) in a row, in the order of the answers, abort the run. After an abort no
+  new call is made; those in flight are still recorded.
 - Metrics: `css.products.sent{type=insert|renewal}`, `css.products.rejected{reason}`, `css.products.deleted`,
-  `css.products.expired`, timer `css.products.sync.duration`.
+  `css.products.expired`, timer `css.products.sync.duration` (a run), timer
+  `css.products.call.duration{operation=insert|delete,result=success|<gRPC code>|UNEXPECTED}` (one call, as seen by
+  front-api; `UNEXPECTED` is not an answer of Google and fails the run). The last log line of a run gives its duration,
+  its calls and their average time.
 - History (GOU-4497): each completed run report is appended to `<state-file stem>-history.json` next to the state
   file (atomic write, runs of the last 30 days, at most 500). `CssSyncStatsService` (exists with
   `front.css.enabled=true`, even when the sync is disabled) reads the files only: `lastRuns(window)` sums inserts,

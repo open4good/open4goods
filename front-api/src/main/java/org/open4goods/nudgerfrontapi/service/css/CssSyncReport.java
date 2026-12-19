@@ -11,14 +11,15 @@ import java.util.Map;
  * @param deleted    deletes sent
  * @param unchanged  eligible products left alone (unchanged and far from expiration)
  * @param expired    known inputs whose expiration had passed at the start of the run
- * @param rejected   failed calls by reason
+ * @param rejected   products whose call failed, by reason (a quota refusal then accepted on a new try does not count)
  * @param capped     true when the run stopped on {@code max-products-per-run}
- * @param aborted    true when the run stopped on too many consecutive failures or a read error
+ * @param aborted    true when the run stopped before its end: too many consecutive failures, access refused by Google
+ *                   or shutdown of front-api
  */
 public record CssSyncReport(long examined, long inserted, long renewed, long deleted, long unchanged, long expired,
         Map<String, Long> rejected, boolean capped, boolean aborted) {
 
-    /** @return the total number of failed calls */
+    /** @return the total number of rejected products */
     public long rejectedCount() {
         return rejected.values().stream().mapToLong(Long::longValue).sum();
     }
