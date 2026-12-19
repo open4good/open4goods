@@ -4,7 +4,6 @@ import { resolveThemedAssetUrlFromIndex } from '~~/app/composables/useThemedAsse
 import { THEME_NAMES } from '~~/shared/constants/theme'
 
 import {
-  designV1ThemeAssets,
   resolveThemeAssetPath,
   THEME_ASSETS_FALLBACK,
   themeAssets,
@@ -24,23 +23,13 @@ const themeFileIndex = Object.fromEntries(
 
 const ASSET_MISSING = 'common/placeholders/asset-missing.svg'
 
-// Every entry of the light and dark themes, flag designV1Enabled off and on.
+// Every entry of the light and dark assets.
 const configuredEntries = THEME_NAMES.flatMap(themeName =>
-  [false, true].flatMap(designV1Enabled => {
-    const keys = new Set([
-      ...Object.keys(themeAssets[themeName]),
-      ...(designV1Enabled
-        ? Object.keys(designV1ThemeAssets[themeName] ?? {})
-        : []),
-    ]) as Set<ThemeAssetKey>
-
-    return [...keys].map(key => ({
-      themeName,
-      designV1Enabled,
-      key,
-      path: resolveThemeAssetPath(key, themeName, designV1Enabled) ?? '',
-    }))
-  })
+  (Object.keys(themeAssets[themeName]) as ThemeAssetKey[]).map(key => ({
+    themeName,
+    key,
+    path: resolveThemeAssetPath(key, themeName) ?? '',
+  }))
 )
 
 describe('THEME_ASSETS (GOU-3963)', () => {
@@ -50,7 +39,7 @@ describe('THEME_ASSETS (GOU-3963)', () => {
   })
 
   it.each(configuredEntries)(
-    '$themeName, designV1Enabled $designV1Enabled: $key ($path) points to a file of app/assets/themes',
+    '$themeName: $key ($path) points to a file of app/assets/themes',
     ({ themeName, path }) => {
       const resolved = resolveThemedAssetUrlFromIndex(
         path,
