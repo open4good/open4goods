@@ -38,6 +38,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
@@ -47,6 +48,8 @@ import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService.MerchantDomain;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.google.shopping.css.v1.CssProductInput;
 
@@ -54,6 +57,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /** Synchronisation scenarios with the simulated client: no network call. */
 @Timeout(60)
+@ExtendWith(OutputCaptureExtension.class)
 class CssSyncServiceTest {
 
     @TempDir
@@ -91,6 +95,12 @@ class CssSyncServiceTest {
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private CssProperties properties;
     private TestClock clock;
+    /** Answer of {@link MerchantDomainsService#partnersLoaded()}: false as after a restart with the api down. */
+    private boolean partnersLoaded = true;
+    /** Verticals whose read fails at once. */
+    private final List<String> failingVerticals = new ArrayList<>();
+    /** Datasource whose merchant domain resolution throws: the products offered by it fail. */
+    private static final String FAILING_DATASOURCE = "boom.fr";
 
     @BeforeEach
     void setUp() {
@@ -98,6 +108,8 @@ class CssSyncServiceTest {
         properties.getSync().setEnabled(true);
         properties.getSync().setStateFile(tmp.resolve("state.json").toString());
         properties.getSync().setMaxRequestsPerSecond(0);
+        // The scenarios delete more than 10 % of a few products: the guard has its own tests
+        properties.getSync().setMaxDeleteRatio(1);
         clock = new TestClock(Instant.parse("2026-11-10T08:00:00Z"));
     }
 
@@ -178,13 +190,25 @@ class CssSyncServiceTest {
 
     private CssSyncService service() {
         repository = mock(ProductRepository.class);
-        when(repository.getProductsMatchingVerticalId(any()))
-                .thenAnswer(i -> read(otherIndexes.getOrDefault(i.<VerticalConfig>getArgument(0).getId(), index)));
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> {
+            String vertical = i.<VerticalConfig>getArgument(0).getId();
+            if (failingVerticals.contains(vertical)) {
+                throw new IllegalStateException("vertical read failed");
+            }
+            return read(otherIndexes.getOrDefault(vertical, index));
+        });
         VerticalsConfigService verticalsConfig = mock(VerticalsConfigService.class);
         when(verticalsConfig.getConfigsWithoutDefault(true)).thenReturn(verticals);
         MerchantDomainsService domains = mock(MerchantDomainsService.class);
-        Function<String, MerchantDomain> resolver = CssTestFixtures.resolver();
+        Function<String, MerchantDomain> fixture = CssTestFixtures.resolver();
+        Function<String, MerchantDomain> resolver = name -> {
+            if (FAILING_DATASOURCE.equals(name)) {
+                throw new IllegalStateException("resolution failed");
+            }
+            return fixture.apply(name);
+        };
         when(domains.domainResolver()).thenReturn(resolver);
+        when(domains.partnersLoaded()).thenAnswer(i -> partnersLoaded);
         CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock);
         CssSyncService service = new CssSyncService(repository, verticalsConfig, domains, CssTestFixtures.eligibility(),
                 mapper, client, properties, meters, clock, millis -> {
@@ -234,8 +258,12 @@ class CssSyncServiceTest {
     }
 
     private Product put(int n, String title, boolean eligible) {
-        Product p = eligible ? CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100), CssTestFixtures.offer("shop-b.fr", 120))
-                : CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100));
+        return eligible ? put(n, title, "shop-a.fr", "shop-b.fr") : put(n, title, "shop-a.fr");
+    }
+
+    private Product put(int n, String title, String... datasources) {
+        Product p = CssTestFixtures.product(java.util.Arrays.stream(datasources)
+                .map(d -> CssTestFixtures.offer(d, 100)).toArray(org.open4goods.model.price.AggregatedPrice[]::new));
         String gtin = gtin(n);
         p.setId(Long.parseLong(gtin));
         p.getAttributes().getReferentielAttributes().put(ReferentielKey.GTIN, gtin);
@@ -484,18 +512,19 @@ class CssSyncServiceTest {
         failReadAfter = 2;
 
         clock.advance(Duration.ofHours(6));
-        assertThatThrownBy(() -> service().run()).isInstanceOf(IllegalStateException.class);
+        CssSyncReport failed = service().run();
 
         assertThat(client.deleted()).isEmpty();
         assertThat(client.inserted()).hasSize(3);
         assertThat(events).contains("read closed");
-        // The failed run is in the history, with its cause, for Metriks (GOU-4496)
+        // The skipped vertical is counted in the run kept in the history, for Metriks (GOU-4569)
+        assertThat(failed.verticalErrors()).isEqualTo(1);
+        assertThat(failed.aborted()).isFalse();
         List<CssSyncHistoryStore.Run> runs = CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read();
         assertThat(runs).hasSize(2);
-        assertThat(runs.getLast().report().failure()).isEqualTo("IllegalStateException");
-        assertThat(runs.getLast().report().aborted()).isTrue();
+        assertThat(runs.getLast().report().verticalErrors()).isEqualTo(1);
         assertThat(runs.getLast().report().examined()).isEqualTo(2);
-        assertThat(runs.getFirst().report().failure()).isNull();
+        assertThat(runs.getFirst().report().verticalErrors()).isZero();
         // The state of the products already sent is kept: once the read works, only the changes are sent
         failReadAfter = null;
         put(3, "C", true);
@@ -503,6 +532,124 @@ class CssSyncServiceTest {
         assertThat(report.deleted()).isEqualTo(1);
         assertThat(report.inserted()).isEqualTo(1);
         assertThat(report.unchanged()).isEqualTo(1);
+    }
+
+    @Test
+    void errorOnAProductSkipsItAndTheOthersAreSent() throws IOException {
+        put(1, "A", true);
+        put(2, "B", FAILING_DATASOURCE, "shop-b.fr");
+        put(3, "C", true);
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.productErrors()).isEqualTo(1);
+        assertThat(report.inserted()).isEqualTo(2);
+        assertThat(report.aborted()).isFalse();
+        assertThat(client.inserted()).extracting(CssProductInput::getRawProvidedId).containsExactly(gtin(1), gtin(3));
+        assertThat(meters.counter("css.products.errors").count()).isEqualTo(1);
+    }
+
+    @Test
+    void errorOnAHeldProductNeitherDeletesNorForgetsIt() throws IOException {
+        put(1, "A", true);
+        put(2, "B", true);
+        service().run();
+        put(2, "B", FAILING_DATASOURCE, "shop-b.fr");
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(report.productErrors()).isEqualTo(1);
+        assertThat(client.deleted()).isEmpty();
+        assertThat(savedState()).containsKey(gtin(2));
+    }
+
+    @Test
+    void errorInAVerticalSkipsItAndTheNextOnesAreTreated() throws IOException {
+        put(1, "A", true);
+        service().run();
+        index.remove(gtin(1)); // would be deleted as gone if the failed vertical counted as scanned
+        failingVerticals.add("tv");
+        VerticalConfig fridge = CssTestFixtures.vertical();
+        fridge.setId("refrigerator");
+        verticals.add(fridge);
+        Product second = put(4, "Réfrigérateur", true);
+        index.remove(gtin(4));
+        otherIndexes.put("refrigerator", Map.of(gtin(4), second));
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(report.verticalErrors()).isEqualTo(1);
+        assertThat(report.inserted()).isEqualTo(1);
+        assertThat(client.inserted()).extracting(CssProductInput::getRawProvidedId).contains(gtin(4));
+        assertThat(client.deleted()).isEmpty();
+        assertThat(savedState()).containsKeys(gtin(1), gtin(4));
+    }
+
+    @Test
+    void noDeleteWhileTheAffiliationPartnersAreNotLoaded() throws IOException {
+        put(1, "A", true);
+        put(2, "B", true);
+        service().run();
+        put(1, "A", false);
+        index.remove(gtin(2));
+        partnersLoaded = false;
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(client.deleted()).isEmpty();
+        assertThat(report.deleted()).isZero();
+        assertThat(report.deletesWithheld()).isEqualTo(2);
+        assertThat(report.deleteGuard()).isEqualTo(CssSyncReport.GUARD_NO_PARTNERS);
+        assertThat(savedState()).containsKeys(gtin(1), gtin(2));
+
+        // Partners back: the deletes go
+        partnersLoaded = true;
+        clock.advance(Duration.ofHours(6));
+        assertThat(service().run().deleted()).isEqualTo(2);
+    }
+
+    /** 100 held products, {@code deletes} of them no longer eligible, under the default ratio of 10 %. */
+    private CssSyncReport runWithDeletes(int deletes) throws IOException {
+        properties.getSync().setMaxDeleteRatio(new CssProperties().getSync().getMaxDeleteRatio());
+        for (int i = 1; i <= 100; i++) {
+            put(i, "P" + i, true);
+        }
+        service().run();
+        for (int i = 1; i <= deletes; i++) {
+            put(i, "P" + i, false);
+        }
+        clock.advance(Duration.ofHours(6));
+        return service().run();
+    }
+
+    @Test
+    void moreThanTenPercentOfDeletesAreAllWithheldWithAWarning(CapturedOutput output) throws IOException {
+        CssSyncReport report = runWithDeletes(11);
+
+        assertThat(output).contains("WARN").contains("11 deletes withheld (TOO_MANY_DELETES) for 100 held products");
+        assertThat(client.deleted()).isEmpty();
+        assertThat(report.deleted()).isZero();
+        assertThat(report.deletesWithheld()).isEqualTo(11);
+        assertThat(report.deleteGuard()).isEqualTo(CssSyncReport.GUARD_TOO_MANY_DELETES);
+        assertThat(meters.counter("css.products.deletes.withheld", "guard", "TOO_MANY_DELETES").count())
+                .isEqualTo(11);
+        assertThat(savedState()).hasSize(100);
+        assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read().getLast().report().deleteGuard())
+                .isEqualTo(CssSyncReport.GUARD_TOO_MANY_DELETES);
+    }
+
+    @Test
+    void upToTenPercentOfDeletesAreSent() throws IOException {
+        CssSyncReport report = runWithDeletes(9);
+
+        assertThat(report.deleted()).isEqualTo(9);
+        assertThat(report.deleteGuard()).isNull();
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(client.deleted()).hasSize(9);
+        assertThat(savedState()).hasSize(91);
     }
 
     @Test

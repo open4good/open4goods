@@ -33,7 +33,8 @@ import com.google.shopping.type.Price;
 /**
  * Maps a {@link Product} to a Google CSS {@link CssProductInput} (GOU-2080). Pure mapping: no client, no call to Google.
  * <p>
- * Prices come from the same fresh offers as the product page ({@link CssEligibilityService#usableOffers}). The
+ * Prices come from the fresh offers of the product ({@link CssEligibilityService#usableOffers}), under the freshness
+ * rule of the product page; the offers the page shows may still differ until both are aligned (GOU-2079, lot 3a). The
  * mapper never sets {@code rating}, {@code reviewCount}, {@code minRating} or {@code maxRating}: the ImpactScore
  * is not a review rating. The description is composed from the governed attributes
  * ({@link ProductSeoMetaService#buildFactualDescription}): Google refuses prices, promotional text and the name of the

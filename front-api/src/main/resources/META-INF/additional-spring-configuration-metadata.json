@@ -983,6 +983,13 @@
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
       "description": "Consecutive failed calls aborting a run, in the order of the answers.",
       "defaultValue": 10
+    },
+    {
+      "name": "front.css.sync.max-delete-ratio",
+      "type": "java.lang.Double",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Largest share of the held products a run may delete (0 to 1); above it, no delete is sent.",
+      "defaultValue": 0.1
     }
   ]
 }

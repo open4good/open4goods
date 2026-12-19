@@ -238,6 +238,14 @@ public class MerchantDomainsService {
         return domainResolver(affiliationPartnerService.getPartners());
     }
 
+    /**
+     * @return true once the affiliation partners are loaded: before (startup with the api down, GOU-4569), the
+     *         merchant domains coming from their portal URLs are unknown
+     */
+    public boolean partnersLoaded() {
+        return !affiliationPartnerService.getPartners().isEmpty();
+    }
+
     private Function<String, MerchantDomain> domainResolver(List<AffiliationPartner> partners) {
         Map<String, AffiliationPartner> partnersByName = partnersByName(partners);
         Map<String, String> configuredDomains = configuredDomains();

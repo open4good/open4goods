@@ -9,7 +9,8 @@ import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Settings of the Google CSS product pages preparation (GOU-2080, dry run only: nothing is sent to Google).
+ * Settings of the Google CSS product pages: preparation and dry run (GOU-2080), synchronisation with Google
+ * ({@link Sync}, GOU-2081: sends only with {@code front.css.sync.enabled=true}) and reading of its verdict.
  * <p>
  * Disabled by default: no CSS bean and no {@code /admin/css} endpoint exists until {@code front.css.enabled=true}
  * ({@code GET /api/metriks/css} always exists and then reports the module as disabled).
@@ -246,6 +247,14 @@ public class CssProperties {
          */
         private int maxConsecutiveFailures = 10;
 
+        /**
+         * Largest share of the held products (sent, expiration not passed) a run may delete (GOU-4569), from 0 to 1.
+         * Above it, the run deletes nothing and logs a warning: such a wave is more likely an incident (missing
+         * merchant domains, empty index) than real changes. The withheld products are not renewed and expire at
+         * Google by themselves.
+         */
+        private double maxDeleteRatio = 0.10;
+
         public boolean isEnabled() {
             return enabled;
         }
@@ -372,6 +381,14 @@ public class CssProperties {
 
         public void setMaxConsecutiveFailures(int maxConsecutiveFailures) {
             this.maxConsecutiveFailures = maxConsecutiveFailures;
+        }
+
+        public double getMaxDeleteRatio() {
+            return maxDeleteRatio;
+        }
+
+        public void setMaxDeleteRatio(double maxDeleteRatio) {
+            this.maxDeleteRatio = maxDeleteRatio;
         }
     }
 

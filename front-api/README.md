@@ -711,11 +711,11 @@ page read it.
   (fingerprint of the `CssProductInput` without `expirationDate`, per `rawProvidedId`) and sends: an insert (upsert) for
   a new or modified product, a delete for a product no longer eligible or gone from a fully scanned vertical, and an
   insert again when an unchanged product expires in less than `resend-before` (24 h). A product that loses its fresh
-  offers is not sent again and expires by itself.
+  offers is no longer eligible, so it is deleted; one whose input already expired at Google is only forgotten.
 - Read (GOU-4523): each vertical is read whole by `ProductRepository#getProductsMatchingVerticalId` (point in time,
   pages of 500, fails on an incomplete read), then its calls are sent; the read never waits for the throttled calls.
-  A read failure stops the run before any call of that vertical: nothing deleted, state of the products already sent
-  kept. The CSS dry run reads the same way.
+  A read failure skips that vertical before any of its calls (GOU-4569): nothing deleted, state of the products
+  already sent kept, the next verticals are treated. The CSS dry run reads the same way.
 - Calls (GOU-4530): the calls of a vertical overlap, up to `max-concurrent-requests` (4). Made one by one, they
   followed the response time of Google: 0.66 calls per second in prod on 2026-12-19. `max-requests-per-second` stays
   the ceiling: more calls in flight only let the run reach it. Only the gRPC call runs on the `css-sync-call-*`
@@ -731,6 +731,14 @@ page read it.
 - Safeguards: `max-requests-per-second` (2), `max-products-per-run` (0 = no limit), `verticals` filter, `gtins`
   closed list (empty = all products; GOU-2082 sample), a failed call leaves the state of that product untouched
   (retried next run, the rest is not resent).
+- Incidents (GOU-4569): an error on one product (eligibility, mapping) skips that product and the run goes on; the
+  report counts the skipped products and verticals (`productErrors`, `verticalErrors`, counters `css.products.errors`
+  and `css.verticals.errors`). The deletes are sent last, once every vertical is read, and only if two guards pass:
+  the affiliation partners are loaded (after a restart with the api down, the merchant domains of their portals are
+  unknown and products would wrongly fall under 2 merchants), and the deletes stay within `max-delete-ratio` (0.10)
+  of the products held at the start of the run. Otherwise no delete is sent: `WARN`, `deletesWithheld` and
+  `deleteGuard` (`NO_PARTNERS`, `TOO_MANY_DELETES`) in the report, counter `css.products.deletes.withheld{guard}`,
+  Metriks `css.sync.deletes_withheld_24h`. A withheld product is not renewed and expires at Google by itself.
 - Failures: `PERMISSION_DENIED` and `UNAUTHENTICATED` abort the run at once. `RESOURCE_EXHAUSTED` pauses every call
   (10, 20, then 40 s) and tries that product again, 3 times at most, then rejects it; a new try counts in the rate
   limit and in `max-products-per-run`. After a first rejection, the other quota refusals of the run are rejected
@@ -809,7 +817,10 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   - `css.sync.held` (`params.rows` by vertical, `params.expired`), `css.sync.expiring_24h`, and over the runs ended in
     the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`, `css.sync.rejected_24h`
     (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run),
-    `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`;
+    `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`,
+    `css.sync.errors_24h` (products and verticals skipped on an error, `params.products`, `params.verticals`),
+    `css.sync.deletes_withheld_24h` (runs whose deletes a guard withheld, `params.rows` by guard,
+    `params.deletesWithheld`; GOU-4569);
   - verdict of Google (GOU-4496, `params.readAt`, `params.country`): `css.verdict.products`, `css.verdict.approved`,
     `css.verdict.pending`, `css.verdict.disapproved`, `css.verdict.no_status`, `css.verdict.approved_per_100`
     (unit `percent`, null with no product), `css.verdict.with_issues` (`params.rows`: top 20 issues),
@@ -824,7 +835,7 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report, state or history
   file that exists but cannot be read (an unknown field included, as for the write side), or whose figures cannot be
   built, gives `status: error` on the events that depend on it (history: `inserted_24h`, `renewed_24h`,
-  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
+  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`, `errors_24h`, `deletes_withheld_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
   only). A corrupt history is still replaced by the next sync run (GOU-4497), which clears the error; with
   `front.css.sync.enabled=false` no run appends, so the error stays until the file is fixed or removed.
 - Failed runs (GOU-4496): a dry run that fails keeps the previous report and its NDJSON files (new files are written
