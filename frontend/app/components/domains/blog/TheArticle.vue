@@ -31,7 +31,7 @@ import BlogArticleBody from '~/components/domains/blog/BlogArticleBody.vue'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 
-// Async: keeps the banner stylesheet out of the article when the flag is off.
+// Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
 )
@@ -238,32 +238,12 @@ const readingTimeMinutes = computed(() => {
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE))
 })
 
-const readingTimeLabel = computed(() => {
-  if (!readingTimeMinutes.value) {
-    return ''
-  }
-
-  return t('blog.article.readingTime', { minutes: readingTimeMinutes.value })
-})
-
-const categories = computed(() =>
-  (article.value.category ?? []).map(item => item.trim()).filter(Boolean)
-)
-
-const buildTagLink = (tag: string) => ({
-  path: '/blog',
-  query: { tag },
-})
-
 const headingId = computed(
   () => `blog-article-${article.value.url ?? 'detail'}`
 )
 
 // DA v1: white banner with a rule (docs/design/bandeau-en-tete.md, mockup `article-a.html`): Accueil › Blog,
 // the title, one meta line (author · date · reading time) and the summary as intro; no category chips.
-// A computed, not a plain const: vue-tsc 3.3 reads this v-if binding as a ref in this component.
-const publicConfig = useRuntimeConfig().public
-const designV1Enabled = computed(() => publicConfig.designV1Enabled === true)
 
 const bannerBreadcrumbs = computed(() => [
   {
@@ -452,7 +432,7 @@ useHead(() => ({
       :message="t('blog.article.draftBanner')"
     />
 
-    <header v-if="designV1Enabled" class="article-banner">
+    <header class="article-banner">
       <PageBanner
         detached
         :title="articleTitle"
@@ -488,96 +468,6 @@ useHead(() => ({
         <meta itemprop="name" :content="article.author" />
       </span>
     </header>
-    <header v-else class="article-header">
-      <nav
-        v-if="categories.length"
-        class="article-categories"
-        aria-label="Article categories"
-      >
-        <ul class="article-categories__list">
-          <li
-            v-for="category in categories"
-            :key="category"
-            class="article-categories__item"
-          >
-            <v-chip
-              class="article-category"
-              color="action-secondary"
-              variant="tonal"
-              size="small"
-              :to="buildTagLink(category)"
-              link
-              data-test="article-category"
-            >
-              {{ category }}
-            </v-chip>
-          </li>
-        </ul>
-      </nav>
-
-      <h1
-        :id="headingId"
-        class="article-title"
-        itemprop="headline"
-        data-test="article-title"
-      >
-        {{ articleTitle }}
-      </h1>
-
-      <p
-        v-if="articleSummary"
-        class="article-summary"
-        itemprop="description"
-        data-test="article-summary"
-      >
-        {{ articleSummary }}
-      </p>
-
-      <ul class="article-meta" aria-label="Article metadata">
-        <li
-          v-if="article.author"
-          class="article-meta__item"
-          data-test="article-author"
-        >
-          <v-icon icon="mdi-account" size="small" aria-hidden="true" />
-          <span itemprop="author" itemscope :itemtype="authorItemType">
-            <span itemprop="name">{{ article.author }}</span>
-          </span>
-        </li>
-
-        <li
-          v-if="publishedDate"
-          class="article-meta__item"
-          data-test="article-published"
-        >
-          <v-icon icon="mdi-calendar" size="small" aria-hidden="true" />
-          <time :datetime="publishedDate.iso" itemprop="datePublished">
-            {{ publishedDate.label }}
-          </time>
-        </li>
-
-        <li
-          v-if="updatedDate"
-          class="article-meta__item"
-          data-test="article-updated"
-        >
-          <v-icon icon="mdi-update" size="small" aria-hidden="true" />
-          <time :datetime="updatedDate.iso" itemprop="dateModified">
-            {{ t('blog.article.updated', { date: updatedDate.label }) }}
-          </time>
-        </li>
-
-        <li
-          v-if="readingTimeLabel"
-          class="article-meta__item"
-          data-test="article-reading-time"
-        >
-          <v-icon icon="mdi-timer" size="small" aria-hidden="true" />
-          <span>{{ readingTimeLabel }}</span>
-        </li>
-      </ul>
-    </header>
-
     <figure v-if="article.image" class="article-hero" itemprop="image">
       <RobustImage
         :src="article.image"
@@ -677,53 +567,6 @@ useHead(() => ({
   flex-direction: column
   gap: 1.5rem
 
-.article-header
-  display: flex
-  flex-direction: column
-  gap: 1rem
-
-.article-categories
-  display: block
-
-  &__list
-    display: flex
-    flex-wrap: wrap
-    gap: 0.5rem
-    list-style: none
-    margin: 0
-    padding: 0
-
-  &__item
-    list-style: none
-
-.article-title
-  font-size: clamp(1.75rem, 2.5vw, 2.75rem)
-  font-weight: 700
-  margin: 0
-  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity))
-
-.article-summary
-  font-size: clamp(1rem, 1.2vw, 1.25rem)
-  margin: 0
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))
-
-
-.article-meta
-  display: flex
-  flex-wrap: wrap
-  gap: 1rem
-  align-items: center
-  font-size: 0.95rem
-  margin: 0
-  padding: 0
-  list-style: none
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))
-
-  &__item
-    display: inline-flex
-    align-items: center
-    gap: 0.35rem
-
 .article-hero
   width: 100%
   margin: 0
@@ -789,17 +632,7 @@ useHead(() => ({
     padding: 1rem
     gap: 1rem
 
-  .article-meta
-    gap: 0.75rem
-
 @media (max-width: 600px)
-  .article-meta
-    gap: 0.25rem 0.75rem
-    font-size: 0.875rem
-
-  .article-title
-    font-size: 1.5rem
-
   .article-hero
     aspect-ratio: 2 / 1
     border-radius: 12px

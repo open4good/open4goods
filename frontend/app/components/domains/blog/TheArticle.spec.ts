@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type {
   BlogDocumentTocLink,
@@ -95,24 +95,10 @@ vi.mock('vue-i18n', () => ({
   }),
 }))
 
-// The component reads the flag in setup: set it on the test app's runtime config.
-const setDesignV1 = (enabled: boolean) => {
-  useRuntimeConfig().public.designV1Enabled = enabled
-}
-
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe('TheArticle.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isLoggedInRef.value = true
-  })
-
-  afterEach(() => {
-    setDesignV1(false)
   })
 
   // Parsed body (minimark) as /api/blog/articles/{slug} serves it.
@@ -163,15 +149,7 @@ describe('TheArticle.vue', () => {
     })
   }
 
-  test('keeps the article header without the banner when designV1Enabled is off', async () => {
-    const wrapper = await mountComponent()
-
-    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
-    expect(wrapper.find('.article-header').exists()).toBe(true)
-  })
-
-  test('renders the white banner with a rule when designV1Enabled is on (GOU-4006)', async () => {
-    setDesignV1(true)
+  test('renders the white banner with a rule (GOU-4006)', async () => {
     const wrapper = await mountComponent({ document: longBody })
 
     const banner = wrapper.get('[data-testid="page-banner"]')
@@ -205,46 +183,37 @@ describe('TheArticle.vue', () => {
   test('renders title, metadata and body content', async () => {
     const wrapper = await mountComponent()
 
-    expect(wrapper.get('[data-test="article-title"]').text()).toBe(
-      baseArticle.title
-    )
+    const banner = wrapper.get('[data-testid="page-banner"]')
+    expect(banner.get('h1').text()).toBe(baseArticle.title)
     expect(wrapper.get('[data-test="article-summary"]').text()).toBe(
       baseArticle.summary
     )
-    expect(wrapper.get('[data-test="article-author"]').text()).toContain(
+    expect(banner.get('.page-banner__meta').text()).toContain(
       baseArticle.author
     )
-
-    const updated = wrapper.get('[data-test="article-updated"]')
-    expect(updated.text()).toContain('Updated')
-    expect(updated.find('time').attributes('datetime')).toBe(
-      new Date(baseArticle.modifiedMs).toISOString()
-    )
+    expect(
+      wrapper.get('meta[itemprop="dateModified"]').attributes('content')
+    ).toBe(new Date(baseArticle.modifiedMs).toISOString())
 
     const contentHtml = wrapper.get('[data-test="article-body"]').html()
     expect(contentHtml).toContain('<p>Hello <strong>world</strong>!</p>')
     expect(contentHtml).not.toContain('<script>')
-
-    const categories = wrapper.findAll('[data-test="article-category"]')
-    expect(categories).toHaveLength(baseArticle.category.length)
   })
 
   test('marks the team byline as an Organization and a named byline as a Person', async () => {
     const team = await mountComponent({ author: "l'équipe Nudger" })
-    const teamAuthor = team.get(
-      '[data-test="article-author"] [itemprop="author"]'
-    )
+    const teamAuthor = team.get('[itemprop="author"]')
     expect(teamAuthor.attributes('itemtype')).toBe(
       'https://schema.org/Organization'
     )
-    expect(teamAuthor.text()).toBe("l'équipe Nudger")
+    expect(teamAuthor.get('meta[itemprop="name"]').attributes('content')).toBe(
+      "l'équipe Nudger"
+    )
 
     const person = await mountComponent({ author: 'Thomas' })
-    expect(
-      person
-        .get('[data-test="article-author"] [itemprop="author"]')
-        .attributes('itemtype')
-    ).toBe('https://schema.org/Person')
+    expect(person.get('[itemprop="author"]').attributes('itemtype')).toBe(
+      'https://schema.org/Person'
+    )
   })
 
   test('falls back to informational message when body is missing', async () => {
@@ -259,8 +228,7 @@ describe('TheArticle.vue', () => {
   test('computes reading time when enough text is provided', async () => {
     const wrapper = await mountComponent({ document: longBody })
 
-    const readingTime = wrapper.get('[data-test="article-reading-time"]').text()
-    expect(readingTime).toContain('Approx. ')
+    expect(wrapper.get('.page-banner__meta').text()).toMatch(/ · 2 min$/)
   })
 
   test('resolves a root-relative article image into an absolute og:image', async () => {
@@ -404,9 +372,7 @@ describe('TheArticle.vue', () => {
           .findAll('button')
           .map(button => button.text())
       ).toEqual(['Un', 'Deux', 'Trois'])
-      expect(wrapper.find('[data-test="article-reading-time"]').exists()).toBe(
-        true
-      )
+      expect(wrapper.get('.page-banner__meta').text()).toMatch(/ · \d+ min$/)
     })
 
     test('derives the description fallback from the visible text of the document', async () => {
