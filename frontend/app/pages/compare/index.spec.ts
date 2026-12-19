@@ -47,7 +47,8 @@ vi.mock('~/utils/_compare-url', () => ({
   buildCompareHash: vi.fn(() => '#1234567890123'),
 }))
 
-vi.mock('~/utils/_product-pricing', () => ({
+vi.mock('~/utils/_product-pricing', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/utils/_product-pricing')>()),
   formatBestPrice: () => null,
   formatOffersCount: () => null,
 }))
@@ -484,6 +485,72 @@ describe('Ecological scores', () => {
     expect(brandCells[0]!.text()).toContain('1,5')
     expect(brandCells[1]!.text()).toContain('4')
     expect(brandCells[1]!.classes()).toContain('compare-grid__value--highlight')
+  })
+})
+
+describe('Pricing rows', () => {
+  beforeEach(() => {
+    loadProductsMock.mockReset()
+    loadVerticalMock.mockReset()
+    hasMixedVerticalsMock.mockReset()
+    route.hash = '#compare=1234567890123'
+    localeRef.value = 'fr-FR'
+    hasMixedVerticalsMock.mockReturnValue(false)
+  })
+
+  it('shows the offer prices in the French format of the product page, not shortPrice and the currency code (GOU-4598)', async () => {
+    const entry = (gtin: string, offers: Record<string, unknown>) =>
+      createEntry({
+        gtin,
+        product: {
+          identity: { brand: 'Brand', model: gtin },
+          base: {},
+          offers,
+          scores: {},
+          attributes: {},
+        },
+        title: `Produit ${gtin}`,
+      })
+    loadProductsMock.mockResolvedValue([
+      entry('0001', {
+        bestNewOffer: { price: 1067.88, currency: 'EUR', shortPrice: '1067.9' },
+        bestOccasionOffer: { price: 849, shortPrice: '849' },
+        bestPrice: { price: 849, currency: 'EUR' },
+      }),
+      entry('0002', {
+        bestNewOffer: { price: 2499, currency: 'EUR', shortPrice: '2499' },
+      }),
+    ])
+    loadVerticalMock.mockResolvedValue(null)
+
+    const wrapper = await mountPage()
+    await flushPromises()
+    await flushPromises()
+
+    const pricingSection = wrapper
+      .findAll('.compare-section')
+      .find(section =>
+        section
+          .findAll('.compare-section__title')
+          .some(title => title.text() === 'Tarifs')
+      )
+    const priceTexts = (label: string) =>
+      pricingSection!
+        .findAll('.compare-grid__row')
+        .find(row => row.find('.compare-grid__feature-label').text() === label)!
+        .findAll('.compare-grid__value-text')
+        .map(cell => cell.text())
+    const frEur = (value: number) =>
+      new Intl.NumberFormat('fr-FR', {
+        style: 'currency',
+        currency: 'EUR',
+      }).format(value)
+
+    expect(priceTexts('Prix neuf')).toEqual([frEur(1067.88), frEur(2499)])
+    // Occasion offer without its own currency: the best price currency; no
+    // occasion offer: the empty cell.
+    expect(priceTexts('Prix occasion')).toEqual([frEur(849), '—'])
+    expect(wrapper.text()).not.toContain('EUR')
   })
 })
 

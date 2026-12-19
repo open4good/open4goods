@@ -65,6 +65,7 @@ import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import { formatOfferPrice } from '~/utils/_product-pricing'
 import type { ShareCandidateDto } from '~~/shared/api-client'
 
 const props = defineProps({
@@ -74,7 +75,7 @@ const props = defineProps({
   },
 })
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const localePath = useLocalePath()
 
 const productLink = computed(() => {
@@ -82,21 +83,9 @@ const productLink = computed(() => {
   return localePath({ path })
 })
 
-const formatPrice = (price?: ShareCandidateDto['bestPrice']) => {
-  if (!price?.price && !price?.shortPrice) {
-    return t('share.result.noPrice')
-  }
-
-  if (price.shortPrice) {
-    return price.shortPrice
-  }
-
-  return new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: price.currency ?? 'EUR',
-    maximumFractionDigits: 0,
-  }).format(price.price ?? 0)
-}
+// Same format as the product page ("1 067,88 €"), never the raw backend `shortPrice`.
+const formatPrice = (price?: ShareCandidateDto['bestPrice']) =>
+  formatOfferPrice(price, n) ?? t('share.result.noPrice')
 </script>
 
 <style scoped>
