@@ -53,9 +53,10 @@ Google Shopping (CSS) checks the headline offer link of a product, our
   `header_up X-Real-IP {remote_host}`). Beta's frontend site
   (`nudger-beta.Caddyfile.j2`) imports `hdr2` only and passes the client's
   `X-Real-Ip` through, so on beta a client past the beta gate can pass for a
-  verified Google crawler. Open decision, outside this repository: add
-  `header_up X-Real-IP {remote_host}` to beta's frontend site in fleet, or set
-  `NUXT_AFFILIATION_VERIFIED_CRAWLERS` empty on beta.
+  verified Google crawler. Decision (Goulven, 2026-12-19): beta sets
+  `NUXT_AFFILIATION_VERIFIED_CRAWLERS` empty (open4goods-config,
+  `configs/beta/frontend/.env`), so `/contrib/` stays closed to all robots
+  there and its `robots.txt` has no Storebot-Google group. Fleet is unchanged.
 - A verified listed crawler skips the robot and cookie checks. Its redirect is
   not a click: no `X-Affiliation-Origin` nor `X-Affiliation-Content`, and
   `X-Affiliation-Crawler: <token>` tells front-api, which must then record no
