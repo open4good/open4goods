@@ -9,6 +9,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
@@ -91,16 +95,38 @@ class CssProductInputMapperTest {
     }
 
     @Test
-    void certificationFromEprelEnergyClass() {
+    void certificationCodeIsTheEprelRegistrationNumber() {
         Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
-        var eprel = new org.open4goods.model.eprel.EprelProduct();
+        EprelProduct eprel = new EprelProduct();
         eprel.setEnergyClass("E");
+        eprel.setEprelRegistrationNumber(" 1234567 ");
         p.setEprelDatas(eprel);
         var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
         assertThat(a.getCertificationsList()).singleElement().satisfies(c -> {
+            assertThat(c.getAuthority()).isEqualTo("European_Commission");
             assertThat(c.getName()).isEqualTo("EPREL");
-            assertThat(c.getCode()).isEqualTo("E");
+            assertThat(c.getCode()).isEqualTo("1234567");
         });
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = { "", "E", "EPREL-12" })
+    void noCertificationWithoutAnEprelRegistrationNumber(String number) {
+        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
+        EprelProduct eprel = new EprelProduct();
+        eprel.setEnergyClass("E");
+        eprel.setEprelRegistrationNumber(number);
+        p.setEprelDatas(eprel);
+        assertThat(mapper.map(p, CssTestFixtures.vertical()).getAttributes().getCertificationsList()).isEmpty();
+    }
+
+    @Test
+    void descriptionIsComposedAndIgnoresTheStoredMetaDescription() {
+        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
+        p.getNames().getMetaDescription().put("fr", "Dès 100 €. Comparez les offres sur Nudger.");
+        var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
+        assertThat(a.getDescription()).isEqualTo("Acme X-100 55 pouces.");
     }
 
     @Test

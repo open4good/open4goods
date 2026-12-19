@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
 import java.util.LinkedHashSet;
@@ -10,6 +11,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.Localisable;
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.localization.DomainLanguage;
@@ -24,6 +26,10 @@ import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * Unit tests for {@link ProductSeoMetaService}: SERP-safe lengths, manufacturer
@@ -79,6 +85,103 @@ class ProductSeoMetaServiceTest {
         assertThat(service.resolveProductLabel(large, "iPhone 15")).isEqualTo("Apple iPhone 15 256 Go");
         assertThat(service.buildMetaTitle(small, "iPhone 15", null, DomainLanguage.fr))
                 .startsWith("Apple iPhone 15 128 Go");
+    }
+
+    @Test
+    void factualDescriptionListsGovernedFactsOnly() {
+        Product product = product("BOSCH", "SMS4HVW33E");
+        number(product, "PLACE_SETTINGS", 14);
+        number(product, "NOISE_LEVEL", 44.5);
+        index(product, "INSTALLATION_TYPE", "FREE_STANDING");
+        offers(product, 499);
+        VerticalConfig config = factualConfig();
+
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
+                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E. Nombre de couverts : 14. "
+                        + "Niveau sonore : 44,5 dB. Type de pose : Pose libre.");
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
+                DomainLanguage.en)).startsWith("Dishwasher Bosch SMS4HVW33E. ").contains("Noise level: 44.5 dB");
+    }
+
+    @Test
+    void factualDescriptionDropsRawTextAndWarranty() {
+        Product product = product("BOSCH", "SMS4HVW33E");
+        // Not a code of the catalogue: raw text of a merchant
+        index(product, "INSTALLATION_TYPE", "PROMO -20% POSE OFFERTE");
+        index(product, "PLACE_SETTINGS", "14 couverts");
+        number(product, "WARRANTY", 5);
+        VerticalConfig config = factualConfig();
+        config.setEcoFilters(List.of("WARRANTY", "PLACE_SETTINGS"));
+
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
+                DomainLanguage.fr)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E.");
+    }
+
+    @Test
+    void factualDescriptionDoesNotRepeatATypeAlreadyInTheName() {
+        Product product = product("BOSCH", "SMS4HVW33E");
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch LAVE-VAISSELLE SMS4HVW33E",
+                factualConfig(), DomainLanguage.fr)).isEqualTo("Bosch LAVE-VAISSELLE SMS4HVW33E.");
+    }
+
+    @Test
+    void factualDescriptionWithoutVerticalIsTheNameAndWithoutNameIsNull() {
+        Product product = product("BOSCH", "SMS4HVW33E");
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", null, DomainLanguage.fr))
+                .isEqualTo("Bosch SMS4HVW33E.");
+        assertThat(ProductSeoMetaService.buildFactualDescription(product, " ", factualConfig(), DomainLanguage.fr))
+                .isNull();
+    }
+
+    @Test
+    void factualDescriptionOfEveryShippedVerticalStartsWithItsTypeAndHoldsNoPrice() {
+        VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        assertThat(verticals.getConfigsWithoutDefault()).isNotEmpty().allSatisfy(vertical -> {
+            Product product = product("ACME", "X100");
+            vertical.getAttributesConfig().getConfigs().forEach(config -> {
+                boolean labelled = config.getValues() != null && !config.getValues().isEmpty();
+                index(product, config.getKey(), labelled ? config.getValues().keySet().iterator().next() : "12");
+                product.getAttributes().getIndexed().get(config.getKey()).setNumericValue(labelled ? null : 12.0);
+            });
+            String description = ProductSeoMetaService.buildFactualDescription(product, "Acme X100", vertical,
+                    DomainLanguage.fr);
+            assertThat(description).as(vertical.getId()).contains(" Acme X100. ", " : ").endsWith(".")
+                    .doesNotStartWith("Acme").doesNotContainIgnoringCase("nudger").doesNotContain("€", "null")
+                    .hasSizeLessThan(1000);
+        });
+    }
+
+    private static void number(Product product, String key, double value) {
+        index(product, key, String.valueOf(value));
+        product.getAttributes().getIndexed().get(key).setNumericValue(value);
+    }
+
+    private static VerticalConfig factualConfig() {
+        AttributeConfig places = named(attribute("PLACE_SETTINGS", "couverts", "place settings"), "Nombre de couverts",
+                "Place settings", AttributeType.NUMERIC);
+        AttributeConfig noise = named(attribute("NOISE_LEVEL", "dB", "dB"), "Niveau sonore (en dB)", "Noise level",
+                AttributeType.NUMERIC);
+        AttributeConfig installation = named(attribute("INSTALLATION_TYPE", null, null), "Type de pose",
+                "Installation type", AttributeType.TEXT);
+        Localisable<String, String> freeStanding = new Localisable<>();
+        freeStanding.put("fr", "Pose libre");
+        freeStanding.put("en", "Free-standing");
+        installation.setValues(Map.of("FREE_STANDING", freeStanding));
+        AttributeConfig warranty = named(attribute("WARRANTY", "an(s)", "year(s)"), "Durée de garantie",
+                "Warranty duration", AttributeType.NUMERIC);
+        return verticalConfig("|| lave-vaisselle | lave-vaisselles ||", "|| dishwasher | dishwashers ||",
+                List.of("PLACE_SETTINGS", "NOISE_LEVEL", "INSTALLATION_TYPE"),
+                List.of(places, noise, installation, warranty));
+    }
+
+    private static AttributeConfig named(AttributeConfig config, String fr, String en, AttributeType type) {
+        Localisable<String, String> name = new Localisable<>();
+        name.put("fr", fr);
+        name.put("en", en);
+        config.setName(name);
+        config.setFilteringType(type);
+        return config;
     }
 
     @Test

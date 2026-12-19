@@ -9,12 +9,15 @@ import java.util.List;
 import java.util.Map;
 
 import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
+import org.open4goods.nudgerfrontapi.service.ProductSeoMetaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -32,7 +35,9 @@ import com.google.shopping.type.Price;
  * <p>
  * Prices come from the same fresh offers as the product page ({@link CssEligibilityService#usableOffers}). The
  * mapper never sets {@code rating}, {@code reviewCount}, {@code minRating} or {@code maxRating}: the ImpactScore
- * is not a review rating.
+ * is not a review rating. The description is composed from the governed attributes
+ * ({@link ProductSeoMetaService#buildFactualDescription}): Google refuses prices, promotional text and the name of the
+ * site there, so the meta description of the page must never be sent (GOU-4536).
  * </p>
  */
 @Service
@@ -98,10 +103,10 @@ public class CssProductInputMapper {
         if (lowest.getShippingCost() != null) {
             attributes.setHeadlineOfferShippingPrice(price(lowest.getShippingCost(), lowest.getCurrency().name()));
         }
-        String description = CssEligibilityService.french(product.getNames() == null ? null
-                : product.getNames().getMetaDescription());
+        String description = ProductSeoMetaService.buildFactualDescription(product, eligibility.title(product),
+                verticalConfig, DomainLanguage.fr);
         if (StringUtils.hasText(description)) {
-            attributes.setDescription(description.trim());
+            attributes.setDescription(description);
         }
         if (StringUtils.hasText(product.brand())) {
             attributes.setBrand(product.brand());
@@ -120,9 +125,10 @@ public class CssProductInputMapper {
             attributes.addProductTypes(productType);
         }
         details(product).forEach(attributes::addProductDetails);
-        if (product.getEprelDatas() != null && StringUtils.hasText(product.getEprelDatas().getEnergyClass())) {
+        String registrationNumber = eprelRegistrationNumber(product.getEprelDatas());
+        if (registrationNumber != null) {
             attributes.addCertifications(Certification.newBuilder().setName(CERTIFICATION_NAME)
-                    .setAuthority(CERTIFICATION_AUTHORITY).setCode(product.getEprelDatas().getEnergyClass().trim()));
+                    .setAuthority(CERTIFICATION_AUTHORITY).setCode(registrationNumber));
         }
         return CssProductInput.newBuilder()
                 .setRawProvidedId(product.gtin())
@@ -130,6 +136,15 @@ public class CssProductInputMapper {
                 .setFeedLabel(properties.getFeedLabel())
                 .setAttributes(attributes)
                 .build();
+    }
+
+    /**
+     * Google reads the certification code as the EPREL registration number and finds the energy class itself: a class
+     * sent here is an « Unknown certification code ».
+     */
+    private static String eprelRegistrationNumber(EprelProduct eprel) {
+        String number = eprel == null ? null : eprel.getEprelRegistrationNumber();
+        return number != null && number.trim().matches("\\d+") ? number.trim() : null;
     }
 
     private String productType(Product product, VerticalConfig verticalConfig) {
