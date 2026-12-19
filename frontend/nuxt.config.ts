@@ -697,6 +697,10 @@ export default defineNuxtConfig({
     // Runtime directory holding the weekly Metriks reports (deployed by open4goods-config).
     // Falls back to the bundled public dir during local dev when unset.
     metriksDataDir: process.env.METRIKS_DATA_DIR || '',
+    // Metriks keys for the api and front-api (server only, rendered by
+    // render-service-secrets.sh as NUXT_METRIKS_API_KEY and NUXT_METRIKS_FRONT_API_KEY, GOU-4574).
+    metriksApiKey: '',
+    metriksFrontApiKey: '',
     // Content drafts (`draft: true` blog posts and guides) are served at their URL for review,
     // with a banner, noindex and no-store, but stay out of the listings, sitemap and RSS. Read at
     // runtime: NUXT_BLOG_SHOW_DRAFTS=true in open4goods-config's configs/beta/frontend/.env only,
