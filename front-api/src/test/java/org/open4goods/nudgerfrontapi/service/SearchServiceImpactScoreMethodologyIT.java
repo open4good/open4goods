@@ -69,6 +69,8 @@ class SearchServiceImpactScoreMethodologyIT {
     private static final long S = 3_000_000_200_003L;
     private static final long T = 3_000_000_200_004L;
     private static final long N = 3_000_000_200_005L;
+    /** TV, version 2: stale score L (3, recorded version 1), lower than every current score. */
+    private static final long L = 3_000_000_200_006L;
     /** Fridge, version 1: legacy score F1 (10, no version) and version 1 score F2 (14); F3 (20) is version 2. */
     private static final long F1 = 3_000_000_200_011L;
     private static final long F2 = 3_000_000_200_012L;
@@ -107,6 +109,7 @@ class SearchServiceImpactScoreMethodologyIT {
         products.add(methodology(product(S, "tv", 19.0, now), 1));
         products.add(product(T, "tv", 18.0, now));
         products.add(product(N, "tv", null, now));
+        products.add(methodology(product(L, "tv", 3.0, now), 1));
         products.add(product(F1, "fridge", 10.0, now));
         products.add(methodology(product(F2, "fridge", 14.0, now), 1));
         products.add(methodology(product(F3, "fridge", 20.0, now), 2));
@@ -132,12 +135,13 @@ class SearchServiceImpactScoreMethodologyIT {
     @Test
     void v2VerticalDescending_staleScoresComeAfterAllRatedProducts() {
         // S (19) and T (18) hold the highest values of the vertical but are not rated with version 2
-        assertThat(ids("tv", Sort.Direction.DESC, null)).containsExactly(A, B, S, T, N);
+        assertThat(ids("tv", Sort.Direction.DESC, null)).containsExactly(A, B, S, T, L, N);
     }
 
     @Test
     void v2VerticalAscending_staleScoresStillComeAfterAllRatedProducts() {
-        assertThat(ids("tv", Sort.Direction.ASC, null)).containsExactly(B, A, T, S, N);
+        // L (3) is below every current score: only the first sort key keeps it after A and B
+        assertThat(ids("tv", Sort.Direction.ASC, null)).containsExactly(B, A, L, T, S, N);
     }
 
     @Test
@@ -154,7 +158,8 @@ class SearchServiceImpactScoreMethodologyIT {
         // current scores by value (F2 14, A 12, F1 10, B 8), then the others by value (F3 20, S 19, T 18, then unrated)
         List<Long> ids = ids(null, Sort.Direction.DESC, verticals);
         assertThat(ids.subList(0, 7)).containsExactly(F2, A, F1, B, F3, S, T);
-        assertThat(ids.subList(7, 9)).containsExactlyInAnyOrder(N, F0);
+        assertThat(ids.get(7)).isEqualTo(L);
+        assertThat(ids.subList(8, 10)).containsExactlyInAnyOrder(N, F0);
     }
 
     @Test
@@ -178,9 +183,9 @@ class SearchServiceImpactScoreMethodologyIT {
                 .containsExactly(1L, 1L);
         assertThat(impact.min()).isEqualTo(8.0);
         assertThat(impact.max()).isEqualTo(12.0);
-        // S, T (stale) and N (never rated)
+        // S, T, L (stale) and N (never rated)
         assertThat(impact.buckets()).filteredOn(bucket -> bucket.missing()).extracting(bucket -> bucket.count())
-                .containsExactly(3L);
+                .containsExactly(4L);
     }
 
     private List<Long> ids(String verticalId, Sort.Direction direction, FilterRequestDto filters) {
