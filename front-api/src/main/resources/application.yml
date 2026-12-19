@@ -305,6 +305,47 @@ front:
         domain: oscaro.com
       - datasource: "Vevor FR"
         domain: vevor.fr
+      # Kwanko and Effiliation datasources checked by following their offers (GOU-4564). Kodak is the official
+      # Kodak store run by its licensee (kodak.gtcie.com). Left out: "Pneus-Online BEfr" (Belgian store
+      # pneus-online-belgique.be) and "myshopify.com" (a platform, not a merchant).
+      - datasource: "Au Forum Du Bâtiment"
+        domain: afdb.fr
+      - datasource: "Batterie-Boutique"
+        domain: batterie-boutique.fr
+      - datasource: "Bis-Electric"
+        domain: bis-electric.com
+      - datasource: "Boulanger"
+        domain: boulanger.com
+      - datasource: "Brasero Artisan"
+        domain: brasero-artisan.com
+      - datasource: "Centrale Brico"
+        domain: centrale-brico.com
+      - datasource: "Kodak"
+        domain: gtcie.com
+      - datasource: "Lumalea"
+        domain: lumalea.fr
+      - datasource: "MDA Electromenager"
+        domain: mda-electromenager.com
+      - datasource: "Ma Peinture Pro"
+        domain: mapeinturepro.com
+      - datasource: "Planete Discount"
+        domain: planetediscount.fr
+      - datasource: "Planete Discount 2"
+        domain: planetediscount.fr
+      - datasource: "Pneus Online FR"
+        domain: pneus-online.fr
+      - datasource: "Ryobi Tools"
+        domain: ryobitools.eu
+      - datasource: "Sanitaire distribution"
+        domain: sanitaire-distribution.fr
+      - datasource: "Sobrico"
+        domain: sobrico.com
+      - datasource: "Speedy"
+        domain: speedy.fr
+      - datasource: "Toner-Express"
+        domain: toner-express.com
+      - datasource: "Villatech"
+        domain: villatech.fr
 
   # Offers older than front.offers.max-age are not served (GOU-1385). Left unset, it follows the api
   # rule (ProductRepository.VALID_UNTIL_DURATION, 2 days); override with e.g. FRONT_OFFERS_MAX_AGE=3d.
