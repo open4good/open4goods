@@ -49,6 +49,7 @@ export type AnalyticsPageType =
   | 'home'
   | 'guide'
   | 'brand'
+  | 'article'
   | 'other'
 
 type AnalyticsRouteLike = {
@@ -64,7 +65,17 @@ const ROUTE_NAME_PAGE_TYPES: Record<string, AnalyticsPageType> = {
   'guides-slug': 'guide',
   'categorySlug-guideSlug': 'guide',
   'marques-slug': 'brand',
+  'blog-slug': 'article',
 }
+
+/**
+ * `@nuxtjs/i18n` suffixes every route name with its locale (`slug___fr-FR`,
+ * default `routesNameSeparator`), so the page name is the part before it.
+ */
+const I18N_ROUTE_NAME_SEPARATOR = '___'
+
+const resolveRouteBaseName = (name: string): string =>
+  name.split(I18N_ROUTE_NAME_SEPARATOR)[0] ?? ''
 
 /**
  * Low-cardinality page type of a route. Product and category pages share the
@@ -74,7 +85,8 @@ const ROUTE_NAME_PAGE_TYPES: Record<string, AnalyticsPageType> = {
 export const resolveAnalyticsPageType = (
   route?: AnalyticsRouteLike | null
 ): AnalyticsPageType => {
-  const name = typeof route?.name === 'string' ? route.name : ''
+  const name =
+    typeof route?.name === 'string' ? resolveRouteBaseName(route.name) : ''
   const known = ROUTE_NAME_PAGE_TYPES[name]
   if (known) {
     return known
