@@ -385,6 +385,8 @@ public class CssMetriksService {
             case INVALID_GTIN -> "GTIN invalide";
             case NO_CANONICAL_URL -> "sans URL canonique";
             case CATALOGUE_EXCLUDED -> "produit exclu du catalogue";
+            case UNUSABLE_HEADLINE_OFFER -> "offre principale sans prix, sans lien ou en rupture";
+            case STALE_HEADLINE_OFFER -> "offre principale trop ancienne";
         };
     }
 

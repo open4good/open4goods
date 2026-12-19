@@ -185,7 +185,8 @@ class CssSyncServiceTest {
         MerchantDomainsService domains = mock(MerchantDomainsService.class);
         Function<String, MerchantDomain> resolver = CssTestFixtures.resolver();
         when(domains.domainResolver()).thenReturn(resolver);
-        CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock);
+        CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(),
+                CssTestFixtures.affiliation(), properties, clock);
         CssSyncService service = new CssSyncService(repository, verticalsConfig, domains, CssTestFixtures.eligibility(),
                 mapper, client, properties, meters, clock, millis -> {
                     beforeSleep.run();

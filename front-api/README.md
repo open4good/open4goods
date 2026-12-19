@@ -274,6 +274,21 @@ frontend JSON-LD `Offer`/`AggregateOffer` is built from the offer list and
 count, so it follows. A product whose offers are all stale is served as a
 product without offer. Price histories and trends are kept.
 
+### Headline offer (GOU-4562)
+
+`offers.headlineOffer` is the offer the top of the product page puts forward,
+computed once by `OfferFreshnessService.headlineOffer`: the cheapest fresh
+occasion offer when there is one, otherwise the cheapest fresh new offer. At
+equal price the order is `AggregatedPrice.DISPLAY_ORDER` (shipping cost, then
+merchant, then URL), so the same offers always give the same headline offer.
+The hero opens its condition first, the frontend JSON-LD `AggregateOffer`
+summarises the offers of its condition (out of stock ones left out), and the
+Google CSS input sends it. None of them recomputes it, and no consumer falls
+back to another offer when it rejects the headline offer.
+
+The `/contrib/` token of an offer is deterministic (no id nor date in it: the
+redirect sets them), so the same offer always gets the same link.
+
 `offers.newLastOfferSeen` / `offers.occasionLastOfferSeen` date the last offer
 of each condition, stale ones included (GOU-1699): the latest of
 `price.lastOfferSeen`, recorded by the api before it drops expired offers, and
@@ -679,11 +694,19 @@ page read it.
 - Eligibility (`CssEligibilityService`, one `CssExclusionReason` per failed rule): at least
   `front.css.min-merchant-domains` (2) distinct merchant domains with a fresh offer, an image, a real title (not the
   GTIN, not a generic title), a valid GTIN, a canonical URL, not excluded from the catalogue (`Product#isExcluded()`,
-  GOU-4536). Offers are read through `OfferFreshnessService` and the
+  GOU-4536). The headline offer (GOU-4562) needs a price, a merchant and a URL, must not be known out of stock
+  (`UNUSABLE_HEADLINE_OFFER`) and must have been seen less than `front.css.headline-max-age` (24 h) ago
+  (`STALE_HEADLINE_OFFER`): Google checks the merchant's current price. No other offer replaces it. Offers are read
+  through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
 - Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
-  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, `lowPrice`/`highPrice`/`numberOfOffers`/headline
-  offer from the same fresh prices as the product page (amounts in micros, decimal arithmetic),
+  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`. `headlineOfferPrice`, `headlineOfferCondition`
+  and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer");
+  `lowPrice`/`highPrice`/`numberOfOffers` describe the fresh offers of its condition not known out of stock, as the
+  JSON-LD of the page (amounts in micros, decimal arithmetic). `headlineOfferLink` is the `/contrib/` link of the
+  offer's button on the page, on `front.css.site-base-url` (`https://nudger.fr/contrib/...`), never `cppLink`: Google
+  opens it to check the offer at the merchant. It stays the same while the offer does not change, so the fingerprint
+  does too;
   `includedDestinations`, short `expirationDate`. `rating`, `reviewCount` and the ImpactScore are never sent.
   `productHighlights` is not filled: the index holds no such data.
   - `description` (GOU-4536) is composed by `ProductSeoMetaService.buildFactualDescription`: product type, name, then the
