@@ -8,108 +8,24 @@
       :aria-label="t('buyingGuide.article.progressAria')"
     />
 
-    <template v-if="designV1Enabled">
-      <v-container v-if="doc.draft" class="pb-0">
-        <ContentDraftBanner
-          data-test="guide-draft-banner"
-          :message="t('buyingGuide.article.draftBanner')"
-        />
-      </v-container>
-      <PageBanner
-        :detached="doc.draft === true"
-        :title="doc.title ?? ''"
-        :heading-id="headingId"
-        :breadcrumbs="bannerBreadcrumbs"
-        :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
-        :meta="bannerMeta"
-      >
-        <template v-if="doc.description" #intro>
-          <p>{{ doc.description }}</p>
-        </template>
-      </PageBanner>
-    </template>
-    <v-fade-transition v-else appear>
-      <section class="buying-guide__hero">
-        <v-container class="buying-guide__hero-container">
-          <ContentDraftBanner
-            v-if="doc.draft"
-            class="mb-6"
-            data-test="guide-draft-banner"
-            :message="t('buyingGuide.article.draftBanner')"
-          />
-          <v-row align="center" class="buying-guide__hero-row">
-            <v-col cols="12" md="7" lg="8">
-              <v-breadcrumbs
-                :items="breadcrumbItems"
-                class="buying-guide__breadcrumbs"
-                density="compact"
-              />
-
-              <div class="buying-guide__kicker">
-                <v-chip
-                  color="primary"
-                  variant="tonal"
-                  size="small"
-                  class="buying-guide__eyebrow"
-                >
-                  {{ t('buyingGuide.article.eyebrow') }}
-                </v-chip>
-              </div>
-
-              <h1 class="buying-guide__title">{{ doc.title }}</h1>
-              <p v-if="doc.description" class="buying-guide__description">
-                {{ doc.description }}
-              </p>
-
-              <div class="buying-guide__meta">
-                <v-chip
-                  v-if="doc.updatedAt"
-                  prepend-icon="mdi-calendar"
-                  variant="flat"
-                  color="surface"
-                >
-                  {{
-                    t('buyingGuide.article.updated', { date: formattedDate })
-                  }}
-                </v-chip>
-                <v-chip
-                  v-if="readingTimeLabel"
-                  prepend-icon="mdi-timer"
-                  variant="flat"
-                  color="surface"
-                >
-                  {{ readingTimeLabel }}
-                </v-chip>
-                <v-chip
-                  v-for="tag in visibleTags"
-                  :key="tag"
-                  variant="tonal"
-                  color="secondary"
-                >
-                  {{ tag }}
-                </v-chip>
-              </div>
-            </v-col>
-
-            <v-col cols="12" md="5" lg="4">
-              <v-slide-y-transition appear>
-                <!-- Native image (GOU-3580): the v-img stayed hidden after hydration, leaving an empty frame -->
-                <img
-                  v-if="heroImage"
-                  :src="heroImage"
-                  :alt="categoryTitle"
-                  width="640"
-                  height="360"
-                  fetchpriority="high"
-                  class="buying-guide__hero-image"
-                />
-              </v-slide-y-transition>
-            </v-col>
-          </v-row>
-        </v-container>
-      </section>
-    </v-fade-transition>
-
+    <v-container v-if="doc.draft" class="pb-0">
+      <ContentDraftBanner
+        data-test="guide-draft-banner"
+        :message="t('buyingGuide.article.draftBanner')"
+      />
+    </v-container>
+    <PageBanner
+      :detached="doc.draft === true"
+      :title="doc.title ?? ''"
+      :heading-id="headingId"
+      :breadcrumbs="bannerBreadcrumbs"
+      :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+      :meta="bannerMeta"
+    >
+      <template v-if="doc.description" #intro>
+        <p>{{ doc.description }}</p>
+      </template>
+    </PageBanner>
     <v-container class="buying-guide__container">
       <div class="buying-guide__layout">
         <aside
@@ -191,7 +107,7 @@ import {
 import type { DocsDoc } from '~/composables/useDocsContent'
 import { SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 
-// Async: keeps the banner stylesheet out of the guide when the flag is off.
+// Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
 )
@@ -224,20 +140,8 @@ const readingProgress = ref(0)
 const contentRoot = ref<HTMLElement | null>(null)
 let observer: IntersectionObserver | null = null
 
-const categoryTitle = computed(() => props.guideContext.categoryTitle)
-const heroImage = computed(() => props.guideContext.heroImage)
-
-const breadcrumbItems = computed(() =>
-  props.breadcrumbs.map(item => ({
-    title: item.title ?? '',
-    to: item.to ?? item.link,
-    disabled: !item.to && !item.link,
-  }))
-)
-
 // DA v1: white banner with a rule (docs/design/bandeau-en-tete.md): the page breadcrumb, the title, one meta
 // line (update · reading time) and the description; no eyebrow, tags, hero image nor entrance animation.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const headingId = useId()
 
 const bannerBreadcrumbs = computed(() =>
@@ -256,10 +160,6 @@ const bannerMeta = computed(() =>
   ]
     .filter(Boolean)
     .join(' · ')
-)
-
-const visibleTags = computed(() =>
-  (props.doc.tags ?? []).filter(tag => !tag.startsWith('language:')).slice(0, 4)
 )
 
 const formattedDate = computed(() => {
@@ -470,79 +370,6 @@ const collectPlainText = (value: unknown): string => {
   z-index: 12;
 }
 
-.buying-guide__hero {
-  background: rgba(var(--v-theme-surface-muted), 0.58);
-  border-bottom: 1px solid rgba(var(--v-theme-border-primary-strong), 0.18);
-}
-
-.buying-guide__hero-container {
-  padding-top: clamp(1rem, 3vw, 2rem);
-  padding-bottom: clamp(1.75rem, 4vw, 3.25rem);
-}
-
-.buying-guide__hero-row {
-  min-height: min(38vh, 360px);
-}
-
-.buying-guide__breadcrumbs {
-  padding-inline: 0;
-  padding-block: 0 1rem;
-  color: rgb(var(--v-theme-text-neutral-soft));
-  /* A long guide title must wrap, not widen the page on a phone (GOU-3117). */
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.buying-guide__breadcrumbs :deep(.v-breadcrumbs-item) {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.buying-guide__kicker {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.buying-guide__eyebrow {
-  margin-bottom: 1rem;
-}
-
-.buying-guide__title {
-  max-width: 34ch;
-  margin: 0;
-  font-size: clamp(1.9rem, 4vw, 3.45rem);
-  font-weight: 700;
-  line-height: 1.08;
-  color: rgb(var(--v-theme-text-neutral-strong));
-}
-
-.buying-guide__description {
-  max-width: 64ch;
-  margin-top: 1.25rem;
-  font-size: 1.1rem;
-  line-height: 1.65;
-  color: rgb(var(--v-theme-text-neutral-secondary));
-}
-
-.buying-guide__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-top: 1.25rem;
-}
-
-.buying-guide__hero-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  min-height: 180px;
-  max-height: 320px;
-  border-radius: 8px;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
-}
-
 .buying-guide__container {
   padding-top: clamp(1.25rem, 3vw, 2.5rem);
   padding-bottom: clamp(2.5rem, 5vw, 4rem);
@@ -589,25 +416,8 @@ const collectPlainText = (value: unknown): string => {
 }
 
 @media (max-width: 959px) {
-  .buying-guide__hero-row {
-    min-height: auto;
-  }
-
-  .buying-guide__title {
-    max-width: 100%;
-    font-size: clamp(1.7rem, 8vw, 2.6rem);
-  }
-
-  .buying-guide__hero-image {
-    min-height: 160px;
-  }
-
   .buying-guide__layout {
     display: block;
-  }
-
-  .buying-guide__breadcrumbs {
-    font-size: 0.82rem;
   }
 
   .buying-guide__progress {

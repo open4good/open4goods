@@ -26,6 +26,11 @@ order: 3
 enabled: true
 popular: true
 
+# Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
+# lot 2 GOU-4572. Rollback: enabled: false.
+factualSummary:
+  enabled: true
+
 mdiIcon: mdi-cellphone
 verticalImage: https://nudger.fr/images/verticals/smartphones.png
 
@@ -98,6 +103,29 @@ i18n:
     verticalMetaDescription: "Comparez les smartphones par prix, réparabilité, durabilité et Impact Score noté sur 20 pour choisir un téléphone qui dure."
     verticalHomeDescription: "Découvrez notre sélection de smartphones. Fabrication, métaux critiques, durée de vie et réparabilité font du smartphone l'un des appareils électroniques au plus fort impact environnemental. Nudger affiche leur Impact Score pour comparer les modèles, sans renoncer à vos usages."
 
+    # Factual product summary (GOU-2802), as in tv.yml and the lot 1 verticals; placeholders in front-api README,
+    # "Factual product summary". Never name the product. Each sentence picks its wording on its own, so no
+    # sentence but the first refers to the product by a pronoun: a noun or a possessive instead. The strengths
+    # intros read right with one criterion or two.
+    # No energy sentence: no usagePowerAttribute. No spareParts sentence: matrices/smartphones.yml has no
+    # MINAVAILABILITYSPAREPARTSYEARS. softwareUpdates reads MINAVAILABILITYSOFTWAREUPDATESYEARS (EPREL first).
+    # No repairability sentence: the legal value of smartphones is the EU repairability class (Regulation
+    # 2023/1669, docs/datasources/integration/02-indice-reparabilite.md, 4.2), not REPAIRABILITY_INDEX, the
+    # former French index that the matrix takes from any source. The EU index is cited as a criterion
+    # (EU_REPAIRABILITY_INDEX).
+    factualSummary:
+      position: "||Avec {score}/20 à l'ImpactScore, ce smartphone se classe au {position} rang sur {count} modèles notés et devance {percent} des smartphones comparés | Noté {score}/20 à l'ImpactScore, ce smartphone arrive au {position} rang des {count} smartphones évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} smartphones notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : ce smartphone occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
+      strengths: "||Ce smartphone se distingue des autres modèles sur | Côté points forts, ce smartphone se distingue sur | À l'avantage de ce smartphone face aux autres smartphones : | Ce smartphone se démarque des autres smartphones sur|| {criteria}."
+      weakness: "||Son point faible face aux autres smartphones : | Point à surveiller avant de choisir ce smartphone : | Ce smartphone reste en retrait des autres modèles sur | Point faible relevé pour ce smartphone :|| {criteria}."
+      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des smartphones étant de {average}||"
+      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      softwareUpdates: "||Durée minimale de mises à jour logicielles déclarée pour ce smartphone : {years} | Les mises à jour logicielles de ce smartphone sont annoncées pour au moins {years} | Côté logiciel, ce smartphone a des mises à jour annoncées pour au moins {years} | Mises à jour logicielles prévues pour ce modèle : {years} au minimum||."
+      warranty: "||La garantie annoncée pour ce smartphone est de {years} | Ce smartphone est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour ce smartphone : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      priceBelow: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des smartphones référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des smartphones, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des smartphones, de {median} | À {price} le {date}, ce smartphone se situe {gap} sous le prix médian des smartphones, qui est de {median}||."
+      priceAbove: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des smartphones référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des smartphones, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des smartphones, de {median} | À {price} le {date}, ce smartphone se situe {gap} au-dessus du prix médian des smartphones, qui est de {median}||."
+      priceNear: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, proche du prix médian des smartphones référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, au niveau du prix médian des smartphones, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, un niveau proche du prix médian des smartphones, de {median} | À {price} le {date}, ce smartphone se situe au niveau du prix médian des smartphones, qui est de {median}||."
+      advice: "||Conseil d'usage : une coque et un verre trempé limitent le risque de casse de l'écran, une des réparations les plus courantes | Conseil d'usage : évitez les décharges complètes et la chaleur, comme une recharge en plein soleil, qui usent la batterie plus vite | Conseil d'usage : installez les mises à jour du système, qui corrigent les failles de sécurité et prolongent la durée d'usage du téléphone | Conseil d'usage : quand l'autonomie baisse, remplacer la batterie coûte bien moins cher qu'un nouveau smartphone||."
+
   en:
     url:
       prefix: "|| smartphone | mobile-phone ||"
@@ -118,6 +146,20 @@ i18n:
     verticalMetaTitle: "Smartphones comparison: price, consumption and Impact Score | Nudger"
     verticalMetaDescription: "Compare smartphones by price, repairability, durability and Impact Score out of 20 to choose a phone that lasts."
     verticalHomeDescription: "Explore our selection of smartphones. Manufacturing, critical metals, lifespan and repairability make the smartphone one of the most environmentally impactful electronic devices. Nudger shows their Impact Score so you can compare models without giving up the features you need."
+
+    # Factual product summary (GOU-2802), see the fr block.
+    factualSummary:
+      position: "||With {score}/20 on the ImpactScore, this smartphone ranks {position} out of {count} rated models, ahead of {percent} of the smartphones compared | Rated {score}/20 on the ImpactScore, this smartphone comes {position} of the {count} smartphones assessed, ahead of {percent} of them in the ranking | Its ImpactScore of {score}/20 puts it {position} out of {count} rated smartphones, better than {percent} of the other models compared | ImpactScore {score}/20: this smartphone ranks {position} out of {count} and does better than {percent} of the models in its category||."
+      strengths: "||This smartphone stands out from other models on | On the plus side, this smartphone stands out on | In favour of this smartphone against other smartphones: | This smartphone stands apart from other smartphones on|| {criteria}."
+      weakness: "||Its weak point against other smartphones: | Point to check before choosing this smartphone: | This smartphone lags behind other models on | Weak point noted for this smartphone:|| {criteria}."
+      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the smartphone average being {average}||"
+      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      softwareUpdates: "||Minimum declared period of software updates for this smartphone: {years} | Software updates for this smartphone are announced for at least {years} | On the software side, this smartphone has updates announced for at least {years} | Planned software updates for this model: {years} at least||."
+      warranty: "||The warranty announced for this smartphone runs for {years} | This smartphone is covered by a declared warranty of {years} | The declared warranty period for this smartphone is {years} | The warranty announced for this model runs for {years}||."
+      priceBelow: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} below the median price of the smartphones listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the smartphones listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the smartphones listed ({median}) | At {price} on {date}, this smartphone sits {gap} below the median price of the smartphones listed, which is {median}||."
+      priceAbove: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} above the median price of the smartphones listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the smartphones listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the smartphones listed ({median}) | At {price} on {date}, this smartphone sits {gap} above the median price of the smartphones listed, which is {median}||."
+      priceNear: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, close to the median price of the smartphones listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, in line with the median price of the smartphones listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is close to the median price of the smartphones listed ({median}) | At {price} on {date}, this smartphone sits in line with the median price of the smartphones listed, which is {median}||."
+      advice: "||Usage tip: a case and a tempered glass protector limit the risk of a broken screen, one of the most common repairs | Usage tip: avoid full discharges and heat, such as charging in direct sunlight, which wear the battery out faster | Usage tip: install the system updates, which fix security flaws and extend how long the phone stays usable | Usage tip: when the battery life drops, replacing the battery costs far less than a new smartphone||."
 
 availableImpactScoreCriterias:
   - REPAIRABILITY_INDEX

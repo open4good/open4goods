@@ -55,7 +55,8 @@ class CssDryRunServiceTest {
         when(domains.domainResolver()).thenReturn(CssTestFixtures.resolver());
         Clock clock = Clock.fixed(Instant.parse("2026-12-18T04:00:00Z"), ZoneOffset.UTC);
         return new CssDryRunService(repository, verticals, domains, CssTestFixtures.eligibility(),
-                new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock), properties, clock);
+                new CssProductInputMapper(CssTestFixtures.eligibility(), CssTestFixtures.affiliation(), properties,
+                        clock), properties, clock);
     }
 
     @Test

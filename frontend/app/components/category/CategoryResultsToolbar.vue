@@ -38,7 +38,7 @@
         v-if="activeFiltersCount"
         class="category-results-toolbar__active-count"
         color="action-secondary"
-        :variant="designV1Enabled ? 'outlined' : 'tonal'"
+        variant="outlined"
         size="small"
         prepend-icon="mdi-filter-check-outline"
         data-testid="results-toolbar-active-count"
@@ -117,8 +117,7 @@
       class="category-results-toolbar__section category-results-toolbar__section--center"
     >
       <div
-        class="category-results-toolbar__search"
-        :class="{ 'category-results-toolbar__search--v1': designV1Enabled }"
+        class="category-results-toolbar__search category-results-toolbar__search--v1"
       >
         <v-tooltip
           location="bottom"
@@ -263,8 +262,6 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 // Ranking criteria page (art. D111-6 C. conso), linked next to the sort control.
 const rankingPolicyPath = computed(() =>

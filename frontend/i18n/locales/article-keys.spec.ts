@@ -10,7 +10,6 @@ import frFR from './fr-FR.json'
 const SOURCES = [
   '../../app/components/domains/blog/TheArticle.vue',
   '../../app/components/docs/BuyingGuideRenderer.vue',
-  '../../app/pages/blog/[slug].vue',
   '../../app/components/content/ContentBarChart.vue',
   '../../app/components/content/ContentFigure.vue',
 ]

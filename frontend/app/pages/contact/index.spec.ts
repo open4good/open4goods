@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 const runtimeConfig = vi.hoisted(() => ({
-  public: { hcaptchaSiteKey: 'key', designV1Enabled: true },
+  public: { hcaptchaSiteKey: 'key' },
 }))
 
 mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)

@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 import type { DocsDoc } from '~/composables/useDocsContent'
@@ -198,11 +198,6 @@ const mountRenderer = async (doc: DocsDoc = baseDoc) => {
   })
 }
 
-// designV1Enabled is on by default (GOU-4203): the cases below cover the current themes unless they turn it on.
-beforeEach(() => {
-  useRuntimeConfig().public.designV1Enabled = false
-})
-
 describe('BuyingGuideRenderer', () => {
   it('renders reading progress metadata and reading time', async () => {
     const wrapper = await mountRenderer()
@@ -220,15 +215,6 @@ describe('BuyingGuideRenderer', () => {
     expect(content.element.closest('.section-reveal-stub')).toBeNull()
     expect(content.element.closest('.section-reveal')).toBeNull()
     expect(content.html()).not.toContain('section-reveal__content--hidden')
-  })
-
-  // GOU-3580: the hero v-img kept its <img> hidden after hydration (empty frame)
-  it('renders the hero image as a visible native image', async () => {
-    const wrapper = await mountRenderer()
-
-    const image = wrapper.get('img.buying-guide__hero-image')
-    expect(image.attributes('src')).toBe('/guide.jpg')
-    expect(image.attributes('style') ?? '').not.toContain('display: none')
   })
 
   it('renders a single H1 (the page title) and keeps embeds', async () => {
@@ -272,29 +258,23 @@ describe('BuyingGuideRenderer', () => {
     )
   })
 
-  describe('with designV1Enabled (bandeau-en-tete.md, GOU-4006)', () => {
-    afterEach(() => {
-      useRuntimeConfig().public.designV1Enabled = false
-    })
+  // DA v1 (bandeau-en-tete.md, GOU-4006)
+  it('renders the white banner with a rule: no eyebrow, tags nor hero image', async () => {
+    const wrapper = await mountRenderer()
 
-    it('renders the white banner with a rule: no eyebrow, tags nor hero image', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
-      const wrapper = await mountRenderer()
-
-      const banner = wrapper.get('[data-testid="page-banner"]')
-      expect(banner.classes()).toContain('page-banner--plain')
-      expect(wrapper.findAll('h1')).toHaveLength(1)
-      expect(banner.get('h1').text()).toBe('Best quiet dishwasher')
-      expect(banner.get('.page-banner__meta').text()).toMatch(
-        /^Updated .+ · Approx\. 2 min read$/
-      )
-      expect(banner.get('.page-banner__intro').text()).toBe(
-        'A calm guide for repeat reading.'
-      )
-      expect(wrapper.find('.buying-guide__hero').exists()).toBe(false)
-      expect(wrapper.find('img').exists()).toBe(false)
-      expect(wrapper.text()).not.toContain('Buying guide')
-      expect(wrapper.text()).not.toContain('kitchen')
-    })
+    const banner = wrapper.get('[data-testid="page-banner"]')
+    expect(banner.classes()).toContain('page-banner--plain')
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+    expect(banner.get('h1').text()).toBe('Best quiet dishwasher')
+    expect(banner.get('.page-banner__meta').text()).toMatch(
+      /^Updated .+ · Approx\. 2 min read$/
+    )
+    expect(banner.get('.page-banner__intro').text()).toBe(
+      'A calm guide for repeat reading.'
+    )
+    expect(wrapper.find('.buying-guide__hero').exists()).toBe(false)
+    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Buying guide')
+    expect(wrapper.text()).not.toContain('kitchen')
   })
 })

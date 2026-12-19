@@ -39,20 +39,11 @@
       </div>
     </template>
 
-    <template #[`item.impactScore`]="{ value, item }">
+    <template #[`item.impactScore`]="{ item }">
       <ImpactScoreNote
-        v-if="designV1Enabled"
         size="list"
         v-bind="resolveImpactScoreNote(item.product)"
       />
-      <ImpactScore
-        v-else-if="value != null"
-        :score="value ?? 0"
-        :max="20"
-        size="xxs"
-        flat
-      />
-      <span v-else>{{ $t('category.products.notRated') }}</span>
     </template>
 
     <template #[`item.bestPrice`]="{ value }">
@@ -81,7 +72,6 @@ import type {
   FieldMetadataDto,
   ProductCardDto,
 } from '~~/shared/api-client'
-import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
@@ -134,8 +124,6 @@ const props = defineProps<{
   attributeConfigs?: Record<string, AttributeConfigDto>
   fieldMetadata?: Record<string, FieldMetadataDto>
 }>()
-
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const emit = defineEmits<{
   (event: 'update:sort-field', field: string | null): void

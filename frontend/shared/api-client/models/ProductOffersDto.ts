@@ -108,6 +108,10 @@ export interface ProductOffersDto {
    * When an occasion offer was last seen (epoch millis), even if no offer is current.
    */
   occasionLastOfferSeen?: number | null
+  /**
+   * Headline offer (GOU-4562): the offer the top of the page puts forward, with its condition. The cheapest occasion offer when there is one, otherwise the cheapest new offer; stable at equal price. The page, the JSON-LD price range and the Google CSS input all describe this offer and the offers of its condition: never recompute it.
+   */
+  headlineOffer?: ProductAggregatedPriceDto
 }
 
 /**
@@ -204,6 +208,10 @@ export function ProductOffersDtoFromJSONTyped(
         : json['occasionLastOfferSeen'] === null
           ? null
           : json['occasionLastOfferSeen'],
+    headlineOffer:
+      json['headlineOffer'] == null
+        ? undefined
+        : ProductAggregatedPriceDtoFromJSON(json['headlineOffer']),
   }
 }
 
@@ -254,5 +262,6 @@ export function ProductOffersDtoToJSONTyped(
     amazonSearchLink: value['amazonSearchLink'],
     newLastOfferSeen: value['newLastOfferSeen'],
     occasionLastOfferSeen: value['occasionLastOfferSeen'],
+    headlineOffer: ProductAggregatedPriceDtoToJSON(value['headlineOffer']),
   }
 }
