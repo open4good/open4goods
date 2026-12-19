@@ -11,7 +11,11 @@
     :style="iconStyle"
     tabindex="0"
     role="img"
-    :aria-label="$t('nudge-tool.wizard.welcome')"
+    :aria-label="
+      protoPlanche.on.value
+        ? $t('nudge-tool.wizard.welcome').replace(/[\p{Extended_Pictographic}]\s*/gu, '')
+        : $t('nudge-tool.wizard.welcome')
+    "
     @mouseenter="isHovered = true"
     @mouseleave="isHovered = false"
     @focus="isHovered = true"

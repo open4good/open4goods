@@ -1,5 +1,6 @@
 <template>
   <div class="category-ecoscore" data-test="category-ecoscore">
+    <!-- PROTOTYPE GOU-4593 (lot 8) : titre et intro provisoires, le texte relève de GOU-4597. -->
     <CategoryHero
       v-if="category"
       :title="protoPlanche.on.value ? `Impact Score des ${categoryLabel.toLowerCase()}` : heroTitle"

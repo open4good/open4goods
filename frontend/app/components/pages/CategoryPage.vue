@@ -400,11 +400,13 @@
             </v-fade-transition>
             <!-- PROTOTYPE GOU-4593 : avis « non notés » sous la liste, avec le lien de méthode. -->
             <p
-              v-if="showNotRatedAfterRatedNotice && protoPlanche.on.value"
+              v-if="protoPlanche.on.value"
               class="proto-not-rated-after text-body-medium"
               role="note"
             >
-              {{ t('components.impactScore.v2.notRatedAfterRated') }}
+              <template v-if="showNotRatedAfterRatedNotice">{{
+                t('components.impactScore.v2.notRatedAfterRated')
+              }}</template>
               <NuxtLink :to="protoRankingPath">{{
                 t('category.products.rankingPolicyLink')
               }}</NuxtLink>

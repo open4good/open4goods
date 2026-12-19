@@ -346,25 +346,7 @@
             </section>
           </v-col>
 
-          <!-- PROTOTYPE GOU-4593 (lot 5, variante B) : produits non notés repliés derrière un bouton. -->
-          <v-col
-            v-if="hasGlobalResults && protoPlanche.b.value && !protoShowOthers"
-            cols="12"
-          >
-            <v-btn
-              variant="outlined"
-              color="action-secondary"
-              block
-              class="proto-search-others-btn"
-              @click="protoShowOthers = true"
-            >
-              Voir les {{ rightColumnResultsCount }} produits non notés
-            </v-btn>
-          </v-col>
-          <v-col
-            v-if="hasGlobalResults && (!protoPlanche.b.value || protoShowOthers)"
-            cols="12"
-          >
+          <v-col v-if="hasGlobalResults" cols="12">
             <section class="search-page__column">
               <div
                 class="search-page__column-header search-page__column-header--with-actions d-flex justify-center"
@@ -587,7 +569,6 @@ const countOthers = computed(
 const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 // PROTOTYPE GOU-4593 (lot 5) : guillemets français, « aucun résultat » dans le h1, compteurs du résultat en méta.
 const protoPlanche = useProtoPlanche()
-const protoShowOthers = ref(false)
 const heroTitle = computed(() => {
   const query = routeQuery.value.trim()
   if (protoPlanche.on.value && query) {

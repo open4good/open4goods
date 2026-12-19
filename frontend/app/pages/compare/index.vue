@@ -1585,7 +1585,10 @@ const protoMeta = computed(() =>
 // Repères : seulement des champs existants (meilleure note, prix neuf le plus bas), aucun avis rédigé.
 const protoVerdict = computed(() => {
   const entries = products.value
-  const scored = entries.filter(entry => typeof entry.impactScore === 'number')
+  // Notes sur des critères différents : pas de « meilleure note », seulement le prix.
+  const scored = criteriaSetsDiffer.value
+    ? []
+    : entries.filter(entry => typeof entry.impactScore === 'number')
   const priced = entries.filter(entry => protoOffer(entry))
   const best = scored.length
     ? scored.reduce((a, b) => ((b.impactScore ?? 0) > (a.impactScore ?? 0) ? b : a))
