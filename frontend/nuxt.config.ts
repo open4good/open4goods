@@ -484,12 +484,18 @@ export default defineNuxtConfig({
     ],
     client: {
       installPrompt: true,
+      // `usePwaPrompt` is the only registration: the module plugin adds a second one, whose
+      // `autoUpdate` listener reloads the page and takes no `onNeedReload` option.
+      registerPlugin: false,
     },
     devOptions: {
       enabled: true,
       suppressWarnings: true,
     },
     workbox: {
+      // The module sets both for `autoUpdate` only when its own plugin is on.
+      skipWaiting: true,
+      clientsClaim: true,
       cleanupOutdatedCaches: true,
       globPatterns: [PRECACHE_PATTERN],
       globIgnores: WORKBOX_GLOB_IGNORES,
