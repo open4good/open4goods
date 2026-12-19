@@ -24,6 +24,8 @@ const RUNTIME_CONFIG_KEYS: Record<string, string> = {
   NUXT_GOOGLE_OAUTH_CLIENT_ID: 'googleOauthClientId',
   NUXT_GOOGLE_OAUTH_CLIENT_SECRET: 'googleOauthClientSecret',
   NUXT_MACHINE_TOKEN: 'machineToken',
+  NUXT_METRIKS_API_KEY: 'metriksApiKey',
+  NUXT_METRIKS_FRONT_API_KEY: 'metriksFrontApiKey',
 }
 
 /**
