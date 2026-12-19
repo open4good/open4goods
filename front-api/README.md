@@ -359,6 +359,8 @@ placeholders is missing (never filled):
 - A criterion compared with the vertical average is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
+  Value and average take two decimals when one of them is below 1, one
+  otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
 - `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
   the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
   the same product always gets the same text. `[[...]]` is an optional

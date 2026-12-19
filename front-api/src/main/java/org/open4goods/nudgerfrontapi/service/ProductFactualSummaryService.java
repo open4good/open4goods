@@ -288,7 +288,8 @@ public class ProductFactualSummaryService {
 
     /**
      * The ImpactScore criteria of the active matrix that can be cited: a relative score, a numeric value with a
-     * unit and a label in the requested language.
+     * unit and a label in the requested language. Value and average take two decimals when one of them is below 1,
+     * one otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
      */
     List<Criterion> criteria(Product product, VerticalConfig vConfig, String lang, Formats formats) {
         Map<String, Double> matrix = vConfig.getImpactScoreConfig() == null ? Map.of()
@@ -316,9 +317,13 @@ public class ProductFactualSummaryService {
             }
             double deviation = score.getRelativ().getValue() - RELATIVE_SCALE_MIDPOINT;
             Double average = score.getAbsolute() == null ? null : score.getAbsolute().getAvg();
-            String shownValue = formats.withUnit(formats.number(value, 1), unit, value);
-            String shownAverage = isFinite(average) ? formats.withUnit(formats.number(average, 1), unit, average)
-                    : null;
+            int decimals = Math.abs(value) < 1 || (isFinite(average) && Math.abs(average) < 1) ? 2 : 1;
+            if (value != 0 && BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_UP).signum() == 0) {
+                continue; // a value that is not 0 would read 0
+            }
+            String shownValue = formats.withUnit(formats.number(value, decimals), unit, value);
+            String shownAverage = isFinite(average) ? formats.withUnit(formats.number(average, decimals), unit,
+                    average) : null;
             if (shownAverage != null && !agreesWithAverage(deviation, value, average, shownValue, shownAverage,
                     attributeConfig.getImpactBetterIs())) {
                 // On a min-max scale the midpoint is not the average: never call "strong" a value worse than

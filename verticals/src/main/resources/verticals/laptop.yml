@@ -10,7 +10,7 @@ enabled: false
 
 # Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
 # lot 2 GOU-4572. Rollback: enabled: false.
-# The vertical is hidden: the text is ready for its opening.
+# Hidden vertical, but its pages are served (noindex) and only this flag gates the text: it shows on them now.
 factualSummary:
   enabled: true
 

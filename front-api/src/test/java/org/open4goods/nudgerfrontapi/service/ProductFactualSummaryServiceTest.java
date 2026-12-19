@@ -56,7 +56,7 @@ class ProductFactualSummaryServiceTest {
     private static final Set<String> ENABLED_VERTICALS = Set.of("tv", "refrigerator", "freezer", "wine-cooler",
             "dishwasher", "oven", "air-conditioner", "smartphones", "laptop");
 
-    /** Extended verticals that cite an official repairability index (legal value, no merchant source). */
+    /** Extended verticals that cite a repairability index: dishwashers in neutral words, laptops as official. */
     private static final Set<String> CITING_INDEX = Set.of("dishwasher", "laptop");
 
     /** Facts of the rich product: 4, plus strengths, the index and the durations each vertical cites. */
@@ -114,7 +114,7 @@ class ProductFactualSummaryServiceTest {
      * criterion, warranty, price) and a single fresh offer, and with every fact the vertical can cite, the text keeps
      * 80 to 150 words in both languages and all its facts, on 60 GTINs (so 60 draws of the wordings), and no sentence
      * but the first refers to the product by a pronoun. A repairability index is cited in dishwashers and laptops
-     * only: the other verticals have no legal index, or one the matrix also takes from a merchant.
+     * only ({@link #CITING_INDEX}): the other verticals have no legal index of their own.
      */
     @ParameterizedTest
     @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher", "oven", "air-conditioner",
@@ -135,8 +135,10 @@ class ProductFactualSummaryServiceTest {
                     assertThat(summary.text()).doesNotContain("{", "}", "||", "[[", "null", "NaN", "Liebherr", "KGN39");
                     if (rich && CITING_INDEX.contains(verticalId)) {
                         assertThat(summary.text()).containsAnyOf("9,4/10", "9.4/10");
-                    } else {
+                    } else if ("smartphones".equals(verticalId)) { // the EU index (out of 5) is a criterion
                         assertThat(summary.text()).doesNotContain("/10");
+                    } else {
+                        assertThat(summary.text()).doesNotContain("indice", "index");
                     }
                     assertNoProductPronounAfterFirstSentence(summary.text());
                 }
@@ -312,6 +314,7 @@ class ProductFactualSummaryServiceTest {
                 .contains("78\u00A0kWh")
                 .contains("15,19\u00A0€")
                 .contains("0,6\u00A0W")
+                .contains("0,31\u00A0W") // the average below 1 shows two decimals, as the value
                 .contains("7\u00A0ans")
                 .contains("2\u00A0ans")
                 .contains("768\u00A0€")
@@ -388,6 +391,30 @@ class ProductFactualSummaryServiceTest {
 
         assertThat(text).doesNotContain("182\u00A0W").doesNotContain("(HDR)").doesNotContain("veille réseau");
         assertThat(text).contains("64\u00A0W");
+    }
+
+    /**
+     * Below 1, value and average show two decimals: 0.04 W no longer reads "0 W", nor 0.25 kg "0,3 kg". A value that
+     * is not 0 but would still read 0 is not cited (GOU-4572).
+     */
+    @Test
+    void criterionBelowOneShowsTwoDecimals() {
+        ProductFactualSummaryService.Formats fr = new ProductFactualSummaryService.Formats("fr");
+        VerticalConfig smartphones = verticals.getConfigById("smartphones");
+        Product television = fullTv(8806097120667L);
+        criterion(television, "POWER_CONSUMPTION_OFF", 0.04, 4.9, 0.31);
+        Product smartphone = appliance(3_500_000_000_000L, "smartphones", false);
+        criterion(smartphone, "WEIGHT", 0.25, 1.3, 0.21);
+
+        assertThat(service.criteria(television, tv, "fr", fr)).filteredOn(c -> "POWER_CONSUMPTION_OFF".equals(c.key()))
+                .extracting(c -> c.value() + " / " + c.average()).containsExactly("0,04\u00A0W / 0,31\u00A0W");
+        assertThat(service.criteria(smartphone, smartphones, "fr", fr)).filteredOn(c -> "WEIGHT".equals(c.key()))
+                .extracting(c -> c.value() + " / " + c.average()).containsExactly("0,25\u00A0kg / 0,21\u00A0kg");
+        assertThat(service.build(appliance(3_500_000_000_000L, "smartphones", true), smartphones, DomainLanguage.fr)
+                .text()).contains("0,14\u00A0kg", "0,21\u00A0kg");
+        criterion(television, "POWER_CONSUMPTION_OFF", 0.004, 4.9, 0.31);
+        assertThat(service.criteria(television, tv, "fr", fr)).extracting(ProductFactualSummaryService.Criterion::key)
+                .doesNotContain("POWER_CONSUMPTION_OFF");
     }
 
     @Test
@@ -489,7 +516,7 @@ class ProductFactualSummaryServiceTest {
             criterion(product, "POWER_CONSUMPTION_STANDBY", 0.3, 3.5, 0.6);
             criterion(product, "POWER_CONSUMPTION_OFF", 0.3, 3.5, 0.6);
             if ("smartphones".equals(vertical)) {
-                criterion(product, "WEIGHT", 0.14, 4.3, 0.21); // kg: the text shows one decimal
+                criterion(product, "WEIGHT", 0.14, 4.3, 0.21); // kg: below 1, two decimals ("0,14 kg")
             } else if (!"laptop".equals(vertical)) {
                 criterion(product, "WEIGHT", 26.0, 4.3, 52.9);
             }
