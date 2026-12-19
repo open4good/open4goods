@@ -68,7 +68,7 @@ continu du graphique de distribution.
 | `app/components/product/ProductPriceRows.vue:439` | neuf / occasion | neuf `primary`, occasion `accent-supporting` (#00DE9F en texte) | cartes, listes |
 | `app/components/share/ShareResolutionResultCard.vue:17`, `ShareCandidateList.vue:37` | note, sans V2 | tiers | partage |
 
-Jetons de `config/theme/palettes.ts` (thème clair `nudger`) : `success`
+Jetons de `config/theme/palettes.ts` (ancien thème clair `nudger`, retiré par GOU-4552) : `success`
 #5BDB3B, `warning` #FFCD90, `error` #FF8479 ; `impact-tone-*` (fond et texte
 appariés) ; `energy-class-a` à `g` ; `impact-score-active` et `-inactive`,
 inutilisés. Aucun badge "durabilité" ni "reconditionné" n'existe aujourd'hui.

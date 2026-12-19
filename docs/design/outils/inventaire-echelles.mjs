@@ -898,7 +898,9 @@ function lireCouleursTheme() {
   const fichier = path.join(RACINE, 'config/theme/palettes.ts')
   const cles = new Set(COULEURS_THEME_VUETIFY)
   if (fs.existsSync(fichier)) {
-    for (const m of fs.readFileSync(fichier, 'utf8').matchAll(/^\s*'?([a-zA-Z][\w-]*)'?\s*:\s*['"]#/gm)) cles.add(m[1])
+    // Clés écrites en hex ou lues dans un rôle (roles['…'], own['…']), hors variables Vuetify (GOU-4552).
+    const source = fs.readFileSync(fichier, 'utf8').replace(/^const \w+Variables = \{[\s\S]*?^\}/gm, '')
+    for (const m of source.matchAll(/^\s*'?([a-zA-Z][\w-]*)'?\s*:\s*(?:['"]#|roles\[|own\[)/gm)) cles.add(m[1])
   }
   for (const c of ['primary', 'secondary', 'error', 'info', 'success', 'warning']) cles.add(c)
   return cles
