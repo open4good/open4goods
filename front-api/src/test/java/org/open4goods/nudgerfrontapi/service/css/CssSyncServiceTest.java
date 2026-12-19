@@ -546,7 +546,9 @@ class CssSyncServiceTest {
         assertThat(report.productErrors()).isEqualTo(1);
         assertThat(report.inserted()).isEqualTo(2);
         assertThat(report.aborted()).isFalse();
-        assertThat(client.inserted()).extracting(CssProductInput::getRawProvidedId).containsExactly(gtin(1), gtin(3));
+        // Calls run in parallel: the order of the sends is not fixed
+        assertThat(client.inserted()).extracting(CssProductInput::getRawProvidedId)
+                .containsExactlyInAnyOrder(gtin(1), gtin(3));
         assertThat(meters.counter("css.products.errors").count()).isEqualTo(1);
     }
 
