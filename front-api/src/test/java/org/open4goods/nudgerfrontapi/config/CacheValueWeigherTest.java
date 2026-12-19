@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
 import org.open4goods.nudgerfrontapi.dto.category.CategoryNavigationDto;
@@ -14,16 +15,20 @@ import org.open4goods.nudgerfrontapi.service.ProductDtoFixtures;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchHit;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchResult;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchVerticalGroup;
+import org.openjdk.jol.info.GraphLayout;
+import org.openjdk.jol.vm.VM;
 import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mockStatic;
 
 class CacheValueWeigherTest {
 
@@ -70,6 +75,33 @@ class CacheValueWeigherTest {
                 Arguments.of("VerticalConfigFullDto", ProductDtoFixtures.MAPPER.readValue("""
                         {"id": "%s", "enabled": true, "popular": true, "forceNameGeneration": true}
                         """.formatted(PAYLOAD), VerticalConfigFullDto.class)));
+    }
+
+    /** Same result as JOL's own walk, which is slower and follows {@link Class} objects. */
+    @Test
+    void weightIsTheSizeOfTheWholeGraph() {
+        final Leaf shared = new Leaf("shared", 1.0);
+        final Object value = List.of(new Tree(new HashMap<>(Map.of(ProductCondition.NEW, shared)), List.of(shared)),
+                new Object[] {new int[7], "text", null}, (Supplier<String>) shared::text);
+
+        assertThat(weigher.weigh("k", value)).isEqualTo((int) GraphLayout.parseInstance(value).totalSize());
+    }
+
+    /** An EnumMap holds its key class: the reflection caches behind it belong to the JVM, not to the cached value. */
+    @Test
+    void jvmMetadataIsNotCounted() {
+        ProductCondition.class.getDeclaredMethods();
+
+        assertThat(weigher.weigh("k", new EnumMap<>(Map.of(ProductCondition.NEW, 1)))).isLessThan(400);
+    }
+
+    @Test
+    void valueJolCannotReadIsUnmeasurable() {
+        try (MockedStatic<VM> vm = mockStatic(VM.class)) {
+            vm.when(VM::current).thenThrow(new IllegalStateException("Cannot get the field offset"));
+
+            assertThat(weigher.weigh("k", "hello")).isEqualTo(CacheValueWeigher.UNMEASURABLE);
+        }
     }
 
     @Test

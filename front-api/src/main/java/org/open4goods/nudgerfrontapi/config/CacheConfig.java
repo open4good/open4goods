@@ -33,8 +33,9 @@ import java.util.Arrays;
  * via {@link CacheProperties}.</p>
  *
  * <p>Each cache refuses a value heavier than {@code 1/}{@value #MAX_ENTRY_FRACTION} of its budget
- * ({@link BoundedCaffeineCache}) and exposes {@code cache.weighted.size}, {@code cache.max.weight}
- * and {@code cache.oversized.rejections} next to the {@link CaffeineCacheMetrics} meters.</p>
+ * or that could not be measured ({@link BoundedCaffeineCache}) and exposes {@code cache.weighted.size},
+ * {@code cache.max.weight}, {@code cache.oversized.rejections} and {@code cache.weigher.fallbacks} next to the
+ * {@link CaffeineCacheMetrics} meters.</p>
  */
 @Configuration
 public class CacheConfig {
@@ -121,6 +122,10 @@ public class CacheConfig {
             FunctionCounter.builder("cache.oversized.rejections", bounded, BoundedCaffeineCache::oversizedRejections)
                     .tag("cache", cacheName)
                     .description("Values not cached because they exceed a fraction of the cache budget")
+                    .register(registry);
+            FunctionCounter.builder("cache.weigher.fallbacks", bounded, BoundedCaffeineCache::weigherFallbacks)
+                    .tag("cache", cacheName)
+                    .description("Values not cached because the weigher could not measure them")
                     .register(registry);
         }
     }
