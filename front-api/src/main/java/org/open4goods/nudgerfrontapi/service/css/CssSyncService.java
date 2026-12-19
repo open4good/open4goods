@@ -349,6 +349,9 @@ public class CssSyncService implements DisposableBean {
         try {
             run = new Run(store.load(), callers);
             return doRun(run);
+        } catch (IOException | RuntimeException e) {
+            recordFailure(run, e);
+            throw e;
         } finally {
             // No call is left, except one that outlived answerTimeout: not waited for, or it would hold the locks
             callers.shutdownNow();
@@ -356,6 +359,24 @@ public class CssSyncService implements DisposableBean {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    /**
+     * Keeps a failed run in the history (GOU-4496): without it, a run that throws leaves no trace for Metriks. Only
+     * the class or the reason of the failure: an exception message may name a GTIN.
+     */
+    private void recordFailure(Run run, Exception e) {
+        String cause = e instanceof CssClientException c ? c.reason() : e.getClass().getSimpleName();
+        CssSyncReport report = run == null ? new CssSyncReport(0, 0, 0, 0, 0, 0, Map.of(), false, true, cause)
+                : new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged, run.expired,
+                        new TreeMap<>(run.rejected), run.capped, true, cause);
+        last = report;
+        try {
+            history.append(clock.instant(), report);
+        } catch (IOException | RuntimeException write) {
+            LOGGER.warn("CSS synchronisation history not written", write);
+        }
+        LOGGER.warn("CSS synchronisation failed ({}): {}", cause, report);
     }
 
     private CssSyncReport doRun(Run run) throws IOException {
@@ -401,7 +422,7 @@ public class CssSyncService implements DisposableBean {
         } catch (IOException e) {
             LOGGER.warn("CSS synchronisation history not written", e);
         }
-        LOGGER.info("CSS synchronisation: {} in {}, {} calls of {} ms on average", report,
+        LOGGER.warn("CSS synchronisation: {} in {}, {} calls of {} ms on average", report,
                 Duration.between(run.now, clock.instant()), run.calls,
                 run.calls == 0 ? 0 : TimeUnit.NANOSECONDS.toMillis(run.callNanos / run.calls));
         return report;

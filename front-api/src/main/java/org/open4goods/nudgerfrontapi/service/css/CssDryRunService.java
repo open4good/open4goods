@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -51,6 +52,8 @@ public class CssDryRunService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CssDryRunService.class);
     private static final String REPORT_FILE = "report.json";
+    /** Present while the last run failed (GOU-4496), deleted by the next run that ends. */
+    static final String FAILURE_FILE = "report-failure.json";
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     private final ProductRepository productRepository;
@@ -134,6 +137,10 @@ public class CssDryRunService {
                 LOGGER.warn("CSS dry run report {} incomplete, ignored", file);
                 return PersistedReport.UNREADABLE;
             }
+            if (Files.exists(file.resolveSibling(FAILURE_FILE))) {
+                LOGGER.warn("CSS dry run report {} followed by a failed run", file);
+                return new PersistedReport(PersistedReport.State.FAILED, report);
+            }
             return new PersistedReport(PersistedReport.State.PRESENT, report);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("CSS dry run report {} unreadable: {}", file, e.getMessage());
@@ -145,7 +152,7 @@ public class CssDryRunService {
      * Outcome of {@link #readPersistedReport()}.
      *
      * @param state  whether the report is present, missing or unreadable
-     * @param report the report when {@link State#PRESENT}, null otherwise
+     * @param report the report when {@link State#PRESENT} or {@link State#FAILED}, null otherwise
      */
     public record PersistedReport(State state, CssDryRunReport report) {
 
@@ -159,7 +166,9 @@ public class CssDryRunService {
             /** No report file: no dry run has completed in the output directory yet. */
             ABSENT,
             /** The file exists but cannot be read or is incomplete: a failure. */
-            UNREADABLE
+            UNREADABLE,
+            /** The report was read, but the run after it failed (GOU-4496): its figures are no longer current. */
+            FAILED
         }
     }
 
@@ -208,31 +217,54 @@ public class CssDryRunService {
     public CssDryRunReport run() throws IOException {
         Path directory = Path.of(properties.getOutputDirectory());
         Files.createDirectories(directory);
-        Function<String, MerchantDomain> resolver = merchantDomainsService.domainResolver();
-        Map<String, CssDryRunReport.VerticalReport> verticals = new TreeMap<>();
-        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
-            verticals.put(vertical.getId(), runVertical(vertical, resolver, directory));
+        // NDJSON files written aside, then moved once every vertical is read: a failed run leaves the previous
+        // report and its files as they were (GOU-4496)
+        Map<Path, Path> written = new LinkedHashMap<>();
+        try {
+            Function<String, MerchantDomain> resolver = merchantDomainsService.domainResolver();
+            Map<String, CssDryRunReport.VerticalReport> verticals = new TreeMap<>();
+            for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
+                Path tmp = directory.resolve(vertical.getId() + ".ndjson.tmp");
+                written.put(tmp, directory.resolve(vertical.getId() + ".ndjson"));
+                verticals.put(vertical.getId(), runVertical(vertical, resolver, tmp));
+            }
+            CssDryRunReport report = new CssDryRunReport(clock.instant().toString(), verticals);
+            for (Map.Entry<Path, Path> file : written.entrySet()) {
+                Files.move(file.getKey(), file.getValue(), StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            }
+            // Atomic replacement: a concurrent persistedReport() reads the previous report or the new one, never half
+            Path tmp = directory.resolve(REPORT_FILE + ".tmp");
+            JSON.writeValue(tmp.toFile(), report);
+            Files.move(tmp, directory.resolve(REPORT_FILE), StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+            Files.writeString(directory.resolve("report.md"), report.toMarkdown(), StandardCharsets.UTF_8);
+            Files.deleteIfExists(directory.resolve(FAILURE_FILE));
+            last.set(report);
+            LOGGER.warn("CSS dry run: {} eligible / {} examined, files in {}", report.eligible(), report.examined(),
+                    directory);
+            return report;
+        } catch (IOException | RuntimeException e) {
+            for (Path tmp : written.keySet()) {
+                Files.deleteIfExists(tmp);
+            }
+            // The previous report stays, marked as followed by a failed run: never shown "ok" again (GOU-4496)
+            Map<String, String> failure = new LinkedHashMap<>();
+            failure.put("failedAt", clock.instant().toString());
+            failure.put("cause", e.getClass().getSimpleName());
+            JSON.writeValue(directory.resolve(FAILURE_FILE).toFile(), failure);
+            LOGGER.warn("CSS dry run failed ({}), previous report kept and marked as failed", e.toString());
+            throw e;
         }
-        CssDryRunReport report = new CssDryRunReport(clock.instant().toString(), verticals);
-        // Atomic replacement: a concurrent persistedReport() reads the previous report or the new one, never half of it
-        Path tmp = directory.resolve(REPORT_FILE + ".tmp");
-        JSON.writeValue(tmp.toFile(), report);
-        Files.move(tmp, directory.resolve(REPORT_FILE), StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE);
-        Files.writeString(directory.resolve("report.md"), report.toMarkdown(), StandardCharsets.UTF_8);
-        last.set(report);
-        LOGGER.info("CSS dry run: {} eligible / {} examined, files in {}", report.eligible(), report.examined(), directory);
-        return report;
     }
 
     private CssDryRunReport.VerticalReport runVertical(VerticalConfig vertical,
-            Function<String, MerchantDomain> resolver, Path directory) throws IOException {
+            Function<String, MerchantDomain> resolver, Path file) throws IOException {
         long examined = 0;
         long eligible = 0;
         Map<CssExclusionReason, Long> exclusions = new EnumMap<>(CssExclusionReason.class);
         JsonFormat.Printer printer = JsonFormat.printer().omittingInsignificantWhitespace();
-        try (BufferedWriter out = Files.newBufferedWriter(directory.resolve(vertical.getId() + ".ndjson"),
-                StandardCharsets.UTF_8); Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
+        try (BufferedWriter out = Files.newBufferedWriter(file, StandardCharsets.UTF_8); Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
             for (var it = products.iterator(); it.hasNext();) {
                 Product product = it.next();
                 examined++;

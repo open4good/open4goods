@@ -48,6 +48,19 @@ class CssSyncConfigTest {
     }
 
     @Test
+    void verdictReadCreatesTheClientWithTheSynchronisationDisabled() {
+        runner.withPropertyValues("front.css.enabled=true", "front.css.sync.enabled=false",
+                "front.css.verdict.enabled=true", "front.css.sync.simulated=true").run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(SimulatedCssProductsClient.class);
+                });
+        runner.withPropertyValues("front.css.enabled=true", "front.css.verdict.enabled=true",
+                "front.css.sync.account-id=123").run(context -> assertThat(context).hasFailed());
+        runner.withPropertyValues("front.css.enabled=false", "front.css.verdict.enabled=true")
+                .run(context -> assertThat(context).doesNotHaveBean(CssProductsClient.class));
+    }
+
+    @Test
     void enabledWithoutCredentialFailsAtStartup() {
         runner.withPropertyValues("front.css.enabled=true", "front.css.sync.enabled=true",
                 "front.css.sync.account-id=123").run(context -> assertThat(context).hasFailed());

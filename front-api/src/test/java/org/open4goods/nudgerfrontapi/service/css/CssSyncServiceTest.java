@@ -489,6 +489,13 @@ class CssSyncServiceTest {
         assertThat(client.deleted()).isEmpty();
         assertThat(client.inserted()).hasSize(3);
         assertThat(events).contains("read closed");
+        // The failed run is in the history, with its cause, for Metriks (GOU-4496)
+        List<CssSyncHistoryStore.Run> runs = CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read();
+        assertThat(runs).hasSize(2);
+        assertThat(runs.getLast().report().failure()).isEqualTo("IllegalStateException");
+        assertThat(runs.getLast().report().aborted()).isTrue();
+        assertThat(runs.getLast().report().examined()).isEqualTo(2);
+        assertThat(runs.getFirst().report().failure()).isNull();
         // The state of the products already sent is kept: once the read works, only the changes are sent
         failReadAfter = null;
         put(3, "C", true);
