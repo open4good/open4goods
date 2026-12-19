@@ -1,9 +1,9 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 const runtimeConfig = vi.hoisted(() => ({
-  public: { hcaptchaSiteKey: 'key', designV1Enabled: false as boolean },
+  public: { hcaptchaSiteKey: 'key' },
 }))
 
 mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)
@@ -49,20 +49,7 @@ const heroCardClasses = async () => {
 }
 
 describe('contact page hero card theme', () => {
-  afterEach(() => {
-    runtimeConfig.public.designV1Enabled = false
-  })
-
-  it('keeps the legacy dark theme when the DA v1 flag is off', async () => {
-    const { classes } = await heroCardClasses()
-
-    expect(classes).toContain('v-theme--dark')
-    expect(classes).not.toContain('v-theme--dark-v1')
-  })
-
-  it('uses the v1 dark theme when the DA v1 flag is on', async () => {
-    runtimeConfig.public.designV1Enabled = true
-
+  it('uses the v1 dark theme', async () => {
     const { wrapper, classes } = await heroCardClasses()
 
     expect(classes).toContain('v-theme--dark-v1')

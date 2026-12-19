@@ -31,13 +31,8 @@ const mountErrorPage = (statusCode: number) =>
     attachTo: document.body,
   })
 
-describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () => {
-  afterEach(() => {
-    useRuntimeConfig().public.designV1Enabled = false
-  })
-
+describe('error page (bandeau-en-tete.md, GOU-4007)', () => {
   it('renders a 500 in the white banner with the generic title and message', async () => {
-    useRuntimeConfig().public.designV1Enabled = true
     const wrapper = await mountErrorPage(500)
 
     const banner = wrapper.get('[data-testid="page-banner"]')
@@ -55,8 +50,7 @@ describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () =>
     expect(wrapper.get('.error-page__debug-value').text()).toBe('Boom')
   })
 
-  it('renders the current page when the v1 chunk fails to load', async () => {
-    useRuntimeConfig().public.designV1Enabled = true
+  it('renders the inline page when the v1 chunk fails to load', async () => {
     vi.resetModules()
     vi.doMock('~/components/shared/error/ErrorPageV1.vue', () => {
       throw new Error('chunk load failed')
@@ -88,7 +82,6 @@ describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () =>
   })
 
   it('writes the green texts of a 404 in text roles, not in action.bg (GOU-4141)', async () => {
-    useRuntimeConfig().public.designV1Enabled = true
     const wrapper = await mountErrorPage(404)
 
     expect(
@@ -100,29 +93,17 @@ describe('error page with designV1Enabled (bandeau-en-tete.md, GOU-4007)', () =>
     expect(support?.classes()).toContain('text-action-secondary')
     expect(support?.classes()).not.toContain('text-primary')
   })
-
-  it('keeps the current page when the flag is off', async () => {
-    const wrapper = await mountErrorPage(500)
-
-    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
-    expect(wrapper.find('.error-page__status-card').exists()).toBe(true)
-  })
 })
 
 // The submit button sits in the append-inner slot of the real VField, whose click handler cancels
 // a click whose target is not the focused element (GOU-4140): the tests click and press Enter.
-describe.each([
-  ['on', true],
-  ['off', false],
-])('404 search field with designV1Enabled %s (GOU-4140)', (_label, flag) => {
+describe('404 search field (GOU-4140)', () => {
   afterEach(() => {
-    useRuntimeConfig().public.designV1Enabled = false
     clearErrorMock.mockReset()
     document.body.innerHTML = ''
   })
 
   const mountWithQuery = async (query: string) => {
-    useRuntimeConfig().public.designV1Enabled = flag
     const wrapper = await mountErrorPage(404)
     await flushPromises()
     const input = wrapper.get('[data-testid="error-page-search"] input')

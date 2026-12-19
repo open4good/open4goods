@@ -117,7 +117,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FetchError } from 'ofetch'
 import type { ContactResponseDto } from '~~/shared/api-client'
-import { resolveVuetifyThemeName } from '~~/shared/constants/theme'
+import { DESIGN_V1_THEME_NAMES } from '~~/shared/constants/theme'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import { CONTACT_EMAIL } from '~/constants/contact'
@@ -144,11 +144,8 @@ const runtimeConfig = useRuntimeConfig()
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
-// The hero card stays dark, on the v1 dark theme when the DA v1 flag is on (GOU-3978).
-const heroCardTheme = resolveVuetifyThemeName(
-  'dark',
-  runtimeConfig.public.designV1Enabled === true
-)
+// The hero card stays dark, on the v1 dark theme (GOU-3978).
+const heroCardTheme = DESIGN_V1_THEME_NAMES.dark
 
 const siteKey = computed(() => runtimeConfig.public.hcaptchaSiteKey ?? '')
 const submitting = ref(false)

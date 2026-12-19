@@ -20,13 +20,10 @@ const { loading, items, reveal } = toRefs(props)
 const isVisible = computed(() => Boolean(reveal?.value))
 
 const { t } = useI18n()
-// DA v1 only (designV1Enabled): gradient.end as text is 2.65:1 (light), 2.07:1 (dark) → `text.link`. Inline style
-// rather than a `.v-theme--nudger-v1, .v-theme--dark-v1` rule, which every scoped block repeats with its attribute
-// (CSS budget, GOU-3957); the scoped colour would outrank Vuetify's utility class.
-const linkLabelStyle =
-  useRuntimeConfig().public.designV1Enabled === true
-    ? { color: 'rgb(var(--v-theme-text-link))' }
-    : undefined
+// DA v1: gradient.end as text is 2.65:1 (light), 2.07:1 (dark) → `text.link`. Inline style rather than a scoped
+// rule, which every scoped block repeats with its attribute (CSS budget, GOU-3957); the scoped colour would outrank
+// Vuetify's utility class.
+const linkLabelStyle = { color: 'rgb(var(--v-theme-text-link))' }
 const localePath = useLocalePath()
 
 const fallbackIconSize = 48

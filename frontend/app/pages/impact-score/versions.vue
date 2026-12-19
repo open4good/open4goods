@@ -2,7 +2,6 @@
   <div class="impact-score-versions">
     <v-container class="py-12 py-md-16">
       <PageBanner
-        v-if="designV1Enabled"
         detached
         class="impact-score-versions__banner"
         :title="t('impactScoreVersionsPage.title')"
@@ -21,19 +20,6 @@
           <p>{{ t('impactScoreVersionsPage.intro') }}</p>
         </template>
       </PageBanner>
-      <template v-else>
-        <nav class="mb-4">
-          <NuxtLink :to="localePath('/impact-score')">
-            {{ t('impactScoreVersionsPage.backLink') }}
-          </NuxtLink>
-        </nav>
-        <h1 class="text-headline-large font-weight-bold mb-4">
-          {{ t('impactScoreVersionsPage.title') }}
-        </h1>
-        <p class="text-body-large mb-8">
-          {{ t('impactScoreVersionsPage.intro') }}
-        </p>
-      </template>
 
       <ol class="impact-score-versions__list">
         <li
@@ -100,7 +86,7 @@ import {
 } from '~~/shared/utils/impact-score-versions'
 import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'
 
-// Async: keeps the banner stylesheet out of the page when the flag is off.
+// Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
   () => import('~/components/shared/hero/PageBanner.vue')
 )
@@ -108,7 +94,6 @@ const PageBanner = defineAsyncComponent(
 const { t, locale } = useI18n()
 // DA v1: white banner with a rule (docs/design/bandeau-en-tete.md, pages ImpactScore); its breadcrumb
 // replaces the back link.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const headingId = useId()
 const localePath = useLocalePath()
 const canonicalUrl = useCanonicalUrl()
