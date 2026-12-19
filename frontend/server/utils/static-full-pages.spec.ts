@@ -45,9 +45,6 @@ describe('getStaticFullPage', () => {
     const html = result?.htmlContent ?? ''
     expect(html).toContain('SIRET : 945 307 593 00018')
     expect(html).toContain('8 Venelle de Keralloche, 29200 Brest, France')
-    expect(html).toContain(
-      '<a href="mailto:goulven@nudger.fr">goulven@nudger.fr</a>'
-    )
     expect(html).not.toContain('immatriculation')
     expect(html).not.toContain('gmail')
   })
@@ -58,6 +55,19 @@ describe('getStaticFullPage', () => {
         ?.htmlContent ?? ''
     expect(html).toContain('SIRET : 945 307 593 00018')
     expect(html).not.toContain('immatriculation')
+  })
+
+  // The publisher is reached through the contact form, never a published address (GOU-4611).
+  it.each([
+    'webpages:default:legal-notice:WebHome',
+    'webpages:default:data-privacy:WebHome',
+  ])('points %s to the contact page, with no email address', blocId => {
+    const html = getStaticFullPage(blocId, 'fr')?.htmlContent ?? ''
+    expect(html).toContain(
+      'Contact : <a href="https://nudger.fr/contact">formulaire de contact</a>'
+    )
+    expect(html).not.toContain('mailto:')
+    expect(html).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/)
   })
 
   it('describes the return-visit marker in the data-privacy page (GOU-3245)', () => {

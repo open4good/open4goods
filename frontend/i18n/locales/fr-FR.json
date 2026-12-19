@@ -1256,30 +1256,8 @@
       "title": "Un message ?"
     },
     "hero": {
-      "channels": {
-        "partnerships": {
-          "description": "Envie de collaborer, d'intégrer les données Nudger ou de co-construire un dispositif ? Parlons-en.",
-          "label": "Partenariats & écosystème"
-        },
-        "subtitle": "Choisissez le sujet qui vous intéresse : toutes les demandes arrivent à la même équipe.",
-        "support": {
-          "description": "Questions sur le comparateur, difficulté de connexion ? On vous accompagne pas à pas.",
-          "label": "Support produit & utilisateurs"
-        },
-        "title": "Comment pouvons-nous vous aider ?",
-        "trust": {
-          "description": "Journalistes, institutions ou chercheurs : nous contacter pour interviews, témoignages et chiffres clés.",
-          "label": "Presse & impact citoyen"
-        }
-      },
-      "description": "Parlez-nous de votre projet, de votre organisation ou de votre usage de Nudger afin que nous puissions vous orienter vers la bonne personne.",
       "eyebrow": "Entrons en contact",
-      "highlights": {
-        "commitment": "Une réponse sous deux jours ouvrés pour la plupart des demandes.",
-        "expertise": "Des expertes et experts produit, data et impact engagés pour un commerce responsable.",
-        "impact": "Nous sommes toujours heureux de discuter !"
-      },
-      "subtitle": "Question produit, retour d'expérience ou partenariat?",
+      "subtitle": "Question produit, retour d'expérience ou partenariat ?",
       "title": "Échangeons ensemble"
     },
     "seo": {
@@ -1291,8 +1269,7 @@
       "title": {
         "question": "Une question ?"
       }
-    },
-    "directEmail": "Vous préférez l'e-mail ? Écrivez-nous à {email}."
+    }
   },
   "error": {
     "page": {
