@@ -4,7 +4,7 @@ Ce document recense l'état actuel des visuels de la page d'accueil et propose u
 
 ## Cartographie rapide
 
-- **Hero** : résolu via `useHeroBackgroundAsset` (`config/theme/assets.ts`), fichiers `app/assets/themes/light/hero-background.webp` (light) et fallback `app/assets/themes/common/hero-background.svg` pour le dark. Les références manuelles inexistantes ont été retirées de `app/pages/index.vue`.
+- **Hero** : dégradé de la DA v1 seul (`home-hero--gradient`, `HomeHeroSection.vue`), sans image de fond depuis GOU-4551. L'asset `heroBackground` de `config/theme/assets.ts` ne sert plus qu'à `RoundedCornerCard`.
 - **Parallax** : configurations gérées par `useThemedParallaxBackgrounds` (placeholders par défaut dans `app/assets/themes/common/parallax/parallax-placeholder.svg`).
 - **Aplats** : `/app/public/images/home/parallax-aplats.svg` utilisé via `ParallaxSection` (`enableAplats`).
 - **Composants** : `HomeSolutionSection.vue` et `HomeFeaturesSection.vue` sont désormais agnostiques du background (parallax géré par `app/pages/index.vue`).
@@ -23,7 +23,7 @@ Ce document recense l'état actuel des visuels de la page d'accueil et propose u
 
 ## Plan d'action proposé
 
-1. **Aligner le hero** : rester sur `useHeroBackgroundAsset` + `config/theme/assets.ts`; ajouter une variante dark dédiée si besoin pour dépasser le fallback commun.
+1. **Hero** : rien à régénérer, il n'a plus d'image de fond (GOU-4551).
 2. **Compléter les déclinaisons parallax** : fournir une version par section (light/dark) pour `essentials`, `features`, `blog`, `objections`, `cta`.
 3. **Régénérer les SVG** : appliquer le gabarit 1600x900 (ou 1920x1080) à tous les fichiers `app/assets/themes/{light,dark}/parallax/*.svg`, en gardant la palette décrite dans les commentaires existants (tokens `hero-gradient-*`, `accent-primary-highlight`, `surface-*`).
 4. **Placeholders de validation** : produire 2-3 SVG exemples (light, dark, Noël) montrant l'effet parallaxe et la répartition des aplats, à stocker dans `app/assets/themes/common/` ou `light/` le temps de la régénération complète.
