@@ -20,7 +20,6 @@
     },
     "article": {
       "draftBanner": "Draft: this guide is not published. It is only visible on beta, for review.",
-      "eyebrow": "Buying guide",
       "progressAria": "Article reading progress",
       "readingTime": "Approx. {minutes} min read",
       "updated": "Updated {date}",
@@ -49,7 +48,6 @@
   },
   "blog": {
     "article": {
-      "back": "Back",
       "draftBanner": "Draft: this article is not published. It is only visible on beta, for review.",
       "empty": "The content of this article will be available soon.",
       "featuredImageAlt": "Featured image for {title}",
@@ -57,11 +55,9 @@
         "title": "Top-rated products"
       },
       "progressAria": "Article reading progress",
-      "readingTime": "Approx. {minutes} min read",
       "readingTimeShort": "{minutes} min",
       "toc": "Contents",
-      "tocAria": "Article contents",
-      "updated": "Updated on {date}"
+      "tocAria": "Article contents"
     },
     "breadcrumbs": {
       "blog": "Blog",
@@ -330,8 +326,7 @@
         "cornerTooltip": "Key highlights from Nudger's methodology",
         "ariaLabel": "Hero context card summarising Nudger's promise"
       },
-      "highlightsScrollCta": "Scroll to the promises: {title}",
-      "background": "hero-background.webp"
+      "highlightsScrollCta": "Scroll to the promises: {title}"
     },
     "promises": {
       "ariaLabel": "Our promises and commitments to compare with full information"
@@ -1041,7 +1036,6 @@
       },
       "noResults": "No products match the selected filters.",
       "noResultsHelper": "Try adjusting your filters or search terms to find what you are looking for.",
-      "notRated": "Not rated",
       "offerCount": {
         "one": "{count} offer",
         "other": "{count} offers"
@@ -1670,7 +1664,6 @@
       "description": "What Nudger's Impact Score measures, what it does not, how to read the score out of 20 and its limits. Published method and version history."
     },
     "hero": {
-      "eyebrow": "Impact Score",
       "title": "The Impact Score",
       "intro": "A score out of 20 to compare products within the same category, based on public data, manufacturer data and merchant data. The method is published, versioned and dated."
     },
@@ -2481,7 +2474,6 @@
     "form": {
       "label": "Search the catalogue",
       "placeholder": "Type a product, brand or GTIN",
-      "hint": "Type a product or a brand: Nudger compares offers from partner merchants.",
       "ariaLabel": "Search for a product, brand or GTIN",
       "submit": "Search"
     },
@@ -2972,11 +2964,8 @@
         "sentence": "{price}, {impact}.",
         "sentenceImpactOnly": "{impact}.",
         "sentencePriceOnly": "{price}.",
-        "impactLabel": "Impact Score",
         "energyLabel": "Energy class",
         "priceLabel": "Price",
-        "betterThan": "better than {percent}% of {items}",
-        "notRatedBadge": "Not rated",
         "notRatedDetail": "not rated in its category yet",
         "note": {
           "label": "ImpactScore",
@@ -2997,13 +2986,6 @@
             "good": "impact above the median",
             "fair": "impact below the median",
             "poor": "impact among the lowest rated"
-          },
-          "v1": {
-            "excellent": "excellent impact",
-            "good": "good impact",
-            "fair": "fair impact",
-            "poor": "average impact",
-            "insufficient": "weak impact"
           }
         },
         "impactLead": {
@@ -3013,13 +2995,6 @@
             "good": "Impact above the median",
             "fair": "Impact below the median",
             "poor": "Impact among the lowest rated"
-          },
-          "v1": {
-            "excellent": "Excellent impact",
-            "good": "Good impact",
-            "fair": "Fair impact",
-            "poor": "Average impact",
-            "insufficient": "Weak impact"
           }
         }
       },
@@ -4042,7 +4017,6 @@
       "loading": "Loading documentation",
       "article": "Documentation article",
       "toc": "On this page",
-      "tags": "Tags",
       "updated": "Updated",
       "previous": "Previous",
       "next": "Next",

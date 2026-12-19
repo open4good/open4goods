@@ -60,7 +60,6 @@
         "ariaLabel": "Kontextkarte des Startbereichs mit dem Versprechen von Nudger"
       },
       "highlightsScrollCta": "Zu den Versprechen scrollen: {title}",
-      "background": "hero-background.webp",
       "categoryBadges": {
         "viewAll": "Alle Kategorien"
       }
