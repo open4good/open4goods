@@ -107,6 +107,13 @@ class AttributeValueDerivationsTest {
 			// A combined fridge-freezer is not one-door, a multi-door one not American
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR 1 PORTE|Réfrigérateur combiné Samsung RB38T602CWW;Samsung RB38T602CWW réfrigérateur-congélateur|",
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR MULTI-PORTES;Cdiscount FR=ELECTROMENAGER > FROID > REFRIGERATEUR AMERICAIN||",
+			// A freezer on top, a "double porte" title is not American; one side-by-side title wins over it (GOU-4533)
+			"refrigerator|REFRIGERATOR_TYPE|Cdiscount FR=ELECTROMENAGER > FROID > REFRIGERATEUR AMERICAIN|Réfrigérateur - HAIER - 34005946 - 480 L - Congélateur haut|",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur Beko RDNE650E40DZXBRN Double Porte;Beko RDNE650E40DZXBRN réfrigérateur-congélateur|",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur américain 4 portes LG GML945PZ8F|AMERICAN_STYLE",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur américain LG GSLV71PZTF No Frost 635 L|AMERICAN_STYLE",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Samsung RS68A8840S9 Réfrigérateur 609 L|AMERICAN_STYLE",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|LG GSS6871MC réfrigérateur side-by-side 634 L|SIDE_BY_SIDE",
 			// "Multi-portes" alone is not a value
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR MULTI-PORTES||",
 			"oven|OVEN_INSTALLATION_TYPE|Darty FR=GROS ELECTROMENAGER / FOUR ENCASTRABLE / FOUR VAPEUR||BUILT_IN",

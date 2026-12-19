@@ -64,9 +64,11 @@ valueDerivations:
     titlePatterns:
       - "\\bCONGELATEUR (EN )?HAUT\\b"
       - "\\bTOP[- ]?FREEZER"
+  # One "side-by-side" title is enough, as one category (GOU-4533)
   - value: "SIDE_BY_SIDE"
     overrides:
       - "AMERICAN_STYLE"
+    minTitles: 1
     categoryPatterns:
       - "\\bSIDE[- ]?BY[- ]?SIDE\\b"
       - "\\bCOTE[- ]A[- ]COTE\\b"
@@ -129,6 +131,15 @@ valueDerivations:
       - "\\bFRENCH[- ]?DOOR\\b"
       - "\\bPORTES? FRANCAISES?\\b"
       - "\\bCROSS[- ]?DOOR\\b"
+  # A fridge with the freezer on top or at the bottom, or a "double porte" one, is not "américain" (GOU-4533)
+  - value: "NC"
+    overrides:
+      - "AMERICAN_STYLE"
+    minTitles: 1
+    titlePatterns:
+      - "\\bCONGELATEUR (EN )?(HAUT|BAS)\\b"
+      - "\\b(TOP|BOTTOM)[- ]?FREEZER"
+      - "\\bDOUBLE[- ]PORTES?\\b"
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:
   "BOTTOM_FREEZER":
