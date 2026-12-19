@@ -61,8 +61,8 @@ import org.springframework.util.StringUtils;
  * vertical average shown, given {@code impactBetterIs};</li>
  * <li>yearly energy use (kWh) and cost (euros), when the vertical sets {@code usagePowerAttribute},
  * {@code averageHoursPerDay} and {@code averageKwhCost} (same formula as {@code UsageCostAggregationService});</li>
- * <li>official durability index, else repairability index, out of 10; spare parts and software updates
- * availability; warranty;</li>
+ * <li>official durability index when the vertical has a durability template, else repairability index, out of
+ * 10; spare parts and software updates availability; warranty;</li>
  * <li>gap of the best fresh price to the median best price of the vertical, with the date of the price;</li>
  * <li>the usage advice of the vertical (not counted as a fact).</li>
  * </ol>
@@ -201,7 +201,11 @@ public class ProductFactualSummaryService {
         add(sentences, "weakness", true, templates.getWeakness(),
                 criteriaVariables(pick(criteria, false, MAX_WEAKNESSES), templates, formats, gtin), gtin);
         add(sentences, "energy", true, templates.getEnergy(), energyVariables(product, vConfig, formats), gtin);
-        Double durability = indexValue(product, DURABILITY_INDEX_ATTRIBUTE);
+        // A vertical without durability template (its legal index is the repairability one) cites the
+        // repairability index even when a merchant gives a DURABILITY_INDEX (GOU-4572).
+        Double durability = StringUtils.hasText(templates.getDurability())
+                ? indexValue(product, DURABILITY_INDEX_ATTRIBUTE)
+                : null;
         if (durability != null) {
             add(sentences, "durability", true, templates.getDurability(),
                     Map.of("index", formats.number(durability, 1)), gtin);
