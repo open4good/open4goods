@@ -9,6 +9,7 @@ import plugin, {
   resolveSystemTheme,
 } from '~/plugins/vuetify-theme'
 import { vuetifyThemes } from '~~/config/theme/palettes'
+import v1ThemesBefore from './fixtures/vuetify-v1-themes.json'
 import {
   resolveVuetifyThemeName,
   themePreferenceFromVuetifyName,
@@ -218,5 +219,34 @@ describe('vuetify-theme plugin', () => {
     expect(colourClasses(after.styles.value)).toEqual(
       colourClasses(before.styles.value)
     )
+  })
+
+  // GOU-4552: `nudger-v1` and `dark-v1` as Vuetify resolved them on main (ec04b5820e), before `light` and `dark`
+  // were removed: every colour, `on-*` key and variable, the same with the plugin run or not. The key order of
+  // `nudger-v1`, which holds every key, is the order of the colour classes of the theme sheet, where the later of
+  // two classes of the same layer wins: it is kept too.
+  it('resolves the v1 themes exactly as before the removal of light and dark', () => {
+    const createThemeInstance = () =>
+      createVuetify({
+        theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+      }).theme as unknown as {
+        computedThemes: { value: Record<string, { colors: object }> }
+      }
+    const served = createThemeInstance()
+    const unserved = createThemeInstance()
+    runtimeConfig.public.designV1Enabled = true
+
+    expect(runPlugin({ theme: served }).themes).toEqual([
+      'nudger-v1',
+      'dark-v1',
+    ])
+    expect(served.computedThemes.value).toStrictEqual(v1ThemesBefore)
+    expect(
+      Object.keys(served.computedThemes.value['nudger-v1']!.colors)
+    ).toEqual(Object.keys(v1ThemesBefore['nudger-v1'].colors))
+    expect({
+      'nudger-v1': unserved.computedThemes.value['nudger-v1'],
+      'dark-v1': unserved.computedThemes.value['dark-v1'],
+    }).toStrictEqual(v1ThemesBefore)
   })
 })
