@@ -134,7 +134,7 @@ class AttributeMatrixEquivalenceTest {
 		assertThat(airConditioner.getNumericMappingByVertical()).isEmpty();
 		assertThat(tv.getNumericMappingByVertical()).isEmpty();
 		assertThat(service.getCatalogAttributeConfig("CLASSE_ENERGY").getNumericMappingByVertical())
-				.containsOnlyKeys("air-conditioner");
+				.containsOnlyKeys("air-conditioner", "oven");
 	}
 
 	private static Map<String, JsonNode> byKey(JsonNode configs) {

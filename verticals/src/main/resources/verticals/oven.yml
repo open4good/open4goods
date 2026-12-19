@@ -42,6 +42,19 @@ parsers:
     DEPTH:
       min: 25.0
       max: 80.0
+    # GOU-4589: energy per cycle of one cavity, in kWh. EPREL lists two quantities (conventional and fan-forced) under
+    # synonyms of the same key, and some suppliers declare 0.01 for one of them (two freestanding cookers, rated 20/20).
+    # The floor is under the lowest plausible electric cavity (A+++ is EEI below 45: 0.29 kWh on a 25 L cavity,
+    # SEC = 0.0042 V + 0.55) and above the 0.01 of EPREL; the ceiling keeps the gas cavities (2.0 to 2.4 kWh) and drops the 5.65 that is the MJ
+    # figure of a gas cavity read as kWh. On 19/12/2026 in prod: 2 values below 0.4, 0 between 0.1 and 0.4, 1 above 2.5.
+    OVEN_ENERGY_CONSUMPTION_CYCLE:
+      min: 0.2
+      max: 3.0
+    # Index of EU Regulation 65/2014 (100 x cavity energy / reference energy): A+++ below 45, D from 159.
+    # 19/12/2026 in prod: 5 values below 60 of which one at 0.8 (a class B oven, whose index is about 110), none above 115.
+    OVEN_ENERGY_EFFICIENCY_INDEX:
+      min: 30.0
+      max: 200.0
 
 order: 2
 
