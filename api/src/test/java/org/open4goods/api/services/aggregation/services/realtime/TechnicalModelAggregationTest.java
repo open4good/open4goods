@@ -7,11 +7,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.aggregator.StandardAggregator;
@@ -20,6 +23,7 @@ import org.open4goods.brand.service.BrandService;
 import org.open4goods.icecat.services.IcecatFeatureResolver;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.util.ProductModelCandidateHelper;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -137,6 +141,51 @@ class TechnicalModelAggregationTest {
 		assertThat(product.model()).isEqualTo("15-FD0047NF");
 		assertThat(product.getAkaModels()).doesNotContain("DDR5-SDRAM", "802.11AX", "I7-1355U");
 	}
+
+	/**
+	 * GOU-4531: three laptops of the beta recipe of 19/12/2026 (connector, {@code _source}), with their stored model,
+	 * alternate models, merchant brand and real offer titles. The chain gives each its reference: the technical tokens
+	 * stayed on beta because the batch could not write these products (index field limit, fixed by GOU-4461), not
+	 * because the aggregation kept them.
+	 */
+	@ParameterizedTest
+	@MethodSource("betaRecipeLaptops")
+	void betaRecipeLaptopsGetTheirReference(long gtin, String brand, String model, List<String> akaModels,
+			List<String> titles, String expected) throws Exception {
+		Product product = laptop(gtin, model, akaModels.toArray(String[]::new));
+		product.getAttributes().getReferentielAttributes().put(ReferentielKey.BRAND, brand);
+		product.getAkaBrands().put("Carrefour - marketplace", brand);
+		product.getOfferNames().addAll(titles);
+
+		chain().onProduct(product);
+
+		assertThat(product.model()).isEqualTo(expected);
+		assertThat(product.getAkaModels()).noneMatch(ProductModelCandidateHelper::isTechnicalSpecToken);
+		assertThat(product.getExcludedCauses()).doesNotContain(MISSING_MODEL);
+	}
+
+	static Stream<Arguments> betaRecipeLaptops() {
+		return Stream.of(
+				Arguments.of(199274094270L, "LENOVO", "DDR5-SDRAM", List.of("83V4002FIX", "802.11AX"), List.of(
+						"Ordinateur Portable Lenovo V15 G6 170 Ryzen 7 15.6\" Full Hd 16 Go 512 Go Noir",
+						"Lenovo V15 G6 Arp Amd Ryzen™ 7 170 Computer Portatile 39,6 Cm (15.6\") Full Hd 16 Gb Ddr5-sdram 512 Gb Ssd Wi-fi 6",
+						"Lenovo V15 G6 ARP",
+						"Lenovo V15 G6 ARP AMD Ryzen™ 7 170 Ordinateur portable 39,6 cm (15.6\") Full HD 16 Go DDR5-SDRAM 512 Go SSD Wi-Fi 6 (802.11ax) Windows 11 Pro Noir Italien",
+						"V15 G6 ARP"), "83V4002FIX"),
+				Arguments.of(5397184806036L, "DELL", "I5-1335U", List.of("H8W39", "802.11AX", "DDR4-SDRAM"), List.of(
+						"Pc Portable Dell Latitude 5000 15.6\" 5540 16gb 256gb Intel® Core™ I5 I5-1335u",
+						"5540",
+						"DELL Latitude 5540 Intel® Core™ i5 i5-1335U Ordinateur portable 39,6 cm (15.6\") Full HD 16 Go DDR4-SDRAM 256 Go SSD Wi-Fi 6E (802.11ax) Windows 11 Pro Gris Français",
+						"DELL Latitude 5540"), "H8W39"),
+				Arguments.of(4711636522465L, "ASUS", "8840HS",
+						List.of("DDR5-SDRAM", "PM3406CHA-LY0217X", "90NX09U2-M00810", "802.11BE"), List.of(
+						"Asus Expertbook Pm3406cha-ly0217x Amd Ryzen™ 7 8840hs Computer Portatile 35,6 Cm (14\") Wuxga 16 Gb Ddr5-sdram 512 Gb Ssd",
+						"Asus Expertbook Pm3406cha-ly0217x Amd Ryzen 7 8840hs Computer Portatile 35,6 Cm (14\") Wuxga 16 Gb Ddr5-sdram 512 Gb Ssd",
+						"PM3406CHA-LY0217X",
+						"ASUS ExpertBook PM3406CHA-LY0217X AMD Ryzen™ 7 8840HS Ordinateur portable 35,6 cm (14\") WUXGA 16 Go DDR5-SDRAM 512 Go SSD Wi-Fi 7 (802.11be) Windows 11 Pro Gris",
+						"ASUS ExpertBook PM3406CHA-LY0217X"), "PM3406CHA-LY0217X"));
+	}
+
 
 	private static StandardAggregator chain() {
 		BrandService brandService = Mockito.mock(BrandService.class);
