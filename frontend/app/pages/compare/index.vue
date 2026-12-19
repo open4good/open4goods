@@ -983,7 +983,11 @@ import {
 } from '~/services/compare/CompareService'
 import { useProductCompareStore } from '~/stores/useProductCompareStore'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
-import { formatBestPrice, formatOffersCount } from '~/utils/_product-pricing'
+import {
+  formatBestPrice,
+  formatOfferPrice,
+  formatOffersCount,
+} from '~/utils/_product-pricing'
 import {
   formatAttributeValue,
   resolveAttributeRawValueByKey,
@@ -995,7 +999,6 @@ import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import type {
   AttributeConfigDto,
-  ProductAggregatedPriceDto,
   ProductDto,
   ProductScoreDto,
   VerticalConfigFullDto,
@@ -1314,41 +1317,6 @@ const filterSparseAttributeRows = (rows: AttributeRow[]): AttributeRow[] => {
   return rows.filter(row => hasEnoughAvailability(row.availability))
 }
 
-const formatPrice = (
-  offer: ProductAggregatedPriceDto | undefined,
-  product: ProductDto
-): string | null => {
-  if (!offer) {
-    return null
-  }
-
-  const price = offer.price
-  const currency = offer.currency ?? product.offers?.bestPrice?.currency
-  const shortPrice = offer.shortPrice?.trim()
-
-  if (shortPrice) {
-    if (currency && !/[^0-9.,\s-]/u.test(shortPrice)) {
-      return `${shortPrice} ${currency}`.trim()
-    }
-
-    return shortPrice
-  }
-
-  if (price == null) {
-    return null
-  }
-
-  if (currency) {
-    try {
-      return n(price, { style: 'currency', currency })
-    } catch {
-      return `${n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`.trim()
-    }
-  }
-
-  return n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
 const resolveScoreValue = (
   score: ProductScoreDto | null | undefined
 ): { display: string | null; numeric: number | null } => {
@@ -1482,8 +1450,11 @@ const priceRows = computed<AttributeRow[]>(() => {
       label: t('compare.pricing.newPrice'),
       values: productEntries.value.map(
         entry =>
-          formatPrice(entry.product.offers?.bestNewOffer, entry.product) ??
-          formatBestPrice(entry.product, t, n)
+          formatOfferPrice(
+            entry.product.offers?.bestNewOffer,
+            n,
+            entry.product.offers?.bestPrice?.currency
+          ) ?? formatBestPrice(entry.product, t, n)
       ),
       highlight: computeHighlightSet(newPrices, 'lower'),
       availability: newPrices.map(value => value != null),
@@ -1493,7 +1464,11 @@ const priceRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-rotate-orbit',
       label: t('compare.pricing.occasionPrice'),
       values: productEntries.value.map(entry =>
-        formatPrice(entry.product.offers?.bestOccasionOffer, entry.product)
+        formatOfferPrice(
+          entry.product.offers?.bestOccasionOffer,
+          n,
+          entry.product.offers?.bestPrice?.currency
+        )
       ),
       highlight: computeHighlightSet(occasionPrices, 'lower'),
       availability: occasionPrices.map(value => value != null),
