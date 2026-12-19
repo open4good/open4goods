@@ -1,4 +1,0 @@
-User-Agent: *
-Allow: /
-Disallow: /contrib/
-Sitemap: https://nudger.fr/sitemap_index.xml

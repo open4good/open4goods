@@ -16,6 +16,11 @@ export interface ResolveAffiliationRedirectOptions {
   origin?: string
   /** Blog/guide path read before, sent as `X-Affiliation-Content`. */
   content?: string
+  /**
+   * Verified Google crawler checking the offer (GOU-4563), sent as
+   * `X-Affiliation-Crawler`: the redirect is not a visitor click.
+   */
+  crawler?: string
 }
 
 /**
@@ -69,36 +74,33 @@ export const useAffiliationService = (domainLanguage: DomainLanguage) => {
     method,
     origin,
     content,
+    crawler,
   }: ResolveAffiliationRedirectOptions): Promise<AffiliationRedirectResponse> => {
     const apiInstance = resolveApi()
     const language = buildLanguageEnum(method)
+    const withAffiliationHeaders = async (requestContext: {
+      init: RequestInit
+    }): Promise<RequestInit> => ({
+      ...requestContext.init,
+      headers: {
+        ...(requestContext.init.headers as Record<string, string>),
+        ...(origin ? { 'X-Affiliation-Origin': origin } : {}),
+        ...(content ? { 'X-Affiliation-Content': content } : {}),
+        ...(crawler ? { 'X-Affiliation-Crawler': crawler } : {}),
+      },
+      redirect: 'manual',
+    })
 
     try {
       if (method === 'POST') {
         await apiInstance.redirectPostRaw(
           { token, domainLanguage: language },
-          async requestContext => ({
-            ...requestContext.init,
-            headers: {
-              ...(requestContext.init.headers as Record<string, string>),
-              ...(origin ? { 'X-Affiliation-Origin': origin } : {}),
-              ...(content ? { 'X-Affiliation-Content': content } : {}),
-            },
-            redirect: 'manual',
-          })
+          withAffiliationHeaders
         )
       } else {
         await apiInstance.redirectGetRaw(
           { token, domainLanguage: language },
-          async requestContext => ({
-            ...requestContext.init,
-            headers: {
-              ...(requestContext.init.headers as Record<string, string>),
-              ...(origin ? { 'X-Affiliation-Origin': origin } : {}),
-              ...(content ? { 'X-Affiliation-Content': content } : {}),
-            },
-            redirect: 'manual',
-          })
+          withAffiliationHeaders
         )
       }
 
