@@ -45,24 +45,6 @@
           "subtitle": "Unabhängig. Offen. Transparent."
         }
       },
-      "aiSummary": {
-        "title": "Leistungsstarke Produktseiten",
-        "creditsLabel": "Verbleibende Zusammenfassungen: {count}",
-        "creditsFallback": "Verbleibende Credits: nicht verfügbar",
-        "description": "Ein Werkzeug, das Ihnen einen Überblick über Ihr Produkt gibt. Nur eine KI-Generierung pro Produktseite, zwischengespeichert: Diese Zusammenfassungen stehen auch allen anderen Nutzerinnen und Nutzern zur Verfügung. Kostenlos, ohne Registrierung.",
-        "reviewedProductsSuffix": "Bisher {reviewedProductsCount} Produktseiten erstellt.",
-        "dialog": {
-          "description": "Öffnen Sie Produktseiten, die noch keine Zusammenfassung haben, um Ihre Generierungen zu starten.",
-          "confirm": "Verstanden"
-        }
-      },
-      "aiSummaryCompact": {
-        "title": "Leistungsstarke Produktseiten",
-        "creditsLabel": "Verbleibende Zusammenfassungen: {count}",
-        "creditsFallback": "Verbleibende Credits: nicht verfügbar",
-        "description": "Eine klare KI-Zusammenfassung auf einen Blick, kostenlos und ohne Registrierung.",
-        "reviewedProductsSuffix": "Bisher {reviewedProductsCount} Produktseiten erstellt."
-      },
       "example": {
         "title": "Ein Beispiel?",
         "description": "Entdecken Sie ein zufällig gewähltes Produkt und erkunden Sie unseren Katalog.",

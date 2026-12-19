@@ -26,12 +26,9 @@ const props = withDefaults(
     impactScoreProductsCount?: number
     impactScoreCategoriesCount?: number
     productsWithoutVerticalCount?: number
-    reviewedProductsCount?: number
-    aiSummaryRemainingCredits?: number
     heroBackgroundI18nKey?: string
     highlightsI18nKey?: string
     highlightsFallbackKeys?: string[]
-    aiSummaryI18nKey?: string
     enableLinks?: boolean
     scrollTargetId?: string
     variant?: 'hero' | 'section'
@@ -44,12 +41,9 @@ const props = withDefaults(
     impactScoreProductsCount: undefined,
     impactScoreCategoriesCount: undefined,
     productsWithoutVerticalCount: undefined,
-    reviewedProductsCount: undefined,
-    aiSummaryRemainingCredits: undefined,
     heroBackgroundI18nKey: undefined,
     highlightsI18nKey: 'hero.highlights',
     highlightsFallbackKeys: undefined,
-    aiSummaryI18nKey: 'home.hero.aiSummary',
     enableLinks: true,
     scrollTargetId: '',
     variant: 'section',
@@ -57,10 +51,6 @@ const props = withDefaults(
 )
 
 const { t, locale } = useI18n()
-// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
-// `secondary` (#00A1C2) in text or icon is 3.05:1 on white: `text.link` in v1 (couleurs.md, règle 1).
-const secondaryTextColor = designV1Enabled ? 'text-link' : 'secondary'
 const localePath = useLocalePath()
 
 const shouldRenderLinks = computed(() => props.enableLinks)
@@ -174,53 +164,6 @@ const resolveSegmentIcon = (icon?: string) => {
   }
 }
 
-const formattedReviewedProductsCount = computed(() =>
-  formatCount(props.reviewedProductsCount)
-)
-
-const formattedAiSummaryRemainingCredits = computed(() => {
-  const value = props.aiSummaryRemainingCredits
-
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return null
-  }
-
-  try {
-    return new Intl.NumberFormat(locale.value).format(value)
-  } catch {
-    return String(value)
-  }
-})
-
-const aiSummaryReviewedLabel = computed(() => {
-  if (!props.reviewedProductsCount) {
-    return null
-  }
-
-  const reviewedProductsCount = formattedReviewedProductsCount.value
-
-  if (reviewedProductsCount == null) {
-    return null
-  }
-
-  return t(`${props.aiSummaryI18nKey}.reviewedProductsSuffix`, {
-    reviewedProductsCount,
-  })
-})
-const aiSummaryCreditsLabel = computed(() => {
-  const remaining = formattedAiSummaryRemainingCredits.value
-  if (!remaining) {
-    return t(`${props.aiSummaryI18nKey}.creditsFallback`)
-  }
-
-  return t(`${props.aiSummaryI18nKey}.creditsLabel`, { count: remaining })
-})
-
-const isCreditsDialogActive = ref(false)
-const aiSummaryTitle = computed(() => t(`${props.aiSummaryI18nKey}.title`))
-const aiSummaryDescription = computed(() =>
-  t(`${props.aiSummaryI18nKey}.description`)
-)
 const scrollCtaLabel = (title: string) =>
   t('home.hero.highlightsScrollCta', { title })
 
@@ -261,22 +204,6 @@ const unlockHighlight = (index: number) => {
 
 const isHighlightUnlocked = (index: number) =>
   unlockedHighlightIndexes.value.has(index)
-const isAiSummaryUnlocked = ref(false)
-
-const unlockAiSummary = () => {
-  isAiSummaryUnlocked.value = true
-}
-
-const resolveAiSummaryStyle = () => {
-  if (isHeroVariant.value) {
-    return undefined
-  }
-
-  return {
-    '--tilt-default-angle': '4deg', // Pronounced rotation (approx 2.5x base)
-    '--tilt-default-offset': '0px',
-  } as Record<string, string>
-}
 </script>
 
 <template>
@@ -427,114 +354,6 @@ const resolveAiSummaryStyle = () => {
         </SectionReveal>
       </v-col>
     </v-row>
-    <SectionReveal
-      v-if="!isHeroVariant"
-      class="home-hero-highlights__ai-summary"
-      transition="fade"
-    >
-      <RoundedCornerCard
-        class="mt-8 home-hero-highlights__ai-summary-card"
-        :class="{
-          'home-tilt-lock': !isHeroVariant,
-          'home-tilt-lock--unlocked': !isHeroVariant && isAiSummaryUnlocked,
-        }"
-        surface="strong"
-        accent-corner="bottom-right"
-        corner-variant="none"
-        corner-size="lg"
-        rounded="lg"
-        :selectable="false"
-        :elevation="10"
-        :hover-elevation="14"
-        :style="resolveAiSummaryStyle()"
-        @pointerenter="unlockAiSummary"
-        @focusin="unlockAiSummary"
-      >
-        <div class="home-hero-highlights__ai-summary-content pa-4">
-          <v-row align="center">
-            <v-col cols="12" md="2" class="d-flex justify-center">
-              <v-icon size="56" :color="secondaryTextColor">mdi-robot</v-icon>
-            </v-col>
-            <v-col
-              cols="12"
-              md="10"
-              class="d-flex flex-column ga-1 text-center"
-            >
-              <div
-                class="d-flex flex-wrap justify-center ga-2 font-weight-bold"
-              >
-                <span class="home-hero-highlights__ai-summary-title">
-                  <v-icon :color="secondaryTextColor" class="mr-2"
-                    >mdi-bullhorn-variant</v-icon
-                  >
-                  {{ aiSummaryTitle }}
-                </span>
-              </div>
-              <p
-                class="home-hero-highlights__ai-summary-description ma-0"
-                :class="{
-                  'home-hero-highlights__ai-summary-description--compact':
-                    isHeroVariant,
-                }"
-              >
-                {{ aiSummaryDescription }}
-              </p>
-
-              <div
-                class="d-flex flex-wrap align-center justify-center ga-4 mt-4"
-              >
-                <div
-                  v-if="aiSummaryReviewedLabel"
-                  class="d-inline-flex align-center px-3 py-1 rounded-pill home-hero-highlights__ai-summary-secondary-info"
-                >
-                  <v-icon start size="small" :color="secondaryTextColor"
-                    >mdi-information-outline</v-icon
-                  >
-                  {{ aiSummaryReviewedLabel }}
-                </div>
-
-                <v-btn
-                  color="secondary"
-                  variant="flat"
-                  rounded="pill"
-                  prepend-icon="mdi-bullhorn-variant"
-                  @click="isCreditsDialogActive = true"
-                >
-                  {{ aiSummaryCreditsLabel }}
-                </v-btn>
-              </div>
-            </v-col>
-          </v-row>
-        </div>
-      </RoundedCornerCard>
-    </SectionReveal>
-
-    <v-dialog v-model="isCreditsDialogActive" max-width="600">
-      <v-card class="pa-4" rounded="xl">
-        <v-card-text class="text-center pa-6">
-          <div class="d-flex justify-center gap-6 mb-8">
-            <v-icon size="56" color="action-secondary">mdi-robot</v-icon>
-            <v-icon size="56" :color="secondaryTextColor">mdi-creation</v-icon>
-            <v-icon size="56" color="accent"
-              >mdi-star-four-points-outline</v-icon
-            >
-          </div>
-          <p class="text-title-large font-weight-semibold mb-2">
-            {{ t('home.hero.aiSummary.dialog.description') }}
-          </p>
-        </v-card-text>
-        <v-card-actions class="justify-center pt-0 pb-4">
-          <v-btn
-            color="primary"
-            variant="flat"
-            size="large"
-            @click="isCreditsDialogActive = false"
-          >
-            {{ t('home.hero.aiSummary.dialog.confirm') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
   </div>
 </template>
 
@@ -614,15 +433,8 @@ const resolveAiSummaryStyle = () => {
     display: inline-block
     vertical-align: middle
 
-.home-hero-highlights__ai-summary
-  margin-top: var(--space-16)
-
 .home-hero-highlights--section
   margin-top: clamp(1rem, 3vw, 1.5rem)
-
-.home-hero-highlights--hero
-  .home-hero-highlights__ai-summary
-    margin-top: clamp(1rem, 4vw, 1.5rem)
 
 @media (min-width: 960px)
   .home-hero-highlights--hero
@@ -631,44 +443,4 @@ const resolveAiSummaryStyle = () => {
 
     .home-hero-highlights__col:nth-child(even) .home-hero-highlights__card
       /* --tilt-default-offset: 12px */
-
-.home-hero-highlights__ai-summary-cards-container
-  width: 100%
-
-.home-hero-highlights__ai-summary-card
-  width: 100%
-  /* Styles are now handled by RoundedCornerCard props */
-
-.home-hero-highlights__ai-summary-content
-  padding: var(--space-16)
-  row-gap: var(--space-4)
-
-// .home-hero-highlights__ai-summary-icon styles now handled by utility classes: d-flex justify-center
-
-// .home-hero-highlights__ai-summary-header styles now handled by utility classes: d-flex flex-wrap justify-center ga-2 font-weight-bold
-
-.home-hero-highlights__ai-summary-title
-  font-size: 0.95rem
-
-// .home-hero-highlights__ai-summary-text styles now handled by utility classes: d-flex flex-column ga-1 text-center
-
-.home-hero-highlights__ai-summary-description
-  // margin now handled by utility class: ma-0
-  color: rgb(var(--v-theme-text-secondary))
-  font-size: 0.85rem
-  line-height: 1.4
-  overflow-wrap: anywhere
-
-.home-hero-highlights__ai-summary-description--compact
-  font-size: 0.85rem
-
-// .home-hero-highlights__ai-summary-actions styles now handled by utility classes: d-flex flex-wrap align-center justify-center ga-4 mt-4
-
-.home-hero-highlights__ai-summary-secondary-info
-  // d-inline-flex align-center px-3 py-1 rounded-pill now handled by utility classes
-  background: rgba(var(--v-theme-surface-page), 0.6)
-  border: 1px solid rgba(var(--v-theme-border-subtle), 0.3)
-  font-size: 0.8rem
-  color: rgb(var(--v-theme-text-secondary))
-  backdrop-filter: blur(4px)
 </style>

@@ -123,11 +123,6 @@ const messages: Record<string, unknown> = {
       ],
     },
   ],
-  'home.hero.aiSummary.title': 'Community AI summary',
-  'home.hero.aiSummary.creditsLabel': 'Credits remaining: {count}',
-  'home.hero.aiSummary.creditsFallback': 'Credits remaining: unavailable',
-  'home.hero.aiSummary.description':
-    'A powerful tool with real AI inside, giving you a panoramic view of your product. Free and community-driven.',
   'home.hero.search.partnerLinkLabel':
     '{formattedCount} partner | {formattedCount} partners',
   'home.hero.search.partnerLinkFallback': 'our partners',
