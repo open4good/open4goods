@@ -140,7 +140,7 @@ public class AffiliationMetriksService {
 
         List<MetriksEvent> events = new ArrayList<>();
         Map<Window, Figures> totals = new LinkedHashMap<>();
-        WINDOWS.forEach(window -> totals.put(window, new Figures(BigDecimal.ZERO, BigDecimal.ZERO, 0)));
+        WINDOWS.forEach(window -> totals.put(window, Figures.ZERO));
         List<String> failedNetworks = new ArrayList<>();
         Map<String, NetworkResult> results = new LinkedHashMap<>();
 
@@ -201,10 +201,8 @@ public class AffiliationMetriksService {
                 }
                 clicks.put(window, perPair);
             }
-        } catch (NoSuchIndexException e) {
-            clicksError = "Clics indisponibles : index " + AffiliationClick.INDEX_NAME + " absent";
         } catch (RuntimeException e) {
-            clicksError = "Clics indisponibles : Elasticsearch en erreur (" + e.getClass().getSimpleName() + ")";
+            clicksError = clicksError(e);
         }
         if (clicksError != null) {
             LOGGER.warn("Metriks affiliation marchands en erreur : {}", clicksError);
@@ -282,10 +280,8 @@ public class AffiliationMetriksService {
                     endMillis(LONG, today))) {
                 originClicks.put(origin.origin(), origin.clicks());
             }
-        } catch (NoSuchIndexException e) {
-            clicksError = "Clics indisponibles : index " + AffiliationClick.INDEX_NAME + " absent";
         } catch (RuntimeException e) {
-            clicksError = "Clics indisponibles : Elasticsearch en erreur (" + e.getClass().getSimpleName() + ")";
+            clicksError = clicksError(e);
         }
         if (clicksError != null) {
             LOGGER.warn("Metriks affiliation ventes par origine en erreur : {}", clicksError);
@@ -346,7 +342,6 @@ public class AffiliationMetriksService {
                 continue;
             }
             String network = entry.getKey();
-            AffiliationReportClient client = result.client();
             Map<String, List<AffiliationReportTransaction>> byAdvertiser = new LinkedHashMap<>();
             for (AffiliationReportTransaction transaction : result.transactions()) {
                 byAdvertiser.computeIfAbsent(transaction.advertiserId() == null ? "" : transaction.advertiserId(),
@@ -365,13 +360,8 @@ public class AffiliationMetriksService {
                 row.advertiserIds.add(id);
                 row.salesMeasured = true;
                 for (Window window : WINDOWS) {
-                    try {
-                        row.sales.merge(window, aggregate(client, advertiser.getValue(), window.start(today),
-                                window.end(today)), Figures::plus);
-                    } catch (AffiliationReportException e) {
-                        // Already reported for the whole network by read(): the currency is checked there.
-                        throw new IllegalStateException(e);
-                    }
+                    row.sales.merge(window, sum(advertiser.getValue(), window.start(today), window.end(today)),
+                            Figures::plus);
                 }
             }
         }
@@ -425,11 +415,8 @@ public class AffiliationMetriksService {
                     end, AffiliationClickStatsService.TOP_MERCHANTS, AffiliationClickStatsService.TOP_ORIGINS);
             prevShort = clickStatsService.count(startMillis(PREV_SHORT, today), endMillis(PREV_SHORT, today));
             prevLong = clickStatsService.count(startMillis(PREV_LONG, today), endMillis(PREV_LONG, today));
-        } catch (NoSuchIndexException e) {
-            error = "Clics indisponibles : index " + AffiliationClick.INDEX_NAME + " absent";
         } catch (RuntimeException e) {
-            // The exception message is not trusted to be secret-free (cluster address, credentials): only its type.
-            error = "Clics indisponibles : Elasticsearch en erreur (" + e.getClass().getSimpleName() + ")";
+            error = clicksError(e);
         }
         if (error != null) {
             // A failure after the first read (previous windows) must not leave current figures next to the error.
@@ -507,6 +494,39 @@ public class AffiliationMetriksService {
         return events;
     }
 
+    /**
+     * Secret-free message of a failed click read: the exception message is not trusted (cluster address,
+     * credentials), only its type is reported.
+     */
+    public static String clicksError(RuntimeException e) {
+        return e instanceof NoSuchIndexException ? "Clics indisponibles : index " + AffiliationClick.INDEX_NAME + " absent"
+                : "Clics indisponibles : Elasticsearch en erreur (" + e.getClass().getSimpleName() + ")";
+    }
+
+    /**
+     * @return the clients of the configured revenue networks, in report order
+     */
+    public List<AffiliationReportClient> clients() {
+        return clients;
+    }
+
+    /**
+     * Reads one network over {@code [first, last]} and sums it per sale date ({@code GET /api/metriks/live},
+     * GOU-4573), with the rules of {@link #collectEvents()}: declined sales excluded, EUR only, secret-free error.
+     *
+     * @return the figures of each day with a counted sale (a missing day is a real zero), or the error of the network
+     */
+    public NetworkDays readDays(AffiliationReportClient client, LocalDate first, LocalDate last) {
+        NetworkResult fetched = fetch(client, first, last);
+        Map<LocalDate, Figures> days = new java.util.TreeMap<>();
+        for (AffiliationReportTransaction transaction : fetched.transactions()) {
+            if (counted(transaction, first, last)) {
+                days.merge(transaction.transactionDate(), Figures.of(transaction), Figures::plus);
+            }
+        }
+        return new NetworkDays(client.network(), days, fetched.error());
+    }
+
     private static long startMillis(Window window, LocalDate today) {
         return window.start(today).atStartOfDay(ZONE).toInstant().toEpochMilli();
     }
@@ -526,6 +546,22 @@ public class AffiliationMetriksService {
      */
     private NetworkResult read(AffiliationReportClient client, LocalDate today, LocalDate startDate,
                                LocalDate endDate) {
+        NetworkResult fetched = fetch(client, startDate, endDate);
+        if (fetched.error() != null) {
+            return fetched;
+        }
+        Map<Window, Figures> figures = new LinkedHashMap<>();
+        for (Window window : WINDOWS) {
+            figures.put(window, sum(fetched.transactions(), window.start(today), window.end(today)));
+        }
+        return new NetworkResult(figures, null, fetched.transactions());
+    }
+
+    /**
+     * Reads the transactions of one network over {@code [startDate, endDate]}, or returns its secret-free error: a
+     * missing credential, a client failure, or a counted transaction not in EUR (no conversion).
+     */
+    private NetworkResult fetch(AffiliationReportClient client, LocalDate startDate, LocalDate endDate) {
         List<String> missing = client.missingCredentials();
         if (!missing.isEmpty()) {
             String message = "Credential manquant : " + String.join(", ", missing);
@@ -534,11 +570,14 @@ public class AffiliationMetriksService {
         }
         try {
             List<AffiliationReportTransaction> transactions = client.fetchTransactions(startDate, endDate, ZONE);
-            Map<Window, Figures> figures = new LinkedHashMap<>();
-            for (Window window : WINDOWS) {
-                figures.put(window, aggregate(client, transactions, window.start(today), window.end(today)));
+            for (AffiliationReportTransaction transaction : transactions) {
+                if (counted(transaction, startDate, endDate) && !CURRENCY.equalsIgnoreCase(transaction.currency())) {
+                    throw new AffiliationReportException(client.displayName() + " : devise "
+                            + AbstractAffiliationReportClient.echo(transaction.currency())
+                            + " non prise en charge (EUR attendu, aucune conversion)");
+                }
             }
-            return new NetworkResult(figures, null, transactions, client);
+            return new NetworkResult(Map.of(), null, transactions);
         } catch (AffiliationReportException e) {
             String message = scrub(e.getMessage(), client.secretValues());
             LOGGER.warn("Metriks affiliation {} en erreur : {}", client.network(), message);
@@ -551,35 +590,19 @@ public class AffiliationMetriksService {
         }
     }
 
+    /** A transaction counted in the sums: not declined, and sold in {@code [start, end]}. */
+    private static boolean counted(AffiliationReportTransaction transaction, LocalDate start, LocalDate end) {
+        LocalDate date = transaction.transactionDate();
+        return transaction.status() != AffiliationReportStatus.DECLINED && !date.isBefore(start) && !date.isAfter(end);
+    }
+
     /**
      * Sums the validated and pending commissions, and counts the validated and pending sales, of the transactions
-     * dated in {@code [start, end]}.
-     *
-     * @throws AffiliationReportException when a counted transaction is not in EUR
+     * dated in {@code [start, end]} (their currency is checked by {@link #fetch}).
      */
-    private Figures aggregate(AffiliationReportClient client, List<AffiliationReportTransaction> transactions,
-                              LocalDate start, LocalDate end) throws AffiliationReportException {
-        BigDecimal validated = BigDecimal.ZERO;
-        BigDecimal pending = BigDecimal.ZERO;
-        long sales = 0;
-        for (AffiliationReportTransaction transaction : transactions) {
-            LocalDate date = transaction.transactionDate();
-            if (transaction.status() == AffiliationReportStatus.DECLINED || date.isBefore(start) || date.isAfter(end)) {
-                continue;
-            }
-            if (!CURRENCY.equalsIgnoreCase(transaction.currency())) {
-                throw new AffiliationReportException(client.displayName() + " : devise "
-                        + AbstractAffiliationReportClient.echo(transaction.currency())
-                        + " non prise en charge (EUR attendu, aucune conversion)");
-            }
-            if (transaction.status() == AffiliationReportStatus.VALIDATED) {
-                validated = validated.add(transaction.commission());
-            } else {
-                pending = pending.add(transaction.commission());
-            }
-            sales++;
-        }
-        return new Figures(validated, pending, sales);
+    private static Figures sum(List<AffiliationReportTransaction> transactions, LocalDate start, LocalDate end) {
+        return transactions.stream().filter(transaction -> counted(transaction, start, end)).map(Figures::of)
+                .reduce(Figures.ZERO, Figures::plus);
     }
 
     /**
@@ -667,21 +690,44 @@ public class AffiliationMetriksService {
     }
 
     /**
-     * Aggregated figures of one window.
+     * Commissions (EUR) and sales of a window or a day, declined sales excluded.
+     *
+     * @param validated validated commissions
+     * @param pending   pending commissions
+     * @param sales     validated and pending sales
      */
-    private record Figures(BigDecimal validated, BigDecimal pending, long sales) {
-        Figures plus(Figures other) {
+    public record Figures(BigDecimal validated, BigDecimal pending, long sales) {
+        /** No sale. */
+        public static final Figures ZERO = new Figures(BigDecimal.ZERO, BigDecimal.ZERO, 0);
+
+        static Figures of(AffiliationReportTransaction transaction) {
+            boolean validated = transaction.status() == AffiliationReportStatus.VALIDATED;
+            return new Figures(validated ? transaction.commission() : BigDecimal.ZERO,
+                    validated ? BigDecimal.ZERO : transaction.commission(), 1);
+        }
+
+        public Figures plus(Figures other) {
             return new Figures(validated.add(other.validated), pending.add(other.pending), sales + other.sales);
         }
+    }
+
+    /**
+     * One network read per sale date.
+     *
+     * @param network network key
+     * @param days    figures of each day with a counted sale, empty on error
+     * @param error   secret-free error message, {@code null} when the network was read
+     */
+    public record NetworkDays(String network, Map<LocalDate, Figures> days, String error) {
     }
 
     /**
      * Figures per window of one network, or its error message.
      */
     private record NetworkResult(Map<Window, Figures> figures, String error,
-                                 List<AffiliationReportTransaction> transactions, AffiliationReportClient client) {
+                                 List<AffiliationReportTransaction> transactions) {
         static NetworkResult failed(String error) {
-            return new NetworkResult(Map.of(), error, List.of(), null);
+            return new NetworkResult(Map.of(), error, List.of());
         }
     }
 
@@ -753,7 +799,7 @@ public class AffiliationMetriksService {
         }
 
         Optional<Figures> salesOf(Window window) {
-            return salesMeasured ? Optional.of(sales.getOrDefault(window, new Figures(BigDecimal.ZERO, BigDecimal.ZERO, 0)))
+            return salesMeasured ? Optional.of(sales.getOrDefault(window, Figures.ZERO))
                     : Optional.empty();
         }
 
