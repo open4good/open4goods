@@ -335,7 +335,8 @@ would also hide products that still have fresh offers.
 word text built by rules from the product data, without AI. It is only built
 when the vertical sets `factualSummary.enabled: true` (`false` in
 `_default.yml`; `true` in `tv`, `refrigerator`, `freezer`, `wine-cooler` and
-`dishwasher`, GOU-4571) and has templates in
+`dishwasher`, GOU-4571, and in `oven`, `air-conditioner`, `smartphones` and
+`laptop`, GOU-4572) and has templates in
 `i18n.<lang>.factualSummary` (`fr` strictly; `en`, then `default`).
 `front.factual-summary.enabled-verticals` (env
 `FRONT_FACTUAL_SUMMARY_ENABLED_VERTICALS`, empty by default) turns it on for
@@ -354,7 +355,7 @@ placeholders is missing (never filled):
 | `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
 | `criterion` / `criterionWithoutAverage` | one criterion of the lists above | `label`, `value`, `average` |
 | `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
-| `durability`, else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`) | `index` |
+| `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
 | `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
 | `priceBelow` / `priceAbove` / `priceNear` | best fresh price against the median best price of the vertical (`ProductRepository.verticalMedianBestPrice`, cached one hour), near below 5 % | `price`, `date`, `median`, `gap`, `offers` (from 2 fresh offers) |
 | `advice` | usage advice of the vertical, not counted as a fact | - |
@@ -364,6 +365,8 @@ placeholders is missing (never filled):
 - A criterion compared with the vertical average is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
+  Value and average take two decimals when one of them is below 1, one
+  otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
 - `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
   the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
   the same product always gets the same text. `[[...]]` is an optional
