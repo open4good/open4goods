@@ -45,6 +45,12 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   per attribute a definition, type, unit, admitted values, uses and an
   ordered list of admitted source classes with a measured confidence. The
   catalog keeps extraction mechanics only; a source not listed is rejected.
+- [ADR 0026: Product indexes, a lean global index and one index per vertical](0026-product-indexes-global-and-per-vertical.md).
+  The global index holds every product with `scores` and `attributes.indexed`
+  in `_source` only; each vertical has a 1-shard index whose mapping is
+  generated from its configuration and serves every search on scores and
+  attributes. One writer feeds both in the same bulk, the nightly batch
+  repairs the projection, and the global index is reindexed once, lean.
 
 ### Search and public surfaces
 
