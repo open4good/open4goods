@@ -115,7 +115,7 @@ final class MetriksLiveTestSupport {
      */
     static class FakePlausible extends PlausibleStatsClient {
         final AtomicInteger calls = new AtomicInteger();
-        final List<String> tops = new ArrayList<>();
+        final List<String> tops = Collections.synchronizedList(new ArrayList<>());
         PlausibleException failure;
         RuntimeException crash;
 
@@ -173,7 +173,7 @@ final class MetriksLiveTestSupport {
      */
     static final class FakeClicks extends AffiliationClickStatsService {
         final AtomicInteger calls = new AtomicInteger();
-        final List<String> requests = new ArrayList<>();
+        final List<String> requests = Collections.synchronizedList(new ArrayList<>());
         final List<List<String>> lookups = Collections.synchronizedList(new ArrayList<>());
         final CountDownLatch lookupInterrupted = new CountDownLatch(1);
         CountDownLatch lookupRelease;
