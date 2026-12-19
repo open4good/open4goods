@@ -10,12 +10,14 @@ import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -52,6 +54,18 @@ class CssProductInputMapperTest {
         assertThat(a.getExpirationDate().getSeconds()).isEqualTo(NOW.plusSeconds(3 * 86400).getEpochSecond());
         assertThat(a.getHeadlineOfferCondition()).isEqualTo("new");
         assertThat(a.getHeadlineOfferShippingPrice().getAmountMicros()).isEqualTo(4_900_000L);
+    }
+
+    /** GOU-4578: Google distinguishes new, used and refurbished; no call to the CSS API is made. */
+    @ParameterizedTest
+    @CsvSource({ "NEW,new", "OCCASION,used", "REFURBISHED,refurbished" })
+    void headlineOfferConditionFollowsTheConditionOfTheCheapestOffer(ProductCondition condition, String expected) {
+        AggregatedPrice cheapest = offer("darty.com", 90);
+        cheapest.setProductState(condition);
+        Product p = product(cheapest, offer("boulanger.com", 120));
+
+        assertThat(mapper.map(p, CssTestFixtures.vertical()).getAttributes().getHeadlineOfferCondition())
+                .isEqualTo(expected);
     }
 
     @Test

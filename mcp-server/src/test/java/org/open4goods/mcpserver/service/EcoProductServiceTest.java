@@ -181,7 +181,7 @@ class EcoProductServiceTest {
         server.expect(requestTo(Matchers.startsWith(FRONT + "/products/cards?verticalId=washing-machine")))
                 .andExpect(content().json("""
                         {"sort":{"sorts":[{"field":"price.minPrice.price","order":"asc"}]},
-                         "filters":{"filters":[{"field":"price.conditions","operator":"term","terms":["OCCASION"]},
+                         "filters":{"filters":[{"field":"price.conditions","operator":"term","terms":["OCCASION","REFURBISHED"]},
                                                {"field":"offersCount","operator":"range","min":1.0}]}}
                         """, true))
                 .andRespond(withSuccess(page("product-rated.json"), MediaType.APPLICATION_JSON));

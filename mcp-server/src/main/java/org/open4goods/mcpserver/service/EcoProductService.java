@@ -758,7 +758,9 @@ public class EcoProductService {
             filters.add(new Filter(PRICE_FIELD, "range", null, null, maxPrice));
         }
         if (condition != null) {
-            filters.add(new Filter(CONDITION_FIELD, "term", List.of(condition), null, null));
+            // second-hand also covers refurbished stock (GOU-4578)
+            filters.add(new Filter(CONDITION_FIELD, "term", ProductViewMapper.OCCASION.equals(condition)
+                    ? List.of(ProductViewMapper.OCCASION, ProductViewMapper.REFURBISHED) : List.of(condition), null, null));
         }
         if (activeOffersOnly) {
             // front-api already lists products with an active offer only; the filter states it explicitly.

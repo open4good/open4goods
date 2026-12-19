@@ -62,10 +62,46 @@ public class AggregatedPrices implements Standardisable {
 	}
 
 
+	/**
+	 * @return every second-hand offer ({@code OCCASION} and {@code REFURBISHED}), cheapest first
+	 */
 	public List<AggregatedPrice> occasionOffers() {
-		return sortedOffers(ProductCondition.OCCASION);
+		return sortedBucketOffers(ProductCondition.OCCASION);
 	}
 
+	/**
+	 * Offers of a condition bucket: {@code NEW} gives the new offers, any other condition gives all the second-hand
+	 * ones (GOU-4578, everything that is not new is second-hand for readers).
+	 *
+	 * @param condition a condition, replaced by its {@link ProductCondition#bucket()}
+	 * @return the offers of that bucket, cheapest first
+	 */
+	public List<AggregatedPrice> sortedBucketOffers(ProductCondition condition) {
+		final ProductCondition bucket = condition.bucket();
+		return offers.stream()
+				.filter(e -> e.getProductState() != null && e.getProductState().bucket() == bucket)
+				.sorted(Comparator.comparingDouble(AggregatedPrice::getPrice))
+				.collect(Collectors.toList());
+	}
+
+	/**
+	 * Epoch millis an offer of the bucket of {@code condition} was last seen: the latest of the entries of every
+	 * condition of that bucket.
+	 *
+	 * @param condition a condition, replaced by its {@link ProductCondition#bucket()}
+	 * @return the latest date, {@code null} when none is recorded
+	 */
+	public Long lastOfferSeenInBucket(ProductCondition condition) {
+		if (lastOfferSeen == null || condition == null) {
+			return null;
+		}
+		final ProductCondition bucket = condition.bucket();
+		return lastOfferSeen.entrySet().stream()
+				.filter(e -> e.getKey() != null && e.getKey().bucket() == bucket && e.getValue() != null)
+				.map(Map.Entry::getValue)
+				.max(Long::compare)
+				.orElse(null);
+	}
 
 	/**
 	 * Sort offers, always the cheapest compensated order first, then price sorting
@@ -85,6 +121,9 @@ public class AggregatedPrices implements Standardisable {
 
 	}
 
+	/**
+	 * @return the cheapest second-hand offer, whatever its condition ({@code OCCASION} or {@code REFURBISHED})
+	 */
 	public AggregatedPrice bestOccasionOffer() {
 		return bestOffer(ProductCondition.OCCASION);
 	}
@@ -94,8 +133,13 @@ public class AggregatedPrices implements Standardisable {
 	}
 
 
+	/**
+	 * @param condition a condition, replaced by its {@link ProductCondition#bucket()}: {@code OCCASION} and
+	 *                  {@code REFURBISHED} both give the cheapest second-hand offer
+	 * @return the cheapest offer of that bucket, {@code null} when none
+	 */
 	public AggregatedPrice bestOffer(ProductCondition condition) {
-		var list = sortedOffers(condition);
+		var list = sortedBucketOffers(condition);
 		if (list != null && list.size() > 0 ) {
 			return list.getFirst();
 		}
@@ -107,29 +151,26 @@ public class AggregatedPrices implements Standardisable {
 	public List<PriceHistory> getHistory(ProductCondition state) {
 
 		return switch (state) {
-	    case OCCASION  -> this.occasionPricehistory;
+	    case OCCASION, REFURBISHED -> this.occasionPricehistory;
 	    case NEW -> this.newPricehistory;
-		default -> throw new IllegalArgumentException("Unexpected value: " + state);
-
 		};
 	}
 
 	/**
 	 * Returns the price history of each merchant for a condition (GOU-3211).
 	 *
-	 * @param state the product condition (NEW or OCCASION)
+	 * @param state the product condition (NEW, or OCCASION for every second-hand condition)
 	 * @return the entries of every merchant, in time order
 	 */
 	public List<PriceHistory> getMerchantHistory(ProductCondition state) {
 		return switch (state) {
-		case OCCASION -> this.occasionMerchantPricehistory;
+		case OCCASION, REFURBISHED -> this.occasionMerchantPricehistory;
 		case NEW -> this.newMerchantPricehistory;
-		default -> throw new IllegalArgumentException("Unexpected value: " + state);
 		};
 	}
 
 	 /**
-     * Returns the lowest historical price for the given condition (NEW or OCCASION).
+     * Returns the lowest historical price for the given condition (NEW, or OCCASION for every second-hand condition).
      *
      * @param condition the product condition
      * @return the PriceHistory object with the lowest price, or null if history is empty
@@ -148,7 +189,7 @@ public class AggregatedPrices implements Standardisable {
     }
 
     /**
-     * Returns the highest historical price for the given condition (NEW or OCCASION).
+     * Returns the highest historical price for the given condition (NEW, or OCCASION for every second-hand condition).
      *
      * @param condition the product condition
      * @return the PriceHistory object with the highest price, or null if history is empty
@@ -196,7 +237,8 @@ public class AggregatedPrices implements Standardisable {
 	}
 
 	public Optional<AggregatedPrice> getMinPrice(ProductCondition state) {
-		return offers.stream().filter(e -> e.getProductState().equals(state)) .min(Comparator.comparing(AggregatedPrice::getPrice)) ;
+		final ProductCondition bucket = state.bucket();
+		return offers.stream().filter(e -> e.getProductState().bucket() == bucket) .min(Comparator.comparing(AggregatedPrice::getPrice)) ;
 	}
 
 

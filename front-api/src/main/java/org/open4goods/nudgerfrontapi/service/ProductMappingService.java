@@ -1120,7 +1120,7 @@ public class ProductMappingService {
 
         return new ProductOffersDto(
                 offersCount,
-                aggregatedPrices != null && aggregatedPrices.getConditions().contains(ProductCondition.OCCASION),
+                aggregatedPrices != null && aggregatedPrices.getConditions().stream().anyMatch(ProductCondition::isUsed),
                 bestPrice,
                 bestNew,
                 bestOccasion,
@@ -1668,7 +1668,8 @@ public class ProductMappingService {
             return null;
         }
         Set<String> merchants = prices.getOffers().stream()
-                .filter(offer -> offer.getProductState() == condition)
+                .filter(offer -> offer.getProductState() != null
+                        && offer.getProductState().bucket() == condition.bucket())
                 .map(AggregatedPrice::getDatasourceName)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -1727,21 +1728,24 @@ public class ProductMappingService {
             return fromHistory;
         }
 
-        // Fallback to stored trend
-        if (trends != null && trends.containsKey(condition)) {
-            Integer storedTrend = trends.get(condition);
-            if (storedTrend != null && storedTrend != 0) {
-                // Return synthetic trend based on stored value
-                return new PriceTrend(
-                        storedTrend,
-                        null,
-                        actualPrice != null ? actualPrice.getPrice() : null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null);
-            }
+        // Fallback to stored trend; second-hand and refurbished share one trend (GOU-4578)
+        Integer storedTrend = trends == null ? null : trends.entrySet().stream()
+                .filter(e -> e.getKey() != null && e.getKey().bucket() == condition.bucket())
+                .map(Map.Entry::getValue)
+                .filter(v -> v != null && v != 0)
+                .findFirst()
+                .orElse(null);
+        if (storedTrend != null) {
+            // Return synthetic trend based on stored value
+            return new PriceTrend(
+                    storedTrend,
+                    null,
+                    actualPrice != null ? actualPrice.getPrice() : null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
         }
 
         return fromHistory;

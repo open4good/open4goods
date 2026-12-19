@@ -84,19 +84,18 @@ public class ProductTimelineService {
         if (fromHistory != null) {
             return fromHistory;
         }
-        return earliestFromOffers(prices.sortedOffers(condition));
+        return earliestFromOffers(prices.sortedBucketOffers(condition));
     }
 
     private TimelinePriceCandidate resolveLatestCandidate(AggregatedPrices prices, ProductCondition condition) {
-        TimelinePriceCandidate fromOffers = latestFromOffers(prices.sortedOffers(condition));
+        TimelinePriceCandidate fromOffers = latestFromOffers(prices.sortedBucketOffers(condition));
         if (fromOffers != null) {
             return fromOffers;
         }
         TimelinePriceCandidate fromHistory = latestFromHistory(prices.getHistory(condition));
         // Offers already dropped: the history only records price changes, the api keeps when an offer was last
         // seen (GOU-1699).
-        Long lastSeen = normaliseTimestamp(prices.getLastOfferSeen() == null ? null
-                : prices.getLastOfferSeen().get(condition));
+        Long lastSeen = normaliseTimestamp(prices.lastOfferSeenInBucket(condition));
         if (fromHistory != null && lastSeen != null && lastSeen > fromHistory.timestamp()) {
             return new TimelinePriceCandidate(lastSeen, fromHistory.price());
         }

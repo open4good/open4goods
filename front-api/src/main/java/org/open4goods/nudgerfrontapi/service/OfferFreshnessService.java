@@ -175,11 +175,13 @@ public class OfferFreshnessService {
         if (prices == null || condition == null) {
             return null;
         }
-        Long recorded = prices.getLastOfferSeen() == null ? null : prices.getLastOfferSeen().get(condition);
+        // second-hand and refurbished offers share one date (GOU-4578)
+        Long recorded = prices.lastOfferSeenInBucket(condition);
         Long fromOffers = prices.getOffers() == null ? null
                 : prices.getOffers().stream()
                         .filter(Objects::nonNull)
-                        .filter(offer -> condition == offer.getProductState())
+                        .filter(offer -> offer.getProductState() != null
+                                && condition.bucket() == offer.getProductState().bucket())
                         .map(AggregatedPrice::getTimeStamp)
                         .filter(Objects::nonNull)
                         .max(Long::compare)

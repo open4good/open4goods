@@ -1136,6 +1136,40 @@ class ProductMappingServiceTest {
         assertThat(dto.offers().amazonSearchLink()).isEqualTo("/contrib/amazon-token");
     }
 
+    /**
+     * GOU-4578: a product JSON that carries {@code "productState":"REFURBISHED"} is read (an unknown enum value
+     * would fail the deserialization), and its refurbished offer is a second-hand one: best occasion offer,
+     * occasion history, exposed under its own condition.
+     */
+    @Test
+    void aRefurbishedOfferIsReadAsASecondHandOffer() throws Exception {
+        long gtin = 9782070360031L;
+        long now = System.currentTimeMillis();
+        Product product = ProductDtoFixtures.MAPPER.readValue("{\"id\":" + gtin + ",\"price\":{\"conditions\":[\"NEW\","
+                + "\"REFURBISHED\"],\"offers\":["
+                + "{\"datasourceName\":\"fnac\",\"url\":\"https://fnac.example/n\",\"price\":500.0,\"currency\":\"EUR\","
+                + "\"productState\":\"NEW\",\"timeStamp\":" + now + "},"
+                + "{\"datasourceName\":\"backmarket\",\"url\":\"https://backmarket.example/r\",\"price\":300.0,"
+                + "\"currency\":\"EUR\",\"productState\":\"REFURBISHED\",\"timeStamp\":" + now + "}],"
+                + "\"occasionPricehistory\":[{\"timestamp\":" + now + ",\"price\":300.0,\"datasourceName\":\"backmarket\"}],"
+                + "\"lastOfferSeen\":{\"REFURBISHED\":" + now + "}}}", Product.class);
+        assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getProductState)
+                .containsExactlyInAnyOrder(ProductCondition.NEW, ProductCondition.REFURBISHED);
+        when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(product);
+        when(affiliationService.encryptAffiliationLink(any(), any(), any())).thenReturn("token");
+
+        ProductDto dto = service.getProduct(gtin, Locale.FRENCH, Set.of("offers"), DomainLanguage.fr);
+
+        assertThat(dto.offers().hasOccasions()).isTrue();
+        assertThat(dto.offers().bestOccasionOffer().datasourceName()).isEqualTo("backmarket");
+        assertThat(dto.offers().bestOccasionOffer().condition()).isEqualTo(ProductCondition.REFURBISHED);
+        assertThat(dto.offers().bestNewOffer().datasourceName()).isEqualTo("fnac");
+        assertThat(dto.offers().offersByCondition()).containsOnlyKeys(ProductCondition.NEW, ProductCondition.REFURBISHED);
+        assertThat(dto.offers().occasionHistory().entries()).extracting(entry -> entry.price()).containsExactly(300.0);
+        assertThat(dto.offers().newHistory()).isNull();
+        assertThat(dto.offers().occasionLastOfferSeen()).isEqualTo(now);
+    }
+
     private static Product productWithOffers(long gtin, AggregatedPrice... offers) {
         Product product = new Product(gtin);
         AggregatedPrices aggregatedPrices = new AggregatedPrices();
