@@ -32,6 +32,36 @@ const literal = (value: string | string[] | undefined): string | undefined => {
 const inRanges = (ip: string, ranges: BlockList): boolean =>
   ranges.check(ip, isIP(ip) === 6 ? 'ipv6' : 'ipv4')
 
+let parsedRanges: { key: string; list: BlockList } | undefined
+
+/**
+ * BlockList of the CIDR ranges, built once per list. An entry that is not
+ * `<ip>/<prefix>` with a prefix within its family's bounds (0-32 IPv4, 0-128
+ * IPv6, as in isBlockedIp) is ignored with a warning: BlockList.addSubnet
+ * throws ERR_OUT_OF_RANGE on `/33`, a 500 on every crawler request.
+ */
+const parseRanges = (ranges: readonly string[]): BlockList => {
+  const key = ranges.join(',')
+  if (parsedRanges?.key === key) {
+    return parsedRanges.list
+  }
+
+  const list = new BlockList()
+  for (const range of ranges) {
+    const [network = '', prefix = ''] = range.trim().split('/')
+    const family = isIP(network)
+    const length = /^\d{1,3}$/.test(prefix) ? Number(prefix) : -1
+
+    if (family && length >= 0 && length <= (family === 4 ? 32 : 128)) {
+      list.addSubnet(network, length, family === 4 ? 'ipv4' : 'ipv6')
+    } else {
+      console.warn(`Ignored invalid Cloudflare range "${range.slice(0, 64)}"`)
+    }
+  }
+  parsedRanges = { key, list }
+  return list
+}
+
 /**
  * Client IP read from what a client cannot forge, for the one decision that
  * opens a door (the verified Google crawler, GOU-4563). Same rule as
@@ -60,15 +90,7 @@ export const resolveTrustedClientIp = (
     return undefined
   }
 
-  const cloudflare = new BlockList()
-  for (const range of cloudflareRanges) {
-    const [network, prefix] = range.trim().split('/')
-    const family = network && isIP(network) === 6 ? 'ipv6' : 'ipv4'
-    if (network && isIP(network) && /^\d{1,3}$/.test(prefix ?? '')) {
-      cloudflare.addSubnet(network, Number(prefix), family)
-    }
-  }
-  if (inRanges(peer, cloudflare)) {
+  if (inRanges(peer, parseRanges(cloudflareRanges))) {
     return literal(headers['cf-connecting-ip']) ?? peer
   }
   return peer

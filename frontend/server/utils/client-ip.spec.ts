@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { H3Event } from 'h3'
 
 import { resolveClientIp, resolveTrustedClientIp } from './client-ip'
@@ -135,4 +135,30 @@ describe('resolveTrustedClientIp', () => {
       )
     ).toBe('173.245.48.5')
   })
+
+  it.each([
+    ['1.2.3.0/33', '1.2.3.4', '172.64.0.9'],
+    ['2400:cb00::/129', '2400:cb00::1', '2606:4700::1'],
+  ])(
+    'ignores %s (prefix beyond its family bounds) with a warning, keeping the valid ranges',
+    (invalid, peerInInvalid, peerInValid) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const ranges = [invalid, '172.64.0.0/13', '2606:4700::/32']
+      const resolveFrom = (peer: string) =>
+        resolveTrustedClientIp(
+          eventWith({ 'cf-connecting-ip': '5.6.7.8' }, peer),
+          ranges
+        )
+
+      try {
+        expect(resolveFrom(peerInValid)).toBe('5.6.7.8')
+        expect(resolveFrom(peerInInvalid)).toBe(peerInInvalid)
+        expect(warn.mock.calls).toEqual([
+          [`Ignored invalid Cloudflare range "${invalid}"`],
+        ])
+      } finally {
+        warn.mockRestore()
+      }
+    }
+  )
 })
