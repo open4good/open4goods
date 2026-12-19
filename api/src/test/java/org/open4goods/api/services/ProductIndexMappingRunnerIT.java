@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,7 @@ import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clien
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
+import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
@@ -46,7 +48,11 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.Conflicts;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.HealthStatus;
+import co.elastic.clients.elasticsearch._types.Refresh;
+import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
 import co.elastic.clients.elasticsearch.indices.IndicesBlockOptions;
 
 /**
@@ -269,6 +275,47 @@ class ProductIndexMappingRunnerIT {
             }
         }
         return count;
+    }
+
+    /**
+     * GOU-4403: the language sub-fields of {@code offerNames} need analyzers that an index created before them lacks.
+     * There the put mapping fails until Ops adds the analysis of {@code product-settings.json} (close, settings,
+     * open); the mapping is then put, and an update by query fills the sub-fields of the products already indexed
+     * ({@code docs/operations/product-index-mapping.md}).
+     */
+    @Test
+    void c6_languageSubFieldsReachAnIndexCreatedWithoutTheirAnalyzers() throws IOException {
+        client.indices().create(c -> c.index(Product.DEFAULT_REPO).withJson(new StringReader("""
+                {"settings": {"analysis": {"analyzer": {"french": {"type": "custom", "tokenizer": "standard",
+                  "char_filter": ["html_strip"], "filter": ["lowercase", "asciifolding"]}}}},
+                 "mappings": {"properties": {"offerNames": {"type": "text", "analyzer": "french"}}}}""")));
+        client.index(i -> i.index(Product.DEFAULT_REPO).id("1")
+                .document(Map.of("offerNames", List.of("Bosch Kühlschrank mit Gefrierfach"))).refresh(Refresh.True));
+        ProductIndexMappingRunner runner = new ProductIndexMappingRunner(operations, client, Duration.ZERO);
+
+        assertThat(runner.applyMapping()).isEmpty();
+        assertThat(ThrowableProxyUtil.asString(events(Level.WARN).getFirst().getThrowableProxy()))
+                .contains("german_unstemmed");
+
+        Settings analysis = new Settings();
+        analysis.put("analysis", operations.indexOps(Product.class).createSettings().get("analysis"));
+        client.indices().close(c -> c.index(Product.DEFAULT_REPO));
+        client.indices().putSettings(p -> p.index(Product.DEFAULT_REPO)
+                .withJson(new StringReader(analysis.toJson())));
+        client.indices().open(o -> o.index(Product.DEFAULT_REPO));
+        client.cluster().health(h -> h.index(Product.DEFAULT_REPO).waitForStatus(HealthStatus.Yellow));
+
+        assertThat(runner.applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(germanHits("Kühlschrank für Gefrierfach")).as("sub-field empty before the update by query")
+                .isZero();
+        client.updateByQuery(u -> u.index(Product.DEFAULT_REPO).conflicts(Conflicts.Proceed).refresh(true));
+        assertThat(germanHits("Kühlschrank für Gefrierfach")).isEqualTo(1);
+        assertThat(germanHits("Kuehlschrank Gefrierfach")).isEqualTo(1);
+    }
+
+    private static long germanHits(String query) throws IOException {
+        return client.search(s -> s.index(Product.DEFAULT_REPO).query(q -> q.match(m -> m.field("offerNames.de")
+                .query(query).operator(Operator.And))), Void.class).hits().total().value();
     }
 
     /** Creates {@code products-moustik} and sets {@code index.blocks.<block>=true} on it. */

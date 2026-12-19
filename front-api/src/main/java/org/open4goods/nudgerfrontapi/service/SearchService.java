@@ -881,18 +881,23 @@ public class SearchService {
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
 			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical) {
 		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
-				mustNotHaveVertical, false);
+				mustNotHaveVertical, false, SearchLanguage.FR);
 	}
 
 	/**
 	 * Builds the product query: freshness and offer filters (including {@link #singleStaleOfferQuery(long)}),
 	 * vertical scope, text clause and request filters.
 	 *
-	 * @param fuzzy whether the text clause tolerates typos ({@code fuzziness: AUTO}, first letter exact); only the
-	 *              global search fallback sets it (see {@link #globalSearch})
+	 * @param fuzzy    whether the text clause tolerates typos ({@code fuzziness: AUTO}, first letter exact); only the
+	 *                 global search fallback sets it (see {@link #globalSearch})
+	 * @param language language of the query: the offer name fields of the text clause (GOU-4403)
 	 */
 	private Query buildBaseBoolQuery(String verticalId, String query, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy) {
+			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy,
+			SearchLanguage language) {
+		List<String> textFields = Stream.concat(language.textFields().stream(),
+				Stream.of("attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword"))
+				.toList();
 		Long expiration = repository.expirationClause();
 		Query singleStaleOffer = singleStaleOfferQuery(offerFreshnessService.freshSince());
 
@@ -921,7 +926,7 @@ public class SearchService {
 			if (StringUtils.hasText(query)) {
 				Query text = Query.of(m -> m.multiMatch(mm -> {
 					mm.query(query)
-							.fields("offerNames", "attributes.referentielAttributes.BRAND.keyword", "attributes.referentielAttributes.MODEL.keyword")
+							.fields(textFields)
 							.operator(co.elastic.clients.elasticsearch._types.query_dsl.Operator.And)
 							.type(co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType.BestFields);
 					if (fuzzy) {
@@ -1000,10 +1005,11 @@ public class SearchService {
 	}
 
 	private Query buildLexicalQuery(String verticalId, String query, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy) {
+			boolean applyDefaultExclusion, boolean mustHaveVertical, boolean mustNotHaveVertical, boolean fuzzy,
+			SearchLanguage language) {
 
 		return buildBaseBoolQuery(verticalId, query, filters, applyDefaultExclusion, mustHaveVertical,
-				mustNotHaveVertical, fuzzy);
+				mustNotHaveVertical, fuzzy, language);
 	}
 
 	/**
@@ -1015,11 +1021,11 @@ public class SearchService {
 	 * @return a query limited to missing-vertical products
 	 */
 	private Query buildMissingVerticalSearchQuery(String sanitizedQuery, FilterRequestDto filters,
-			boolean applyDefaultExclusion, boolean fuzzy) {
+			boolean applyDefaultExclusion, boolean fuzzy, SearchLanguage language) {
 		if (!StringUtils.hasText(sanitizedQuery)) {
 			return buildBaseBoolQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true);
 		}
-		return buildLexicalQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true, fuzzy);
+		return buildLexicalQuery(null, sanitizedQuery, filters, applyDefaultExclusion, false, true, fuzzy, language);
 	}
 
 	private String normalizeVerticalId(String verticalId) {
@@ -1906,7 +1912,8 @@ public class SearchService {
 			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Pageable pageable,
 			Query accessoryQuery, boolean fuzzy) {
 
-		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy);
+		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy,
+				SearchLanguage.of(domainLanguage));
 		Query longTailQuery = accessoryQuery == null ? base
 				: Query.of(q -> q.bool(b -> b.must(base).mustNot(accessoryQuery)));
 		int pageSize = Math.max(1, pageable.getPageSize());
@@ -2070,7 +2077,8 @@ public class SearchService {
 
 		// Build a query similar to buildProductSearchQuery but ensuring vertical exists, then rank it
 		Query query = globalSearchRelevance.demoteAccessories(globalSearchRelevance.rank(
-				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false, fuzzy), sanitizedQuery), accessoryQuery);
+				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false, fuzzy, SearchLanguage.of(domainLanguage)),
+				sanitizedQuery), accessoryQuery);
 
 		NativeQueryBuilder builder = new NativeQueryBuilder()
 				.withQuery(query)
