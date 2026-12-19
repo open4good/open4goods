@@ -9,7 +9,8 @@ import {
 import { clearGoogleCrawlerCache } from './google-crawler'
 
 const reverseMock = vi.hoisted(() => vi.fn())
-const lookupMock = vi.hoisted(() => vi.fn())
+const resolve4Mock = vi.hoisted(() => vi.fn())
+const resolve6Mock = vi.hoisted(() => vi.fn())
 const resolveRedirectMock = vi.hoisted(() => vi.fn())
 
 const runtimeConfig = vi.hoisted(() => ({
@@ -17,9 +18,14 @@ const runtimeConfig = vi.hoisted(() => ({
 }))
 
 vi.mock('node:dns/promises', () => ({
-  default: { reverse: reverseMock, lookup: lookupMock },
+  default: {
+    reverse: reverseMock,
+    resolve4: resolve4Mock,
+    resolve6: resolve6Mock,
+  },
   reverse: reverseMock,
-  lookup: lookupMock,
+  resolve4: resolve4Mock,
+  resolve6: resolve6Mock,
 }))
 
 mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig.current)
@@ -36,18 +42,35 @@ const BROWSER_UA = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0'
 const GOOGLE_IP = '66.249.66.1'
 const GOOGLE_HOST = 'crawl-66-249-66-1.googlebot.com'
 const OTHER_IP = '203.0.113.7'
+const CLOUDFLARE_EDGE = '173.245.48.5'
+const CLOUDFLARE_RANGES = ['173.245.48.0/20', '2400:cb00::/32']
 
-const contribEvent = (userAgent: string, ip: string) =>
+interface Topology {
+  /** Socket peer of the Node server. */
+  peer?: string
+  headers?: Record<string, string>
+}
+
+/**
+ * Prod topology by default: Caddy on the loopback overwrites X-Real-Ip with its
+ * own peer, here the client `ip`.
+ */
+const contribEvent = (
+  userAgent: string,
+  ip: string,
+  { peer = '127.0.0.1', headers = { 'x-real-ip': ip } }: Topology = {}
+) =>
   ({
     node: {
       req: {
+        socket: { remoteAddress: peer },
         url: '/contrib/tok?from=%2Fblog%2Fx',
         method: 'GET',
         headers: {
           host: 'nudger.fr',
           referer: 'https://nudger.fr/fours/a',
           'user-agent': userAgent,
-          'cf-connecting-ip': ip,
+          ...headers,
         },
       },
     },
@@ -61,8 +84,11 @@ const mockDns = () => {
     if (ip === GOOGLE_IP) return [GOOGLE_HOST]
     throw Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' })
   })
-  lookupMock.mockImplementation(async (host: string) =>
-    host === GOOGLE_HOST ? [{ address: GOOGLE_IP, family: 4 }] : []
+  resolve4Mock.mockImplementation(async (host: string) =>
+    host === GOOGLE_HOST ? [GOOGLE_IP] : []
+  )
+  resolve6Mock.mockRejectedValue(
+    Object.assign(new Error('ENODATA'), { code: 'ENODATA' })
   )
 }
 
@@ -72,14 +98,18 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
   beforeEach(() => {
     clearGoogleCrawlerCache()
     reverseMock.mockReset()
-    lookupMock.mockReset()
+    resolve4Mock.mockReset()
+    resolve6Mock.mockReset()
     resolveRedirectMock.mockReset()
     resolveRedirectMock.mockResolvedValue({
       statusCode: 302,
       location: 'https://merchant.example/p/1',
     })
     mockDns()
-    runtimeConfig.current = { affiliationVerifiedCrawlers: 'Storebot-Google' }
+    runtimeConfig.current = {
+      affiliationVerifiedCrawlers: 'Storebot-Google',
+      affiliationCloudflareRanges: CLOUDFLARE_RANGES,
+    }
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   })
 
@@ -109,7 +139,7 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
     await resolveAffiliationRedirect(contribEvent(STOREBOT_UA, GOOGLE_IP))
 
     expect(reverseMock).toHaveBeenCalledTimes(1)
-    expect(lookupMock).toHaveBeenCalledTimes(1)
+    expect(resolve4Mock).toHaveBeenCalledTimes(1)
   })
 
   it('refuses the Storebot-Google user agent from an IP that is not Google', async () => {
@@ -121,7 +151,7 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
 
   it('refuses a Google host whose forward lookup gives another IP', async () => {
     reverseMock.mockResolvedValue(['spoof.googlebot.com'])
-    lookupMock.mockResolvedValue([{ address: '198.51.100.1', family: 4 }])
+    resolve4Mock.mockResolvedValue(['198.51.100.1'])
 
     await expect(
       resolveAffiliationRedirect(contribEvent(STOREBOT_UA, OTHER_IP))
@@ -131,7 +161,7 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
 
   it('refuses a reverse DNS outside Google even when it resolves back', async () => {
     reverseMock.mockResolvedValue(['googlebot.com.evil.example'])
-    lookupMock.mockResolvedValue([{ address: OTHER_IP, family: 4 }])
+    resolve4Mock.mockResolvedValue([OTHER_IP])
 
     await expect(
       resolveAffiliationRedirect(contribEvent(STOREBOT_UA, OTHER_IP))
@@ -189,6 +219,7 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
   it('opens /contrib/ to Googlebot only when the property lists it', async () => {
     runtimeConfig.current = {
       affiliationVerifiedCrawlers: 'Storebot-Google,Googlebot',
+      affiliationCloudflareRanges: CLOUDFLARE_RANGES,
     }
 
     await expect(
@@ -205,5 +236,101 @@ describe('resolveAffiliationRedirect for verified Google crawlers (GOU-4563)', (
     await expect(
       resolveAffiliationRedirect(contribEvent(STOREBOT_UA, GOOGLE_IP))
     ).rejects.toMatchObject({ statusCode: 403 })
+  })
+
+  describe('client IP the robot check can trust', () => {
+    const redirects = (event: H3Event) =>
+      expect(resolveAffiliationRedirect(event)).resolves.toMatchObject({
+        location: 'https://merchant.example/p/1',
+      })
+    const refused = (event: H3Event) =>
+      expect(resolveAffiliationRedirect(event)).rejects.toMatchObject({
+        statusCode: 403,
+      })
+
+    it('refuses a Google CF-Connecting-IP sent by a peer outside Cloudflare', async () => {
+      await refused(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          peer: OTHER_IP,
+          headers: { 'cf-connecting-ip': GOOGLE_IP },
+        })
+      )
+      expect(resolveRedirectMock).not.toHaveBeenCalled()
+      expect(reverseMock).not.toHaveBeenCalledWith(GOOGLE_IP)
+    })
+
+    it('refuses a Google X-Forwarded-For, from any peer', async () => {
+      await refused(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          peer: OTHER_IP,
+          headers: { 'x-forwarded-for': GOOGLE_IP },
+        })
+      )
+      await refused(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          peer: CLOUDFLARE_EDGE,
+          headers: { 'x-forwarded-for': GOOGLE_IP },
+        })
+      )
+      await refused(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          headers: { 'x-forwarded-for': GOOGLE_IP },
+        })
+      )
+      expect(resolveRedirectMock).not.toHaveBeenCalled()
+    })
+
+    it('trusts CF-Connecting-IP from a peer inside the Cloudflare ranges', async () => {
+      await redirects(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          peer: CLOUDFLARE_EDGE,
+          headers: { 'cf-connecting-ip': GOOGLE_IP },
+        })
+      )
+    })
+
+    it('behind the loopback proxy: X-Real-Ip is the client, and CF-Connecting-IP counts only when X-Real-Ip is Cloudflare', async () => {
+      // Prod, direct client (default topology).
+      await redirects(contribEvent(STOREBOT_UA, GOOGLE_IP))
+      // Prod, through Cloudflare.
+      await redirects(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          headers: {
+            'x-real-ip': CLOUDFLARE_EDGE,
+            'cf-connecting-ip': GOOGLE_IP,
+          },
+        })
+      )
+      // Prod, a client that reached Caddy directly and forges the header.
+      await refused(
+        contribEvent(STOREBOT_UA, OTHER_IP, {
+          headers: {
+            'x-real-ip': OTHER_IP,
+            'cf-connecting-ip': GOOGLE_IP,
+          },
+        })
+      )
+    })
+
+    it('fails closed when the proxy sent no X-Real-Ip', async () => {
+      await refused(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          headers: { 'cf-connecting-ip': GOOGLE_IP },
+        })
+      )
+    })
+
+    it('never believes CF-Connecting-IP when the ranges property is empty', async () => {
+      runtimeConfig.current = {
+        affiliationVerifiedCrawlers: 'Storebot-Google',
+        affiliationCloudflareRanges: '',
+      }
+      await refused(
+        contribEvent(STOREBOT_UA, GOOGLE_IP, {
+          peer: CLOUDFLARE_EDGE,
+          headers: { 'cf-connecting-ip': GOOGLE_IP },
+        })
+      )
+    })
   })
 })

@@ -27,6 +27,7 @@ import { resolveClientIp } from './client-ip'
 import {
   hasCrawlerLookupCapacity,
   matchVerifiedCrawler,
+  resolveCrawlerClientIp,
   resolveVerifiedCrawlers,
   verifyGoogleCrawlerIp,
 } from './google-crawler'
@@ -282,7 +283,7 @@ const refuseContrib = (
   statusMessage = 'Forbidden'
 ): never => {
   try {
-    const clientIp = resolveClientIp(event)
+    const clientIp = resolveCrawlerClientIp(event)
 
     if (clientIp && hasCrawlerLookupCapacity()) {
       void verifyGoogleCrawlerIp(clientIp).then(host => {
@@ -395,7 +396,7 @@ export const resolveAffiliationRedirect = async (
     resolveVerifiedCrawlers(event)
   )
   const crawlerHost = crawler
-    ? await verifyGoogleCrawlerIp(resolveClientIp(event))
+    ? await verifyGoogleCrawlerIp(resolveCrawlerClientIp(event))
     : undefined
 
   if (crawler && crawlerHost) {

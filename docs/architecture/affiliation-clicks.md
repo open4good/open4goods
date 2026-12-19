@@ -36,9 +36,17 @@ Google Shopping (CSS) checks the headline offer link of a product, our
   `Disallow: /contrib/` (a crawler follows only the most specific group naming
   it). Googlebot and the other robots stay disallowed.
 - `server/utils/google-crawler.ts` verifies the client IP: reverse DNS on
-  `googlebot.com` or `google.com`, confirmed by the forward lookup of that host,
-  cached per IP (one day verified, one hour not, five minutes on DNS failure).
+  `googlebot.com` or `google.com`, confirmed by the forward lookup (c-ares
+  `resolve4`/`resolve6`) of that host, cached per IP (one day verified, one hour not, five minutes on DNS failure).
   The user agent alone never passes.
+- That IP cannot be forged (`resolveTrustedClientIp`, same rule as mcp-server's
+  `ClientIpResolver`, ADR 0022): start from the socket peer; a loopback peer is
+  Caddy, whose `X-Real-Ip` (overwritten with its own peer) replaces it;
+  `CF-Connecting-IP` counts only when that address is in Cloudflare's ranges
+  (`affiliationCloudflareRanges`, override `NUXT_AFFILIATION_CLOUDFLARE_RANGES`,
+  comma separated CIDR; empty never trusts the header); `X-Forwarded-For` never
+  counts. Without `X-Real-Ip` behind the proxy the check fails closed. Other
+  uses of `resolveClientIp` (blocked IPs, questions) are unchanged.
 - A verified listed crawler skips the robot and cookie checks. Its redirect is
   not a click: no `X-Affiliation-Origin` nor `X-Affiliation-Content`, and
   `X-Affiliation-Crawler: <token>` tells front-api, which must then record no

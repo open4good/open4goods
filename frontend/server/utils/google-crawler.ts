@@ -1,6 +1,8 @@
-import { lookup, reverse } from 'node:dns/promises'
+import { resolve4, resolve6, reverse } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { H3Event } from 'h3'
+
+import { resolveTrustedClientIp } from './client-ip'
 
 /**
  * Google crawlers allowed to follow /contrib/ to the merchant (GOU-4563):
@@ -69,8 +71,22 @@ const resolveGoogleHost = async (ip: string): Promise<CrawlerIpCheck> => {
       if (!GOOGLE_CRAWLER_HOST.test(host)) {
         continue
       }
-      const addresses = await withTimeout(lookup(host, { all: true }))
-      if (addresses.some(({ address }) => normaliseIp(address) === ip)) {
+      // c-ares (resolve4/resolve6), not getaddrinfo: no libuv thread pool,
+      // which the SSR shares with its file reads. A family without record
+      // (ENODATA) is an empty list; any other error fails the whole check.
+      const addresses = (
+        await Promise.all(
+          [resolve4, resolve6].map(resolve =>
+            withTimeout(resolve(host)).catch((error: { code?: string }) => {
+              if (error?.code === 'ENODATA' || error?.code === 'ENOTFOUND') {
+                return [] as string[]
+              }
+              throw error
+            })
+          )
+        )
+      ).flat()
+      if (addresses.some(address => normaliseIp(address) === ip)) {
         return { host, expiresAt: now + POSITIVE_TTL_MS }
       }
     }
@@ -147,6 +163,31 @@ export const resolveVerifiedCrawlers = (event?: H3Event): string[] => {
     .map(token => token.trim())
     .filter(token => /^[A-Za-z0-9-]+$/.test(token))
 }
+
+/**
+ * Cloudflare ranges (runtime config affiliationCloudflareRanges, array or comma
+ * separated; NUXT_AFFILIATION_CLOUDFLARE_RANGES overrides). Empty means the
+ * CF-Connecting-IP header is never believed.
+ */
+export const resolveCloudflareRanges = (event?: H3Event): string[] => {
+  const { affiliationCloudflareRanges: raw } = useRuntimeConfig(event) as {
+    affiliationCloudflareRanges?: unknown
+  }
+  const items = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(',')
+      : []
+
+  return items
+    .filter((item): item is string => typeof item === 'string')
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+/** Client IP for the crawler check: unforgeable, see resolveTrustedClientIp. */
+export const resolveCrawlerClientIp = (event: H3Event): string | undefined =>
+  resolveTrustedClientIp(event, resolveCloudflareRanges(event))
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
