@@ -1195,7 +1195,7 @@
         "value" : "TOP_FREEZER"
       }, {
         "categoryPatterns" : [ "\\bSIDE[- ]?BY[- ]?SIDE\\b", "\\bCOTE[- ]A[- ]COTE\\b" ],
-        "minTitles" : 2,
+        "minTitles" : 1,
         "overrides" : [ "AMERICAN_STYLE" ],
         "titlePatterns" : [ "\\bSIDE[- ]?BY[- ]?SIDE\\b", "\\bCOTE[- ]A[- ]COTE\\b" ],
         "value" : "SIDE_BY_SIDE"
@@ -1231,6 +1231,11 @@
         "minTitles" : 2,
         "overrides" : [ "AMERICAN_STYLE" ],
         "titlePatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\b4 PORTES\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
+        "value" : "NC"
+      }, {
+        "minTitles" : 1,
+        "overrides" : [ "AMERICAN_STYLE" ],
+        "titlePatterns" : [ "\\bCONGELATEUR (EN )?(HAUT|BAS)\\b", "\\b(TOP|BOTTOM)[- ]?FREEZER", "\\bDOUBLE[- ]PORTES?\\b" ],
         "value" : "NC"
       } ],
       "values" : {
