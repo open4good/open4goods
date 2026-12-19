@@ -44,7 +44,7 @@ The `verticals` module stores YAML configuration describing product verticals.
   lengths come in mm without unit: `parsers.bounds` of the vertical, equal to the `range`, make the parser read them
   in mm.
   A vertical that rates the same quantity on another scale gets its `numericMapping` from
-  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner `CLASSE_ENERGY`, A+++ to D); the
+  `numericMappingByVertical.{vertical-id}` of the catalogue entry (air-conditioner and oven `CLASSE_ENERGY`, A+++ to D); the
   loader refuses a vertical id there without its matrix. It also refuses an unknown field in a matrix.
 - The catalogue keeps names, synonyms, parser, mappings, scoring and comparison rules. `preferredSources` and
   `referentials.icecat` are refused there; EPREL, ETIM and Wikidata referentials stay.
@@ -231,7 +231,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - Exception (owner decision GOU-4548, 19/12/2026): the factual summary is extended to every vertical but
   `washing-machine` (control) without a prior beta check; the beta check follows the merge, and the rollback is
   `factualSummary.enabled: false` in the faulty vertical. Lot 1: `refrigerator`, `freezer`, `wine-cooler`,
-  `dishwasher` (GOU-4571).
+  `dishwasher` (GOU-4571). Lot 2: `oven`, `air-conditioner`, `smartphones`, `laptop` (GOU-4572).
 
 ## Canonical to the master page of duplicate pages
 

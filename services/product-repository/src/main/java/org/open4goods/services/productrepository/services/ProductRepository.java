@@ -762,6 +762,46 @@ public class ProductRepository {
 	    return streamOrderedByEcoscore(builder -> builder.withQuery(query), null);
 	}
 
+	/** Index path of the absolute ImpactScore, on the 0 to 20 scale. */
+	public static final String IMPACT_SCORE_FIELD = "scores.ECOSCORE.value";
+
+	/** Index path of the methodology version the ImpactScore of a product was computed with. */
+	private static final String METHODOLOGY_VERSION_FIELD = "impactScoreMeta.methodologyVersion";
+
+	/**
+	 * Sort key of {@link #currentImpactScoreSort}: 0 for a product holding an ImpactScore of its vertical's current
+	 * methodology, 1 otherwise. Same rule as {@link #currentImpactScoreQuery(Map)} and
+	 * {@code ImpactScoreConfig.isCurrentMethodology}: a vertical missing from the map has no rule (any score counts),
+	 * a product without recorded version is of version 1.
+	 */
+	private static final String CURRENT_IMPACT_SCORE_SCRIPT = """
+	    if (!doc.containsKey('scores.ECOSCORE.value') || doc['scores.ECOSCORE.value'].size() == 0) { return 1; }
+	    def current = params.versions.get(doc['vertical'].size() == 0 ? '' : doc['vertical'].value);
+	    if (current == null) { return 0; }
+	    int version = (!doc.containsKey('impactScoreMeta.methodologyVersion')
+	        || doc['impactScoreMeta.methodologyVersion'].size() == 0) ? 1 : (int) doc['impactScoreMeta.methodologyVersion'].value;
+	    return version == (int) current ? 0 : 1;
+	    """;
+
+	/**
+	 * Products of the given methodology version, rated or not (design section 4.2): version 1 also takes the products
+	 * without recorded version.
+	 *
+	 * @param methodologyVersion the vertical's effective ImpactScore methodology version
+	 * @return the version clause alone, without any condition on the score
+	 */
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentMethodologyQuery(int methodologyVersion) {
+	    var versionField = METHODOLOGY_VERSION_FIELD;
+	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
+	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));
+	    return methodologyVersion == 1
+	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	            .should(sameVersion)
+	            .should(s -> s.bool(none -> none.mustNot(m -> m.exists(e -> e.field(versionField)))))
+	            .minimumShouldMatch("1")))
+	        : sameVersion;
+	}
+
 	/**
 	 * Products holding an impact score of the given methodology version (design section 4.2): the products a page
 	 * shows as rated. Shared by the sitemap and the brand score of the front-api (GOU-3556).
@@ -770,18 +810,57 @@ public class ProductRepository {
 	 * @return version 1: a score and no recorded version or version 1; otherwise a score of that version
 	 */
 	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(int methodologyVersion) {
-	    var versionField = "impactScoreMeta.methodologyVersion";
-	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
-	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));
-	    var version = methodologyVersion == 1
-	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	            .should(sameVersion)
-	            .should(s -> s.bool(none -> none.mustNot(m -> m.exists(e -> e.field(versionField)))))
-	            .minimumShouldMatch("1")))
-	        : sameVersion;
 	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	        .must(m -> m.exists(e -> e.field("scores.ECOSCORE.value")))
-	        .must(version)));
+	        .must(m -> m.exists(e -> e.field(IMPACT_SCORE_FIELD)))
+	        .must(currentMethodologyQuery(methodologyVersion))));
+	}
+
+	/**
+	 * The same rule over several verticals, for a query that is not scoped to one (global search, category tree,
+	 * several verticals): a product counts when it holds a score of the current methodology of its own vertical. A
+	 * product of a vertical absent from the map (no ImpactScore configuration) or without vertical has no rule: any
+	 * score counts, as in {@code ImpactScoreConfig.isCurrentMethodology}.
+	 *
+	 * @param versionByVertical effective methodology version of each vertical that has an ImpactScore configuration
+	 * @return the products a page shows as rated
+	 */
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(
+	        Map<String, Integer> versionByVertical) {
+	    var hasScore = co.elastic.clients.elasticsearch._types.query_dsl.Query
+	        .of(q -> q.exists(e -> e.field(IMPACT_SCORE_FIELD)));
+	    if (versionByVertical == null || versionByVertical.isEmpty()) {
+	        return hasScore;
+	    }
+	    var ruleless = versionByVertical.keySet().stream()
+	        .map(co.elastic.clients.elasticsearch._types.FieldValue::of).toList();
+	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> {
+	        versionByVertical.forEach((vertical, version) -> b.should(s -> s.bool(v -> v
+	            .filter(f -> f.term(t -> t.field("vertical").value(vertical)))
+	            .filter(currentImpactScoreQuery(version)))));
+	        b.should(s -> s.bool(other -> other
+	            .filter(hasScore)
+	            .mustNot(m -> m.terms(t -> t.field("vertical").terms(tv -> tv.value(ruleless))))));
+	        return b.minimumShouldMatch("1");
+	    }));
+	}
+
+	/**
+	 * First key of an ImpactScore sort: the products holding a score of their vertical's current methodology come
+	 * first, whatever the direction of the score order that follows; the others (stale score, no score) come after
+	 * all of them. Same rule as {@link #currentImpactScoreQuery(Map)}.
+	 *
+	 * @param versionByVertical effective methodology version of each vertical that has an ImpactScore configuration
+	 * @return a native sort option, to put before the score order of the request
+	 */
+	public static SortOptions currentImpactScoreSort(Map<String, Integer> versionByVertical) {
+	    var versions = co.elastic.clients.json.JsonData.of(versionByVertical == null ? Map.of() : versionByVertical);
+	    var script = co.elastic.clients.elasticsearch._types.Script.of(s -> s
+	        .source(src -> src.scriptString(CURRENT_IMPACT_SCORE_SCRIPT))
+	        .params("versions", versions));
+	    return SortOptions.of(o -> o.script(ss -> ss
+	        .script(script)
+	        .type(co.elastic.clients.elasticsearch._types.ScriptSortType.Number)
+	        .order(SortOrder.Asc)));
 	}
 
 	/** Width, on the 0 to 20 scale, of a band of the ImpactScore histogram. */
@@ -803,15 +882,7 @@ public class ProductRepository {
 	 */
 	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
 	public org.open4goods.model.rating.ImpactScoreVerticalStats impactScoreVerticalStats(String vertical, int methodologyVersion) {
-	    var versionField = "impactScoreMeta.methodologyVersion";
-	    var sameVersion = co.elastic.clients.elasticsearch._types.query_dsl.Query
-	        .of(q -> q.term(t -> t.field(versionField).value(methodologyVersion)));
-	    var current = methodologyVersion == 1
-	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-	            .should(sameVersion)
-	            .should(s -> s.bool(none -> none.mustNot(m -> m.exists(e -> e.field(versionField)))))
-	            .minimumShouldMatch("1")))
-	        : sameVersion;
+	    var current = currentMethodologyQuery(methodologyVersion);
 	    var recentOffer = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	        .must(m -> m.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
 	        .must(m -> m.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))));

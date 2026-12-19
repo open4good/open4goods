@@ -34,6 +34,25 @@ export const formatPrice = (
   return n(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+/**
+ * Formats the numeric price of an offer like the product page ("1 067,88 €"
+ * in fr-FR), or returns null without a finite price. The backend `shortPrice`
+ * is never shown: it is built with the server locale and rounded to one
+ * decimal ("1067.9").
+ */
+export const formatOfferPrice = (
+  offer: { price?: number | null; currency?: string | null } | null | undefined,
+  n: NumberFormatFn,
+  fallbackCurrency?: string | null
+): string | null => {
+  const price = offer?.price
+  if (typeof price !== 'number' || !Number.isFinite(price)) {
+    return null
+  }
+
+  return formatPrice(price, n, offer?.currency ?? fallbackCurrency ?? undefined)
+}
+
 export const formatBestPrice = (
   product: ProductDto | ProductCardDto,
   t: TranslateFn,
