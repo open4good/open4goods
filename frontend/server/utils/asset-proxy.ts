@@ -30,6 +30,41 @@ export const isApiAssetName = (name: unknown): name is string =>
   name !== '..' &&
   !API_ASSET_NAME_FORBIDDEN.test(name)
 
+/** Answers 405 unless the request is a GET (HEAD included). */
+export const assertGetRequest = (event: H3Event) => {
+  if (getMethod(event) !== 'GET') {
+    setResponseHeader(event, 'Allow', 'GET')
+    throw createError({ statusCode: 405, statusMessage: 'Method Not Allowed' })
+  }
+}
+
+/**
+ * Calls a fixed front-api URL through the global `fetch` (completed server-side
+ * for front-api by the app plugin) with an `Accept` header only; a 3xx is not
+ * followed. The response is returned whatever its status, a network failure
+ * gives 502.
+ */
+export const fetchApiAsset = async (url: string): Promise<Response> => {
+  try {
+    return await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'image/*,*/*;q=0.8' },
+      redirect: 'manual',
+    })
+  } catch {
+    throw createError({ statusCode: 502, statusMessage: 'Bad Gateway' })
+  }
+}
+
+/** Error for an upstream answer that is not a 2xx: 3xx or 4xx gives 404, 5xx gives 502. */
+export const apiAssetError = async (upstream: Response) => {
+  // Status 0 is an opaque 3xx where the runtime hides it.
+  await upstream.body?.cancel().catch(() => undefined)
+  return upstream.status >= 500
+    ? createError({ statusCode: 502, statusMessage: 'Bad Gateway' })
+    : createError({ statusCode: 404, statusMessage: 'Not Found' })
+}
+
 /**
  * Serves a front-api asset (`/icon/<name>` or `/logo/<name>`) for the routes
  * `/api/icon/[datasourceName]` and `/api/logo/[partnerName]`.
@@ -39,10 +74,7 @@ export const isApiAssetName = (name: unknown): name is string =>
  * - The upstream URL is fixed: `<apiUrl>/<kind>/<encodeURIComponent(name)>`,
  *   without the client query string. The name front-api receives is the one
  *   the former pass-through sent for every valid name.
- * - The upstream call goes through the global `fetch` (completed server-side
- *   for front-api by the app plugin) with an `Accept` header only; a 3xx is
- *   not followed.
- * - Upstream 3xx or 4xx gives 404; a 5xx or a network failure gives 502.
+ * - Upstream call and errors: `fetchApiAsset` and `apiAssetError`.
  * - Only `content-type`, `cache-control`, `etag` and `last-modified` are copied
  *   back, plus `X-Content-Type-Options: nosniff`.
  */
@@ -52,33 +84,18 @@ export async function sendApiAsset(
   paramName: string,
   apiUrl: string
 ): Promise<Uint8Array> {
-  if (getMethod(event) !== 'GET') {
-    setResponseHeader(event, 'Allow', 'GET')
-    throw createError({ statusCode: 405, statusMessage: 'Method Not Allowed' })
-  }
+  assertGetRequest(event)
 
   const name = getRouterParam(event, paramName, { decode: true })
   if (!isApiAssetName(name)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid asset name' })
   }
 
-  let upstream: Response
-  try {
-    upstream = await fetch(`${apiUrl}/${kind}/${encodeURIComponent(name)}`, {
-      method: 'GET',
-      headers: { Accept: 'image/*,*/*;q=0.8' },
-      redirect: 'manual',
-    })
-  } catch {
-    throw createError({ statusCode: 502, statusMessage: 'Bad Gateway' })
-  }
-
+  const upstream = await fetchApiAsset(
+    `${apiUrl}/${kind}/${encodeURIComponent(name)}`
+  )
   if (!upstream.ok) {
-    // Status 0 is an opaque 3xx where the runtime hides it.
-    await upstream.body?.cancel().catch(() => undefined)
-    throw upstream.status >= 500
-      ? createError({ statusCode: 502, statusMessage: 'Bad Gateway' })
-      : createError({ statusCode: 404, statusMessage: 'Not Found' })
+    throw await apiAssetError(upstream)
   }
 
   const body = new Uint8Array(await upstream.arrayBuffer())
