@@ -2,7 +2,7 @@ package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -84,7 +84,7 @@ class CssMetriksServiceTest {
         properties.getSync().setStateFile(stateFile.toString());
         properties.getSync().setEnabled(true);
         // One eligible product (two merchants) and one excluded (a single merchant), both real test products.
-        when(repository.exportAll(anyString())).thenAnswer(i -> Stream.of(
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(
                 CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100), CssTestFixtures.offer("shop-b.fr", 110)),
                 CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100))));
     }

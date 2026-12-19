@@ -1,8 +1,12 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -12,10 +16,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Function;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +38,8 @@ import org.open4goods.nudgerfrontapi.service.MerchantDomainsService.MerchantDoma
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 
+import com.google.shopping.css.v1.CssProductInput;
+
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /** Synchronisation scenarios with the simulated client: no network call. */
@@ -38,7 +49,24 @@ class CssSyncServiceTest {
     Path tmp;
 
     private final Map<String, Product> index = new LinkedHashMap<>();
-    private final SimulatedCssProductsClient client = new SimulatedCssProductsClient();
+    /** Order of the reads, the end of the read and the calls, to prove the read ends before sending. */
+    private final List<String> events = new ArrayList<>();
+    private final SimulatedCssProductsClient client = new SimulatedCssProductsClient() {
+        @Override
+        public void insert(CssProductInput input) {
+            events.add("insert " + input.getRawProvidedId());
+            super.insert(input);
+        }
+
+        @Override
+        public void delete(String rawProvidedId, String contentLanguage, String feedLabel) {
+            events.add("delete " + rawProvidedId);
+            super.delete(rawProvidedId, contentLanguage, feedLabel);
+        }
+    };
+    /** Set to make the read of the vertical fail after this many products. */
+    private Integer failReadAfter;
+    private ProductRepository repository;
     private final List<Long> sleeps = new ArrayList<>();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private CssProperties properties;
@@ -54,8 +82,8 @@ class CssSyncServiceTest {
     }
 
     private CssSyncService service() {
-        ProductRepository repository = mock(ProductRepository.class);
-        when(repository.exportAll(anyString())).thenAnswer(i -> new ArrayList<>(index.values()).stream());
+        repository = mock(ProductRepository.class);
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> read());
         VerticalsConfigService verticals = mock(VerticalsConfigService.class);
         VerticalConfig vertical = CssTestFixtures.vertical();
         when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(vertical));
@@ -65,6 +93,33 @@ class CssSyncServiceTest {
         CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(), properties, clock);
         return new CssSyncService(repository, verticals, domains, CssTestFixtures.eligibility(), mapper, client,
                 properties, meters, clock, sleeps::add);
+    }
+
+    /** The vertical read as the point in time read does: lazily, failing like an incomplete read when asked. */
+    private Stream<Product> read() {
+        List<Product> products = new ArrayList<>(index.values());
+        Iterator<Product> source = products.iterator();
+        Iterator<Product> reader = new Iterator<>() {
+            int read;
+
+            @Override
+            public boolean hasNext() {
+                if (failReadAfter != null && read == failReadAfter) {
+                    throw new IllegalStateException("vertical read incomplete");
+                }
+                return source.hasNext();
+            }
+
+            @Override
+            public Product next() {
+                read++;
+                Product product = source.next();
+                events.add("read " + product.gtin());
+                return product;
+            }
+        };
+        return StreamSupport.stream(Spliterators.spliteratorUnknownSize(reader, Spliterator.ORDERED), false)
+                .onClose(() -> events.add("read closed"));
     }
 
     /** Valid GTIN-13 built from a 12 digit base. */
@@ -293,6 +348,50 @@ class CssSyncServiceTest {
 
         assertThat(report.deleted()).isEqualTo(1);
         assertThat(client.deleted()).containsExactly(gtin(2));
+    }
+
+    @Test
+    void verticalIsReadByPointInTimeAndEntirelyBeforeTheFirstCall() throws IOException {
+        put(1, "A", true);
+        put(2, "B", true);
+        service().run();
+        put(1, "A", false); // to delete
+        put(2, "B2", true); // to send again
+        put(3, "C", true); // new
+        events.clear();
+
+        clock.advance(Duration.ofHours(6));
+        service().run();
+
+        verify(repository, never()).exportAll(anyString());
+        assertThat(events).containsExactly("read " + gtin(1), "read " + gtin(2), "read " + gtin(3), "read closed",
+                "delete " + gtin(1), "insert " + gtin(2), "insert " + gtin(3));
+    }
+
+    @Test
+    void readFailureInAVerticalDeletesNothingAndKeepsTheState() throws IOException {
+        put(1, "A", true);
+        put(2, "B", true);
+        put(3, "C", true);
+        service().run();
+        put(1, "A", false); // would be deleted
+        put(2, "B2", true); // would be sent again
+        index.remove(gtin(3)); // would be deleted as gone
+        failReadAfter = 2;
+
+        clock.advance(Duration.ofHours(6));
+        assertThatThrownBy(() -> service().run()).isInstanceOf(IllegalStateException.class);
+
+        assertThat(client.deleted()).isEmpty();
+        assertThat(client.inserted()).hasSize(3);
+        assertThat(events).contains("read closed");
+        // The state of the products already sent is kept: once the read works, only the changes are sent
+        failReadAfter = null;
+        put(3, "C", true);
+        CssSyncReport report = service().run();
+        assertThat(report.deleted()).isEqualTo(1);
+        assertThat(report.inserted()).isEqualTo(1);
+        assertThat(report.unchanged()).isEqualTo(1);
     }
 
     @Test

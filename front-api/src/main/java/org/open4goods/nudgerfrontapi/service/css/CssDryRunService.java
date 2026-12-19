@@ -232,7 +232,7 @@ public class CssDryRunService {
         Map<CssExclusionReason, Long> exclusions = new EnumMap<>(CssExclusionReason.class);
         JsonFormat.Printer printer = JsonFormat.printer().omittingInsignificantWhitespace();
         try (BufferedWriter out = Files.newBufferedWriter(directory.resolve(vertical.getId() + ".ndjson"),
-                StandardCharsets.UTF_8); Stream<Product> products = productRepository.exportAll(vertical.getId())) {
+                StandardCharsets.UTF_8); Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
             for (var it = products.iterator(); it.hasNext();) {
                 Product product = it.next();
                 examined++;

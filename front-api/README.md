@@ -700,6 +700,10 @@ page read it.
   a new or modified product, a delete for a product no longer eligible or gone from a fully scanned vertical, and an
   insert again when an unchanged product expires in less than `resend-before` (24 h). A product that loses its fresh
   offers is not sent again and expires by itself.
+- Read (GOU-4523): each vertical is read whole by `ProductRepository#getProductsMatchingVerticalId` (point in time,
+  pages of 500, fails on an incomplete read), then its calls are sent; the read never waits for the throttled calls.
+  A read failure stops the run before any call of that vertical: nothing deleted, state of the products already sent
+  kept. The CSS dry run reads the same way.
 - State: JSON file `front.css.sync.state-file`, written atomically and protected by a file lock (`.lock`), so it survives
   a restart and two instances sharing the file never run together. front-api is one jar per environment (beta, prod):
   a local file is enough; with several hosts, enable the sync on one instance only or share the volume.

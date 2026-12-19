@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -265,14 +266,23 @@ public class CssSyncService {
         return report;
     }
 
-    /** @return true when the vertical was entirely scanned (neither capped nor aborted) */
+    /**
+     * Reads the whole vertical, then sends what changed (GOU-4523). The read ends before the first call: sending
+     * 1,000 products at 2 requests/s outlived the 1 minute scroll of {@code exportAll}, and even a page of 500 of
+     * the point in time read takes 250 s to send, close to its 5 minute keep-alive. A read that fails or stays
+     * incomplete ({@link ProductRepository#getProductsMatchingVerticalId(VerticalConfig)}) throws before any call
+     * of the vertical: nothing is sent or deleted, the state of the products already sent is kept.
+     *
+     * @return true when the vertical was entirely scanned (neither capped nor aborted)
+     */
     private boolean scanVertical(Run run, VerticalConfig vertical, Function<String, MerchantDomain> resolver,
             Set<String> gtins, Set<String> seen) throws IOException {
-        try (Stream<Product> products = productRepository.exportAll(vertical.getId())) {
+        if (!run.canCall()) {
+            return false;
+        }
+        List<Pending> pending = new ArrayList<>();
+        try (Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
             for (var it = products.iterator(); it.hasNext();) {
-                if (!run.canCall()) {
-                    return false;
-                }
                 Product product = it.next();
                 String id = product.gtin();
                 if (!gtins.isEmpty() && (id == null || !gtins.contains(id))) {
@@ -286,7 +296,7 @@ public class CssSyncService {
                 }
                 if (!result.eligible()) {
                     if (id != null && run.state.entries().containsKey(id)) {
-                        delete(run, id);
+                        pending.add(new Pending(id, null, null, false));
                     }
                     continue;
                 }
@@ -300,10 +310,24 @@ public class CssSyncService {
                     run.unchanged++;
                     continue;
                 }
-                insert(run, vertical.getId(), input, fingerprint, renew);
+                pending.add(new Pending(id, input, fingerprint, renew));
             }
-            return !run.capped && !run.aborted;
         }
+        for (Pending p : pending) {
+            if (!run.canCall()) {
+                return false;
+            }
+            if (p.input() == null) {
+                delete(run, p.id());
+            } else {
+                insert(run, vertical.getId(), p.input(), p.fingerprint(), p.renew());
+            }
+        }
+        return !run.capped && !run.aborted;
+    }
+
+    /** A call decided by the read of a vertical: a delete when {@code input} is null, an insert otherwise. */
+    private record Pending(String id, CssProductInput input, String fingerprint, boolean renew) {
     }
 
     private void insert(Run run, String vertical, CssProductInput input, String fingerprint, boolean renew) {
