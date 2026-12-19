@@ -25,6 +25,51 @@ Metriks, without personal data (GOU-1188).
    an older front-api.
 5. api `GET /api/metriks/affiliation` aggregates the `affiliation-clicks` index.
 
+## Verified Google crawlers (GOU-4563)
+
+Google Shopping (CSS) checks the headline offer link of a product, our
+`/contrib/` link, at the merchant. `NUXT_AFFILIATION_VERIFIED_CRAWLERS`
+(comma separated user-agent tokens, `Storebot-Google` by default, empty closes
+`/contrib/` to every crawler) lists the crawlers that may follow it:
+
+- `robots.txt` adds one group per listed crawler, with every rule of `*` but
+  `Disallow: /contrib/` (a crawler follows only the most specific group naming
+  it). Googlebot and the other robots stay disallowed.
+- `server/utils/google-crawler.ts` verifies the client IP: reverse DNS on
+  `googlebot.com` or `google.com`, confirmed by the forward lookup (c-ares
+  `resolve4`/`resolve6`) of that host, cached per IP (one day verified, one hour not, five minutes on DNS failure).
+  The user agent alone never passes.
+- In prod, that IP cannot be forged (`resolveTrustedClientIp`, same rule as
+  mcp-server's `ClientIpResolver`, ADR 0022): start from the socket peer; a
+  loopback peer is the reverse proxy, whose `X-Real-Ip` replaces it;
+  `CF-Connecting-IP` counts only when that address is in Cloudflare's ranges
+  (`affiliationCloudflareRanges`, override `NUXT_AFFILIATION_CLOUDFLARE_RANGES`,
+  comma separated CIDR; an entry whose prefix exceeds 32 in IPv4 or 128 in IPv6
+  is ignored with a warning; empty never trusts the header); `X-Forwarded-For`
+  never counts. Without `X-Real-Ip` behind the proxy the check fails closed.
+  Other uses of `resolveClientIp` (blocked IPs, questions) are unchanged.
+- The loopback rule holds in prod only. There, Caddy overwrites the header
+  (fleet `roles/caddy/templates/nudger-prod.Caddyfile.j2`,
+  `header_up X-Real-IP {remote_host}`). Beta's frontend site
+  (`nudger-beta.Caddyfile.j2`) imports `hdr2` only and passes the client's
+  `X-Real-Ip` through, so on beta a client past the beta gate can pass for a
+  verified Google crawler. Open decision, outside this repository: add
+  `header_up X-Real-IP {remote_host}` to beta's frontend site in fleet, or set
+  `NUXT_AFFILIATION_VERIFIED_CRAWLERS` empty on beta.
+- A verified listed crawler skips the robot and cookie checks. Its redirect is
+  not a click: no `X-Affiliation-Origin` nor `X-Affiliation-Content`, and
+  `X-Affiliation-Crawler: <token>` tells front-api, which must then record no
+  `AffiliationClick` (front-api part tracked separately). The plain `302` never
+  loads Plausible.
+- Every `403` served on `/contrib/` to an IP verified as Google's, whatever its
+  user agent, logs a warning with the reason, the Google host and the user
+  agent: a Google agent other than the listed ones shows in the logs. The check
+  runs after the answer, at most 50 lookups at a time.
+
+Adding Googlebot is a configuration change
+(`NUXT_AFFILIATION_VERIFIED_CRAWLERS=Storebot-Google,Googlebot`), on Goulven's
+decision only.
+
 ## Amazon search link (GOU-1396)
 
 A product page **without any offer** shows a text link "Rechercher sur Amazon"
@@ -223,6 +268,49 @@ Materiel.net is switched off by default
 env `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`): the redirect is then exactly
 the token URL (`FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED=false` switches a network off again). A network is switched on by a separate change, after a test click
 on a real link in beta and a test sale showing the reference in its report.
+
+## Verified Google crawlers, front-api contract (GOU-4599)
+
+Companion of the frontend section "Verified Google crawlers" (GOU-4563): the
+frontend lets a crawler it verified follow `/contrib/` and tells front-api so
+that the visit is not counted as a click. This section is the front-api side.
+
+Contract, `GET` and `POST /affiliations/redirect`:
+
+- Optional header `X-Affiliation-Crawler: <robot token>` (e.g. `Storebot-Google`),
+  documented in the OpenAPI of both operations.
+- The header is honoured only for a call authenticated by the frontend machine
+  token (the authentication `SharedTokenFilter` sets from `X-Shared-Token`). On
+  any other authentication, such as an editor session (bearer token, whatever
+  its roles), a valid header is ignored with a `WARN` and the click is counted
+  (click, vote and click reference).
+- The value is trimmed and must match `^[A-Za-z0-9._-]{1,64}$`. An empty value
+  is treated as absent. A malformed value is ignored with a truncated `WARN`
+  and the click is counted as today, so a malformed header opens no uncounted
+  path.
+- With a valid value the controller calls `AffiliationService.resolveCrawlerRedirect`
+  instead of `trackRedirect`. It only decrypts the token: no `AffiliationClick`,
+  no `ContributionVote`, no call to `AffiliationClickRefService` (the target URL
+  is returned as is, with no click reference for the network), and
+  `X-Affiliation-Origin` and `X-Affiliation-Content` are ignored. One `INFO`
+  line per visit gives the robot, the datasource and the target host (no token,
+  no full URL).
+- The answer is the same: `302`, `Location` = target, `Cache-Control: no-store`.
+  An invalid token gives the same `400` as before.
+- Without the header, `trackRedirect` is unchanged.
+
+Trust invariants, to check in the review of any change to this controller or to
+the frontend server routes:
+
+- front-api honours the header only for the machine token, never for a bearer
+  token (contract above, `AffiliationCrawlerHeaderTest`).
+- In the frontend, only the calls of `useAffiliationService` may set the
+  header, and only from the crawler the frontend verified itself (reverse then
+  forward DNS of the client IP, GOU-4563).
+- A frontend server route must not relay the client request headers to
+  `apiUrl`: it calls a fixed upstream path with an explicit list of headers.
+- The IP of a verified crawler must come from a source the client cannot forge
+  (GOU-4563).
 
 ## Metriks events
 
@@ -485,6 +573,7 @@ in beta.
   "Integration tests"); run them with
   `mvn -Pit verify -pl services/contribution -Dit.test='AffiliationClick*IT' -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`.
 - `AffiliationServiceTest`, `AffiliationControllerTest`,
+  `AffiliationCrawlerHeaderTest` (GOU-4599, real security chain),
   `AffiliationClicksMappingRunnerTest` and `AmazonSearchLinkServiceTest` in
   front-api.
 - `server/routes/contrib/[...token].spec.ts` and

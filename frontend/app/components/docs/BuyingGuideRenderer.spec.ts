@@ -8,7 +8,6 @@ const localeRef = ref('en-US')
 
 const messages: Record<string, string> = {
   'buyingGuide.article.draftBanner': 'Draft: this guide is not published.',
-  'buyingGuide.article.eyebrow': 'Buying guide',
   'buyingGuide.article.progressAria': 'Article reading progress',
   'buyingGuide.article.readingTime': 'Approx. {minutes} min read',
   'buyingGuide.article.tocAria': 'Buying guide section navigation',

@@ -6,14 +6,21 @@ import java.util.Locale;
 
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.nudgerfrontapi.config.SharedTokenFilter;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.exception.InvalidAffiliationTokenException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,6 +53,23 @@ public class AffiliationController {
     /** Optional header carrying the path of the article or guide the offer was reached from. */
     public static final String CONTENT_HEADER = "X-Affiliation-Content";
 
+    /**
+     * Optional header carrying the token of a crawler verified by the frontend (e.g. {@code Storebot-Google}), honoured
+     * only for a call authenticated by the frontend machine token (GOU-4599).
+     */
+    public static final String CRAWLER_HEADER = "X-Affiliation-Crawler";
+
+    /** OpenAPI description of {@link #CRAWLER_HEADER}, shared by the GET and POST operations. */
+    static final String CRAWLER_HEADER_DESCRIPTION = "Token of the robot verified by the frontend (e.g. "
+            + "'Storebot-Google'). Honoured only for a call authenticated by the frontend machine token "
+            + "(X-Shared-Token); on any other authentication (editor session, bearer token) it is ignored and the "
+            + "click is counted. When honoured, the "
+            + "redirect is not counted as a click: no click, no vote, no click reference. Letters, digits, '.', '_' "
+            + "and '-', at most 64 characters; an empty value is ignored and a malformed one is ignored with a "
+            + "warning (the click is then counted).";
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AffiliationController.class);
+
     private final AffiliationService affiliationService;
 
     public AffiliationController(AffiliationService affiliationService) {
@@ -60,6 +84,8 @@ public class AffiliationController {
      * @param originPath     {@code X-Affiliation-Origin} header (optional, ignored unless a bare path)
      * @param contentPath    {@code X-Affiliation-Content} header (optional, ignored unless a bare {@code /blog/} or
      *                       {@code /guides/} path)
+     * @param crawler        {@code X-Affiliation-Crawler} header (optional, token of a robot verified by the
+     *                       frontend: the redirect of a machine-token call is then not counted)
      * @return a non-cacheable 302 redirect towards the decoded affiliation URL
      */
     @GetMapping("/redirect")
@@ -83,7 +109,11 @@ public class AffiliationController {
                                     + "channel '/mcp/<client>' (same rules as " + AffiliationController.ORIGIN_HEADER
                                     + ", and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is "
                                     + "ignored; it never blocks the redirect.",
-                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four"))
+                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four")),
+                    @Parameter(name = AffiliationController.CRAWLER_HEADER, in = ParameterIn.HEADER, required = false,
+                            description = AffiliationController.CRAWLER_HEADER_DESCRIPTION,
+                            schema = @Schema(type = "string", maxLength = 64, pattern = "^[A-Za-z0-9._-]{1,64}$",
+                                    example = "Storebot-Google"))
             },
             responses = {
                     @ApiResponse(responseCode = "302", description = "Redirect to affiliation partner (Cache-Control: no-store)",
@@ -106,8 +136,9 @@ public class AffiliationController {
     public ResponseEntity<Void> redirectGet(@RequestParam String token,
             @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
             @RequestHeader(name = ORIGIN_HEADER, required = false) String originPath,
-            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath) {
-        return handleRedirect(token, domainLanguage, originPath, contentPath);
+            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath,
+            @RequestHeader(name = CRAWLER_HEADER, required = false) String crawler) {
+        return handleRedirect(token, domainLanguage, originPath, contentPath, crawler);
     }
 
     /**
@@ -118,6 +149,8 @@ public class AffiliationController {
      * @param originPath     {@code X-Affiliation-Origin} header (optional, ignored unless a bare path)
      * @param contentPath    {@code X-Affiliation-Content} header (optional, ignored unless a bare {@code /blog/} or
      *                       {@code /guides/} path)
+     * @param crawler        {@code X-Affiliation-Crawler} header (optional, token of a robot verified by the
+     *                       frontend: the redirect of a machine-token call is then not counted)
      * @return a non-cacheable 302 redirect towards the decoded affiliation URL
      */
     @PostMapping("/redirect")
@@ -141,7 +174,11 @@ public class AffiliationController {
                                     + "channel '/mcp/<client>' (same rules as " + AffiliationController.ORIGIN_HEADER
                                     + ", and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is "
                                     + "ignored; it never blocks the redirect.",
-                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four"))
+                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four")),
+                    @Parameter(name = AffiliationController.CRAWLER_HEADER, in = ParameterIn.HEADER, required = false,
+                            description = AffiliationController.CRAWLER_HEADER_DESCRIPTION,
+                            schema = @Schema(type = "string", maxLength = 64, pattern = "^[A-Za-z0-9._-]{1,64}$",
+                                    example = "Storebot-Google"))
             },
             responses = {
                     @ApiResponse(responseCode = "302", description = "Redirect to affiliation partner (Cache-Control: no-store)",
@@ -164,13 +201,17 @@ public class AffiliationController {
     public ResponseEntity<Void> redirectPost(@RequestParam String token,
             @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
             @RequestHeader(name = ORIGIN_HEADER, required = false) String originPath,
-            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath) {
-        return handleRedirect(token, domainLanguage, originPath, contentPath);
+            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath,
+            @RequestHeader(name = CRAWLER_HEADER, required = false) String crawler) {
+        return handleRedirect(token, domainLanguage, originPath, contentPath, crawler);
     }
 
     private ResponseEntity<Void> handleRedirect(String token, DomainLanguage domainLanguage, String originPath,
-            String contentPath) {
-        String url = affiliationService.trackRedirect(token, originPath, contentPath);
+            String contentPath, String crawlerHeader) {
+        String crawler = honouredCrawler(crawlerHeader);
+        String url = crawler != null
+                ? affiliationService.resolveCrawlerRedirect(token, crawler)
+                : affiliationService.trackRedirect(token, originPath, contentPath);
         try {
             URI target = toRedirectUri(url);
             // 302 + no-store: a 301 may be cached by the browser, and a cached click never reaches the server.
@@ -183,6 +224,38 @@ public class AffiliationController {
         catch (IllegalArgumentException exception) {
             throw new InvalidAffiliationTokenException("Decoded URL is not a valid URI.", exception);
         }
+    }
+
+    /**
+     * Crawler token honoured for this call (GOU-4599): the valid {@code X-Affiliation-Crawler} value of a machine-token
+     * call. On any other call (editor session) a valid header is ignored with a warning and the click is counted.
+     *
+     * @param crawlerHeader raw header value, possibly {@code null}
+     * @return the crawler token, or {@code null} when the redirect is counted
+     */
+    private static String honouredCrawler(String crawlerHeader) {
+        String crawler = AffiliationService.sanitiseCrawlerToken(crawlerHeader);
+        if (crawler != null && !isMachineTokenCall()) {
+            LOGGER.warn("Ignoring X-Affiliation-Crawler '{}' outside a machine-token call: the click is counted", crawler);
+            return null;
+        }
+        return crawler;
+    }
+
+    /**
+     * Tells whether the current call is authenticated by the frontend machine token: the authentication set by
+     * {@link SharedTokenFilter} from {@code X-Shared-Token} (its principal, with authority {@code ROLE_FRONTEND}).
+     * The authority alone is not enough: a bearer token (editor session) replaces that authentication, and its roles
+     * come from configuration, so a bearer token is never a machine-token call, whatever its roles.
+     *
+     * @return {@code true} only for a machine-token call
+     */
+    private static boolean isMachineTokenCall() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication instanceof UsernamePasswordAuthenticationToken
+                && SharedTokenFilter.PRINCIPAL.equals(authentication.getPrincipal())
+                && AuthorityUtils.authorityListToSet(authentication.getAuthorities())
+                        .contains(RolesConstants.ROLE_FRONTEND);
     }
 
     /**

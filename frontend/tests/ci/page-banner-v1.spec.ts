@@ -57,9 +57,6 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(banner).toHaveClass(/page-banner--plain/)
         await expect(banner.locator('h1')).toHaveCount(1)
         await expect(page.locator('h1:visible')).toHaveCount(1)
-        await expect(
-          page.locator('.page-header__background-image, .impact-score-hero')
-        ).toHaveCount(0)
 
         const box = await banner.boundingBox()
         if (path.startsWith('/rechercher')) {

@@ -1,4 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+
+const runtimeConfig = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+}))
+
+mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig.current)
 
 const sendRedirectMock = vi.hoisted(() => vi.fn())
 const setHeaderMock = vi.hoisted(() => vi.fn())
@@ -17,6 +24,7 @@ describe('SEO remediation routes', () => {
   beforeEach(() => {
     vi.resetModules()
     vi.clearAllMocks()
+    runtimeConfig.current = { affiliationVerifiedCrawlers: 'Storebot-Google' }
   })
 
   it('redirects the legacy product sitemap to the localized sitemap', async () => {
@@ -55,5 +63,41 @@ describe('SEO remediation routes', () => {
     const response = await handler({} as Parameters<typeof handler>[0])
 
     expect(response).toContain('Disallow: /contrib/')
+  })
+
+  // A crawler follows only the most specific group naming it (GOU-4563).
+  const groups = (robots: string) =>
+    Object.fromEntries(
+      robots
+        .split(/\n\n+/)
+        .filter(block => block.startsWith('User-agent:'))
+        .map(block => {
+          const [agent = '', ...rules] = block.trim().split('\n')
+          return [agent.replace('User-agent: ', ''), rules]
+        })
+    )
+
+  it('opens /contrib/ to Storebot-Google only, with every other rule of *', async () => {
+    const handler = (await import('./robots.txt.get')).default
+    const robots = groups(
+      (await handler({} as Parameters<typeof handler>[0])) as string
+    )
+
+    expect(Object.keys(robots)).toEqual(['*', 'Storebot-Google'])
+    expect(robots['*']).toContain('Disallow: /contrib/')
+    expect(robots['Storebot-Google']).not.toContain('Disallow: /contrib/')
+    expect(robots['Storebot-Google']).toEqual(
+      (robots['*'] ?? []).filter(rule => rule !== 'Disallow: /contrib/')
+    )
+  })
+
+  it('keeps /contrib/ closed to every crawler when none is verified', async () => {
+    runtimeConfig.current = { affiliationVerifiedCrawlers: '' }
+    const handler = (await import('./robots.txt.get')).default
+    const robots = groups(
+      (await handler({} as Parameters<typeof handler>[0])) as string
+    )
+
+    expect(Object.keys(robots)).toEqual(['*'])
   })
 })

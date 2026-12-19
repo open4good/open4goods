@@ -173,11 +173,13 @@ Bilan : 24 couples (élément × thème), 72 mesures aux arrêts. **3 échecs en
 | Brief, graphiques | positif #5BDB3B, alerte #FFCD90 | employés comme couleurs de note en texte (1,80:1 et 1,46:1, problème 2) | réservés aux graphiques (règle 8) ; note : [`note-et-score.md`](note-et-score.md) |
 | Brief, dégradé | " gradients for large surfaces or hero sections " | sur le comparateur, il remplit le premier écran | accueil et bandeau de catégorie seulement (§ 4.1) |
 | Brief, " adjust luminance, not hue " | sombre par la luminance | palette `dark` bleue générique (#90CAF9, #1E3A8A) | sombre A, gris-bleu pétrole dérivé de la marque |
-| `palettes.ts` | palette `light` | inutilisée (le clair lit `nudger`) et en retard sur `nudger` (sans `on-*`) | une seule palette claire au lot de code |
+| `palettes.ts` | palette `light` | inutilisée (le clair lit `nudger`) et en retard sur `nudger` (sans `on-*`) | une seule palette claire au lot de code (fait : `light`, `nudger` et `dark` retirées par GOU-4552) |
 | `palettes.ts` | 14 fonds nommés | 11 à #F4F4F4, 3 à #FFFFFF : les noms ne disent rien de l'usage | 7 surfaces par rôle |
 | `palettes.ts` | 3 niveaux de texte | tous #004A63 | 3 niveaux distincts |
 
 ### Correspondance ancien → nouveau rôle (palette `nudger`, clair)
+
+La palette `nudger` a été retirée par GOU-4552, avec `light` et `dark` : `nudger-v1` et `dark-v1` sont les seuls thèmes. Le tableau garde les valeurs de l'ancienne palette pour retrouver le rôle d'une ancienne clé.
 
 | Variable actuelle | Valeur | Nouveau rôle |
 |---|---|---|

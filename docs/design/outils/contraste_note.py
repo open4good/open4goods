@@ -2,9 +2,9 @@
 """Contrast of the score colours proposed by GOU-3624 (note and ImpactScore), WCAG 2.x formula.
 
 Each colour is measured on the real backgrounds where it is laid: card and page surfaces of the
-light theme (palette ``nudger`` of ``frontend/config/theme/palettes.ts``) and page, card and raised
-surfaces of the dark theme retained by Goulven on 07/12/2026 (dark A, petrol grey-blue, choice 2 A,
-``couleurs-roles.json``; GOU-3853). Thresholds: 3:1 for a graphical object (pastille, gauge
+light theme (former palette ``nudger`` of ``frontend/config/theme/palettes.ts``, removed by
+GOU-4552) and page, card and raised surfaces of the dark theme retained by Goulven on 07/12/2026
+(dark A, petrol grey-blue, choice 2 A, ``couleurs-roles.json``; GOU-3853). Thresholds: 3:1 for a graphical object (pastille, gauge
 segment, energy arrow), 4.5:1 for text.
 
 Usage: ``python3 docs/design/outils/contraste_note.py [--json]``. Exit code 1 when a pair fails.

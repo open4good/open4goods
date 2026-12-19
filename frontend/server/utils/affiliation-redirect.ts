@@ -14,6 +14,7 @@ import {
   useAffiliationService,
   type AffiliationRedirectHttpMethod,
   type AffiliationRedirectResponse,
+  type ResolveAffiliationRedirectOptions,
 } from '~~/shared/api-client/services/affiliation.services'
 import { sanitizeAffiliationContentPath } from '~~/shared/utils/affiliation-content-path'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
@@ -23,6 +24,13 @@ import {
 } from '~~/shared/utils/navigation-signal'
 
 import { resolveClientIp } from './client-ip'
+import {
+  hasCrawlerLookupCapacity,
+  matchVerifiedCrawler,
+  resolveCrawlerClientIp,
+  resolveVerifiedCrawlers,
+  verifyGoogleCrawlerIp,
+} from './google-crawler'
 import { extractBackendErrorDetails } from './log-backend-error'
 
 const SUPPORTED_METHODS: AffiliationRedirectHttpMethod[] = ['GET', 'POST']
@@ -260,6 +268,39 @@ const logMissingNavigationSignal = (token: string, userAgent?: string) => {
   missingSignalLog.refusedSinceLastLog = 0
 }
 
+/**
+ * Refuses the request with a 403. When the client IP belongs to a verified
+ * Google crawler, whatever its user agent, a warning names the reason and the
+ * agent (GOU-4563): the crawler Google uses to check the headline offer link
+ * is confirmed nowhere, so a refused one must show in the logs. The check runs
+ * after the answer and never delays it.
+ */
+const refuseContrib = (
+  event: H3Event,
+  reason: string,
+  token: string,
+  userAgent: string | undefined,
+  statusMessage = 'Forbidden'
+): never => {
+  try {
+    const clientIp = resolveCrawlerClientIp(event)
+
+    if (clientIp && hasCrawlerLookupCapacity()) {
+      void verifyGoogleCrawlerIp(clientIp).then(host => {
+        if (host) {
+          console.warn(
+            `Affiliation redirect refused (${reason}) to a verified Google crawler (${host}), user agent "${(userAgent ?? '').slice(0, MAX_LOGGED_USER_AGENT_LENGTH)}" token "${token.slice(0, MAX_LOGGED_TOKEN_LENGTH)}…"`
+          )
+        }
+      })
+    }
+  } catch {
+    // The log is optional: it never turns the 403 into another error.
+  }
+
+  throw createError({ statusCode: 403, statusMessage })
+}
+
 const PLAIN_ERROR_BODIES: Record<number, string> = {
   400: 'Bad Request',
   403: 'Forbidden',
@@ -297,6 +338,28 @@ export const sendContribPlainError = (
   return send(event, body, 'text/plain; charset=utf-8')
 }
 
+const resolveBackendRedirect = async (
+  domainLanguage: ReturnType<typeof resolveDomainLanguage>['domainLanguage'],
+  options: ResolveAffiliationRedirectOptions
+): Promise<AffiliationRedirectResponse> => {
+  try {
+    return await useAffiliationService(domainLanguage).resolveRedirect(options)
+  } catch (error) {
+    const backendError = await extractBackendErrorDetails(error)
+    console.error(
+      'Error resolving affiliation redirect',
+      backendError.logMessage,
+      backendError
+    )
+
+    throw createError({
+      statusCode: backendError.statusCode,
+      statusMessage: backendError.statusMessage,
+      cause: error,
+    })
+  }
+}
+
 /**
  * Resolves an affiliation token while preserving the browser request context.
  */
@@ -322,14 +385,34 @@ export const resolveAffiliationRedirect = async (
     console.warn(
       `Affiliation redirect refused for a blocked IP, token "${token.slice(0, MAX_LOGGED_TOKEN_LENGTH)}…"`
     )
-    throw createError({ statusCode: 403, statusMessage: 'Forbidden' })
+    refuseContrib(event, 'blocked IP', token, userAgent)
+  }
+
+  // Storebot-Google (or another listed crawler) checks the merchant page of the
+  // headline offer (GOU-4563). Only an IP verified as Google's passes: the
+  // user agent alone is easy to forge.
+  const crawler = matchVerifiedCrawler(
+    userAgent,
+    resolveVerifiedCrawlers(event)
+  )
+  const crawlerHost = crawler
+    ? await verifyGoogleCrawlerIp(resolveCrawlerClientIp(event))
+    : undefined
+
+  if (crawler && crawlerHost) {
+    // Not a click: no origin nor article, and front-api is told it is a crawler.
+    return resolveBackendRedirect(domainLanguage, {
+      token,
+      method,
+      crawler,
+    })
   }
 
   if (isBlockedUserAgent(event, userAgent)) {
     console.warn(
       `Affiliation redirect refused for robot user agent "${(userAgent ?? '').slice(0, MAX_LOGGED_USER_AGENT_LENGTH)}" token "${token.slice(0, MAX_LOGGED_TOKEN_LENGTH)}…"`
     )
-    throw createError({ statusCode: 403, statusMessage: 'Forbidden' })
+    refuseContrib(event, 'robot user agent', token, userAgent)
   }
 
   if (isNavigationSignalRequired(event) && !hasNavigationSignal(event)) {
@@ -343,31 +426,19 @@ export const resolveAffiliationRedirect = async (
     }
 
     logMissingNavigationSignal(token, userAgent)
-    throw createError({
-      statusCode: 403,
-      statusMessage: MISSING_NAVIGATION_SIGNAL_MESSAGE,
-    })
-  }
-
-  try {
-    return await useAffiliationService(domainLanguage).resolveRedirect({
+    refuseContrib(
+      event,
+      'missing navigation signal',
       token,
-      method,
-      origin: resolveAffiliationOrigin(event),
-      content: resolveAffiliationContent(event),
-    })
-  } catch (error) {
-    const backendError = await extractBackendErrorDetails(error)
-    console.error(
-      'Error resolving affiliation redirect',
-      backendError.logMessage,
-      backendError
+      userAgent,
+      MISSING_NAVIGATION_SIGNAL_MESSAGE
     )
-
-    throw createError({
-      statusCode: backendError.statusCode,
-      statusMessage: backendError.statusMessage,
-      cause: error,
-    })
   }
+
+  return resolveBackendRedirect(domainLanguage, {
+    token,
+    method,
+    origin: resolveAffiliationOrigin(event),
+    content: resolveAffiliationContent(event),
+  })
 }

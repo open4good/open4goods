@@ -3,10 +3,12 @@ package org.open4goods.nudgerfrontapi.service;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
+import java.util.regex.Pattern;
 import java.util.UUID;
 
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.services.contribution.model.AffiliationClick;
+import org.open4goods.services.contribution.model.AffiliationNetwork;
 import org.open4goods.services.contribution.model.ContributionVote;
 import org.open4goods.services.contribution.repository.AffiliationClickRepository;
 import org.open4goods.services.contribution.repository.ContributionVoteRepository;
@@ -39,6 +41,11 @@ public class AffiliationService {
      * ({@code /mcp/<client>}, set by the mcp-server links).
      */
     private static final String[] CONTENT_PATH_PREFIXES = {"/blog/", "/guides/", "/mcp/", "/questions/"};
+
+    /** Accepted shape of the {@code X-Affiliation-Crawler} header value (GOU-4599). */
+    private static final Pattern CRAWLER_TOKEN = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
+    /** Number of characters of a malformed crawler header kept in the warning. */
+    private static final int CRAWLER_LOG_LENGTH = 40;
 
     private final SerialisationService serialisationService;
     private final ContributionVoteRepository contributionVoteRepository;
@@ -186,6 +193,51 @@ public class AffiliationService {
                     vote.getDatasourceName(), click.getTargetHost(), exception);
         }
         return affiliationClickRefService.withClickRef(vote.getUrl(), click.getId());
+    }
+
+    /**
+     * Resolves the redirect of a crawler verified by the frontend (GOU-4599): the token is decoded and its target URL
+     * returned as is. Nothing is recorded: no {@link AffiliationClick}, no {@link ContributionVote}, no click
+     * reference ({@link AffiliationClickRefService} is not called), so the redirect is not counted and no click id
+     * reaches the affiliation network. One INFO line gives the robot, the datasource and the target host (no token, no
+     * full URL).
+     *
+     * @param token   the encrypted contribution vote token
+     * @param crawler token of the verified robot, already validated by {@link #sanitiseCrawlerToken(String)}
+     * @return the destination URL carried by the token, unchanged
+     * @throws InvalidAffiliationTokenException when the token cannot be decoded, as {@link #trackRedirect}
+     */
+    public String resolveCrawlerRedirect(String token, String crawler) {
+        ContributionVote vote = decryptAffiliationLink(token);
+        LOGGER.info("Verified crawler '{}' redirected for datasource '{}' towards host '{}' (not counted)", crawler,
+                vote.getDatasourceName(), AffiliationNetwork.hostOf(vote.getUrl()));
+        return vote.getUrl();
+    }
+
+    /**
+     * Validates the crawler token sent by the frontend in the {@code X-Affiliation-Crawler} header.
+     *
+     * @param crawler raw header value, possibly {@code null}
+     * @return the trimmed value when it matches {@code ^[A-Za-z0-9._-]{1,64}$}; {@code null} when the header is absent
+     *         or blank (treated as absent), or malformed (a truncated warning is logged, any character outside
+     *         printable ASCII shown as {@code ?}, and the click is counted as without the header, so a malformed value
+     *         opens no uncounted path)
+     */
+    public static String sanitiseCrawlerToken(String crawler) {
+        if (crawler == null) {
+            return null;
+        }
+        String value = crawler.trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (!CRAWLER_TOKEN.matcher(value).matches()) {
+            String shown = value.length() > CRAWLER_LOG_LENGTH ? value.substring(0, CRAWLER_LOG_LENGTH) + "..." : value;
+            LOGGER.warn("Ignoring malformed X-Affiliation-Crawler header ({} characters, starts with '{}'): the click is counted",
+                    value.length(), shown.replaceAll("[^\\x20-\\x7E]", "?"));
+            return null;
+        }
+        return value;
     }
 
     /**

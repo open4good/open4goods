@@ -23,7 +23,6 @@ const readLocaleString = (locale: unknown, key: string): unknown =>
 const messages: Record<string, unknown> = {
   'home.hero.title': 'Acheter mieux. Sans dépenser plus.',
   'home.hero.titleSubtitle': ['Nudger : Le comparateur écologique'],
-  'home.hero.background': 'hero-background.webp',
   [SEARCH_SUBMIT_KEY]: readLocaleString(frFR, SEARCH_SUBMIT_KEY),
 }
 
