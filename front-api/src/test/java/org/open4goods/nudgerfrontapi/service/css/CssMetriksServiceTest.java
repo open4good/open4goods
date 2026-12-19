@@ -67,7 +67,8 @@ class CssMetriksServiceTest {
                             .map(r -> "css.eligibility.excluded." + r.name().toLowerCase())),
             Stream.of("css.sync.held", "css.sync.expiring_24h", "css.sync.inserted_24h", "css.sync.renewed_24h",
                     "css.sync.deleted_24h", "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h",
-                    "css.sync.capped_24h", "css.verdict.products", "css.verdict.approved", "css.verdict.pending",
+                    "css.sync.capped_24h", "css.sync.errors_24h", "css.sync.deletes_withheld_24h",
+                    "css.verdict.products", "css.verdict.approved", "css.verdict.pending",
                     "css.verdict.disapproved", "css.verdict.no_status", "css.verdict.approved_per_100",
                     "css.verdict.with_issues", "css.verdict.quota_usage_max"))
             .toList();
@@ -540,6 +541,29 @@ class CssMetriksServiceTest {
                 .isEqualTo(List.of(Map.of("reason", "IllegalStateException", "count", 1L)));
         assertThat(events.get("css.sync.capped_24h").value()).isEqualTo(1L);
         assertThat(events.get("css.sync.runs_24h").value()).isEqualTo(3L);
+        assertThat(events.get("css.sync.errors_24h").value()).isEqualTo(0L);
+        assertThat(events.get("css.sync.deletes_withheld_24h").value()).isEqualTo(0L);
+    }
+
+    @Test
+    void skippedProductsAndVerticalsAndWithheldDeletesAreCounted() throws Exception {
+        CssSyncHistoryStore history = CssSyncHistoryStore.nextTo(stateFile);
+        history.append(NOW.minus(Duration.ofHours(5)), new CssSyncReport(4, 1, 0, 0, 0, 0, Map.of(), false, false,
+                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES));
+        history.append(NOW.minus(Duration.ofHours(3)), new CssSyncReport(4, 1, 0, 0, 0, 0, Map.of(), false, false,
+                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS));
+
+        Map<String, MetriksEvent> events = byId(service().collect());
+
+        MetriksEvent errors = events.get("css.sync.errors_24h");
+        assertThat(errors.value()).isEqualTo(4L);
+        assertThat(errors.params()).containsEntry("products", 3L).containsEntry("verticals", 1L);
+        MetriksEvent withheld = events.get("css.sync.deletes_withheld_24h");
+        assertThat(withheld.status()).isEqualTo(MetriksEvent.STATUS_OK);
+        assertThat(withheld.value()).isEqualTo(2L);
+        assertThat(withheld.params()).containsEntry("deletesWithheld", 15L);
+        assertThat(withheld.params().get("rows")).isEqualTo(List.of(Map.of("reason", "NO_PARTNERS", "count", 1L),
+                Map.of("reason", "TOO_MANY_DELETES", "count", 1L)));
     }
 
     @Test
@@ -625,7 +649,8 @@ class CssMetriksServiceTest {
 
     private static void assertHistoryErrors(Map<String, MetriksEvent> events) {
         for (String id : List.of("css.sync.inserted_24h", "css.sync.renewed_24h", "css.sync.deleted_24h",
-                "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h", "css.sync.capped_24h")) {
+                "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h", "css.sync.capped_24h",
+                "css.sync.errors_24h", "css.sync.deletes_withheld_24h")) {
             assertThat(events.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
             assertThat(events.get(id).value()).as(id).isNull();
             assertThat(events.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.HISTORY_UNREADABLE);

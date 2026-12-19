@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import frFR from '~~/i18n/locales/fr-FR.json'
@@ -128,12 +128,6 @@ const mountTable = async (props?: Record<string, unknown>) => {
       plugins: [i18n, vuetify],
       stubs: {
         VDataTable: VDataTableStub,
-        ImpactScore: defineComponent({
-          setup(_, { slots }) {
-            return () =>
-              h('div', { 'data-test': 'impact-score-stub' }, slots.default?.())
-          },
-        }),
         CompareToggleButton: CompareToggleStub,
       },
     },
@@ -267,7 +261,7 @@ describe('CategoryProductTable', () => {
     expect(table.props('hideDefaultFooter')).toBe(true)
   })
 
-  describe('DA v1 note (designV1Enabled)', () => {
+  describe('DA v1 note', () => {
     const ranked = buildProduct({
       base: { vertical: 'tv' },
       scores: {
@@ -276,28 +270,11 @@ describe('CategoryProductTable', () => {
       } as ProductDto['scores'],
     })
 
-    afterEach(() => {
-      useRuntimeConfig().public.designV1Enabled = false
-    })
-
-    it('renders the list pastille when the flag is on', async () => {
-      useRuntimeConfig().public.designV1Enabled = true
+    it('renders the list pastille', async () => {
       const wrapper = await mountTable({ products: [ranked] })
 
       const note = wrapper.get('.impact-score-note--list')
       expect(note.attributes('data-level')).toBe('poor')
-      expect(wrapper.find('[data-test="impact-score-stub"]').exists()).toBe(
-        false
-      )
-    })
-
-    it('keeps the current rendering when the flag is off', async () => {
-      const wrapper = await mountTable({ products: [ranked] })
-
-      expect(wrapper.find('.impact-score-note').exists()).toBe(false)
-      expect(wrapper.find('[data-test="impact-score-stub"]').exists()).toBe(
-        true
-      )
     })
   })
 })

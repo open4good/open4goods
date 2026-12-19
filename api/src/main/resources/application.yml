@@ -287,6 +287,13 @@ metriks:
     # Monday 04:15 Europe/Paris; "-" disables the schedule (POST /api/metriks/psi/refresh stays available).
     cron: 0 15 4 * * MON
     snapshot-path: ${METRIKS_PSI_SNAPSHOT_PATH:}
+  # Live /metriks reads (GOU-4573): Plausible Stats API v2, read only. The instance is the self-hosted one that tracks
+  # the site, and the Stats API key is only valid there. The key is the secret API_METRIKS_PLAUSIBLE_API_KEY, rendered
+  # in the api config tree; without it the plausible source of GET /api/metriks/live is in error.
+  plausible:
+    base-url: https://plausible.nudger.fr
+    site-id: nudger.fr
+    api-key:
   affiliation:
     kwanko:
       # No dedicated secret: reuses the Kwanko feed token (API_KWANKO_TOKEN, GOU-1379).

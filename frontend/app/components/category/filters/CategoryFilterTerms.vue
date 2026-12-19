@@ -1,8 +1,7 @@
 <template>
   <div class="category-filter-terms">
     <div
-      class="category-filter-terms__header"
-      :class="{ 'category-filter-terms__header--v1': designV1Enabled }"
+      class="category-filter-terms__header category-filter-terms__header--v1"
     >
       <p v-if="!hideTitle" class="category-filter-terms__title">
         {{ displayTitle }}
@@ -94,9 +93,6 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [Filter | null] }>()
 
 const { t, locale } = useI18n()
-// DA v1 only (designV1Enabled): a modifier class instead of a `.v-theme--nudger-v1, .v-theme--dark-v1` rule,
-// which every scoped block repeats with its attribute (CSS budget, GOU-3957).
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const displayTitle = computed(() => resolveFilterFieldTitle(props.field, t))
 

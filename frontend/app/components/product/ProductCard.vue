@@ -18,23 +18,8 @@
     />
     <!-- Card Header -->
     <div class="product-card__header">
-      <!-- Impact Score (Left) -->
-      <!-- Kept empty in DA v1: it holds the compare button on the right. -->
-      <div class="product-card__corner" role="presentation">
-        <template v-if="!designV1Enabled">
-          <ImpactScore
-            v-if="hasImpactScore"
-            :score="impactScoreValue ?? 0"
-            :max="20"
-            size="small"
-            flat
-            :v2="impactScoreV2"
-          />
-          <span v-else class="product-card__corner-fallback">
-            {{ $t('category.products.notRated') }}
-          </span>
-        </template>
-      </div>
+      <!-- Kept empty: it holds the compare button on the right. -->
+      <div class="product-card__corner" role="presentation"></div>
 
       <!-- Actions (Right) -->
       <div class="product-card__actions">
@@ -72,12 +57,7 @@
         title-class="product-card__title"
       />
       <!-- DA v1: the note sits under the title, before the price (note-et-score.md § 2). -->
-      <ImpactScoreNote
-        v-if="designV1Enabled"
-        class="product-card__note"
-        size="card"
-        v-bind="note"
-      />
+      <ImpactScoreNote class="product-card__note" size="card" v-bind="note" />
     </div>
 
     <v-card-item class="product-card__body">
@@ -142,7 +122,6 @@ import type {
 import ProductImage from '~/components/product/ProductImage.vue'
 import { buildProductImageAlt } from '~/utils/images/product-image-alt'
 import { mdiImageOffOutline } from '@mdi/js'
-import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import CompareToggleButton from '~/components/shared/ui/CompareToggleButton.vue'
@@ -152,11 +131,6 @@ import {
   formatAttributeValue,
   resolvePopularAttributes,
 } from '~/utils/_product-attributes'
-import { resolvePrimaryImpactScore } from '~/utils/_product-scores'
-import {
-  isImpactScoreNotRated,
-  resolveImpactScoreV2,
-} from '~/utils/_impact-score-v2'
 import { resolveProductCardName } from '~/utils/_product-title-resolver'
 import { resolveSortedFieldDisplay } from '~/utils/_sort-attribute-display'
 
@@ -189,7 +163,6 @@ const props = withDefaults(
   }
 )
 
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 const note = computed(() => resolveImpactScoreNote(props.product))
 
 const { t, n, locale } = useI18n()
@@ -224,19 +197,6 @@ const resolveImage = (product: ProductDto | ProductCardDto) => {
 }
 
 const resolvedProductLink = computed(() => props.product.fullSlug ?? undefined)
-
-const impactScoreV2 = computed(() => resolveImpactScoreV2(props.product.scores))
-
-const impactScoreValue = computed(() =>
-  resolvePrimaryImpactScore(props.product)
-)
-
-// A V2 "not rated" product shows the fallback even when a score is present.
-const hasImpactScore = computed(
-  () =>
-    impactScoreValue.value != null &&
-    !isImpactScoreNotRated(impactScoreV2.value)
-)
 
 type DisplayedAttribute = {
   key: string
@@ -365,20 +325,6 @@ const shouldShowSortedField = computed(() => Boolean(sortedFieldDisplay.value))
 
     &__corner
         /* pointer-events: auto - corner fallback might not need pointer events, but keep if needed */
-
-    &__corner-fallback
-        font-size: 0.65rem
-        font-weight: 700
-        letter-spacing: 0.05em
-        text-transform: uppercase
-        color: rgba(var(--v-theme-text-secondary), 0.9)
-        text-align: center
-        line-height: 1.1
-        transform: rotate(-12deg)
-        margin-top: -4px /* visual tweak */
-        margin-left: -4px
-        display: inline-block
-        padding: 4px
 
     &__actions
         pointer-events: auto

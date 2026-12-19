@@ -221,7 +221,7 @@ const resolveProductName = computed(() => {
     : t('product.impact.subscoreChart.unknownProduct')
 })
 
-const { chartColor, chartChannels, isDesignV1 } = useChartColors()
+const { chartColor, chartChannels } = useChartColors()
 
 const interpolateColor = (
   color1: RgbChannels,
@@ -378,7 +378,7 @@ const chartOption = computed<EChartsOption | null>(() => {
       { productName: resolveProductName.value },
       t('product.impact.subscoreChart.productLabel'),
       // v1: a label is text, never a vivid chart colour (couleurs.md rule 8).
-      isDesignV1.value ? chartColor('chart-label') : rgbaColor(productBaseColor)
+      chartColor('chart-label')
     ),
   ].filter(
     (series): series is NonNullable<ReturnType<typeof buildMarkerSeries>> =>

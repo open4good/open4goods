@@ -83,13 +83,15 @@
                       v-if="guidesForVertical(verticalCategory).length"
                       class="category-navigation-verticals__guides"
                     >
+                      <!-- `link` keeps the class `text-link` rendered so far (Vuetify strips `text-`, GOU-4144):
+                           no rule matches it, the chip inherits its colour. `text-text-link` would change it. -->
                       <v-chip
                         v-for="guide in guidesForVertical(verticalCategory)"
                         :key="guide.path"
                         :to="guidePublicUrl(verticalCategory, guide)"
                         size="small"
-                        :variant="designV1Enabled ? 'outlined' : 'tonal'"
-                        :color="designV1Enabled ? 'text-link' : 'secondary'"
+                        variant="outlined"
+                        color="link"
                         prepend-icon="mdi-book-open-outline"
                         class="category-navigation-verticals__guide-chip"
                         @click.stop
@@ -127,8 +129,6 @@ const { verticals, guidesMap = new Map<string, DocsDoc[]>() } = defineProps<{
 }>()
 
 const { t } = useI18n()
-// DA v1 only (designV1Enabled): role colours that differ from today's, flag off renders as before.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const linkedVerticals = computed(() =>
   verticals

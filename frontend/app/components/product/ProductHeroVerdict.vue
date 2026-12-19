@@ -13,7 +13,6 @@
     <ul class="product-hero-verdict__facts" role="list">
       <!-- DA v1: the round pastille in header size replaces the note block (note-et-score.md § 2, choice 14). -->
       <li
-        v-if="designV1Enabled"
         class="product-hero-verdict__fact product-hero-verdict__fact--note"
         data-test="product-hero-verdict-note"
       >
@@ -22,7 +21,7 @@
         </strong>
         <ImpactScoreNote size="header" v-bind="note" />
         <span v-if="notRated" class="product-hero-verdict__fact-text">
-          {{ impactDetail }}
+          {{ notRatedDetail }}
         </span>
         <a
           v-else-if="betterRatedLink"
@@ -32,25 +31,6 @@
         >
           {{ betterRatedLink }}
         </a>
-      </li>
-      <li v-else class="product-hero-verdict__fact">
-        <ImpactScore
-          v-if="impactScore != null && !notRated"
-          :score="impactScore"
-          variant="badge"
-          :v2="impactStatus"
-          :show-methodology="false"
-        />
-        <span
-          v-else
-          class="product-hero-verdict__chip product-hero-verdict__chip--unrated"
-        >
-          {{ t('product.hero.verdict.notRatedBadge') }}
-        </span>
-        <span class="product-hero-verdict__fact-text">
-          <strong>{{ t('product.hero.verdict.impactLabel') }}</strong>
-          <span>{{ impactDetail }}</span>
-        </span>
       </li>
       <li v-if="energyClass" class="product-hero-verdict__fact">
         <ProductEnergyClassArrow :energy-class="energyClass" />
@@ -88,7 +68,6 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
-import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import {
   resolveImpactScoreNote,
@@ -98,7 +77,6 @@ import ProductEnergyClassArrow from '~/components/product/ProductEnergyClassArro
 import { useProductVerdict } from '~/composables/useProductVerdict'
 import {
   isImpactScoreNotRated,
-  resolveBetterThanPercent,
   resolveImpactScoreV2,
   resolveNotRatedReasonKey,
   resolvePositionLevel,
@@ -117,8 +95,6 @@ const props = defineProps<{
   product: ProductDto
   /** Score on 20 shown on the page (ImpactScore of the product). */
   impactScore: number | null
-  /** Plural name of the vertical ("réfrigérateurs"). */
-  verticalPluralName?: string
 }>()
 
 const emit = defineEmits<{
@@ -128,15 +104,12 @@ const emit = defineEmits<{
 const { t, te, n } = useI18n()
 const titleId = useId()
 
-const { impactVerdict, priceVerdict } = useProductVerdict(
-  computed(() => props.product)
-)
+const { priceVerdict } = useProductVerdict(computed(() => props.product))
 
 const impactStatus = computed(() => resolveImpactScoreV2(props.product.scores))
 const notRated = computed(
   () => props.impactScore == null || isImpactScoreNotRated(impactStatus.value)
 )
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 /** DA v1 note: position level in every method version (GOU-3883), same score as the page. */
 const note = computed(() => ({
@@ -160,9 +133,10 @@ const positionLevel = computed(() =>
 )
 
 /**
- * `unrated`, `v2.<position>` or `v1.<level>`: the wording family of the impact
- * phrase. Null for a V2 product rated without a position level: the score
- * alone says nothing about its rank, so the sentence leaves the impact out.
+ * `unrated` or `v2.<position>`: the wording family of the impact phrase. Null
+ * for a V2 product rated without a position level (the score alone says
+ * nothing about its rank) and for a V1 product: the sentence leaves the impact
+ * out.
  */
 const impactPhraseKey = computed<string | null>(() => {
   if (notRated.value) return 'unrated'
@@ -172,11 +146,7 @@ const impactPhraseKey = computed<string | null>(() => {
     return status.status === 'RATED' ? null : 'unrated'
   }
   // DA v1: no fixed-threshold level word beside the pastille, its frame sentence carries the impact.
-  if (designV1Enabled) return null
-  const level = impactVerdict.value?.level
-  if (level === 'unranked') return null
-  if (!level || level === 'insufficient') return 'v1.insufficient'
-  return `v1.${level}`
+  return null
 })
 
 const priceLevel = computed(() => {
@@ -205,44 +175,18 @@ const sentence = computed(() => {
   })
 })
 
-const impactDetail = computed(() => {
-  if (notRated.value) {
-    // Same reason as ImpactScoreNotRated: too few criteria, or recalculating.
-    const status = impactStatus.value
-    if (status && isImpactScoreNotRated(status)) {
-      return resolveNotRatedReasonKey(status) === 'coverage'
-        ? t('components.impactScore.v2.notRatedCoverage', {
-            count: status.realCriteriaCount ?? 0,
-            total: status.totalCriteriaCount ?? 0,
-          })
-        : t('components.impactScore.v2.notRatedRecalculating')
-    }
-    return t('product.hero.verdict.notRatedDetail')
-  }
-  const items =
-    props.verticalPluralName?.trim() ||
-    t('components.impactScore.v2.productsFallback')
+// Same reason as ImpactScoreNotRated: too few criteria, or recalculating.
+const notRatedDetail = computed(() => {
   const status = impactStatus.value
-  if (status) {
-    const percent = resolveBetterThanPercent(status)
-    if (percent != null) {
-      return t('product.hero.verdict.betterThan', { percent, items })
-    }
-    // Neutral wording: the cause of the missing position is not known here.
-    return positionLevel.value
-      ? t(`components.impactScore.v2.positionLevels.${positionLevel.value}`)
-      : t('components.impactScore.v2.positionUnavailable')
+  if (status && isImpactScoreNotRated(status)) {
+    return resolveNotRatedReasonKey(status) === 'coverage'
+      ? t('components.impactScore.v2.notRatedCoverage', {
+          count: status.realCriteriaCount ?? 0,
+          total: status.totalCriteriaCount ?? 0,
+        })
+      : t('components.impactScore.v2.notRatedRecalculating')
   }
-  const ranking = props.product.scores?.scores?.ECOSCORE?.ranking
-  const count = props.product.scores?.scores?.ECOSCORE?.absolute?.count
-  if (typeof ranking === 'number' && typeof count === 'number' && count > 1) {
-    const percent = Math.max(
-      0,
-      Math.min(Math.round((ranking / (count - 1)) * 100), 100)
-    )
-    return t('product.hero.verdict.betterThan', { percent, items })
-  }
-  return t(`product.verdict.levels.${impactVerdict.value?.level ?? 'unrated'}`)
+  return t('product.hero.verdict.notRatedDetail')
 })
 
 const energyClass = computed(() => resolveEnergyClass(props.product))
@@ -371,10 +315,6 @@ const priceDetail = computed(() => {
 .product-hero-verdict__chip--mid {
   background: rgb(var(--v-theme-score-mid-bg));
   color: rgb(var(--v-theme-score-mid-text));
-}
-
-.product-hero-verdict__chip--unrated {
-  font-size: 0.85rem;
 }
 
 /* DA v1 note block: full row, the header pastille is 280 px wide. */
