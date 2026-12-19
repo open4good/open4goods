@@ -656,7 +656,7 @@ public class AffiliationMetriksService {
     /**
      * Replaces every configured credential value found in {@code message} with {@value #MASK}.
      */
-    static String scrub(String message, List<String> secrets) {
+    public static String scrub(String message, List<String> secrets) {
         if (message == null) {
             return "erreur sans message";
         }

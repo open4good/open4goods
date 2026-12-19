@@ -13,7 +13,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.dto.metriks.MetriksEvent;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse;
 import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
+import org.open4goods.api.services.metriks.MetriksLiveService;
 import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService;
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.services.feedservice.service.FeedService;
@@ -53,6 +55,9 @@ public class MetriksControllerTest {
 
     @MockitoBean
     private org.open4goods.api.services.metriks.PageSpeedInsightsService pageSpeedInsightsService;
+
+    @MockitoBean
+    private MetriksLiveService metriksLiveService;
 
     @Test
     @WithMockUser(roles = "ADMIN")
@@ -332,5 +337,34 @@ public class MetriksControllerTest {
                 .andExpect(jsonPath("$.events[8].params.rows[0].previousClicks").value(30))
                 .andExpect(jsonPath("$.events[8].params.truncated").value("true"))
                 .andExpect(jsonPath("$.events[9].id").value("seo.gsc.top_losing_pages"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    public void testGetLiveMetricsSerialisesNullFiguresAndWindowKeys() throws Exception {
+        LocalDate day = LocalDate.of(2026, 10, 25);
+        when(metriksLiveService.live()).thenReturn(new MetriksLiveResponse(java.time.Instant.parse("2026-10-26T08:00:00Z"),
+                "Europe/Paris", day.minusDays(55), day,
+                List.of(new MetriksLiveResponse.Source("plausible", "traffic", "error", "Plausible : HTTP 503 (agrégat)")),
+                List.of(new MetriksLiveResponse.Day(day, null, null, null, 12L, new java.math.BigDecimal("1.50"),
+                        new java.math.BigDecimal("0.00"), 0L)),
+                List.of(), Map.of("1d", new MetriksLiveResponse.Window(day, day, null, null, null, null, List.of()))));
+
+        mockMvc.perform(get("/api/metriks/live"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.zone").value("Europe/Paris"))
+                .andExpect(jsonPath("$.lastDay").value("2026-10-25"))
+                .andExpect(jsonPath("$.firstDay").value("2026-08-31"))
+                .andExpect(jsonPath("$.sources[0].status").value("error"))
+                .andExpect(jsonPath("$.days[0].date").value("2026-10-25"))
+                .andExpect(jsonPath("$.days[0]").value(org.hamcrest.Matchers.hasKey("visitors")))
+                .andExpect(jsonPath("$.days[0].visitors").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.days[0].clicks").value(12))
+                .andExpect(jsonPath("$.days[0].commissionPending").value(1.5))
+                .andExpect(jsonPath("$.days[0].sales").value(0))
+                .andExpect(jsonPath("$.networks").isArray())
+                .andExpect(jsonPath("$.windows['1d'].start").value("2026-10-25"))
+                .andExpect(jsonPath("$.windows['1d']").value(org.hamcrest.Matchers.hasKey("topSources")))
+                .andExpect(jsonPath("$.windows['1d'].topPages").isArray());
     }
 }
