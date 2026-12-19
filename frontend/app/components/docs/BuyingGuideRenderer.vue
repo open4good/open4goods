@@ -163,7 +163,10 @@
             role="article"
             :aria-label="t('docs.labels.article')"
           >
-            <ContentRenderer :value="doc" :components="resolvedComponents" />
+            <ContentRenderer
+              :value="renderedDoc"
+              :components="resolvedComponents"
+            />
           </div>
         </main>
       </div>
@@ -175,11 +178,19 @@
 import {
   computed,
   defineAsyncComponent,
+  h,
   nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
 } from 'vue'
+import { useTopRatedInsetPrototype } from '~/composables/useTopRatedInsetPrototype'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+import type { BlogMinimarkNode } from '~~/shared/utils/blog-document'
+import {
+  insertAfterStandfirst,
+  topRatedInsetNode,
+} from '~~/shared/utils/top-rated-inset'
 
 import { createContentComponents } from '~/components/docs/content-components'
 import ContentDraftBanner from '~/components/shared/ui/ContentDraftBanner.vue'
@@ -430,7 +441,51 @@ onBeforeUnmount(() => {
   }
 })
 
-const resolvedComponents = createContentComponents()
+// PROTOTYPE GOU-4526: with the `nudger-proto-encart` cookie, the "top rated" inset of DA lot 3 goes
+// after the first paragraph of the guide, for the vertical of the guide's category.
+const TopRatedInsetOnScroll = defineLazyHydratedComponent(
+  () => import('~/components/product/TopRatedInset.vue')
+)
+const insetVariant = useTopRatedInsetPrototype()
+const renderedDoc = computed(() => {
+  const variant = insetVariant.value
+  const vertical = props.guideContext.verticalId?.trim()
+  const body = props.doc.body as
+    | { type: 'minimark'; value?: BlogMinimarkNode[] }
+    | undefined
+  if (!variant || !vertical || !Array.isArray(body?.value)) {
+    return props.doc
+  }
+  return {
+    ...props.doc,
+    body: {
+      ...body,
+      value: insertAfterStandfirst(
+        body.value,
+        topRatedInsetNode({
+          vertical,
+          variant,
+          pagetype: 'guide',
+          categorytitle: props.guideContext.categoryTitle,
+        })
+      ),
+    },
+  }
+})
+const resolvedComponents = {
+  ...createContentComponents(),
+  TopRatedInset: (attrs: Record<string, unknown>) =>
+    attrs.vertical
+      ? h(TopRatedInsetOnScroll, {
+          vertical: String(attrs.vertical),
+          variant: attrs.variant === 'b' ? 'b' : 'a',
+          pagetype: 'guide',
+          categorytitle: attrs.categorytitle
+            ? String(attrs.categorytitle)
+            : undefined,
+        })
+      : null,
+}
 
 const collectPlainText = (value: unknown): string => {
   if (!value) {

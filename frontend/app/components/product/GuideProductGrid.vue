@@ -20,7 +20,7 @@
     </v-row>
 
     <template v-else-if="products.length">
-      <slot name="header" :products="products" />
+      <slot name="header" :products="products" :total="total" />
       <ListProductGrid
         v-if="listProductCardEnabled"
         :products="products"
@@ -36,7 +36,7 @@
         :priority-count="0"
         :list-tracking="listTracking"
       />
-      <slot name="footer" :products="products" />
+      <slot name="footer" :products="products" :total="total" />
       <div v-if="seeAllUrl" class="guide-product-grid__see-all">
         <NuxtLink
           :to="seeAllUrl"
@@ -72,6 +72,7 @@ import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 import { buildFilterRequestFromCriteria } from '~/utils/_subset-to-filters'
 import { getLazyHydrationCachedData } from '~/utils/_lazy-hydration-cached-data'
+import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 
 const props = withDefaults(
   defineProps<{
@@ -110,6 +111,16 @@ const props = withDefaults(
      * `product-widget-click` (its series exist): blog articles pass `article`.
      */
     listPageType?: Extract<ListProductClickPageType, 'guide' | 'article'>
+    /**
+     * PROTOTYPE GOU-4526: `placement` prop of `product-widget-click`, so that the clicks of the
+     * "top rated" inset are not mixed with the widgets of the body (same `page`).
+     */
+    trackingPlacement?: string
+    /**
+     * PROTOTYPE GOU-4526: drops the products without an ImpactScore V2 note. The sort field
+     * (`scores.ECOSCORE.value`) still ranks NOT_RATED products, whose cards show no note.
+     */
+    ratedOnly?: boolean
   }>(),
   {
     vertical: undefined,
@@ -125,6 +136,8 @@ const props = withDefaults(
     distinctModels: false,
     excludeGtins: undefined,
     listPageType: 'guide',
+    trackingPlacement: undefined,
+    ratedOnly: false,
   }
 )
 
@@ -173,7 +186,7 @@ const excludedGtins = computed<string[]>(() => {
 // Excluded products are dropped after the search: read that many more.
 const pageSize = computed(
   () =>
-    (distinctModels.value
+    (distinctModels.value || props.ratedOnly
       ? Math.min(
           topCount.value * DISTINCT_MODELS_FETCH_FACTOR,
           DISTINCT_MODELS_FETCH_MAX
@@ -303,16 +316,19 @@ const withoutOffersByCondition = (product: ProductCardDto): ProductCardDto => {
 
 type GridData = {
   products: ProductCardDto[]
+  /** Products matching the search (before `top`), from the page metadata. */
+  total: number | null
   seeAllUrl: string | null
   unknownSubcategory: boolean
 }
 
 const { data, pending } = await useAsyncData<GridData>(
   () =>
-    `guide-product-grid:${normalizedVertical.value}:${normalizedSubcategory.value}:${topCount.value}:${distinctModels.value}:${excludedGtins.value.join(',')}:${props.sort}:${props.seeAllCategory}:${JSON.stringify(requestFilters.value)}`,
+    `guide-product-grid:${normalizedVertical.value}:${normalizedSubcategory.value}:${topCount.value}:${distinctModels.value}:${props.ratedOnly}:${excludedGtins.value.join(',')}:${props.sort}:${props.seeAllCategory}:${JSON.stringify(requestFilters.value)}`,
   async () => {
     const empty: GridData = {
       products: [],
+      total: null,
       seeAllUrl: null,
       unknownSubcategory: false,
     }
@@ -356,7 +372,9 @@ const { data, pending } = await useAsyncData<GridData>(
 
       const excluded = new Set(excludedGtins.value)
       const found = (response.products?.data ?? []).filter(
-        product => !excluded.has(String(product.gtin))
+        product =>
+          !excluded.has(String(product.gtin)) &&
+          (!props.ratedOnly || resolveImpactScoreNote(product).score !== null)
       )
       const shown = distinctModels.value
         ? keepDistinctModels(found, topCount.value)
@@ -364,6 +382,7 @@ const { data, pending } = await useAsyncData<GridData>(
       return {
         ...empty,
         products: shown.map(withoutOffersByCondition),
+        total: response.products?.page?.totalElements ?? null,
         seeAllUrl,
       }
     } catch (error) {
@@ -382,12 +401,14 @@ const { data, pending } = await useAsyncData<GridData>(
       excludedGtins,
       () => props.sort,
       () => props.seeAllCategory,
+      () => props.ratedOnly,
       requestFilters,
     ],
   }
 )
 
 const products = computed(() => data.value?.products ?? [])
+const total = computed(() => data.value?.total ?? null)
 const seeAllUrl = computed(() => data.value?.seeAllUrl ?? null)
 const isUnknownSubcategory = computed(
   () => data.value?.unknownSubcategory === true
@@ -407,6 +428,9 @@ const onWidgetClick = (event: MouseEvent) => {
       target: target.closest('[data-widget-target="see-all"]')
         ? 'see-all'
         : 'product',
+      ...(props.trackingPlacement
+        ? { placement: props.trackingPlacement }
+        : {}),
     },
   })
 }

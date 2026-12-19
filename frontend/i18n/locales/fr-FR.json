@@ -4734,5 +4734,14 @@
         "climatiseur": "Climatiseur"
       }
     }
+  },
+  "topRatedInset": {
+    "title": "{category} : le haut du classement ImpactScore",
+    "titleNoCategory": "Le haut du classement ImpactScore",
+    "lead": "Les {shown} meilleures notes ImpactScore sur 20 parmi les {total} produits avec au moins une offre.",
+    "leadNoTotal": "Classés par leur note ImpactScore sur 20, parmi les produits avec au moins une offre.",
+    "seeAll": "Voir le classement complet des {category}",
+    "disclosure": "Liens affiliés : Nudger peut percevoir une commission si vous achetez, sans surcoût pour vous et sans effet sur le classement.",
+    "rankingPolicy": "Classement et référencement"
   }
 }

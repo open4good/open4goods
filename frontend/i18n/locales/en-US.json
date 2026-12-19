@@ -4539,5 +4539,14 @@
         "climatiseur": "Air conditioner"
       }
     }
+  },
+  "topRatedInset": {
+    "title": "{category}: top of the ImpactScore ranking",
+    "titleNoCategory": "Top of the ImpactScore ranking",
+    "lead": "The {shown} best ImpactScores out of 20 among the {total} products with at least one offer.",
+    "leadNoTotal": "Ranked by their ImpactScore out of 20, among the products with at least one offer.",
+    "seeAll": "See the full ranking of {category}",
+    "disclosure": "Affiliate links: Nudger may earn a commission if you buy, at no extra cost to you and with no effect on the ranking.",
+    "rankingPolicy": "Ranking and listing"
   }
 }

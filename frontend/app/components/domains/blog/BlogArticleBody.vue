@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, h } from 'vue'
+import { computed, defineAsyncComponent, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BlogArticleDocument } from '~~/shared/utils/blog-document'
 import {
@@ -8,6 +8,12 @@ import {
 } from '~~/shared/utils/blog-product-widget'
 import { createContentComponents } from '~/components/docs/content-components'
 import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+import { useTopRatedInsetPrototype } from '~/composables/useTopRatedInsetPrototype'
+import {
+  firstWidgetVertical,
+  insertAfterStandfirst,
+  topRatedInsetNode,
+} from '~~/shared/utils/top-rated-inset'
 
 // The widgets sit in the text, under the first screen: kept in the server HTML, hydrated on scroll.
 // Hydrating their cards with the page delayed the rendering of the text (GOU-4321). The names
@@ -17,6 +23,10 @@ const ProductGridOnScroll = defineLazyHydratedComponent(
 )
 const TvSizeCalculatorOnScroll = defineLazyHydratedComponent(
   () => import('~/components/content/TvSizeCalculator.vue')
+)
+// PROTOTYPE GOU-4526: "top rated" inset after the standfirst, server rendered, hydrated on scroll.
+const TopRatedInsetOnScroll = defineLazyHydratedComponent(
+  () => import('~/components/product/TopRatedInset.vue')
 )
 const AssistantWizardAsync = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolAssistantWizard.vue')
@@ -87,8 +97,43 @@ const BlogAssistant = () =>
       ])
     : null
 
+// PROTOTYPE GOU-4526: `top-rated-inset` node inserted by `renderedDocument`.
+const BlogTopRatedInset = (attrs: DirectiveAttrs) => {
+  const vertical = text(attrs.vertical)
+  return vertical
+    ? h(TopRatedInsetOnScroll, {
+        vertical,
+        variant: text(attrs.variant) === 'b' ? 'b' : 'a',
+        pagetype: 'article',
+      })
+    : null
+}
+
+// PROTOTYPE GOU-4526: with the `nudger-proto-encart` cookie, the inset goes after the first
+// paragraph, for the vertical of the first product widget of the article (none: no inset).
+const insetVariant = useTopRatedInsetPrototype()
+const renderedDocument = computed(() => {
+  const variant = insetVariant.value
+  const nodes = props.document.body?.value ?? []
+  const vertical = variant ? firstWidgetVertical(nodes) : null
+  if (!variant || !vertical) {
+    return props.document
+  }
+  return {
+    ...props.document,
+    body: {
+      ...props.document.body,
+      value: insertAfterStandfirst(
+        nodes,
+        topRatedInsetNode({ vertical, variant, pagetype: 'article' })
+      ),
+    },
+  }
+})
+
 const components = {
   ...createContentComponents(),
+  TopRatedInset: BlogTopRatedInset,
   GuideProductGrid: BlogProductWidget,
   TvSizeCalculator: BlogTvSizeCalculator,
   NudgerAssistant: BlogAssistant,
@@ -96,5 +141,5 @@ const components = {
 </script>
 
 <template>
-  <ContentRenderer :value="document" :components="components" />
+  <ContentRenderer :value="renderedDocument" :components="components" />
 </template>
