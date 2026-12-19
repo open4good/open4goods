@@ -29,10 +29,12 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroups;
+import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AggregationConfiguration;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ProductI18nElements;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
@@ -167,7 +169,10 @@ public class SearchService {
 	private static final String MIN_PRICE_TIMESTAMP_FIELD = "price.minPrice.timeStamp";
 	private static final String SORT_FIELD_BRAND = "attributes.referentielAttributes.BRAND";
 	private static final String SORT_FIELD_MODEL = "attributes.referentielAttributes.MODEL";
-	private static final String SORT_FIELD_ECOSCORE = "scores.ECOSCORE.value";
+	private static final String SORT_FIELD_ECOSCORE = ProductRepository.IMPACT_SCORE_FIELD;
+	private static final String CURRENT_HISTOGRAM = "histogram";
+	private static final String CURRENT_STATS = "stats";
+	private static final String IMPACT_SCORE_FIELD_PREFIX = "scores.ECOSCORE.";
 	private static final String DUPLICATE_GROUP_VERTICAL_FIELD = "duplicateGroup.vertical";
 	private static final String DUPLICATE_GROUP_CANONICALISED_FIELD = "duplicateGroup.canonicalised";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
@@ -775,6 +780,11 @@ public class SearchService {
 				.withQuery(searchQuery)
 				.withSourceFilter(ProductRepository.productFieldsWithoutEmbeddingSourceFilter())
 				.withPageable(pageable);
+		if (impactScoreLeadsSort(pageable.getSort())) {
+			// Native sort options come before the pageable sort in the request: a product without a score of its
+			// vertical's current methodology goes after all the others, whatever the direction (GOU-4588)
+			nativeQueryBuilder.withSort(ProductRepository.currentImpactScoreSort(impactScoreVersions()));
+		}
 
 		if (aggregationQuery != null && aggregationQuery.aggs() != null) {
 			for (Agg agg : aggregationQuery.aggs()) {
@@ -819,6 +829,39 @@ public class SearchService {
 			aggregations = mergeAggregationOverrides(aggregations, overrides);
 		}
 		return new SearchResult(hits, List.copyOf(aggregations));
+	}
+
+	/**
+	 * Effective ImpactScore methodology version of every vertical that has an ImpactScore configuration: the input of
+	 * the shared rule {@link ProductRepository#currentImpactScoreQuery(Map)} (GOU-4588). A vertical without
+	 * configuration has no rule: any score counts, as in {@link ImpactScoreConfig#isCurrentMethodology}.
+	 *
+	 * @return the version of each vertical, by id
+	 */
+	private Map<String, Integer> impactScoreVersions() {
+		Map<String, Integer> versions = new LinkedHashMap<>();
+		for (VerticalConfig config : verticalsConfigService.getConfigsWithoutDefault()) {
+			if (config != null && StringUtils.hasText(config.getId()) && config.getImpactScoreConfig() != null) {
+				versions.put(config.getId(), config.getImpactScoreConfig().effectiveMethodologyVersion());
+			}
+		}
+		return versions;
+	}
+
+	/**
+	 * Whether a field is an ImpactScore field of the index ({@code scores.ECOSCORE.*}): a filter or an aggregation on
+	 * it only counts the products rated with their vertical's current methodology.
+	 */
+	private static boolean isImpactScoreField(String fieldPath) {
+		return fieldPath != null && fieldPath.trim().startsWith(IMPACT_SCORE_FIELD_PREFIX);
+	}
+
+	/** Whether the first sort criterion of the request is the ImpactScore. */
+	private static boolean impactScoreLeadsSort(Sort sort) {
+		if (sort == null || sort.isUnsorted()) {
+			return false;
+		}
+		return SORT_FIELD_ECOSCORE.equals(sort.iterator().next().getProperty());
 	}
 
 	/**
@@ -1176,7 +1219,8 @@ public class SearchService {
 		String model = referentiel != null ? referentiel.get(ReferentielKey.MODEL) : null;
 		String brand = referentiel != null ? referentiel.get(ReferentielKey.BRAND) : null;
 		String gtin = referentiel != null ? referentiel.get(ReferentielKey.GTIN) : null;
-		Score ecoscore = product.ecoscore();
+		Score ecoscore = ProductIndexability.shownImpactScore(product,
+				product.getVertical() == null ? null : verticalsConfigService.getConfigById(product.getVertical()));
 		Double ecoscoreValue = ecoscore != null ? ecoscore.getValue() : null;
 		AggregatedPrice bestPrice = offerFreshnessService.bestPrice(product);
 		Double bestPriceValue = bestPrice != null ? bestPrice.getPrice() : null;
@@ -1446,13 +1490,19 @@ public class SearchService {
 
 		FilterValueType valueType = resolveValueType(fieldPath, operator);
 
-		return switch (operator) {
+		Query query = switch (operator) {
 		case term -> buildTermQuery(fieldPath, valueType, filter.terms());
 		case range -> buildRangeQuery(fieldPath, filter.min(), filter.max(), Boolean.TRUE.equals(filter.minExclusive()),
 				Boolean.TRUE.equals(filter.maxExclusive()));
 		case rankingPercentile -> buildRankingPercentileQuery(fieldPath, filter.min(), filter.max());
 		case contains -> buildContainsQuery(fieldPath, filter.terms());
 		};
+		if (query == null || !isImpactScoreField(fieldPath)) {
+			return query;
+		}
+		// A stale score (another methodology than its vertical's) is not a score: no filter lets it in (GOU-4588)
+		Query current = ProductRepository.currentImpactScoreQuery(impactScoreVersions());
+		return Query.of(q -> q.bool(b -> b.filter(query).filter(current)));
 	}
 
 	private Query buildContainsQuery(String fieldPath, List<String> terms) {
@@ -1696,6 +1746,9 @@ public class SearchService {
 		String histogramName = agg.name();
 		String missingName = agg.name() + "_missing";
 		String statsName = agg.name() + "_stats";
+		if (isImpactScoreField(agg.field())) {
+			return configureCurrentImpactScoreRangeAggregation(builder, agg, interval);
+		}
 
 		builder.withAggregation(histogramName, Aggregation.of(a -> a.histogram(h -> {
 			h.field(agg.field()).interval(interval).minDocCount(1);
@@ -1715,6 +1768,36 @@ public class SearchService {
 				.withAggregation(statsName, Aggregation.of(a -> a.stats(s -> s.field(agg.field()))));
 
 		return AggregationDescriptor.forRange(agg, interval, histogramName, missingName, statsName);
+	}
+
+	/**
+	 * Range aggregation on an ImpactScore field: histogram and stats only see the products rated with their
+	 * vertical's current methodology, and the missing bucket counts every other product, stale score included
+	 * (GOU-4588). The results sit in a {@code filter} aggregation, read by {@link #extractRangeAggregation}.
+	 */
+	private AggregationDescriptor configureCurrentImpactScoreRangeAggregation(
+			org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder builder, Agg agg, double interval) {
+		Query current = ProductRepository.currentImpactScoreQuery(impactScoreVersions());
+		String missingName = agg.name() + "_missing";
+		builder.withAggregation(agg.name(), Aggregation.of(a -> a.filter(current)
+				.aggregations(CURRENT_HISTOGRAM, Aggregation.of(h -> h.histogram(hist -> {
+					hist.field(agg.field()).interval(interval).minDocCount(1);
+					if (agg.min() != null || agg.max() != null) {
+						hist.extendedBounds(b -> {
+							if (agg.min() != null) {
+								b.min(agg.min());
+							}
+							if (agg.max() != null) {
+								b.max(agg.max());
+							}
+							return b;
+						});
+					}
+					return hist;
+				})))
+				.aggregations(CURRENT_STATS, Aggregation.of(st -> st.stats(s -> s.field(agg.field()))))))
+				.withAggregation(missingName, Aggregation.of(a -> a.filter(Query.of(q -> q.bool(b -> b.mustNot(current))))));
+		return AggregationDescriptor.forRange(agg, interval, agg.name(), missingName, null);
 	}
 
 	private double resolveRangeInterval(Agg agg) {
@@ -2194,7 +2277,9 @@ public class SearchService {
 		case SORT_FIELD_BRAND -> normalizeSortText(resolveReferentielValue(product, ReferentielKey.BRAND));
 		case SORT_FIELD_MODEL -> normalizeSortText(resolveReferentielValue(product, ReferentielKey.MODEL));
 		case SORT_FIELD_ECOSCORE -> {
-			Score score = product.ecoscore();
+			// Only a score of the vertical's current methodology counts, as on the page (GOU-4588)
+			Score score = ProductIndexability.shownImpactScore(product,
+					product.getVertical() == null ? null : verticalsConfigService.getConfigById(product.getVertical()));
 			yield score != null ? score.getValue() : null;
 		}
 		case "creationDate" -> product.getCreationDate();
@@ -2295,19 +2380,30 @@ public class SearchService {
 			AggregationDescriptor descriptor) {
 		var histogramAgg = aggregations.get(descriptor.histogramName);
 		var missingAgg = aggregations.get(descriptor.missingName);
-		var statsAgg = aggregations.get(descriptor.statsName);
+		var statsAgg = descriptor.statsName == null ? null : aggregations.get(descriptor.statsName);
 
 		List<AggregationBucketDto> buckets = new ArrayList<>();
 		Double min = null;
 		Double max = null;
-		if (statsAgg != null && statsAgg.aggregation().getAggregate().isStats()) {
+		// ImpactScore fields: histogram and stats are inside a filter aggregation (current methodology only)
+		boolean filtered = histogramAgg != null && histogramAgg.aggregation().getAggregate().isFilter();
+		var histogramAggregate = histogramAgg == null ? null : histogramAgg.aggregation().getAggregate();
+		if (filtered) {
+			var inner = histogramAggregate.filter().aggregations();
+			histogramAggregate = inner.get(CURRENT_HISTOGRAM);
+			var innerStats = inner.get(CURRENT_STATS);
+			if (innerStats != null && innerStats.isStats()) {
+				min = innerStats.stats().min();
+				max = innerStats.stats().max();
+			}
+		} else if (statsAgg != null && statsAgg.aggregation().getAggregate().isStats()) {
 			StatsAggregate stats = statsAgg.aggregation().getAggregate().stats();
 			min = stats.min();
 			max = stats.max();
 		}
 
-		if (histogramAgg != null && histogramAgg.aggregation().getAggregate().isHistogram()) {
-			HistogramAggregate histogram = histogramAgg.aggregation().getAggregate().histogram();
+		if (histogramAggregate != null && histogramAggregate.isHistogram()) {
+			HistogramAggregate histogram = histogramAggregate.histogram();
 			for (HistogramBucket bucket : histogram.buckets().array()) {
 				double from = bucket.key();
 				double to = from + descriptor.interval;
@@ -2319,6 +2415,11 @@ public class SearchService {
 			MissingAggregate missing = missingAgg.aggregation().getAggregate().missing();
 			if (missing.docCount() > 0) {
 				buckets.add(new AggregationBucketDto(MISSING_BUCKET, null, missing.docCount(), true));
+			}
+		} else if (filtered && missingAgg != null && missingAgg.aggregation().getAggregate().isFilter()) {
+			long notRated = missingAgg.aggregation().getAggregate().filter().docCount();
+			if (notRated > 0) {
+				buckets.add(new AggregationBucketDto(MISSING_BUCKET, null, notRated, true));
 			}
 		}
 
