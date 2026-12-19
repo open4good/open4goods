@@ -26,6 +26,9 @@ public class SharedTokenFilter extends OncePerRequestFilter {
 
     private static final String HEADER_NAME = "X-Shared-Token";
 
+    /** Principal of the authentication set for a valid {@code X-Shared-Token}: the frontend machine token. */
+    public static final String PRINCIPAL = "shared-token-user";
+
     private final SecurityProperties securityProperties;
 
     public SharedTokenFilter(SecurityProperties securityProperties) {
@@ -46,7 +49,7 @@ public class SharedTokenFilter extends OncePerRequestFilter {
             // Injecter ROLE_FRONTEND
             SimpleGrantedAuthority frontendRole = new SimpleGrantedAuthority(RolesConstants.ROLE_FRONTEND);
             Authentication auth = new UsernamePasswordAuthenticationToken(
-                "shared-token-user",  // ou null si pas d'identifiant spécifique
+                PRINCIPAL,
                 null,
                 List.of(frontendRole)
             );

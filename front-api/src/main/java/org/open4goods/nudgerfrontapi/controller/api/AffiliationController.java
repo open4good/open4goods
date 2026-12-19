@@ -3,10 +3,10 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-import java.util.Set;
 
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.nudgerfrontapi.config.SharedTokenFilter;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.exception.InvalidAffiliationTokenException;
 import org.slf4j.Logger;
@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -61,7 +62,8 @@ public class AffiliationController {
     /** OpenAPI description of {@link #CRAWLER_HEADER}, shared by the GET and POST operations. */
     static final String CRAWLER_HEADER_DESCRIPTION = "Token of the robot verified by the frontend (e.g. "
             + "'Storebot-Google'). Honoured only for a call authenticated by the frontend machine token "
-            + "(ROLE_FRONTEND); on an editor session it is ignored and the click is counted. When honoured, the "
+            + "(X-Shared-Token); on any other authentication (editor session, bearer token) it is ignored and the "
+            + "click is counted. When honoured, the "
             + "redirect is not counted as a click: no click, no vote, no click reference. Letters, digits, '.', '_' "
             + "and '-', at most 64 characters; an empty value is ignored and a malformed one is ignored with a "
             + "warning (the click is then counted).";
@@ -241,19 +243,19 @@ public class AffiliationController {
     }
 
     /**
-     * Tells whether the current call is authenticated by the frontend machine token: authority
-     * {@code ROLE_FRONTEND}, set by {@code SharedTokenFilter} from {@code X-Shared-Token}, and no editor authority
-     * ({@code ROLE_EDITOR}, editor session).
+     * Tells whether the current call is authenticated by the frontend machine token: the authentication set by
+     * {@link SharedTokenFilter} from {@code X-Shared-Token} (its principal, with authority {@code ROLE_FRONTEND}).
+     * The authority alone is not enough: a bearer token (editor session) replaces that authentication, and its roles
+     * come from configuration, so a bearer token is never a machine-token call, whatever its roles.
      *
      * @return {@code true} only for a machine-token call
      */
     private static boolean isMachineTokenCall() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null) {
-            return false;
-        }
-        Set<String> authorities = AuthorityUtils.authorityListToSet(authentication.getAuthorities());
-        return authorities.contains(RolesConstants.ROLE_FRONTEND) && !authorities.contains(RolesConstants.ROLE_EDITOR);
+        return authentication instanceof UsernamePasswordAuthenticationToken
+                && SharedTokenFilter.PRINCIPAL.equals(authentication.getPrincipal())
+                && AuthorityUtils.authorityListToSet(authentication.getAuthorities())
+                        .contains(RolesConstants.ROLE_FRONTEND);
     }
 
     /**

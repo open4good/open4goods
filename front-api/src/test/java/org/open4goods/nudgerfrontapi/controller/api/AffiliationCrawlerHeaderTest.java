@@ -12,6 +12,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -38,6 +41,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
@@ -79,6 +87,9 @@ class AffiliationCrawlerHeaderTest {
 
     @Autowired
     private AffiliationClickRepository clicks;
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
 
     private MockMvc mockMvc;
 
@@ -148,6 +159,29 @@ class AffiliationCrawlerHeaderTest {
         assertCounted(redirect(method)
                 .with(withFrontendRole ? jwt().authorities(editor, frontend) : jwt().authorities(editor))
                 .header(AffiliationController.CRAWLER_HEADER, "Storebot-Google"));
+    }
+
+    /**
+     * A real bearer token (decoded by the resource server) is never a machine-token call, whatever its roles and
+     * whatever the {@code X-Shared-Token} sent with it: the click is counted.
+     */
+    @ParameterizedTest
+    @CsvSource({ "ROLE_SITEEDITOR, test-shared-token", "ROLE_SITEEDITOR, wrong-token",
+            "ROLE_SITEEDITOR;ROLE_FRONTEND, test-shared-token", "ROLE_FRONTEND, test-shared-token",
+            "ROLE_FRONTEND, wrong-token" })
+    void bearerTokenWithTheHeaderShouldCountTheClick(String roles, String sharedToken) throws Exception {
+        assertCounted(redirect("GET")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer(roles.split(";")))
+                .header("X-Shared-Token", sharedToken)
+                .header(AffiliationController.CRAWLER_HEADER, "Storebot-Google"));
+    }
+
+    private String bearer(String... roles) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder().subject("editor@example.org").claim("roles", List.of(roles))
+                .issuedAt(now).expiresAt(now.plusSeconds(600)).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
     }
 
     /** Click and vote recorded, click reference of the network added: the redirect is counted as today. */

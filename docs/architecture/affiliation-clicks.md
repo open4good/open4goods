@@ -235,9 +235,10 @@ Contract, `GET` and `POST /affiliations/redirect`:
 - Optional header `X-Affiliation-Crawler: <robot token>` (e.g. `Storebot-Google`),
   documented in the OpenAPI of both operations.
 - The header is honoured only for a call authenticated by the frontend machine
-  token (`X-Shared-Token`, authority `ROLE_FRONTEND`). On an editor session
-  (`ROLE_EDITOR`), a valid header is ignored with a `WARN` and the click is
-  counted (click, vote and click reference).
+  token (the authentication `SharedTokenFilter` sets from `X-Shared-Token`). On
+  any other authentication, such as an editor session (bearer token, whatever
+  its roles), a valid header is ignored with a `WARN` and the click is counted
+  (click, vote and click reference).
 - The value is trimmed and must match `^[A-Za-z0-9._-]{1,64}$`. An empty value
   is treated as absent. A malformed value is ignored with a truncated `WARN`
   and the click is counted as today, so a malformed header opens no uncounted
@@ -256,8 +257,8 @@ Contract, `GET` and `POST /affiliations/redirect`:
 Trust invariants, to check in the review of any change to this controller or to
 the frontend server routes:
 
-- front-api honours the header only for the machine token, never for an editor
-  session (contract above, `AffiliationCrawlerHeaderTest`).
+- front-api honours the header only for the machine token, never for a bearer
+  token (contract above, `AffiliationCrawlerHeaderTest`).
 - In the frontend, only the calls of `useAffiliationService` may set the
   header, and only from the crawler the frontend verified itself (reverse then
   forward DNS of the client IP, GOU-4563).
