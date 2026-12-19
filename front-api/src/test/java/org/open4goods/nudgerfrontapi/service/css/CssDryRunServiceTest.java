@@ -1,7 +1,7 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -44,7 +44,7 @@ class CssDryRunServiceTest {
         properties = new CssProperties();
         properties.setEnabled(true);
         properties.setOutputDirectory(tmp.toString());
-        when(repository.exportAll(anyString())).thenAnswer(i -> Stream.of(CssTestFixtures.product(
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(CssTestFixtures.product(
                 CssTestFixtures.offer("shop-a.fr", 100))));
     }
 
@@ -72,7 +72,7 @@ class CssDryRunServiceTest {
         assertThat(restarted.persistedReport().orElseThrow().generatedAt()).isEqualTo("2026-12-18T04:00:00Z");
         assertThat(restarted.lastReport()).isNull();
         assertThat(restarted.isRunning()).isFalse();
-        verify(repository, times(1)).exportAll(anyString());
+        verify(repository, times(1)).getProductsMatchingVerticalId(any());
         assertThat(tmp.resolve("report.json.tmp")).doesNotExist();
     }
 
@@ -94,7 +94,7 @@ class CssDryRunServiceTest {
     void scheduledRunIsSkippedWhileARunIsInProgress(CapturedOutput output) throws Exception {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        when(repository.exportAll(anyString())).thenAnswer(i -> {
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> {
             entered.countDown();
             release.await(10, TimeUnit.SECONDS);
             return Stream.<Product>empty();
@@ -111,7 +111,7 @@ class CssDryRunServiceTest {
         }
 
         assertThat(output).contains("Scheduled CSS dry run skipped: a run is already in progress");
-        verify(repository, times(1)).exportAll(anyString());
+        verify(repository, times(1)).getProductsMatchingVerticalId(any());
         assertThat(service.persistedReport()).isPresent();
     }
 }
