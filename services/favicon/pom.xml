@@ -35,6 +35,16 @@
       <version>1.24.1</version>
     </dependency>
     
+    <!-- HTTP client with its own DNS resolver, bounded cache: versions managed by Spring Boot -->
+    <dependency>
+      <groupId>org.apache.httpcomponents.client5</groupId>
+      <artifactId>httpclient5</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+    </dependency>
+
     <!-- Dependency on commons services (for RemoteFileCachingService) -->
 
         <dependency>

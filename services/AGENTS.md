@@ -126,6 +126,9 @@ Each service has unique responsibilities and may have specific conventions beyon
 - Provide fallback icons
 - Optimize icon formats and sizes
 
+**Security**: read a requested URL or a link found in a page with
+`PublicWebClient` only ([module README](favicon/README.md#public-urls-only)).
+
 ---
 
 ### feedservice

@@ -20,7 +20,7 @@
     {
       "name": "favicon.urlTimeout",
       "type": "java.lang.Integer",
-      "description": "The URL read timeout in milliseconds for fetching HTML pages."
+      "description": "Longest duration, in milliseconds, of the read of a page or of an icon."
     },
     {
       "name": "favicon.fallbackUrl",

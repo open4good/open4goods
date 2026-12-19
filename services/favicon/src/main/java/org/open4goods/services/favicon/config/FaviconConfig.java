@@ -34,7 +34,7 @@ public class FaviconConfig {
     private Map<String, String> domainMapping;
 
     /**
-     * URL read timeout in milliseconds for fetching HTML pages.
+     * Longest duration, in milliseconds, of the read of a page or of an icon.
      */
     private int urlTimeout = 5000; // default to 5000 ms
 
