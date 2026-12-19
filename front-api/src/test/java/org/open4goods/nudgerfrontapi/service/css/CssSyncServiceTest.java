@@ -654,6 +654,17 @@ class CssSyncServiceTest {
     }
 
     @Test
+    void exactlyTenPercentOfDeletesAreSent() throws IOException {
+        CssSyncReport report = runWithDeletes(10);
+
+        assertThat(report.deleted()).isEqualTo(10);
+        assertThat(report.deleteGuard()).isNull();
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(client.deleted()).hasSize(10);
+        assertThat(savedState()).hasSize(90);
+    }
+
+    @Test
     void rateLimitSpacesTheCalls() throws IOException {
         properties.getSync().setMaxRequestsPerSecond(2); // 500 ms between two calls
         for (int i = 1; i <= 3; i++) {
