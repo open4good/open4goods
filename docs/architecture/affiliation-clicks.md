@@ -224,6 +224,39 @@ env `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`): the redirect is then exact
 the token URL (`FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED=false` switches a network off again). A network is switched on by a separate change, after a test click
 on a real link in beta and a test sale showing the reference in its report.
 
+## Verified Google crawlers, front-api contract (GOU-4599)
+
+Companion of the frontend section "Verified Google crawlers" (GOU-4563): the
+frontend lets a crawler it verified follow `/contrib/` and tells front-api so
+that the visit is not counted as a click. This section is the front-api side.
+
+Contract, `GET` and `POST /affiliations/redirect`:
+
+- Optional header `X-Affiliation-Crawler: <robot token>` (e.g. `Storebot-Google`),
+  documented in the OpenAPI of both operations.
+- The value is trimmed and must match `^[A-Za-z0-9._-]{1,64}$`. An empty value
+  is treated as absent. A malformed value is ignored with a truncated `WARN`
+  and the click is counted as today, so a malformed header opens no uncounted
+  path.
+- With a valid value the controller calls `AffiliationService.resolveCrawlerRedirect`
+  instead of `trackRedirect`. It only decrypts the token: no `AffiliationClick`,
+  no `ContributionVote`, no call to `AffiliationClickRefService` (the target URL
+  is returned as is, with no click reference for the network), and
+  `X-Affiliation-Origin` and `X-Affiliation-Content` are ignored. One `INFO`
+  line per visit gives the robot, the datasource and the target host (no token,
+  no full URL).
+- The answer is the same: `302`, `Location` = target, `Cache-Control: no-store`.
+  An invalid token gives the same `400` as before.
+- Without the header, `trackRedirect` is unchanged.
+
+Trust invariant: the whole controller is under `ROLE_FRONTEND` or `ROLE_EDITOR`,
+so an external client does not reach front-api. The frontend sets the header only
+from the crawler it verified itself (reverse then forward DNS of the client IP,
+GOU-4563) and never relays a header received from the client. Any caller
+holding the machine token could use the header to obtain an uncounted redirect
+(it carries no data beyond what the token already holds); the frontend invariant
+is what keeps real visitors counted.
+
 ## Metriks events
 
 Added after the commission events of `/api/metriks/affiliation`:

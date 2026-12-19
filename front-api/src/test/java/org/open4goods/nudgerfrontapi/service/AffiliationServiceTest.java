@@ -283,4 +283,35 @@ class AffiliationServiceTest {
             throw new IllegalStateException(exception);
         }
     }
+
+    @Test
+    void resolveCrawlerRedirectShouldKeepTheTokenUrlAndRecordNothing() {
+        AffiliationService service = serviceWithAwinClickRef();
+        String token = service.encryptAffiliationLink("darty.com", AWIN_URL, "0123456789012");
+
+        assertEquals(AWIN_URL, service.resolveCrawlerRedirect(token, "Storebot-Google"));
+
+        org.mockito.Mockito.verifyNoInteractions(affiliationClickRepository, contributionVoteRepository);
+    }
+
+    @Test
+    void resolveCrawlerRedirectShouldRejectAnInvalidToken() {
+        assertThrows(InvalidAffiliationTokenException.class,
+                () -> affiliationService.resolveCrawlerRedirect("broken", "Storebot-Google"));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"  ", "a b", "a/b", "é",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"})
+    void sanitiseCrawlerTokenShouldIgnoreAbsentBlankOrMalformedValues(String value) {
+        assertEquals(null, AffiliationService.sanitiseCrawlerToken(value));
+    }
+
+    @Test
+    void sanitiseCrawlerTokenShouldKeepTheTrimmedToken() {
+        assertEquals("Storebot-Google", AffiliationService.sanitiseCrawlerToken("  Storebot-Google "));
+        assertEquals("a.b_c-9", AffiliationService.sanitiseCrawlerToken("a.b_c-9"));
+        assertEquals("x".repeat(64), AffiliationService.sanitiseCrawlerToken("x".repeat(64)));
+    }
 }
