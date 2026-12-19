@@ -2,9 +2,10 @@
 
 This runbook reads the byte budget of each front-api Caffeine cache in
 production: `cache.weighted.size`, `cache.max.weight` and
-`cache.oversized.rejections`, exposed by `CacheConfig` since GOU-3644. It runs
-on the prod host as root (Ops, `server_exec` of the `Remote ops: nudger-prod`
-connection) and only reads.
+`cache.oversized.rejections`, exposed by `CacheConfig` since GOU-3644, and
+`cache.weigher.fallbacks`, since GOU-4626. It runs on the prod host as root
+(Ops, `server_exec` of the `Remote ops: nudger-prod` connection) and only
+reads.
 
 ## Access: the Actuator monitor identity
 
@@ -53,11 +54,13 @@ val() { get "$1?tag=cache:$2" 2>/dev/null | jq -r '.measurements[0].value // emp
 caches=$(get cache.weighted.size | jq -r '.availableTags[]|select(.tag=="cache")|.values[]' | sort)
 [ -n "$caches" ] || { echo "actuator refused or unreachable" >&2; exit 3; }
 echo "front-api caches, $(hostname) $(date -Is)"
-printf '%-28s %14s %14s %6s %10s\n' cache weighted_size max_weight used oversized
+printf '%-28s %14s %14s %6s %10s %10s\n' cache weighted_size max_weight used oversized fallbacks
 for c in $caches; do
   w=$(val cache.weighted.size "$c"); x=$(val cache.max.weight "$c"); r=$(val cache.oversized.rejections "$c")
+  f=$(val cache.weigher.fallbacks "$c")
   [ -n "$r" ] || r=-
-  printf '%-28s %14s %14s %5.1f%% %10s\n' "$c" "$w" "$x" "$(awk -v w="$w" -v x="$x" 'BEGIN{print (x>0?100*w/x:0)}')" "$r"
+  [ -n "$f" ] || f=-
+  printf '%-28s %14s %14s %5.1f%% %10s %10s\n' "$c" "$w" "$x" "$(awk -v w="$w" -v x="$x" 'BEGIN{print (x>0?100*w/x:0)}')" "$r" "$f"
 done
 ```
 
@@ -68,7 +71,7 @@ editing the command. Exit codes: 2, identity missing (render it with
 create it by hand); 3, 401 or front-api down (`systemctl status
 nudger-jvm@front-api`).
 
-Output on 2026-12-05 (sizes in bytes):
+Output on 2026-12-05 (sizes in bytes), before the `fallbacks` column:
 
 ```text
 front-api caches, NUDGER-PROD 2026-12-05T16:48:51+01:00
@@ -86,10 +89,21 @@ ONE_MINUTE_LOCAL_CACHE                    0       33554432   0.0%          0
   (`executor(Runnable::run)`, GOU-3644). A value above the budget for more
   than one read means the eviction no longer holds: compare with a class
   histogram (`jvmdiag`, skill `jvm-diagnostics`).
-- `oversized` counts values refused because they weigh more than 1/16 of the
-  budget (`BoundedCaffeineCache`). A counter that grows means those responses
-  are never cached: look at which endpoint produces them before raising the
-  budget.
+- `oversized` counts values measured, then refused because they weigh more than
+  1/16 of the budget (`BoundedCaffeineCache`). A counter that grows means those
+  responses are never cached: look at which endpoint produces them before
+  raising the budget.
+- `fallbacks` (`cache.weigher.fallbacks`) counts values the weigher could not
+  measure. Expected: 0. Any increase over 10 minutes is a defect to report to
+  the CTO, with the value class given by the warning `Weigher could not size`
+  in the front-api log (one per class and per start).
+- A refused value is in one counter only, and their sum is the number of values
+  answered without being cached. Neither threatens the heap: the byte budget
+  holds, the cost is a recomputation per request. `fallbacks` growing with
+  `weighted_size` near 0 means an empty cache: expect more load on
+  Elasticsearch. Before GOU-4626, an unmeasurable value was cached for 4 KB,
+  which filled the heap on 2026-12-19 (GOU-4619) while `weighted_size` stayed
+  under the budget.
 - Budgets and TTLs are `front.cache.*` (`CacheProperties`), set per
   environment in `application-active.yml` (open4goods-config).
 

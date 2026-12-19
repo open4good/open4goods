@@ -986,8 +986,14 @@ value weighed by `CacheValueWeigher` (JOL). Rules:
 - Never run blocking work (Elasticsearch, HTTP) on `ForkJoinPool.commonPool()` (`supplyAsync` without executor,
   parallel streams).
 - A value heavier than 1/16 of its cache budget is returned but not cached (`BoundedCaffeineCache`).
-- Meters per cache (tag `cache`): `cache.weighted.size` and `cache.max.weight` (bytes), `cache.oversized.rejections`,
-  next to the `CaffeineCacheMetrics` meters. A weigher fallback (4 KB) logs one warning per value class.
+- A value the weigher cannot measure is returned but not cached either, whatever the budget (GOU-4626), with one
+  warning per value class. A new cached type must be measurable: add it to `CacheValueWeigherTest`.
+- `CacheValueWeigher` sets `jol.magicFieldOffset=true` before the first JOL call (JOL reads it once; without it no
+  record can be measured) and walks the graph itself: never go back to `GraphLayout.parseInstance`, which follows
+  `Class` objects into the JVM caches and costs about 1 s per page of 100 products. No other class may use JOL.
+- Meters per cache (tag `cache`): `cache.weighted.size` and `cache.max.weight` (bytes), `cache.oversized.rejections`
+  (measured, too heavy) and `cache.weigher.fallbacks` (not measurable, 0 expected), next to the
+  `CaffeineCacheMetrics` meters.
 
 ## Migration notes
 

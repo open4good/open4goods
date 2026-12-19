@@ -37,6 +37,10 @@ class CacheConfigTest {
     /** Below the smallest Caffeine write buffer (128 entries), so no writer drains it inline. */
     private static final int ENTRIES_PER_THREAD = 30;
 
+    /** Weigher that fails on a {@code byte[]} only. */
+    private static final Weigher<Object, Object> UNMEASURABLE_PAGES =
+            (key, value) -> value instanceof byte[] ? CacheValueWeigher.UNMEASURABLE : 100;
+
     private final CountDownLatch releaseCommonPool = new CountDownLatch(1);
 
     @AfterEach
@@ -97,6 +101,39 @@ class CacheConfigTest {
         assertThat(cache.oversizedRejections()).isEqualTo(2);
     }
 
+    /** GOU-4626: refused whatever the budget, here one whose 16th exceeds the heaviest weight Caffeine accepts. */
+    @Test
+    void unmeasurableValueIsServedButNeverCached() throws Exception {
+        final CacheManager cacheManager = cacheManager(DataSize.ofGigabytes(64), UNMEASURABLE_PAGES);
+        final BoundedCaffeineCache cache =
+                (BoundedCaffeineCache) cacheManager.getCache(CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
+        assertThat(cache.maxEntryWeight()).isGreaterThan(Integer.MAX_VALUE);
+
+        cache.put("page", "measurable");
+        assertThat(cache.get("page")).isNotNull();
+
+        cache.put("page", new byte[1]);
+        assertThat(cache.putIfAbsent("other-page", new byte[1])).isNull();
+
+        assertThat(cache.getNativeCache().asMap()).isEmpty();
+        assertThat(cache.weigherFallbacks()).isEqualTo(2);
+        assertThat(cache.oversizedRejections()).isZero();
+    }
+
+    /** Path of {@code @Cacheable(sync = true)}: Caffeine calls the weigher itself, without the guard. */
+    @Test
+    void unmeasurableValueWeighedByCaffeineIsServedButNeverCached() throws Exception {
+        final CacheManager cacheManager = cacheManager(new CacheProperties().getOneHourMaxBytes(), UNMEASURABLE_PAGES);
+        final BoundedCaffeineCache cache =
+                (BoundedCaffeineCache) cacheManager.getCache(CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
+        final byte[] page = new byte[1];
+
+        assertThat(cache.get("page", () -> page)).isSameAs(page);
+
+        assertThat(cache.getNativeCache().asMap()).isEmpty();
+        assertThat(cache.weigherFallbacks()).isEqualTo(1);
+    }
+
     @Test
     void valueIsWeighedOncePerInsertion() throws Exception {
         final AtomicInteger weighings = new AtomicInteger();
@@ -127,6 +164,7 @@ class CacheConfigTest {
         assertThat(registry.get("cache.max.weight").tag("cache", name).gauge().value())
                 .isEqualTo((double) DataSize.ofMegabytes(1).toBytes());
         assertThat(registry.get("cache.oversized.rejections").tag("cache", name).functionCounter().count()).isEqualTo(1.0);
+        assertThat(registry.get("cache.weigher.fallbacks").tag("cache", name).functionCounter().count()).isZero();
     }
 
     private static CacheManager cacheManager(final DataSize oneHourMaxBytes, final Weigher<Object, Object> weigher)

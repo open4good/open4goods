@@ -17,10 +17,15 @@ import java.util.concurrent.atomic.LongAdder;
  * cached; each refusal increments {@link #oversizedRejections()}, exposed as the
  * {@code cache.oversized.rejections} counter by {@link CacheConfig}.</p>
  *
+ * <p>A value that could not be measured ({@link CacheValueWeigher#UNMEASURABLE}) is refused the same way, whatever
+ * the budget, and counted apart by {@link #weigherFallbacks()} ({@code cache.weigher.fallbacks}): caching it would
+ * turn the byte budget into a number of entries (GOU-4626).</p>
+ *
  * <p>The value is weighed once: the weight computed for the guard is handed over to Caffeine
  * through {@link GuardedWeigher}, because walking a large object graph with JOL is costly.
  * {@link #get(Object, java.util.concurrent.Callable)} (only used by {@code @Cacheable(sync = true)},
- * absent from front-api) is not guarded.</p>
+ * absent from front-api) is not guarded: Caffeine weighs the value itself and drops one heavier than the whole
+ * budget, hence an unmeasurable one as long as the budget is under 2 GB.</p>
  */
 public final class BoundedCaffeineCache extends CaffeineCache {
 
@@ -71,6 +76,11 @@ public final class BoundedCaffeineCache extends CaffeineCache {
         return oversizedRejections.sum();
     }
 
+    /** @return number of values that could not be measured, hence not cached */
+    public long weigherFallbacks() {
+        return weigher.fallbacks.sum();
+    }
+
     /** @return heaviest value, in bytes, accepted in the cache */
     public long maxEntryWeight() {
         return maxEntryWeight;
@@ -78,11 +88,14 @@ public final class BoundedCaffeineCache extends CaffeineCache {
 
     private boolean admit(final Object key, final @Nullable Object value) {
         final int weight = weigher.weighAndRemember(key, toStoreValue(value));
-        if (weight <= maxEntryWeight) {
+        final boolean measured = weight != CacheValueWeigher.UNMEASURABLE;
+        if (measured && weight <= maxEntryWeight) {
             return true;
         }
         weigher.forget();
-        oversizedRejections.increment();
+        if (measured) {
+            oversizedRejections.increment();
+        }
         // Drop any previous value so the cache never serves an older answer than the caller got.
         evict(key);
         LOGGER.debug("Cache {} refused a {} bytes value (max {} bytes) for key {}", getName(), weight,
@@ -99,6 +112,7 @@ public final class BoundedCaffeineCache extends CaffeineCache {
 
         private final Weigher<Object, Object> delegate;
         private final ThreadLocal<Weighed> lastWeighed = new ThreadLocal<>();
+        private final LongAdder fallbacks = new LongAdder();
 
         public GuardedWeigher(final Weigher<Object, Object> delegate) {
             this.delegate = delegate;
@@ -110,12 +124,20 @@ public final class BoundedCaffeineCache extends CaffeineCache {
             if (last != null && last.value() == value) {
                 return last.weight();
             }
-            return delegate.weigh(key, value);
+            return measure(key, value);
         }
 
         int weighAndRemember(final Object key, final Object value) {
-            final int weight = delegate.weigh(key, value);
+            final int weight = measure(key, value);
             lastWeighed.set(new Weighed(value, weight));
+            return weight;
+        }
+
+        private int measure(final Object key, final Object value) {
+            final int weight = delegate.weigh(key, value);
+            if (weight == CacheValueWeigher.UNMEASURABLE) {
+                fallbacks.increment();
+            }
             return weight;
         }
 
