@@ -1,9 +1,9 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 const runtimeConfig = vi.hoisted(() => ({
-  public: { hcaptchaSiteKey: 'key', designV1Enabled: false as boolean },
+  public: { hcaptchaSiteKey: 'key', designV1Enabled: true },
 }))
 
 mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)
@@ -21,11 +21,18 @@ vi.mock('vue-i18n', async importOriginal => ({
   }),
 }))
 
+// Renders every slot the page could pass, so a slot coming back shows up in the markup.
 const PageHeaderStub = defineComponent({
   name: 'PageHeaderStub',
-  setup(_props, { slots }) {
+  props: { title: { type: String, default: '' } },
+  setup(props, { slots }) {
     return () =>
-      h('header', [slots.description?.(), slots.media?.(), slots.default?.()])
+      h('header', [
+        h('h1', props.title),
+        slots.description?.(),
+        slots.media?.(),
+        slots.default?.(),
+      ])
   },
 })
 
@@ -41,31 +48,27 @@ const mountContactPage = async () => {
   })
 }
 
-const heroCardClasses = async () => {
-  const wrapper = await mountContactPage()
-  const card = wrapper.find('[aria-labelledby="contact-hero-card-heading"]')
-  expect(card.exists()).toBe(true)
-  return { wrapper, classes: card.classes() }
-}
+describe('contact page', () => {
+  // The form is the only way in: no direct email line between banner and form.
+  it('renders the banner and the form only', async () => {
+    const wrapper = await mountContactPage()
+    const sections = Array.from(
+      (wrapper.element as HTMLElement).children,
+      element => element.tagName.toLowerCase()
+    )
 
-describe('contact page hero card theme', () => {
-  afterEach(() => {
-    runtimeConfig.public.designV1Enabled = false
+    expect(sections).toEqual(['header', 'contact-form-card-stub'])
+    expect(wrapper.find('a[href^="mailto:"]').exists()).toBe(false)
   })
 
-  it('keeps the legacy dark theme when the DA v1 flag is off', async () => {
-    const { classes } = await heroCardClasses()
+  // The DA v1 banner takes a title and a two-line intro, no list nor card
+  // (docs/design/bandeau-en-tete.md).
+  it('passes no description or media slot to the page banner', async () => {
+    const wrapper = await mountContactPage()
+    const header = wrapper.find('header')
 
-    expect(classes).toContain('v-theme--dark')
-    expect(classes).not.toContain('v-theme--dark-v1')
-  })
-
-  it('uses the v1 dark theme when the DA v1 flag is on', async () => {
-    runtimeConfig.public.designV1Enabled = true
-
-    const { wrapper, classes } = await heroCardClasses()
-
-    expect(classes).toContain('v-theme--dark-v1')
-    expect(wrapper.find('header').findAll('.v-theme--dark')).toHaveLength(0)
+    expect(header.find('h1').text()).toBe('contact.hero.title')
+    expect(header.findAll('ul')).toHaveLength(0)
+    expect(header.findAll('.v-card')).toHaveLength(0)
   })
 })
