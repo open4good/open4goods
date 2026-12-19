@@ -372,3 +372,10 @@ html.proto-on .home-solution__image { aspect-ratio: 2 / 3; width: min(66%, 320px
 html.proto-on .home-solution__list { margin: 0; padding: 0; row-gap: clamp(1rem, 2.5vw, 1.5rem); }
 html.proto-on .home-solution__label { font-size: clamp(1.05rem, 2.4vw, 1.25rem); }
 html.proto-on .home-solution__icon { font-size: clamp(1.65rem, 5vw, 2rem); }
+/* Lot 4 : dans la colonne de 1 200 px, la recherche dans la liste ne tient plus avec le tri à 190 px et chevauchait
+   « Comment nous classons ». Retirée de la barre de la page catégorie à toutes les largeurs (déjà retirée sous 960 px),
+   en P comme en B. La page de recherche garde la sienne. */
+@media (min-width: 960px) {
+  html.proto-on .category-page .category-results-toolbar { grid-template-columns: minmax(0, 1fr) auto !important; }
+  html.proto-on .category-page .category-results-toolbar__section--center { display: none !important; }
+}
