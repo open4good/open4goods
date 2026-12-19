@@ -10,94 +10,8 @@
       background="image"
       background-image-asset-key="contactBackground"
       surface-variant="pulse"
-      layout="2-columns"
       container="xl"
-    >
-      <template #description>
-        <div v-if="!hasPrefill">
-          <p class="mb-6">{{ t('contact.hero.description') }}</p>
-          <ul class="contact-hero__highlights" role="list">
-            <li
-              v-for="item in heroHighlights"
-              :key="item.text"
-              class="contact-hero__highlight"
-            >
-              <v-icon
-                :icon="item.icon"
-                size="26"
-                class="contact-hero__highlight-icon"
-              />
-              <span class="contact-hero__highlight-text">{{ item.text }}</span>
-            </li>
-          </ul>
-        </div>
-      </template>
-
-      <template #media>
-        <v-card
-          v-if="!hasPrefill"
-          elevation="10"
-          rounded="xl"
-          color="primary"
-          :theme="heroCardTheme"
-          aria-labelledby="contact-hero-card-heading"
-          role="region"
-        >
-          <div class="contact-hero__card-overlay" aria-hidden="true" />
-          <div class="contact-hero__card-inner">
-            <div class="contact-hero__badge">
-              <v-icon
-                icon="mdi-message-badge-outline"
-                size="34"
-                aria-hidden="true"
-              />
-            </div>
-            <h2 id="contact-hero-card-heading" class="contact-hero__card-title">
-              {{ t('contact.hero.channels.title') }}
-            </h2>
-            <p class="contact-hero__card-description">
-              {{ t('contact.hero.channels.subtitle') }}
-            </p>
-            <v-divider class="contact-hero__card-divider" />
-            <v-list
-              bg-color="transparent"
-              density="comfortable"
-              lines="one"
-              role="list"
-              class="pa-0"
-            >
-              <v-list-item
-                v-for="channel in heroChannels"
-                :key="channel.label"
-                :title="channel.label"
-                :subtitle="channel.description"
-                class="contact-hero__card-item rounded-lg"
-                role="listitem"
-              >
-                <template #prepend>
-                  <v-avatar color="white" size="40">
-                    <v-icon :icon="channel.icon" color="primary" size="24" />
-                  </v-avatar>
-                </template>
-              </v-list-item>
-            </v-list>
-          </div>
-        </v-card>
-      </template>
-    </PageHeader>
-
-    <v-container class="contact-page__direct-email page-column py-6">
-      <i18n-t
-        keypath="contact.directEmail"
-        tag="p"
-        class="text-body-large text-center mb-0"
-        data-test="contact-direct-email"
-      >
-        <template #email>
-          <a :href="`mailto:${CONTACT_EMAIL}`">{{ CONTACT_EMAIL }}</a>
-        </template>
-      </i18n-t>
-    </v-container>
+    />
 
     <ContactFormCard
       :site-key="siteKey"
@@ -117,22 +31,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FetchError } from 'ofetch'
 import type { ContactResponseDto } from '~~/shared/api-client'
-import { DESIGN_V1_THEME_NAMES } from '~~/shared/constants/theme'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
-import { CONTACT_EMAIL } from '~/constants/contact'
 import type { ContactFormPayload } from '~/components/domains/contact/ContactFormCard.vue'
-
-interface HeroHighlight {
-  icon: string
-  text: string
-}
-
-interface HeroContactChannel {
-  icon: string
-  label: string
-  description: string
-}
 
 definePageMeta({
   ssr: true,
@@ -143,9 +44,6 @@ const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
-
-// The hero card stays dark, on the v1 dark theme (GOU-3978).
-const heroCardTheme = DESIGN_V1_THEME_NAMES.dark
 
 const siteKey = computed(() => runtimeConfig.public.hcaptchaSiteKey ?? '')
 const submitting = ref(false)
@@ -183,40 +81,7 @@ const titleOverride = ref<string | null>(null)
 const pageTitle = computed(() =>
   titleOverride.value ? titleOverride.value : String(t('contact.hero.title'))
 )
-const hasPrefill = computed(() =>
-  Boolean(initialSubject.value || initialMessage.value || prefillTitleKey.value)
-)
-
 const linkedinUrl = computed(() => String(t('siteIdentity.links.linkedin')))
-
-const heroHighlights = computed<HeroHighlight[]>(() => [
-  {
-    icon: 'mdi-account-heart-outline',
-    text: String(t('contact.hero.highlights.commitment')),
-  },
-  {
-    icon: 'mdi-leaf-circle-outline',
-    text: String(t('contact.hero.highlights.impact')),
-  },
-])
-
-const heroChannels = computed<HeroContactChannel[]>(() => [
-  {
-    icon: 'mdi-email-fast-outline',
-    label: String(t('contact.hero.channels.support.label')),
-    description: String(t('contact.hero.channels.support.description')),
-  },
-  {
-    icon: 'mdi-account-group-outline',
-    label: String(t('contact.hero.channels.partnerships.label')),
-    description: String(t('contact.hero.channels.partnerships.description')),
-  },
-  {
-    icon: 'mdi-shield-check-outline',
-    label: String(t('contact.hero.channels.trust.label')),
-    description: String(t('contact.hero.channels.trust.description')),
-  },
-])
 
 const applyTitleOverride = () => {
   if (!prefillTitleKey.value) {
@@ -374,65 +239,4 @@ useHead(() => ({
   display: flex
   flex-direction: column
   gap: 0
-
-.contact-hero__highlights
-  display: grid
-  gap: 0.75rem
-  padding: 0
-  margin: 0
-  list-style: none
-
-.contact-hero__highlight
-  display: flex
-  gap: 0.75rem
-  align-items: flex-start
-
-.contact-hero__highlight-icon
-  flex-shrink: 0
-
-.contact-hero__highlight-text
-  font-size: 1.05rem
-  line-height: 1.55
-
-.contact-hero__card-overlay
-  position: absolute
-  inset: 0
-  background: linear-gradient(180deg, rgba(var(--v-theme-hero-overlay-soft), 0.08) 0%, rgba(var(--v-theme-hero-overlay-soft), 0.02) 100%)
-  pointer-events: none
-
-.contact-hero__card-inner
-  position: relative
-  padding: clamp(1.75rem, 4vw, 2.6rem)
-  display: flex
-  flex-direction: column
-  gap: 1.1rem
-
-.contact-hero__badge
-  display: inline-flex
-  width: 3.5rem
-  height: 3.5rem
-  border-radius: 50%
-  align-items: center
-  justify-content: center
-  background: rgba(var(--v-theme-hero-overlay-strong), 0.18)
-  color: white
-
-.contact-hero__card-title
-  font-size: 1.35rem
-  font-weight: 700
-  margin: 0
-
-.contact-hero__card-description
-  font-size: 1rem
-  opacity: 0.92
-  margin: 0
-
-.contact-hero__card-divider
-  opacity: 0.2
-
-.contact-hero__card-item
-  transition: background-color 0.2s ease
-
-  &:hover
-    background-color: rgba(var(--v-theme-hero-overlay-soft), 0.08)
 </style>

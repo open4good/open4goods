@@ -4,7 +4,7 @@
     class="contact-form"
     aria-labelledby="contact-form-heading"
   >
-    <v-container class="py-12">
+    <v-container class="page-column py-12">
       <v-row justify="center">
         <v-col cols="12" md="10" lg="8">
           <v-card class="contact-form__card" elevation="8" rounded="xl">

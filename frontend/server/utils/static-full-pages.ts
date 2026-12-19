@@ -35,7 +35,7 @@ Goulven FURET, entrepreneur individuel (micro-entreprise), exploitant le Site so
 Adresse : 8 Venelle de Keralloche, 29200 Brest, France<br>
 SIRET : 945 307 593 00018 – Code APE : 6202A<br>
 TVA : franchise en base, TVA non applicable (art. 293 B du CGI)<br>
-Contact : <a href="mailto:goulven@nudger.fr">goulven@nudger.fr</a><br>
+Contact : <a href="https://nudger.fr/contact">formulaire de contact</a><br>
 Responsable de la publication : Goulven FURET</p>
 <p><strong>Hébergement :</strong><br>
 Hetzner Online GmbH,<br>
@@ -89,7 +89,7 @@ Nudger peut être amené à interrompre l’accès au Site pour effectuer des op
 <li><a href="https://nudger.fr/politique-confidentialite">Politique de Confidentialité</a></li>
 </ul>
 <hr>
-<p><em>« Dernière mise à jour : 29 octobre 2026 »</em></p>`,
+<p><em>« Dernière mise à jour : 19 décembre 2026 »</em></p>`,
     },
   },
   'webpages:default:data-privacy:WebHome': {
@@ -105,7 +105,7 @@ Nudger peut être amené à interrompre l’accès au Site pour effectuer des op
 <a href="https://www.linkedin.com/in/goulven-furet-b448b582/">Goulven FURET</a><br>
 8 Venelle de Keralloche, 29200 Brest, France<br>
 SIRET : 945 307 593 00018<br>
-Contact : <a href="mailto:goulven@nudger.fr">goulven@nudger.fr</a></p>
+Contact : <a href="https://nudger.fr/contact">formulaire de contact</a></p>
 <p><strong>Délégué à la Protection des Données (DPO) :</strong><br>
 Goulven FURET (contact identique)</p>
 <h2>3. Données collectées et finalités</h2>
@@ -176,7 +176,7 @@ Pensez à joindre un justificatif d’identité en cas de demande sensible.</p>
 Nudger – Goulven FURET</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de l’autorité de contrôle compétente (CNIL en France : <a href="https://www.cnil.fr/fr/plaintes">https://www.cnil.fr/fr/plaintes</a>).</p>
 <hr>
-<p><em>« Dernière mise à jour : 29 novembre 2026 »</em></p>`,
+<p><em>« Dernière mise à jour : 19 décembre 2026 »</em></p>`,
     },
   },
 }

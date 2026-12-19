@@ -1374,29 +1374,7 @@
       "title": "Tell us more about you"
     },
     "hero": {
-      "channels": {
-        "partnerships": {
-          "description": "Looking to collaborate, integrate Nudger data or co-create initiatives? Let's explore it together.",
-          "label": "Partnerships & ecosystem"
-        },
-        "subtitle": "Pick the topic that suits you best-every request reaches the same caring team.",
-        "support": {
-          "description": "Questions about the comparator or trouble signing in? We will guide you step by step.",
-          "label": "Product & user support"
-        },
-        "title": "How we can help",
-        "trust": {
-          "description": "Media, institutions or researchers can reach us for interviews, testimonies and key figures.",
-          "label": "Press & civic impact"
-        }
-      },
-      "description": "Tell us more about your project, your organisation or the way you use Nudger so we can connect you with the right people.",
       "eyebrow": "Let's talk",
-      "highlights": {
-        "commitment": "Replies within two working days for most requests.",
-        "expertise": "Product, data and impact experts dedicated to responsible commerce.",
-        "impact": "Every message helps us build a fairer, more sustainable marketplace."
-      },
       "subtitle": "Partnerships, product questions or impact insights? Our team is ready.",
       "title": "We would love to hear from you"
     },
@@ -1409,8 +1387,7 @@
       "title": {
         "question": "A question?"
       }
-    },
-    "directEmail": "Prefer email? Write to us at {email}."
+    }
   },
   "error": {
     "page": {
