@@ -328,7 +328,7 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
-  /** Rank level in the category, V1 included (designV1Enabled, GOU-4068).
+  /** Rank level in the category, V1 included (GOU-4068).
    * Undefined keeps the historical wording; a level or null names the rank
    * or no level at all, never a fixed score threshold. */
   positionLevel: {
