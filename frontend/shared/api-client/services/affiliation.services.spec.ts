@@ -107,6 +107,28 @@ describe('useAffiliationService.resolveRedirect', () => {
     expect(without.headers).toEqual({ Accept: 'x' })
   })
 
+  it('sends X-Affiliation-Crawler for a verified crawler (GOU-4563)', async () => {
+    redirectPostRawMock.mockRejectedValue(
+      new ResponseErrorCtor(302, { Location: 'https://example.com/post' })
+    )
+    const service = useAffiliationService('fr')
+
+    await service.resolveRedirect({
+      token: 't',
+      method: 'POST',
+      crawler: 'Storebot-Google',
+    })
+
+    const init = await redirectPostRawMock.mock.calls[0]?.[1]({
+      init: { headers: { Accept: 'x' } },
+    })
+    expect(init.headers).toEqual({
+      Accept: 'x',
+      'X-Affiliation-Crawler': 'Storebot-Google',
+    })
+    expect(init.redirect).toBe('manual')
+  })
+
   it('returns redirect details for GET requests', async () => {
     redirectGetRawMock.mockRejectedValueOnce(
       new ResponseErrorCtor(302, { Location: 'https://example.com/get' })
