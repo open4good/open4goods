@@ -1,5 +1,6 @@
 package org.open4goods.services.contribution.model;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +25,16 @@ public record AffiliationClickStats(Map<String, Long> clicksShort, Map<String, L
      * @param total  all clicks of the window
      */
     public record ClickCounts(Map<String, Long> clicks, long total) {
+    }
+
+    /**
+     * Clicks of one day.
+     *
+     * @param date   day, in the time zone of the request
+     * @param clicks per {@link AffiliationNetwork#key()}, every network present (0 when it has no click)
+     * @param total  all clicks of the day
+     */
+    public record DayClicks(LocalDate date, Map<String, Long> clicks, long total) {
     }
 
     /**

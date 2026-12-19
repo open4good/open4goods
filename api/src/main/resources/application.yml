@@ -294,6 +294,10 @@ metriks:
     base-url: https://plausible.nudger.fr
     site-id: nudger.fr
     api-key:
+  # GET /api/metriks/live: response cached 1 h, or 10 min when a source is in error (TimeOne: 3 calls per 15 min).
+  live:
+    cache-ttl: PT1H
+    error-ttl: PT10M
   affiliation:
     kwanko:
       # No dedicated secret: reuses the Kwanko feed token (API_KWANKO_TOKEN, GOU-1379).

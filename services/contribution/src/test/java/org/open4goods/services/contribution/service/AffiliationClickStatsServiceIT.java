@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.AffiliationClickStats;
+import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.OriginClicks;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
@@ -229,6 +232,33 @@ class AffiliationClickStatsServiceIT {
                 .read(LONG_START, SHORT_START, END.toEpochMilli(), 20, 50);
 
         assertThat(stats.topOriginsLong()).containsExactly(new OriginClicks("/fours/foo", 1));
+    }
+
+    @Test
+    void countByDay_cutsTheDaysInTheZoneAcrossTheClockChange() {
+        createIndex();
+        // Paris goes back from CEST to CET on 2026-10-25 at 01:00Z: that day lasts 25 hours, from 24T22:00Z to 25T23:00Z.
+        List<AffiliationClick> clicks = new ArrayList<>();
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-22T21:59:00Z"))); // 22, excluded
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-24T21:59:00Z"))); // 24 23:59
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-24T22:30:00Z"))); // 25 00:30
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-25T00:30:00Z"))); // 25 02:30 CEST
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-25T01:30:00Z"))); // 25 02:30 CET
+        clicks.add(click("boulanger.com", "https://track.effiliation.com/r", Instant.parse("2026-10-25T22:30:00Z"))); // 25
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-25T23:30:00Z"))); // 26 00:30
+        clicks.add(click("darty.com", "https://www.awin1.com/a", Instant.parse("2026-10-26T23:00:00Z"))); // 27, excluded
+        operations.save(clicks);
+        operations.indexOps(AffiliationClick.class).refresh();
+
+        List<DayClicks> days = new AffiliationClickStatsService(operations).countByDay(LocalDate.parse("2026-10-23"),
+                LocalDate.parse("2026-10-26"), ZoneId.of("Europe/Paris"));
+
+        assertThat(days).extracting(DayClicks::date).containsExactly(LocalDate.parse("2026-10-23"),
+                LocalDate.parse("2026-10-24"), LocalDate.parse("2026-10-25"), LocalDate.parse("2026-10-26"));
+        assertThat(days).extracting(DayClicks::total).containsExactly(0L, 1L, 4L, 1L);
+        assertThat(days.get(0).clicks()).containsEntry("awin", 0L).hasSize(7);
+        assertThat(days.get(2).clicks()).containsEntry("awin", 3L).containsEntry("effiliation", 1L)
+                .containsEntry("other", 0L).hasSize(7);
     }
 
     @Test

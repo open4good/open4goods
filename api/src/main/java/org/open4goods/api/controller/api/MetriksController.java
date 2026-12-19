@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.open4goods.api.dto.metriks.MetriksEvent;
+import org.open4goods.api.dto.metriks.MetriksLiveResponse;
 import org.open4goods.api.dto.metriks.MetriksPeriod;
 import org.open4goods.api.dto.metriks.MetriksResponse;
 import org.open4goods.api.services.metriks.GoogleSearchConsoleService;
@@ -19,6 +20,7 @@ import org.open4goods.api.services.metriks.GoogleSearchConsoleService.Row;
 import org.open4goods.api.services.metriks.GoogleSearchConsoleService.TopRows;
 import org.open4goods.api.services.metriks.GoogleSearchConsoleService.TemplateReport;
 import org.open4goods.api.services.metriks.GoogleSearchConsoleService.Totals;
+import org.open4goods.api.services.metriks.MetriksLiveService;
 import org.open4goods.api.services.metriks.PageSpeedInsightsService;
 import org.open4goods.api.services.metriks.SeoTemplateAnalyzer;
 import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService;
@@ -67,19 +69,22 @@ public class MetriksController {
     private final GoogleSearchConsoleService searchConsoleService;
     private final AffiliationMetriksService affiliationMetriksService;
     private final PageSpeedInsightsService pageSpeedInsightsService;
+    private final MetriksLiveService metriksLiveService;
 
     public MetriksController(FeedService feedService,
                              ElasticsearchOperations elasticsearchOperations,
                              ProductRepository productRepository,
                              GoogleSearchConsoleService searchConsoleService,
                              AffiliationMetriksService affiliationMetriksService,
-                             PageSpeedInsightsService pageSpeedInsightsService) {
+                             PageSpeedInsightsService pageSpeedInsightsService,
+                             MetriksLiveService metriksLiveService) {
         this.feedService = feedService;
         this.elasticsearchOperations = elasticsearchOperations;
         this.productRepository = productRepository;
         this.searchConsoleService = searchConsoleService;
         this.affiliationMetriksService = affiliationMetriksService;
         this.pageSpeedInsightsService = pageSpeedInsightsService;
+        this.metriksLiveService = metriksLiveService;
     }
 
     @GetMapping("/system")
@@ -237,6 +242,26 @@ public class MetriksController {
         MetriksResponse response = newResponse();
         response.setEvents(affiliationMetriksService.collectEvents());
         return response;
+    }
+
+    @GetMapping("/live")
+    @Operation(
+            summary = "Get live traffic, outbound clicks and affiliation revenue, per day over 56 days",
+            description = "Read live from Plausible (Stats API v2), the affiliation-clicks index and the affiliation "
+                    + "networks, then cached (metriks.live.cache-ttl, 1 h; metriks.live.error-ttl, 10 min when a source "
+                    + "is in error; one computation at a time, at most 60 s). Days are those of Europe/Paris (zone); "
+                    + "lastDay = yesterday, firstDay = lastDay - 55. 'sources': id (plausible, clicks, awin, "
+                    + "effiliation, kwanko, tradetracker, timeone, materielnet, amazon, other), kind (traffic, clicks, "
+                    + "revenue, clicks_only), status (ok, error, disabled) and a secret-free message. 'days' (56 rows) "
+                    + "and 'networks[].days': visitors, visits, pageviews, clicks, commissionPending, "
+                    + "commissionValidated (EUR) and sales, by sale date, declined excluded; generated commissions = "
+                    + "pending + validated. 'windows': 1d (yesterday), prev1d, 7d [D-7, D-1], prev7d [D-14, D-8], "
+                    + "28d [D-28, D-1], prev28d [D-56, D-29], each with start, end and the Plausible aggregate "
+                    + "(visitors, visits, pageviews), plus topSources (10) and topPages (20) for 1d, 7d and 28d. A "
+                    + "figure of a source in error is null, never 0. Always answers 200.")
+    @ApiResponse(responseCode = "200", description = "Live Metriks figures")
+    public MetriksLiveResponse getLiveMetrics() {
+        return metriksLiveService.live();
     }
 
     /**

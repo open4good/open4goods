@@ -65,6 +65,14 @@ mvn --offline -pl api -am clean install
   bornes `date_range` sont ceux du fuseau de rapport du site dans Plausible : il doit être réglé sur Europe/Paris. Une
   clé absente, une erreur HTTP ou une réponse illisible lève `PlausibleException` (message sans clé, ni URL, ni corps) :
   jamais un zéro ; un jour sans événement est un vrai 0, rempli par le client.
+- `GET /api/metriks/live` (GOU-4573) : `MetriksLiveService` lit en parallèle Plausible (série par jour, agrégats de
+  `1d`, `prev1d`, `7d`, `prev7d`, `28d`, `prev28d`, tops sources et pages), les clics par jour
+  (`AffiliationClickStatsService.countByDay`, `date_histogram` au fuseau Europe/Paris) et chaque réseau
+  (`AffiliationMetriksService.readDays`, mêmes règles que `/affiliation`), dans un délai global de 60 s : une source
+  encore en cours est annulée et passe `error`. Source en erreur : mesures `null`, jamais 0 ; réseau sans bean
+  (TimeOne, Materiel.net non activés) : `disabled`. Le calcul ne lève jamais. Cache `metriks.live.cache-ttl`
+  (`PT1H`), ou `metriks.live.error-ttl` (`PT10M`) si une source est en erreur, un seul calcul à la fois. "1d" = hier
+  à Paris ; Plausible doit rapporter dans le même fuseau (réglage du site).
 - Personnes : `oauth2Login` Google, câblé seulement si la registration `google` existe
   (`spring.security.oauth2.client.registration.google.*`, rendue depuis `GOOGLE_SSO_CLIENT_ID/SECRET`). E-mail
   vérifié et présent dans `api.security.google-sso.role-allowlist` (`ApiOidcUserService`), sinon 403. Pas de

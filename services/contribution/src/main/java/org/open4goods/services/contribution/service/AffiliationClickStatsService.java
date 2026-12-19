@@ -1,5 +1,7 @@
 package org.open4goods.services.contribution.service;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -10,6 +12,7 @@ import java.util.Map;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.AffiliationClickStats;
 import org.open4goods.services.contribution.model.AffiliationClickStats.ClickCounts;
+import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.OriginClicks;
 import org.open4goods.services.contribution.model.AffiliationNetwork;
@@ -22,6 +25,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
+import co.elastic.clients.elasticsearch._types.aggregations.CalendarInterval;
+import co.elastic.clients.elasticsearch._types.aggregations.DateHistogramBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.FilterAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.MultiTermLookup;
 import co.elastic.clients.elasticsearch._types.aggregations.MultiTermsBucket;
@@ -55,6 +60,7 @@ public class AffiliationClickStatsService {
     private static final String AGG_CONTENT = "content";
     private static final String AGG_NO_CONTENT = "no_content";
     private static final String AGG_ORIGIN = "origin";
+    private static final String AGG_DAYS = "days";
     private static final String EPOCH_MILLIS = "epoch_millis";
 
     private final ElasticsearchOperations elasticsearchOperations;
@@ -153,6 +159,45 @@ public class AffiliationClickStatsService {
             throw new IllegalStateException("Elasticsearch returned no aggregation for " + AffiliationClick.INDEX_NAME);
         }
         return new ClickCounts(perNetwork(aggregate(aggregations, AGG_NETWORKS)), hits.getTotalHits());
+    }
+
+    /**
+     * Counts the clicks of each day of {@code [first, last]}, per network and in total, with a single
+     * {@code date_histogram} request whose days are those of {@code zone} (a day lasts 23 or 25 hours when the clock
+     * changes).
+     *
+     * @param first first day, inclusive
+     * @param last  last day, inclusive
+     * @param zone  time zone of the days
+     * @return one entry per day, in order, a day without click counting {@code 0}
+     * @throws RuntimeException when Elasticsearch cannot answer (unreachable, missing index...)
+     */
+    public List<DayClicks> countByDay(LocalDate first, LocalDate last, ZoneId zone) {
+        NativeQuery query = NativeQuery.builder()
+                .withQuery(tsRange(first.atStartOfDay(zone).toInstant().toEpochMilli(),
+                        last.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()))
+                .withAggregation(AGG_DAYS, Aggregation.of(a -> a
+                        .dateHistogram(h -> h.field(AffiliationClick.FIELD_TS).calendarInterval(CalendarInterval.Day)
+                                .timeZone(zone.getId()).format("yyyy-MM-dd"))
+                        .aggregations(AGG_NETWORKS, networksAggregation())))
+                .withMaxResults(0)
+                .build();
+        SearchHits<AffiliationClick> hits = elasticsearchOperations.search(query, AffiliationClick.class,
+                IndexCoordinates.of(AffiliationClick.INDEX_NAME));
+        ElasticsearchAggregations aggregations = (ElasticsearchAggregations) hits.getAggregations();
+        if (aggregations == null) {
+            throw new IllegalStateException("Elasticsearch returned no aggregation for " + AffiliationClick.INDEX_NAME);
+        }
+        Map<LocalDate, DayClicks> byDay = new LinkedHashMap<>();
+        for (DateHistogramBucket bucket : aggregate(aggregations, AGG_DAYS).dateHistogram().buckets().array()) {
+            LocalDate day = LocalDate.parse(bucket.keyAsString());
+            byDay.put(day, new DayClicks(day, perNetwork(bucket.aggregations().get(AGG_NETWORKS)), bucket.docCount()));
+        }
+        List<DayClicks> days = new ArrayList<>();
+        for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+            days.add(byDay.getOrDefault(day, new DayClicks(day, perNetwork(null), 0)));
+        }
+        return List.copyOf(days);
     }
 
     /**
@@ -304,14 +349,15 @@ public class AffiliationClickStatsService {
     }
 
     /**
-     * Clicks per network key, every known network present (0 when it has no bucket).
+     * Clicks per network key, every known network present (0 when it has no bucket, or when {@code terms} is
+     * {@code null}).
      */
     private static Map<String, Long> perNetwork(Aggregate terms) {
         Map<String, Long> counts = new LinkedHashMap<>();
         for (AffiliationNetwork network : AffiliationNetwork.values()) {
             counts.put(network.key(), 0L);
         }
-        for (StringTermsBucket bucket : terms.sterms().buckets().array()) {
+        for (StringTermsBucket bucket : terms == null ? List.<StringTermsBucket>of() : terms.sterms().buckets().array()) {
             String key = bucket.key().stringValue();
             if (counts.containsKey(key)) {
                 counts.put(key, bucket.docCount());

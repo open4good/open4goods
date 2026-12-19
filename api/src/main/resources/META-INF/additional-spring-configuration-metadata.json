@@ -164,6 +164,18 @@
       "defaultValue": ""
     },
     {
+      "name": "metriks.live.cache-ttl",
+      "type": "java.time.Duration",
+      "description": "Validity of a complete GET /api/metriks/live response; one computation at a time, concurrent calls wait for it.",
+      "defaultValue": "PT1H"
+    },
+    {
+      "name": "metriks.live.error-ttl",
+      "type": "java.time.Duration",
+      "description": "Validity of a GET /api/metriks/live response with a source in error, so that the failure is retried soon without hammering a limited network API (TimeOne: 3 calls per 15 minutes).",
+      "defaultValue": "PT10M"
+    },
+    {
       "name": "metriks.affiliation.awin.publisher-id",
       "type": "java.lang.String",
       "description": "Awin publisher id (numeric) read by the Metriks affiliation report. Empty: the Awin events are in error (missing credential). Production: METRIKS_AFFILIATION_AWIN_PUBLISHER_ID in /etc/open4goods/api.env.",

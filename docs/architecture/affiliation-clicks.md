@@ -341,6 +341,13 @@ Declined sales are ignored. A network in error is left out and puts the event in
 healthy networks kept); when the clicks cannot be read the event is in `error` with no row (message with the
 exception type only). A network that does not echo the click reference sends all its sales to the unattached row.
 
+### Clicks per day for `/api/metriks/live` (GOU-4573)
+
+`AffiliationClickStatsService.countByDay(first, last, zone)`: one `date_histogram` request (calendar day,
+`time_zone` = the Metriks zone, Europe/Paris) with the per-network `terms` under each day, one entry per day of
+`[first, last]` (a day without click counts 0; the day of the clock change lasts 23 or 25 hours). Proof on a real
+Elasticsearch: `AffiliationClickStatsServiceIT.countByDay_cutsTheDaysInTheZoneAcrossTheClockChange`.
+
 ## Kwanko revenues (GOU-1379)
 
 `KwankoReportClient` (api, `services/metriks/affiliation`) reads
