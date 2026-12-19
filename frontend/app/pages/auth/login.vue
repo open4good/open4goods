@@ -1,6 +1,20 @@
 <template>
-  <v-container style="max-width: 400px">
-    <h1 class="text-title-large font-weight-bold mb-6 text-center">
+  <div>
+  <!-- PROTOTYPE GOU-4593 (lot 9) : bandeau commun, h1 à gauche, une action. -->
+  <PageBanner
+    v-if="protoPlanche.on.value"
+    tone="plain"
+    heading-id="login-title"
+    :title="$t('auth.login.title')"
+    :breadcrumbs="[{ title: 'Accueil', link: '/' }, { title: $t('auth.login.title') }]"
+  >
+    <template #intro><p>Connectez-vous avec votre compte Google.</p></template>
+  </PageBanner>
+  <v-container :class="{ 'proto-login': protoPlanche.on.value }" style="max-width: 400px">
+    <h1
+      v-if="!protoPlanche.on.value"
+      class="text-title-large font-weight-bold mb-6 text-center"
+    >
       {{ $t('auth.login.title') }}
     </h1>
     <template v-if="isGoogleSsoEnabled">
@@ -15,9 +29,13 @@
       </v-btn>
     </template>
   </v-container>
+  </div>
 </template>
 
 <script setup lang="ts">
+// PROTOTYPE GOU-4593 (lot 9).
+const protoPlanche = useProtoPlanche()
+
 import { isSafeRedirectTarget } from '~~/shared/utils/_safe-redirect'
 
 definePageMeta({

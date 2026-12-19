@@ -1,9 +1,25 @@
 <template>
+  <div>
+  <!-- PROTOTYPE GOU-4593 (hors lot) : bandeau commun blanc à filet, nom de marque en casse de titre. -->
+  <PageBanner
+    v-if="protoPlanche.on.value"
+    tone="plain"
+    heading-id="brand-title"
+    :title="protoBrandTitle"
+    :breadcrumbs="[{ title: 'Accueil', link: '/' }, { title: 'Marques' }, { title: protoBrandTitle }]"
+    :meta="protoBrandMeta"
+  >
+    <template #intro>
+      <p>{{ t('brands.page.intro', { brand: protoBrandTitle }) }}</p>
+    </template>
+  </PageBanner>
   <v-container class="py-6 py-md-10" max-width="1100">
-    <h1 class="text-headline-large mb-4">{{ brandName }}</h1>
-    <p class="brand-page__intro mb-8">
-      {{ t('brands.page.intro', { brand: brandName }) }}
-    </p>
+    <template v-if="!protoPlanche.on.value">
+      <h1 class="text-headline-large mb-4">{{ brandName }}</h1>
+      <p class="brand-page__intro mb-8">
+        {{ t('brands.page.intro', { brand: brandName }) }}
+      </p>
+    </template>
 
     <v-row v-if="verticals.length">
       <v-col
@@ -45,9 +61,24 @@
     <!-- Press articles reviewed by Nudger, never controversies (GOU-4475). -->
     <BrandNewsSection v-if="news.length" :news="news" class="mt-8" />
   </v-container>
+  </div>
 </template>
 
 <script setup lang="ts">
+// PROTOTYPE GOU-4593 (hors lot) : bandeau de la page marque.
+const protoPlanche = useProtoPlanche()
+const protoBrandTitle = computed(() => {
+  const name = String(brandName.value ?? '')
+  return name === name.toUpperCase() && name.length > 3
+    ? name.charAt(0) + name.slice(1).toLowerCase()
+    : name
+})
+const protoBrandMeta = computed(() => {
+  const list = verticals.value ?? []
+  const rated = list.reduce((sum, v) => sum + (v.score?.productCount ?? 0), 0)
+  return `${list.length} catégories · ${rated} produits notés`
+})
+
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 

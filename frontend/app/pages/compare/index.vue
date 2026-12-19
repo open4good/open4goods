@@ -185,7 +185,7 @@
     </div>
 
     <v-container
-      v-else-if="canDisplayComparison"
+      v-else-if="canDisplayComparison && (!protoPlanche.on.value || protoReady)"
       fluid
       class="compare-page__content"
     >
