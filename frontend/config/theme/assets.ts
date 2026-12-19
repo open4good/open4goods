@@ -42,19 +42,12 @@ export const THEME_ASSET_KEYS = [
 export type ThemeAssetKey = (typeof THEME_ASSET_KEYS)[number]
 export type ThemeAssetConfig = Partial<Record<ThemeAssetKey, string>>
 
-// Assets of the DA v1, read only when runtimeConfig.public.designV1Enabled is on; a missing key keeps
-// the base asset. Empty since GOU-4203: the brand gradient logo of the dark theme
-// (docs/design/mode-sombre.md, choice 3) became its base asset.
-export const designV1ThemeAssets: Partial<Record<ThemeName, ThemeAssetConfig>> =
-  {}
-
+// One set of assets per preference (`light` renders `nudger-v1`, `dark` renders `dark-v1`, GOU-4552). The dark
+// logo is the brand gradient one (docs/design/mode-sombre.md, choice 3, GOU-4203).
 export const resolveThemeAssetPath = (
   key: ThemeAssetKey,
-  themeName: ThemeName,
-  designV1Enabled: boolean
-): string | undefined =>
-  (designV1Enabled ? designV1ThemeAssets[themeName]?.[key] : undefined) ??
-  themeAssets[themeName]?.[key]
+  themeName: ThemeName
+): string | undefined => themeAssets[themeName]?.[key]
 
 // ----------------------------------------------------------------------------
 // Types pour les sections parallax

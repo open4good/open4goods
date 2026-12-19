@@ -49,7 +49,7 @@ Numérotation du document `fondations-v0` de GOU-3618 : la décision 1 (périmè
 
 ## 3. Mise en œuvre : sombre A complet (GOU-3893)
 
-Relevé sur le build de production, drapeau `designV1Enabled` allumé, cookie sombre, à 390 et 1440 px : accueil, `/televiseurs` (filtres ouverts), une sous-catégorie, une fiche, la recherche, le comparateur, `/impact-score` et un article, plus les menus, le tiroir de filtres et la barre collante. Avant : 30 textes sous AA (accueil 14, sous-catégorie 16), infobulles et puces plates en #C8C8C8 (défauts sombres de Vuetify). Après : 0 texte sous AA, aucune surface claire hors celles gardées exprès.
+Relevé sur le build de production, DA v1 servie, cookie sombre, à 390 et 1440 px : accueil, `/televiseurs` (filtres ouverts), une sous-catégorie, une fiche, la recherche, le comparateur, `/impact-score` et un article, plus les menus, le tiroir de filtres et la barre collante. Avant : 30 textes sous AA (accueil 14, sous-catégorie 16), infobulles et puces plates en #C8C8C8 (défauts sombres de Vuetify). Après : 0 texte sous AA, aucune surface claire hors celles gardées exprès.
 
 - Surfaces Vuetify du thème `dark-v1` (`surface-variant`, `surface-bright`, `surface-light`) : `surface.raised`, texte `text.primary`.
 - En-tête : `surface.header` au lieu de la surface de page.

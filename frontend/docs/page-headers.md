@@ -20,7 +20,7 @@ Multiple header implementations exist to suit different page designs. The Generi
 
 ## internal: PageHeader Component
 
-The `PageHeader` (`app/components/shared/header/PageHeader.vue`) is the unified component for standard pages. It resolves theme assets via `useThemeAsset`.
+The `PageHeader` (`app/components/shared/header/PageHeader.vue`) is the unified component for standard pages. It renders the common page banner of the DA v1, `components/shared/hero/PageBanner.vue` (`docs/design/bandeau-en-tete.md`): breadcrumb, title, one intro, one action, white with a rule. It draws no background, eyebrow, parallax or image, and resolves no theme asset (GOU-4551, GOU-4552).
 
 ### Usage Example
 
@@ -28,27 +28,19 @@ The `PageHeader` (`app/components/shared/header/PageHeader.vue`) is the unified 
 <PageHeader
   title="My Page Title"
   subtitle="A descriptive subtitle"
-  background="image"
-  background-image-asset-key="heroBackground"
   container="semi-fluid"
 />
 ```
 
 ### Configuration Options
 
-| Prop                      | Type                                                       | Default             | Description                                        |
-| :------------------------ | :--------------------------------------------------------- | :------------------ | :------------------------------------------------- |
-| `title`                   | `string`                                                   | -                   | Main heading (H1).                                 |
-| `subtitle`                | `string`                                                   | -                   | Subheading text.                                   |
-| `background`              | `'surface-variant' \| 'image' \| 'gradient' \| 'parallax'` | `'surface-variant'` | Background style.                                  |
-| `backgroundImageAssetKey` | `ThemeAssetKey`                                            | -                   | Key to resolve background image from theme assets. |
-| `container`               | `'fluid' \| 'semi-fluid' \| 'lg' \| 'xl'`                  | `'lg'`              | Container width.                                   |
-| `eyebrow`                 | `string`                                                   | -                   | Small uppercase label above title.                 |
+| Prop          | Type                                      | Default | Description                                                        |
+| :------------ | :---------------------------------------- | :------ | :----------------------------------------------------------------- |
+| `title`       | `string`                                  | -       | Main heading (H1).                                                 |
+| `subtitle`    | `string`                                  | -       | Intro of the banner.                                               |
+| `meta`        | `string`                                  | -       | One meta line under the title.                                     |
+| `breadcrumbs` | `{ label: string, href?: string }[]`      | `[]`    | Breadcrumb; `Accueil › title` when empty.                          |
+| `primaryCta`  | object                                    | -       | The action of the banner, unless the page gives an `actions` slot. |
+| `container`   | `'fluid' \| 'semi-fluid' \| 'lg' \| 'xl'` | `'lg'`  | Container width.                                                   |
 
-### Theme Asset Integration
-
-1.  **Define Asset**: Ensure the asset key (e.g., `heroBackground`) is defined in `frontend/config/theme/assets.ts`.
-2.  **Configure Theme Assets**: Map the key to a path in `frontend/config/theme/assets.ts`.
-3.  **Use Prop**: Pass `background-image-asset-key="heroBackground"` to `PageHeader`.
-
-**Note**: Specialized heroes (`ContactHero`, `OpendataHero`, etc.) do **not** currently support `PageHeader` theme asset backgrounds, as they rely on `HeroSurface` or custom CSS.
+`eyebrow`, `background`, `backgroundImageAssetKey`, `variant` and the other props of the former header are still declared in `PageHeaderProps` (`types.ts`), so that the pages passing them do not leak HTML attributes, but they are not drawn.

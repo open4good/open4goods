@@ -170,7 +170,6 @@ export const useThemedAsset = (
 
 export const useThemeAsset = (assetKey: MaybeRef<ThemeAssetKey>) => {
   const themeName = useCurrentThemeName()
-  const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
   const assetUrl = shallowRef('')
   let requestId = 0
 
@@ -184,11 +183,7 @@ export const useThemeAsset = (assetKey: MaybeRef<ThemeAssetKey>) => {
 
     const candidates: string[] = []
 
-    const fromTheme = resolveThemeAssetPath(
-      key,
-      themeName.value,
-      designV1Enabled
-    )
+    const fromTheme = resolveThemeAssetPath(key, themeName.value)
     const fromCommon = themeAssets.common?.[key]
     const fallback = themeAssets[THEME_ASSETS_FALLBACK]?.[key]
 

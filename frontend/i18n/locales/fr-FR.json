@@ -20,7 +20,6 @@
     },
     "article": {
       "draftBanner": "Brouillon : ce guide n'est pas publié. Il n'est visible que sur la bêta, pour relecture.",
-      "eyebrow": "Guide d'achat",
       "progressAria": "Progression de lecture de l'article",
       "readingTime": "Env. {minutes} min de lecture",
       "updated": "Mis à jour {date}",
@@ -49,7 +48,6 @@
   },
   "blog": {
     "article": {
-      "back": "Retour",
       "draftBanner": "Brouillon : cet article n'est pas publié. Il n'est visible que sur la bêta, pour relecture.",
       "empty": "Le contenu de cet article sera disponible bientôt.",
       "featuredImageAlt": "Image mise en avant pour {title}",
@@ -57,11 +55,9 @@
         "title": "Les produits les mieux notés"
       },
       "progressAria": "Progression de lecture de l'article",
-      "readingTime": "Env. {minutes} min de lecture",
       "readingTimeShort": "{minutes} min",
       "toc": "Sommaire",
-      "tocAria": "Sommaire de l'article",
-      "updated": "Mis à jour le {date}"
+      "tocAria": "Sommaire de l'article"
     },
     "breadcrumbs": {
       "blog": "Blog",
@@ -209,7 +205,6 @@
         "ariaLabel": "Carte contexte du héros présentant la promesse Nudger"
       },
       "highlightsScrollCta": "Faire défiler vers les promesses : {title}",
-      "background": "hero-background.webp",
       "categoryBadges": {
         "viewAll": "Toutes les Catégories"
       }
@@ -925,7 +920,6 @@
       },
       "noResults": "Aucun produit ne correspond aux filtres sélectionnés.",
       "noResultsHelper": "Essayez d'ajuster vos filtres ou vos termes de recherche pour trouver ce que vous cherchez.",
-      "notRated": "Non noté",
       "offerCount": {
         "one": "{count} offre",
         "other": "{count} offres"
@@ -1546,7 +1540,6 @@
       "description": "Ce que mesure l'Impact Score de Nudger, ce qu'il ne mesure pas, comment lire la note sur 20 et quelles sont ses limites. Méthode publiée, historique des versions."
     },
     "hero": {
-      "eyebrow": "Impact Score",
       "title": "L'Impact Score",
       "intro": "Une note sur 20 pour comparer des produits d'une même catégorie, à partir de données publiques, de fabricants et de marchands. La méthode est publiée, versionnée et datée."
     },
@@ -2357,7 +2350,6 @@
     "form": {
       "label": "Rechercher dans le catalogue",
       "placeholder": "Saisissez un produit, une marque ou un GTIN",
-      "hint": "Tapez un produit ou une marque : Nudger compare les offres des marchands partenaires.",
       "ariaLabel": "Rechercher un produit, une marque ou un GTIN",
       "submit": "Rechercher"
     },
@@ -2867,11 +2859,8 @@
         "sentence": "{price}, {impact}.",
         "sentenceImpactOnly": "{impact}.",
         "sentencePriceOnly": "{price}.",
-        "impactLabel": "Impact Score",
         "energyLabel": "Classe énergie",
         "priceLabel": "Prix",
-        "betterThan": "mieux que {percent} % des {items}",
-        "notRatedBadge": "Non noté",
         "notRatedDetail": "pas encore noté dans sa catégorie",
         "note": {
           "label": "ImpactScore",
@@ -2892,13 +2881,6 @@
             "good": "impact au-dessus de la médiane",
             "fair": "impact sous la médiane",
             "poor": "impact parmi les moins bien classés"
-          },
-          "v1": {
-            "excellent": "impact excellent",
-            "good": "bon impact",
-            "fair": "impact correct",
-            "poor": "impact moyen",
-            "insufficient": "impact faible"
           }
         },
         "impactLead": {
@@ -2908,13 +2890,6 @@
             "good": "Impact au-dessus de la médiane",
             "fair": "Impact sous la médiane",
             "poor": "Impact parmi les moins bien classés"
-          },
-          "v1": {
-            "excellent": "Impact excellent",
-            "good": "Bon impact",
-            "fair": "Impact correct",
-            "poor": "Impact moyen",
-            "insufficient": "Impact faible"
           }
         }
       },
@@ -3988,7 +3963,6 @@
       "loading": "Chargement de la documentation",
       "article": "Article de documentation",
       "toc": "Sur cette page",
-      "tags": "Tags",
       "updated": "Mis à jour",
       "previous": "Précédent",
       "next": "Suivant",
