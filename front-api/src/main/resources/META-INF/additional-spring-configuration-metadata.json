@@ -954,7 +954,7 @@
       "name": "front.css.sync.max-products-per-run",
       "type": "java.lang.Integer",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
-      "description": "Maximum calls (inserts and deletes) per run, 0 for no limit.",
+      "description": "Maximum calls (inserts, deletes and new tries) per run, 0 for no limit.",
       "defaultValue": 0
     },
     {
@@ -963,6 +963,13 @@
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
       "description": "Maximum calls per second, 0 for no limit.",
       "defaultValue": 2.0
+    },
+    {
+      "name": "front.css.sync.max-concurrent-requests",
+      "type": "java.lang.Integer",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Maximum calls in flight at the same time (at least 1), within max-requests-per-second.",
+      "defaultValue": 4
     },
     {
       "name": "front.css.sync.verticals",
@@ -974,7 +981,7 @@
       "name": "front.css.sync.max-consecutive-failures",
       "type": "java.lang.Integer",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
-      "description": "Consecutive failed calls aborting a run.",
+      "description": "Consecutive failed calls aborting a run, in the order of the answers.",
       "defaultValue": 10
     }
   ]

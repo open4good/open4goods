@@ -4,7 +4,8 @@ import com.google.shopping.css.v1.CssProductInput;
 
 /**
  * Port towards the Google CSS API (GOU-2081). Implementations: {@link GoogleCssProductsClient} (real calls) and
- * {@link SimulatedCssProductsClient} (tests and dry run).
+ * {@link SimulatedCssProductsClient} (tests and dry run). One instance receives overlapping calls from several threads
+ * (GOU-4530): an implementation must be thread-safe, and neither retry nor pace by itself ({@link CssSyncService} does).
  */
 public interface CssProductsClient {
 

@@ -8,12 +8,20 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
@@ -28,9 +36,11 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import com.google.protobuf.util.JsonFormat;
@@ -53,15 +63,32 @@ import io.micrometer.core.instrument.Timer;
  * With {@code front.css.sync.gtins} (closed list of the first sample), the other products are ignored and, once their
  * vertical is fully scanned, deleted from Google if they were sent before.
  * A failed call leaves the state of that product untouched, so the next run retries it without resending the rest.
- * Metrics: {@code css.products.sent|rejected|deleted|expired} and {@code css.products.sync.duration}; each completed
- * report is also kept in {@link CssSyncHistoryStore}, which survives a restart (GOU-4497).
+ * <p>
+ * Threads (GOU-4530). One run at a time, on the thread of this service ({@code css-sync}), never on the shared
+ * {@code @Scheduled} thread of front-api. The calls of a vertical overlap, up to
+ * {@code front.css.sync.max-concurrent-requests}: the {@code css-sync-call-*} threads only make the call and hand over
+ * its {@link Answer}. The run thread alone holds the rest (pace, cap, state, counters, checkpoints), so nothing of
+ * {@link Run} is shared. No call is in flight between two verticals, before the final deletes and when the state is
+ * saved at the end of a run.
+ * </p>
+ * Metrics: {@code css.products.sent|rejected|deleted|expired}, {@code css.products.sync.duration} and
+ * {@code css.products.call.duration} (one call to Google, by operation and result); each completed report is also kept
+ * in {@link CssSyncHistoryStore}, which survives a restart (GOU-4497).
  */
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = { "enabled", "sync.enabled" }, havingValue = "true")
-public class CssSyncService {
+public class CssSyncService implements DisposableBean {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CssSyncService.class);
     private static final int SAVE_EVERY = 50;
+    private static final String QUOTA_EXCEEDED = "RESOURCE_EXHAUSTED";
+    /** Refusals that every other call of the run would get too: the run stops at the first one. */
+    private static final Set<String> ACCESS_DENIED = Set.of("PERMISSION_DENIED", "UNAUTHENTICATED");
+    /** New tries of a call refused by the quota; the pauses (10, 20, 40 s) outlast the minute of a Google quota. */
+    private static final int QUOTA_RETRIES = 3;
+    private static final Duration QUOTA_FIRST_PAUSE = Duration.ofSeconds(10);
+    /** Time given at shutdown to the calls in flight, once the state is saved. */
+    private static final Duration STOP_TIMEOUT = Duration.ofSeconds(10);
 
     private final ProductRepository productRepository;
     private final VerticalsConfigService verticalsConfigService;
@@ -76,7 +103,16 @@ public class CssSyncService {
     private final CssSyncStateStore store;
     private final CssSyncHistoryStore history;
     private final AtomicBoolean running = new AtomicBoolean();
+    private final AtomicBoolean scheduled = new AtomicBoolean();
+    /**
+     * Thread of the runs. Private on purpose: as a bean, Spring Boot would no longer create its default scheduler and
+     * every {@code @Scheduled} job of front-api would move to this thread.
+     */
+    private final ScheduledExecutorService scheduler = Executors
+            .newSingleThreadScheduledExecutor(Thread.ofPlatform().name("css-sync").daemon().factory());
     private volatile CssSyncReport last;
+    /** Beyond the 60 s a call of the Google client lasts at most: an answer that late never comes. Set by tests. */
+    Duration answerTimeout = Duration.ofMinutes(2);
 
     /**
      * @param productRepository      product index
@@ -123,15 +159,44 @@ public class CssSyncService {
     }
 
     /**
-     * Scheduled entry point; failures are logged, never propagated to the scheduler.
+     * Schedules the runs once the application is ready: the first one after {@code front.css.sync.initial-delay}, the
+     * next ones {@code front.css.sync.interval} after the end of the previous one. Later events are ignored.
      */
-    @Scheduled(initialDelayString = "${front.css.sync.initial-delay:PT5M}",
-            fixedDelayString = "${front.css.sync.interval:PT6H}")
-    public void scheduledRun() {
+    @EventListener(ApplicationReadyEvent.class)
+    public void onApplicationReady() {
+        if (scheduled.compareAndSet(false, true)) {
+            CssProperties.Sync sync = properties.getSync();
+            scheduler.scheduleWithFixedDelay(this::scheduledRun, sync.getInitialDelay().toMillis(),
+                    sync.getInterval().toMillis(), TimeUnit.MILLISECONDS);
+        }
+    }
+
+    /**
+     * Scheduled entry point. Every failure is logged, errors included: one that escapes would silently cancel the next
+     * runs.
+     */
+    void scheduledRun() {
         try {
             run();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             LOGGER.error("CSS synchronisation failed", e);
+        }
+    }
+
+    /**
+     * Stops the runs: no new call, the state is saved at once, then at each answer of the calls in flight, for
+     * {@link #STOP_TIMEOUT} at most (a later answer is lost: the next run sends that product again). Spring destroys
+     * this bean before the client it depends on.
+     */
+    @Override
+    public void destroy() {
+        scheduler.shutdownNow();
+        try {
+            if (!scheduler.awaitTermination(STOP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) {
+                LOGGER.warn("CSS synchronisation still running {} after the stop request", STOP_TIMEOUT);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -162,23 +227,35 @@ public class CssSyncService {
         }
     }
 
-    /** Mutable counters and throttle of one run. */
+    /** Counters, pace and calls in flight of one run. Used by the run thread only, except {@link #answers}. */
     private final class Run {
         final CssProperties.Sync sync = properties.getSync();
+        final int maxInFlight = Math.max(1, sync.getMaxConcurrentRequests());
         final Instant now = clock.instant();
         final CssSyncState state;
+        final ExecutorService callers;
+        /** Filled by the call threads, in the order of the answers of Google. */
+        final BlockingQueue<Answer> answers = new LinkedBlockingQueue<>();
         final Map<String, Long> rejected = new TreeMap<>();
-        long examined, inserted, renewed, deleted, unchanged, expired, calls, sinceSave;
-        int consecutiveFailures;
-        boolean capped, aborted;
+        long examined, inserted, renewed, deleted, unchanged, expired, calls, sinceSave, callNanos;
+        int consecutiveFailures, inFlight;
+        boolean capped, aborted, interrupted;
+        /** Set once a product was refused by the quota after every new try: the next ones are not worth the pauses. */
+        boolean quotaGivenUp;
+        Throwable unexpected;
         Instant lastCall;
+        Instant pausedUntil;
 
-        Run(CssSyncState state) {
+        Run(CssSyncState state, ExecutorService callers) {
             this.state = state;
+            this.callers = callers;
         }
 
         /** @return false when the cap is reached or the run is aborted: no more call may be made */
         boolean canCall() {
+            if (Thread.interrupted()) {
+                interrupted();
+            }
             if (aborted) {
                 return false;
             }
@@ -189,24 +266,76 @@ public class CssSyncService {
             return true;
         }
 
-        void throttle() {
-            if (sync.getMaxRequestsPerSecond() > 0) {
-                long minIntervalMs = (long) (1000 / sync.getMaxRequestsPerSecond());
-                Instant earliest = lastCall == null ? null : lastCall.plusMillis(minIntervalMs);
-                Instant current = clock.instant();
-                if (earliest != null && current.isBefore(earliest)) {
-                    sleeper.accept(Duration.between(current, earliest).toMillis());
-                }
+        /**
+         * Sleeps until the rate limit and the quota pause allow the next call.
+         *
+         * @return true when it slept: answers may have come in meanwhile, so the caller must check again
+         */
+        boolean waitForTurn() {
+            Instant earliest = pausedUntil;
+            if (lastCall != null && sync.getMaxRequestsPerSecond() > 0) {
+                Instant next = lastCall.plusMillis((long) (1000 / sync.getMaxRequestsPerSecond()));
+                earliest = earliest == null || next.isAfter(earliest) ? next : earliest;
             }
-            lastCall = clock.instant();
-            calls++;
+            Instant current = clock.instant();
+            if (earliest == null || !current.isBefore(earliest)) {
+                return false;
+            }
+            sleeper.accept(Math.max(1, Duration.between(current, earliest).toMillis()));
+            return true;
         }
 
-        void failed(CssClientException e, String id) {
-            rejected.merge(e.reason(), 1L, Long::sum);
-            meterRegistry.counter("css.products.rejected", "reason", e.reason()).increment();
-            LOGGER.warn("CSS call rejected for {}: {} ({})", id, e.reason(), e.getMessage());
-            if (++consecutiveFailures >= sync.getMaxConsecutiveFailures()) {
+        void start(Call call) {
+            lastCall = clock.instant();
+            calls++;
+            callers.execute(() -> answers.add(call(call)));
+            inFlight++;
+        }
+
+        /**
+         * @return the next answer, waiting for it: an interruption stops the new calls, never the recording
+         * @throws IllegalStateException when no answer comes (its thread died): the run fails instead of holding the
+         *                               locks for ever
+         */
+        Answer nextAnswer() {
+            while (true) {
+                try {
+                    Answer answer = answers.poll(answerTimeout.toMillis(), TimeUnit.MILLISECONDS);
+                    if (answer == null) {
+                        int lost = inFlight;
+                        inFlight = 0;
+                        throw new IllegalStateException("No answer from " + lost + " CSS calls for " + answerTimeout);
+                    }
+                    inFlight--;
+                    return answer;
+                } catch (InterruptedException e) {
+                    interrupted();
+                }
+            }
+        }
+
+        /** No new call from now on. The state is saved at once: the JVM may stop before the end of the run. */
+        void interrupted() {
+            if (!interrupted) {
+                interrupted = true;
+                aborted = true;
+                LOGGER.warn("CSS synchronisation interrupted: {} calls in flight to record, no new call", inFlight);
+                save(this);
+            }
+        }
+
+        void failed(String reason, String message, String id) {
+            rejected.merge(reason, 1L, Long::sum);
+            meterRegistry.counter("css.products.rejected", "reason", reason).increment();
+            LOGGER.warn("CSS call rejected for {}: {} ({})", id, reason, message);
+            consecutiveFailures++;
+            if (aborted) {
+                return;
+            }
+            if (ACCESS_DENIED.contains(reason)) {
+                aborted = true;
+                LOGGER.error("CSS synchronisation aborted: access refused by Google ({})", reason);
+            } else if (consecutiveFailures >= sync.getMaxConsecutiveFailures()) {
                 aborted = true;
                 LOGGER.error("CSS synchronisation aborted after {} consecutive failures", consecutiveFailures);
             }
@@ -214,7 +343,22 @@ public class CssSyncService {
     }
 
     private CssSyncReport doRun() throws IOException {
-        Run run = new Run(store.load());
+        ExecutorService callers = Executors
+                .newThreadPerTaskExecutor(Thread.ofVirtual().name("css-sync-call-", 0).factory());
+        Run run = null;
+        try {
+            run = new Run(store.load(), callers);
+            return doRun(run);
+        } finally {
+            // No call is left, except one that outlived answerTimeout: not waited for, or it would hold the locks
+            callers.shutdownNow();
+            if (run != null && run.interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private CssSyncReport doRun(Run run) throws IOException {
         Function<String, MerchantDomain> resolver = merchantDomainsService.domainResolver();
         Set<String> selected = run.sync.getVerticals();
         Set<String> gtins = closedList(run.sync.getGtins());
@@ -239,14 +383,9 @@ public class CssSyncService {
                 }
             }
             // Products gone from the index of a fully scanned vertical are no longer eligible
-            for (var entry : List.copyOf(run.state.entries().entrySet())) {
-                if (!run.canCall()) {
-                    break;
-                }
-                if (!seen.contains(entry.getKey()) && scannedVerticals.contains(entry.getValue().vertical())) {
-                    delete(run, entry.getKey());
-                }
-            }
+            send(run, run.state.entries().entrySet().stream()
+                    .filter(e -> !seen.contains(e.getKey()) && scannedVerticals.contains(e.getValue().vertical()))
+                    .map(e -> Call.delete(e.getKey(), e.getValue().vertical())).toList());
         } finally {
             store.save(run.state);
         }
@@ -262,7 +401,9 @@ public class CssSyncService {
         } catch (IOException e) {
             LOGGER.warn("CSS synchronisation history not written", e);
         }
-        LOGGER.info("CSS synchronisation: {}", report);
+        LOGGER.info("CSS synchronisation: {} in {}, {} calls of {} ms on average", report,
+                Duration.between(run.now, clock.instant()), run.calls,
+                run.calls == 0 ? 0 : TimeUnit.NANOSECONDS.toMillis(run.callNanos / run.calls));
         return report;
     }
 
@@ -280,7 +421,7 @@ public class CssSyncService {
         if (!run.canCall()) {
             return false;
         }
-        List<Pending> pending = new ArrayList<>();
+        List<Call> pending = new ArrayList<>();
         try (Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
             for (var it = products.iterator(); it.hasNext();) {
                 Product product = it.next();
@@ -296,7 +437,7 @@ public class CssSyncService {
                 }
                 if (!result.eligible()) {
                     if (id != null && run.state.entries().containsKey(id)) {
-                        pending.add(new Pending(id, null, null, false));
+                        pending.add(Call.delete(id, vertical.getId()));
                     }
                     continue;
                 }
@@ -310,80 +451,165 @@ public class CssSyncService {
                     run.unchanged++;
                     continue;
                 }
-                pending.add(new Pending(id, input, fingerprint, renew));
+                pending.add(new Call(id, vertical.getId(), input, fingerprint, renew, 1));
             }
         }
-        for (Pending p : pending) {
-            if (!run.canCall()) {
-                return false;
-            }
-            if (p.input() == null) {
-                delete(run, p.id());
-            } else {
-                insert(run, vertical.getId(), p.input(), p.fingerprint(), p.renew());
-            }
-        }
+        send(run, pending);
         return !run.capped && !run.aborted;
     }
 
-    /** A call decided by the read of a vertical: a delete when {@code input} is null, an insert otherwise. */
-    private record Pending(String id, CssProductInput input, String fingerprint, boolean renew) {
+    /**
+     * A call to make: a delete when {@code input} is null, an insert otherwise.
+     *
+     * @param attempt 1 for the first try, more after a refusal of the quota
+     */
+    private record Call(String id, String vertical, CssProductInput input, String fingerprint, boolean renew,
+            int attempt) {
+
+        static Call delete(String id, String vertical) {
+            return new Call(id, vertical, null, null, false, 1);
+        }
+
+        boolean isDelete() {
+            return input == null;
+        }
+
+        Call nextAttempt() {
+            return new Call(id, vertical, input, fingerprint, renew, attempt + 1);
+        }
     }
 
-    private void insert(Run run, String vertical, CssProductInput input, String fingerprint, boolean renew) {
-        run.throttle();
-        try {
-            client.insert(input);
-        } catch (CssClientException e) {
-            run.failed(e, input.getRawProvidedId());
-            return;
-        }
-        run.consecutiveFailures = 0;
-        Instant expires = Instant.ofEpochSecond(input.getAttributes().getExpirationDate().getSeconds());
-        run.state.entries().put(input.getRawProvidedId(),
-                new CssSyncState.Entry(fingerprint, vertical, run.now.toString(), expires.toString()));
-        if (renew) {
-            run.renewed++;
-        } else {
-            run.inserted++;
-        }
-        meterRegistry.counter("css.products.sent", "type", renew ? "renewal" : "insert").increment();
-        checkpoint(run);
+    /** Outcome of a call, handed over by its thread: {@code error} is null when Google accepted it. */
+    private record Answer(Call call, Instant at, long nanos, Throwable error) {
     }
 
-    private void delete(Run run, String id) {
-        CssSyncState.Entry known = run.state.entries().get(id);
-        if (known != null && Instant.parse(known.expiresAt()).isBefore(run.now)) {
-            // Already expired at Google: nothing to delete, only forget it
-            run.state.entries().remove(id);
-            return;
-        }
-        run.throttle();
+    /** Makes one call. Runs on a call thread: touches nothing of the run. */
+    private Answer call(Call call) {
+        long start = System.nanoTime();
+        Throwable error = null;
         try {
-            client.delete(id, properties.getContentLanguage(), properties.getFeedLabel());
-        } catch (CssClientException e) {
-            if (!"NOT_FOUND".equals(e.reason())) {
-                run.failed(e, id);
-                return;
+            if (call.isDelete()) {
+                client.delete(call.id(), properties.getContentLanguage(), properties.getFeedLabel());
+            } else {
+                client.insert(call.input());
             }
-            // Already absent at Google: same outcome as a delete
+        } catch (Throwable e) {
+            error = e;
         }
+        return new Answer(call, clock.instant(), System.nanoTime() - start, error);
+    }
+
+    /**
+     * Makes the calls, up to {@code max-concurrent-requests} at the same time and never above
+     * {@code max-requests-per-second}, and records their answers. Stops making calls when the run is capped or aborted.
+     * Returns, or throws, only once every answer is recorded; an answer that never comes fails the run instead.
+     *
+     * @throws IllegalStateException when a call failed with anything else than a {@link CssClientException} (its cause)
+     */
+    private void send(Run run, List<Call> calls) {
+        Deque<Call> queue = new ArrayDeque<>(calls.size());
+        for (Call call : calls) {
+            CssSyncState.Entry known = run.state.entries().get(call.id());
+            if (call.isDelete() && known != null && Instant.parse(known.expiresAt()).isBefore(run.now)) {
+                // Already expired at Google: nothing to delete, only forget it
+                run.state.entries().remove(call.id());
+            } else {
+                queue.add(call);
+            }
+        }
+        try {
+            while (!queue.isEmpty() || run.inFlight > 0) {
+                // The answers already there first: they may stop the run, pause it or give a call to make again
+                if (run.inFlight > 0 && (!run.answers.isEmpty() || queue.isEmpty() || run.inFlight >= run.maxInFlight)) {
+                    record(run, run.nextAnswer(), queue);
+                } else if (!run.canCall()) {
+                    break;
+                } else if (!run.waitForTurn()) {
+                    run.start(queue.poll());
+                }
+            }
+        } finally {
+            while (run.inFlight > 0) {
+                record(run, run.nextAnswer(), queue);
+            }
+        }
+        // Refused by the quota, then stopped before the next try: rejected, like any call without success
+        queue.stream().filter(c -> c.attempt() > 1)
+                .forEach(c -> run.failed(QUOTA_EXCEEDED, "run stopped before the next try", c.id()));
+        if (run.unexpected != null) {
+            throw new IllegalStateException("CSS call failed unexpectedly", run.unexpected);
+        }
+    }
+
+    /** Records an answer in the state, the counters and the metrics; a call to make again goes back to the queue. */
+    private void record(Run run, Answer answer, Deque<Call> queue) {
+        Call call = answer.call();
+        Throwable error = answer.error();
+        String reason = error == null ? null : error instanceof CssClientException e ? e.reason() : "UNEXPECTED";
+        run.callNanos += answer.nanos();
+        meterRegistry.timer("css.products.call.duration", "operation", call.isDelete() ? "delete" : "insert",
+                "result", error == null ? "success" : reason).record(answer.nanos(), TimeUnit.NANOSECONDS);
+        // Deleting what is already absent at Google: same outcome as a delete
+        if (error == null || call.isDelete() && "NOT_FOUND".equals(reason)) {
+            succeeded(run, call);
+        } else if (!(error instanceof CssClientException)) {
+            // Not an answer of Google (a bug): the run fails once the calls in flight are recorded
+            LOGGER.error("CSS call failed unexpectedly for {}", call.id(), error);
+            run.aborted = true;
+            if (run.unexpected == null) {
+                run.unexpected = error;
+            }
+        } else if (QUOTA_EXCEEDED.equals(reason) && call.attempt() <= QUOTA_RETRIES && !run.quotaGivenUp
+                && !run.aborted) {
+            Duration pause = QUOTA_FIRST_PAUSE.multipliedBy(1L << (call.attempt() - 1));
+            // From the answer: the calls in flight refused together share one pause
+            Instant until = answer.at().plus(pause);
+            if (run.pausedUntil == null || until.isAfter(run.pausedUntil)) {
+                run.pausedUntil = until;
+            }
+            LOGGER.warn("CSS quota exceeded for {} (try {}): no call for {}", call.id(), call.attempt(), pause);
+            queue.addFirst(call.nextAttempt());
+        } else {
+            run.quotaGivenUp |= QUOTA_EXCEEDED.equals(reason);
+            run.failed(reason, error.getMessage(), call.id());
+        }
+    }
+
+    private void succeeded(Run run, Call call) {
         run.consecutiveFailures = 0;
-        run.state.entries().remove(id);
-        run.deleted++;
-        meterRegistry.counter("css.products.deleted").increment();
+        if (call.isDelete()) {
+            run.state.entries().remove(call.id());
+            run.deleted++;
+            meterRegistry.counter("css.products.deleted").increment();
+        } else {
+            Instant expires = Instant.ofEpochSecond(call.input().getAttributes().getExpirationDate().getSeconds());
+            run.state.entries().put(call.input().getRawProvidedId(),
+                    new CssSyncState.Entry(call.fingerprint(), call.vertical(), run.now.toString(), expires.toString()));
+            if (call.renew()) {
+                run.renewed++;
+            } else {
+                run.inserted++;
+            }
+            meterRegistry.counter("css.products.sent", "type", call.renew() ? "renewal" : "insert").increment();
+        }
         checkpoint(run);
     }
 
     /** Persists the state regularly so an interrupted run does not resend what was already accepted. */
     private void checkpoint(Run run) {
-        if (++run.sinceSave >= SAVE_EVERY) {
-            run.sinceSave = 0;
-            try {
-                store.save(run.state);
-            } catch (IOException e) {
-                LOGGER.warn("CSS synchronisation state checkpoint failed", e);
-            }
+        // Once interrupted, each answer is saved: a slower call must not lose it if the JVM stops first
+        if (++run.sinceSave >= SAVE_EVERY || run.interrupted) {
+            save(run);
+        }
+    }
+
+    /** Saves the state during a run; a failure is only logged, the save at the end of the run decides. */
+    private void save(Run run) {
+        run.sinceSave = 0;
+        try {
+            store.save(run.state);
+        } catch (IOException e) {
+            LOGGER.warn("CSS synchronisation state checkpoint failed", e);
         }
     }
 

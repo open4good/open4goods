@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.ScheduledExecutorService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,6 +23,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
@@ -165,6 +167,31 @@ class CssContextStartupTest {
     private static void publishApplicationReady(AssertableApplicationContext context) {
         context.publishEvent(new ApplicationReadyEvent(new SpringApplication(), new String[0],
                 context.getSourceApplicationContext(), Duration.ZERO));
+    }
+
+    @Test
+    void syncRunsOnceReadyOnItsOwnThreadNotOnAScheduler(@TempDir Path directory) {
+        runner.withUserConfiguration(Scheduling.class).withPropertyValues("front.css.enabled=true",
+                "front.css.sync.enabled=true", "front.css.sync.simulated=true", "front.css.sync.initial-delay=0s",
+                "front.css.sync.state-file=" + directory.resolve("state.json")).run(context -> {
+                    assertThat(context).hasNotFailed();
+                    // Not a @Scheduled task, and no scheduler bean that would take those of the other services
+                    assertThat(context.getBeansOfType(ScheduledTaskHolder.class).values().stream()
+                            .flatMap(holder -> holder.getScheduledTasks().stream()).map(Object::toString))
+                            .isNotEmpty().noneMatch(task -> task.contains("CssSyncService"));
+                    assertThat(context).doesNotHaveBean(TaskScheduler.class);
+                    assertThat(context).doesNotHaveBean(ScheduledExecutorService.class);
+                    CssSyncService service = context.getBean(CssSyncService.class);
+                    assertThat(service.lastReport()).isNull();
+
+                    publishApplicationReady(context);
+
+                    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+                    while (service.lastReport() == null && System.nanoTime() < deadline) {
+                        Thread.sleep(20);
+                    }
+                    assertThat(service.lastReport()).isNotNull();
+                });
     }
 
     @Test
