@@ -182,6 +182,26 @@ class MetriksLiveRevenueTest {
     }
 
     @Test
+    void clicksInError_andNoSaleRead_giveNullMerchantDays_notAnEmptyList() {
+        clicks.breakdownFailure = new IllegalStateException("cluster down");
+        // Networks in error, then networks read without any sale: no row either way, the list is unknown.
+        awin.failure = new AffiliationReportException("Awin : HTTP 503 (transactions)");
+        effiliation.failure = new AffiliationReportException("Effiliation : HTTP 500 (transactions)");
+        assertThat(service().live().merchantDays()).isNull();
+
+        awin.failure = null;
+        effiliation.failure = null;
+        awin.transactions = List.of();
+        effiliation.transactions = List.of();
+        assertThat(service().live().merchantDays()).isNull();
+
+        // With the clicks read, no click and no sale is a true empty list.
+        clicks.breakdownFailure = null;
+        clicks.breakdown = List.of();
+        assertThat(service().live().merchantDays()).isEmpty();
+    }
+
+    @Test
     @Timeout(value = 20, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void aClickLookupBeyondTheDeadline_isCancelledWithItsNetwork() throws Exception {
         clicks.lookupRelease = new CountDownLatch(1);

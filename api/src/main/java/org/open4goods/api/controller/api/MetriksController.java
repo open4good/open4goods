@@ -264,7 +264,8 @@ public class MetriksController {
                     + "(contentPath of the click, else originPath, else '(none)'; null without attached click) and gtins "
                     + "(GTIN of the clicked product, none or one). 'originClicks': date, origin, clicks, rows with a "
                     + "click only. A figure of a source in error is null, never 0; when the clicks are in error, "
-                    + "'sales' and 'originClicks' are null. Always answers 200.")
+                    + "'sales' and 'originClicks' are null, and so is 'merchantDays' when no sale is read either. "
+                    + "Always answers 200.")
     @ApiResponse(responseCode = "200", description = "Live Metriks figures")
     public MetriksLiveResponse getLiveMetrics() {
         return metriksLiveService.live();

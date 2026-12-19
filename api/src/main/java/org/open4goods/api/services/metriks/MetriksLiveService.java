@@ -278,7 +278,8 @@ public class MetriksLiveService {
     /**
      * Rows (date, network, merchant) with a click or a sale. As in {@code affiliation.merchants.sales}: the clicks of
      * a merchant without any click over the 56 days are {@code null} (advertiser not matched to its datasource), and
-     * so are the sales of a network not read, or of a merchant without sale whose programme is not known.
+     * so are the sales of a network not read, or of a merchant without sale whose programme is not known. With the
+     * clicks in error and no sale read, the list is {@code null}: an empty list would say "no merchant".
      */
     private List<MerchantDay> merchantDays(Map<String, NetworkDays> read, List<DayBreakdown> breakdown) {
         Map<String, MerchantDay> rows = new TreeMap<>();
@@ -298,6 +299,9 @@ public class MetriksLiveService {
                         day.date(), click.merchant(), click.network(), click.clicks(), BigDecimal.ZERO, 0L),
                         MetriksLiveService::plus);
             }
+        }
+        if (breakdown == null && rows.isEmpty()) {
+            return null;
         }
         return rows.values().stream().map(row -> {
             String merchant = row.network() + "\u0000" + row.merchant();

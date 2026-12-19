@@ -21,7 +21,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param days        one row per day, {@code firstDay} to {@code lastDay}
  * @param networks    per network, one row per day
  * @param windows     traffic of {@code 1d}, {@code prev1d}, {@code 7d}, {@code prev7d}, {@code 28d}, {@code prev28d}
- * @param merchantDays clicks and revenue per day and merchant, rows with a click or a sale only
+ * @param merchantDays clicks and revenue per day and merchant, rows with a click or a sale only; {@code null} when
+ *                     the clicks cannot be read and no sale is read
  * @param sales        the sales of the networks read, declined excluded, by date; {@code null} when the clicks
  *                     cannot be read (their origin is then unknown)
  * @param originClicks clicks per day and origin, rows with a click only; {@code null} when the clicks cannot be read
