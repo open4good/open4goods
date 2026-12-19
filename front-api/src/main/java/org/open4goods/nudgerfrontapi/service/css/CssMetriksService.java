@@ -105,6 +105,8 @@ public class CssMetriksService {
     private static final String RUNS = "css.sync.runs_24h";
     private static final String ABORTED = "css.sync.aborted_24h";
     private static final String CAPPED = "css.sync.capped_24h";
+    private static final String ERRORS = "css.sync.errors_24h";
+    private static final String WITHHELD = "css.sync.deletes_withheld_24h";
     private static final List<String> VERDICT_TAGS = List.of("google-css", "verdict");
     private static final String PERCENT = "percent";
     private static final String V_PRODUCTS = "css.verdict.products";
@@ -385,6 +387,8 @@ public class CssMetriksService {
             case INVALID_GTIN -> "GTIN invalide";
             case NO_CANONICAL_URL -> "sans URL canonique";
             case CATALOGUE_EXCLUDED -> "produit exclu du catalogue";
+            case UNUSABLE_HEADLINE_OFFER -> "offre principale sans prix, sans lien ou en rupture";
+            case STALE_HEADLINE_OFFER -> "offre principale trop ancienne";
         };
     }
 
@@ -520,6 +524,14 @@ public class CssMetriksService {
         rejectedParams.put("rows", rejectedRows);
         Map<String, Object> abortedParams = new LinkedHashMap<>(params);
         abortedParams.put("rows", reasonRows(window.failures() == null ? Map.of() : window.failures()));
+        Map<String, Object> errorsParams = new LinkedHashMap<>(params);
+        errorsParams.put("products", window.productErrors());
+        errorsParams.put("verticals", window.verticalErrors());
+        Map<String, Object> withheldParams = new LinkedHashMap<>(params);
+        withheldParams.put("deletesWithheld", window.deletesWithheld());
+        withheldParams.put("rows", reasonRows(window.withheld() == null ? Map.of() : window.withheld()));
+        long withheldRuns = window.withheld() == null ? 0
+                : window.withheld().values().stream().mapToLong(Long::longValue).sum();
 
         return List.of(
                 ok(INSERTED, insertedName(marker), insertedDescription() + why, window.inserted(), params, SYNC_TAGS),
@@ -530,7 +542,11 @@ public class CssMetriksService {
                 ok(RUNS, runsName(marker), runsDescription() + why, window.runs(), params, SYNC_TAGS),
                 ok(ABORTED, abortedName(marker), abortedDescription() + why, window.aborted(), abortedParams,
                         SYNC_TAGS),
-                ok(CAPPED, cappedName(marker), cappedDescription() + why, window.capped(), params, SYNC_TAGS));
+                ok(CAPPED, cappedName(marker), cappedDescription() + why, window.capped(), params, SYNC_TAGS),
+                ok(ERRORS, errorsName(marker), errorsDescription() + why,
+                        window.productErrors() + window.verticalErrors(), errorsParams, SYNC_TAGS),
+                ok(WITHHELD, withheldName(marker), withheldDescription() + why, withheldRuns, withheldParams,
+                        SYNC_TAGS));
     }
 
     private static List<Map<String, Object>> reasonRows(Map<String, Long> counts) {
@@ -544,7 +560,7 @@ public class CssMetriksService {
         return rows;
     }
 
-    /** The history exists but cannot be read: the five 24 h events are failures (the next run replaces it). */
+    /** The history exists but cannot be read: the 24 h events are failures (the next run replaces it). */
     private static List<MetriksEvent> windowErrors(Map<String, Object> base) {
         Map<String, Object> params = errorParams(base);
         return List.of(
@@ -554,7 +570,9 @@ public class CssMetriksService {
                 error(REJECTED, rejectedName(""), rejectedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
                 error(RUNS, runsName(""), runsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
                 error(ABORTED, abortedName(""), abortedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                error(CAPPED, cappedName(""), cappedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
+                error(CAPPED, cappedName(""), cappedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(ERRORS, errorsName(""), errorsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(WITHHELD, withheldName(""), withheldDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
     }
 
     private static String verticalHeldName(String vertical, String marker) {
@@ -582,7 +600,9 @@ public class CssMetriksService {
                 ok(REJECTED, rejectedName(marker), rejectedDescription() + why, null, params, SYNC_TAGS),
                 ok(RUNS, runsName(marker), runsDescription() + why, null, params, SYNC_TAGS),
                 ok(ABORTED, abortedName(marker), abortedDescription() + why, null, params, SYNC_TAGS),
-                ok(CAPPED, cappedName(marker), cappedDescription() + why, null, params, SYNC_TAGS));
+                ok(CAPPED, cappedName(marker), cappedDescription() + why, null, params, SYNC_TAGS),
+                ok(ERRORS, errorsName(marker), errorsDescription() + why, null, params, SYNC_TAGS),
+                ok(WITHHELD, withheldName(marker), withheldDescription() + why, null, params, SYNC_TAGS));
     }
 
     private static Map<String, Object> errorParams(Map<String, Object> base) {
@@ -664,6 +684,26 @@ public class CssMetriksService {
 
     private static String cappedDescription() {
         return "Passages de synchro arrêtés sur front.css.sync.max-products-per-run dans les 24 h.";
+    }
+
+    private static String errorsName(String marker) {
+        return "CSS : produits et verticales sautés sur une erreur (24 h)" + marker;
+    }
+
+    private static String errorsDescription() {
+        return "Produits (params.products) et verticales (params.verticals) sautés sur une erreur par les passages "
+                + "des 24 h ; le passage continue sans eux (GOU-4569).";
+    }
+
+    private static String withheldName(String marker) {
+        return "CSS : passages aux suppressions retenues (24 h)" + marker;
+    }
+
+    private static String withheldDescription() {
+        return "Passages des 24 h dont aucune suppression n'est partie : partenaires d'affiliation non chargés "
+                + "(NO_PARTNERS) ou plus de front.css.sync.max-delete-ratio des fiches détenues (TOO_MANY_DELETES) ; "
+                + "une cause par ligne dans params.rows, suppressions retenues dans params.deletesWithheld. Les "
+                + "fiches retenues expirent seules chez Google.";
     }
 
     // ------------------------------------------------------------------

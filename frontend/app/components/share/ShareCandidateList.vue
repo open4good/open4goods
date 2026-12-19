@@ -86,6 +86,7 @@
 import { useI18n } from 'vue-i18n'
 import type { PropType } from 'vue'
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
+import { formatOfferPrice } from '~/utils/_product-pricing'
 import type { ShareCandidateDto } from '~~/shared/api-client'
 
 const _props = defineProps({
@@ -103,23 +104,11 @@ defineEmits<{
   (e: 'select', candidate: ShareCandidateDto): void
 }>()
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 
-const formatPrice = (price?: ShareCandidateDto['bestPrice']) => {
-  if (!price?.price && !price?.shortPrice) {
-    return t('share.selection.noPrice')
-  }
-
-  if (price.shortPrice) {
-    return price.shortPrice
-  }
-
-  return new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: price.currency ?? 'EUR',
-    maximumFractionDigits: 0,
-  }).format(price.price ?? 0)
-}
+// Same format as the product page ("1 067,88 €"), never the raw backend `shortPrice`.
+const formatPrice = (price?: ShareCandidateDto['bestPrice']) =>
+  formatOfferPrice(price, n) ?? t('share.selection.noPrice')
 </script>
 
 <style scoped>

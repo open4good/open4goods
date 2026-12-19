@@ -274,6 +274,21 @@ frontend JSON-LD `Offer`/`AggregateOffer` is built from the offer list and
 count, so it follows. A product whose offers are all stale is served as a
 product without offer. Price histories and trends are kept.
 
+### Headline offer (GOU-4562)
+
+`offers.headlineOffer` is the offer the top of the product page puts forward,
+computed once by `OfferFreshnessService.headlineOffer`: the cheapest fresh
+occasion offer when there is one, otherwise the cheapest fresh new offer. At
+equal price the order is `AggregatedPrice.DISPLAY_ORDER` (shipping cost, then
+merchant, then URL), so the same offers always give the same headline offer.
+The hero opens its condition first, the frontend JSON-LD `AggregateOffer`
+summarises the offers of its condition (out of stock ones left out), and the
+Google CSS input sends it. None of them recomputes it, and no consumer falls
+back to another offer when it rejects the headline offer.
+
+The `/contrib/` token of an offer is deterministic (no id nor date in it: the
+redirect sets them), so the same offer always gets the same link.
+
 `offers.newLastOfferSeen` / `offers.occasionLastOfferSeen` date the last offer
 of each condition, stale ones included (GOU-1699): the latest of
 `price.lastOfferSeen`, recorded by the api before it drops expired offers, and
@@ -335,7 +350,8 @@ would also hide products that still have fresh offers.
 word text built by rules from the product data, without AI. It is only built
 when the vertical sets `factualSummary.enabled: true` (`false` in
 `_default.yml`; `true` in `tv`, `refrigerator`, `freezer`, `wine-cooler` and
-`dishwasher`, GOU-4571) and has templates in
+`dishwasher`, GOU-4571, and in `oven`, `air-conditioner`, `smartphones` and
+`laptop`, GOU-4572) and has templates in
 `i18n.<lang>.factualSummary` (`fr` strictly; `en`, then `default`).
 `front.factual-summary.enabled-verticals` (env
 `FRONT_FACTUAL_SUMMARY_ENABLED_VERTICALS`, empty by default) turns it on for
@@ -354,7 +370,7 @@ placeholders is missing (never filled):
 | `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
 | `criterion` / `criterionWithoutAverage` | one criterion of the lists above | `label`, `value`, `average` |
 | `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
-| `durability`, else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`) | `index` |
+| `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
 | `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
 | `priceBelow` / `priceAbove` / `priceNear` | best fresh price against the median best price of the vertical (`ProductRepository.verticalMedianBestPrice`, cached one hour), near below 5 % | `price`, `date`, `median`, `gap`, `offers` (from 2 fresh offers) |
 | `advice` | usage advice of the vertical, not counted as a fact | - |
@@ -364,6 +380,8 @@ placeholders is missing (never filled):
 - A criterion compared with the vertical average is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
+  Value and average take two decimals when one of them is below 1, one
+  otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
 - `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
   the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
   the same product always gets the same text. `[[...]]` is an optional
@@ -676,11 +694,19 @@ page read it.
 - Eligibility (`CssEligibilityService`, one `CssExclusionReason` per failed rule): at least
   `front.css.min-merchant-domains` (2) distinct merchant domains with a fresh offer, an image, a real title (not the
   GTIN, not a generic title), a valid GTIN, a canonical URL, not excluded from the catalogue (`Product#isExcluded()`,
-  GOU-4536). Offers are read through `OfferFreshnessService` and the
+  GOU-4536). The headline offer (GOU-4562) needs a price, a merchant and a URL, must not be known out of stock
+  (`UNUSABLE_HEADLINE_OFFER`) and must have been seen less than `front.css.headline-max-age` (24 h) ago
+  (`STALE_HEADLINE_OFFER`): Google checks the merchant's current price. No other offer replaces it. Offers are read
+  through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
 - Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
-  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, `lowPrice`/`highPrice`/`numberOfOffers`/headline
-  offer from the same fresh prices as the product page (amounts in micros, decimal arithmetic),
+  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`. `headlineOfferPrice`, `headlineOfferCondition`
+  and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer");
+  `lowPrice`/`highPrice`/`numberOfOffers` describe the fresh offers of its condition not known out of stock, as the
+  JSON-LD of the page (amounts in micros, decimal arithmetic). `headlineOfferLink` is the `/contrib/` link of the
+  offer's button on the page, on `front.css.site-base-url` (`https://nudger.fr/contrib/...`), never `cppLink`: Google
+  opens it to check the offer at the merchant. It stays the same while the offer does not change, so the fingerprint
+  does too;
   `includedDestinations`, short `expirationDate`. `rating`, `reviewCount` and the ImpactScore are never sent.
   `productHighlights` is not filled: the index holds no such data.
   - `description` (GOU-4536) is composed by `ProductSeoMetaService.buildFactualDescription`: product type, name, then the
@@ -717,11 +743,11 @@ page read it.
   (fingerprint of the `CssProductInput` without `expirationDate`, per `rawProvidedId`) and sends: an insert (upsert) for
   a new or modified product, a delete for a product no longer eligible or gone from a fully scanned vertical, and an
   insert again when an unchanged product expires in less than `resend-before` (24 h). A product that loses its fresh
-  offers is not sent again and expires by itself.
+  offers is no longer eligible, so it is deleted; one whose input already expired at Google is only forgotten.
 - Read (GOU-4523): each vertical is read whole by `ProductRepository#getProductsMatchingVerticalId` (point in time,
   pages of 500, fails on an incomplete read), then its calls are sent; the read never waits for the throttled calls.
-  A read failure stops the run before any call of that vertical: nothing deleted, state of the products already sent
-  kept. The CSS dry run reads the same way.
+  A read failure skips that vertical before any of its calls (GOU-4569): nothing deleted, state of the products
+  already sent kept, the next verticals are treated. The CSS dry run reads the same way.
 - Calls (GOU-4530): the calls of a vertical overlap, up to `max-concurrent-requests` (4). Made one by one, they
   followed the response time of Google: 0.66 calls per second in prod on 2026-12-19. `max-requests-per-second` stays
   the ceiling: more calls in flight only let the run reach it. Only the gRPC call runs on the `css-sync-call-*`
@@ -737,6 +763,14 @@ page read it.
 - Safeguards: `max-requests-per-second` (2), `max-products-per-run` (0 = no limit), `verticals` filter, `gtins`
   closed list (empty = all products; GOU-2082 sample), a failed call leaves the state of that product untouched
   (retried next run, the rest is not resent).
+- Incidents (GOU-4569): an error on one product (eligibility, mapping) skips that product and the run goes on; the
+  report counts the skipped products and verticals (`productErrors`, `verticalErrors`, counters `css.products.errors`
+  and `css.verticals.errors`). The deletes are sent last, once every vertical is read, and only if two guards pass:
+  the affiliation partners are loaded (after a restart with the api down, the merchant domains of their portals are
+  unknown and products would wrongly fall under 2 merchants), and the deletes stay within `max-delete-ratio` (0.10)
+  of the products held at the start of the run. Otherwise no delete is sent: `WARN`, `deletesWithheld` and
+  `deleteGuard` (`NO_PARTNERS`, `TOO_MANY_DELETES`) in the report, counter `css.products.deletes.withheld{guard}`,
+  Metriks `css.sync.deletes_withheld_24h`. A withheld product is not renewed and expires at Google by itself.
 - Failures: `PERMISSION_DENIED` and `UNAUTHENTICATED` abort the run at once. `RESOURCE_EXHAUSTED` pauses every call
   (10, 20, then 40 s) and tries that product again, 3 times at most, then rejects it; a new try counts in the rate
   limit and in `max-products-per-run`. After a first rejection, the other quota refusals of the run are rejected
@@ -815,7 +849,10 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   - `css.sync.held` (`params.rows` by vertical, `params.expired`), `css.sync.expiring_24h`, and over the runs ended in
     the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`, `css.sync.rejected_24h`
     (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run),
-    `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`;
+    `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`,
+    `css.sync.errors_24h` (products and verticals skipped on an error, `params.products`, `params.verticals`),
+    `css.sync.deletes_withheld_24h` (runs whose deletes a guard withheld, `params.rows` by guard,
+    `params.deletesWithheld`; GOU-4569);
   - verdict of Google (GOU-4496, `params.readAt`, `params.country`): `css.verdict.products`, `css.verdict.approved`,
     `css.verdict.pending`, `css.verdict.disapproved`, `css.verdict.no_status`, `css.verdict.approved_per_100`
     (unit `percent`, null with no product), `css.verdict.with_issues` (`params.rows`: top 20 issues),
@@ -830,7 +867,7 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report, state or history
   file that exists but cannot be read (an unknown field included, as for the write side), or whose figures cannot be
   built, gives `status: error` on the events that depend on it (history: `inserted_24h`, `renewed_24h`,
-  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
+  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`, `errors_24h`, `deletes_withheld_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
   only). A corrupt history is still replaced by the next sync run (GOU-4497), which clears the error; with
   `front.css.sync.enabled=false` no run appends, so the error stays until the file is fixed or removed.
 - Failed runs (GOU-4496): a dry run that fails keeps the previous report and its NDJSON files (new files are written

@@ -101,6 +101,17 @@ class MerchantDomainsServiceTest {
     }
 
     @Test
+    void partnersAreLoadedOnceTheListIsNotEmpty() {
+        AffiliationPartner boulanger = new AffiliationPartner();
+        boulanger.setName("Boulanger");
+        given(partnerService.getPartners()).willReturn(List.of(), List.of(boulanger));
+
+        // Startup with the api down: the CSS synchronisation must not delete on this list (GOU-4569)
+        assertThat(service.partnersLoaded()).isFalse();
+        assertThat(service.partnersLoaded()).isTrue();
+    }
+
+    @Test
     void faviconUrlFollowsTheRefreshedPartners() {
         AffiliationPartner boulanger = new AffiliationPartner();
         boulanger.setName("Boulanger");

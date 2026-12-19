@@ -58,6 +58,13 @@ mvn --offline -pl api -am clean install
   mobile de 10 URL (`metriks.psi.paths`), calcule chaque lundi 04:15 (`metriks.psi.cron`) ou par
   `POST /api/metriks/psi/refresh` (cle admin seulement) ; cle `API_METRIKS_PSI_API_KEY` (`METRIKS_PSI_API_KEY`), sans cle
   l'evenement est en erreur. Les deux endpoints sont a ajouter au provider `open4goods-api` de open4goods-config.
+- Metriks en direct (GOU-4573, lot 1 de la refonte `/metriks`) : `PlausibleStatsClient` lit la Stats API v2 de Plausible
+  en lecture seule (`POST <base-url>/api/v2/query`, `Authorization: Bearer`). `metriks.plausible.base-url` (défaut
+  `https://plausible.nudger.fr`, l'instance auto-hébergée : la clé n'est valable que là), `metriks.plausible.site-id`
+  (`nudger.fr`) et `metriks.plausible.api-key` (secret `API_METRIKS_PLAUSIBLE_API_KEY`, config tree). Les jours et les
+  bornes `date_range` sont ceux du fuseau de rapport du site dans Plausible : il doit être réglé sur Europe/Paris. Une
+  clé absente, une erreur HTTP ou une réponse illisible lève `PlausibleException` (message sans clé, ni URL, ni corps) :
+  jamais un zéro ; un jour sans événement est un vrai 0, rempli par le client.
 - Personnes : `oauth2Login` Google, câblé seulement si la registration `google` existe
   (`spring.security.oauth2.client.registration.google.*`, rendue depuis `GOOGLE_SSO_CLIENT_ID/SECRET`). E-mail
   vérifié et présent dans `api.security.google-sso.role-allowlist` (`ApiOidcUserService`), sinon 403. Pas de

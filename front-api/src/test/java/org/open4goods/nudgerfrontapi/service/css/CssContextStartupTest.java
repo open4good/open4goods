@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.controller.api.CssDryRunController;
+import org.open4goods.nudgerfrontapi.service.AffiliationService;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -50,6 +51,7 @@ class CssContextStartupTest {
             .withBean(VerticalsConfigService.class, () -> mock(VerticalsConfigService.class))
             .withBean(MerchantDomainsService.class, () -> mock(MerchantDomainsService.class))
             .withBean(OfferFreshnessService.class, () -> mock(OfferFreshnessService.class))
+            .withBean(AffiliationService.class, () -> mock(AffiliationService.class))
             .withBean(MeterRegistry.class, SimpleMeterRegistry::new);
 
     @Test

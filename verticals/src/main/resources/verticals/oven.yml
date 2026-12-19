@@ -42,6 +42,21 @@ parsers:
     DEPTH:
       min: 25.0
       max: 80.0
+    # GOU-4589: energy per cycle of one cavity, in kWh. EPREL lists two quantities (conventional and fan-forced) under
+    # synonyms of the same key, and some suppliers declare 0.01 for one of them (two freestanding cookers, rated 20/20).
+    # The floor is under the lowest plausible electric cavity (A+++ is EEI below 45: 0.29 kWh on a 25 L cavity,
+    # SEC = 0.0042 V + 0.55) and above the 0.01 of EPREL. The ceiling keeps the gas cavities (up to 2.66 kWh, fan-forced,
+    # in beta on 19/12/2026) and drops the 5.65 that is the MJ figure of a gas cavity read as kWh. A large class B gas
+    # cavity can pass 3.0 (133 L at EEI 115): its value would be dropped. On 19/12/2026 in prod: 2 values below 0.4,
+    # 0 between 0.1 and 0.4, 1 above 2.5.
+    OVEN_ENERGY_CONSUMPTION_CYCLE:
+      min: 0.2
+      max: 3.0
+    # Index of EU Regulation 65/2014 (100 x cavity energy / reference energy): A+++ below 45, D from 159.
+    # 19/12/2026 in prod: 5 values below 60 of which one at 0.8 (a class B oven, whose index is about 110), none above 115.
+    OVEN_ENERGY_EFFICIENCY_INDEX:
+      min: 30.0
+      max: 200.0
 
 order: 2
 
@@ -65,6 +80,11 @@ mdiIcon: mdi-stove
 
 # Indicates if the vertical must be UI / sitemap / search rendered
 enabled: true
+
+# Factual product summary under the hero (GOU-2802): turned on with the owner decision of 19/12 (GOU-4548),
+# lot 2 GOU-4572. Rollback: enabled: false.
+factualSummary:
+  enabled: true
 
 popular: true
 
@@ -147,6 +167,26 @@ i18n:
     verticalMetaDescription: "Comparez les fours par prix, volume, consommation par cycle et Impact Score noté sur 20 pour limiter le coût d'usage et l'impact."
     verticalHomeDescription: "Comparez les fours encastrables ou posables selon leur volume, leur mode de nettoyage, leur consommation par cycle, leur Impact Score et leur prix pour limiter le coût d'usage et l'impact environnemental."
 
+    # Factual product summary (GOU-2802), as in tv.yml and the lot 1 verticals; placeholders in front-api README,
+    # "Factual product summary". Never name the product. Each sentence picks its wording on its own, so no
+    # sentence but the first refers to the product by a pronoun: a noun or a possessive instead. The strengths
+    # intros read right with one criterion or two.
+    # No energy sentence: no usagePowerAttribute. No spareParts or softwareUpdates sentence: matrices/oven.yml has no
+    # MINAVAILABILITY* attribute. No repairability sentence: ovens have no legal repairability index
+    # (docs/datasources/integration/02-indice-reparabilite.md, 4.2) and the matrix takes REPAIRABILITY_INDEX from
+    # any source, so a merchant value would be called official.
+    factualSummary:
+      position: "||Avec {score}/20 à l'ImpactScore, ce four se classe au {position} rang sur {count} modèles notés et devance {percent} des fours comparés | Noté {score}/20 à l'ImpactScore, ce four arrive au {position} rang des {count} fours évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} fours notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : ce four occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
+      strengths: "||Ce four se distingue des autres modèles sur | Côté points forts, ce four se distingue sur | À l'avantage de ce four face aux autres fours : | Ce four se démarque des autres fours sur|| {criteria}."
+      weakness: "||Son point faible face aux autres fours : | Point à surveiller avant de choisir ce four : | Ce four reste en retrait des autres modèles sur | Point faible relevé pour ce four :|| {criteria}."
+      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des fours étant de {average}||"
+      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      warranty: "||La garantie annoncée pour ce four est de {years} | Ce four est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour ce four : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      priceBelow: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des fours référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des fours, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des fours, de {median} | À {price} le {date}, ce four se situe {gap} sous le prix médian des fours, qui est de {median}||."
+      priceAbove: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des fours référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des fours, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des fours, de {median} | À {price} le {date}, ce four se situe {gap} au-dessus du prix médian des fours, qui est de {median}||."
+      priceNear: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, proche du prix médian des fours référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, au niveau du prix médian des fours, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, un niveau proche du prix médian des fours, de {median} | À {price} le {date}, ce four se situe au niveau du prix médian des fours, qui est de {median}||."
+      advice: "||Conseil d'usage : gardez la porte fermée pendant la cuisson, car chaque ouverture fait perdre de la chaleur et allonge le temps de cuisson | Conseil d'usage : éteignez votre four quelques minutes avant la fin de la cuisson, la chaleur accumulée suffit souvent à terminer le plat | Conseil d'usage : sur un modèle à pyrolyse, lancez le nettoyage juste après une cuisson, four encore chaud, et seulement quand l'intérieur est sale | Conseil d'usage : réservez le préchauffage aux pâtisseries et aux cuissons courtes, car gratins, rôtis et plats mijotés peuvent démarrer four froid||."
+
     # A mapping beetween custom page names behind this vertical and wiki pages
   #    wikiPages:
   #      - wikiUrl: verticals:ovens:guide-achat-fours:WebHome
@@ -175,6 +215,19 @@ i18n:
     verticalMetaTitle: "Ovens comparison 2026: price, consumption and Impact Score | Nudger"
     verticalMetaDescription: "Compare ovens by price, capacity, energy use per cycle and Impact Score out of 20 to cut running cost and environmental impact."
     verticalHomeDescription: "Compare built-in and freestanding ovens by capacity, cleaning mode, cycle energy use, Impact Score and price so running cost and environmental impact stay visible."
+
+    # Factual product summary (GOU-2802), see the fr block.
+    factualSummary:
+      position: "||With {score}/20 on the ImpactScore, this oven ranks {position} out of {count} rated models, ahead of {percent} of the ovens compared | Rated {score}/20 on the ImpactScore, this oven comes {position} of the {count} ovens assessed, ahead of {percent} of them in the ranking | Its ImpactScore of {score}/20 puts it {position} out of {count} rated ovens, better than {percent} of the other models compared | ImpactScore {score}/20: this oven ranks {position} out of {count} and does better than {percent} of the models in its category||."
+      strengths: "||This oven stands out from other models on | On the plus side, this oven stands out on | In favour of this oven against other ovens: | This oven stands apart from other ovens on|| {criteria}."
+      weakness: "||Its weak point against other ovens: | Point to check before choosing this oven: | This oven lags behind other models on | Weak point noted for this oven:|| {criteria}."
+      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the oven average being {average}||"
+      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      warranty: "||The warranty announced for this oven runs for {years} | This oven is covered by a declared warranty of {years} | The declared warranty period for this oven is {years} | The warranty announced for this model runs for {years}||."
+      priceBelow: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} below the median price of the ovens listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the ovens listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the ovens listed ({median}) | At {price} on {date}, this oven sits {gap} below the median price of the ovens listed, which is {median}||."
+      priceAbove: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} above the median price of the ovens listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the ovens listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the ovens listed ({median}) | At {price} on {date}, this oven sits {gap} above the median price of the ovens listed, which is {median}||."
+      priceNear: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, close to the median price of the ovens listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, in line with the median price of the ovens listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is close to the median price of the ovens listed ({median}) | At {price} on {date}, this oven sits in line with the median price of the ovens listed, which is {median}||."
+      advice: "||Usage tip: keep the door closed while cooking, as each opening lets heat escape and makes the cooking take longer | Usage tip: switch your oven off a few minutes before the end of cooking, as the stored heat is often enough to finish the dish | Usage tip: on a pyrolytic model, run the cleaning cycle right after cooking, while the oven is still hot, and only when the inside is dirty | Usage tip: keep preheating for pastries and short cooking times, as gratins, roasts and stews can start in a cold oven||."
 
 #####################################################################################################################################
 # NUDGE TOOL CONFIGURATION
