@@ -32,12 +32,12 @@
     &--radius_top-left_0
         border-top-left-radius: 0!important
 
-.v-theme--light, .v-theme--nudger-v1
+.v-theme--nudger-v1
     .v-main
         top: 0!important
         --v-layout-top: 0!important
 
-.v-theme--light, .v-theme--nudger-v1
+.v-theme--nudger-v1
     .main-menu-app-bar
         .v-list
             background: transparent!important
@@ -56,7 +56,6 @@
 
 .nudger_degrade-defaut
     background-image: linear-gradient(to left, rgb(var(--v-theme-primary)), rgb(var(--v-theme-secondary)))!important
-    // text.on-gradient vaut #FFFFFF dans les thèmes actuels : rendu inchangé drapeau éteint.
     color: rgb(var(--v-theme-text-on-gradient))!important
 
 // DA v1 (couleurs.md, règle 7) : dégradé à deux arrêts (blanc sur #00DE9F : 1,76:1, d'où text.on-gradient).
@@ -75,7 +74,7 @@
 // DA v1 page column (GOU-4021): the content container of a page under a plain PageBanner takes the column of
 // `search-page__results` (`--layout-content-max-width`, 16 px padding of the container), 136 px at 1440 px, as
 // the banner content. From Vuetify's lg breakpoint (1145 px) only, where its container steps to 1 000 px: below,
-// the container keeps its widths. The v1 themes only exist with designV1Enabled: off, the class does nothing.
+// the container keeps its widths.
 :is(.v-theme--nudger-v1, .v-theme--dark-v1) .v-container.page-column
     @media (min-width: 1145px)
         max-width: var(--layout-content-max-width)
