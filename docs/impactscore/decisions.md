@@ -186,3 +186,21 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Critère manquant** : un critère propre à un pays (par exemple un indice français pour un produit absent de France) est absent pour les autres produits et s'affiche "non renseigné" dans la langue de l'édition. La méthode de la verticale le traite comme tout critère manquant, sans pénalité : en méthode 2, son poids est réparti sur les critères renseignés, sans imputation ([`v2-design.md`](v2-design.md), § 2.1) ; en méthode 1, il reçoit la moyenne de la cohorte (`missingValuePolicy: NEUTRAL`). Seuils de couverture (`minRealWeightCoverage`, `minRealCriteriaCount`) inchangés. D5 parlait d'imputer la moyenne ; l'ADR garde la méthode en vigueur, écart soumis à Goulven (GOU-4365).
 - **Ouverture d'un pays** : le marché entre dans la cohorte par un réglage, basculé avec l'ouverture de son indexation. Cette bascule déplace les rangs : chaque ouverture est **une nouvelle version publiée** sur `/impact-score/versions`, datée du batch qui inclut le marché pour la première fois. Ce n'est pas une nouvelle `methodologyVersion`, sauf si la méthode change. L'effet sur les rangs des produits déjà notés est mesuré avant la bascule, sur la carte d'ouverture.
 - **Retour arrière** : retirer le marché de la cohorte (réglage), puis le batch suivant.
+
+## Fours : consommation aberrante et échelle A+++ à D (19/12/2026)
+
+- **Décision** : go de Goulven du 19/12/2026 pour merger la PR #4423 telle quelle (GOU-4589, analyse sur la carte).
+- **Consommation par cycle** : `parsers.bounds` de `oven.yml`, de 0,2 à 3,0 kWh pour `OVEN_ENERGY_CONSUMPTION_CYCLE` et de 30 à 200 pour `OVEN_ENERGY_EFFICIENCY_INDEX`. Une valeur hors bornes est écartée, pas ramenée à la borne. Ces bornes écartent les 0,01 kWh d'EPREL de deux cuisinières (erreur du fournisseur, notées 20/20 et 18,78) et un 5,65 qui est la valeur en MJ d'un four gaz.
+- **Classe énergie** : les fours sont lus sur leur étiquette A+++ à D (règlement délégué 65/2014), comme les climatiseurs : A+++ 100, A++ 85, A+ 70, A 55, B 40, C 25, D 10 (`numericMappingByVertical.oven` de `CLASSE_ENERGY.yml`). A++ et A+ n'avaient pas de note, et A était noté au maximum.
+- **Effets acceptés** :
+  - la classe A passe de 18,67 à 15,04 ;
+  - des fours A+ et A++ aujourd'hui "Non noté" deviennent notés ;
+  - les fours gaz perdent environ la moitié de leur note ;
+  - les classes E à G ne sont plus notées pour les fours.
+
+  `methodologyRevision` est inchangée : elle ne hache ni les bornes ni `numericMapping`, comme pour GOU-2137.
+- **Reste ouvert (GOU-4589)** :
+  - quelle consommation EPREL retenir, la conventionnelle ou la ventilée ;
+  - faut-il une nouvelle version de méthode ;
+  - faut-il comparer les fours gaz aux fours électriques sur la même échelle.
+- **Retour arrière** : revert de la PR, puis le batch suivant.
