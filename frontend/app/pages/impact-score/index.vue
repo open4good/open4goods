@@ -89,10 +89,8 @@
         </ul>
       </section>
 
-      <!-- DA v1 only (designV1Enabled): the text describes the pastille, which only exists under the v1 theme
-           (docs/design/note-et-score.md § 3, GOU-4200). -->
+      <!-- DA v1: the text describes the pastille (docs/design/note-et-score.md § 3, GOU-4200). -->
       <section
-        v-if="designV1Enabled"
         id="colour"
         class="impact-score-page__section impact-score-page__block"
         aria-labelledby="impact-score-colour-title"
@@ -233,9 +231,6 @@ const COLOUR_EXAMPLES: {
   { score: 7.2, level: 'poor' },
   { score: 12.5, level: null },
 ]
-
-// DA v1 only (designV1Enabled): flag off renders the page as before.
-const designV1Enabled = useRuntimeConfig().public.designV1Enabled === true
 
 const { t, locale } = useI18n()
 const canonicalUrl = useCanonicalUrl()
