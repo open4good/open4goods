@@ -2,6 +2,11 @@
 // opacités cumulées des ancêtres, composée sur la pile des fonds (couleur ou chaque arrêt d'un dégradé CSS, pire
 // cas). Hors bandeau PageHeader et éléments désactivés. Les textes du héros de l'accueil, posés sur une photo
 // (<img>), sont mesurés au pixel : texte masqué, pixel le plus défavorable derrière sa boîte, sans ombre portée.
+// Formats lus : rgb()/rgba() et color(srgb r g b / a) (composantes 0-1, alpha compris), pour le texte, les fonds et
+// les arrêts de dégradé. Toute autre couleur calculée (oklch, oklab, lab, color(display-p3 …), hsl non normalisé…)
+// n'est PAS mesurée : elle est comptée et listée dans `unparsed` (texte ou fond concerné, valeur, élément), jamais
+// écartée en silence. Limite restante : ces textes restent sans ratio tant que le format n'est pas ajouté ici.
+// Exemple reproductible : docs/design/outils/exemples/contraste-color-srgb.html (voir son en-tête).
 // Usage (depuis frontend/) : PW=$PWD/node_modules/@playwright/test/index.mjs CHROME=<chromium> \
 //   node ../docs/design/outils/contraste-textes.mjs <base> <sortie.json> [chemin…]
 // THEMES=light,dark et WIDTHS=390,1440 par défaut. Le thème est forcé par le cookie open4goods-preferred-theme.
@@ -10,20 +15,33 @@ const [base, out, ...paths] = process.argv.slice(2)
 const PATHS = paths.length ? paths : ['/', '/televiseurs', '/rechercher?q=lave-linge']
 const { chromium } = await import(process.env.PW || '@playwright/test')
 const probe = () => {
-  const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
+  const nums = s => s.split(/[ ,/]+/).filter(Boolean).map(v => v === 'none' ? 0 : Number(v))
+  const parse = c => {
+    const k = c.match(/^color\(srgb ([^)]+)\)$/)
+    if (k) { const p = nums(k[1]); if (p.length < 3 || p.some(Number.isNaN)) return null; return { r: p[0] * 255, g: p[1] * 255, b: p[2] * 255, a: p.length > 3 ? p[3] : 1 } }
+    const m = c.match(/^rgba?\(([^)]+)\)$/); if (!m) return null
+    const p = nums(m[1]); if (p.length < 3 || p.some(Number.isNaN)) return null
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }
+  }
   const blend = (fg, a, bg) => ({ r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a) })
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b) }
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
   const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()
   // Pile des fonds : couleur de fond ou arrêts d'un dégradé CSS (pire cas, chaque arrêt) ; url() = image, non mesurée.
-  const allColors = str => [...str.matchAll(/rgba?\([^)]+\)/g)].map(m => parse(m[0]))
+  const COLOR_FN = /(?:rgba?|color|oklch|oklab|lab|lch|hsla?|hwb|color-mix|light-dark)\((?:[^()]|\([^()]*\))*\)/g
+  const allColors = str => [...str.matchAll(COLOR_FN)].map(m => parse(m[0]) || { bad: m[0] })
   const bgsOf = el => {
     const layers = []
     for (let e = el; e; e = e.parentElement) {
       const s = getComputedStyle(e)
       if (s.backgroundImage && s.backgroundImage.includes('url(')) return { img: true }
-      if (s.backgroundImage && s.backgroundImage !== 'none') { const st = allColors(s.backgroundImage).filter(c => c.a > 0); if (st.length) { layers.push(st); if (st.every(c => c.a >= 1)) break } }
-      const c = parse(s.backgroundColor); if (c && c.a > 0) { layers.push([c]); if (c.a >= 1) break }
+      if (s.backgroundImage && s.backgroundImage !== 'none') {
+        const all = allColors(s.backgroundImage), bad = all.find(c => c.bad); if (bad) return { unparsed: bad.bad, kind: 'dégradé' }
+        const st = all.filter(c => c.a > 0); if (st.length) { layers.push(st); if (st.every(c => c.a >= 1)) break }
+      }
+      const c = parse(s.backgroundColor)
+      if (!c && s.backgroundColor) return { unparsed: s.backgroundColor, kind: 'fond' }
+      if (c && c.a > 0) { layers.push([c]); if (c.a >= 1) break }
     }
     let cands = [{ r: 255, g: 255, b: 255 }]
     for (let i = layers.length - 1; i >= 0; i--) { const next = []; for (const bg of cands) for (const c of layers[i]) next.push(blend(c, c.a, bg)); cands = next.slice(0, 64) }
@@ -41,8 +59,9 @@ const probe = () => {
     let op = 1, hidden = false
     for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) { hidden = true; break } op *= +cs.opacity }
     if (hidden) continue
-    const s = getComputedStyle(el), fg = parse(s.color); if (!fg) continue
-    const bgs = bgsOf(el); if (bgs.img) { items.push({ t: t.slice(0, 40), img: true, where: desc(el) }); continue }
+    const s = getComputedStyle(el), fg = parse(s.color); if (!fg) { items.push({ t: t.slice(0, 40), unparsed: s.color, kind: 'texte', where: desc(el) }); continue }
+    const bgs = bgsOf(el); if (bgs.unparsed) { items.push({ t: t.slice(0, 40), unparsed: bgs.unparsed, kind: bgs.kind, where: desc(el) }); continue }
+    if (bgs.img) { items.push({ t: t.slice(0, 40), img: true, where: desc(el) }); continue }
     const a = fg.a * op
     const fs = parseFloat(s.fontSize), fw = +s.fontWeight || 400
     const large = fs >= 24 || (fs >= 18.66 && fw >= 700)
@@ -81,7 +100,10 @@ for (const theme of (process.env.THEMES || 'light,dark').split(',')) for (const 
       const d = ctx.getImageData(0, 0, c.width, c.height).data
       const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
       const L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-      const m = color.match(/rgba?\(([^)]+)\)/)[1].split(/[ ,/]+/).filter(Boolean).map(Number); const a = m.length > 3 ? m[3] : 1
+      const k = color.match(/^color\(srgb ([^)]+)\)$/)
+      const m0 = (k || color.match(/^rgba?\(([^)]+)\)$/))?.[1].split(/[ ,/]+/).filter(Boolean).map(v => v === 'none' ? 0 : Number(v))
+      if (!m0 || m0.length < 3 || m0.some(Number.isNaN)) return { unparsed: color }
+      const m = k ? [m0[0] * 255, m0[1] * 255, m0[2] * 255, ...m0.slice(3)] : m0; const a = m.length > 3 ? m[3] : 1
       let worst = Infinity, bgHex = ''
       for (let i = 0; i < d.length; i += 4) {
         const fr = m[0] * a + d[i] * (1 - a), fg = m[1] * a + d[i + 1] * (1 - a), fb = m[2] * a + d[i + 2] * (1 - a)
@@ -91,11 +113,13 @@ for (const theme of (process.env.THEMES || 'light,dark').split(',')) for (const 
       const large = fs >= 24 || (fs >= 18.66 && fw >= 700)
       return { ratio: +worst.toFixed(2), bg: bgHex, a, large }
     }, { png, ...info })
+    if (r.unparsed) { items.push({ t: info.t, unparsed: r.unparsed, kind: 'texte (héros sur photo)', where: sel }); continue }
     items.push({ t: info.t, fg: info.color, a: r.a, bg: r.bg + ' (pixel le plus défavorable de la photo)', fs: info.fs, ratio: r.ratio, fail: r.ratio < (r.large ? 3 : 4.5), where: sel, pixel: true })
   }
   const k = `${theme} ${width} ${p}`
-  res[k] = { themeClass, n: items.length, fails: items.filter(i => i.fail), images: items.filter(i => i.img).length, imageItems: items.filter(i => i.img), pixels: items.filter(i => i.pixel) }
-  console.log(k, themeClass, 'textes', items.length, 'échecs', res[k].fails.length, 'sur image', res[k].images)
+  const unparsed = items.filter(i => i.unparsed)
+  res[k] = { themeClass, unparsedCount: unparsed.length, unparsed, n: items.length, fails: items.filter(i => i.fail), images: items.filter(i => i.img).length, imageItems: items.filter(i => i.img), pixels: items.filter(i => i.pixel) }
+  console.log(k, themeClass, 'textes', items.length, 'échecs', res[k].fails.length, 'sur image', res[k].images, 'non lus', unparsed.length)
   await ctx.close(); await new Promise(r => setTimeout(r, 800))
 }
 await browser.close()
