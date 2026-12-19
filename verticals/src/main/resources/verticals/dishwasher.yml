@@ -139,8 +139,8 @@ i18n:
     # No energy, spareParts or softwareUpdates sentence: no usagePowerAttribute, and matrices/dishwasher.yml has no
     # MINAVAILABILITY* attribute, so they could never render.
     # No durability sentence: the legal index of dishwashers is the repairability index (same document, 4.2),
-    # DURABILITY_INDEX only comes from a merchant. The service prefers DURABILITY_INDEX: a dishwasher that carries
-    # one gets no index sentence.
+    # DURABILITY_INDEX only comes from a merchant. Without a durability template the service cites the
+    # repairability index even when DURABILITY_INDEX is present (GOU-4572).
     factualSummary:
       position: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle se classe au {position} rang sur {count} modèles notés et devance {percent} des lave-vaisselle comparés | Noté {score}/20 à l'ImpactScore, ce lave-vaisselle arrive au {position} rang des {count} lave-vaisselle évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} lave-vaisselle notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : ce lave-vaisselle occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
       strengths: "||Ses points forts face aux autres lave-vaisselle : | Ce lave-vaisselle se distingue des autres modèles sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
