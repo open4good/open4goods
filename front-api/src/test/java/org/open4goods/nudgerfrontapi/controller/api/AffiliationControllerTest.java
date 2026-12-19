@@ -1,8 +1,12 @@
 package org.open4goods.nudgerfrontapi.controller.api;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +19,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.nudgerfrontapi.config.properties.AffiliationClickRefProperties;
+import org.open4goods.nudgerfrontapi.service.AffiliationClickRefService;
+import org.open4goods.services.contribution.model.AffiliationClick;
+import org.open4goods.services.contribution.model.ContributionVote;
+import org.open4goods.services.contribution.repository.AffiliationClickRepository;
+import org.open4goods.services.contribution.repository.ContributionVoteRepository;
+import org.open4goods.services.serialisation.service.SerialisationService;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.nudgerfrontapi.controller.advice.GlobalExceptionHandler;
@@ -192,5 +203,107 @@ class AffiliationControllerTest {
                 .param("domainLanguage", "fr"))
                 .andExpect(status().isBadRequest())
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
+    }
+
+    // --- X-Affiliation-Crawler (GOU-4599): real service, real click reference, mocked repositories ---
+
+    private static final String AWIN_URL = "https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fwww.darty.com%2Fp";
+
+    /** Controller over a real {@link AffiliationService} whose Awin click reference is enabled. */
+    private MockMvc crawlerMockMvc(ContributionVoteRepository votes, AffiliationClickRepository clicks,
+            String[] tokenHolder) {
+        AffiliationClickRefProperties properties = new AffiliationClickRefProperties();
+        properties.setAwinEnabled(true);
+        AffiliationService service = new AffiliationService(new SerialisationService(), votes, clicks,
+                new AffiliationClickRefService(properties));
+        tokenHolder[0] = service.encryptAffiliationLink("darty.com", AWIN_URL, "0123456789012");
+        return MockMvcBuilders.standaloneSetup(new AffiliationController(service))
+                .setControllerAdvice(new GlobalExceptionHandler(new SimpleMeterRegistry()))
+                .setMessageConverters(new MappingJackson2HttpMessageConverter())
+                .build();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST"})
+    void verifiedCrawlerShouldBeRedirectedWithoutAnyRecordNorClickRef(String method) throws Exception {
+        ContributionVoteRepository votes = mock(ContributionVoteRepository.class);
+        AffiliationClickRepository clicks = mock(AffiliationClickRepository.class);
+        String[] token = new String[1];
+        MockMvc mvc = crawlerMockMvc(votes, clicks, token);
+
+        var request = "GET".equals(method) ? get("/affiliations/redirect") : post("/affiliations/redirect")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED);
+        mvc.perform(request
+                .param("token", token[0])
+                .param("domainLanguage", "fr")
+                .header(AffiliationController.CRAWLER_HEADER, " Storebot-Google ")
+                .header(AffiliationController.ORIGIN_HEADER, "/fours/four-encastrable")
+                .header(AffiliationController.CONTENT_HEADER, "/blog/choisir-un-four"))
+                .andExpect(status().isFound())
+                .andExpect(header().string(HttpHeaders.LOCATION, AWIN_URL))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(header().string("X-Locale", "fr"));
+
+        verify(clicks, never()).save(any());
+        verify(votes, never()).save(any());
+        verifyNoInteractions(clicks, votes);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST"})
+    void invalidTokenShouldStillBeABadRequestForACrawler(String method) throws Exception {
+        ContributionVoteRepository votes = mock(ContributionVoteRepository.class);
+        AffiliationClickRepository clicks = mock(AffiliationClickRepository.class);
+        MockMvc mvc = crawlerMockMvc(votes, clicks, new String[1]);
+
+        var request = "GET".equals(method) ? get("/affiliations/redirect") : post("/affiliations/redirect")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED);
+        mvc.perform(request
+                .param("token", "broken")
+                .param("domainLanguage", "fr")
+                .header(AffiliationController.CRAWLER_HEADER, "Storebot-Google"))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
+
+        verifyNoInteractions(clicks, votes);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "Storebot Google", "Storebot/Google", "a;b", "é", "<script>",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
+    void emptyOrMalformedCrawlerHeaderShouldStillCountTheClick(String crawler) throws Exception {
+        ContributionVoteRepository votes = mock(ContributionVoteRepository.class);
+        AffiliationClickRepository clicks = mock(AffiliationClickRepository.class);
+        String[] token = new String[1];
+        MockMvc mvc = crawlerMockMvc(votes, clicks, token);
+
+        String location = mvc.perform(get("/affiliations/redirect")
+                .param("token", token[0])
+                .param("domainLanguage", "fr")
+                .header(AffiliationController.CRAWLER_HEADER, crawler))
+                .andExpect(status().isFound())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
+
+        verify(clicks).save(any(AffiliationClick.class));
+        verify(votes).save(any(ContributionVote.class));
+        // The click reference of the network is added, as for any counted click.
+        org.assertj.core.api.Assertions.assertThat(location).contains("clickref=").isNotEqualTo(AWIN_URL);
+    }
+
+    @Test
+    void crawlerHeaderShouldReachTheCrawlerPathOnly() throws Exception {
+        when(affiliationService.resolveCrawlerRedirect("token-value", "Storebot-Google"))
+                .thenReturn("https://example.com/target");
+
+        mockMvc.perform(get("/affiliations/redirect")
+                .param("token", "token-value")
+                .param("domainLanguage", "fr")
+                .header(AffiliationController.CRAWLER_HEADER, "Storebot-Google"))
+                .andExpect(status().isFound())
+                .andExpect(header().string(HttpHeaders.LOCATION, "https://example.com/target"));
+
+        verify(affiliationService).resolveCrawlerRedirect("token-value", "Storebot-Google");
+        verify(affiliationService, never()).trackRedirect(anyString(), any(), any());
     }
 }

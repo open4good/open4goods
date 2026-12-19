@@ -46,6 +46,12 @@ public class AffiliationController {
     /** Optional header carrying the path of the article or guide the offer was reached from. */
     public static final String CONTENT_HEADER = "X-Affiliation-Content";
 
+    /**
+     * Optional header carrying the token of a crawler verified by the frontend (e.g. {@code Storebot-Google}). Only the
+     * frontend sets it, from its own verification, never from an incoming request header (GOU-4599).
+     */
+    public static final String CRAWLER_HEADER = "X-Affiliation-Crawler";
+
     private final AffiliationService affiliationService;
 
     public AffiliationController(AffiliationService affiliationService) {
@@ -60,6 +66,8 @@ public class AffiliationController {
      * @param originPath     {@code X-Affiliation-Origin} header (optional, ignored unless a bare path)
      * @param contentPath    {@code X-Affiliation-Content} header (optional, ignored unless a bare {@code /blog/} or
      *                       {@code /guides/} path)
+     * @param crawler        {@code X-Affiliation-Crawler} header (optional, token of a robot verified by the
+     *                       frontend: the redirect is then not counted)
      * @return a non-cacheable 302 redirect towards the decoded affiliation URL
      */
     @GetMapping("/redirect")
@@ -83,7 +91,15 @@ public class AffiliationController {
                                     + "channel '/mcp/<client>' (same rules as " + AffiliationController.ORIGIN_HEADER
                                     + ", and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is "
                                     + "ignored; it never blocks the redirect.",
-                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four"))
+                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four")),
+                    @Parameter(name = AffiliationController.CRAWLER_HEADER, in = ParameterIn.HEADER, required = false,
+                            description = "Token of the robot verified by the frontend (e.g. 'Storebot-Google'). "
+                                    + "When present, the redirect is not counted as a click: no click, no vote, no "
+                                    + "click reference. Letters, digits, '.', '_' and '-', at most 64 characters; an "
+                                    + "empty value is ignored and a malformed one is ignored with a warning (the click "
+                                    + "is then counted).",
+                            schema = @Schema(type = "string", maxLength = 64, pattern = "^[A-Za-z0-9._-]{1,64}$",
+                                    example = "Storebot-Google"))
             },
             responses = {
                     @ApiResponse(responseCode = "302", description = "Redirect to affiliation partner (Cache-Control: no-store)",
@@ -106,8 +122,9 @@ public class AffiliationController {
     public ResponseEntity<Void> redirectGet(@RequestParam String token,
             @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
             @RequestHeader(name = ORIGIN_HEADER, required = false) String originPath,
-            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath) {
-        return handleRedirect(token, domainLanguage, originPath, contentPath);
+            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath,
+            @RequestHeader(name = CRAWLER_HEADER, required = false) String crawler) {
+        return handleRedirect(token, domainLanguage, originPath, contentPath, crawler);
     }
 
     /**
@@ -118,6 +135,8 @@ public class AffiliationController {
      * @param originPath     {@code X-Affiliation-Origin} header (optional, ignored unless a bare path)
      * @param contentPath    {@code X-Affiliation-Content} header (optional, ignored unless a bare {@code /blog/} or
      *                       {@code /guides/} path)
+     * @param crawler        {@code X-Affiliation-Crawler} header (optional, token of a robot verified by the
+     *                       frontend: the redirect is then not counted)
      * @return a non-cacheable 302 redirect towards the decoded affiliation URL
      */
     @PostMapping("/redirect")
@@ -141,7 +160,15 @@ public class AffiliationController {
                                     + "channel '/mcp/<client>' (same rules as " + AffiliationController.ORIGIN_HEADER
                                     + ", and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is "
                                     + "ignored; it never blocks the redirect.",
-                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four"))
+                            schema = @Schema(type = "string", maxLength = 200, example = "/blog/choisir-un-four")),
+                    @Parameter(name = AffiliationController.CRAWLER_HEADER, in = ParameterIn.HEADER, required = false,
+                            description = "Token of the robot verified by the frontend (e.g. 'Storebot-Google'). "
+                                    + "When present, the redirect is not counted as a click: no click, no vote, no "
+                                    + "click reference. Letters, digits, '.', '_' and '-', at most 64 characters; an "
+                                    + "empty value is ignored and a malformed one is ignored with a warning (the click "
+                                    + "is then counted).",
+                            schema = @Schema(type = "string", maxLength = 64, pattern = "^[A-Za-z0-9._-]{1,64}$",
+                                    example = "Storebot-Google"))
             },
             responses = {
                     @ApiResponse(responseCode = "302", description = "Redirect to affiliation partner (Cache-Control: no-store)",
@@ -164,13 +191,17 @@ public class AffiliationController {
     public ResponseEntity<Void> redirectPost(@RequestParam String token,
             @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
             @RequestHeader(name = ORIGIN_HEADER, required = false) String originPath,
-            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath) {
-        return handleRedirect(token, domainLanguage, originPath, contentPath);
+            @RequestHeader(name = CONTENT_HEADER, required = false) String contentPath,
+            @RequestHeader(name = CRAWLER_HEADER, required = false) String crawler) {
+        return handleRedirect(token, domainLanguage, originPath, contentPath, crawler);
     }
 
     private ResponseEntity<Void> handleRedirect(String token, DomainLanguage domainLanguage, String originPath,
-            String contentPath) {
-        String url = affiliationService.trackRedirect(token, originPath, contentPath);
+            String contentPath, String crawlerHeader) {
+        String crawler = AffiliationService.sanitiseCrawlerToken(crawlerHeader);
+        String url = crawler != null
+                ? affiliationService.resolveCrawlerRedirect(token, crawler)
+                : affiliationService.trackRedirect(token, originPath, contentPath);
         try {
             URI target = toRedirectUri(url);
             // 302 + no-store: a 301 may be cached by the browser, and a cached click never reaches the server.
