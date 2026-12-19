@@ -156,10 +156,11 @@ public class OfferFreshnessService {
      * Headline offer of a product (GOU-4562): the offer the top of the product page puts forward, and the only one
      * the JSON-LD price range and the Google CSS input describe.
      * <p>
-     * The cheapest occasion offer when there is one, otherwise the cheapest new offer, otherwise the cheapest offer
-     * whatever its condition. Ties at equal price follow {@link AggregatedPrice#DISPLAY_ORDER}, so the same offers
-     * always give the same headline offer. Never fall back to another offer when the headline offer is rejected
-     * somewhere: the page would show one offer and the consumer describe another.
+     * The cheapest second-hand offer (occasion or refurbished, GOU-4578) when there is one, otherwise the cheapest new
+     * offer, otherwise the cheapest offer whatever its condition. Ties at equal price follow
+     * {@link AggregatedPrice#DISPLAY_ORDER}, condition last, so the same offers always give the same headline offer.
+     * Never fall back to another offer when the headline offer is rejected somewhere: the page would show one offer and
+     * the consumer describe another.
      *
      * @param fresh fresh prices of the product ({@link #freshPrices(Product)}), may be {@code null}
      * @return the headline offer, or {@code null} when no fresh offer has a price
@@ -179,12 +180,13 @@ public class OfferFreshnessService {
     }
 
     /**
-     * Fresh offers of the headline offer's condition (GOU-4562): the offers summarised by the price range and the
-     * offer count next to the headline offer.
+     * Fresh offers of the headline offer's condition bucket (GOU-4562): the offers summarised by the price range and
+     * the offer count next to the headline offer. Second-hand and refurbished offers share one bucket (GOU-4578); an
+     * offer without condition only goes with a headline offer without condition.
      *
      * @param fresh    fresh prices of the product, may be {@code null}
      * @param headline headline offer ({@link #headlineOffer(AggregatedPrices)}), may be {@code null}
-     * @return the offers of the same condition in {@link AggregatedPrice#DISPLAY_ORDER}, the headline offer first;
+     * @return the offers of the same bucket in {@link AggregatedPrice#DISPLAY_ORDER}, the headline offer first;
      *         empty without headline offer
      */
     public static List<AggregatedPrice> headlineConditionOffers(AggregatedPrices fresh, AggregatedPrice headline) {
@@ -193,11 +195,18 @@ public class OfferFreshnessService {
         }
         return fresh.getOffers().stream()
                 .filter(Objects::nonNull)
-                // second-hand and refurbished offers share one price range and one count (GOU-4578)
-                .filter(offer -> offer.getProductState() != null && headline.getProductState() != null
-                        && offer.getProductState().bucket() == headline.getProductState().bucket())
+                .filter(offer -> sameBucket(offer.getProductState(), headline.getProductState()))
                 .sorted(AggregatedPrice.DISPLAY_ORDER)
                 .toList();
+    }
+
+    /**
+     * Second-hand and refurbished offers share one price range and one count (GOU-4578). A missing condition only
+     * matches a missing condition, as before: the headline offer falls back to the cheapest offer whatever its
+     * condition, and its range must at least hold it.
+     */
+    private static boolean sameBucket(ProductCondition offer, ProductCondition headline) {
+        return offer == null || headline == null ? offer == headline : offer.bucket() == headline.bucket();
     }
 
     /**

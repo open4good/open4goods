@@ -36,12 +36,12 @@ import com.google.shopping.type.Price;
  * <p>
  * The headline offer is the one the top of the product page puts forward, with its condition
  * ({@link CssEligibilityService#headlineOffer}, GOU-4562); the price range and the offer count describe the fresh
- * offers of that condition only. Its link is the {@code /contrib/} link of its button on the page, made absolute,
- * never the {@code cppLink}: Google opens it to check the offer at the merchant. The
- * mapper never sets {@code rating}, {@code reviewCount}, {@code minRating} or {@code maxRating}: the ImpactScore
- * is not a review rating. The description is composed from the governed attributes
- * ({@link ProductSeoMetaService#buildFactualDescription}): Google refuses prices, promotional text and the name of the
- * site there, so the meta description of the page must never be sent (GOU-4536).
+ * offers of its condition bucket only: new, or every second-hand condition, refurbished included (GOU-4578). Its
+ * link is the {@code /contrib/} link of its button on the page, made absolute, never the {@code cppLink}: Google
+ * opens it to check the offer at the merchant. The mapper never sets {@code rating}, {@code reviewCount},
+ * {@code minRating} or {@code maxRating}: the ImpactScore is not a review rating. The description is composed from
+ * the governed attributes ({@link ProductSeoMetaService#buildFactualDescription}): Google refuses prices, promotional
+ * text and the name of the site there, so the meta description of the page must never be sent (GOU-4536).
  * </p>
  */
 @Service
@@ -94,8 +94,8 @@ public class CssProductInputMapper {
                     + " has no usable headline offer, no merchant link or no canonical URL");
         }
         String currency = headline.getCurrency().name();
-        // Price range and count of the headline offer's condition only, in its currency: never an occasion offer
-        // next to a new headline offer, as on the page.
+        // Price range and count of the headline offer's condition bucket only, in its currency: never a second-hand
+        // offer next to a new headline offer, as on the page; occasion and refurbished offers count together.
         List<AggregatedPrice> sameCurrency = offers.stream().filter(o -> o.getCurrency() == headline.getCurrency())
                 .toList();
         AggregatedPrice highest = sameCurrency.getLast();
@@ -207,7 +207,7 @@ public class CssProductInputMapper {
      * Google's {@code headline_offer_condition} of an offer condition: {@code new}, {@code used} or
      * {@code refurbished} (GOU-4578).
      *
-     * @param condition condition of the cheapest offer
+     * @param condition condition of the headline offer
      * @return the value sent to Google
      */
     static String headlineOfferCondition(ProductCondition condition) {

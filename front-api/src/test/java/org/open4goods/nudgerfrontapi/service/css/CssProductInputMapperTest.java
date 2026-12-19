@@ -94,6 +94,27 @@ class CssProductInputMapperTest {
         assertThat(a.getNumberOfOffers()).isEqualTo(2);
     }
 
+    /**
+     * An offer without condition is the headline offer only through the cheapest-offer fallback: it is sent with the
+     * other offers without condition and no {@code headline_offer_condition}, as before GOU-4578, never an exception.
+     */
+    @Test
+    void aHeadlineOfferWithoutConditionIsSentWithTheOtherOffersWithoutCondition() {
+        AggregatedPrice unknown = offer("darty.com", 100);
+        unknown.setProductState(null);
+        AggregatedPrice otherUnknown = offer("boulanger.com", 120);
+        otherUnknown.setProductState(null);
+        Product p = product(unknown, otherUnknown);
+
+        var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
+
+        assertThat(a.hasHeadlineOfferCondition()).isFalse();
+        assertThat(a.getHeadlineOfferPrice().getAmountMicros()).isEqualTo(100_000_000L);
+        assertThat(a.getLowPrice().getAmountMicros()).isEqualTo(100_000_000L);
+        assertThat(a.getHighPrice().getAmountMicros()).isEqualTo(120_000_000L);
+        assertThat(a.getNumberOfOffers()).isEqualTo(2);
+    }
+
     @Test
     void cppLinkIsTheCanonicalUrlAndHeadlineLinkTheContribLinkOfTheOfferButton() {
         Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));

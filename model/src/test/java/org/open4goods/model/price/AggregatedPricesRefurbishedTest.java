@@ -3,6 +3,7 @@ package org.open4goods.model.price;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -55,6 +56,30 @@ class AggregatedPricesRefurbishedTest {
 
 		assertThat(prices.occasionOffers()).containsExactly(refurbished, used);
 		assertThat(prices.bestOccasionOffer()).isSameAs(refurbished);
+	}
+
+	/**
+	 * Same merchant, URL, price and shipping cost: an OCCASION and a REFURBISHED offer of one merchant can tie on
+	 * everything but the condition. The condition breaks the tie (declaration order, OCCASION first), so the headline
+	 * offer and its condition do not swap from one read of the hash set to the next.
+	 */
+	@Test
+	void aFullTieBetweenOccasionAndRefurbishedIsBrokenByTheCondition() {
+		AggregatedPrice used = offer("fnac", 300, ProductCondition.OCCASION, 1L);
+		AggregatedPrice refurbished = offer("fnac", 300, ProductCondition.REFURBISHED, 2L);
+		used.setUrl("https://fnac/p");
+		refurbished.setUrl("https://fnac/p");
+
+		assertThat(AggregatedPrice.DISPLAY_ORDER.compare(used, refurbished)).isNegative();
+		assertThat(AggregatedPrice.DISPLAY_ORDER.compare(refurbished, used)).isPositive();
+		for (List<AggregatedPrice> insertion : List.of(List.of(used, refurbished), List.of(refurbished, used))) {
+			AggregatedPrices prices = new AggregatedPrices();
+			prices.setOffers(new LinkedHashSet<>(insertion));
+			assertThat(prices.getOffers()).hasSize(2);
+
+			assertThat(prices.occasionOffers()).containsExactly(used, refurbished);
+			assertThat(prices.bestOccasionOffer()).isSameAs(used);
+		}
 	}
 
 	@Test
