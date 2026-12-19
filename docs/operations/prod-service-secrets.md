@@ -156,14 +156,15 @@ before anything is written.
 | `O4G_ICECAT_PASSWORD`             | api, front-api: tree `icecat-feature-config.password`                                                                                                                         | Icecat account                                                 |
 | `O4G_SBA_PASSWORD`                | api, ui, front-api, mcp-server: tree `spring.boot.admin.client.password`; api, ui, front-api: tree `o4g.actuator.monitor.password`; admin: tree `spring.boot.admin.instance-auth.default-password`, `o4g.sba.registration.password` | Spring Boot Admin registration and actuator access (mcp-server's actuator has no auth: loopback only) |
 | `O4G_INTERNAL_API_KEY`            | api: tree `admin-key`; front-api: tree `front.affiliation-partners.api-key`                                                                                                   | front-api -> api calls (affiliation partners)                  |
-| `API_METRIKS_KEY`                 | api: tree `metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-1412)                                                                                              | Metriks workflow of open4goods-config, which sends it from its `prod/PROD_API_TOKEN` environment secret |
+| `API_METRIKS_KEY`                 | api: tree `metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-1412); frontend: `NUXT_METRIKS_API_KEY` (server only, GOU-4574)                                 | Metriks workflow of open4goods-config, which sends it from its `prod/PROD_API_TOKEN` environment secret; `/metriks` of the Nuxt server (GOU-4553) |
+| `API_METRIKS_PLAUSIBLE_API_KEY`   | api: tree `metriks.plausible.api-key`                                                                                                                                         | Plausible Stats API key (read only, site `nudger.fr`) of `GET /api/metriks/live` (GOU-4553, GOU-4574); created by Goulven in Plausible, ported by Accès (`secret_from_intake`) |
 | `O4G_CAPTCHA_SECRET`              | front-api: tree `captcha.secret-key`                                                                                                               | hCaptcha                                                       |
 | `O4G_MAIL_PASSWORD`               | front-api, admin: tree `spring.mail.password`                                                                                                                                 | Gmail application password                                     |
 | `FRONT_API_JWT_SECRET`            | front-api: tree `front.security.jwt-secret`; frontend: `FRONT_SECURITY_JWT_SECRET`                                                                                            | JWT signature (front-api signs, frontend verifies admin tokens) |
 | `O4G_MACHINE_TOKEN`               | front-api: tree `front.security.shared-token`; mcp-server: tree `mcp.shared-token`; frontend: `NUXT_MACHINE_TOKEN`, `MACHINE_TOKEN`                                            | `X-Shared-Token` machine calls                                 |
 | `FRONT_API_GITHUB_TOKEN`          | front-api: tree `feedback.github.access-token`                                                                                                                                | GitHub feedback issues                                         |
 | `FRONT_API_CSS_SA_JSON`           | front-api: tree `front.css.sync.service-account-json` (service account JSON)                                                                                                  | Google CSS API client (`GoogleCssProductsClient`, GOU-4493); prod only |
-| `FRONT_API_METRIKS_KEY`           | front-api: tree `front.security.metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-4498)                                                                         | Metriks workflow of open4goods-config (provider `google-css`), which sends it from its `prod/PROD_FRONT_API_TOKEN` environment secret (GOU-4499) |
+| `FRONT_API_METRIKS_KEY`           | front-api: tree `front.security.metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-4498); frontend: `NUXT_METRIKS_FRONT_API_KEY` (server only, GOU-4574)       | Metriks workflow of open4goods-config (provider `google-css`), which sends it from its `prod/PROD_FRONT_API_TOKEN` environment secret (GOU-4499); `/metriks` of the Nuxt server (GOU-4553) |
 | `GOOGLE_SSO_CLIENT_ID` (required) | front-api: `FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID`; frontend: `NUXT_GOOGLE_OAUTH_CLIENT_ID`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-id` | Google SSO ([Google SSO OAuth clients](google-sso-oauth-clients.md)); admin login (GOU-1091), api login (GOU-1393) |
 | `GOOGLE_SSO_CLIENT_SECRET` (required) | frontend: `NUXT_GOOGLE_OAUTH_CLIENT_SECRET`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-secret`                     | Google SSO; admin and api logins                               |
 | `O4G_ELASTICSEARCH_PASSWORD` (source) | api, ui, front-api: tree `spring.elasticsearch.password`                                                                                                                 | Elasticsearch user `elastic` (`infraSecrets.yml` only)         |
@@ -216,14 +217,24 @@ Spring services and the frontend one after the other, front-api first).
 | `O4G_MACHINE_TOKEN`    | front-api (checks `X-Shared-Token`), the frontend and mcp-server (send it); `publish-frontend.sh` refuses to publish when front-api rejects the frontend's token; a stale mcp-server token makes every tool answer "indisponible" |
 | `FRONT_API_JWT_SECRET` | front-api (signs) and the frontend (verifies admin access tokens)                               |
 | `O4G_INTERNAL_API_KEY` | front-api (sends) and api (`admin-key`, its only full-access key)                               |
+| `API_METRIKS_KEY`      | api (`metriks-key`) and the frontend (sends it to api's `/api/metriks/**`, GOU-4574)            |
+| `FRONT_API_METRIKS_KEY` | front-api (`front.security.metriks-key`) and the frontend (sends it to front-api's `/api/metriks/**`, GOU-4574) |
 | `IMPACTSCORE_METHODOLOGY_OVERRIDES` | api (batch), front-api (display) and ui (sitemap) must see the same ImpactScore methodology version |
 
 `O4G_ELASTICSEARCH_PASSWORD` is coupled with its source: Elasticsearch
 (`elastic`) and its three consumers (api, ui, front-api) change in one
 run of `infraSecrets.yml` `target=elasticsearch`, never of this workflow.
 
-`O4G_MACHINE_TOKEN` and `FRONT_API_JWT_SECRET` reach the frontend as env
-lines, so their value must match `[A-Za-z0-9/._-]`.
+`O4G_MACHINE_TOKEN`, `FRONT_API_JWT_SECRET`, `API_METRIKS_KEY` and
+`FRONT_API_METRIKS_KEY` reach the frontend as env lines, so their value must
+match `[A-Za-z0-9/._-]`.
+
+The Nuxt server reaches api at `NUXT_METRIKS_API_URL`, which is not a secret
+and is not rendered (an env line refuses `:`): on beta and prod the frontend
+container runs with `network_mode: host` and api listens on
+`http://localhost:8081` (checked on both hosts on 2026-12-19, GOU-4574): that
+URL is the default of `runtimeConfig.metriksApiUrl` set in `nuxt.config.ts`
+(GOU-4575), the same on both hosts.
 
 `IMPACTSCORE_METHODOLOGY_OVERRIDES` is a GitHub Environment variable
 (`vars.`), mapped like a secret and rendered as a config tree file. It is

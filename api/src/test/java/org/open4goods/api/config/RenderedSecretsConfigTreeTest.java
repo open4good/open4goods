@@ -94,6 +94,9 @@ class RenderedSecretsConfigTreeTest {
             entry("admin-key", binder -> api(binder).getAdminKey()),
             // The dedicated Metriks key, /api/metriks/** only (GOU-1412).
             entry("metriks-key", binder -> api(binder).getMetriksKey()),
+            // Plausible Stats API key of GET /api/metriks/live (GOU-4553, GOU-4574).
+            entry("metriks.plausible.api-key",
+                    binder -> binder.bind("metriks.plausible.api-key", String.class).orElse(null)),
             entry("questions.orchestrator.runner-token",
                     binder -> bind(binder, "questions.orchestrator", QuestionsOrchestratorProperties.class).getRunnerToken()),
             // The site's Google SSO client (GOOGLE_SSO_*), read as the oauth2Login registration (GOU-1393).
