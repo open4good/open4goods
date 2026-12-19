@@ -6,7 +6,7 @@ export type ApiAssetKind = 'icon' | 'logo'
 
 const API_ASSET_NAME_MAX_LENGTH = 128
 
-/** Characters that could change the upstream path or add a query once the name is decoded. */
+/** Characters not allowed in an asset name. */
 const API_ASSET_NAME_FORBIDDEN = /[/\\%?#\p{Cc}]/u
 
 /** The only upstream response headers copied to the client. */
@@ -40,8 +40,8 @@ export const isApiAssetName = (name: unknown): name is string =>
  *   without the client query string. The name front-api receives is the one
  *   the former pass-through sent for every valid name.
  * - The upstream call goes through the global `fetch` (completed server-side
- *   for front-api by the app plugin) with an `Accept` header only, none of the
- *   client headers, and does not follow a 3xx.
+ *   for front-api by the app plugin) with an `Accept` header only; a 3xx is
+ *   not followed.
  * - Upstream 3xx or 4xx gives 404; a 5xx or a network failure gives 502.
  * - Only `content-type`, `cache-control`, `etag` and `last-modified` are copied
  *   back, plus `X-Content-Type-Options: nosniff`.

@@ -1,8 +1,7 @@
 // @vitest-environment node
 // Routes /api/icon/[datasourceName] and /api/logo/[partnerName] (GOU-4599),
 // mounted on a real H3 app as Nitro registers a route file without a method
-// suffix, and called over HTTP with the raw path (no client-side
-// normalisation of `..`, `\` or escapes).
+// suffix, and called over HTTP with the raw request path.
 import { once } from 'node:events'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -166,13 +165,13 @@ describe('asset routes: invalid names', () => {
     ['/api/icon/..', 'two dots'],
     ['/api/icon/.', 'one dot'],
     ['/api/icon/%2E%2E', 'encoded dots'],
-    ['/api/icon/..%2Fstatus', 'an encoded slash'],
-    ['/api/logo/a%252Fb', 'a slash encoded twice'],
-    ['/api/icon/..%5Cother%5Cpath', 'an encoded backslash'],
+    ['/api/icon/..%2Fstatus', 'a reserved character'],
+    ['/api/logo/a%252Fb', 'an escaped character'],
+    ['/api/icon/..%5Cother%5Cpath', 'a reserved character, escaped'],
     ['/api/icon/..\\other\\path', 'a backslash'],
     ['/api/logo/a%25b', 'an encoded percent sign'],
     ['/api/logo/100%', 'a lone percent sign'],
-    ['/api/logo/a%253Fb=c', 'a question mark encoded twice'],
+    ['/api/logo/a%253Fb=c', 'an escaped character, twice'],
     ['/api/logo/a%23b', 'a hash'],
     ['/api/logo/a%0Ab', 'a line feed'],
     ['/api/logo/a%00b', 'a NUL character'],
