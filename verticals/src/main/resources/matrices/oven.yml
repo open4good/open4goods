@@ -4,7 +4,7 @@
 # then icecat.biz), then ANY. The featuredValues and exclusions of matrices/_default.yml apply before the
 # ones of this file. Increment matrixVersion on every change of this file.
 vertical: "oven"
-matrixVersion: 4
+matrixVersion: 5
 status: legacy
 icecatCategoryId: 2286
 attributes:
@@ -202,6 +202,11 @@ attributes:
       - source: "ICECAT"
       - source: "ANY"
   - key: "COULEUR_EXTERIEURE"
+    sources:
+      - source: "EPREL"
+      - source: "ICECAT"
+      - source: "ANY"
+  - key: "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT"
     sources:
       - source: "EPREL"
       - source: "ICECAT"

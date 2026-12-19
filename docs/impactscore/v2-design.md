@@ -307,7 +307,7 @@ Delivered (GOU-1883): `effectiveScoring` (`AbstractScoreAggregationService`) rep
 
 - `MINMAX_QUANTILE` 0.02 / 0.98: `tv` `POWER_DENSITY_SDR` (GOU-1884, which replaced the
   `POWER_CONSUMPTION_SDR` and `_HDR` overrides with the raw watts, section 2.8), `oven`
-  `OVEN_ENERGY_CONSUMPTION_CYCLE`, `dishwasher` `WATER_CONSUMPTION` and `ENERGY_CONSUMPTION_100_CYCLES`,
+  `OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT` (the bounds of `OVEN_ENERGY_CONSUMPTION_CYCLE`, section 2.13), `dishwasher` `WATER_CONSUMPTION` and `ENERGY_CONSUMPTION_100_CYCLES`,
   `washing-machine` `WATER_CONSUMPTION` and `ENERGY_CONSUMPTION_100_CYCLES` (the kWh bounds went to
   `ENERGY_EFFICIENCY_INDEX` with the kWh weight, section 2.10);
 - `MINMAX_FIXED` 0 to 1 W: `POWER_CONSUMPTION_OFF` (`tv`, `dishwasher`, `washing-machine`) and
@@ -504,7 +504,24 @@ Decision of 2026-12-19 (`decisions.md`, analysis in the document `analyse` of GO
   inconsistent value is dropped, the other mode is not taken instead.
 - **Effect** (production, 2026-12-19, against `main` after GOU-4589): the value of 845 of the 1,983 kept ovens
   changes; 19 ovens leave the rated cohort; the consumption bounds go from 0.54 / 1.48 to 0.52 / 1.08 kWh and the
-  electric median from 12.00 to 10.68. Gas ovens are separated by the next lot (decision of the same day).
+  electric median from 12.00 to 10.68. Gas ovens are separated in section 2.13.
+
+### 2.13 Ovens: gas on the electric reference (GOU-4622)
+
+Decision of 2026-12-19 (`decisions.md`, option C of the analysis of GOU-4622): a gas oven is no longer rated on its gas
+kWh against the electric kWh of the others.
+
+- **Criterion.** `OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT` (`ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT`,
+  sources `OVEN_ENERGY_CONSUMPTION_CYCLE`, `OVEN_CAPACITY`, `OVEN_ENERGY_TYPE`): an electric oven keeps its
+  consumption, a gas one gets `EC x SEC_electric(V) / SEC_gas(V)` (`OvenCavityEnergy`, section 2.12), the consumption
+  of an electric cavity of the same volume and the same EEI; another or a missing energy type gives no value. It
+  takes the V2 weight and bounds of the kWh, which leaves the V2 matrix (still displayed, still in V1), as in
+  section 2.10. The criterion key changes, so does `methodologyRevision` (`8c729d5e` to `49ab9e22`).
+- **Why not two cohorts or the EEI.** The 41 gas ovens would carry their own quantile bounds, moved by a single
+  model (1.09 out of 5 on every gas oven without OCEANIC OCEACG50GB); the EEI for all reshuffles the electric ovens
+  (Spearman 0.47) and repeats the energy class.
+- **Effect** (production, 2026-12-19, after section 2.12): the consumption bounds go from 0.52 / 1.08 to
+  0.52 / 0.98 kWh, the 1.08 being the lowest gas oven; electric median 10.68 to 9.72; gas median 5.33 to 10.05.
 
 ## 3. Exclusion
 

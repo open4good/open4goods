@@ -1939,6 +1939,69 @@
           "fr" : "Jaune"
         }
       }
+    }, {
+      "asScore" : true,
+      "attributeValuesOrdering" : "COUNT",
+      "attributeValuesReverseOrder" : false,
+      "faIcon" : "mdi-flash",
+      "filteringType" : "NUMERIC",
+      "impactBetterIs" : "LOWER",
+      "key" : "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT",
+      "name" : {
+        "default" : "Energy consumption per cycle (electric equivalent)",
+        "fr" : "Consommation d'énergie par cycle (équivalent électrique)"
+      },
+      "parser" : {
+        "lowerCase" : false,
+        "normalize" : true,
+        "removeParenthesis" : false,
+        "trim" : false,
+        "upperCase" : true
+      },
+      "participateInACV" : [ "USE" ],
+      "preferredSources" : [ "eprel", "icecat.biz" ],
+      "referentials" : {
+        "empty" : true
+      },
+      "scoreDerivation" : {
+        "aspectRatioHeight" : 9.0,
+        "aspectRatioWidth" : 16.0,
+        "method" : "OVEN_ELECTRIC_EQUIVALENT"
+      },
+      "scoreDescription" : {
+        "en" : "The energy of a standard cooking cycle, in the most efficient mode declared in EPREL. For a gas oven, it is converted into that of an electric oven of the same volume and the same efficiency index, with the reference consumptions of EU Regulation 65/2014.",
+        "fr" : "L'énergie d'un cycle de cuisson standard, dans le mode le plus efficace déclaré à l'EPREL. Pour un four au gaz, elle est ramenée à celle d'un four électrique de même volume et de même indice d'efficacité, selon les consommations de référence du règlement européen 65/2014."
+      },
+      "scoreSources" : [ "OVEN_ENERGY_CONSUMPTION_CYCLE", "OVEN_CAPACITY", "OVEN_ENERGY_TYPE" ],
+      "scoreTitle" : {
+        "en" : "Energy consumption per cycle (electric equivalent)",
+        "fr" : "Consommation d'énergie par cycle (équivalent électrique)"
+      },
+      "scoreUtility" : {
+        "en" : "Compares electric and gas ovens on the same basis: a gas oven is no longer rated on its gas kWh against the electric kWh of the others.",
+        "fr" : "Compare la consommation des fours électriques et au gaz sur la même base : un four au gaz n'est plus noté sur ses kWh de gaz face aux kWh d'électricité des autres."
+      },
+      "scoring" : {
+        "degenerateDistributionPolicy" : "FALLBACK",
+        "missingValuePolicy" : "NEUTRAL",
+        "normalization" : {
+          "method" : "MINMAX_OBSERVED",
+          "params" : {
+            "greaterIsPass" : true,
+            "sigmaK" : 2.0
+          }
+        },
+        "scale" : {
+          "max" : 5.0,
+          "min" : 0.0
+        },
+        "transform" : "NONE"
+      },
+      "suffix" : {
+        "default" : "kWh/cycle",
+        "fr" : "kWh/cycle"
+      },
+      "userBetterIs" : "LOWER"
     } ],
     "exclusions" : [ "CATEGORY_ID", "PRICE_NOREBATE", "ETAT", "ETAT_PRODUIT", "ADVERT_RAKUPON_AMOUNT", "PRODUCT_MODEL", "MERCHANT_PRODUCT_THIRD_CATEGORY", "MPN", "DELIVERY_TIME", "MERCHANT_CATEGORY", "DELIVERY_COST", "PRIX", "CODEBARRE", "WEB_OFFER", "PRODUCT_GTIN", "MERCHANT_DEEP_LINK", "PRICE_NEW", "SOLDES", "CRAWLER", "CUSTOM_5", "DATEEXPEDITION", "REVIEWS", "LANGUAGE", "CUSTOM_4", "MERCHANT_IMAGE_URL", "IDPRODUIT", "CUSTOM_3", "CUSTOM_2", "SOUSCATEGORIE", "CUSTOM_1", "STOCK_STATUS", "PRICE", "SAVING", "CUSTOM_9", "CUSTOM_8", "CUSTOM_7", "DATA_FEED_ID", "MERCHANT_NAME", "CUSTOM_6", "PRODUCT_PRICE_OLD", "EAN", "ALTERNATE_IMAGE", "BASE_PRICE", "PROPRIÉTAIRE", "RATING", "CONDITION", "STOCK_QUANTITY", "SAVINGS_PERCENT", "LIVRES ORIGINE", "AW_DEEP_LINK", "TOP100", "IS_FOR_SALE", "MERCHANT_PRODUCT_ID", "URLFICHEPRODUIT", "STOCK", "EAN GGSHOPPING", "PRICE_WITH_RAKUPON", "BRAND_ID", "ATTRIBUTS", "ADVERT_RAKUPON_NAME", "SEARCH KEYWORDS", "LINK", "REFURBISHED", "AW_PRODUCT_ID", "PRE_ORDER", "CURRENCY", "CLASSIFICATION DECITRE 2", "FRAISDEPORT", "CLASSIFICATION DECITRE 3", "MERCHANT_PRODUCT_SECOND_CATEGORY", "DISPONIBILITE", "DELIVERY_WEIGHT", "FEED_URL", "ADVERT_RAKUPON_CONDITION", "PARENT_PRODUCT_ID", "AW_IMAGE_URL", "CLASSIFICATION DECITRE 1", "IN_STOCK", "SIZE_STOCK_STATUS", "CNET INLINE CONTENT", "MERCHANT_PRODUCT_CATEGORY_PATH", "PROPRIETAIRE", "PRODUCT_TYPE", "SEARCH_PRICE", "ADVERT_RAKUPON_END", "ADVERT_RAKUPON_DISCOUNT", "AW_THUMB_URL", "AVERAGE_RATING", "MERCHANT_ID" ],
     "featuredValues" : [ "OUI", "YES", "Y" ]

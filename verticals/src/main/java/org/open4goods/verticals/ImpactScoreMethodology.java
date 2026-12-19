@@ -322,7 +322,8 @@ public final class ImpactScoreMethodology {
 	 * Errors of a derived criterion of the V2 matrix (GOU-2041): each source is an attribute of the vertical, not
 	 * itself derived, and not weighted next to the criterion, which would count it twice. A screen area density
 	 * (GOU-1884) reads exactly a value and a diagonal, with a positive aspect ratio; it measures watts per unit of
-	 * area, a different quantity from its watts source, so both may be weighted (gate no. 3, GOU-2186).
+	 * area, a different quantity from its watts source, so both may be weighted (gate no. 3, GOU-2186). An oven
+	 * electric equivalent (GOU-4622) reads a consumption, a volume and an energy type.
 	 */
 	private static List<String> derivedCriterionErrors(AttributeConfig derived, Set<String> weighted,
 			VerticalConfig vertical) {
@@ -337,6 +338,11 @@ public final class ImpactScoreMethodology {
 				errors.add("v2 criterion " + derived.getKey() + " needs a positive aspect ratio, got "
 						+ derivation.getAspectRatioWidth() + ":" + derivation.getAspectRatioHeight());
 			}
+		}
+		if (derived.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT
+				&& derived.getScoreSources().size() != 3) {
+			errors.add("v2 criterion " + derived.getKey() + " is an oven electric equivalent and must read a consumption,"
+					+ " a volume and an energy type, got " + derived.getScoreSources());
 		}
 		for (String source : derived.getScoreSources()) {
 			AttributeConfig attribute = vertical.getAttributesConfig().getAttributeConfigByKey(source);

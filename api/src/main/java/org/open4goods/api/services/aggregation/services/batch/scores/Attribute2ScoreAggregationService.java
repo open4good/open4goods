@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.eprel.OvenCavityEnergy;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -35,6 +36,10 @@ import org.slf4j.Logger;
  * divides its first source by the screen area of its second source, a
  * diagonal in inches (GOU-1884): both must be real and positive, otherwise
  * the score stays absent.
+ *
+ * <p>A {@link ScoreDerivationMethod#OVEN_ELECTRIC_EQUIVALENT} derived attribute puts the consumption of a gas oven
+ * on the electric reference of its volume (GOU-4622); an electric oven keeps its consumption, any other or a missing
+ * energy type gives no score.
  *
  * <p>In ImpactScore V2, a criterion with a value table ({@code v2.criteriaValueTables}) is never scored from its
  * own value: its raw value is the table value of the source attribute, for example the reference GWP of the
@@ -264,7 +269,8 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 	 * The raw value of a derived score: {@link ScoreDerivationMethod#FIRST_AVAILABLE} reads the first source holding
 	 * a parseable value, never an average (GOU-2041); {@link ScoreDerivationMethod#SCREEN_AREA_DENSITY} divides the
 	 * first source by the screen area, in square decimetres, of the second source, a diagonal in inches (GOU-1884),
-	 * both real and strictly positive. Pure: shared by the scoring and the exclusion ({@link ImpactScoreCoverage}).
+	 * both real and strictly positive; {@link ScoreDerivationMethod#OVEN_ELECTRIC_EQUIVALENT} puts a gas oven
+	 * consumption on the electric reference (GOU-4622). Pure: shared by the scoring and the exclusion ({@link ImpactScoreCoverage}).
 	 *
 	 * @param derived          the derived attribute
 	 * @param attributesByKey  the product attributes, by configured key
@@ -286,6 +292,9 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 			return new DerivedValue(value / derived.getScoreDerivation().screenAreaSquareDecimetres(diagonal),
 					String.join(",", sources));
 		}
+		if (derived.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT) {
+			return ovenElectricEquivalent(sources, attributesByKey, attributesConfig);
+		}
 		for (String source : sources) {
 			IndexedAttribute aga = attributesByKey.get(source);
 			if (aga == null) {
@@ -301,6 +310,28 @@ public class Attribute2ScoreAggregationService extends AbstractScoreAggregationS
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The consumption of an oven on the electric reference of its volume: sources consumption, volume and energy type.
+	 * An electric oven keeps its consumption, a gas one gets {@link OvenCavityEnergy#electricEquivalentKwh}.
+	 */
+	private static DerivedValue ovenElectricEquivalent(List<String> sources, Map<String, IndexedAttribute> attributesByKey,
+			AttributesConfig attributesConfig) {
+		if (sources.size() != 3) {
+			return null;
+		}
+		Double kwh = positiveSourceValue(sources.get(0), attributesByKey, attributesConfig);
+		IndexedAttribute energy = attributesByKey.get(sources.get(2));
+		if (kwh == null || energy == null) {
+			return null;
+		}
+		if (OvenCavityEnergy.ELECTRIC.equals(energy.getValue())) {
+			return new DerivedValue(kwh, sources.get(0));
+		}
+		Double volume = positiveSourceValue(sources.get(1), attributesByKey, attributesConfig);
+		Double equivalent = volume == null ? null : OvenCavityEnergy.electricEquivalentKwh(kwh, energy.getValue(), volume);
+		return equivalent == null ? null : new DerivedValue(equivalent, String.join(",", sources));
 	}
 
 	/**

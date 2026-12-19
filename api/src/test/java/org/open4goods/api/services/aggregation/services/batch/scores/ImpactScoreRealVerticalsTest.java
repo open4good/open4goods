@@ -760,10 +760,15 @@ class ImpactScoreRealVerticalsTest {
                     continue;
                 }
                 // A derived criterion is read from its sources only: the first one (GOU-2041), or all of them for a
-                // screen area density (GOU-1884)
+                // screen area density (GOU-1884) or an oven electric equivalent, here an electric oven (GOU-4622)
+                if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT) {
+                    String energy = attribute.getScoreSources().get(2);
+                    product.getAttributes().getIndexed().put(energy, new IndexedAttribute(energy, "ELECTRIC"));
+                }
                 List<String> keys = !attribute.isDerivedScore() ? List.of(criterion)
                         : attribute.scoreDerivationMethod() == ScoreDerivationMethod.SCREEN_AREA_DENSITY
-                                ? attribute.getScoreSources()
+                                || attribute.scoreDerivationMethod() == ScoreDerivationMethod.OVEN_ELECTRIC_EQUIVALENT
+                                ? attribute.getScoreSources().subList(0, 2)
                                 : List.of(attribute.getScoreSources().getFirst());
                 for (String key : keys) {
                     AttributeConfig valued = vertical.getAttributesConfig().getAttributeConfigByKey(key);
