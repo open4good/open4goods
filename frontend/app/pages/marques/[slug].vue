@@ -66,6 +66,16 @@
 
 <script setup lang="ts">
 // PROTOTYPE GOU-4593 (hors lot) : bandeau de la page marque.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import BrandCommitmentsSection from '~/components/domains/brands/BrandCommitmentsSection.vue'
+import BrandNewsSection from '~/components/domains/brands/BrandNewsSection.vue'
+import BrandRecallsSection from '~/components/domains/brands/BrandRecallsSection.vue'
+import BrandServiceBarometerSection from '~/components/domains/brands/BrandServiceBarometerSection.vue'
+import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
+import type { BrandDto } from '~~/shared/api-client'
+
 const protoPlanche = useProtoPlanche()
 const protoBrandTitle = computed(() => {
   const name = String(brandName.value ?? '')
@@ -78,16 +88,6 @@ const protoBrandMeta = computed(() => {
   const rated = list.reduce((sum, v) => sum + (v.score?.productCount ?? 0), 0)
   return `${list.length} catégories · ${rated} produits notés`
 })
-
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-
-import BrandCommitmentsSection from '~/components/domains/brands/BrandCommitmentsSection.vue'
-import BrandNewsSection from '~/components/domains/brands/BrandNewsSection.vue'
-import BrandRecallsSection from '~/components/domains/brands/BrandRecallsSection.vue'
-import BrandServiceBarometerSection from '~/components/domains/brands/BrandServiceBarometerSection.vue'
-import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
-import type { BrandDto } from '~~/shared/api-client'
 
 // Brand page of GOU-3433 lot 1 (GOU-3475): hidden launch. Off, it answers 404;
 // on, it stays noindex and out of the sitemap until Goulven opens it in production.

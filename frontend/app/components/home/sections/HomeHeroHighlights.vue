@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // PROTOTYPE GOU-4593 (lot 7) : zéro emoji dans les promesses.
+import { computed, ref } from 'vue'
+
+import RoundedCornerCard from '~/components/shared/cards/RoundedCornerCard.vue'
+import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
+
 const protoPlancheState = useProtoPlanche()
 const protoStrip = (value: string) =>
   protoPlancheState.on.value
     ? value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim()
     : value
-
-import { computed, ref } from 'vue'
-
-import RoundedCornerCard from '~/components/shared/cards/RoundedCornerCard.vue'
-import SectionReveal from '~/components/shared/ui/SectionReveal.vue'
 
 type HeroHighlightSegment = {
   text: string

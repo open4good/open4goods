@@ -46,8 +46,7 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'update:searchQuery', value: string): void
   (e: 'submit'): void
-  (e: 'select-category', value: unknown): void
-  (e: 'select-product', value: unknown): void
+  (e: 'select-category' | 'select-product', value: unknown): void
 }>()
 </script>
 <!-- Styles in app/assets/css/proto-planche.css: the global sheet is in the server render, a component style chunk is not (CLS). -->

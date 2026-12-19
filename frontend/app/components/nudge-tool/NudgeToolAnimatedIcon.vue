@@ -25,9 +25,9 @@
 
 <script setup lang="ts">
 import { usePreferredReducedMotion } from '@vueuse/core'
-const protoPlanche = useProtoPlanche()
 import { storeToRefs } from 'pinia'
 import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
+const protoPlanche = useProtoPlanche()
 
 type AnimatedIconVariant =
   'pulse' | 'fadeIn' | 'bounce' | 'float' | 'wiggle' | 'glow'

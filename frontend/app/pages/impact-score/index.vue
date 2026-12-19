@@ -196,19 +196,6 @@
 
 <script setup lang="ts">
 // PROTOTYPE GOU-4593 (lot 8) : sommaire de la page.
-const protoPlanche = useProtoPlanche()
-const protoToc = [
-  { id: 'what', label: "Ce que c'est" },
-  { id: 'method', label: 'Méthode' },
-  { id: 'criteria', label: 'Critères' },
-  { id: 'not', label: "Ce que ce n'est pas" },
-  { id: 'read', label: 'Lire la note' },
-  { id: 'colour', label: 'La couleur' },
-  { id: 'limits', label: 'Limites' },
-  { id: 'history', label: 'Historique' },
-  { id: 'docs', label: 'Documentation' },
-]
-
 import type {
   ProductImpactScoreStatusDto,
   VerticalConfigDto,
@@ -223,6 +210,19 @@ import ImpactScoreDocsPanel from '~/components/impact-score/ImpactScoreDocsPanel
 import { IMPACT_SCORE_VERSIONS_LAST_MODIFIED } from '~~/shared/utils/impact-score-versions'
 import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'
 import type { ImpactScorePositionLevel } from '~/utils/_impact-score-v2'
+
+const protoPlanche = useProtoPlanche()
+const protoToc = [
+  { id: 'what', label: "Ce que c'est" },
+  { id: 'method', label: 'Méthode' },
+  { id: 'criteria', label: 'Critères' },
+  { id: 'not', label: "Ce que ce n'est pas" },
+  { id: 'read', label: 'Lire la note' },
+  { id: 'colour', label: 'La couleur' },
+  { id: 'limits', label: 'Limites' },
+  { id: 'history', label: 'Historique' },
+  { id: 'docs', label: 'Documentation' },
+]
 
 const NOT_ITEM_KEYS = ['lca', 'footprint', 'label', 'perfect', 'advice']
 const READ_ITEM_KEYS = ['score', 'position', 'criteria', 'version', 'notRated']

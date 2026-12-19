@@ -126,8 +126,6 @@
 
 <script setup lang="ts">
 // PROTOTYPE GOU-4593 (lot 9) : ton de la charte éditoriale (« vous », sans familiarité).
-const protoPlanche = useProtoPlanche()
-
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
@@ -145,9 +143,12 @@ import OpendataFreshness from '~/components/domains/opendata/OpendataFreshness.v
 import { OPENDATA_DOI, buildDatasetJsonLd } from '~/utils/opendata'
 import OpendataLicenseSection from '~/components/domains/opendata/OpendataLicenseSection.vue'
 import OpendataExploreProducts from '~/components/domains/opendata/OpendataExploreProducts.vue'
+
 import OpendataMirrors from '~/components/domains/opendata/OpendataMirrors.vue'
 import OpendataFaqSection from '~/components/domains/opendata/OpendataFaqSection.vue'
 import OpendataOpenSourceStrip from '~/components/domains/opendata/OpendataOpenSourceStrip.vue'
+
+const protoPlanche = useProtoPlanche()
 
 definePageMeta({
   ssr: true,

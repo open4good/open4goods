@@ -34,9 +34,9 @@
 
 <script setup lang="ts">
 // PROTOTYPE GOU-4593 (lot 9).
-const protoPlanche = useProtoPlanche()
-
 import { isSafeRedirectTarget } from '~~/shared/utils/_safe-redirect'
+
+const protoPlanche = useProtoPlanche()
 
 definePageMeta({
   // Per-visitor page: kept out of shared caches (GOU-2700).
