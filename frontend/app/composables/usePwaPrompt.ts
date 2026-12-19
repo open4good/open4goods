@@ -53,6 +53,10 @@ export function usePwaPrompt() {
         onNeedRefresh() {
           updateAvailable.value = true
         },
+        // Without it, `autoUpdate` reloads the page once the new worker is active: a visible
+        // refresh on the first visit after every release. Navigations are `NetworkOnly`: the
+        // page on screen comes from the server, not from the old worker's cache.
+        onNeedReload() {},
       })
     : {
         needRefresh: ref(false),

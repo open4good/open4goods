@@ -24,7 +24,9 @@ After regenerating assets run `pnpm lint` so the manifest import stays type-chec
 
 `@vite-pwa/nuxt` is registered in `nuxt.config.ts` with:
 
-- `registerType: 'autoUpdate'` so users see updates as soon as the build is deployed.
+- `registerType: 'autoUpdate'`: the new service worker activates in the background, without a prompt.
+- No reload on activation: `usePwaPrompt.ts` passes a no-op `onNeedReload`, because navigations are `NetworkOnly`: the page on screen comes from the server, not from the old worker's cache. The module's own plugin is off (`client.registerPlugin: false`), as it registers the worker a second time and reloads the page. `$pwa` is therefore not available, and `workbox.skipWaiting` and `workbox.clientsClaim` are set by hand: the module only sets them when its plugin is on.
+- A tab left open on the previous release keeps working: the deployment keeps two generations of `/_nuxt/` chunks (`docs/operations/html-edge-cache.md`).
 - Workbox runtime caches for API calls (`NetworkFirst`) and media (`StaleWhileRevalidate`).
 - A `NetworkOnly` navigation runtime rule that serves `server/routes/offline.get.ts` only when a page navigation actually fails.
 - Workbox's app-shell `navigateFallback` is disabled so the runtime navigation rule is not shadowed.
