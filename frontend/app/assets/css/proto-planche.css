@@ -367,3 +367,5 @@ html.proto-b .search-page__results { max-width: calc(100vw - 32px) !important; }
   .proto-home-hero { padding: 48px 24px 32px; }
   .proto-home-hero__grid { padding: 16px; }
 }
+/* Accueil : l'image de la section « solution » passe dans le premier écran à 1440 sous le nouveau bandeau ; ratio réservé (1024 × 1536). */
+html.proto-on .home-solution__image { aspect-ratio: 2 / 3; }
