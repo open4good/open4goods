@@ -16,6 +16,7 @@
         />
       </v-container>
       <PageBanner
+        :detached="doc.draft === true"
         :title="doc.title ?? ''"
         :heading-id="headingId"
         :breadcrumbs="bannerBreadcrumbs"

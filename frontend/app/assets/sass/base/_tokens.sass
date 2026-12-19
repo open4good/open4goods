@@ -24,6 +24,9 @@
   // pad 32 px, 152 px: gap assumed, GOU-4010). The page banner centres its content in it, and the category page
   // its filters and grid (GOU-4020).
   --layout-content-max-width: 1200px
+  // Bottom corners of the app bar. The first full-width surface of a page (`PageBanner`, home hero, categories
+  // hero) runs under the bar by this height, otherwise the corners show the grey page background at scroll 0.
+  --app-bar-radius: 40px
   // Type scale sizes (docs/design/typographie.md section 3, choice 7 A), the sizes of the `text-*` classes
   // built in `vuetify-settings.scss`: `font-size: var(--font-size-small)` in a component stylesheet.
   // `tests/vuetify-utilities.spec.ts` checks both lists match.

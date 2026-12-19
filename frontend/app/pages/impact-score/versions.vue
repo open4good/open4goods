@@ -3,6 +3,7 @@
     <v-container class="py-12 py-md-16">
       <PageBanner
         v-if="designV1Enabled"
+        detached
         class="impact-score-versions__banner"
         :title="t('impactScoreVersionsPage.title')"
         :heading-id="headingId"

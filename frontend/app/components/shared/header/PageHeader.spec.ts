@@ -51,6 +51,8 @@ describe('PageHeader', () => {
       expect(banner.attributes('aria-labelledby')).toBe(
         banner.get('h2').attributes('id')
       )
+      // Under the h1 of its page, not under the app bar: it must not run under the corners of the bar.
+      expect(banner.classes()).toContain('page-banner--detached')
     })
 
     it('renders the white banner with a rule: no eyebrow, no background, one action', async () => {
@@ -74,6 +76,7 @@ describe('PageHeader', () => {
 
       const banner = wrapper.get('[data-testid="page-banner"]')
       expect(banner.classes()).toContain('page-banner--plain')
+      expect(banner.classes()).not.toContain('page-banner--detached')
       expect(banner.get('h1').text()).toBe('Rechercher')
       expect(banner.attributes('aria-labelledby')).toBe(
         banner.get('h1').attributes('id')

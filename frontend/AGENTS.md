@@ -149,6 +149,10 @@ paragraph, ancestors included).
   category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
   names the rightmost elements.
+- `tests/ci/app-bar-corners.spec.ts` reads pixels at scroll 0, light and dark, 390 and 1440 px: it fails
+  when the rounded corners of the app bar (`--app-bar-radius`) show another colour than the surface under
+  the bar. The first full-width surface of a page runs under the bar by that height; a `PageBanner` that is
+  not flush with the bar (in a container, under other content) takes the `detached` prop.
 - `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
   `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
   (`docs/design/typographie.md` § 3); the message names the elements and their size.

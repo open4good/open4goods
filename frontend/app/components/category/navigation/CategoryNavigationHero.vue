@@ -124,6 +124,10 @@ const backgroundAsset = useThemeAsset('categoriesBackground')
 .category-navigation-hero
   position: relative
   overflow: hidden
+  // Runs under the rounded corners of the app bar (its image cannot be painted outside the box): the padding
+  // gives the content back its place.
+  margin-top: calc(-1 * var(--app-bar-radius))
+  padding-top: var(--app-bar-radius)
   color: rgb(var(--v-theme-text-neutral-strong))
 
 .category-navigation-hero__background

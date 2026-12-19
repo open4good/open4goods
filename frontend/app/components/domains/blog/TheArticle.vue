@@ -454,6 +454,7 @@ useHead(() => ({
 
     <header v-if="designV1Enabled" class="article-banner">
       <PageBanner
+        detached
         :title="articleTitle"
         :heading-id="headingId"
         :breadcrumbs="bannerBreadcrumbs"
