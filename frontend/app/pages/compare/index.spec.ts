@@ -335,7 +335,7 @@ describe('Compare page hero', () => {
     await flushPromises()
     await flushPromises()
 
-    expect(wrapper.get('.page-banner__title').text()).toBe(
+    expect(wrapper.get('[data-testid="page-banner"] h1').text()).toBe(
       'Comparateur de lave-vaisselle'
     )
     expect(wrapper.get('.page-header__subtitle').text()).toBe(
@@ -370,7 +370,7 @@ describe('Compare page hero', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
-    expect(wrapper.get('.page-banner__title').text()).toBe(
+    expect(wrapper.get('[data-testid="page-banner"] h1').text()).toBe(
       'Comparateur de produits'
     )
     expect(wrapper.get('.page-header__subtitle').text()).toBe(
