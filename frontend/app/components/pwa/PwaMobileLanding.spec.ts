@@ -1,6 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useRuntimeConfig } from '#app'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const messages: Record<string, string> = {
   'home.hero.title': 'Nudger home',
@@ -147,11 +146,7 @@ describe('PwaMobileLanding', () => {
     )
   })
 
-  describe('hero with designV1Enabled', () => {
-    const setDesignV1 = (enabled: boolean) => {
-      useRuntimeConfig().public.designV1Enabled = enabled
-    }
-
+  describe('hero (DA v1)', () => {
     const mountHero = async () => {
       const component = (await import('./PwaMobileLanding.vue')).default
 
@@ -162,7 +157,8 @@ describe('PwaMobileLanding', () => {
             VRow: { template: '<div><slot /></div>' },
             VCol: { template: '<div><slot /></div>' },
             VSheet: {
-              props: ['color', 'border'],
+              // Same props as Vuetify's: an absent border is cast to false.
+              props: { color: String, border: [Boolean, Number, String] },
               template:
                 '<div :data-color="color" :data-border="String(border)"><slot /></div>',
             },
@@ -183,22 +179,7 @@ describe('PwaMobileLanding', () => {
       })
     }
 
-    afterEach(() => {
-      setDesignV1(false)
-    })
-
-    it('keeps the tinted sheet with its radial halos while the flag is off', async () => {
-      setDesignV1(false)
-      const hero = (await mountHero()).get('[data-testid="pwa-landing-hero"]')
-
-      expect(hero.classes()).toContain('pwa-landing__hero')
-      expect(hero.classes()).not.toContain('pwa-landing__hero--gradient')
-      expect(hero.attributes('data-color')).toBe('surface-primary-080')
-      expect(hero.attributes('data-border')).toBe('true')
-    })
-
-    it('puts the hero on the gradient, without tint, border or image, when the flag is on', async () => {
-      setDesignV1(true)
+    it('puts the hero on the gradient, without tint, border or image', async () => {
       const wrapper = await mountHero()
       const hero = wrapper.get('[data-testid="pwa-landing-hero"]')
 
