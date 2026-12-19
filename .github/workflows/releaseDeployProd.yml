@@ -714,6 +714,20 @@ jobs:
             PY
 
       ############################################
+      # 🔔 IndexNow: new, updated and removed content (GOU-4628)
+      ############################################
+      - name: 🔔 Tell IndexNow about content changes
+        # Blog posts, guides and category pages that changed since the previous GitHub Release, hence before "Create
+        # Release". The script comes from this workflow's commit, git runs on the deployed tag. Never fails the release.
+        if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: node deploy-tools/frontend/scripts/indexnow.mjs --to "${VERSION}" --submit
+
+      ############################################
       # GitHub Release (tag only) + attach reports archive
       ############################################
       - name: 📦 Package reports for GitHub Release

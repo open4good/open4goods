@@ -234,6 +234,36 @@ nomme un tag existant (`v1.2.3` ou `refs/tags/v1.2.3`, GOU-3449) garde les
 notes et la GitHub Release de ce tag ; le build fait le checkout de ce ref, pas
 de `main`.
 
+## IndexNow après une release (GOU-4628)
+
+Après la publication du frontend d'une release taguée, l'étape "🔔 Tell IndexNow
+about content changes" de `releaseDeployProd.yml` lance
+`frontend/scripts/indexnow.mjs`. Le script compare les pages en ligne au tag
+déployé et à la GitHub Release `vX.Y.Z` précédente (à défaut, au tag précédent)
+et envoie à IndexNow les URL de billets, guides, catégories et sous-catégories :
+
+- **added** et **removed** : la page n'est en ligne qu'à l'un des deux tags.
+  Activer une verticale ajoute donc aussi ses guides et ses sous-catégories ;
+- **updated** : `updatedAt` (ou `date`) a changé et tombe le jour de la release
+  précédente ou après. Une correction typographique n'envoie rien.
+
+IndexNow transmet à Bing et aux autres moteurs du protocole, pas à Google. Les
+fiches produits ne sont pas envoyées : leur `lastmod` change presque tous les
+jours, il faut d'abord un signal de changement significatif.
+
+La clé est publique : `frontend/app/public/<clé>.txt` prouve que le site est à
+nous. Pour la changer, remplacer le fichier et `INDEXNOW_KEY` dans la même PR.
+Aucun secret n'est nécessaire.
+
+Le résumé du run donne la liste et le code HTTP : 200, ou 202 tant que la clé
+est en cours de validation. Un échec laisse un avertissement sans bloquer la
+release. Pour renvoyer une liste à la main, ou la voir sans l'envoyer (sans
+`--submit`) :
+
+```bash
+node frontend/scripts/indexnow.mjs --from v1.0.107 --to v1.0.108 --submit
+```
+
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
