@@ -11,17 +11,16 @@ import { expect, test, type Page, type Route } from '@playwright/test'
  * follow the page theme (GOU-4086), without losing the scoped styles of the page around them (GOU-4087).
  */
 const COOKIE_NAME = 'open4goods-preferred-theme'
-// The default CI server renders the DA v1 (GOU-4203); this one runs with NUXT_PUBLIC_DESIGN_V1_ENABLED=false.
-const DESIGN_V1_OFF_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_OFF_PORT ?? 4106}`
 const PAGES = ['/', '/televiseurs']
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ]
 
-const THEMES = {
-  off: { light: 'v-theme--light', dark: 'v-theme--dark' },
-  on: { light: 'v-theme--nudger-v1', dark: 'v-theme--dark-v1' },
+// The CI server renders the DA v1 (GOU-4203).
+const themes = {
+  light: 'v-theme--nudger-v1',
+  dark: 'v-theme--dark-v1',
 } as const
 
 // Theme class of the root, and the background variable seen by the root and by `:root`: a mixed page
@@ -188,183 +187,55 @@ const gotoAndReadHtml = async (page: Page, path: string) => {
   }
 }
 
-for (const [flag, baseURL] of [
-  ['off', DESIGN_V1_OFF_URL],
-  ['on', undefined],
-] as const) {
-  test.describe(`design v1 flag ${flag}`, () => {
-    test.use({ baseURL })
-    const themes = THEMES[flag]
-
-    for (const path of PAGES) {
-      for (const viewport of VIEWPORTS) {
-        test(`dark system, no cookie: ${path} at ${viewport.width} px is dark throughout`, async ({
-          page,
-        }, testInfo) => {
-          await page.setViewportSize(viewport)
-          await page.emulateMedia({ colorScheme: 'dark' })
-
-          const first = await gotoAndReadHtml(page, path)
-          expect(first.status).toBe(200)
-          // The server cannot know the system preference: the first page is rendered light.
-          expect(renderedRootClass(first.html)).toContain(themes.light)
-          await expectWholePage(page, themes.dark)
-          expect(await themeCookie(page)).toBe('dark')
-          await testInfo.attach(
-            `${flag}-dark${path.replace(/\W/g, '-')}${viewport.width}`,
-            {
-              body: await page.screenshot(),
-              contentType: 'image/png',
-            }
-          )
-
-          // The cookie now gets the next page rendered dark by the server, without any switch.
-          const next = await gotoAndReadHtml(page, path)
-          expect(next.status).toBe(200)
-          expect(renderedRootClass(next.html)).toContain(themes.dark)
-          await expectWholePage(page, themes.dark)
-        })
-      }
-
-      test(`light system, no cookie: ${path} stays light, no cookie stored`, async ({
-        page,
-      }) => {
-        await page.emulateMedia({ colorScheme: 'light' })
-        await page.goto(path, { waitUntil: 'networkidle' })
-
-        await expectWholePage(page, themes.light)
-        expect(await themeCookie(page)).toBeNull()
-      })
-    }
-
-    // Category chips under the home search: `text-neutral-secondary` is no Vuetify class (the utility of that key
-    // is `.text-text-neutral-secondary`), so "Toutes les catégories" kept the flat chip's `on-surface-variant`,
-    // #000000 on #0F172A in dark (1.18:1, GOU-3989) and #EEEEEE on #F4F4F4 in light (1.05:1); the other chips
-    // were `secondary`, #00A1C2 on #F4F4F4 in light (2.78:1, GOU-4135).
-    for (const cookie of ['light', 'dark'] as const) {
-      for (const viewport of VIEWPORTS) {
-        test(`cookie ${cookie}: the category chips of the home page pass AA at ${viewport.width} px, hovered too`, async ({
-          page,
-          context,
-        }) => {
-          await context.addCookies([
-            {
-              name: COOKIE_NAME,
-              value: cookie,
-              url: baseURL ?? test.info().project.use.baseURL!,
-            },
-          ])
-          await page.emulateMedia({ colorScheme: cookie })
-          await page.setViewportSize(viewport)
-          await page.goto('/', { waitUntil: 'networkidle' })
-          await expectWholePage(page, themes[cookie])
-
-          const chips = page.locator('.category-badges-row__chip:visible')
-          await expect(chips.last()).toBeVisible()
-          const atRest = await chipContrasts(page)
-          expect(atRest.length).toBeGreaterThan(1)
-          expect(underAA(atRest)).toEqual([])
-
-          await chips.last().hover()
-          await expect(chips.last()).toHaveClass(
-            /category-badges-row__chip--lifted/
-          )
-          expect(underAA(await chipContrasts(page))).toEqual([])
-        })
-      }
-    }
-
+test.describe('design v1 flag on', () => {
+  for (const path of PAGES) {
     for (const viewport of VIEWPORTS) {
-      test(`dark system, no cookie: alternatives of a product page at ${viewport.width} px are dark`, async ({
+      test(`dark system, no cookie: ${path} at ${viewport.width} px is dark throughout`, async ({
         page,
-      }) => {
+      }, testInfo) => {
         await page.setViewportSize(viewport)
         await page.emulateMedia({ colorScheme: 'dark' })
-        await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
 
+        const first = await gotoAndReadHtml(page, path)
+        expect(first.status).toBe(200)
+        // The server cannot know the system preference: the first page is rendered light.
+        expect(renderedRootClass(first.html)).toContain(themes.light)
         await expectWholePage(page, themes.dark)
-        await expectAlternativesTheme(page, themes.dark)
+        expect(await themeCookie(page)).toBe('dark')
+        await testInfo.attach(
+          `dark${path.replace(/\W/g, '-')}${viewport.width}`,
+          {
+            body: await page.screenshot(),
+            contentType: 'image/png',
+          }
+        )
+
+        // The cookie now gets the next page rendered dark by the server, without any switch.
+        const next = await gotoAndReadHtml(page, path)
+        expect(next.status).toBe(200)
+        expect(renderedRootClass(next.html)).toContain(themes.dark)
+        await expectWholePage(page, themes.dark)
       })
     }
 
-    test('switched before the alternatives hydrate, their cards follow both ways', async ({
+    test(`light system, no cookie: ${path} stays light, no cookie stored`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: 'light' })
-      await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+      await page.goto(path, { waitUntil: 'networkidle' })
+
       await expectWholePage(page, themes.light)
-
-      await switchTheme(page, themes.dark.replace('v-theme--', ''))
-      await expectWholePage(page, themes.dark)
-      await expectAlternativesTheme(page, themes.dark)
-
-      await switchTheme(page, themes.light.replace('v-theme--', ''))
-      await expectWholePage(page, themes.light)
-      await expectAlternativesTheme(page, themes.light)
+      expect(await themeCookie(page)).toBeNull()
     })
+  }
 
-    test('cookie dark: alternatives are dark, then follow a switch made before they hydrate', async ({
-      page,
-      context,
-    }) => {
-      await context.addCookies([
-        {
-          name: COOKIE_NAME,
-          value: 'dark',
-          url: baseURL ?? test.info().project.use.baseURL!,
-        },
-      ])
-      await page.emulateMedia({ colorScheme: 'light' })
-
-      const { html } = await gotoAndReadHtml(page, PRODUCT_PATH)
-      expect(renderedRootClass(html)).toContain(themes.dark)
-      await expectWholePage(page, themes.dark)
-      await expectAlternativesTheme(page, themes.dark)
-
-      // Server HTML rendered dark, switched to light before the section hydrates, then back to dark.
-      await page.reload({ waitUntil: 'networkidle' })
-      await expectWholePage(page, themes.dark)
-      await switchTheme(page, themes.light.replace('v-theme--', ''))
-      await expectWholePage(page, themes.light)
-      await expectAlternativesTheme(page, themes.light)
-
-      await switchTheme(page, themes.dark.replace('v-theme--', ''))
-      await expectWholePage(page, themes.dark)
-      await expectAlternativesTheme(page, themes.dark)
-    })
-
-    // A section rendered through a fragment (`VThemeProvider`) loses the scope attribute of the page
-    // on its root element, and with it the page styles of that root.
-    test('sections hydrated late keep the scoped styles of the page on their root', async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 1440, height: 900 })
-      await page.goto('/televiseurs', { waitUntil: 'networkidle' })
-
-      const pageScope = await scopeIds(page, '.category-page__filters-cta')
-      expect(pageScope).toHaveLength(1)
-      expect(await scopeIds(page, '.category-page__assistant-cta')).toEqual(
-        expect.arrayContaining(pageScope)
-      )
-      await expect(
-        page.locator('.category-page__assistant-cta').first()
-      ).not.toHaveCSS('box-shadow', 'none')
-      expect(await scopeIds(page, '.category-page__pagination')).toEqual(
-        expect.arrayContaining(pageScope)
-      )
-
-      const sidebarScope = await scopeIds(page, '.category-page__filters-extra')
-      expect(sidebarScope).toHaveLength(1)
-      expect(
-        await scopeIds(page, '.category-page__documentation-block')
-      ).toEqual(expect.arrayContaining(sidebarScope))
-    })
-
-    for (const [cookie, system] of [
-      ['light', 'dark'],
-      ['dark', 'light'],
-    ] as const) {
-      test(`cookie ${cookie} wins over a ${system} system`, async ({
+  // Category chips under the home search: `text-neutral-secondary` is no Vuetify class (the utility of that key
+  // is `.text-text-neutral-secondary`), so "Toutes les catégories" kept the flat chip's `on-surface-variant`,
+  // #000000 on #0F172A in dark (1.18:1, GOU-3989) and #EEEEEE on #F4F4F4 in light (1.05:1); the other chips
+  // were `secondary`, #00A1C2 on #F4F4F4 in light (2.78:1, GOU-4135).
+  for (const cookie of ['light', 'dark'] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`cookie ${cookie}: the category chips of the home page pass AA at ${viewport.width} px, hovered too`, async ({
         page,
         context,
       }) => {
@@ -372,16 +243,136 @@ for (const [flag, baseURL] of [
           {
             name: COOKIE_NAME,
             value: cookie,
-            url: baseURL ?? test.info().project.use.baseURL!,
+            url: test.info().project.use.baseURL!,
           },
         ])
-        await page.emulateMedia({ colorScheme: system })
-
-        const { html } = await gotoAndReadHtml(page, '/')
-        expect(renderedRootClass(html)).toContain(themes[cookie])
+        await page.emulateMedia({ colorScheme: cookie })
+        await page.setViewportSize(viewport)
+        await page.goto('/', { waitUntil: 'networkidle' })
         await expectWholePage(page, themes[cookie])
-        expect(await themeCookie(page)).toBe(cookie)
+
+        const chips = page.locator('.category-badges-row__chip:visible')
+        await expect(chips.last()).toBeVisible()
+        const atRest = await chipContrasts(page)
+        expect(atRest.length).toBeGreaterThan(1)
+        expect(underAA(atRest)).toEqual([])
+
+        await chips.last().hover()
+        await expect(chips.last()).toHaveClass(
+          /category-badges-row__chip--lifted/
+        )
+        expect(underAA(await chipContrasts(page))).toEqual([])
       })
     }
+  }
+
+  for (const viewport of VIEWPORTS) {
+    test(`dark system, no cookie: alternatives of a product page at ${viewport.width} px are dark`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+
+      await expectWholePage(page, themes.dark)
+      await expectAlternativesTheme(page, themes.dark)
+    })
+  }
+
+  test('switched before the alternatives hydrate, their cards follow both ways', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+    await expectWholePage(page, themes.light)
+
+    await switchTheme(page, themes.dark.replace('v-theme--', ''))
+    await expectWholePage(page, themes.dark)
+    await expectAlternativesTheme(page, themes.dark)
+
+    await switchTheme(page, themes.light.replace('v-theme--', ''))
+    await expectWholePage(page, themes.light)
+    await expectAlternativesTheme(page, themes.light)
   })
-}
+
+  test('cookie dark: alternatives are dark, then follow a switch made before they hydrate', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      {
+        name: COOKIE_NAME,
+        value: 'dark',
+        url: test.info().project.use.baseURL!,
+      },
+    ])
+    await page.emulateMedia({ colorScheme: 'light' })
+
+    const { html } = await gotoAndReadHtml(page, PRODUCT_PATH)
+    expect(renderedRootClass(html)).toContain(themes.dark)
+    await expectWholePage(page, themes.dark)
+    await expectAlternativesTheme(page, themes.dark)
+
+    // Server HTML rendered dark, switched to light before the section hydrates, then back to dark.
+    await page.reload({ waitUntil: 'networkidle' })
+    await expectWholePage(page, themes.dark)
+    await switchTheme(page, themes.light.replace('v-theme--', ''))
+    await expectWholePage(page, themes.light)
+    await expectAlternativesTheme(page, themes.light)
+
+    await switchTheme(page, themes.dark.replace('v-theme--', ''))
+    await expectWholePage(page, themes.dark)
+    await expectAlternativesTheme(page, themes.dark)
+  })
+
+  // A section rendered through a fragment (`VThemeProvider`) loses the scope attribute of the page
+  // on its root element, and with it the page styles of that root.
+  test('sections hydrated late keep the scoped styles of the page on their root', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/televiseurs', { waitUntil: 'networkidle' })
+
+    const pageScope = await scopeIds(page, '.category-page__filters-cta')
+    expect(pageScope).toHaveLength(1)
+    expect(await scopeIds(page, '.category-page__assistant-cta')).toEqual(
+      expect.arrayContaining(pageScope)
+    )
+    await expect(
+      page.locator('.category-page__assistant-cta').first()
+    ).not.toHaveCSS('box-shadow', 'none')
+    expect(await scopeIds(page, '.category-page__pagination')).toEqual(
+      expect.arrayContaining(pageScope)
+    )
+
+    const sidebarScope = await scopeIds(page, '.category-page__filters-extra')
+    expect(sidebarScope).toHaveLength(1)
+    expect(await scopeIds(page, '.category-page__documentation-block')).toEqual(
+      expect.arrayContaining(sidebarScope)
+    )
+  })
+
+  for (const [cookie, system] of [
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ] as const) {
+    test(`cookie ${cookie} wins over a ${system} system`, async ({
+      page,
+      context,
+    }) => {
+      await context.addCookies([
+        {
+          name: COOKIE_NAME,
+          value: cookie,
+          url: test.info().project.use.baseURL!,
+        },
+      ])
+      await page.emulateMedia({ colorScheme: system })
+
+      const { html } = await gotoAndReadHtml(page, '/')
+      expect(renderedRootClass(html)).toContain(themes[cookie])
+      await expectWholePage(page, themes[cookie])
+      expect(await themeCookie(page)).toBe(cookie)
+    })
+  }
+})

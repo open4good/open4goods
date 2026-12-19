@@ -12,7 +12,6 @@ import {
  * into the same element at hydration.
  */
 const COOKIE_NAME = 'open4goods-preferred-theme'
-const DESIGN_V1_OFF_URL = `http://127.0.0.1:${process.env.CI_APP_DESIGN_V1_OFF_PORT ?? 4106}`
 const ARTICLE_PATH = '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
 const PAGES = ['/', ARTICLE_PATH, '/televiseurs']
 const MAX_SHEET_LENGTH = 60_000
@@ -109,15 +108,3 @@ for (const path of PAGES) {
     })
   }
 }
-
-test('flag off: the server sheet carries the current themes only', async ({
-  request,
-}) => {
-  const server = await readServerSheet(
-    request,
-    `${DESIGN_V1_OFF_URL}${ARTICLE_PATH}`
-  )
-
-  expect(server.inHead).toBe(true)
-  expect(themeBlocks(server.css)).toEqual(['light', 'dark'])
-})
