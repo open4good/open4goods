@@ -8,9 +8,12 @@ criteriasPonderation:
 # sections 1.2 and 2.3. V1 matrix above without DATA_QUALITY (now the confidence indicator), renormalised to
 # 1 pro rata. The stored AI audit (aiResult, yamlPrompt) is the V1 one and was not rerun.
 methodologyVersion: 2
+# GOU-4622: the consumption criterion of V2 is OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT, the consumption of a gas
+# cavity put on the electric reference of its volume (Regulation 65/2014), with the weight and bounds of
+# OVEN_ENERGY_CONSUMPTION_CYCLE, still displayed and still in V1. Analysis: document analyse of GOU-4622.
 v2:
   criteriasPonderation:
-    OVEN_ENERGY_CONSUMPTION_CYCLE: 0.4117647
+    OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT: 0.4117647
     WARRANTY: 0.2352941
     WEIGHT: 0.1176471
     CLASSE_ENERGY: 0.2352941
@@ -32,7 +35,7 @@ v2:
     - level: poor
       minBetterThan: 0.0
   criteriaScoring:  # bornes robustes V2 (GOU-1883, valeurs de GOU-1877)
-    OVEN_ENERGY_CONSUMPTION_CYCLE:
+    OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT:
       normalization:
         method: MINMAX_QUANTILE
         params:

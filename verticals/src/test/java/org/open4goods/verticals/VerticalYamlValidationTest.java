@@ -361,7 +361,8 @@ class VerticalYamlValidationTest {
         Map.entry("verticals/impactscores/air-conditioner.yml", "b3c5b48ad1f598d8b8a473cc89067ad81169672c5a9928fcd5d3a49175fd60de"),
         Map.entry("verticals/impactscores/dishwasher.yml", "9aa5f1dca0c48c4f766ca8832e8acd9d4d262e7e8553ef11cee9c7492ce6fc09"),
         Map.entry("verticals/impactscores/freezer.yml", "560d41318734bab4497bf46c81a7f4c80e6cb12d79bd7d93236098c6ec0776d0"),
-        Map.entry("verticals/impactscores/oven.yml", "4d18eb1aabbc34bf1d3b2bbfd74d608dd0785072fee51917ed63404edb92f42b"),
+        // GOU-4622: OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12)
+        Map.entry("verticals/impactscores/oven.yml", "5170bf8e35919442f68255bac46fdb460a960dab2d97697206112a6ec5b21712"),
         Map.entry("verticals/impactscores/refrigerator.yml", "4f68dc10937077eacb51092f834d322af6d0a47a17178921dbce6c79d805b4ce"),
         Map.entry("verticals/impactscores/smartphones.yml", "92e77c280bca73b6cd32b7263e3a29bfbe76bed675d837dfcb94f2db0b56d486"),
         Map.entry("verticals/impactscores/tv.yml", "f09e53417565eacb959f7d239ae2c968a07b5b7ad4baf508378af173607677d8"),
@@ -660,7 +661,9 @@ class VerticalYamlValidationTest {
             "ENERGY_CONSUMPTION_100_CYCLES", "ENERGY_EFFICIENCY_INDEX"),
         "washing-machine", Map.of("REPAIRABILITY_INDEX", "REPAIRABILITY_OR_DURABILITY_INDEX",
             "POWER_CONSUMPTION_TYPICAL", "ENERGY_EFFICIENCY_INDEX"),
-        "smartphones", Map.of("REPAIRABILITY_INDEX", "EU_REPAIRABILITY_INDEX"));
+        "smartphones", Map.of("REPAIRABILITY_INDEX", "EU_REPAIRABILITY_INDEX"),
+        // GOU-4622: gas ovens rated on the electric reference of their volume
+        "oven", Map.of("OVEN_ENERGY_CONSUMPTION_CYCLE", "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT"));
 
     /**
      * V1 criteria whose weight V2 splits in two equal halves, by vertical: V1 criterion to the V2 criterion that takes
@@ -819,8 +822,8 @@ class VerticalYamlValidationTest {
         });
 
         ImpactScoreV2Config oven = verticalsConfigService.getConfigById("oven").getImpactScoreConfig().getV2();
-        assertThat(oven.getCriteriasPonderation()).as("oven unchanged")
-            .containsKey("OVEN_ENERGY_CONSUMPTION_CYCLE")
+        assertThat(oven.getCriteriasPonderation()).as("oven: consumption, not the EEI (GOU-4622)")
+            .containsKey("OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT")
             .doesNotContainKeys("OVEN_ENERGY_EFFICIENCY_INDEX", "ENERGY_EFFICIENCY_INDEX");
     }
 

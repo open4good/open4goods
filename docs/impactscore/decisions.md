@@ -225,3 +225,22 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
   0,52 kWh pour HOTPOINT, 0,73 pour INDESIT sur la même fiche). Recalculée à chaque batch depuis la fiche stockée.
   Les bornes de 0,2 à 3,0 kWh de GOU-4589 restent un second garde-fou.
 - **Retour arrière** : revert de la PR, puis le batch suivant.
+
+## Fours : gaz et électrique sur la référence du règlement (19/12/2026)
+
+- **Décision** : Goulven, 19/12/2026 (GOU-4613) : un four gaz n'est plus comparé à un four électrique sur ses kWh.
+  Option C de l'analyse de GOU-4622, merge après le go de Goulven sur le tableau avant/après.
+- **Règle** : le critère V2 de consommation devient `OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT`, dérivé de la
+  consommation, du volume et de la source d'énergie : un four électrique garde sa consommation, un four gaz prend
+  `EC x SEC_élec(V) / SEC_gaz(V)`, la consommation d'une cavité électrique de même volume et de même indice. Même
+  poids V2 (0,4117647) et mêmes bornes (quantiles 0,02 / 0,98) que `OVEN_ENERGY_CONSUMPTION_CYCLE`, qui reste affiché
+  et reste dans la V1. Sans volume ou sans source d'énergie connue, pas de valeur.
+- **Options écartées** : deux cohortes (41 fours gaz : retirer un seul modèle déplace la note de consommation de
+  tous les fours gaz de 1,09 sur 5 en médiane) ; l'indice pour tous (Spearman 0,47 avec le classement des fours
+  électriques, médiane -5 points, et la classe est déjà l'indice en paliers).
+- **Effets** (prod du 19/12, avec la règle de consommation ci-dessus, par rapport à `main` après GOU-4589) : 19 fours
+  sortent de la cohorte notée, aucun n'entre ; médiane des fours électriques de 12,00 à 9,72 (les bornes de la
+  consommation passent de 0,54 / 1,48 à 0,52 / 0,98 kWh) ; fours gaz de 5,33 à 10,05 en médiane.
+- **Version de méthode** : pas de V3. La clé du critère change, donc `methodologyRevision` passe de `8c729d5e` à
+  `49ab9e22`.
+- **Retour arrière** : revert de la PR, puis le batch suivant.
