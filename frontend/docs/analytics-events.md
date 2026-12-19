@@ -74,6 +74,10 @@ Props:
 - `merchantName` (string, optional)
 - `merchantSlug` (string, optional)
 - `placement` (string, optional)
+- `pageType` (string): `product`, `category`, `guide`, `brand`, `article`
+  (blog post, same value as `list-product-click`), `home`, `search`, `compare`
+  or `other`, derived from the route name without its i18n locale suffix
+  (`slug___fr-FR` → `slug`)
 - `productId` (string/number, optional)
 - `gtin` (string/number, optional)
 - `vertical` (string, optional)

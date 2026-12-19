@@ -82,8 +82,39 @@ describe('useAnalytics affiliate properties', () => {
       'guide'
     )
     expect(resolveAnalyticsPageType({ name: 'marques-slug' })).toBe('brand')
-    expect(resolveAnalyticsPageType({ name: 'blog-slug' })).toBe('other')
+    expect(resolveAnalyticsPageType({ name: 'blog-slug' })).toBe('article')
+    expect(resolveAnalyticsPageType({ name: 'contact' })).toBe('other')
     expect(resolveAnalyticsPageType(null)).toBe('other')
+  })
+
+  it('reads route names suffixed with the i18n locale, as in production', () => {
+    const localized = (name: string, path = '/', slug?: string[]) => ({
+      name: `${name}___fr-FR`,
+      path,
+      params: slug ? { slug } : {},
+    })
+    expect(
+      resolveAnalyticsPageType(
+        localized('slug', '/1234567890123-mon-produit', [
+          '1234567890123-mon-produit',
+        ])
+      )
+    ).toBe('product')
+    expect(
+      resolveAnalyticsPageType(
+        localized('slug', '/televiseurs', ['televiseurs'])
+      )
+    ).toBe('category')
+    expect(resolveAnalyticsPageType(localized('index'))).toBe('home')
+    expect(resolveAnalyticsPageType(localized('compare'))).toBe('compare')
+    expect(resolveAnalyticsPageType(localized('search'))).toBe('search')
+    expect(resolveAnalyticsPageType(localized('guides-slug'))).toBe('guide')
+    expect(resolveAnalyticsPageType(localized('categorySlug-guideSlug'))).toBe(
+      'guide'
+    )
+    expect(resolveAnalyticsPageType(localized('marques-slug'))).toBe('brand')
+    expect(resolveAnalyticsPageType(localized('blog-slug'))).toBe('article')
+    expect(resolveAnalyticsPageType({ name: 'contact___de-AT' })).toBe('other')
   })
 
   it('detects product pages on the catch-all route', () => {
