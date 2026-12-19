@@ -179,6 +179,11 @@ The queue runs `PR gate` again on the PR rebuilt on top of `main` (`merge_group`
 merged SHA is `gh pr view <n> --json mergeCommit -q .mergeCommit.oid` once `state` is `MERGED`. The branch does not
 need to be up to date: no `gh pr update-branch` loops. A PR removed from the queue (red group) is fixed, then
 queued again. Never `--admin`. Rollback: delete the ruleset and set `required_status_checks.strict` back to `true`.
+**Merge when ready** (button on the PR page) works before `PR gate` is green, although repository auto-merge is off:
+GitHub queues the PR once the gate passes. It is for the repository owner only, on a reviewed PR that gets no further
+push: it is not pinned to a SHA, and a commit pushed afterwards by an account with write access leaves the PR armed
+(checked on #4403), so that commit would merge unreviewed. Cancel it with **Disable auto-merge** on the PR. Agents
+never use it: they queue with `enqueuePullRequest` after the review.
 `PR gate` (`.github/workflows/pr-gate.yml`) runs on every PR and calls the Maven, frontend, lint and config
 workflows that the changed paths need; see [docs/operations/ci-workflows-status.md](docs/operations/ci-workflows-status.md).
 
