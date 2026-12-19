@@ -64,6 +64,8 @@ public class ProductViewMapper {
     /** Condition values of front-api offers. */
     public static final String NEW = "NEW";
     public static final String OCCASION = "OCCASION";
+    /** Refurbished: counted as second-hand ({@link #OCCASION}) by every reader here (GOU-4578). */
+    public static final String REFURBISHED = "REFURBISHED";
 
     /** Not rated: the product has no category yet, which says nothing about whether its category is rated. */
     public static final String UNCLASSIFIED = "UNCLASSIFIED";
@@ -121,7 +123,7 @@ public class ProductViewMapper {
     static final Comparator<Price> OFFER_ORDER = Comparator
             .comparing(Price::price, Comparator.nullsLast(Comparator.<Double>naturalOrder()))
             .thenComparing(price -> price.datasourceName() == null ? "" : price.datasourceName().toLowerCase(Locale.ROOT))
-            .thenComparing(price -> OCCASION.equals(price.condition()) ? 1 : 0);
+            .thenComparing(price -> isUsed(price.condition()) ? 1 : 0);
 
     private static final Set<String> NOT_CRITERIA = Set.of(IMPACT_SCORE_KEY, "DATA_QUALITY");
 
@@ -480,7 +482,7 @@ public class ProductViewMapper {
         if (offers == null) {
             return null;
         }
-        boolean used = OCCASION.equals(condition);
+        boolean used = isUsed(condition);
         Price shown = shownPrice(offers, condition);
         return prices(used ? offers.occasionTrend() : offers.newTrend(),
                 used ? offers.occasionHistory() : offers.newHistory(),
@@ -725,7 +727,7 @@ public class ProductViewMapper {
             return List.of();
         }
         return offers.offersByCondition().entrySet().stream()
-                .filter(entry -> condition == null || condition.equals(entry.getKey()))
+                .filter(entry -> condition == null || (entry.getKey() != null && isUsed(condition) == isUsed(entry.getKey())))
                 .map(Map.Entry::getValue)
                 .filter(Objects::nonNull)
                 .flatMap(List::stream)
@@ -831,7 +833,16 @@ public class ProductViewMapper {
     }
 
     private static String conditionLabel(String condition) {
-        return OCCASION.equals(condition) ? "occasion" : "neuf";
+        return isUsed(condition) ? "occasion" : "neuf";
+    }
+
+    /**
+     * @param condition a front-api offer condition, possibly {@code null}
+     * @return {@code true} when it names second-hand stock: {@link #OCCASION} or {@link #REFURBISHED}, and any value
+     *         other than {@link #NEW} a newer front-api may send
+     */
+    static boolean isUsed(String condition) {
+        return condition != null && !NEW.equals(condition);
     }
 
     private static String trendLabel(String trend) {

@@ -193,7 +193,9 @@ public class OfferFreshnessService {
         }
         return fresh.getOffers().stream()
                 .filter(Objects::nonNull)
-                .filter(offer -> offer.getProductState() == headline.getProductState())
+                // second-hand and refurbished offers share one price range and one count (GOU-4578)
+                .filter(offer -> offer.getProductState() != null && headline.getProductState() != null
+                        && offer.getProductState().bucket() == headline.getProductState().bucket())
                 .sorted(AggregatedPrice.DISPLAY_ORDER)
                 .toList();
     }
@@ -225,11 +227,13 @@ public class OfferFreshnessService {
         if (prices == null || condition == null) {
             return null;
         }
-        Long recorded = prices.getLastOfferSeen() == null ? null : prices.getLastOfferSeen().get(condition);
+        // second-hand and refurbished offers share one date (GOU-4578)
+        Long recorded = prices.lastOfferSeenInBucket(condition);
         Long fromOffers = prices.getOffers() == null ? null
                 : prices.getOffers().stream()
                         .filter(Objects::nonNull)
-                        .filter(offer -> condition == offer.getProductState())
+                        .filter(offer -> offer.getProductState() != null
+                                && condition.bucket() == offer.getProductState().bucket())
                         .map(AggregatedPrice::getTimeStamp)
                         .filter(Objects::nonNull)
                         .max(Long::compare)

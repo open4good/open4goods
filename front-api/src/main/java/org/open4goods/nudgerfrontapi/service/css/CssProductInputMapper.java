@@ -114,7 +114,7 @@ public class CssProductInputMapper {
                 .setExpirationDate(timestamp(clock.instant().plus(properties.getExpiration())))
                 .addAllIncludedDestinations(properties.getIncludedDestinations());
         if (headline.getProductState() != null) {
-            attributes.setHeadlineOfferCondition(headline.getProductState() == ProductCondition.NEW ? "new" : "used");
+            attributes.setHeadlineOfferCondition(headlineOfferCondition(headline.getProductState()));
         }
         if (headline.getShippingCost() != null) {
             attributes.setHeadlineOfferShippingPrice(price(headline.getShippingCost(), currency));
@@ -201,5 +201,20 @@ public class CssProductInputMapper {
 
     private static Timestamp timestamp(Instant instant) {
         return Timestamp.newBuilder().setSeconds(instant.getEpochSecond()).setNanos(instant.getNano()).build();
+    }
+
+    /**
+     * Google's {@code headline_offer_condition} of an offer condition: {@code new}, {@code used} or
+     * {@code refurbished} (GOU-4578).
+     *
+     * @param condition condition of the cheapest offer
+     * @return the value sent to Google
+     */
+    static String headlineOfferCondition(ProductCondition condition) {
+        return switch (condition) {
+            case NEW -> "new";
+            case OCCASION -> "used";
+            case REFURBISHED -> "refurbished";
+        };
     }
 }

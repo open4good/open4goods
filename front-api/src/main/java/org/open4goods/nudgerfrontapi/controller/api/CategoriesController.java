@@ -12,6 +12,7 @@ import java.util.Set;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.ProductCategory;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
@@ -253,7 +254,7 @@ public class CategoriesController {
         }
 
         Filter conditionFilter = new Filter(FilterField.condition.fieldPath(), FilterOperator.term,
-                List.of(condition), null, null, null, null);
+                conditionTerms(condition), null, null, null, null);
         Filter taxonomyFilter = new Filter(FilterField.vertical.fieldPath(), FilterOperator.term,
                 verticalIds, null, null, null, null);
         FilterRequestDto filters = new FilterRequestDto(List.of(conditionFilter, taxonomyFilter), List.of());
@@ -276,6 +277,15 @@ public class CategoriesController {
             }
         }
         return List.copyOf(uniqueProducts.values());
+    }
+
+    /**
+     * Values of {@code price.conditions} that count as the condition: second-hand includes refurbished (GOU-4578).
+     */
+    private static List<String> conditionTerms(String condition) {
+        return CONDITION_OCCASION.equals(condition)
+                ? List.of(CONDITION_OCCASION, ProductCondition.REFURBISHED.name())
+                : List.of(condition);
     }
 
     private List<String> collectVerticalIds(ProductCategory category) {

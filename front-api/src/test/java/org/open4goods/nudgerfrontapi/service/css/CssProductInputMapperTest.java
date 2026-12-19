@@ -13,6 +13,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.eprel.EprelProduct;
@@ -58,6 +59,39 @@ class CssProductInputMapperTest {
         assertThat(a.getExpirationDate().getSeconds()).isEqualTo(NOW.plusSeconds(3 * 86400).getEpochSecond());
         assertThat(a.getHeadlineOfferCondition()).isEqualTo("new");
         assertThat(a.getHeadlineOfferShippingPrice().getAmountMicros()).isEqualTo(4_900_000L);
+    }
+
+    /** GOU-4578: Google distinguishes new, used and refurbished; no call to the CSS API is made. */
+    @ParameterizedTest
+    @CsvSource({ "NEW,new", "OCCASION,used", "REFURBISHED,refurbished" })
+    void headlineOfferConditionIsTheConditionOfTheHeadlineOffer(ProductCondition condition, String expected) {
+        AggregatedPrice cheapest = offer("darty.com", 90);
+        cheapest.setProductState(condition);
+        Product p = product(cheapest, offer("boulanger.com", 120));
+
+        assertThat(mapper.map(p, CssTestFixtures.vertical()).getAttributes().getHeadlineOfferCondition())
+                .isEqualTo(expected);
+    }
+
+    /**
+     * GOU-4578: a refurbished offer is second-hand, so it can be the headline offer (the cheapest non-new one), and
+     * its price range and offer count cover the whole second-hand bucket, occasion offers included.
+     */
+    @Test
+    void aRefurbishedOfferCanBeTheHeadlineOfferAndTheRangeCoversTheWholeSecondHandBucket() {
+        AggregatedPrice refurbished = offer("backmarket.fr", 250);
+        refurbished.setProductState(ProductCondition.REFURBISHED);
+        AggregatedPrice occasion = offer("rakuten.fr", 300);
+        occasion.setProductState(ProductCondition.OCCASION);
+        Product p = product(offer("darty.com", 200), refurbished, occasion);
+
+        var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
+
+        assertThat(a.getHeadlineOfferCondition()).isEqualTo("refurbished");
+        assertThat(a.getHeadlineOfferPrice().getAmountMicros()).isEqualTo(250_000_000L);
+        assertThat(a.getLowPrice().getAmountMicros()).isEqualTo(250_000_000L);
+        assertThat(a.getHighPrice().getAmountMicros()).isEqualTo(300_000_000L);
+        assertThat(a.getNumberOfOffers()).isEqualTo(2);
     }
 
     @Test
