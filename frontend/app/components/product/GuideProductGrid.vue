@@ -22,17 +22,8 @@
     <template v-else-if="products.length">
       <slot name="header" :products="products" />
       <ListProductGrid
-        v-if="listProductCardEnabled"
         :products="products"
         :title-tag="title ? 'h4' : 'h3'"
-        :priority-count="0"
-        :list-tracking="listTracking"
-      />
-      <CategoryProductCardGrid
-        v-else
-        :products="products"
-        size="small"
-        layout="container"
         :priority-count="0"
         :list-tracking="listTracking"
       />
@@ -55,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   Filter,
@@ -63,7 +54,7 @@ import type {
   ProductCardSearchResponseDto,
   SortRequestDto,
 } from '~~/shared/api-client'
-import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
+import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import { useGuideContext } from '~/composables/useGuideContext'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type { ListProductClickPageType } from '~/composables/useListProductClick'
@@ -127,13 +118,6 @@ const props = withDefaults(
     listPageType: 'guide',
   }
 )
-
-// Behind `listProductCardEnabled` (GOU-4359): loaded only when the flag is on, never preloaded.
-const ListProductGrid = defineAsyncComponent(
-  () => import('~/components/product/ListProductGrid.vue')
-)
-const listProductCardEnabled =
-  useRuntimeConfig().public.listProductCardEnabled === true
 
 const { $fetch: csrfFetch } = useNuxtApp()
 

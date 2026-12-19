@@ -3,7 +3,6 @@ const HEAVY_CHUNK_NAMES = /^(vendor-echarts|vendor-pdf-viewer|echarts-loader)$/
 // renders it.
 const FLAGGED_DYNAMIC_IMPORTS = new Set([
   'components/shared/error/ErrorPageV1.vue',
-  'components/product/ListProductGrid.vue',
 ])
 
 interface ManifestEntryLike {

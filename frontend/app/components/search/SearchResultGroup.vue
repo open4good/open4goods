@@ -19,11 +19,10 @@
       </p>
     </header>
 
-    <CategoryProductCardGrid
+    <ListProductGrid
       class="search-result-group__grid"
       :products="products"
       :popular-attributes="popularAttributes"
-      size="compact"
       :list-tracking="{ pageType: 'search' }"
     />
   </section>
@@ -31,7 +30,7 @@
 
 <script setup lang="ts">
 import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
-import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
+import ListProductGrid from '~/components/product/ListProductGrid.vue'
 
 withDefaults(
   defineProps<{

@@ -60,15 +60,17 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/components/product/ProductCard.vue`,
       `${APP}/components/category/CategoryFilters.vue`,
       `${APP}/components/category/CategoryResultsList.vue`,
+      `${APP}/components/product/ListProductGrid.vue`,
     ],
-    [`${APP}/components/product/ListProductGrid.vue`],
+    [],
   ],
   [`${APP}/pages/search/index.vue`]: [
     [
       `${APP}/components/category/CategoryResultsList.vue`,
       `${VUETIFY}/VCheckbox/VCheckbox.js`,
+      `${APP}/components/product/ListProductGrid.vue`,
     ],
-    [`${APP}/components/product/ListProductGrid.vue`],
+    [],
   ],
   [`${APP}/components/category/CategoryResultsList.vue`]: [
     [
@@ -138,10 +140,10 @@ const GRAPH: Record<string, [string[], string[]]> = {
     ],
     [],
   ],
-  // List card B (GOU-4357), loaded async by the category page, the search page and the widgets of the reading pages.
+  // List card B (GOU-4357), imported by the category page, the search page and the widgets of the reading pages.
   [`${APP}/components/product/GuideProductGrid.vue`]: [
-    [],
     [`${APP}/components/product/ListProductGrid.vue`],
+    [],
   ],
   [`${APP}/components/product/ListProductGrid.vue`]: [
     [

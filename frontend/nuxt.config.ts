@@ -768,10 +768,6 @@ export default defineNuxtConfig({
       // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
-      // List card of DA lot 2, variant B (GOU-4357): category and subcategory listings render ListProductGrid.
-      // On by default since GOU-4362; NUXT_PUBLIC_LIST_PRODUCT_CARD_ENABLED=false brings back the previous cards
-      // until their code is removed (after the J+14 measure).
-      listProductCardEnabled: true,
       // DA v1 (GOU-3854, docs/design/): v1 Vuetify themes `nudger-v1` and `dark-v1` and the v1 radius and
       // shadow tokens. On by default since GOU-4203; NUXT_PUBLIC_DESIGN_V1_ENABLED=false brings back the
       // current themes until their code is removed.

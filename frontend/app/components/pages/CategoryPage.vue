@@ -594,10 +594,9 @@ import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
-import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
-import CategoryProductListView from '~/components/category/products/CategoryProductListView.vue'
 import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
+import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import {
   CATEGORY_DEFAULT_VIEW_MODE,
   CATEGORY_PAGE_SIZES,
@@ -665,10 +664,6 @@ const CtaCard = defineLazyHydratedComponent(
 )
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
-)
-// Behind `listProductCardEnabled` (GOU-4357): loaded only when the flag is on, off the page chunk.
-const ListProductGrid = defineAsyncComponent(
-  () => import('~/components/product/ListProductGrid.vue')
 )
 
 const route = useRoute()
@@ -1031,8 +1026,6 @@ const verticalId = computed(() => category.value?.id ?? null)
 // Gates the whole "Poser ma question" block, so a disabled flag leaves no empty spacer.
 const runtimeConfig = useRuntimeConfig()
 const designV1Enabled = runtimeConfig.public.designV1Enabled === true
-const listProductCardEnabled =
-  runtimeConfig.public.listProductCardEnabled === true
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
@@ -2087,31 +2080,12 @@ const combinedFieldMap = computed<Record<string, FieldMetadataDto>>(() => ({
   ...sortFieldMap.value,
 }))
 
-// The list card replaces the card grid and the list rows, on mobile and desktop; the table stays.
-const showsListProductGrid = computed(
-  () =>
-    listProductCardEnabled && !(isDesktop.value && viewMode.value === 'table')
+// List cards on mobile and desktop (GOU-4357); the table is a desktop view.
+const showsTable = computed(() => isDesktop.value && viewMode.value === 'table')
+
+const viewComponent = computed(() =>
+  showsTable.value ? CategoryProductTable : ListProductGrid
 )
-
-const viewComponent = computed(() => {
-  if (showsListProductGrid.value) {
-    return ListProductGrid
-  }
-
-  if (!isDesktop.value) {
-    return CategoryProductCardGrid
-  }
-
-  if (viewMode.value === 'list') {
-    return CategoryProductListView
-  }
-
-  if (viewMode.value === 'table') {
-    return CategoryProductTable
-  }
-
-  return CategoryProductCardGrid
-})
 
 const popularAttributes = computed(
   () => category.value?.popularAttributes ?? []
@@ -2149,51 +2123,29 @@ const viewComponentProps = computed(() => {
     popularAttributes: popularAttributes.value,
   }
 
+  if (showsTable.value) {
+    return {
+      ...base,
+      itemsPerPage: pageSize.value,
+      sortField: sortField.value,
+      sortOrder: sortOrder.value,
+      attributeKeys: attributeKeys.value,
+      attributeConfigs: attributeConfigMap.value,
+      fieldMetadata: combinedFieldMap.value,
+    }
+  }
+
   const listTracking: ListProductClickContext = {
     pageType: isSubCategoryPage.value ? 'subcategory' : 'category',
     vertical: verticalId.value,
     offset: pageNumber.value * pageSize.value,
   }
 
-  if (showsListProductGrid.value) {
-    return {
-      ...base,
-      titleTag: 'h2' as const,
-      nofollowLinks: shouldRestrictCategoryProducts.value,
-      disabled: shouldRestrictCategoryProducts.value,
-      listTracking,
-    }
-  }
-
-  if (isDesktop.value) {
-    if (viewMode.value === 'table') {
-      return {
-        ...base,
-        itemsPerPage: pageSize.value,
-        sortField: sortField.value,
-        sortOrder: sortOrder.value,
-        attributeKeys: attributeKeys.value,
-        attributeConfigs: attributeConfigMap.value,
-        fieldMetadata: combinedFieldMap.value,
-      }
-    }
-
-    if (viewMode.value === 'list') {
-      return {
-        ...base,
-        sortField: sortField.value,
-        fieldMetadata: combinedFieldMap.value,
-        listTracking,
-      }
-    }
-  }
-
   return {
     ...base,
-    sortField: sortField.value,
-    fieldMetadata: combinedFieldMap.value,
-    isCategoryDisabled: shouldRestrictCategoryProducts.value,
+    titleTag: 'h2' as const,
     nofollowLinks: shouldRestrictCategoryProducts.value,
+    disabled: shouldRestrictCategoryProducts.value,
     listTracking,
   }
 })
