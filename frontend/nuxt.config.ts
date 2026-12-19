@@ -728,6 +728,11 @@ export default defineNuxtConfig({
     // (GOU-1184); a site Referer alone is refused (GOU-1520). Kill switch, no
     // rebuild needed: NUXT_AFFILIATION_REQUIRE_NAVIGATION_SIGNAL=false.
     affiliationRequireNavigationSignal: true,
+    // Google crawlers (user-agent tokens, comma separated) that /contrib/ redirects
+    // to the merchant once their IP is verified as Google's (reverse then forward
+    // DNS), and that robots.txt lets into /contrib/ (GOU-4563). Overridden by
+    // NUXT_AFFILIATION_VERIFIED_CRAWLERS; empty closes /contrib/ to every crawler.
+    affiliationVerifiedCrawlers: 'Storebot-Google',
     staticMainPageRoutes: STATIC_MAIN_PAGE_ROUTE_NAMES,
     sitemapLocalFiles: {
       fr: [
