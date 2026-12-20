@@ -284,6 +284,14 @@ public class VerticalConfig {
 	private boolean eprelRecordModelAsIs = false;
 
 	/**
+	 * The aggregation writes the laptop family that {@code ModelFamilyResolver} reads in the brand and offer titles
+	 * ({@code ThinkPad T14 Gen 3}) as model of a product left without model by the model rules, see
+	 * {@code Product#adoptModelFamily} (GOU-4688). A family never replaces a model and gives way to one at the next
+	 * aggregation. {@code false} in {@code _default.yml}.
+	 */
+	private boolean modelFamilyAsModelFallback = false;
+
+	/**
 	 * The set of datasourcenames that will be excluded in generation of categories
 	 * matching
 	 */
@@ -1305,6 +1313,14 @@ public class VerticalConfig {
 
 	public void setEprelRecordModelAsIs(boolean eprelRecordModelAsIs) {
 		this.eprelRecordModelAsIs = eprelRecordModelAsIs;
+	}
+
+	public boolean isModelFamilyAsModelFallback() {
+		return modelFamilyAsModelFallback;
+	}
+
+	public void setModelFamilyAsModelFallback(boolean modelFamilyAsModelFallback) {
+		this.modelFamilyAsModelFallback = modelFamilyAsModelFallback;
 	}
 
 	public Set<String> getGenerationExcludedFromAttributesMatching() {

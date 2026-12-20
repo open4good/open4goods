@@ -85,6 +85,15 @@ public class ModelFamilyResolver {
 			+ "privacy filters?|protections? [e\u00e9]crans?|prot[e\u00e8]ge[- ][e\u00e9]crans?|screen protectors?)\\b",
 			Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
+	/** Series names their makers write with two capitals; other words of letters only get one. */
+	private static final Map<String, String> SERIES_NAMES = Map.of("THINKPAD", "ThinkPad", "THINKBOOK", "ThinkBook",
+			"IDEAPAD", "IdeaPad", "ELITEBOOK", "EliteBook", "PROBOOK", "ProBook", "ZBOOK", "ZBook");
+
+	/** Words of three letters at most that are words, not codes ({@code LOQ}, {@code XPS}, {@code IRL}, {@code TCO}). */
+	private static final Map<String, String> SHORT_WORDS = Map.of("GEN", "Gen", "PRO", "Pro");
+
+	private static final Pattern PLUS_WORD = Pattern.compile("(?<=[0-9])PLUS$");
+
 	private final List<ModelFamilyRule> rules;
 
 	/** Resolver with {@link ModelFamilyRules#ALL}. */
@@ -109,6 +118,40 @@ public class ModelFamilyResolver {
 		String plain = text == null ? "" : DIACRITICS.matcher(Normalizer.normalize(text, Normalizer.Form.NFKD)).replaceAll("");
 		String plus = PLUS_AFTER_DIGIT.matcher(plain.toUpperCase(Locale.ROOT)).replaceAll("PLUS");
 		return NOT_LETTER_OR_DIGIT.matcher(plus).replaceAll(" ").strip();
+	}
+
+	/**
+	 * The family key as a model is written ({@code ThinkPad T14 Gen 3} for {@code THINKPAD T14 GEN 3}), for the model of
+	 * a product that has no other (GOU-4688): series names in their makers' case, other words of letters with one
+	 * capital ({@code Latitude}, {@code Carbon}, {@code Gen}) but the codes of three letters at most ({@code LOQ},
+	 * {@code XPS}, {@code IRL}), {@code 2IN1} as {@code 2-in-1}, a plus closing a number as {@code +} ({@code G4+}).
+	 * Codes with a digit stay in capitals ({@code X1605VA}, {@code G11}). {@link #normalize(String)} gives the key back.
+	 *
+	 * @param family family key, may be {@code null}
+	 * @return the readable family, {@code null} for {@code null}
+	 */
+	public static String displayName(String family) {
+		if (family == null) {
+			return null;
+		}
+		return Arrays.stream(family.split(" ")).filter(word -> !word.isEmpty()).map(ModelFamilyResolver::displayWord)
+				.collect(Collectors.joining(" "));
+	}
+
+	private static String displayWord(String word) {
+		if ("2IN1".equals(word)) {
+			return "2-in-1";
+		}
+		if (word.chars().anyMatch(Character::isDigit)) {
+			return PLUS_WORD.matcher(word).replaceFirst("+");
+		}
+		if (SERIES_NAMES.containsKey(word)) {
+			return SERIES_NAMES.get(word);
+		}
+		if (word.length() <= 3) {
+			return SHORT_WORDS.getOrDefault(word, word);
+		}
+		return word.charAt(0) + word.substring(1).toLowerCase(Locale.ROOT);
 	}
 
 	/**

@@ -177,6 +177,12 @@ public class Product implements Standardisable {
 	 */
 	public static final String EPREL_CURATED_MATCH_CODE = "eprel.curatedMatch";
 
+	/**
+	 * Key of {@link #datasourceCodes} marking a model written from the laptop family of the titles (GOU-4688), valued
+	 * with the hash code of the value written, see {@link #adoptModelFamily(String)}. Absent for every other model.
+	 */
+	public static final String MODEL_FAMILY_CODE = "model.family";
+
 	/** Datasource name of the EPREL completion ({@code EprelCompletionService.EPREL_DS_NAME}). */
 	private static final String EPREL_DATASOURCE = "eprel";
 
@@ -191,12 +197,13 @@ public class Product implements Standardisable {
 
 	/**
 	 * Technical keys written in {@link #datasourceCodes} by the api completions, which are not datasources:
-	 * the EPREL search signature, the Wikidata negative cache (GOU-2099) and the Icecat negative cache. Single list,
+	 * the EPREL search signature, the Wikidata negative cache (GOU-2099), the Icecat negative cache and the marker of a
+	 * model read from the laptop family (GOU-4688). Single list,
 	 * shared by the completions, {@link #refreshSources()} and the front-api, which lists the product sources
 	 * publicly (GOU-2302).
 	 */
 	public static final Set<String> TECHNICAL_DATASOURCE_CODES = Set.of(EPREL_SEARCH_SIGNATURE_CODE,
-			EPREL_CURATED_MATCH_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE);
+			EPREL_CURATED_MATCH_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE, MODEL_FAMILY_CODE);
 
 	/**
 	 * The sources contributing to this product: the keys of {@link #datasourceCodes} minus
@@ -1222,6 +1229,54 @@ public class Product implements Standardisable {
 			return false;
 		}
 		attributes.getReferentielAttributes().put(ReferentielKey.MODEL, model);
+		return true;
+	}
+
+	/**
+	 * Sets a laptop family ({@code ThinkPad T14 Gen 3}) as canonical model of a product left without model by the
+	 * model rules (GOU-4688), and marks it with {@link #MODEL_FAMILY_CODE}. The family is not a reference: it is never
+	 * added as alternate model, and {@link #forgetModelFamily()} removes it before the next model election. Nothing
+	 * changes when the product has a model, or when the value is blank, a technical token or a category word.
+	 *
+	 * @param family readable family, may be {@code null}
+	 * @return {@code true} when the canonical model was set
+	 */
+	public boolean adoptModelFamily(String family) {
+		if (StringUtils.isNotEmpty(model()) || StringUtils.isBlank(family)
+				|| ProductModelCandidateHelper.isTechnicalSpecToken(family)
+				|| ProductModelCandidateHelper.isCategoryOrShopName(family)) {
+			return false;
+		}
+		String model = family.strip();
+		attributes.getReferentielAttributes().put(ReferentielKey.MODEL, model);
+		datasourceCodes.put(MODEL_FAMILY_CODE, (long) model.hashCode());
+		return true;
+	}
+
+	/**
+	 * Removes the model {@link #adoptModelFamily(String)} wrote (GOU-4688), so that a reference found since, or still
+	 * held as alternate model, takes its place: the best alternate model left, if any, is elected, as in
+	 * {@link #forgetTechnicalModel()}. A family that another model replaced is only dropped from the alternate models.
+	 *
+	 * @return {@code true} when a family was marked
+	 */
+	public boolean forgetModelFamily() {
+		Long code = datasourceCodes.remove(MODEL_FAMILY_CODE);
+		if (code == null) {
+			return false;
+		}
+		akaModels.removeIf(candidate -> candidate.hashCode() == code);
+		String stored = model();
+		if (stored == null || stored.hashCode() != code) {
+			return true;
+		}
+		attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
+		pruneAkaModels();
+		String elected = electCanonicalModel(null, ModelCandidateSource.DATASOURCE_REFERENTIAL);
+		if (elected != null) {
+			attributes.getReferentielAttributes().put(ReferentielKey.MODEL, elected);
+			akaModels.remove(elected);
+		}
 		return true;
 	}
 

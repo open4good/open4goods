@@ -192,6 +192,13 @@ batchUnclassifiedStock: true
 # the model rules before GOU-4248. Turning it off does not remove a model already taken. Set true in a vertical.
 eprelRecordModelAsIs: false
 
+# The laptop family that ModelFamilyResolver reads in the brand and offer titles (ThinkPad T14 Gen 3, X1605VA) is
+# written as model of a product left without model by the model rules, GOU-4688. Never over a model, never as
+# alternate model, never when the titles name several families; removed at each aggregation before the model rules, so
+# a reference found since takes its place and turning the flag off removes it. Rule: verticals/README.md, "Model from
+# the laptop family". Set true in a vertical whose brands have a rule in ModelFamilyRules.
+modelFamilyAsModelFallback: false
+
 # The global scores that are available to build the impact score
 availableImpactScoreCriterias:
   #  - ESG

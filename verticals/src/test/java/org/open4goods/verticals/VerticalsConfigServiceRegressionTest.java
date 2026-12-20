@@ -67,6 +67,16 @@ class VerticalsConfigServiceRegressionTest {
                 .isEqualTo("smartphones".equals(config.getId())));
     }
 
+    @Test
+    void onlyLaptopsTakeTheModelFamilyAsModel() {
+        // GOU-4688: the families of ModelFamilyRules are laptop families
+        assertThat(verticalsConfigService.getConfigsWithoutDefault())
+            .isNotEmpty()
+            .allSatisfy(config -> assertThat(config.isModelFamilyAsModelFallback())
+                .as("modelFamilyAsModelFallback of " + config.getId())
+                .isEqualTo("laptop".equals(config.getId())));
+    }
+
     private void checkAttributeInheritance(String verticalId, String attributeKey) {
         VerticalConfig config = verticalsConfigService.getConfigById(verticalId);
         assertThat(config).as("Config for " + verticalId).isNotNull();

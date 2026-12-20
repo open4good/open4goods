@@ -24,6 +24,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.parser.EmptyValuePlaceholders;
 import org.open4goods.api.services.completion.EprelCompletionService;
+import org.open4goods.api.services.reference.ModelFamilyResolution;
+import org.open4goods.api.services.reference.ModelFamilyResolver;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
@@ -163,6 +165,9 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	private final BrandService brandService;
 	private final IcecatFeatureResolver featureResolver;
 
+	/** Laptop families of the titles, model of a product without reference (GOU-4688). */
+	private final ModelFamilyResolver familyResolver = new ModelFamilyResolver();
+
 	/** Micrometer counter of the values outside {@code range} or {@code allowedValues} of a matrix (ADR 0024). */
 	public static final String REJECTED_METRIC = "nudger.attributes.rejected";
 	/** {@code reason} tag of a value outside {@code range}. */
@@ -272,6 +277,12 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			preferReviewedBrand(data);
 		}
 
+		// A family written as model by an earlier pass gives way to the model rules, and to a reference found since
+		// (GOU-4688): it is written again below when the product still has no model.
+		if (data.forgetModelFamily()) {
+			dedicatedLogger.info("Model family removed from the model of {}", data);
+		}
+
 		// A technical token stored as model by an earlier pass (DDR5-SDRAM, 802.11AX, I5-6300U) gives way to the
 		// best alternate model, or leaves the product without model (GOU-4316).
 		if (data.forgetTechnicalModel()) {
@@ -294,6 +305,11 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 
 		// Adding model from title
 		extractModelFromTitles(data);
+
+		// No reference: the laptop family of the titles, when the vertical allows it (GOU-4688)
+		if (vConf.isModelFamilyAsModelFallback()) {
+			adoptModelFamily(data);
+		}
 
 		// The Icecat resolver matches on the attribute label alone, so it is only asked
 		// about attributes Icecat actually asserted. An EPREL or merchant field whose
@@ -877,6 +893,32 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 *
 	 * @param data the product from which to extract model information
 	 */
+	/**
+	 * Writes the family that {@link ModelFamilyResolver#resolveDeclared} reads in the brand, model and offer titles as
+	 * model of a product left without model by the model rules (GOU-4688), in its {@link ModelFamilyResolver#displayName
+	 * readable form}. The rule of the declared brand only, as P0-12 links: a family read through another brand's series
+	 * names would describe another product. Nothing when the product has a model, or when the titles give no family or
+	 * several ({@code AMBIGUOUS}).
+	 *
+	 * @param data product
+	 */
+	void adoptModelFamily(Product data) {
+		if (StringUtils.isNotEmpty(data.model())) {
+			return;
+		}
+		List<String> texts = new ArrayList<>();
+		texts.add(data.model());
+		if (data.getOfferNames() != null) {
+			texts.addAll(data.getOfferNames());
+		}
+		ModelFamilyResolution resolution = familyResolver.resolveDeclared(data.brand(), texts);
+		if (resolution.hasFamily() && data.adoptModelFamily(ModelFamilyResolver.displayName(resolution.family()))) {
+			dedicatedLogger.info("Model {} of {} read from its laptop family {}", data.model(), data, resolution.family());
+		} else {
+			dedicatedLogger.debug("No model family for {}: {}", data, resolution.outcome());
+		}
+	}
+
 	public void extractModelFromTitles(Product data) {
 		if (data == null || data.getOfferNames() == null || data.getOfferNames().isEmpty()) {
 			dedicatedLogger.info("No offer titles available; cannot extract model.");
