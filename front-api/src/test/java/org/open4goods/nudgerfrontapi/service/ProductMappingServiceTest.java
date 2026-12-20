@@ -1714,6 +1714,24 @@ class ProductMappingServiceTest {
         assertNotRated(mapScoredProduct(scoredProduct(2), verticalWithMethodology(1)), "OUTDATED_METHOD");
     }
 
+    // GOU-4666: the _default fallback (V1) of a vertical without configuration decides no methodology, as the search
+
+    @Test
+    void verticalWithoutConfigurationAppliesNoMethodologyRule() throws Exception {
+        VerticalConfig defaultConfig = verticalWithMethodology(1);
+        defaultConfig.setId(null);
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(null);
+        when(verticalsConfigService.getConfigByIdOrDefault("tv")).thenReturn(defaultConfig);
+
+        ProductDto dto = service.mapProduct(scoredProduct(2), Locale.ENGLISH, Set.of("base", "scores"),
+                DomainLanguage.en, false);
+
+        assertThat(dto.scores().ecoscore()).as("a V2 score is not outdated by the default V1").isNotNull();
+        assertThat(dto.base().ecoscoreValue()).isEqualTo(12.0);
+        assertThat(dto.base().indexable()).as("shown score, as in the sitemap").isTrue();
+        assertThat(dto.scores().impactScore()).as("no vertical methodology to report").isNull();
+    }
+
     // GOU-4734: without offers, a score of another revision of the matrix is outdated, as one without revision
 
     @Test

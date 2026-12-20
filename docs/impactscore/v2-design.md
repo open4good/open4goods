@@ -670,6 +670,17 @@ on integers (`ImpactScorePosition`, display only): the label compares the
 exact share, so a share of 0.897 shows 89 % with `good`, never 90 % with
 `good`. The factual summary uses the same percent.
 
+Readers outside `mapScores` apply the same rule through
+`ProductIndexability.shownImpactScore(product, vertical)`, with the vertical's
+own configuration (`VerticalsConfigService.getConfigById`): the search cards and
+the in-memory sort (`SearchService`), the api question module
+(`ElasticCatalogLookup.product`, GOU-4666: a V1 or legacy score of a vertical in
+V2 is no score, as `NOT_RATED`). A vertical without configuration has no rule,
+any score counts, as in `currentImpactScoreQuery(Map)`: the front-api falls back
+to `_default` (V1) for its labels and attributes, but that fallback never
+decides the methodology (`ProductMappingService.methodologyVertical`, GOU-4666),
+so the page then shows the score without `impactScore` status.
+
 The same rule applies to queries, so the sitemap keeps no "Not rated" product
 on the strength of its score. It also applies to the search (GOU-4588): the sort
 (see above), the filters on `scores.ECOSCORE.*` (ANDed with the rule), and the

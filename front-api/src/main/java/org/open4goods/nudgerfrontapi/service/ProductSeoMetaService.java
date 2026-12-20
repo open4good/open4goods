@@ -203,7 +203,8 @@ public class ProductSeoMetaService {
         String separator = fr ? " : " : ": ";
 
         // Only an ImpactScore of the vertical's current methodology is shown (v2-design.md, 4.2)
-        Score shownScore = ProductIndexability.shownImpactScore(product, vConfig);
+        Score shownScore = ProductIndexability.shownImpactScore(product,
+                ProductMappingService.methodologyVertical(product, vConfig));
         String score = Optional.ofNullable(shownScore)
                 .map(Score::getValue)
                 .map(value -> (fr ? "score impact " : "impact score ") + formatScore(value) + "/20")

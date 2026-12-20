@@ -344,6 +344,7 @@ class ProductSeoMetaServiceTest {
         offers(product);
         product.getPrice().getOffers().add(staleOffer(299.0));
         // without offers, only a score of the current revision of the matrix is shown (GOU-4734)
+        product.setVertical("dishwasher");
         ImpactScoreMeta meta = new ImpactScoreMeta();
         meta.setMethodologyRevision(dishwasherConfig().getImpactScoreConfig().getMethodologyRevision());
         product.setImpactScoreMeta(meta);
@@ -412,6 +413,24 @@ class ProductSeoMetaServiceTest {
 
         assertThat(description).isEqualTo("Electrolux E62LB200S, dishwasher: impact score 13/20, "
                 + "prices from €454.99 to €699.99. Compare offers on Nudger.");
+    }
+
+    @Test
+    void descriptionHidesAScoreOfAnotherRevisionButNotUnderTheDefaultConfiguration() {
+        Product product = product("ELECTROLUX", "E62LB200S");
+        product.setVertical("dishwasher");
+        product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyRevision("0123abcd");
+        product.setImpactScoreMeta(meta);
+
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+                .doesNotContain("/20");
+        // GOU-4666: the _default fallback of a vertical without configuration decides no methodology
+        VerticalConfig defaultConfig = dishwasherConfig();
+        defaultConfig.setId(null);
+        assertThat(service.buildMetaDescription(product, null, defaultConfig, DomainLanguage.fr))
+                .contains("score impact 13/20");
     }
 
     @Test
@@ -499,10 +518,12 @@ class ProductSeoMetaServiceTest {
     }
 
     private static VerticalConfig dishwasherConfig() {
-        return verticalConfig("|| lave-vaisselle | lave-vaisselles ||", "|| dishwasher | dishwashers ||",
+        VerticalConfig config = verticalConfig("|| lave-vaisselle | lave-vaisselles ||", "|| dishwasher | dishwashers ||",
                 List.of("PLACE_SETTINGS", "NOISE_LEVEL", "INSTALLATION_TYPE"),
                 List.of(attribute("PLACE_SETTINGS", "couverts", "place settings"), attribute("NOISE_LEVEL", "dB", "dB"),
                         attribute("INSTALLATION_TYPE", null, null)));
+        config.setId("dishwasher");
+        return config;
     }
 
     private static VerticalConfig washingMachineConfig() {

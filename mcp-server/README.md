@@ -131,6 +131,13 @@ only; the quartiles take the offer shown of the product at their rank in the ind
 are until the index holds the offers front-api shows: computing them on the offers shown would read every product of the
 category.
 
+A rank at or beyond 10 000 (front-api's result window, `CategoryStatsService.RESULT_WINDOW`) is read from the end of
+the descending order (`atRank`). front-api sorts the stale ImpactScores (another methodology than the category's) last
+in both directions, so the mirror holds only if the filters leave none: in methodology 2 the `methodologyVersion` filter
+does. In methodology 1 there is no such filter: a category moved back to 1 while holding methodology 2 scores counts
+them in `ratedCount` but finds them last in both orders, and a sub-category median read beyond rank 10 000 is then
+wrong (GOU-4666). No category is in that case today.
+
 ### Tool results
 
 Every tool publishes the JSON Schema of its result (`outputSchema`) and returns it as

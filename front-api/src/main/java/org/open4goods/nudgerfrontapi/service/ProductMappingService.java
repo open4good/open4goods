@@ -489,7 +489,8 @@ public class ProductMappingService {
      */
     private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
             Locale locale) {
-        Score ecoscore = currentEcoscore(product, vConfig);
+        VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
+        Score ecoscore = currentEcoscore(product, methodologyVertical);
         String preferredName = resolvePreferredName(product, domainLanguage, locale);
         return new ProductBaseDto(
                 product.getId(),
@@ -505,7 +506,7 @@ public class ProductMappingService {
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
                 ecoscore == null ? null : ecoscore.getValue(),
-                offerFreshnessService.isIndexable(product, vConfig),
+                offerFreshnessService.isIndexable(product, methodologyVertical),
                 productDuplicateGroupService.map(product, vConfig, domainLanguage));
     }
 
@@ -952,7 +953,9 @@ public class ProductMappingService {
      */
     private ProductScoresDto mapScores(Product product, DomainLanguage domainLanguage, VerticalConfig vConf,
             Map<Long, ProductReferenceDto> referencedProducts) {
-        ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
+        VerticalConfig methodologyVertical = methodologyVertical(product, vConf);
+        ImpactScoreConfig impactScoreConfig = methodologyVertical == null ? null
+                : methodologyVertical.getImpactScoreConfig();
         boolean currentMethodology = ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product);
         Map<String, ProductScoreDto> scores = product.getScores() == null
                 ? Collections.emptyMap()
@@ -981,6 +984,22 @@ public class ProductMappingService {
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
         return ProductIndexability.shownImpactScore(product, vConf);
+    }
+
+    /**
+     * The configuration that decides the methodology of a product's ImpactScore: the product's own vertical only.
+     * The {@code _default} configuration that {@link #resolveVerticalConfig(String)} falls back to for a vertical
+     * without configuration is V1 and belongs to no vertical: such a product gets no methodology rule, as in
+     * {@code ProductRepository.currentImpactScoreQuery(Map)} which drives search, counts and sorts (GOU-4666). The
+     * fallback still serves the labels and attributes.
+     *
+     * @param product the product
+     * @param vConf   the resolved configuration, possibly the default one
+     * @return {@code vConf} when it is the configuration of the product's vertical, {@code null} otherwise
+     */
+    static VerticalConfig methodologyVertical(Product product, VerticalConfig vConf) {
+        return vConf != null && product != null && product.getVertical() != null
+                && product.getVertical().equals(vConf.getId()) ? vConf : null;
     }
 
     /**
