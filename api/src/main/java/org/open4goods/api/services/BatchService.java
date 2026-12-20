@@ -106,6 +106,9 @@ public class BatchService {
 	/** Realtime offers written during the batch, merged into the batch products before they are queued. */
 	private final BatchOfferMerger offerMerger;
 
+	/** True during a clean reindex of the global index: the nightly batch does not run (ADR 0026, section 6). */
+	private boolean frozenForReindex;
+
 
 	public BatchService(AggregationFacadeService aggregationFacadeService,
 			CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository dataRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ApiProperties apiProperties) {
@@ -147,6 +150,17 @@ public class BatchService {
 	 */
 	public void setEprelMatchMetrics(EprelMatchMetrics eprelMatchMetrics) {
 		this.eprelMatchMetrics = eprelMatchMetrics;
+	}
+
+	/**
+	 * Freezes the nightly batch during a clean reindex of the global index (ADR 0026, section 6): the score cleanup
+	 * writes without the {@code ProductIndexWriter}, so the new index would miss its writes. The realtime ingestion
+	 * and the price sweep keep running.
+	 *
+	 * @param frozenForReindex true when {@code product-index.reindex-target} is set
+	 */
+	public void setFrozenForReindex(boolean frozenForReindex) {
+		this.frozenForReindex = frozenForReindex;
 	}
 
 	public void setImpactScoreGuard(ImpactScoreBatchGuard impactScoreGuard) {
@@ -663,6 +677,10 @@ public class BatchService {
 	// TODO(p3,conf) : schedule from conf
 	@Scheduled(cron = "0 0 13 * * ?")
 	public void batch() {
+		if (frozenForReindex) {
+			timings.info("Batch skipped: clean reindex of the global index in progress (product-index.reindex-target)");
+			return;
+		}
 		long start = System.nanoTime();
 		timings.info("Start of batch");
 		IndexationRejections.Snapshot rejectionsAtStart = rejections();
