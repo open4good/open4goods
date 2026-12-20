@@ -19,6 +19,16 @@
       "defaultValue": "2s"
     },
     {
+      "name": "product-index.reindex-target",
+      "type": "java.lang.String",
+      "description": "Clean reindex of the global products index (ADR 0026, section 6): concrete name of the new lean index, for instance products-20270115. When set, the api creates it with its alias products-next and the index products-next-replay, and every product write goes to products-next too. Empty by default. Procedure: docs/operations/product-index-reindex.md."
+    },
+    {
+      "name": "product-index.reindex-codec",
+      "type": "java.lang.String",
+      "description": "index.codec of the new global index created by a clean reindex, for instance best_compression; empty by default: the Elasticsearch default."
+    },
+    {
       "name": "api.backup.product-export-page-size",
       "type": "java.lang.Integer",
       "description": "Page size used while streaming products for full backup exports.",

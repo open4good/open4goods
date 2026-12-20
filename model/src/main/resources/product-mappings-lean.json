@@ -1,0 +1,33 @@
+{
+  "dynamic_templates": [],
+  "properties": {
+    "scores": {
+      "type": "object",
+      "enabled": false
+    },
+    "attributes": {
+      "properties": {
+        "indexed": {
+          "type": "object",
+          "enabled": false
+        }
+      }
+    },
+    "reviewFacts": {
+      "type": "object",
+      "enabled": false
+    },
+    "reviewFetchDiagnostics": {
+      "type": "object",
+      "enabled": false
+    },
+    "reviewMetadata": {
+      "type": "object",
+      "enabled": false
+    },
+    "reviews": {
+      "type": "object",
+      "enabled": false
+    }
+  }
+}

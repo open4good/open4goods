@@ -202,7 +202,7 @@ class ProductIndexWriterIT {
 	@Test
 	void missingVerticalIndexIsCountedForEachItemAndLoggedOncePerPeriod() {
 		AtomicLong now = new AtomicLong(1_000_000);
-		ProductIndexWriter missing = new ProductIndexWriter(operations, List.of("tv", "oven"), rejections, now::get);
+		ProductIndexWriter missing = new ProductIndexWriter(operations, List.of("tv", "oven"), rejections, false, now::get);
 		Logger logger = (Logger) LoggerFactory.getLogger(ProductIndexWriter.class);
 		ListAppender<ILoggingEvent> appender = new ListAppender<>();
 		appender.start();
