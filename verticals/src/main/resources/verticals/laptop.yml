@@ -85,16 +85,18 @@ i18n:
     # No energy sentence: no usagePowerAttribute. spareParts and softwareUpdates read the MINAVAILABILITY* keys of
     # matrices/laptop.yml; both are still empty (no duration for a laptop in the registry file, GOU-4202; no
     # MANUFACTURER datasource yet), so they render once a source fills them.
-    # Repairability: "officiel" because the matrix takes REPAIRABILITY_INDEX from REGISTRY:fr-indice-reparabilite
-    # only, never from a merchant, and the legal value of laptops, filed "hors verticale" in
-    # docs/datasources/integration/02-indice-reparabilite.md (4.2), is the repairability index.
+    # Repairability: "affiché", not "officiel" nor "publié sur data.gouv.fr" (GOU-4670, CTO decision): the matrix
+    # takes REPAIRABILITY_INDEX from REGISTRY:fr-indice-reparabilite only, but the origin of the values already
+    # stored is not proven. Put "officiel" back once a measure shows every value comes from the registry. The legal
+    # value of laptops, filed "hors verticale" in docs/datasources/integration/02-indice-reparabilite.md (4.2), is
+    # the repairability index.
     factualSummary:
       position: "||Avec {score}/20 à l'ImpactScore, cet ordinateur portable se classe au {position} rang sur {count} modèles notés et devance {percent} des ordinateurs portables comparés | Noté {score}/20 à l'ImpactScore, cet ordinateur portable arrive au {position} rang des {count} ordinateurs portables évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} ordinateurs portables notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : cet ordinateur portable occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
       strengths: "||Cet ordinateur portable se distingue des autres modèles sur | Côté points forts, cet ordinateur portable se distingue sur | À l'avantage de cet ordinateur portable face aux autres ordinateurs portables : | Cet ordinateur portable se démarque des autres ordinateurs portables sur|| {criteria}."
       weakness: "||Son point faible face aux autres ordinateurs portables : | Point à surveiller avant de choisir cet ordinateur portable : | Cet ordinateur portable reste en retrait des autres modèles sur | Point faible relevé pour cet ordinateur portable :|| {criteria}."
       criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des ordinateurs portables étant de {average}||"
       criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
-      repairability: "||L'indice de réparabilité officiel de cet ordinateur portable, publié sur data.gouv.fr, est de {index}/10 | L'indice de réparabilité officiel publié pour cet ordinateur portable atteint {index}/10 | Côté réparation, l'indice officiel publié sur data.gouv.fr attribue à ce modèle la note de {index}/10||."
+      repairability: "||L'indice de réparabilité affiché pour cet ordinateur portable est de {index}/10 | L'indice de réparabilité affiché pour ce modèle atteint {index}/10 | Côté réparation, l'indice de réparabilité affiché attribue à cet ordinateur portable la note de {index}/10||."
       spareParts: "||Disponibilité des pièces détachées déclarée pour cet ordinateur portable : {years} au minimum | Les pièces détachées de cet ordinateur portable sont annoncées disponibles pendant au moins {years} | Côté pièces détachées, la disponibilité déclarée pour ce modèle atteint {years}||."
       softwareUpdates: "||Durée minimale de mises à jour logicielles déclarée pour cet ordinateur portable : {years} | Les mises à jour logicielles de cet ordinateur portable sont annoncées pour au moins {years} | Mises à jour logicielles prévues pour ce modèle : {years} au minimum||."
       warranty: "||La garantie annoncée pour cet ordinateur portable est de {years} | Cet ordinateur portable est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet ordinateur portable : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
@@ -127,7 +129,7 @@ i18n:
       weakness: "||Its weak point against other laptops: | Point to check before choosing this laptop: | This laptop lags behind other models on | Weak point noted for this laptop:|| {criteria}."
       criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the laptop average being {average}||"
       criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
-      repairability: "||The official French repairability index of this laptop, published on data.gouv.fr, is {index}/10 | The official French repairability index published for this laptop reaches {index}/10 | For repairs, the official French index published on data.gouv.fr gives this model {index}/10||."
+      repairability: "||The French repairability index shown for this laptop is {index}/10 | The French repairability index shown for this model reaches {index}/10 | For repairs, the French repairability index shown gives this laptop {index}/10||."
       spareParts: "||Declared spare parts availability for this laptop: {years} at least | Spare parts for this laptop are announced as available for at least {years} | For spare parts, the declared availability for this model reaches {years}||."
       softwareUpdates: "||Minimum declared period of software updates for this laptop: {years} | Software updates for this laptop are announced for at least {years} | Planned software updates for this model: {years} at least||."
       warranty: "||The warranty announced for this laptop runs for {years} | This laptop is covered by a declared warranty of {years} | The declared warranty period for this laptop is {years} | The warranty announced for this model runs for {years}||."

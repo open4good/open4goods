@@ -56,7 +56,7 @@ class ProductFactualSummaryServiceTest {
     private static final Set<String> ENABLED_VERTICALS = Set.of("tv", "refrigerator", "freezer", "wine-cooler",
             "dishwasher", "oven", "air-conditioner", "smartphones", "laptop");
 
-    /** Extended verticals that cite a repairability index: dishwashers in neutral words, laptops as official. */
+    /** Extended verticals that cite a repairability index, in neutral words (GOU-4670 for laptops). */
     private static final Set<String> CITING_INDEX = Set.of("dishwasher", "laptop");
 
     /** Facts of the rich product: 4, plus strengths, the index and the durations each vertical cites. */
@@ -64,11 +64,25 @@ class ProductFactualSummaryServiceTest {
             "dishwasher", 6, "oven", 5, "air-conditioner", 5, "smartphones", 6, "laptop", 7);
 
     /**
-     * A pronoun standing for the product (il, elle, it, -le, -la): each sentence picks its wording on its own, so
-     * after the first one it could follow a sentence about the warranty or the price and read as standing for it.
+     * Verbs a template could put after an object pronoun (le, la, l', les): "le situe", "l'attribue". Those that are
+     * also feminine nouns ("la classe", "la place", "la garde") only count after "le", see {@link #PRODUCT_PRONOUN}.
      */
-    private static final Pattern PRODUCT_PRONOUN = Pattern.compile(
-            "(?<!\\p{L})(il|elle|it)(?!\\p{L})|\\p{L}-(la|le)(?!\\p{L})", Pattern.CASE_INSENSITIVE);
+    private static final String OBJECT_VERBS = "attribue|couvre|démarque|devance|distingue|éteindre|éteint|faire"
+            + "|garder|laisse|laisser|met|mettre|protège|rend|remplace|remplacer|répare|réparer|situe|utilise|utiliser";
+
+    /**
+     * A pronoun standing for the product: subject (il, elle, it), object after an imperative (-le, -la, -lui), object
+     * before a verb (le, la, l', les after "ne", "vous", "nous" or "on", or before one of {@link #OBJECT_VERBS}) and
+     * lui. Each sentence picks its wording on its own, so after the first one it could follow a sentence about the
+     * warranty or the price and read as standing for it. Articles ("le critère", "la note", "l'indice") do not match:
+     * {@link #productPronounPatternMatchesPronounsButNotArticles()}.
+     */
+    private static final Pattern PRODUCT_PRONOUN = Pattern.compile("(?<!\\p{L})(il|elle|it|lui)(?!\\p{L})"
+            + "|\\p{L}-(la|le|lui)(?!\\p{L})"
+            + "|(?<!\\p{L})(ne|vous|nous|on)\\s+(le|la|les|l'|l’)"
+            + "|(?<!\\p{L})(le\\s+|la\\s+|les\\s+|l'|l’)(" + OBJECT_VERBS + ")(?!\\p{L})"
+            + "|(?<!\\p{L})le\\s+(classe|place|garde)(?!\\p{L})",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private static VerticalsConfigService verticals;
 
@@ -180,13 +194,12 @@ class ProductFactualSummaryServiceTest {
     }
 
     /**
-     * Every wording of every sentence but the first (position), in both languages and in every vertical turned on by
-     * GOU-4548: no pronoun for the product. The 60 draws above do not reach every wording. The TV templates
-     * (GOU-2946) predate this rule and are left out.
+     * Every wording of every sentence but the first (position), in both languages and in every vertical whose flag
+     * is on, TV included (GOU-4670): no pronoun for the product. The 60 draws above do not reach every wording.
      */
     @Test
-    void noWordingOfTheExtendedVerticalsUsesAProductPronoun() {
-        for (String id : EXTENDED) {
+    void noWordingOfTheEnabledVerticalsUsesAProductPronoun() {
+        for (String id : ENABLED_VERTICALS) {
             for (String lang : List.of("fr", "en")) {
                 FactualSummaryTemplates templates = verticals.getConfigById(id).getI18n().get(lang).getFactualSummary();
                 templates.asMap().forEach((name, template) -> {
@@ -199,6 +212,23 @@ class ProductFactualSummaryServiceTest {
                 });
             }
         }
+    }
+
+    /** The pronoun check itself: pronouns for the product match, articles and possessive-free nouns do not. */
+    @Test
+    void productPronounPatternMatchesPronounsButNotArticles() {
+        assertThat(List.of("Il se distingue sur le critère", "il consomme environ 90 kWh", "Conseil : éteignez-le",
+                "gardez-le longtemps et faites-le réparer", "plutôt que de le laisser en veille",
+                "l'indice officiel lui attribue 7/10", "Son ImpactScore le place au 3e rang", "ce prix le situe", "ne la remplacez pas",
+                "vous l'utilisez", "On the plus side, it stands out", "switch it fully off", "Elle reste en retrait"))
+                .allSatisfy(sentence -> assertThat(PRODUCT_PRONOUN.matcher(sentence).find()).as(sentence).isTrue());
+        assertThat(List.of("Ce téléviseur se distingue sur le critère « Consommation », à 12 contre 15 en moyenne",
+                "la note de 7,9/10", "L'indice de réparabilité affiché pour ce modèle atteint 6/10",
+                "La garantie de ce modèle atteint 2 ans", "Le logiciel de ce téléviseur reste mis à jour",
+                "baissez la luminosité et activez le mode éco", "réglez le rétroéclairage selon la lumière de la pièce",
+                "la classe énergétique G", "la place au salon", "le fait que", "pour la garde", "Les pièces détachées restent disponibles", "le meilleur prix relevé",
+                "This TV's official durability index is 6/10", "Its strong points", "Usage tip: lower the brightness"))
+                .allSatisfy(sentence -> assertThat(PRODUCT_PRONOUN.matcher(sentence).find()).as(sentence).isFalse());
     }
 
     /** The alternatives of each {@code ||...||} group of a template, and its text outside the groups. */
@@ -296,6 +326,7 @@ class ProductFactualSummaryServiceTest {
                         .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
                 assertThat(summary.factsCount()).isGreaterThanOrEqualTo(ProductFactualSummaryService.MIN_FACTS);
                 assertThat(summary.text()).doesNotContain("{", "}", "||", "null", "NaN", "Samsung", "QE55");
+                assertNoProductPronounAfterFirstSentence(summary.text());
             }
         }
     }
