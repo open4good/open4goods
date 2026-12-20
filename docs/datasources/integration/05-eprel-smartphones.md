@@ -190,7 +190,7 @@ pas seulement les smartphones.
    réduire `SM-XNNNNx` suivi de trois lettres de couleur et de région à `SM-XNNNNx`. À mesurer
    avant d'élargir à d'autres marques.
 3. Apple : table de correspondance "nom commercial vers numéro A", puis
-   `promoteModel(..., ModelCandidateSource.EPREL)` comme aujourd'hui. **Faite (GOU-2042)** :
+   rattachement de la fiche EPREL. **Faite (GOU-2042)** :
    `verticals/src/main/resources/eprel-model-aliases/smartphones/apple.yml`, chargée dans
    `VerticalConfig.eprelModelAliases` (`EprelModelAliasTable`). Source : page Apple
    <https://support.apple.com/en-us/108044> (publiée le 2026-10-22) ; le numéro enregistré dans EPREL
@@ -200,7 +200,9 @@ pas seulement les smartphones.
    numéro A exact, base de référence Apple (`MU163` pour `MU163ZD/A`), ou nom commercial le plus long
    trouvé en mots entiers, sauf après "pour", "for", "compatible"... Il faut une majorité stricte des
    votes. `EprelCompletionService` ajoute le numéro trouvé en dernier candidat de modèle : un code
-   fourni par un flux reste prioritaire. Maintenance annuelle décrite en tête du fichier.
+   fourni par un flux reste prioritaire. Le modèle résolu par une table prouve la fiche, pas une référence du
+   produit : il ne remplace pas le modèle du catalogue, seul un GTIN ou un modèle du catalogue égal le fait
+   (GOU-4692). Maintenance annuelle décrite en tête du fichier.
    **Table Samsung (GOU-4685)** : `eprel-model-aliases/smartphones/samsung.yml`, les 30 smartphones Samsung
    d'EPREL (`SM-A`, `SM-F`, `SM-G`, `SM-S`, lus le 2026-12-20), nom lu sur la page support Samsung France de
    chaque code. Un nom vendu en 4G et en 5G (Galaxy A16, A17) n'est reconnu qu'avec le réseau ; les Galaxy S24

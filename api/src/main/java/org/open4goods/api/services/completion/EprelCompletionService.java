@@ -388,7 +388,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 				logger.info("Forgot the EPREL brand of {}: learned from its curated EPREL match", data);
 			}
 		});
-		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
+		List<String> catalogueModels = modelCandidates(data);
+		List<String> models = withEprelModelAlias(vertical, data, catalogueModels);
 		List<String> numericModels = numericModelCandidates(data);
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
@@ -489,8 +490,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 		{
 			logger.info("Completing product {} with EPREL datas", data);
 
+			// The model resolved by an alias table proves the record, not a product reference (GOU-4692): only the
+			// catalogue models count here.
 			boolean strongEvidence = hasSameGtin(data.gtin(), selected.get())
-					|| getModelEvidenceScore(selected.get(), models) >= EQUAL_MODEL_SCORE;
+					|| getModelEvidenceScore(selected.get(), catalogueModels) >= EQUAL_MODEL_SCORE;
 			if (curatedMatch) {
 				data.getDatasourceCodes().put(CURATED_MATCH_CODE, Long.valueOf(selected.get().getEprelRegistrationNumber()));
 			} else {
