@@ -6,7 +6,7 @@
 # document `diagnostic`). EprelCompletionService adds the resolved code to the model candidates of the product.
 # Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
 #
-# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+# Enabled by GOU-4692. Rollback: enabled: false (the vertical loader then skips the table).
 #
 # Maintenance (after each Galaxy S, A and Z launch):
 #  1. Aggregate eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Samsung: every
@@ -19,7 +19,7 @@
 brand: SAMSUNG
 source: https://www.samsung.com/fr/support/model/<code> (one page per code, read 2026-12-20); EPREL API and index eprel-products
 checkedOn: "2026-12-20"
-enabled: false
+enabled: true
 models:
   - eprelModel: SM-A165F/DSB
     otherModels: [SM-A165F]

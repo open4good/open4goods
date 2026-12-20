@@ -87,8 +87,8 @@ class SmartphoneEprelMappingTest {
 
     private static EprelModelAliasTable appleTable() throws Exception {
         List<EprelModelAliasTable> tables = smartphones().getEprelModelAliases();
-        assertThat(tables).extracting(EprelModelAliasTable::getBrand).containsExactly("APPLE");
-        return tables.getFirst();
+        assertThat(tables).extracting(EprelModelAliasTable::getBrand).containsExactlyInAnyOrder("APPLE", "SAMSUNG");
+        return tables.stream().filter(table -> "APPLE".equals(table.getBrand())).findFirst().orElseThrow();
     }
 
     /**
@@ -137,12 +137,12 @@ class SmartphoneEprelMappingTest {
         }
     }
 
-    /** GOU-4685: the Samsung table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    /** GOU-4692: the Samsung table, shipped disabled by GOU-4685, is enabled and loaded by the vertical loader. */
     @Test
-    void samsungTableIsShippedDisabledAndSkipped() throws Exception {
-        assertThat(samsungTable().isEnabled()).isFalse();
+    void samsungTableIsEnabledAndLoaded() throws Exception {
+        assertThat(samsungTable().isEnabled()).isTrue();
         assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("SAMSUNG");
+                .contains("SAMSUNG");
     }
 
     /**

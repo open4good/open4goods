@@ -207,7 +207,7 @@ pas seulement les smartphones.
    Plus et S24 Ultra, sans fiche EPREL, y sont pour ne pas retomber sur le S24. Un `+` collé au modèle (`S25+`)
    se lit "Plus", pas un `+` entre capacités (`12+256`) ; un marqueur d'accessoire compte dans les 3 mots avant
    le nom ("Coque pour Samsung Galaxy S25 Ultra"). Une table qui déclare `enabled: false` est livrée sans être
-   chargée : la table Samsung l'est jusqu'à sa PR d'activation. Gain attendu : 375 smartphones avec offres
+   chargée ; la table Samsung, livrée ainsi, est activée par GOU-4692 (retour arrière : `enabled: false`). Gain attendu : 375 smartphones avec offres
    (prod, 20/12/2026), diagnostic sur GOU-4685.
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
