@@ -434,7 +434,10 @@ class ProductControllerIT {
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_FRONTEND)))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.global").isArray())
-                .andExpect(jsonPath("$.global[?(@.mapping=='scores.ECOSCORE.value')]").exists());
+                .andExpect(jsonPath("$.global[?(@.mapping=='scores.ECOSCORE.value')]").exists())
+                // Import and update dates are not buyer sorts (GOU-4604)
+                .andExpect(jsonPath("$.global[?(@.mapping=='creationDate')]").isEmpty())
+                .andExpect(jsonPath("$.global[?(@.mapping=='lastChange')]").isEmpty());
     }
 
     /*
