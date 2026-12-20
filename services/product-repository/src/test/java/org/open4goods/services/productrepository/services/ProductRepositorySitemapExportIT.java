@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-1744, GOU-1882: runs {@link ProductRepository#exportVerticalForSitemap(String, int)} against a real
@@ -96,8 +97,8 @@ class ProductRepositorySitemapExportIT {
                 scoredWith(product(9, "oven", false, 3.0, false), 2), // no offer, V2 score
                 product(10, "oven", false, 2.0, false),               // no offer, legacy score (no version)
                 scoredWith(product(11, "oven", true, 1.0, false), 2)), // offer, V2 score
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
 
         List<Long> ids;
         try (var stream = repository.exportVerticalForSitemap("tv", 1)) {

@@ -107,7 +107,7 @@ public class MetriksController {
 
         events.add(measure("infrastructure.elastic.docs", "Elasticsearch product documents", "count",
                 List.of("system", "products"), List.of("elasticsearch"),
-                () -> elasticsearchOperations.count(Query.findAll(), ProductRepository.CURRENT_INDEX)));
+                () -> elasticsearchOperations.count(Query.findAll(), productRepository.currentIndex())));
 
         response.setEvents(events);
         return response;

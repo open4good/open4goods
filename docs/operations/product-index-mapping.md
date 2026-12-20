@@ -4,6 +4,14 @@ This note says which application writes the settings and mapping of the
 products index `products-moustik`, when, and which log lines to look for when
 it fails.
 
+## Which index
+
+The index is the Spring property `product-index.name`, default
+`products-moustik`; it becomes the alias `products` by the steps of
+[product-index-alias.md](product-index-alias.md) (ADR 0026, GOU-4647). Under
+the alias, the `api` never creates the index, and the field limit below is
+read and raised on each concrete index behind it.
+
 ## Who writes it
 
 Only the `api` writes the products index mapping, once per startup, after its

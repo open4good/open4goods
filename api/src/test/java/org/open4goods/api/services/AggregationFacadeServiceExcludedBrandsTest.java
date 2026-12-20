@@ -13,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.Query;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-4179: products without vertical kept a brand excluded after their last full aggregation (SUPERMERCHANTEU on
@@ -84,8 +86,10 @@ class AggregationFacadeServiceExcludedBrandsTest {
 		indexationConfig.setPartialProductWorkers(0);
 		ElasticsearchOperations elasticsearchOperations = mock(ElasticsearchOperations.class);
 		SearchHits<Product> noHit = mock(SearchHits.class);
-		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
 				.thenReturn(noHit);
+		lenient().when(elasticsearchOperations.getIndexCoordinatesFor(Product.class))
+				.thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
 		repository = spy(new ProductRepository(indexationConfig, elasticsearchOperations));
 		doAnswer(inv -> (long) stored.getOrDefault(inv.<String>getArgument(0), List.of()).size()).when(repository)
 				.countWithoutVerticalByBrand(anyString());

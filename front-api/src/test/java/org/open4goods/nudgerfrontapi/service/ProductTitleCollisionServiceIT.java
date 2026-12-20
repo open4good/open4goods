@@ -34,6 +34,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-4033: the products read by {@link ProductTitleCollisionService} through its limited source
@@ -89,8 +90,8 @@ class ProductTitleCollisionServiceIT {
                 blueGalaxy,
                 iPhone(LARGER, "smartphones", "NOIR", 256.0),
                 iPhone(OTHER_VERTICAL, "tablets", "NOIR", 128.0)),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @Test

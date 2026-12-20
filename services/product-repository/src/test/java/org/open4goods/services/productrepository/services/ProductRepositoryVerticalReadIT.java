@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-3417: the vertical batch loads every product of its vertical, with or without offers, through a point in time
@@ -63,8 +64,8 @@ class ProductRepositoryVerticalReadIT {
             p.setOffersCount(i % 3 == 0 ? 1 : 0);
             p.getOfferNames().add("Glacière électrique 32 l " + i);
             return p;
-        }).toList(), ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        }).toList(), IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     private static VerticalConfig vertical(String id) {

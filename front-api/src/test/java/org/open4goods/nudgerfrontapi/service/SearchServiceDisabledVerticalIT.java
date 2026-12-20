@@ -42,6 +42,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-3170: the products of a disabled vertical ({@code enabled: false}) stay out of the suggest, the global search
@@ -86,8 +87,8 @@ class SearchServiceDisabledVerticalIT {
         operations.save(List.of(
                 product(WINE_COOLER, "wine-cooler", "Cave à vin Haier WS120GA", now),
                 product(FRIDGE, "refrigerator", "Cave à vin réfrigérateur Liebherr", now)),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @BeforeEach

@@ -89,19 +89,19 @@ class ProductRepositoryValueProvenanceIT {
     @Test
     void storesAndReadsBackTheProvenance() throws Exception {
         repository.forceIndex(weighedProduct(ID, icecatProvenance()));
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
 
         IndexedAttribute read = repository.getById(ID).getAttributes().getIndexed().get("WEIGHT");
 
         assertThat(read.getNumericValue()).isEqualTo(1.4);
         assertThat(read.getProvenance()).isEqualTo(icecatProvenance());
-        assertNotTypedByDynamicMapping(provenanceMapping(ProductRepository.CURRENT_INDEX));
+        assertNotTypedByDynamicMapping(provenanceMapping(IndexCoordinates.of(Product.DEFAULT_REPO)));
     }
 
     @Test
     void aDocumentWrittenBeforeTheProvenanceReadsBackWithoutIt() throws Exception {
         repository.forceIndex(weighedProduct(ID + 1, null));
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
 
         IndexedAttribute read = repository.getById(ID + 1).getAttributes().getIndexed().get("WEIGHT");
 

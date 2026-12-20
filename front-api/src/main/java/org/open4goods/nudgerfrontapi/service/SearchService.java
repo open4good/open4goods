@@ -808,7 +808,7 @@ public class SearchService {
 
 		SearchHits<Product> hits;
 		try {
-			hits = repository.search(nativeQueryBuilder.build(), ProductRepository.MAIN_INDEX_NAME);
+			hits = repository.search(nativeQueryBuilder.build());
 		} catch (Exception e) {
 			if (isResponseTooLarge(e)) {
 				LOGGER.warn(
@@ -1242,7 +1242,7 @@ public class SearchService {
 				.withPageable(PageRequest.of(0, SUGGEST_RESULT_LIMIT))
 				.withSourceFilter(ProductRepository.customSourceFilter(SUGGEST_SOURCE_INCLUDES, null));
 		try {
-			return repository.search(builder.build(), ProductRepository.MAIN_INDEX_NAME);
+			return repository.search(builder.build());
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;
@@ -2070,7 +2070,7 @@ public class SearchService {
 				.withPageable(PageRequest.of(0, Math.max(1, size)))
 				.withSourceFilter(GlobalSearchRelevance.candidateSourceFilter());
 		try {
-			return repository.search(builder.build(), ProductRepository.MAIN_INDEX_NAME);
+			return repository.search(builder.build());
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;
@@ -2109,7 +2109,7 @@ public class SearchService {
 				.withSourceFilter(ProductRepository.productFieldsWithoutEmbeddingSourceFilter());
 		SearchHits<Product> hits;
 		try {
-			hits = repository.search(builder.build(), ProductRepository.MAIN_INDEX_NAME);
+			hits = repository.search(builder.build());
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;
@@ -2178,7 +2178,7 @@ public class SearchService {
 
 		SearchHits<Product> hits;
 		try {
-			hits = repository.search(builder.build(), ProductRepository.MAIN_INDEX_NAME);
+			hits = repository.search(builder.build());
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;
@@ -2509,7 +2509,7 @@ public class SearchService {
 
 		SearchHits<Product> hits;
 		try {
-			hits = repository.search(builder.build(), ProductRepository.MAIN_INDEX_NAME);
+			hits = repository.search(builder.build());
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;

@@ -42,6 +42,7 @@ import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.indices.analyze.AnalyzeToken;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-4403: the language sub-fields of {@code offerNames} ({@code offerNames.de}, {@code offerNames.en}) against a real
@@ -82,8 +83,8 @@ class SearchServiceLanguageFieldsIT {
         operations.indexOps(Product.class).createWithMapping();
 
         operations.save(product(FRIDGE, "Samsung fridge freezer RB34", System.currentTimeMillis()),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @BeforeEach

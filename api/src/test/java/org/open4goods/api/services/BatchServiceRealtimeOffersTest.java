@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.Query;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-1709: {@link BatchService#batch(VerticalConfig)} loads a vertical at the start of the 13:00 batch and
@@ -81,8 +83,10 @@ class BatchServiceRealtimeOffersTest {
 		indexationConfig.setProductWorkers(0);
 		indexationConfig.setPartialProductWorkers(0);
 		elasticsearchOperations = mock(ElasticsearchOperations.class);
-		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
 				.thenAnswer(inv -> searchHits(new ArrayList<>(indexed.values())));
+		lenient().when(elasticsearchOperations.getIndexCoordinatesFor(Product.class))
+				.thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
 		repository = spy(new ProductRepository(indexationConfig, elasticsearchOperations));
 		doAnswer(inv -> Stream.of(loadedProduct())).when(repository).getProductsMatchingVerticalId(vertical);
 
@@ -365,7 +369,7 @@ class BatchServiceRealtimeOffersTest {
 
 	@Test
 	void indexReadFailureStillWritesTheBatchWithQueuedOffers() {
-		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
 				.thenThrow(new IllegalStateException("es_rejected_execution_exception"));
 		Product realtime = realtimeUpdate(UPDATED_AT);
 		duringBatch(() -> repository.addToFullindexationQueue(List.of(realtime)));

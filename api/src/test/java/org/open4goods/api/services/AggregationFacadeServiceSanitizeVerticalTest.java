@@ -15,6 +15,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.Query;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-2274: {@link AggregationFacadeService#sanitizeVertical(VerticalConfig)}, behind
@@ -93,8 +95,10 @@ class AggregationFacadeServiceSanitizeVerticalTest {
 		indexationConfig.setProductWorkers(0);
 		indexationConfig.setPartialProductWorkers(0);
 		elasticsearchOperations = mock(ElasticsearchOperations.class);
-		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+		when(elasticsearchOperations.search(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
 				.thenAnswer(inv -> searchHits(new ArrayList<>(indexed.values())));
+		lenient().when(elasticsearchOperations.getIndexCoordinatesFor(Product.class))
+				.thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
 		repository = spy(new ProductRepository(indexationConfig, elasticsearchOperations));
 		doAnswer(inv -> loaded.stream().onClose(() -> streamClosed.set(true))).when(repository)
 				.getProductsMatchingCategoriesOrVerticalId(vertical);

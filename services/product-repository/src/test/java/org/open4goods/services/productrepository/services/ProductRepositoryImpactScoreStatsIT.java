@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-1901: runs {@link ProductRepository#impactScoreVerticalStats(String, int)} against a real Elasticsearch with the
@@ -95,8 +96,8 @@ class ProductRepositoryImpactScoreStatsIT {
                 product(7, "tv", true, 2, rated, null, 15.0, List.of("A")),   // excluded: not counted as rated
                 product(8, "oven", false, 2, rated, null, 10.0, List.of("A")), // other vertical
                 product(9, "tv", false, 2, notRated, ImpactScoreMeta.NotRatedReason.FEW_CRITERIA, null, List.of("A"))),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
 
         ImpactScoreVerticalStats stats = repository.impactScoreVerticalStats("tv", 2);
 

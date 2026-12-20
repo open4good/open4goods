@@ -33,6 +33,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-2960: since the projections reach Elasticsearch, the purge of scope {@code OFFERS} reads partial products. The
@@ -83,8 +84,8 @@ class DatasourcePurgeServiceIT {
         index.create(settings, index.createMapping());
 
         operations.save(List.of(product(OFFERS_PURGED, "fnac.com"), product(ALL_PURGED, "boulanger.com")),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     /** A product with the vectors, attributes and resources the purge must keep, and offers of two datasources. */
@@ -138,11 +139,11 @@ class DatasourcePurgeServiceIT {
         DatasourcePurgeService service = new DatasourcePurgeService(repository,
                 statusFolder.resolve(scope + "-status.json"), 1);
         service.purge(datasource, scope, false);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     private static void assertKeptAfterPurge(long id) {
-        Product product = operations.get(String.valueOf(id), Product.class, ProductRepository.CURRENT_INDEX);
+        Product product = operations.get(String.valueOf(id), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
 
         assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
                 .containsExactly("darty.com");

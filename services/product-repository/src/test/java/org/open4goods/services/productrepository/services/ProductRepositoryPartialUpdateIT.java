@@ -37,6 +37,7 @@ import org.testcontainers.utility.DockerImageName;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-1784: runs {@link ProductRepository#bulkUpdateDocument(java.util.Collection)} against a
@@ -103,7 +104,7 @@ class ProductRepositoryPartialUpdateIT {
         product.setLastChange(EXPIRED);
         product.setOffersCount(1);
         product.setPrice(price);
-        operations.save(product, ProductRepository.CURRENT_INDEX);
+        operations.save(product, IndexCoordinates.of(Product.DEFAULT_REPO));
         return product;
     }
 
@@ -117,9 +118,9 @@ class ProductRepositoryPartialUpdateIT {
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> indexedPrice(ElasticsearchOperations operations, Product product) {
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
         Map<String, Object> source = operations.get(String.valueOf(product.getId()), Map.class,
-                ProductRepository.CURRENT_INDEX);
+                IndexCoordinates.of(Product.DEFAULT_REPO));
         assertThat(source).containsEntry("lastChange", NOW);
         return (Map<String, Object>) source.get("price");
     }
@@ -134,8 +135,8 @@ class ProductRepositoryPartialUpdateIT {
 
         operations.bulkUpdate(List.of(UpdateQuery.builder(String.valueOf(product.getId()))
                 .withDocument(Document.from(changes))
-                .withIndex(ProductRepository.CURRENT_INDEX.getIndexName())
-                .build()), ProductRepository.CURRENT_INDEX);
+                .withIndex(IndexCoordinates.of(Product.DEFAULT_REPO).getIndexName())
+                .build()), IndexCoordinates.of(Product.DEFAULT_REPO));
 
         Map<String, Object> price = indexedPrice(operations, product);
         assertThat(price.get("offers")).asList().isEmpty();

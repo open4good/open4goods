@@ -32,16 +32,16 @@
 #                         Console integration, nothing to change at Google) -> Plausible, as GOOGLE_CLIENT_ID and
 #                         GOOGLE_CLIENT_SECRET (beta); restart then checks the client the new Plausible runs with
 #   es-ops-readonly       INFRA_ES_OPS_READONLY_PASSWORD (Elasticsearch user ops_readonly, role ops_readonly: cluster
-#                         monitor, read + view_index_metadata on the products index and affiliation-clicks only) -> the file
+#                         monitor, read + view_index_metadata on products* and affiliation-clicks only) -> the file
 #                         /etc/open4goods/ops-es-readonly.curlrc (600, one `user = \"ops_readonly:<value>\"` line, for
 #                         `curl -K`: never in an argument) for Ops; no consumer to restart;
 #                         the secret is required by test too; no rollback (delete the user by hand, runbook)
 #   es-agents-readonly    INFRA_ES_AGENTS_READONLY_PASSWORD (beta, prod; Elasticsearch user agents_readonly, role
-#                         agents_readonly: no cluster privilege, read + view_index_metadata on products-moustik,
+#                         agents_readonly: no cluster privilege, read + view_index_metadata on products*,
 #                         eprel-products and affiliation-clicks only) for the MCP connector of the agents; no file
 #                         left on the host, no consumer to restart, no rollback
 #   es-ops-index-admin    INFRA_ES_OPS_INDEX_ADMIN_PASSWORD (beta, prod; Elasticsearch user ops_index_admin, role
-#                         ops_index_admin: no cluster privilege, manage + read + write on the products index only) ->
+#                         ops_index_admin: no cluster privilege, manage + read + write on products* only) ->
 #                         the file /etc/open4goods/ops-es-index-admin.curlrc (600, one
 #                         `user = \"ops_index_admin:<value>\"` line) for Ops' mapping migrations (close, settings,
 #                         open, update_by_query); no consumer to restart; the secret is required by test too; no
@@ -1193,8 +1193,9 @@ plausible_clickhouse_rollback() {
 
 # --- es-ops-readonly ----------------------------------------------------------------------------------------------
 
-# Product index of the api (Product.DEFAULT_REPO); no alias is defined in the code.
-ops_index=${OPS_ES_INDEX:-products-moustik}
+# Product indexes (ADR 0026): products-moustik, the alias products over it (Product.INDEX_ALIAS) and the future
+# indexes and aliases products-*. docs/operations/product-index-alias.md.
+ops_index=${OPS_ES_INDEX:-products*}
 # Affiliation clicks index (read for Growth's content routine): exact name, no wildcard.
 ops_clicks_index=affiliation-clicks
 ops_file=$etc/ops-es-readonly.curlrc
@@ -1280,8 +1281,8 @@ es_ops_readonly_rollback() {
 
 # --- es-agents-readonly -------------------------------------------------------------------------------------------
 
-# Exact index names, no wildcard, no system index; the same role on beta and prod (D181).
-agents_indices='"products-moustik","eprel-products","affiliation-clicks"'
+# No system index; the same role on beta and prod (D181). products* covers the product indexes and aliases of ADR 0026.
+agents_indices='"products*","eprel-products","affiliation-clicks"'
 
 agents_role_body() {
   printf '{"cluster":[],"indices":[{"names":[%s],"privileges":["read","view_index_metadata"]}]}' \
@@ -1322,7 +1323,7 @@ es_agents_readonly_source() {
   agents_role_body
   code=$(es_call elastic "$elastic_pw" PUT /_security/role/agents_readonly "$work/role.json")
   case "$code" in 200 | 201) ;; *) fail "Elasticsearch refused the role agents_readonly (HTTP $code)" ;; esac
-  ok "role agents_readonly set (no cluster privilege; read, view_index_metadata on products-moustik, eprel-products, affiliation-clicks)"
+  ok "role agents_readonly set (no cluster privilege; read, view_index_metadata on products*, eprel-products, affiliation-clicks)"
   agents_user_body
   code=$(es_call elastic "$elastic_pw" PUT /_security/user/agents_readonly "$work/user.json")
   rm -f "$work/user.json"

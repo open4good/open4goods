@@ -53,6 +53,7 @@ import org.open4goods.icecat.services.loader.FeatureLoader;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
@@ -298,9 +299,9 @@ public class ApiConfig {
 	 * stays open for {@link #BACKFILL_KEEP_ALIVE}, so it can be resumed within that time.
 	 */
 	@Bean
-	BackfillService backfillService(ElasticsearchClient elasticsearchClient) {
-		return new BackfillService(
-				new BackfillEngine(elasticsearchClient, ProductRepository.MAIN_INDEX_NAME, BACKFILL_KEEP_ALIVE),
+	BackfillService backfillService(ElasticsearchClient elasticsearchClient,
+			@Value(Product.INDEX_NAME) String productIndex) {
+		return new BackfillService(new BackfillEngine(elasticsearchClient, productIndex, BACKFILL_KEEP_ALIVE),
 				Path.of(apiProperties.getBackfillStatusFile()), Path.of(apiProperties.getBackfillBackupFolder()));
 	}
 

@@ -29,6 +29,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-3099: the expired price sweep against a real Elasticsearch with the production {@code product-mappings.json}:
@@ -94,8 +95,8 @@ class PriceExpirySweepServiceIT {
         Product dead = product(DEAD, NOW - Duration.ofDays(7).toMillis(), offer("darty.com", 599.0, EXPIRED),
                 offer("fnac.com", 649.0, FRESH));
         operations.save(List.of(expiredBest, allExpired, changedMeanwhile, healthy, dead),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     /** A product as the last aggregation left it: the cheapest offer is the best one, two offers counted. */
@@ -142,7 +143,7 @@ class PriceExpirySweepServiceIT {
             }
         };
         PriceExpirySweepService sweep = new PriceExpirySweepService(repository, client,
-                ProductRepository.MAIN_INDEX_NAME, 2, 100);
+                Product.DEFAULT_REPO, 2, 100);
 
         PriceExpirySweepService.SweepReport report = sweep.sweep(NOW);
 
@@ -188,15 +189,15 @@ class PriceExpirySweepServiceIT {
         assertThat(dead.getPrice().getMinPrice().getDatasourceName()).isEqualTo("darty.com");
 
         // The next pass corrects the product the guard left as it was, and only it
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
         PriceExpirySweepService.SweepReport second = new PriceExpirySweepService(new ProductRepository(operations),
-                client, ProductRepository.MAIN_INDEX_NAME, 2, 100).sweep(NOW);
+                client, Product.DEFAULT_REPO, 2, 100).sweep(NOW);
         assertThat(second.selected()).isEqualTo(1);
         assertThat(second.updated()).isEqualTo(1);
         assertThat(get(CHANGED_MEANWHILE).getPrice().getMinPrice().getDatasourceName()).isEqualTo("fnac.com");
     }
 
     private static Product get(long id) {
-        return operations.get(String.valueOf(id), Product.class, ProductRepository.CURRENT_INDEX);
+        return operations.get(String.valueOf(id), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
     }
 }

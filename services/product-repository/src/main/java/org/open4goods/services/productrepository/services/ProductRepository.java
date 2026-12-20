@@ -86,8 +86,6 @@ public class ProductRepository {
 
         private static final Logger logger = LoggerFactory.getLogger(ProductRepository.class);
 
-        public static final String MAIN_INDEX_NAME = Product.DEFAULT_REPO;
-
         /**
          * Maximum page size for any read of <b>complete</b> products (no source projection).
          * A full product weighs about 21 KB on average in production, so 1000 per page is about 21 MB,
@@ -283,8 +281,6 @@ public class ProductRepository {
 
 	private static final int MAX_TITLE_ITEMS_TO_FETCH = 5;
 
-	public static IndexCoordinates CURRENT_INDEX = IndexCoordinates.of(MAIN_INDEX_NAME);
-
 	private ElasticsearchOperations elasticsearchOperations;
 
 
@@ -350,7 +346,7 @@ public class ProductRepository {
 	public Stream<Product> getProductsMatchingVerticalId(VerticalConfig v) {
 		Query filter = new CriteriaQuery(new Criteria("vertical").is(v.getId()));
 		// Elasticsearch may return a new point in time id with each page: the next page uses the last one
-		String[] pit = { elasticsearchOperations.openPointInTime(CURRENT_INDEX, VERTICAL_READ_PIT_KEEP_ALIVE) };
+		String[] pit = { elasticsearchOperations.openPointInTime(currentIndex(), VERTICAL_READ_PIT_KEEP_ALIVE) };
 		CompleteProductReader reader = new CompleteProductReader((after, size, first) -> {
 			NativeQueryBuilder builder = new NativeQueryBuilder()
 					.withQuery(filter)
@@ -361,7 +357,7 @@ public class ProductRepository {
 			if (after != null && !after.isEmpty()) {
 				builder.withSearchAfter(after);
 			}
-			SearchHits<Product> hits = elasticsearchOperations.search(builder.build(), Product.class, CURRENT_INDEX);
+			SearchHits<Product> hits = elasticsearchOperations.search(builder.build(), Product.class, currentIndex());
 			if (hits.getPointInTimeId() != null) {
 				pit[0] = hits.getPointInTimeId();
 			}
@@ -384,7 +380,7 @@ public class ProductRepository {
             query.setPageable(EXPORT_STREAM_PAGE); // Fetch larger batches
             // Stream sequentially to avoid parallel overhead
             var iterator = elasticsearchOperations
-                    .searchForStream(query, Product.class, CURRENT_INDEX);
+                    .searchForStream(query, Product.class, currentIndex());
             return iterator.stream().onClose(iterator::close)
                     .map(SearchHit::getContent);
         }
@@ -401,7 +397,7 @@ public class ProductRepository {
             Query query = Query.findAll();
             query.setPageable(PageRequest.of(0, pageSize));
             var iterator = elasticsearchOperations
-                    .searchForStream(query, Product.class, CURRENT_INDEX);
+                    .searchForStream(query, Product.class, currentIndex());
             return iterator.stream().onClose(iterator::close)
                     .map(SearchHit::getContent);
         }
@@ -411,7 +407,7 @@ public class ProductRepository {
         Query query = Query.findAll();
         query.setPageable(page);
         try {
-			return elasticsearchOperations.search(query, Product.class, CURRENT_INDEX);
+			return elasticsearchOperations.search(query, Product.class, currentIndex());
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;
@@ -429,7 +425,7 @@ public class ProductRepository {
 				.withPageable(EXPORT_STREAM_PAGE)
 				.build();
 
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
+		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close)
 				.map(SearchHit::getContent);
 	}
@@ -465,7 +461,7 @@ public class ProductRepository {
                 		.withPageable(PageRequest.of(0, pageSize))
                 		.build();
 
-                var iterator = elasticsearchOperations.searchForStream(query, Product.class, CURRENT_INDEX);
+                var iterator = elasticsearchOperations.searchForStream(query, Product.class, currentIndex());
                 return iterator.stream().onClose(iterator::close)
                                 .map(SearchHit::getContent);
         }
@@ -493,7 +489,7 @@ public class ProductRepository {
                 		.withPageable(PageRequest.of(0, pageSize))
                 		.build();
 
-                var iterator = elasticsearchOperations.searchForStream(query, Product.class, CURRENT_INDEX);
+                var iterator = elasticsearchOperations.searchForStream(query, Product.class, currentIndex());
                 return iterator.stream().onClose(iterator::close)
                                 .map(SearchHit::getContent);
         }
@@ -516,7 +512,7 @@ public class ProductRepository {
                 }
                 NativeQuery query = queryBuilder.withPageable(PageRequest.of(0, pageSize)).build();
 
-                var iterator = elasticsearchOperations.searchForStream(query, Product.class, CURRENT_INDEX);
+                var iterator = elasticsearchOperations.searchForStream(query, Product.class, currentIndex());
                 return iterator.stream().onClose(iterator::close)
                                 .map(SearchHit::getContent);
         }
@@ -558,7 +554,7 @@ public class ProductRepository {
                                 : null;
                 FetchSourceFilter idOnly = projectionSourceFilter(new String[] { "id" });
                 // Elasticsearch may return a new point in time id with each page: the next page uses the last one
-                String[] pit = { elasticsearchOperations.openPointInTime(CURRENT_INDEX, EXPORT_PIT_KEEP_ALIVE) };
+                String[] pit = { elasticsearchOperations.openPointInTime(currentIndex(), EXPORT_PIT_KEEP_ALIVE) };
                 AdaptiveExportReader reader = new AdaptiveExportReader((after, size, idsOnly) -> {
                         NativeQueryBuilder builder = new NativeQueryBuilder()
                                         .withQuery(filter)
@@ -574,7 +570,7 @@ public class ProductRepository {
                                 builder.withSearchAfter(after);
                         }
                         SearchHits<Product> hits = elasticsearchOperations.search(builder.build(), Product.class,
-                                        CURRENT_INDEX);
+                                        currentIndex());
                         if (hits.getPointInTimeId() != null) {
                                 pit[0] = hits.getPointInTimeId();
                         }
@@ -606,7 +602,7 @@ public class ProductRepository {
 		final NativeQuery initialQuery = new NativeQueryBuilder().withQuery(new CriteriaQuery(c))
 				.withPageable(PageRequest.of(from, to)).build();
 
-		return elasticsearchOperations.search(initialQuery, Product.class, CURRENT_INDEX).stream()
+		return elasticsearchOperations.search(initialQuery, Product.class, currentIndex()).stream()
 				.map(SearchHit::getContent);
 
 	}
@@ -670,7 +666,7 @@ public class ProductRepository {
 
 		final NativeQuery initialQuery = new NativeQueryBuilder()
 				.withQuery(new CriteriaQuery(c)).build();
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
+		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close)
 				.map(SearchHit::getContent);
 	}
@@ -695,7 +691,7 @@ public class ProductRepository {
 
 		final NativeQuery initialQuery = new NativeQueryBuilder()
 				.withQuery(new CriteriaQuery(c)).build();
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
+		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close)
 				.map(SearchHit::getContent);
 	}
@@ -915,13 +911,13 @@ public class ProductRepository {
 	    try {
 	        var outdatedQuery = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	            .must(cohort).mustNot(current)));
-	        outdated = elasticsearchOperations.count(new NativeQueryBuilder().withQuery(outdatedQuery).build(), CURRENT_INDEX);
+	        outdated = elasticsearchOperations.count(new NativeQueryBuilder().withQuery(outdatedQuery).build(), currentIndex());
 	        excluded = countMainIndexExcluded(vertical);
 	    } catch (RuntimeException e) {
 	        logger.warn("Cannot count the outdated or excluded products of vertical {}", vertical, e);
 	    }
 
-	    SearchHits<Product> results = search(queryBuilder.build(), ProductRepository.MAIN_INDEX_NAME);
+	    SearchHits<Product> results = search(queryBuilder.build());
 	    if (results == null || !(results.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
 	        return new org.open4goods.model.rating.ImpactScoreVerticalStats(0, 0, 0, outdated, excluded, 0, Map.of(), Map.of(),
 	            List.of(), SCORE_BAND_WIDTH, null, null, null, null, null, null);
@@ -1008,7 +1004,7 @@ public class ProductRepository {
 	        .withPageable(PageRequest.of(0, 1))
 	        .withSourceFilter(noSourceFilter());
 	    try {
-	        SearchHits<Product> results = search(queryBuilder.build(), ProductRepository.MAIN_INDEX_NAME);
+	        SearchHits<Product> results = search(queryBuilder.build());
 	        if (results == null || results.getTotalHits() == 0
 	                || !(results.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
 	            return null;
@@ -1058,7 +1054,7 @@ public class ProductRepository {
 
 	    try {
 	        var iterator = elasticsearchOperations
-	            .searchForStream(query, Product.class, CURRENT_INDEX);
+	            .searchForStream(query, Product.class, currentIndex());
 	        return iterator.stream().onClose(iterator::close)
 	            .map(SearchHit::getContent);
 	    } catch (Exception e) {
@@ -1090,7 +1086,7 @@ public class ProductRepository {
 
 		NativeQuery initialQuery = initialQueryBuilder.build();
 
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, CURRENT_INDEX);
+		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
 
 	}
@@ -1151,7 +1147,7 @@ public class ProductRepository {
 
         try {
             var iterator = elasticsearchOperations
-                    .searchForStream(query, Product.class, CURRENT_INDEX);
+                    .searchForStream(query, Product.class, currentIndex());
             return iterator.stream().onClose(iterator::close)
                     .map(SearchHit::getContent);
         } catch (Exception e) {
@@ -1171,6 +1167,30 @@ public class ProductRepository {
     {
         return exportVerticalWithValidDateOrderByImpactScore(vertical, null, withExcluded);
     }
+
+	/**
+	 * Products index or alias this repository reads and writes: {@code product-index.name}, else
+	 * {@value Product#DEFAULT_REPO} (GOU-4647).
+	 *
+	 * @return the coordinates resolved from {@link Product}'s {@code @Document}
+	 */
+	public IndexCoordinates currentIndex() {
+		return elasticsearchOperations.getIndexCoordinatesFor(Product.class);
+	}
+
+	/**
+	 * @return the name of {@link #currentIndex()}, for the raw Elasticsearch client
+	 */
+	public String mainIndexName() {
+		return currentIndex().getIndexName();
+	}
+
+	/**
+	 * Searches the products index ({@link #currentIndex()}).
+	 */
+	public SearchHits<Product> search(Query query) {
+		return search(query, mainIndexName());
+	}
 
 	public SearchHits<Product> search(Query query, final String indexName) {
 		return elasticsearchOperations.search(query, Product.class, IndexCoordinates.of(indexName));
@@ -1206,7 +1226,7 @@ public class ProductRepository {
                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
                 .build();
 
-        return elasticsearchOperations.search(query, Product.class, CURRENT_INDEX)
+        return elasticsearchOperations.search(query, Product.class, currentIndex())
                 .stream()
                 .map(SearchHit::getContent)
                 .collect(Collectors.toList());
@@ -1246,7 +1266,7 @@ public class ProductRepository {
                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
                 .build();
 
-        return elasticsearchOperations.search(query, Product.class, CURRENT_INDEX)
+        return elasticsearchOperations.search(query, Product.class, currentIndex())
                 .stream()
                 .map(SearchHit::getContent)
                 .collect(Collectors.toList());
@@ -1500,7 +1520,7 @@ public class ProductRepository {
 				.withSourceFilter(customSourceFilter(OFFER_STATE_FIELDS, null))
 				.withPageable(PageRequest.of(0, stringIds.size()))
 				.build();
-		return elasticsearchOperations.search(query, Product.class, CURRENT_INDEX).getSearchHits().stream()
+		return elasticsearchOperations.search(query, Product.class, currentIndex()).getSearchHits().stream()
 				.map(SearchHit::getContent)
 				.toList();
 	}
@@ -1516,7 +1536,7 @@ public class ProductRepository {
 	            .build())
 	        .collect(Collectors.toList());
 
-	    elasticsearchOperations.bulkIndex(indexQueries, CURRENT_INDEX);
+	    elasticsearchOperations.bulkIndex(indexQueries, currentIndex());
 	}
 
 	/**
@@ -1571,7 +1591,7 @@ public class ProductRepository {
 		data.refreshSources();
 
 //		executor.submit(() -> {
-			elasticsearchOperations.save(data, CURRENT_INDEX);
+			elasticsearchOperations.save(data, currentIndex());
 //		});
 
 //		executor.submit(() -> {
@@ -1641,7 +1661,7 @@ public class ProductRepository {
 				.withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
 				.build();
 
-		Product result = elasticsearchOperations.search(query, Product.class, CURRENT_INDEX).stream()
+		Product result = elasticsearchOperations.search(query, Product.class, currentIndex()).stream()
 				.map(SearchHit::getContent)
 				.findFirst()
 				.orElse(null);
@@ -1678,7 +1698,7 @@ public class ProductRepository {
 		NativeQueryBuilder esQuery = new NativeQueryBuilder()
 				.withQuery(new CriteriaQuery(new Criteria("offerNames").matchesAll(words)))
 				.withSourceFilter(productFieldsWithoutEmbeddingSourceFilter());
-		SearchHits<Product> results = search(esQuery.withPageable(PageRequest.of(0, maxItems)).build(),ProductRepository.MAIN_INDEX_NAME);
+		SearchHits<Product> results = search(esQuery.withPageable(PageRequest.of(0, maxItems)).build());
 		return results.stream().map(SearchHit::getContent).collect(Collectors.toList());
 
 	}
@@ -1717,7 +1737,7 @@ public class ProductRepository {
 		Set<String> stringIds = ids.stream().map(String::valueOf).collect(Collectors.toSet());
 		NativeQuery query = new NativeQueryBuilder().withIds(stringIds).build();
 
-		for (MultiGetItem<Product> item : elasticsearchOperations.multiGet(query, Product.class, CURRENT_INDEX)) {
+		for (MultiGetItem<Product> item : elasticsearchOperations.multiGet(query, Product.class, currentIndex())) {
 			if (item.isFailed()) {
 				MultiGetItem.Failure failure = item.getFailure();
 				logger.error("Product lookup failed for id {} : {}", failure.getId(),
@@ -1755,7 +1775,7 @@ public class ProductRepository {
 					.withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
 					.build();
 
-			elasticsearchOperations.multiGet(query, Product.class, CURRENT_INDEX)
+			elasticsearchOperations.multiGet(query, Product.class, currentIndex())
 					.stream().map(MultiGetItem::getItem)
 					.filter(Objects::nonNull)
 					.forEach(e -> ret.put(e.gtin(), e));
@@ -1767,13 +1787,13 @@ public class ProductRepository {
 
 	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
 	public Long countMainIndex() {
-		return elasticsearchOperations.count(Query.findAll(), CURRENT_INDEX);
+		return elasticsearchOperations.count(Query.findAll(), currentIndex());
 	}
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexHavingRecentPrices() {
                 CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery());
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         static Set<String> computeMissingIds(Collection<Long> ids, Map<String, ?> existingResults) {
@@ -1786,7 +1806,7 @@ public class ProductRepository {
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexHavingVertical() {
                 CriteriaQuery query = new CriteriaQuery(new Criteria("vertical").exists());
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1800,7 +1820,7 @@ public class ProductRepository {
                         .and(new Criteria("excluded").is(false))
                         .and(new Criteria("scores.ECOSCORE.value").exists());
                 CriteriaQuery query = new CriteriaQuery(criteria);
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1813,7 +1833,7 @@ public class ProductRepository {
                 Criteria criteria = getRecentPriceQuery()
                         .and(new Criteria("vertical").exists().not());
                 CriteriaQuery query = new CriteriaQuery(criteria);
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1825,13 +1845,13 @@ public class ProductRepository {
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexHavingVertical(String vertical) {
                 CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery().and(new Criteria("vertical").is(vertical)));
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexHavingScore(String scoreName, String vertical) {
                 CriteriaQuery query = new CriteriaQuery(new Criteria("vertical").is(vertical) .and(new Criteria("scores." + scoreName + ".value").exists()));
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1849,7 +1869,7 @@ public class ProductRepository {
                         .and(new Criteria("excluded").is(false))
                         .and(new Criteria(scoreField).exists());
                 CriteriaQuery query = new CriteriaQuery(criteria);
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1871,7 +1891,7 @@ public class ProductRepository {
 
                 Criteria thresholdCriteria = applyScoreThreshold(new Criteria(scoreField), operator, thresholdValue);
                 CriteriaQuery query = new CriteriaQuery(criteria.and(thresholdCriteria));
-                return elasticsearchOperations.count(query, CURRENT_INDEX);
+                return elasticsearchOperations.count(query, currentIndex());
         }
 
         private Criteria applyScoreThreshold(Criteria criteria, SubsetCriteriaOperator operator, double thresholdValue) {
@@ -1889,7 +1909,7 @@ public class ProductRepository {
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexExcluded() {
             CriteriaQuery query = new CriteriaQuery(new Criteria("excluded").is(true));
-            return elasticsearchOperations.count(query, CURRENT_INDEX);
+            return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1902,19 +1922,19 @@ public class ProductRepository {
             CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery()
                     .and(new Criteria("excluded").is(false))
                     .and(new Criteria("scores.ECOSCORE.value").exists()));
-            return elasticsearchOperations.count(query, CURRENT_INDEX);
+            return elasticsearchOperations.count(query, currentIndex());
         }
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexTotal(String vertical) {
             CriteriaQuery query = new CriteriaQuery(new Criteria("vertical").is(vertical));
-            return elasticsearchOperations.count(query, CURRENT_INDEX);
+            return elasticsearchOperations.count(query, currentIndex());
         }
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexExcluded(String vertical) {
             CriteriaQuery query = new CriteriaQuery(new Criteria("vertical").is(vertical).and(new Criteria("excluded").is(true)));
-            return elasticsearchOperations.count(query, CURRENT_INDEX);
+            return elasticsearchOperations.count(query, currentIndex());
         }
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
@@ -1923,7 +1943,7 @@ public class ProductRepository {
                     .and(new Criteria("vertical").is(vertical))
                     .and(new Criteria("excluded").is(false))
                     .and(new Criteria("scores.ECOSCORE.value").exists()));
-            return elasticsearchOperations.count(query, CURRENT_INDEX);
+            return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1970,7 +1990,7 @@ public class ProductRepository {
                                 .withPageable(PageRequest.of(0, 1))
                                 .withSourceFilter(noSourceFilter());
 
-                SearchHits<Product> results = search(queryBuilder.build(), ProductRepository.MAIN_INDEX_NAME);
+                SearchHits<Product> results = search(queryBuilder.build());
                 if (results == null || results.getAggregations() == null) {
                         logger.debug("No aggregation results for score {} in vertical {}", scoreName, vertical);
                         return null;
@@ -2000,7 +2020,7 @@ public class ProductRepository {
 	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
 	public Long countMainIndexHavingRecentUpdate() {
 		CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery());
-		return elasticsearchOperations.count(query, CURRENT_INDEX);
+		return elasticsearchOperations.count(query, currentIndex());
 	}
 
     /**
@@ -2016,7 +2036,7 @@ public class ProductRepository {
                 .toList();
 
         CriteriaQuery query = new CriteriaQuery(new Criteria("gtinInfos.upcType").in(typeNames));
-        return elasticsearchOperations.count(query, CURRENT_INDEX);
+        return elasticsearchOperations.count(query, currentIndex());
     }
 
     /**
@@ -2027,7 +2047,7 @@ public class ProductRepository {
      * @return the number of products whose {@code vertical} is {@code vertical}
      */
     public long countItemsByVertical(String vertical) {
-        return elasticsearchOperations.count(new CriteriaQuery(new Criteria("vertical").is(vertical)), CURRENT_INDEX);
+        return elasticsearchOperations.count(new CriteriaQuery(new Criteria("vertical").is(vertical)), currentIndex());
     }
 
 	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
@@ -2042,7 +2062,7 @@ public class ProductRepository {
 				.withSourceFilter(noSourceFilter())
 				;
 
-		SearchHits<Product> results = search(esQuery.build(),ProductRepository.MAIN_INDEX_NAME);
+		SearchHits<Product> results = search(esQuery.build());
 
 
 		// Handling aggregations results if relevant
@@ -2095,7 +2115,7 @@ public class ProductRepository {
 				.build();
 
 		var iterator = getElasticsearchOperations()
-				.searchForStream(initialQuery, Product.class, ProductRepository.CURRENT_INDEX);
+				.searchForStream(initialQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close)
 				.map(SearchHit::getContent);
 				// We have all categories matching, refine here to match the standard agg behaviour
@@ -2132,7 +2152,7 @@ public class ProductRepository {
 				.withPageable(PageRequest.of(0, CATEGORY_MATCH_SCROLL_PAGE_SIZE))
 				.withScrollTime(CATEGORY_MATCH_SCROLL_KEEP_ALIVE)
 				.build();
-		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, CURRENT_INDEX);
+		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
 	}
 
@@ -2179,7 +2199,7 @@ public class ProductRepository {
 	 */
 	public long countWithoutVerticalByBrand(String brand) {
 		NativeQuery query = new NativeQueryBuilder().withQuery(withoutVerticalByBrandQuery(brand)).build();
-		return elasticsearchOperations.count(query, CURRENT_INDEX);
+		return elasticsearchOperations.count(query, currentIndex());
 	}
 
 	/**
@@ -2195,7 +2215,7 @@ public class ProductRepository {
 				.withPageable(PageRequest.of(0, CATEGORY_MATCH_SCROLL_PAGE_SIZE))
 				.withScrollTime(CATEGORY_MATCH_SCROLL_KEEP_ALIVE)
 				.build();
-		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, CURRENT_INDEX);
+		var iterator = getElasticsearchOperations().searchForStream(nativeQuery, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
 	}
 
@@ -2235,7 +2255,7 @@ public class ProductRepository {
 	 */
 	public long countScoredOutsideVerticals(Collection<String> batchedVerticals) {
 		NativeQuery query = new NativeQueryBuilder().withQuery(scoredOutsideVerticalsQuery(batchedVerticals)).build();
-		return elasticsearchOperations.count(query, CURRENT_INDEX);
+		return elasticsearchOperations.count(query, currentIndex());
 	}
 
 	/**
@@ -2250,7 +2270,7 @@ public class ProductRepository {
 				.withSourceFilter(noSourceFilter())
 				.withPageable(PageRequest.of(0, FULL_PRODUCT_PAGE_SIZE))
 				.build();
-		var iterator = elasticsearchOperations.searchForStream(query, Product.class, CURRENT_INDEX);
+		var iterator = elasticsearchOperations.searchForStream(query, Product.class, currentIndex());
 		return iterator.stream().onClose(iterator::close).map(hit -> Long.valueOf(hit.getId()));
 	}
 
@@ -2269,10 +2289,10 @@ public class ProductRepository {
 						.withLang("painless")
 						.withParams(params)
 						.withRetryOnConflict(updateRetryOnConflict)
-						.withIndex(CURRENT_INDEX.getIndexName())
+						.withIndex(currentIndex().getIndexName())
 						.build())
 				.toList();
-		elasticsearchOperations.bulkUpdate(updateQueries, CURRENT_INDEX);
+		elasticsearchOperations.bulkUpdate(updateQueries, currentIndex());
 	}
 
 	/**
@@ -2295,12 +2315,12 @@ public class ProductRepository {
 	                .withLang("painless")
 	                .withParams(Map.of("changes", product.getChanges()))
 	                .withRetryOnConflict(updateRetryOnConflict)
-	                .withIndex(CURRENT_INDEX.getIndexName())
+	                .withIndex(currentIndex().getIndexName())
 	                .build())
 	        .collect(Collectors.toList());
 
 	    // Perform the bulk update
-	    elasticsearchOperations.bulkUpdate(updateQueries, CURRENT_INDEX);
+	    elasticsearchOperations.bulkUpdate(updateQueries, currentIndex());
 	}
 
         static Collection<ProductPartialUpdateHolder> mergePartialUpdates(Collection<ProductPartialUpdateHolder> partialItemsResults) {
@@ -2394,7 +2414,7 @@ public class ProductRepository {
                                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
                                 .build();
 
-                return elasticsearchOperations.search(knnQuery, Product.class, CURRENT_INDEX);
+                return elasticsearchOperations.search(knnQuery, Product.class, currentIndex());
         }
 
 	/**
@@ -2447,7 +2467,7 @@ public class ProductRepository {
 	}
 
 	public void delete(Product p) {
-		elasticsearchOperations.delete(p.gtin(), CURRENT_INDEX);
+		elasticsearchOperations.delete(p.gtin(), currentIndex());
 
 	}
 

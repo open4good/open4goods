@@ -24,7 +24,10 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.repository.ElasticProductRepository;
+import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -37,6 +40,7 @@ import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchC
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.data.elasticsearch.repository.support.ElasticsearchRepositoryFactory;
+import org.springframework.mock.env.MockEnvironment;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -99,14 +103,20 @@ class ProductIndexMappingRunnerIT {
                 .connectedTo(ELASTICSEARCH.getHttpHostAddress())
                 .build();
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
+        operations = operations(new StandardEnvironment());
+    }
+
+    /** The template as Spring Boot builds it, its mapping context reading {@code environment}. */
+    private static ElasticsearchOperations operations(Environment environment) {
         // The converter as Spring Boot builds it: BigDecimal and the other store types are simple types.
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
         SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();
         mappingContext.setSimpleTypeHolder(conversions.getSimpleTypeHolder());
+        mappingContext.setEnvironment(environment);
         MappingElasticsearchConverter converter = new MappingElasticsearchConverter(mappingContext);
         converter.setConversions(conversions);
         converter.afterPropertiesSet();
-        operations = new ElasticsearchTemplate(client, converter);
+        return new ElasticsearchTemplate(client, converter);
     }
 
     @BeforeEach
@@ -121,7 +131,8 @@ class ProductIndexMappingRunnerIT {
     void cleanUp() throws IOException {
         logger.detachAppender(appender);
         logger.setLevel(previousLevel);
-        for (String index : List.of(Product.DEFAULT_REPO, REFERENCE_INDEX)) {
+        // The alias goes with products-moustik; an index named products would be deleted after it.
+        for (String index : List.of(Product.DEFAULT_REPO, REFERENCE_INDEX, Product.INDEX_ALIAS)) {
             // The metadata block refuses HEAD, DELETE and even PUT _settings on the index: remove the blocks through
             // the dedicated block API first.
             for (IndicesBlockOptions block : BLOCKS) {
@@ -251,6 +262,66 @@ class ProductIndexMappingRunnerIT {
         Product read = operations.get("8422248097048", Product.class);
         assertThat(read.getAttributes().getIndexed().get("COOLING_SYSTEM").getValue()).isEqualTo("FAN_COOLED");
         assertThat(read.getAttributes().getIndexed().get("LOW_NOISE").getProvenance()).isNotNull();
+    }
+
+    /**
+     * GOU-4647: with {@code product-index.name: products} over {@code products-moustik}, the repository and the
+     * mapping step address the alias; the limit is read and raised through it, never lowered.
+     */
+    @Test
+    void c7_aliasNamedByThePropertyIsReadAndWritten() throws Exception {
+        operations.indexOps(Product.class).createWithMapping();
+        client.indices().putAlias(a -> a.index(Product.DEFAULT_REPO).name(Product.INDEX_ALIAS));
+        ElasticsearchOperations aliasOperations = operations(aliasEnvironment());
+        ProductRepository repository = new ProductRepository(aliasOperations);
+
+        assertThat(repository.mainIndexName()).isEqualTo(Product.INDEX_ALIAS);
+        assertThat(new ProductRepository(operations).mainIndexName()).isEqualTo(Product.DEFAULT_REPO);
+
+        long configured = Long.parseLong(String.valueOf(operations.indexOps(Product.class).createSettings().flatten()
+                .get(ProductIndexMappingRunner.TOTAL_FIELDS_LIMIT)));
+        setTotalFieldsLimit(configured - 100);
+        ProductIndexMappingRunner runner = new ProductIndexMappingRunner(aliasOperations, client, Duration.ZERO);
+        assertThat(runner.applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(totalFieldsLimit()).isEqualTo(configured);
+        setTotalFieldsLimit(configured + 100);
+        assertThat(runner.applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(totalFieldsLimit()).as("a limit raised by hand is kept").isEqualTo(configured + 100);
+        assertThat(events(Level.INFO)).last().extracting(ILoggingEvent::getFormattedMessage).asString()
+                .contains("index products, action MAPPING_UPDATED");
+
+        aliasOperations.save(new Product(8422248097048L));
+        assertThat(operations.get("8422248097048", Product.class)).as("written to products-moustik").isNotNull();
+        assertThat(repository.getById(8422248097048L)).isNotNull();
+    }
+
+    /** GOU-4647: the property set before the alias exists never creates an empty index named products. */
+    @Test
+    void c8_absentAliasIsNotCreatedAsAnIndex() throws IOException {
+        ProductIndexMappingRunner runner = new ProductIndexMappingRunner(operations(aliasEnvironment()), client,
+                Duration.ZERO);
+
+        assertThat(runner.applyMapping()).isEmpty();
+
+        assertThat(client.indices().exists(e -> e.index(Product.INDEX_ALIAS)).value()).isFalse();
+        assertThat(ThrowableProxyUtil.asString(events(Level.WARN).getFirst().getThrowableProxy()))
+                .contains("alias products absent");
+        assertThat(events(Level.ERROR)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
+                .contains("index products, failed after 3 attempts");
+    }
+
+    private static Environment aliasEnvironment() {
+        return new MockEnvironment().withProperty(Product.INDEX_NAME_PROPERTY, Product.INDEX_ALIAS);
+    }
+
+    private static void setTotalFieldsLimit(long limit) throws IOException {
+        client.indices().putSettings(r -> r.index(Product.DEFAULT_REPO)
+                .settings(s -> s.mapping(m -> m.totalFields(t -> t.limit(String.valueOf(limit))))));
+    }
+
+    private static long totalFieldsLimit() {
+        return Long.parseLong(String.valueOf(operations.indexOps(Product.class).getSettings(true).flatten()
+                .get(ProductIndexMappingRunner.TOTAL_FIELDS_LIMIT)));
     }
 
     private static IndexedAttribute indexedWithProvenance(String key, String value) {

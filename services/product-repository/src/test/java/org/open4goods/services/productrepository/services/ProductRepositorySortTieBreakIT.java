@@ -27,6 +27,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-1940: sorts a product search on the ImpactScore plus {@link ProductRepository#stableSortTieBreak()} against a
@@ -64,8 +65,8 @@ class ProductRepositorySortTieBreakIT {
                 product(3_000_000_000_001L, 13.7, true),
                 product(3_000_000_000_004L, 13.7, false),
                 product(3_000_000_000_005L, 15.7, true)),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     private static Product product(long id, double score, boolean withNormalizedGtin) {
@@ -81,7 +82,7 @@ class ProductRepositorySortTieBreakIT {
     private static SearchHits<Product> searchSortedBy(Sort sort) {
         return repository.search(new NativeQueryBuilder()
                 .withPageable(PageRequest.of(0, 20, sort))
-                .build(), ProductRepository.MAIN_INDEX_NAME);
+                .build(), Product.DEFAULT_REPO);
     }
 
     @Test

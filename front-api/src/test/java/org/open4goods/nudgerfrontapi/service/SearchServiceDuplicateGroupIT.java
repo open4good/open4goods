@@ -46,6 +46,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-3326: a duplicate page canonicalised to its master page leaves the product lists of a vertical that enables
@@ -104,8 +105,8 @@ class SearchServiceDuplicateGroupIT {
                         true),
                 grouped(product(OVEN_MASTER, "oven", "Four Valberg 123", now), "oven", OVEN_MASTER, false),
                 grouped(product(OVEN_DUPLICATE, "oven", "Four Valberg 123 noir", now), "oven", OVEN_MASTER, true)),
-                ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+                IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @BeforeEach

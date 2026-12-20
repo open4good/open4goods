@@ -864,9 +864,9 @@ check "es-ops-readonly test checks everything and writes nothing" \
     && [ ! -e "$2/ops-es-readonly.curlrc" ] && [ ! -e "$3" ] && [ ! -e "$4/ops_readonly" ]' \
   "${status}" "${out}" "${ETC}" "${FAKE_ES}.role" "${FAKE_ES}"
 run "${DEPLOY}/infra-secrets.sh" remote source beta es-ops-readonly
-check "es-ops-readonly source creates the role (monitor; read on the products index only) and the user" \
+check "es-ops-readonly source creates the role (monitor; read on products* only) and the user" \
   bash -c '[ "$0" -eq 0 ] && [ "$(cat "$1/ops_readonly")" = "$2" ] \
-    && [ "$(cat "$3")" = "{\"cluster\":[\"monitor\"],\"indices\":[{\"names\":[\"products-moustik\",\"affiliation-clicks\"],\"privileges\":[\"read\",\"view_index_metadata\"]}]}" ]' \
+    && [ "$(cat "$3")" = "{\"cluster\":[\"monitor\"],\"indices\":[{\"names\":[\"products*\",\"affiliation-clicks\"],\"privileges\":[\"read\",\"view_index_metadata\"]}]}" ]' \
   "${status}" "${FAKE_ES}" "${OPS_PASS}" "${FAKE_ES}.role"
 check "es-ops-readonly source renders a 600 curl config (one user line), and authenticates with curl -K" \
   bash -c '[ "$(cat "$0")" = "user = \"ops_readonly:$1\"" ] && [ "$(stat -c %a "$0")" = 600 ] && [ "$(wc -l < "$0")" -eq 1 ] \
@@ -898,7 +898,7 @@ check "es-agents-readonly test fails cleanly while the secret is missing, even a
   bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"INFRA_ES_AGENTS_READONLY_PASSWORD is empty or missing"* ]] && [ ! -e "$2" ]' \
   "${status}" "${out}" "${FAKE_ES}.agents.role"
 export INFRA_ES_AGENTS_READONLY_PASSWORD="${AGENTS_PASS}"
-AGENTS_ROLE='{"cluster":[],"indices":[{"names":["products-moustik","eprel-products","affiliation-clicks"],"privileges":["read","view_index_metadata"]}]}'
+AGENTS_ROLE='{"cluster":[],"indices":[{"names":["products*","eprel-products","affiliation-clicks"],"privileges":["read","view_index_metadata"]}]}'
 run "${DEPLOY}/infra-secrets.sh" remote test beta es-agents-readonly
 check "es-agents-readonly test runs on beta and writes nothing" \
   bash -c '[ "$0" -eq 0 ] && [[ "$1" == *"role agents_readonly does not exist: source would create it"* ]] \
@@ -923,8 +923,9 @@ run "${DEPLOY}/infra-secrets.sh" remote source prod es-agents-readonly
 check "es-agents-readonly source creates exactly the role (no cluster; read + view_index_metadata on three indices) and the user" \
   bash -c '[ "$0" -eq 0 ] && [ "$(cat "$1/agents_readonly")" = "$2" ] \
     && [ "$(cat "$3")" = "$4" ]' "${status}" "${FAKE_ES}" "${AGENTS_PASS}" "${FAKE_ES}.agents.role" "${AGENTS_ROLE}"
+# The only wildcard allowed is products* (product indexes and aliases of ADR 0026).
 check "es-agents-readonly role has no write, index, create, delete, manage or all privilege and no system index" \
-  bash -c '! grep -Eq "\"(write|index|create|delete|manage|all|monitor)\"|\.security|\.kibana|\*" "$0" && grep -q "\"cluster\":\[\]" "$0"' "${FAKE_ES}.agents.role"
+  bash -c '! sed "s/\"products\*\"//" "$0" | grep -Eq "\"(write|index|create|delete|manage|all|monitor)\"|\.security|\.kibana|\*" && grep -q "\"cluster\":\[\]" "$0"' "${FAKE_ES}.agents.role"
 check "es-agents-readonly source checks _authenticate and leaves no file on the host" \
   bash -c '[[ "$0" == *"answers as agents_readonly"* ]] && [ -z "$(find "$1" -name "*agents*" -o -name "*.curlrc" | grep -v ops-es-readonly)" ] \
     && ! grep -q "agents_readonly:" "$2"' "${out}" "${FAKE_ROOT}" "${CALLS}"
@@ -941,7 +942,7 @@ check "es-agents-readonly has no rollback" bash -c '[ "$0" -ne 0 ] && [[ "$1" ==
 unset INFRA_ES_AGENTS_READONLY_PASSWORD
 
 ########################################
-# es-ops-index-admin: role on the products index only (no cluster), user, 600 file, no rollback
+# es-ops-index-admin: role on products* only (no cluster), user, 600 file, no rollback
 ########################################
 reset_host
 ADMIN_PASS="OPSINDEXADMINSENTINEL888888888888888"
@@ -954,18 +955,18 @@ check "es-ops-index-admin test fails cleanly while the secret is missing, even a
   bash -c '[ "$0" -ne 0 ] && [[ "$1" == *"INFRA_ES_OPS_INDEX_ADMIN_PASSWORD is empty or missing"* ]] && [ ! -e "$2/ops-es-index-admin.curlrc" ]' \
   "${status}" "${out}" "${ETC}"
 export INFRA_ES_OPS_INDEX_ADMIN_PASSWORD="${ADMIN_PASS}"
-ADMIN_ROLE='{"cluster":[],"indices":[{"names":["products-moustik"],"privileges":["manage","read","write"]}]}'
+ADMIN_ROLE='{"cluster":[],"indices":[{"names":["products*"],"privileges":["manage","read","write"]}]}'
 run "${DEPLOY}/infra-secrets.sh" remote test prod es-ops-index-admin
 check "es-ops-index-admin test checks everything and writes nothing" \
   bash -c '[ "$0" -eq 0 ] && [[ "$1" == *"role ops_index_admin does not exist: source would create it"* ]] \
     && [ ! -e "$2/ops-es-index-admin.curlrc" ] && [ ! -e "$3" ] && [ ! -e "$4/ops_index_admin" ] && ! grep -q "PUT\|POST" "$5"' \
   "${status}" "${out}" "${ETC}" "${FAKE_ES}.admin.role" "${FAKE_ES}" "${CALLS}"
 run "${DEPLOY}/infra-secrets.sh" remote source prod es-ops-index-admin
-check "es-ops-index-admin source creates exactly the role (no cluster; manage, read, write on the products index) and the user" \
+check "es-ops-index-admin source creates exactly the role (no cluster; manage, read, write on products*) and the user" \
   bash -c '[ "$0" -eq 0 ] && [ "$(cat "$1/ops_index_admin")" = "$2" ] && [ "$(cat "$3")" = "$4" ]' \
   "${status}" "${FAKE_ES}" "${ADMIN_PASS}" "${FAKE_ES}.admin.role" "${ADMIN_ROLE}"
-check "es-ops-index-admin role names no other index, no wildcard and no system index" \
-  bash -c '! grep -Eq "affiliation|eprel|\.security|\.kibana|\*|\"all\"" "$0"' "${FAKE_ES}.admin.role"
+check "es-ops-index-admin role names no other index, no wildcard but products* and no system index" \
+  bash -c '! sed "s/\"products\*\"//" "$0" | grep -Eq "affiliation|eprel|\.security|\.kibana|\*|\"all\""' "${FAKE_ES}.admin.role"
 check "es-ops-index-admin source renders a 600 curl config (one user line), and authenticates with curl -K" \
   bash -c '[ "$(cat "$0")" = "user = \"ops_index_admin:$1\"" ] && [ "$(stat -c %a "$0")" = 600 ] && [ "$(wc -l < "$0")" -eq 1 ] \
     && [[ "$2" == *"answers as ops_index_admin"* ]] && ! grep -q "ops_index_admin:" "$3"' \
