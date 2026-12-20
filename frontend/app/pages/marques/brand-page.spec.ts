@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BrandDto } from '~~/shared/api-client'
 
-// Brand page of GOU-3433 lot 1 (GOU-3475): hidden behind brandPagesEnabled,
-// noindex, one block per vertical with the score or "Données insuffisantes".
+// Brand page of GOU-3433 lot 1 (GOU-3475): behind brandPagesEnabled, indexable
+// since GOU-4662, one block per vertical with the score or "Données insuffisantes".
 const brandFetch = vi.hoisted(() => vi.fn())
 
 mockNuxtImport('useRoute', () => () => ({
@@ -167,7 +167,7 @@ describe('/marques/[slug] page', () => {
     ).toContain('Voir les 3 produits SAMSUNG')
   })
 
-  it('is noindex, with an i18n title and a single h1 before the h2', async () => {
+  it('is indexable, with an i18n title and a single h1 before the h2', async () => {
     const wrapper = await mountBrandPage()
 
     const headings = wrapper
@@ -180,10 +180,53 @@ describe('/marques/[slug] page', () => {
     expect(tags.find(tag => tag.tag === 'title')?.textContent).toBe(
       'SAMSUNG : score environnemental par catégorie'
     )
+    const robots = tags.find(
+      tag => tag.tag === 'meta' && tag.props.name === 'robots'
+    )?.props.content
+    expect(robots ?? '').not.toContain('noindex')
+    expect(robots ?? '').not.toContain('nofollow')
+  })
+
+  it('declares the canonical URL from the slug returned by front-api', async () => {
+    // The URL says "samsung"; front-api answers with the canonical slug.
+    brandFetch.mockReturnValue({ ...SAMSUNG, slug: 'samsung-electronics' })
+    await mountBrandPage()
+
+    const tags = await injectHead().resolveTags()
+    const canonicals = tags.filter(
+      tag => tag.tag === 'link' && tag.props.rel === 'canonical'
+    )
+    expect(canonicals).toHaveLength(1)
+    const href = new URL(String(canonicals[0]!.props.href))
+    expect(href.pathname).toBe('/marques/samsung-electronics')
+    expect(href.search).toBe('')
     expect(
-      tags.find(tag => tag.tag === 'meta' && tag.props.name === 'robots')?.props
-        .content
-    ).toContain('noindex')
+      tags.find(tag => tag.tag === 'meta' && tag.props.property === 'og:url')
+        ?.props.content
+    ).toBe(href.toString())
+  })
+
+  it('renders a Brand JSON-LD limited to the name and the canonical URL', async () => {
+    await mountBrandPage()
+
+    const tags = await injectHead().resolveTags()
+    const brand = tags
+      .filter(
+        tag => tag.tag === 'script' && tag.props.type === 'application/ld+json'
+      )
+      .map(tag => JSON.parse(String(tag.innerHTML)) as Record<string, unknown>)
+      .find(jsonLd => jsonLd['@type'] === 'Brand')
+    const canonical = tags.find(
+      tag => tag.tag === 'link' && tag.props.rel === 'canonical'
+    )?.props.href
+
+    expect(brand).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Brand',
+      name: 'SAMSUNG',
+      url: canonical,
+    })
+    expect(new URL(String(canonical)).pathname).toBe('/marques/samsung')
   })
 })
 

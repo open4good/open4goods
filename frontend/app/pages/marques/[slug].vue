@@ -56,10 +56,13 @@ import BrandNewsSection from '~/components/domains/brands/BrandNewsSection.vue'
 import BrandRecallsSection from '~/components/domains/brands/BrandRecallsSection.vue'
 import BrandServiceBarometerSection from '~/components/domains/brands/BrandServiceBarometerSection.vue'
 import BrandVerticalCard from '~/components/domains/brands/BrandVerticalCard.vue'
+import { useCanonicalUrl } from '~/composables/useCanonicalUrl'
+import { buildBrandJsonLd } from '~/utils/brand-jsonld'
 import type { BrandDto } from '~~/shared/api-client'
 
-// Brand page of GOU-3433 lot 1 (GOU-3475): hidden launch. Off, it answers 404;
-// on, it stays noindex and out of the sitemap until Goulven opens it in production.
+// Brand page of GOU-3433 (GOU-3475), opened on GOU-4662: a page served (200) is a
+// brand rated in at least one enabled vertical, hence indexable; front-api answers
+// 404 for any other brand. Off, brandPagesEnabled answers 404.
 const { t } = useI18n()
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
@@ -91,6 +94,12 @@ if (error.value || !data.value) {
 }
 
 const brandName = computed(() => data.value?.name ?? slug)
+// The slug returned by front-api, not the URL one: an upper-case or alternative
+// slug points to the canonical page.
+const canonicalSlug = computed(() => data.value?.slug || slug)
+const canonicalUrl = useCanonicalUrl(
+  () => `/marques/${encodeURIComponent(canonicalSlug.value)}`
+)
 const verticals = computed(() => data.value?.verticals ?? [])
 const commitments = computed(() => data.value?.commitments ?? [])
 const recalls = computed(() => data.value?.recalls ?? [])
@@ -109,8 +118,23 @@ useSeoMeta({
   description: () => seoDescription.value,
   ogTitle: () => seoTitle.value,
   ogDescription: () => seoDescription.value,
-  robots: 'noindex, nofollow',
+  ogUrl: () => canonicalUrl.value ?? undefined,
 })
+
+useHead(() => ({
+  link: canonicalUrl.value
+    ? [{ rel: 'canonical', href: canonicalUrl.value }]
+    : [],
+  script: [
+    {
+      key: 'brand-jsonld',
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify(
+        buildBrandJsonLd({ name: brandName.value, url: canonicalUrl.value })
+      ),
+    },
+  ],
+}))
 </script>
 
 <style scoped lang="sass">
