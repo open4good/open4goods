@@ -1,8 +1,8 @@
 # Hub editorial block of the washing-machine vertical (format: README.md in this folder).
-# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Published on 19/12/2026 on Goulven's decision (GOU-4605).
 verticalId: washing-machine
 language: fr
-published: false
+published: true
 title: "Lave-linges : l'essentiel pour bien choisir"
 intro: |-
   Pour choisir un lave-linge, la **capacité** compte avant tout : elle doit correspondre à la taille du foyer, car une machine trop grande tourne souvent à moitié vide et gaspille eau et électricité. Viennent ensuite la vitesse d'essorage, qui réduit le temps de séchage, le niveau sonore et le type d'ouverture, hublot ou top. Depuis 2021, l'étiquette énergie classe les machines de A à G sur une échelle plus exigeante et indique la consommation d'énergie et d'eau.

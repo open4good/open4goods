@@ -1,8 +1,8 @@
 # Hub editorial block of the dishwasher vertical (format: README.md in this folder).
-# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Published on 19/12/2026 on Goulven's decision (GOU-4605).
 verticalId: dishwasher
 language: fr
-published: false
+published: true
 title: "Lave-vaisselles : l'essentiel pour bien choisir"
 intro: |-
   Un lave-vaisselle se choisit d'abord selon sa **largeur** et son mode d'installation : 45 cm pour les petites cuisines, 60 cm pour les foyers qui cuisinent beaucoup, en pose libre ou encastrable. Les programmes comptent autant que la capacité : le mode éco, plus long, consomme moins d'énergie et d'eau que les cycles rapides. Depuis 2021, l'étiquette énergie classe ces appareils de A à G et indique la consommation du programme éco.

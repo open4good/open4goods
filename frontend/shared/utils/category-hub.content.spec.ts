@@ -12,14 +12,49 @@ const VERTICALS_DIR = resolve(
   __dirname,
   '../../../verticals/src/main/resources/verticals'
 )
+const CATEGORIES_DIR = resolve(
+  __dirname,
+  '../../../verticals/src/main/resources/categories'
+)
+
+// Slugs (`fr`) and ids of the sub-categories of a vertical.
+const subCategoryReferences = (verticalId: string): Set<string> => {
+  const dir = resolve(CATEGORIES_DIR, verticalId)
+  if (!existsSync(dir)) {
+    return new Set()
+  }
+  return new Set(
+    readdirSync(dir)
+      .filter(file => file.endsWith('.yml'))
+      .flatMap(file => {
+        const category = parse(readFileSync(resolve(dir, file), 'utf8')) as {
+          id?: string
+          slug?: { fr?: string }
+        }
+        return [category.id, category.slug?.fr].filter(
+          (value): value is string => Boolean(value)
+        )
+      })
+  )
+}
 
 const hubFiles = readdirSync(HUBS_DIR).filter(file => file.endsWith('.yml'))
 
 describe('content/category-hubs', () => {
-  it('holds the TV demonstration file, not published', () => {
-    const tv = parse(readFileSync(resolve(HUBS_DIR, 'tv.yml'), 'utf8'))
-    expect(tv.verticalId).toBe('tv')
-    expect(tv.published).toBe(false)
+  it('publishes the 7 hubs approved by Goulven (GOU-4605)', () => {
+    const published = hubFiles
+      .map(file => parse(readFileSync(resolve(HUBS_DIR, file), 'utf8')))
+      .filter(doc => doc.published === true)
+      .map(doc => doc.verticalId)
+    expect(published.sort()).toEqual([
+      'air-conditioner',
+      'dishwasher',
+      'oven',
+      'refrigerator',
+      'smartphones',
+      'tv',
+      'washing-machine',
+    ])
   })
 
   it.each(hubFiles)('%s is a valid hub file', file => {
@@ -34,5 +69,10 @@ describe('content/category-hubs', () => {
     expect(['fr', 'en']).toContain(doc.language ?? 'fr')
     expect(typeof (doc.published ?? false)).toBe('boolean')
     expect(validateCategoryHubDoc(doc)).toEqual([])
+    // A link to a missing sub-category would silently disappear from the block.
+    const references = subCategoryReferences(doc.verticalId)
+    for (const subCategory of doc.subCategories ?? []) {
+      expect(references, subCategory).toContain(subCategory)
+    }
   })
 })
