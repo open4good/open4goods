@@ -2272,6 +2272,16 @@ public class ProductRepository {
 	}
 
 	/**
+	 * Removes from the index of a vertical the products that left it, after its batch (ADR 0026).
+	 *
+	 * @param verticalId the vertical batched
+	 * @return the counts, null when the vertical has no index
+	 */
+	public ProductIndexWriter.Reconciliation reconcileVerticalIndex(String verticalId) {
+		return indexWriter.reconcile(verticalId, currentIndex());
+	}
+
+	/**
 	 * @return the writer of the global and vertical indexes (ADR 0026)
 	 */
 	public ProductIndexWriter getIndexWriter() {
