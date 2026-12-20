@@ -829,11 +829,13 @@ public class ProductFactualSummaryService {
             this.locale = fr ? Locale.FRANCE : Locale.UK;
         }
 
-        /** At most {@code decimals} decimals, without grouping ("0,6", "59,5"). */
+        /** At most {@code decimals} decimals, thousands grouped like {@link #integer} ("0,6", "1 058,3"; "1,058.3"). */
         String number(double value, int decimals) {
-            DecimalFormat format = new DecimalFormat(decimals == 0 ? "0" : "0." + "#".repeat(decimals),
-                    DecimalFormatSymbols.getInstance(locale));
-            format.setGroupingUsed(false);
+            DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+            // Explicit separator: the JDK locale data may group French with U+00A0 instead of U+202F
+            symbols.setGroupingSeparator(fr ? '\u202F' : ',');
+            DecimalFormat format = new DecimalFormat(decimals == 0 ? "#,##0" : "#,##0." + "#".repeat(decimals),
+                    symbols);
             format.setRoundingMode(RoundingMode.HALF_UP);
             return format.format(BigDecimal.valueOf(value));
         }
