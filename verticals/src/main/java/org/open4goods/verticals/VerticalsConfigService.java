@@ -477,7 +477,8 @@ public class VerticalsConfigService {
 
 	/**
 	 * Attaches the EPREL model alias tables found under {@code classpath*:eprel-model-aliases/{vertical-id}/*.yml}
-	 * to their vertical (for example the Apple table of the smartphones vertical).
+	 * to their vertical (for example the Apple table of the smartphones vertical). A table declaring
+	 * {@code enabled: false} is skipped (GOU-4685).
 	 *
 	 * @param verticalConfigs vertical configurations already loaded from YAML
 	 */
@@ -510,6 +511,10 @@ public class VerticalsConfigService {
 				EprelModelAliasTable table = serialisationService.fromYaml(inputStream, EprelModelAliasTable.class);
 				if (table == null || table.getModels().isEmpty()) {
 					logger.warn("Empty EPREL model alias table in {}", filename);
+					continue;
+				}
+				if (!table.isEnabled()) {
+					logger.info("EPREL model alias table {} ({}) is disabled for {}", filename, table.getBrand(), verticalId);
 					continue;
 				}
 				target.getEprelModelAliases().add(table);

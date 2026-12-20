@@ -49,6 +49,7 @@ class EprelModelAliasTableTest {
         assertThat(table().resolveEprelModel(null, List.of("iPhone 15 Plus"))).isEmpty();
         assertThat(table().resolveEprelModel("APPLE", List.of("Coque pour iPhone 15 Plus"))).isEmpty();
         assertThat(table().resolveEprelModel("APPLE", List.of("Case compatible iPhone 15"))).isEmpty();
+        assertThat(table().resolveEprelModel("APPLE", List.of("Coque pour Apple iPhone 15 Plus"))).isEmpty();
         assertThat(table().resolveEprelModel("APPLE", List.of("Apple iPhone 11 128 Go"))).isEmpty();
     }
 
@@ -59,5 +60,20 @@ class EprelModelAliasTableTest {
                 .contains("A3090");
         assertThat(table().resolveEprelModel("APPLE", List.of("Apple iPhone 15 128 Go", "iPhone 15 Plus 128 Go")))
                 .isEmpty();
+    }
+
+    /** GOU-4685: a {@code +} glued to the model token is "Plus", a {@code +} between capacities is not. */
+    @Test
+    void gluedPlusMeansPlus() {
+        EprelModelAliasTable samsung = new EprelModelAliasTable();
+        samsung.setBrand("SAMSUNG");
+        samsung.setModels(List.of(
+                new EprelModelAlias("SM-S931B/DS", null, List.of("Galaxy S25"), null),
+                new EprelModelAlias("SM-S936B/DS", null, List.of("Galaxy S25 Plus"), null)));
+        assertThat(samsung.resolveEprelModel("SAMSUNG", List.of("Samsung Galaxy S25+ 256 Go Bleu"))).contains("SM-S936B/DS");
+        assertThat(samsung.resolveEprelModel("SAMSUNG", List.of("Galaxy S25+"))).contains("SM-S936B/DS");
+        assertThat(samsung.resolveEprelModel("SAMSUNG", List.of("Galaxy S25 Plus 512Go"))).contains("SM-S936B/DS");
+        assertThat(samsung.resolveEprelModel("SAMSUNG", List.of("Galaxy S25 12+256Go Noir"))).contains("SM-S931B/DS");
+        assertThat(EprelModelAliasTable.words("Galaxy A16 4+128Go")).isEqualTo("galaxy a 16 4 128 go");
     }
 }

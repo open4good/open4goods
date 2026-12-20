@@ -1,6 +1,7 @@
 package org.open4goods.model.eprel;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,15 +40,26 @@ public class EprelModelAliasTable
     /** Splits glued tokens such as {@code iphone15plus} or {@code 16e} into words. */
     private static final Pattern LETTER_DIGIT_BOUNDARY = Pattern.compile("(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])");
 
+    /**
+     * A {@code +} glued to a model token ({@code S25+}, {@code Galaxy S24+ 256 Go}) and not followed by a digit: it
+     * means "Plus". A capacity such as {@code 12+256} or {@code 4+128Go} keeps its {@code +} as a separator.
+     */
+    private static final Pattern MODEL_PLUS = Pattern.compile("(?<=[A-Za-z]\\d{1,3})\\+(?!\\d)");
+
     /** Words that, just before a commercial name, mean the offer is an accessory for that model. */
     private static final Set<String> ACCESSORY_MARKERS = Set.of("pour", "for", "compatible", "para", "fur", "per",
             "avec", "with");
+
+    /** Words before a commercial name read for an accessory marker: the marker, then the brand and a range name. */
+    private static final int ACCESSORY_MARKER_WINDOW = 3;
 
     private String brand;
 
     private String source;
 
     private String checkedOn;
+
+    private boolean enabled = true;
 
     private List<EprelModelAlias> models = new ArrayList<>();
 
@@ -132,7 +144,9 @@ public class EprelModelAliasTable
     }
 
     /**
-     * Checks that the phrase contains the name as whole words, at least once without an accessory marker before.
+     * Checks that the phrase contains the name as whole words, at least once without an accessory marker among the
+     * {@value #ACCESSORY_MARKER_WINDOW} words before: "Coque pour Samsung Galaxy S25 Ultra" does not name the
+     * "S25 Ultra" (GOU-4685).
      */
     private static boolean namesModel(String phrase, String name)
     {
@@ -143,8 +157,9 @@ public class EprelModelAliasTable
         while ((index = paddedPhrase.indexOf(paddedName, from)) >= 0)
         {
             String before = paddedPhrase.substring(0, index).trim();
-            String previousWord = before.isEmpty() ? "" : before.substring(before.lastIndexOf(' ') + 1);
-            if (!ACCESSORY_MARKERS.contains(previousWord))
+            List<String> previousWords = before.isEmpty() ? List.of() : Arrays.asList(before.split(" "));
+            if (previousWords.subList(Math.max(0, previousWords.size() - ACCESSORY_MARKER_WINDOW), previousWords.size())
+                    .stream().noneMatch(ACCESSORY_MARKERS::contains))
             {
                 return true;
             }
@@ -154,11 +169,13 @@ public class EprelModelAliasTable
     }
 
     /**
-     * Lower-case ASCII words, with letters and digits split ({@code iPhone15Plus} gives {@code iphone 15 plus}).
+     * Lower-case ASCII words, with letters and digits split ({@code iPhone15Plus} gives {@code iphone 15 plus}), and
+     * a {@code +} glued to a model token read as "plus" ({@code S25+} gives {@code s 25 plus}).
      */
     static String words(String value)
     {
-        String normalized = ProductModelCandidateHelper.normalizePhrase(value);
+        String normalized = ProductModelCandidateHelper.normalizePhrase(
+                value == null ? null : MODEL_PLUS.matcher(value).replaceAll(" plus "));
         if (normalized == null)
         {
             return null;
@@ -200,6 +217,21 @@ public class EprelModelAliasTable
     public void setCheckedOn(String checkedOn)
     {
         this.checkedOn = checkedOn;
+    }
+
+    /**
+     * @return {@code false} when the table is shipped but not applied: the vertical loader skips it, so neither the
+     *         EPREL matching nor the commercial name reads it (new brand tables, activated by their own PR,
+     *         GOU-4685). {@code true} by default.
+     */
+    public boolean isEnabled()
+    {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled)
+    {
+        this.enabled = enabled;
     }
 
     public List<EprelModelAlias> getModels()
