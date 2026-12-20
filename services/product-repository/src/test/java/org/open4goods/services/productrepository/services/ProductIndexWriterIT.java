@@ -3,15 +3,19 @@ package org.open4goods.services.productrepository.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.StringReader;
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateField;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
@@ -46,12 +50,18 @@ class ProductIndexWriterIT {
 	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
 			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
 			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
+			.withEnv("discovery.type", "single-node")
+			.withStartupTimeout(Duration.ofMinutes(4));
 
 	private static final IndexCoordinates GLOBAL = IndexCoordinates.of(Product.INDEX_ALIAS);
 
-	/** The writer does not depend on the generated vertical mapping */
-	private static final String VERTICAL_MAPPING = "{\"dynamic\": false, \"properties\": {\"vertical\": {\"type\": \"keyword\"}}}";
+	/** A vertical mapping reduced to what the writer reads: the declared score and attribute keys */
+	private static final String VERTICAL_MAPPING = """
+			{"dynamic": false, "properties": {
+			  "vertical": {"type": "keyword"},
+			  "scores": {"properties": {"ECOSCORE": {"properties": {"value": {"type": "double"}}}}},
+			  "attributes": {"properties": {"indexed": {"properties": {
+			    "CLASSE_ENERGY": {"properties": {"value": {"type": "keyword"}}}}}}}}}""";
 
 	private static ElasticsearchTemplate operations;
 
@@ -261,6 +271,55 @@ class ProductIndexWriterIT {
 		} finally {
 			logger.detachAppender(appender);
 		}
+	}
+
+	@Test
+	void undeclaredKeysAreCountedForTheirVerticalAndLoggedOncePerBulk() {
+		createVerticalIndex("tablet", false);
+		AtomicLong now = new AtomicLong(1_000_000);
+		ProductIndexWriter tablets = new ProductIndexWriter(operations, List.of("tablet"), rejections, false, now::get);
+		Logger logger = (Logger) LoggerFactory.getLogger(ProductIndexWriter.class);
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		logger.addAppender(appender);
+		try {
+			Product first = rated("tablet", "ECOSCORE", "BRAND_X_SCORING");
+			first.getAttributes().getIndexed().put("CLASSE_ENERGY", new IndexedAttribute("CLASSE_ENERGY", "A"));
+			first.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", "BLACK"));
+			tablets.index(List.of(first, rated("tablet", "BRAND_X_SCORING"), rated(null, "BRAND_X_SCORING")), GLOBAL);
+
+			// Kept in _source, not searchable: counted so that the key gets declared
+			assertThat(holds("products-v-tablet", first)).isTrue();
+			assertThat(tablets.undeclaredKeys()).containsExactlyInAnyOrderEntriesOf(Map.of(
+					"tablet scores.BRAND_X_SCORING", 2L, "tablet attributes.indexed.COLOR", 1L));
+			assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
+					"Vertical tablet: keys [attributes.indexed.COLOR, scores.BRAND_X_SCORING] are not in the mapping of "
+							+ "products-v-tablet, kept in _source but not searchable: declare them in the vertical configuration");
+
+			// A key declared meanwhile is read again after the cache delay only
+			operations.execute(client -> client.indices().putMapping(m -> m.index("products-v-tablet")
+					.withJson(new StringReader("{\"properties\": {\"scores\": {\"properties\": "
+							+ "{\"BRAND_X_SCORING\": {\"properties\": {\"value\": {\"type\": \"double\"}}}}}}}"))));
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING")), GLOBAL);
+			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 3L);
+
+			now.addAndGet(ProductIndexWriter.DECLARED_KEYS_TTL.toMillis());
+			tablets.index(List.of(rated("tablet", "BRAND_X_SCORING")), GLOBAL);
+			assertThat(tablets.undeclaredKeys()).containsEntry("tablet scores.BRAND_X_SCORING", 3L);
+			assertThat(rejections.snapshot().total()).isZero();
+		} finally {
+			logger.detachAppender(appender);
+		}
+	}
+
+	private static Product rated(String vertical, String... scores) {
+		Product product = product(vertical);
+		Map<String, Score> values = new HashMap<>();
+		for (String score : scores) {
+			values.put(score, new Score(score, 3.0));
+		}
+		product.setScores(values);
+		return product;
 	}
 
 	private static ProductPartialUpdateHolder offers(Product product, int offersCount) {

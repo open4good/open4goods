@@ -37,6 +37,17 @@ index. Not empty:
   rejections and logged at ERROR (`vertical index items refused by
   Elasticsearch, global writes kept`); the global write is kept and the nightly
   batch rewrites the vertical;
+- a key of `scores` or `attributes.indexed` missing from the vertical mapping
+  (`dynamic: false`) is written but stays in `_source`, not searchable. The
+  writer counts the products per key (`ProductIndexWriter.undeclaredKeys()`,
+  keys `<verticalId> scores.<KEY>` and `<verticalId> attributes.indexed.<KEY>`)
+  and logs the keys at WARN once per bulk (`Vertical <v>: keys [...] are not in
+  the mapping of products-v-<v>, kept in _source but not searchable`, GOU-4678):
+  declare them in the vertical configuration. The declared keys are read on the
+  live mapping of the alias and kept 10 minutes, so a key added by an api
+  startup is no longer counted after at most 10 minutes. A mapping that cannot
+  be read counts nothing for 10 minutes and never blocks the write (WARN
+  `Mapping of products-v-<v> not read`, silent when the index is missing);
 - scripted updates (realtime partial updates, datasource purge OFFERS, expired
   price sweep, backfill engine) run the same painless script on the global
   index and on the vertical alias, in the same bulk (GOU-4650). The vertical
