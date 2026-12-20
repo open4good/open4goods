@@ -190,7 +190,7 @@ pas seulement les smartphones.
    réduire `SM-XNNNNx` suivi de trois lettres de couleur et de région à `SM-XNNNNx`. À mesurer
    avant d'élargir à d'autres marques.
 3. Apple : table de correspondance "nom commercial vers numéro A", puis
-   `promoteModel(..., ModelCandidateSource.EPREL)` comme aujourd'hui. **Faite (GOU-2042)** :
+   rattachement de la fiche EPREL. **Faite (GOU-2042)** :
    `verticals/src/main/resources/eprel-model-aliases/smartphones/apple.yml`, chargée dans
    `VerticalConfig.eprelModelAliases` (`EprelModelAliasTable`). Source : page Apple
    <https://support.apple.com/en-us/108044> (publiée le 2026-10-22) ; le numéro enregistré dans EPREL
@@ -200,14 +200,16 @@ pas seulement les smartphones.
    numéro A exact, base de référence Apple (`MU163` pour `MU163ZD/A`), ou nom commercial le plus long
    trouvé en mots entiers, sauf après "pour", "for", "compatible"... Il faut une majorité stricte des
    votes. `EprelCompletionService` ajoute le numéro trouvé en dernier candidat de modèle : un code
-   fourni par un flux reste prioritaire. Maintenance annuelle décrite en tête du fichier.
+   fourni par un flux reste prioritaire. Le modèle résolu par une table prouve la fiche, pas une référence du
+   produit : il ne remplace pas le modèle du catalogue, seul un GTIN ou un modèle du catalogue égal le fait
+   (GOU-4692). Maintenance annuelle décrite en tête du fichier.
    **Table Samsung (GOU-4685)** : `eprel-model-aliases/smartphones/samsung.yml`, les 30 smartphones Samsung
    d'EPREL (`SM-A`, `SM-F`, `SM-G`, `SM-S`, lus le 2026-12-20), nom lu sur la page support Samsung France de
    chaque code. Un nom vendu en 4G et en 5G (Galaxy A16, A17) n'est reconnu qu'avec le réseau ; les Galaxy S24
    Plus et S24 Ultra, sans fiche EPREL, y sont pour ne pas retomber sur le S24. Un `+` collé au modèle (`S25+`)
    se lit "Plus", pas un `+` entre capacités (`12+256`) ; un marqueur d'accessoire compte dans les 3 mots avant
    le nom ("Coque pour Samsung Galaxy S25 Ultra"). Une table qui déclare `enabled: false` est livrée sans être
-   chargée : la table Samsung l'est jusqu'à sa PR d'activation. Gain attendu : 375 smartphones avec offres
+   chargée ; la table Samsung, livrée ainsi, est activée par GOU-4692 (retour arrière : `enabled: false`). Gain attendu : 375 smartphones avec offres
    (prod, 20/12/2026), diagnostic sur GOU-4685.
    **Table Xiaomi (GOU-4693)** : `eprel-model-aliases/smartphones/xiaomi.yml`, les 54 smartphones Xiaomi,
    Redmi et POCO d'EPREL (lus le 2026-12-20 ; les 9 tablettes du groupe restent hors verticale), nom lu sur

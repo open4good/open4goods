@@ -569,6 +569,8 @@ class EprelCompletionServiceTest {
 
         assertThat(iphone.getEprelDatas()).isEqualTo(a3094);
         assertThat(iphone.getExternalIds().getEprel()).isEqualTo("2251145");
+        // The alias proves the record, not a product reference: the catalogue model stays (GOU-4692).
+        assertThat(iphone.model()).isEqualTo("MU163ZD/A");
     }
 
     @Test
