@@ -1,7 +1,6 @@
 package org.open4goods.nudgerfrontapi.repository.mock;
 
 import java.util.Collections;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import org.open4goods.model.exceptions.ResourceNotFoundException;
@@ -43,16 +42,6 @@ public class MockProductRepository extends ProductRepository {
     }
 
     @Override
-    public Long countMainIndexHavingRecentPrices() {
-        return 0L;
-    }
-    
-    @Override
-    public Long countMainIndexHavingVertical() {
-    	return 0L;
-    }
-
-    @Override
     public Long countMainIndexHavingImpactScore() {
         return 0L;
     }
@@ -72,13 +61,4 @@ public class MockProductRepository extends ProductRepository {
     	return Stream.empty(); 
     }
     
-    @Override
-    public Stream<Product> exportVerticalWithValidDateOrderByEcoscore(String vertical, Integer max, boolean withExcluded) {
-    	return Stream.empty(); 
-    }
-    
-    @Override
-    public Map<Integer, Long> byTaxonomy() {
-    	return Collections.emptyMap();
-    }
 }

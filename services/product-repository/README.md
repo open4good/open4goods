@@ -22,8 +22,6 @@ services/product-repository
 │       │               └── productrepository
 │       │                   ├── config
 │       │                   │   └── IndexationConfig.java
-│       │                   ├── repository
-│       │                   │   └── ElasticProductRepository.java
 │       │                   ├── services
 │       │                   │   └── ProductRepository.java
 │       │                   └── workers

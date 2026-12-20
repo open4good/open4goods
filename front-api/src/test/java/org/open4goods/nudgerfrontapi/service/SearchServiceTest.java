@@ -359,8 +359,8 @@ class SearchServiceTest {
         // THEN
         // Verify that the standard value mapping is present
         assertThat(response.impact()).anyMatch(field -> field.mapping().equals("scores.ECOSCORE.value"));
-        // Verify that the relativ.value mapping is ALSO present
-        assertThat(response.impact()).anyMatch(field -> field.mapping().equals("scores.ECOSCORE.relativ.value"));
+        // relativ is not indexed: its mapping is no longer published (ADR 0026, section 5)
+        assertThat(response.impact()).noneMatch(field -> field.mapping().endsWith(".relativ.value"));
     }
 
     @Test
@@ -423,10 +423,10 @@ class SearchServiceTest {
         org.open4goods.nudgerfrontapi.dto.product.ProductFieldOptionsResponse response = searchService
                 .resolveVerticalFields(config, DomainLanguage.fr, Collections.emptyList());
 
-        // THEN its score is aggregatable, as a value and a relative value, and the V1 list stays published
+        // THEN its score is aggregatable as a value, and the V1 list stays published
         assertThat(capabilities.allowedAggregations()).contains("scores.ENERGY_EFFICIENCY_INDEX.value",
-                "scores.ENERGY_EFFICIENCY_INDEX.relativ.value", "scores.WATER_CONSUMPTION.value",
-                "scores.WARRANTY.value");
+                "scores.WATER_CONSUMPTION.value", "scores.WARRANTY.value")
+                .doesNotContain("scores.ENERGY_EFFICIENCY_INDEX.relativ.value");
         // THEN the impact filter keeps the attribute title, not the raw key, and is published once
         assertThat(response.impact()).filteredOn(field -> "scores.ENERGY_EFFICIENCY_INDEX.value".equals(field.mapping()))
                 .singleElement().satisfies(field -> assertThat(field.title()).isEqualTo("Indice d'efficacité énergétique"));
@@ -446,7 +446,7 @@ class SearchServiceTest {
 
         // THEN only the V1 criteria are aggregatable, as before
         assertThat(capabilities.allowedAggregations()).contains("scores.WATER_CONSUMPTION.value",
-                "scores.WARRANTY.value", "scores.WARRANTY.relativ.value")
+                "scores.WARRANTY.value")
                 .doesNotContain("scores.ENERGY_EFFICIENCY_INDEX.value", "scores.ENERGY_EFFICIENCY_INDEX.relativ.value");
     }
 

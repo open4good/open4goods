@@ -91,8 +91,6 @@ public record FilterRequestDto(
         excludedCauses("excludedCauses", FilterValueType.keyword),
         @Schema(description = "Filter on the product ecoscore", example = "ecoscore")
         ecoscore("scores.ECOSCORE.value", FilterValueType.numeric),
-        @Schema(description = "Filter on the product ecoscore relative value", example = "ecoscoreRelativ")
-        ecoscoreRelativ("scores.ECOSCORE.relativ.value", FilterValueType.numeric),
         @Schema(description = "Filter on the product ecoscore ranking", example = "ecoscoreRanking")
         ecoscoreRanking("scores.ECOSCORE.ranking", FilterValueType.numeric);
 

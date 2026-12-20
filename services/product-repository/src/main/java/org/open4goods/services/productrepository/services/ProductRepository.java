@@ -279,7 +279,6 @@ public class ProductRepository {
 	// TODO(p1, conf) : Major constant, from conf
 	public final static long VALID_UNTIL_DURATION = 1000 * 3600 * 24 * 2;
 
-	private static final int MAX_TITLE_ITEMS_TO_FETCH = 5;
 
 	private ElasticsearchOperations elasticsearchOperations;
 
@@ -402,17 +401,6 @@ public class ProductRepository {
                     .map(SearchHit::getContent);
         }
 
-
-    public SearchHits<Product> get(Pageable page) {
-        Query query = Query.findAll();
-        query.setPageable(page);
-        try {
-			return elasticsearchOperations.search(query, Product.class, currentIndex());
-		} catch (Exception e) {
-			elasticLog(e);
-			throw e;
-		}
-    }
 
 
 
@@ -590,23 +578,6 @@ public class ProductRepository {
                 }
         }
 
-	/**
-	 * @deprecated ambiguous pagination and the {@code indexName} argument is ignored. Prefer
-	 * repository methods that accept a {@link Pageable}.
-	 */
-	@Deprecated(forRemoval = false)
-	public Stream<Product> searchInValidPrices(String query, final String indexName, int from, int to) {
-
-		Criteria c = new Criteria().expression(query).and(getRecentPriceQuery());
-
-		final NativeQuery initialQuery = new NativeQueryBuilder().withQuery(new CriteriaQuery(c))
-				.withPageable(PageRequest.of(from, to)).build();
-
-		return elasticsearchOperations.search(initialQuery, Product.class, currentIndex()).stream()
-				.map(SearchHit::getContent);
-
-	}
-
 
 
 	// TODO(P2,design) : in a stat service
@@ -714,22 +685,6 @@ public class ProductRepository {
 	 * @param indexName
 	 * @return
 	 */
-
-	public Stream<Product> exportVerticalWithValidDateOrderByEcoscore(String vertical, Integer max, boolean withExcluded) {
-
-	    Criteria criteria = new Criteria("vertical").is(vertical)
-	        .and(getRecentPriceQuery());
-
-	    if (!withExcluded) {
-	        criteria = criteria.and(new Criteria("excluded").is(false));
-	    }
-
-            // Ensure scores.ECOSCORE.relativ.value is present
-            criteria = criteria.and(new Criteria("scores.ECOSCORE.value").exists());
-
-	    final Criteria exportCriteria = criteria;
-	    return streamOrderedByEcoscore(builder -> builder.withQuery(new CriteriaQuery(exportCriteria)), max);
-	}
 
 	/**
 	 * Export the non excluded products of a vertical that belong in the sitemap: a recent
@@ -1075,22 +1030,6 @@ public class ProductRepository {
 	}
 
 
-	public Stream<Product> getAllHavingVertical() {
-		Criteria c = new Criteria("vertical").exists()
-				;
-
-
-		NativeQueryBuilder initialQueryBuilder = new NativeQueryBuilder().withQuery(new CriteriaQuery(c));
-
-                initialQueryBuilder =  initialQueryBuilder.withSort(Sort.by(org.springframework.data.domain.Sort.Order.desc("scores.ECOSCORE.relativ.value")));
-
-		NativeQuery initialQuery = initialQueryBuilder.build();
-
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, currentIndex());
-		return iterator.stream().onClose(iterator::close).map(SearchHit::getContent);
-
-	}
-
 
 
 	/**
@@ -1102,71 +1041,6 @@ public class ProductRepository {
 	 * @param indexName
 	 * @return
 	 */
-
-	public Stream<Product> exportVerticalWithValidDateOrderByEcoscore(String vertical, boolean withExcluded) {
-		return exportVerticalWithValidDateOrderByEcoscore(vertical, null, withExcluded);
-	}
-
-    /**
-     * Export all aggregated data for a vertical, ordered by impact score descending.
-     *
-     * @param vertical the vertical identifier
-     * @param max maximum number of products to fetch
-     * @param withExcluded whether to include excluded products
-     * @return stream of products ordered by impact score
-     */
-    public Stream<Product> exportVerticalWithValidDateOrderByImpactScore(String vertical, Integer max, boolean withExcluded)
-    {
-        Criteria criteria = new Criteria("vertical").is(vertical)
-                .and(getRecentPriceQuery());
-
-        if (!withExcluded) {
-            criteria = criteria.and(new Criteria("excluded").is(false));
-        }
-
-        criteria = criteria.and(new Criteria("scores.ECOSCORE.value").exists());
-
-        SortOptions impactScoreSort = new SortOptions.Builder()
-                .field(new FieldSort.Builder()
-                        .field("scores.ECOSCORE.value")
-                        .order(SortOrder.Desc)
-                        .unmappedType(FieldType.Float)
-                        .missing("_last")
-                        .build())
-                .build();
-
-        NativeQueryBuilder queryBuilder = new NativeQueryBuilder()
-                .withQuery(new CriteriaQuery(criteria))
-                .withSort(impactScoreSort);
-
-        if (max != null) {
-            queryBuilder = queryBuilder.withMaxResults(max);
-        }
-
-        NativeQuery query = queryBuilder.build();
-
-        try {
-            var iterator = elasticsearchOperations
-                    .searchForStream(query, Product.class, currentIndex());
-            return iterator.stream().onClose(iterator::close)
-                    .map(SearchHit::getContent);
-        } catch (Exception e) {
-            elasticLog(e);
-            throw e;
-        }
-    }
-
-    /**
-     * Export all aggregated data for a vertical, ordered by impact score descending.
-     *
-     * @param vertical the vertical identifier
-     * @param withExcluded whether to include excluded products
-     * @return stream of products ordered by impact score
-     */
-    public Stream<Product> exportVerticalWithValidDateOrderByImpactScore(String vertical, boolean withExcluded)
-    {
-        return exportVerticalWithValidDateOrderByImpactScore(vertical, null, withExcluded);
-    }
 
 	/**
 	 * Products index or alias this repository reads and writes: {@code product-index.name}, else
@@ -1674,35 +1548,6 @@ public class ProductRepository {
 		return result;
 	}
 
-	/**
-	 * Get multiple data from ids
-	 * @param title
-	 * @return
-	 */
-	public List<Product> getByTitle(String title) {
-		// Setting the query
-
-		return getByTitle(title, MAX_TITLE_ITEMS_TO_FETCH);
-
-	}
-
-	/**
-	 * Get multiple data from ids
-	 * @param title
-	 * @return
-	 */
-	public List<Product> getByTitle(String title, int maxItems) {
-		// Setting the query
-
-		List<String> words = List.of(title.split(" "));
-		NativeQueryBuilder esQuery = new NativeQueryBuilder()
-				.withQuery(new CriteriaQuery(new Criteria("offerNames").matchesAll(words)))
-				.withSourceFilter(productFieldsWithoutEmbeddingSourceFilter());
-		SearchHits<Product> results = search(esQuery.withPageable(PageRequest.of(0, maxItems)).build());
-		return results.stream().map(SearchHit::getContent).collect(Collectors.toList());
-
-	}
-
 
 	/**
 	 * Products read before a realtime aggregation, keyed by their numeric id.
@@ -1790,23 +1635,11 @@ public class ProductRepository {
 		return elasticsearchOperations.count(Query.findAll(), currentIndex());
 	}
 
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public Long countMainIndexHavingRecentPrices() {
-                CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery());
-                return elasticsearchOperations.count(query, currentIndex());
-        }
-
         static Set<String> computeMissingIds(Collection<Long> ids, Map<String, ?> existingResults) {
                 return ids.stream()
                                 .map(String::valueOf)
                                 .filter(id -> !existingResults.containsKey(id))
                                 .collect(Collectors.toSet());
-        }
-
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public Long countMainIndexHavingVertical() {
-                CriteriaQuery query = new CriteriaQuery(new Criteria("vertical").exists());
-                return elasticsearchOperations.count(query, currentIndex());
         }
 
         /**
@@ -1947,30 +1780,6 @@ public class ProductRepository {
         }
 
         /**
-         * Compute absolute cardinality statistics for a score within a vertical.
-         *
-         * @param scoreName score name to aggregate
-         * @param vertical  vertical identifier
-         * @return cardinality statistics or {@code null} if the score is missing
-         */
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public org.open4goods.model.rating.Cardinality scoreAbsoluteCardinality(String scoreName, String vertical) {
-                return scoreCardinalityForField(scoreName, vertical, "scores." + scoreName + ".absolute.value");
-        }
-
-        /**
-         * Compute relative cardinality statistics for a score within a vertical.
-         *
-         * @param scoreName score name to aggregate
-         * @param vertical  vertical identifier
-         * @return cardinality statistics or {@code null} if the score is missing
-         */
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public org.open4goods.model.rating.Cardinality scoreRelativCardinality(String scoreName, String vertical) {
-                return scoreCardinalityForField(scoreName, vertical, "scores." + scoreName + ".relativ.value");
-        }
-
-        /**
          * Aggregate score values for the given field path using Elasticsearch extended stats.
          *
          * @param scoreName score name used for logging
@@ -2017,12 +1826,6 @@ public class ProductRepository {
         }
 
 
-	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-	public Long countMainIndexHavingRecentUpdate() {
-		CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery());
-		return elasticsearchOperations.count(query, currentIndex());
-	}
-
     /**
      * Counts products whose {@code gtinInfos.upcType} matches any of the supplied barcode types.
      *
@@ -2049,41 +1852,6 @@ public class ProductRepository {
     public long countItemsByVertical(String vertical) {
         return elasticsearchOperations.count(new CriteriaQuery(new Criteria("vertical").is(vertical)), currentIndex());
     }
-
-	@Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-	public Map<Integer, Long> byTaxonomy() {
-
-		// Setting the query
-		NativeQueryBuilder esQuery = new NativeQueryBuilder().withQuery(new CriteriaQuery( new Criteria("id").exists()));
-
-		// Adding standard aggregations
-		esQuery = esQuery
-				.withAggregation("taxonomy", 	Aggregation.of(a -> a.terms(ta -> ta.field("googleTaxonomyId").size(50000))  ))
-				.withSourceFilter(noSourceFilter())
-				;
-
-		SearchHits<Product> results = search(esQuery.build());
-
-
-		// Handling aggregations results if relevant
-		//TODO(p3,safety) : this cast should be avoided
-		ElasticsearchAggregations aggregations = (ElasticsearchAggregations)results.getAggregations();
-
-
-		///////
-		// Numeric aggregations
-		///////
-		LongTermsAggregate taxonomy = aggregations.get("taxonomy").aggregation().getAggregate().lterms();
-
-		Map<Integer, Long> ret = new HashMap<>();
-		for (LongTermsBucket b : taxonomy.buckets().array()) {
-			ret.put(new Long(b.key()).intValue(), b.docCount());
-		}
-
-
-		return ret;
-
-	}
 
 	/**
 	 * Return all products matching the vertical in the config or already having a
