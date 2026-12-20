@@ -12,6 +12,25 @@ The index is the Spring property `product-index.name`, default
 the alias, the `api` never creates the index, and the field limit below is
 read and raised on each concrete index behind it.
 
+## Vertical indexes (ADR 0026, lot 2)
+
+The `api` property `product-index.vertical-indexes` (comma-separated vertical
+ids, empty by default) lists the verticals whose products are also written to
+the alias `products-v-<verticalId>`, by `ProductIndexWriter`
+(product-repository). Empty, every write is the former request on the global
+index. Not empty:
+
+- a full write of a listed vertical indexes the global index and the vertical
+  alias in the same bulk; the writer first reads `vertical` from the global
+  index (`mget`, 200 ids at most) and deletes the id from the previous vertical
+  alias when it changed;
+- vertical items carry `require_alias`: a vertical index not created yet
+  refuses them instead of being auto-created;
+- an item refused by a vertical index is counted with the full indexation
+  rejections and logged at ERROR (`vertical index items refused by
+  Elasticsearch, global writes kept`); the global write is kept and the nightly
+  batch rewrites the vertical.
+
 ## Who writes it
 
 Only the `api` writes the products index mapping, once per startup, after its

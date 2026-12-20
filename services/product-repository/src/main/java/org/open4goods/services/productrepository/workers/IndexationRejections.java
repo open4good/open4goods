@@ -30,7 +30,16 @@ public class IndexationRejections {
 	 * @return the number of documents recorded
 	 */
 	public int record(BulkFailureException failure) {
-		Map<String, BulkFailureException.FailureDetails> failed = failure.getFailedDocuments();
+		return record(failure.getFailedDocuments());
+	}
+
+	/**
+	 * Records documents refused by Elasticsearch.
+	 *
+	 * @param failed the refused documents, by id
+	 * @return the number of documents recorded
+	 */
+	public int record(Map<String, BulkFailureException.FailureDetails> failed) {
 		if (failed == null || failed.isEmpty()) {
 			return 0;
 		}
