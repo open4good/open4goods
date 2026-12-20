@@ -589,8 +589,8 @@ public class VerticalsConfigService {
 
 	/**
 	 * Scans {@code classpath*:guides/{vertical-id}/*.md} and appends each guide
-	 * slug to the matching {@link VerticalConfig} ({@code guides/default/} to
-	 * {@link #getDefaultGuides()}). A guide whose front-matter says
+	 * slug, with its front-matter {@code title}, to the matching {@link VerticalConfig}
+	 * ({@code guides/default/} to {@link #getDefaultGuides()}). A guide whose front-matter says
 	 * {@code draft: true} or {@code published: false} is left out: it stays off
 	 * the sitemap and the category listings, while the frontend still serves a
 	 * draft at its URL for review on beta (see {@link #isListedGuide(Map)}). The
@@ -655,6 +655,10 @@ public class VerticalsConfigService {
 			if (!target.getGuides().contains(slug)) {
 				target.getGuides().add(slug);
 				logger.info("Loaded guide '{}' for vertical '{}'", slug, verticalId);
+			}
+			Object title = frontMatter.get("title");
+			if (title != null && !String.valueOf(title).isBlank()) {
+				target.getGuideTitles().put(slug, String.valueOf(title).strip());
 			}
 		}
 	}

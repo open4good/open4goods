@@ -84,6 +84,14 @@ class VerticalsConfigServiceGuidesTest {
     }
 
     @Test
+    void keepsTheFrontMatterTitleOfAListedGuide() {
+        // The home links show this title instead of the slug (GOU-4601).
+        assertThat(verticalsConfigService.getConfigById("tv").getGuideTitles())
+                .containsEntry("guide-normal", "Guide normal")
+                .doesNotContainKeys("guide-draft", "guide-explicitly-published", "guide-without-front-matter");
+    }
+
+    @Test
     void appliesTheSameRuleToDefaultGuides() {
         assertThat(verticalsConfigService.getDefaultGuides())
                 .contains("default-normal")

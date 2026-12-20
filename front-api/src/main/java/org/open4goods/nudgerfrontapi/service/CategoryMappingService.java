@@ -114,6 +114,7 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalHomeDescription(),
                 i18n == null ? null : i18n.getVerticalHomeUrl(),
                 defaultList(verticalConfig.getGuides()),
+                defaultMap(verticalConfig.getGuideTitles()),
                 mapPopularAttributes(verticalConfig, domainLanguage),
                 defaultSet(verticalConfig.getAggregatedScores()),
                 mapNudgeToolConfig(verticalConfig.getNudgeToolConfig(), verticalConfig, domainLanguage),

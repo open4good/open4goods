@@ -446,6 +446,11 @@ public class VerticalConfig {
 	private List<String> guides = new ArrayList<>();
 
 	/**
+	 * Front-matter title of each listed guide, keyed by its slug (GOU-4601).
+	 */
+	private Map<String, String> guideTitles = new LinkedHashMap<>();
+
+	/**
 	 * The nudge tool configuration displayed to guide user selection.
 	 */
 	@JsonMerge
@@ -1358,6 +1363,14 @@ public class VerticalConfig {
 
 	public void setGuides(List<String> guides) {
 		this.guides = guides;
+	}
+
+	public Map<String, String> getGuideTitles() {
+		return guideTitles;
+	}
+
+	public void setGuideTitles(Map<String, String> guideTitles) {
+		this.guideTitles = guideTitles;
 	}
 
 	public List<EprelModelAliasTable> getEprelModelAliases() {

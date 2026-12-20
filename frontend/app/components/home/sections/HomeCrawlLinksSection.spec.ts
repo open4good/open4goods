@@ -26,8 +26,6 @@ vi.mock('~/composables/categories/useVerticalsLinks', () => ({
     ]),
 }))
 
-registerEndpoint('/api/stats/random', () => [])
-
 // GOU-4454: with more than 8 guides, the last guide of a vertical dropped out of the home page.
 describe('HomeCrawlLinksSection guides', () => {
   it('links every guide, the last one of each vertical included', async () => {
@@ -41,5 +39,23 @@ describe('HomeCrawlLinksSection guides', () => {
       '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes'
     )
     expect(hrefs).toContain('/televiseurs/tv-4')
+  })
+
+  // GOU-4601: the block lists buying guides only, no random products.
+  it('links guides only, never a product', async () => {
+    const randomProducts = vi.fn(() => [
+      { fullSlug: '/6930265331875-hce200e', slug: 'hce200e', offersCount: 5 },
+    ])
+    registerEndpoint('/api/stats/random', randomProducts)
+
+    const wrapper = await mountSuspended(HomeCrawlLinksSection)
+    await flushPromises()
+
+    const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
+
+    expect(randomProducts).not.toHaveBeenCalled()
+    expect(hrefs).toHaveLength(11)
+    expect(hrefs).not.toContain('/6930265331875-hce200e')
+    expect(wrapper.findAll('h3')).toHaveLength(0)
   })
 })

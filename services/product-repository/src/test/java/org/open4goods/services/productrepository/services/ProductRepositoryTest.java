@@ -120,21 +120,6 @@ class ProductRepositoryTest
     }
 
     @Test
-    void getRandomProductsWithVerticalIdAddsCriteria()
-    {
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(searchHits);
-
-        repository.getRandomProducts(10, 3, "test-vertical");
-
-        ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
-
-        NativeQuery submittedQuery = queryCaptor.getValue();
-        assertThat(submittedQuery).isNotNull();
-        assertProductProjection(submittedQuery.getSourceFilter());
-    }
-
-    @Test
     void countMainIndexHavingScoreWithFiltersReturnsCount()
     {
         when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(17L);
