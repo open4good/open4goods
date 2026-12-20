@@ -56,7 +56,7 @@ class AddedTextBackfillIT {
 			.withEnv("xpack.security.enabled", "false")
 			.withEnv("discovery.type", "single-node");
 
-	private static final String INDEX = Product.DEFAULT_REPO;
+	private static final String INDEX = Product.INDEX_ALIAS;
 
 	static ElasticsearchClient client;
 	static ElasticsearchOperations operations;
