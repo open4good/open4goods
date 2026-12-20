@@ -82,7 +82,7 @@ class ProductRepositoryVerticalIndexReadIT {
 
         List<Product> tv = List.of(rated(1, "tv", 3.0), rated(2, "tv", 4.0), unrated(3, "tv"));
         List<Product> oven = List.of(rated(10, "oven", 2.0), unrated(11, "oven"));
-        save(IndexCoordinates.of(Product.DEFAULT_REPO), Stream.of(tv, oven, List.of(rated(20, "laptop", 6.0)))
+        save(IndexCoordinates.of(Product.INDEX_ALIAS), Stream.of(tv, oven, List.of(rated(20, "laptop", 6.0)))
                 .flatMap(List::stream).toList());
         save(verticalIndex("tv"), Stream.concat(tv.stream(), Stream.of(rated(4, "tv", 5.0))).toList());
         save(verticalIndex("oven"), Stream.concat(oven.stream(), Stream.of(rated(12, "oven", 1.0))).toList());
