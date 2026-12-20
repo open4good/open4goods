@@ -136,6 +136,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   pratique" routine): `products-moustik`, `vertical = {vertical-id}`, `offersCount >= 1`,
   `excluded = false`, plus the `activatedFilters` with the operators above. Without
   `excluded = false` the count overstates the page total.
+- The category page titles each `group` of `subsets` with `category.fastFilters.groups.<group>`
+  of the frontend locales, otherwise with the code name in English. A new group adds its label in
+  `fr-FR.json` and `en-US.json`; `FastFilterGroupLabelsTest` checks every vertical (GOU-4604).
 
 ## Units and plausible ranges of numeric attributes
 

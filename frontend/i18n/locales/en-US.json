@@ -868,7 +868,13 @@
         "default": "Other quick filters",
         "price": "Price",
         "screen_size": "Screen size",
-        "impactscore": "Impact Score"
+        "impactscore": "Impact Score",
+        "capacity": "Capacity",
+        "features": "Features",
+        "installation": "Installation",
+        "noise": "Noise",
+        "storage": "Storage",
+        "volume": "Volume"
       },
       "navigation": {
         "next": "Scroll next quick filters",

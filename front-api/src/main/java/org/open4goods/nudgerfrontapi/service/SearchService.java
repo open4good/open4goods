@@ -2281,8 +2281,6 @@ public class SearchService {
 					product.getVertical() == null ? null : verticalsConfigService.getConfigById(product.getVertical()));
 			yield score != null ? score.getValue() : null;
 		}
-		case "creationDate" -> product.getCreationDate();
-		case "lastChange" -> product.getLastChange();
 		default -> null;
 		};
 	}

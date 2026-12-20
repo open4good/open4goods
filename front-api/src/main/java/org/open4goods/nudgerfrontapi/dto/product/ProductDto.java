@@ -64,9 +64,7 @@ public record ProductDto(
                 offersCount("offersCount"),
                 brand("attributes.referentielAttributes.BRAND"),
                 model("attributes.referentielAttributes.MODEL"),
-                ecoscore("scores.ECOSCORE.value"),
-                creationDate("creationDate"),
-                lastChange("lastChange");
+                ecoscore("scores.ECOSCORE.value");
 
 
                 private final String text;
