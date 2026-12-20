@@ -110,9 +110,7 @@
   },
   "home": {
     "crawlLinks": {
-      "title": "Nos guides et produits à découvrir",
-      "guides": "Guides d'achat",
-      "products": "Produits à comparer"
+      "title": "Nos guides d'achat"
     },
     "seo": {
       "title": "Nudger {'|'} Comparateur de prix et d'Impact Score",

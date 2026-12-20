@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.dto.category;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -39,6 +40,9 @@ public record VerticalConfigDto(
         String verticalHomeUrl,
         @Schema(description = "Buying-guide slugs discovered under guides/{vertical-id}.")
         List<String> guides,
+        @Schema(description = "Front-matter title of each buying guide, keyed by its slug.",
+                example = "{\"combien-de-ports-hdmi-pour-une-tv\": \"Combien de ports HDMI faut-il sur une TV ?\"}")
+        Map<String, String> guideTitles,
         @Schema(description = "Popular attributes resolved to their full configuration metadata.")
         List<AttributeConfigDto> popularAttributes,
         @Schema(description = "Identifiers of composite scores aggregating score attributes for the vertical.")

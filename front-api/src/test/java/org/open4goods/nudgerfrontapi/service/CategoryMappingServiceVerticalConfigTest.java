@@ -113,11 +113,14 @@ class CategoryMappingServiceVerticalConfigTest {
     void toVerticalConfigDtosExposeGuideSlugs() {
         VerticalConfig config = createVerticalConfig("tv", 3);
         config.setGuides(List.of("meilleur-televiseur-caravane-camping-car"));
+        config.getGuideTitles().put("meilleur-televiseur-caravane-camping-car", "Quel téléviseur pour une caravane ?");
 
         VerticalConfigDto summary = service.toVerticalConfigDto(config, DomainLanguage.fr);
         VerticalConfigFullDto full = service.toVerticalConfigFullDto(config, DomainLanguage.fr);
 
         assertThat(summary.guides()).containsExactly("meilleur-televiseur-caravane-camping-car");
+        assertThat(summary.guideTitles())
+                .containsExactly(Map.entry("meilleur-televiseur-caravane-camping-car", "Quel téléviseur pour une caravane ?"));
         assertThat(full.guides()).containsExactly("meilleur-televiseur-caravane-camping-car");
     }
 
