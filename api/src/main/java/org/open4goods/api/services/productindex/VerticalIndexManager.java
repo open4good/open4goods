@@ -35,7 +35,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * {@link VerticalIndexMappingFactory} is compared with the live one on the generated objects ({@code scores},
  * {@code attributes.indexed}):
  * <ul>
- * <li>no index: created, with both aliases ({@link Action#CREATED});</li>
+ * <li>no index: created, filled by the {@link VerticalIndexCopier}, then put behind both aliases, so a search never
+ * reads it half filled; the products changed meanwhile are copied again ({@link Action#CREATED});</li>
  * <li>every live field still generated identically: {@code PUT _mapping}, which adds the new keys and the additive
  * changes of the base mapping ({@link Action#MAPPING_UPDATED});</li>
  * <li>otherwise (key removed, type changed): a new index is created, filled by the {@link VerticalIndexCopier},
@@ -128,28 +129,23 @@ public class VerticalIndexManager implements ApplicationRunner {
 		Set<String> liveIndexes = indexesOf(alias);
 		Action action;
 		String index;
-		if (liveIndexes.isEmpty()) {
-			if (operations.indexOps(IndexCoordinates.of(alias)).exists()) {
-				throw new IllegalStateException(alias + " is a concrete index, not an alias: left to an Ops card");
-			}
-			index = create(alias, mapping);
-			switchAliases(index, alias, Set.of());
-			action = Action.CREATED;
+		if (liveIndexes.isEmpty() && operations.indexOps(IndexCoordinates.of(alias)).exists()) {
+			throw new IllegalStateException(alias + " is a concrete index, not an alias: left to an Ops card");
+		}
+		// Several indexes behind the alias should not happen: the newest one, by its epochMillis suffix, decides.
+		String live = liveIndexes.isEmpty() ? null : new TreeSet<>(liveIndexes).last();
+		if (live != null && additive(operations.indexOps(IndexCoordinates.of(live)).getMapping(), mapping)) {
+			requireAcknowledged(operations.indexOps(IndexCoordinates.of(live)).putMapping(mapping), "put mapping");
+			index = live;
+			action = Action.MAPPING_UPDATED;
 		} else {
-			// Several indexes behind the alias should not happen: the newest one, by its epochMillis suffix, decides.
-			String live = new TreeSet<>(liveIndexes).last();
-			Map<String, Object> liveMapping = operations.indexOps(IndexCoordinates.of(live)).getMapping();
-			if (additive(liveMapping, mapping)) {
-				requireAcknowledged(operations.indexOps(IndexCoordinates.of(live)).putMapping(mapping), "put mapping");
-				index = live;
-				action = Action.MAPPING_UPDATED;
-			} else {
-				Instant copyStart = clock.instant();
-				index = create(alias, mapping);
-				copier.copy(vertical.getId(), index, null);
-				switchAliases(index, alias, liveIndexes);
-				copier.copy(vertical.getId(), index, copyStart);
-				action = Action.REBUILT;
+			Instant copyStart = clock.instant();
+			index = create(alias, mapping);
+			copier.copy(vertical.getId(), index, null);
+			switchAliases(index, alias, liveIndexes);
+			copier.copy(vertical.getId(), index, copyStart);
+			action = live == null ? Action.CREATED : Action.REBUILT;
+			if (live != null) {
 				LOGGER.info("Vertical index: {} rebuilt, previous index(es) {} kept for rollback", alias, liveIndexes);
 			}
 		}

@@ -110,9 +110,10 @@ l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWri
 `product-index.vertical-indexes` (vide par défaut : rien n'est créé) : `products-v-<id>-<epochMillis>`, alias
 `products-v-<id>` et `products-verticals`. Mapping généré par `VerticalIndexMappingFactory` depuis `VerticalConfig`
 (`scores` et `attributes.indexed` en `dynamic: false`). Clé ajoutée : `PUT _mapping` ; clé retirée ou type changé :
-reconstruction avec bascule atomique des alias, index précédent gardé. La copie depuis le global
-(`VerticalIndexCopier`) arrive avec le lot 2b. Le front-api lit `products-v-<id>` pour la recherche de catégorie des
-verticales listées (lot 3, GOU-4651) : même valeur dans l'api et le front-api ; la bêta liste `tv`.
+reconstruction avec bascule atomique des alias, index précédent gardé. Création et reconstruction copient la
+verticale depuis le global (`GlobalVerticalIndexCopier`, exclus compris) avant de poser les alias. Le front-api lit
+`products-v-<id>` pour la recherche de catégorie des verticales listées (lot 3, GOU-4651) : même valeur dans l'api et
+le front-api ; la bêta liste `tv`.
 Doc : [products index mapping](../docs/operations/product-index-mapping.md#vertical-indexes-adr-0026-lot-2a-gou-4648).
 
 ## Groupes de fiches en double (GOU-2733)
