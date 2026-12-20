@@ -19,6 +19,11 @@ factualSummary:
 # missing_eprel_low_coverage (docs/impactscore/v2-design.md, section 3), unless lowCoverageExclusion is false.
 eprelRequired: false
 
+# Laptops have no EPREL record to take a model from: a laptop left without model by the model rules takes the family of
+# its titles (ThinkPad T14 Gen 3). 11,198 laptops with offers excluded for missing_model in beta on 2026-12-19,
+# GOU-4688. Rule and limits: verticals/README.md, "Model from the laptop family". Rollback: false.
+modelFamilyAsModelFallback: true
+
 # GOU-4532: while the vertical is hidden, the coverage rule is lifted. The thresholds excluded 18,748 of the 20,452
 # laptops with offers, out of search too. A laptop under the thresholds stays, not rated (FEW_CRITERIA,
 # NO_REAL_CRITERIA...). Set back to true (or remove) when the vertical opens.

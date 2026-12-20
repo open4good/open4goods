@@ -149,6 +149,29 @@ class ModelFamilyResolverTest {
 		assertThat(ModelFamilyResolver.compatible(a, b)).isEqualTo(compatible);
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', textBlock = """
+			LENOVO | THINKPAD T14 GEN 3        | ThinkPad T14 Gen 3
+			LENOVO | THINKPAD X1 CARBON GEN 9  | ThinkPad X1 Carbon Gen 9
+			LENOVO | THINKBOOK 14 G4PLUS IAP   | ThinkBook 14 G4+ IAP
+			HP     | ELITEBOOK X360 1040 G9    | EliteBook X360 1040 G9
+			HP     | ZBOOK POWER 16 G11        | ZBook Power 16 G11
+			DELL   | LATITUDE 7310 2IN1        | Latitude 7310 2-in-1
+			DELL   | PB14250 2IN1              | PB14250 2-in-1
+			LENOVO | IDEAPAD SLIM 5 14IRL8     | IdeaPad Slim 5 14IRL8
+			LENOVO | LOQ 15IRX10               | LOQ 15IRX10
+			DELL   | XPS 9310                  | XPS 9310
+			MSI    | P65 CREATOR 9SD           | P65 Creator 9SD
+			ACER   | TMP216 71 G3 TCO          | TMP216 71 G3 TCO
+			ASUS   | X1605VA                   | X1605VA
+			""")
+	void displayNameIsReadableAndGivesTheKeyBack(String brand, String family, String displayed) {
+		// GOU-4688: the model of a laptop without reference
+		assertThat(ModelFamilyResolver.displayName(family)).isEqualTo(displayed);
+		assertThat(normalize(displayed).replace("2 IN 1", "2IN1")).isEqualTo(family);
+		assertThat(new ModelFamilyResolver().resolveDeclared(brand, List.of(displayed)).family()).isEqualTo(family);
+	}
+
 	/**
 	 * Words a key leaves out: processor of a ThinkPad or a ZBook, from titles or a registry column, size of a one-digit
 	 * HP series; none for codes. A processor unknown or contradictory is not known.

@@ -424,4 +424,27 @@ keeps `missing_model` although its EPREL record is attached: 140 smartphones wit
 GOU-4248. Turning it off does not remove a model
 already taken; a later model from another source replaces it, as for any model the strict rules reject.
 
+## Model from the laptop family (GOU-4688)
+
+Laptops have no EPREL record, and the model rules leave many of them without model: merchants write the series
+("ThinkPad T14 Gen 3", "EliteBook 840 G6") but no reference, and the technical tokens (`DDR5-SDRAM`, `802.11BE`) are
+no model since GOU-4316. 11,198 laptops with offers were excluded for `missing_model` in beta on 2026-12-19. With
+`modelFamilyAsModelFallback: true` in a vertical, a product that has no model once the model rules have run (EPREL
+model, titles) takes the family that `ModelFamilyResolver` (api, `services/reference`) reads in its brand and offer
+titles, with the rule of the declared brand only, as P0-12 links registries (`Product.adoptModelFamily`).
+
+The family is written in a readable form (`ModelFamilyResolver.displayName`), not as its key: `ThinkPad T14 Gen 3`
+for `THINKPAD T14 GEN 3`, `EliteBook 840 G6`, `Latitude 7310 2-in-1`, `ThinkBook 14 G4+ IAP`, `X1605VA`. Series
+names take their makers' case, other words one capital, codes stay in capitals; normalising the readable form gives
+the key back, so the P0-12 linking reads the same family in it. Limits:
+
+- never over a model, never as alternate model, never a search key;
+- no family when the titles name several (`AMBIGUOUS`), when the brand has no rule in `ModelFamilyRules` (Apple,
+  generic brands) or when the rule finds none (consumer lines without rule);
+- the family is marked (`datasourceCodes` key `model.family`) and removed at each aggregation before the model rules:
+  a reference found since, or held as alternate model, takes its place, and a family that the titles no longer give
+  goes away. Turning the flag off removes every family at the next batch.
+
+`false` in `_default.yml`, `true` in `laptop.yml` only.
+
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).
