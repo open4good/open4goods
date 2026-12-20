@@ -274,7 +274,8 @@ public class SitemapGenerationService {
 			int verticalUrls = 0;
 			int canonicalisedDuplicates = 0;
 			try (Stream<Product> products = aggregatedDataRepository
-					.exportVerticalForSitemap(vertical.getId(), currentMethodologyVersion(vertical))) {
+					.exportVerticalForSitemap(vertical.getId(), currentMethodologyVersion(vertical),
+							currentMethodologyRevision(vertical))) {
 				for (Product product : (Iterable<Product>) products::iterator) {
 					// Single index rule: a duplicate page canonicalised to its master leaves the sitemap
 					// (GOU-2733), otherwise D2 decides (GOU-2705)
@@ -321,6 +322,18 @@ public class SitemapGenerationService {
 		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
 		return impactScoreConfig == null ? ImpactScoreConfig.METHODOLOGY_V1
 				: impactScoreConfig.effectiveMethodologyVersion();
+	}
+
+	/**
+	 * The vertical's matrix fingerprint: without offers, the sitemap keeps the impact scores of that revision only
+	 * (GOU-4734).
+	 *
+	 * @param vertical enabled vertical
+	 * @return the revision, {@code null} without ImpactScore configuration (no revision rule)
+	 */
+	static String currentMethodologyRevision(VerticalConfig vertical) {
+		ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
+		return impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
 	}
 
 	/**

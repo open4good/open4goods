@@ -1,6 +1,8 @@
 package org.open4goods.ui.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -94,7 +96,7 @@ class SitemapGenerationServiceTest {
 		Product duplicate = product(1L, "tv", "1-smart-tv-qe32ls03cbu-32-pouces");
 		Product bareGtinSlug = product(5L, "tv", "3701657201556");
 		Product blankSlug = product(6L, "tv", "  ");
-		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(
 				Stream.of(renamed, other, movedToDishwashers, withoutSlug, duplicate, bareGtinSlug, blankSlug));
 
 		assertThat(service.generate()).isTrue();
@@ -139,13 +141,21 @@ class SitemapGenerationServiceTest {
 		withFreshOffer.getPrice().getOffers().add(offer(NOW.minus(Duration.ofHours(5))));
 		Product withV2Score = product(2L, "tv", "2-v2-score");
 		withV2Score.setImpactScoreMeta(meta(2));
+		withV2Score.getImpactScoreMeta().setMethodologyRevision(impactScoreConfig.getMethodologyRevision());
+		withV2Score.setOffersCount(0);
 		Product withV1ScoreOnly = product(3L, "tv", "3-v1-score");
 		withV1ScoreOnly.setImpactScoreMeta(meta(1));
+		// GOU-4734: without offers, a score of an older revision of the matrix is not shown
+		Product withOldRevisionScore = product(6L, "tv", "6-old-revision-score");
+		withOldRevisionScore.setImpactScoreMeta(meta(2));
+		withOldRevisionScore.getImpactScoreMeta().setMethodologyRevision("00000000");
+		withOldRevisionScore.setOffersCount(0);
 		Product withStaleOfferOnly = unscored(4L, "4-stale-offer");
 		withStaleOfferOnly.getPrice().getOffers().add(offer(NOW.minus(Duration.ofDays(3))));
 		Product withNothing = unscored(5L, "5-nothing");
-		when(repository.exportVerticalForSitemap("tv", 2))
-				.thenReturn(Stream.of(withFreshOffer, withV2Score, withV1ScoreOnly, withStaleOfferOnly, withNothing));
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any()))
+				.thenReturn(Stream.of(withFreshOffer, withV2Score, withV1ScoreOnly, withOldRevisionScore,
+						withStaleOfferOnly, withNothing));
 
 		assertThat(service.generate()).isTrue();
 
@@ -171,9 +181,9 @@ class SitemapGenerationServiceTest {
 		Product ovenDuplicate = grouped(product(4L, "oven", "4-oven-duplicate"), 3L, 3L, 4L);
 		Product phoneMaster = grouped(product(5L, "smartphones", "5-phone-master"), 5L, 5L, 6L);
 		Product phoneVariant = grouped(product(6L, "smartphones", "6-phone-variant"), 5L, 5L, 6L);
-		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(Stream.of(tvMaster, tvDuplicate));
-		when(repository.exportVerticalForSitemap("oven", 1)).thenReturn(Stream.of(ovenMaster, ovenDuplicate));
-		when(repository.exportVerticalForSitemap("smartphones", 1)).thenReturn(Stream.of(phoneMaster, phoneVariant));
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(Stream.of(tvMaster, tvDuplicate));
+		when(repository.exportVerticalForSitemap(eq("oven"), eq(1), any())).thenReturn(Stream.of(ovenMaster, ovenDuplicate));
+		when(repository.exportVerticalForSitemap(eq("smartphones"), eq(1), any())).thenReturn(Stream.of(phoneMaster, phoneVariant));
 
 		assertThat(service.generate()).isTrue();
 
@@ -190,7 +200,7 @@ class SitemapGenerationServiceTest {
 		Path productPages = rootFolder.resolve("sitemap/fr/product-pages.xml");
 		Files.createDirectories(productPages.getParent());
 		Files.writeString(productPages, "previous complete sitemap");
-		when(repository.exportVerticalForSitemap("tv", 1))
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any()))
 				.thenThrow(new NullPointerException("elasticsearchOperations is null"));
 
 		assertThat(service.generate()).isFalse();
@@ -239,6 +249,7 @@ class SitemapGenerationServiceTest {
 		Map<String, Score> scores = new HashMap<>();
 		scores.put(Product.ECOSCORE_NAME, new Score(Product.ECOSCORE_NAME, 14.0));
 		product.setScores(scores);
+		product.setOffersCount(1);
 		return product;
 	}
 
@@ -282,7 +293,7 @@ class SitemapGenerationServiceTest {
 		wikiPage.setVerticalUrl("comment-choisir");
 		tv.i18n("fr").getWikiPages().add(wikiPage);
 		when(verticalsConfigService.getGuideLastModified("tv", "guide-date")).thenReturn(LocalDate.parse("2026-09-15"));
-		when(repository.exportVerticalForSitemap("tv", 1)).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(1), any())).thenReturn(Stream.of(product(1L, "tv", "1-oled-55")));
 
 		assertThat(service.generate()).isTrue();
 

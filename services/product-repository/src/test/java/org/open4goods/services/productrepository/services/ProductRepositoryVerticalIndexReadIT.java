@@ -180,7 +180,7 @@ class ProductRepositoryVerticalIndexReadIT {
     }
 
     private static List<Long> sitemap(ProductRepository repository, String vertical) {
-        try (Stream<Product> stream = repository.exportVerticalForSitemap(vertical, 1)) {
+        try (Stream<Product> stream = repository.exportVerticalForSitemap(vertical, 1, null)) {
             return stream.map(Product::getId).collect(Collectors.toList());
         }
     }

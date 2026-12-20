@@ -393,6 +393,7 @@ class ProductDuplicateGroupsTest {
 		for (int i = 0; i < offers; i++) {
 			product.getPrice().getOffers().add(offer("shop-" + (existing + i), FRESH));
 		}
+		product.setOffersCount(product.getPrice().getOffers().size());
 	}
 
 	private static Product scored(Product product, int methodologyVersion, double value) {
