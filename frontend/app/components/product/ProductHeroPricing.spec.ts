@@ -336,6 +336,35 @@ describe('ProductHeroPricing', () => {
     await wrapper.unmount()
   })
 
+  it('shows a page served under both second-hand states once (GOU-4580)', async () => {
+    const used = {
+      price: 300,
+      currency: 'EUR',
+      datasourceName: 'backmarket.fr',
+      url: 'https://shop.example/1',
+      condition: 'OCCASION',
+    }
+    const wrapper = await createWrapper(
+      {
+        offersCount: 2,
+        bestPrice: used,
+        bestOccasionOffer: used,
+        headlineOffer: used,
+        offersByCondition: {
+          OCCASION: [used],
+          REFURBISHED: [{ ...used, condition: 'REFURBISHED' }],
+        },
+      } as unknown as NonNullable<ProductDto['offers']>,
+      'french'
+    )
+
+    expect(wrapper.findAll('.product-buy-box__offer-name')).toHaveLength(0)
+    expect(wrapper.get('.product-buy-box__head').text()).toContain('1 offre')
+    expect(wrapper.text()).not.toContain('2 offres')
+
+    await wrapper.unmount()
+  })
+
   it('gathers occasion and refurbished offers in one panel and names the state of each (GOU-4579)', async () => {
     const offer = (price: number, condition: string, datasourceName: string) => ({
       price,

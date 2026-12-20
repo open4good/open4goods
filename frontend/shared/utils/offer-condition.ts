@@ -41,21 +41,33 @@ export const isRefurbished = (condition: string | null | undefined): boolean =>
 /**
  * Offers of a bucket. front-api indexes `offersByCondition` by exact condition, each list cheapest first: the
  * second-hand lists are merged in the same order.
+ *
+ * An offer whose merchant changes its state from used to refurbished is served under both for up to two days
+ * (GOU-4580): the same page is one offer, the refurbished one.
  */
-export const offersOfBucket = <T extends { price?: number | null }>(
+export const offersOfBucket = <
+  T extends { price?: number | null; url?: string | null },
+>(
   offersByCondition: Record<string, T[]> | null | undefined,
   bucket: OfferBucket
 ): T[] => {
-  const lists = Object.entries(offersByCondition ?? {}).flatMap(
-    ([condition, offers]) =>
-      resolveOfferBucket(condition) === bucket && Array.isArray(offers)
-        ? [offers]
-        : []
-  )
+  const lists = Object.entries(offersByCondition ?? {})
+    .filter(
+      ([condition, offers]) =>
+        resolveOfferBucket(condition) === bucket && Array.isArray(offers)
+    )
+    .sort(([a], [b]) => Number(isRefurbished(b)) - Number(isRefurbished(a)))
+    .map(([, offers]) => offers)
 
-  return lists.length > 1
-    ? lists.flat().sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity))
-    : (lists[0] ?? [])
+  if (lists.length < 2) {
+    return lists[0] ?? []
+  }
+
+  const urls = new Set<string>()
+  return lists
+    .flat()
+    .filter(({ url }) => !url || (!urls.has(url) && Boolean(urls.add(url))))
+    .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity))
 }
 
 /** Key of a condition facet: the second-hand conditions share the one the filters send. */
@@ -65,9 +77,12 @@ export const resolveConditionFacetKey = (condition: string): string =>
     : condition
 
 const widenSecondHandFilter = (filter: Filter): Filter =>
-  filter.field === OFFER_CONDITION_FIELD &&
+  filter?.field === OFFER_CONDITION_FIELD &&
   filter.operator === 'term' &&
-  filter.terms?.some(term => resolveOfferBucket(term) === 'occasion')
+  Array.isArray(filter.terms) &&
+  filter.terms.some(
+    term => typeof term === 'string' && resolveOfferBucket(term) === 'occasion'
+  )
     ? {
         ...filter,
         terms: [...new Set([...filter.terms, ...SECOND_HAND_CONDITIONS])],
@@ -78,20 +93,23 @@ const widenSecondHandFilter = (filter: Filter): Filter =>
  * Makes the « occasion » filter match every second-hand condition. The pages and their links only carry
  * `OCCASION`, while front-api compares exact terms (several terms of a filter are alternatives): the server
  * routes widen the filter just before the search, so links shared before `REFURBISHED` existed follow too.
+ * The body comes from the browser unchecked: what is not a filter is left to front-api to refuse.
  */
 export const widenSecondHandFilters = (
   request: FilterRequestDto | undefined
 ): FilterRequestDto | undefined =>
   request && {
     ...request,
-    ...(request.filters && {
+    ...(Array.isArray(request.filters) && {
       filters: request.filters.map(widenSecondHandFilter),
     }),
-    ...(request.filterGroups && {
+    ...(Array.isArray(request.filterGroups) && {
       filterGroups: request.filterGroups.map(group => ({
         ...group,
-        ...(group.must && { must: group.must.map(widenSecondHandFilter) }),
-        ...(group.should && {
+        ...(Array.isArray(group?.must) && {
+          must: group.must.map(widenSecondHandFilter),
+        }),
+        ...(Array.isArray(group?.should) && {
           should: group.should.map(widenSecondHandFilter),
         }),
       })),

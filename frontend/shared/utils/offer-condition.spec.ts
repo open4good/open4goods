@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { FilterRequestDto } from '~~/shared/api-client'
+
 import {
   offersOfBucket,
   resolveOfferBucket,
@@ -29,6 +31,42 @@ describe('offer condition buckets (GOU-4579)', () => {
     ])
     expect(offersOfBucket(offers, 'new')).toEqual([{ price: 500 }])
     expect(offersOfBucket(undefined, 'occasion')).toEqual([])
+  })
+
+  it('counts a page served under both second-hand states once, as refurbished', () => {
+    const url = 'https://shop.example/1'
+    const other = { price: 310, url: 'https://shop.example/2' }
+
+    expect(
+      offersOfBucket(
+        {
+          OCCASION: [{ price: 300, url, condition: 'OCCASION' }, other],
+          REFURBISHED: [{ price: 300, url, condition: 'REFURBISHED' }],
+        },
+        'occasion'
+      )
+    ).toEqual([{ price: 300, url, condition: 'REFURBISHED' }, other])
+  })
+
+  it('leaves a malformed body as it is, for front-api to refuse', () => {
+    for (const body of [
+      { filters: [null] },
+      { filters: 'OCCASION' },
+      {
+        filters: [
+          { field: 'price.conditions', operator: 'term', terms: 'OCCASION' },
+          { field: 'price.conditions', operator: 'term', terms: [1, null] },
+        ],
+      },
+      { filterGroups: [null] },
+    ]) {
+      expect(() =>
+        widenSecondHandFilters(body as unknown as FilterRequestDto)
+      ).not.toThrow()
+    }
+    expect(
+      widenSecondHandFilters({ filters: [null] } as unknown as FilterRequestDto)
+    ).toEqual({ filters: [null] })
   })
 
   it('widens the second-hand filters, groups included, and nothing else', () => {

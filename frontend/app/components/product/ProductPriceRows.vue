@@ -88,7 +88,7 @@
 
         <!-- Alternatives Dropdown -->
         <v-menu
-          v-if="badge.hasAlternatives"
+          v-if="badge.alternatives.length"
           location="bottom end"
           :close-on-content-click="true"
         >
@@ -268,21 +268,27 @@ const getBucketOffers = (bucket: OfferBucket): PriceOffer[] =>
 const getAlternatives = (
   bucket: OfferBucket,
   bestOffer: PriceOffer
-): AlternativeOffer[] =>
-  getBucketOffers(bucket)
-    .filter(o => o.url !== bestOffer.url)
-    .map((o, index) => ({
-      id: deterministicId(o.url ?? undefined, index),
-      merchantName: o.datasourceName ?? 'Unknown',
-      conditionLabel:
-        isRefurbished(o.condition) === isRefurbished(bestOffer.condition)
-          ? null
-          : resolveUsedLabel(o),
-      priceLabel: formatOfferPrice(o) || 'N/A',
-      favicon: o.favicon ?? undefined,
-      url: resolveUrl(o), // Apply same URL resolution logic
-      offer: o,
-    }))
+): AlternativeOffer[] => {
+  const offers = getBucketOffers(bucket)
+
+  // The only offer of a bucket is the best one, even when its link differs.
+  return offers.length < 2
+    ? []
+    : offers
+        .filter(o => o.url !== bestOffer.url)
+        .map((o, index) => ({
+          id: deterministicId(o.url ?? undefined, index),
+          merchantName: o.datasourceName ?? 'Unknown',
+          conditionLabel:
+            isRefurbished(o.condition) === isRefurbished(bestOffer.condition)
+              ? null
+              : resolveUsedLabel(o),
+          priceLabel: formatOfferPrice(o) || 'N/A',
+          favicon: o.favicon ?? undefined,
+          url: resolveUrl(o), // Apply same URL resolution logic
+          offer: o,
+        }))
+}
 
 type Badge = {
   key: string
@@ -297,7 +303,6 @@ type Badge = {
   merchantName?: string
   url?: string
   offer?: PriceOffer
-  hasAlternatives: boolean
   alternatives: AlternativeOffer[]
 }
 
@@ -334,7 +339,6 @@ const offerBadges = computed<Badge[]>(() => {
         merchantName: newOffer.datasourceName ?? undefined,
         url,
         offer: newOffer,
-        hasAlternatives: getBucketOffers('new').length > 1,
         alternatives: getAlternatives('new', newOffer),
       })
     }
@@ -361,7 +365,6 @@ const offerBadges = computed<Badge[]>(() => {
         merchantName: occasionOffer.datasourceName ?? undefined,
         url,
         offer: occasionOffer,
-        hasAlternatives: getBucketOffers('occasion').length > 1,
         alternatives: getAlternatives('occasion', occasionOffer),
       })
     }
@@ -392,7 +395,6 @@ const offerBadges = computed<Badge[]>(() => {
         merchantName: fallbackOffer?.datasourceName ?? undefined,
         url,
         offer: fallbackOffer,
-        hasAlternatives: false,
         alternatives: [],
       })
     }

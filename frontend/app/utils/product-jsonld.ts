@@ -627,8 +627,8 @@ export const buildProductJsonLdGraph = (
     .map(offer => offer.priceCurrency)
     .find(isNonEmptyString)
   // No itemCondition on the AggregateOffer: a bucket may mix used and
-  // refurbished offers. Each Offer carries its own, and the cheapest one is the
-  // headline offer, with the state of the buy box and of the Google CSS input.
+  // refurbished offers. Each Offer carries its own: the headline offer has the
+  // state of the buy box and of the Google CSS input.
   // Google rejects an AggregateOffer without lowPrice or priceCurrency
   // (Product snippets, critical issue): it is emitted complete or not at all.
   const aggregateOffer =

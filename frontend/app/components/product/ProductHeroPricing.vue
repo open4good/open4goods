@@ -201,6 +201,11 @@ const isSameOffer = (
     return false
   }
 
+  // One page of a merchant is one offer, whatever the state it is listed under.
+  if (offer.url && offer.url === bestOffer.url) {
+    return true
+  }
+
   // Compare merchant, price and state only; URLs can differ across affiliation
   // tokens for the same underlying offer.
   return (
@@ -249,7 +254,6 @@ const offersListByCondition = computed<Record<OfferCondition, OfferOption[]>>(
     occasion: buildOffersList('occasion'),
   })
 )
-
 
 const productGtin = computed(
   () => props.product.gtin ?? props.product.base?.gtin
@@ -396,7 +400,6 @@ type ConditionPanel = {
   trendIcon: string | null
 }
 
-
 const conditionPanels = computed<ConditionPanel[]>(() => {
   const offers = props.product.offers
   return conditionOrder.value.map(condition => {
@@ -454,7 +457,6 @@ const visiblePanels = computed<ConditionPanel[]>(() => {
   }
   return panels.filter(panel => panel.hasOffer)
 })
-
 
 const activeTab = ref<OfferCondition>(
   visiblePanels.value[0]?.condition ?? 'new'

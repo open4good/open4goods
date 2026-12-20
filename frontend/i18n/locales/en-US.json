@@ -3893,7 +3893,7 @@
         "subtitle": "Prefer new, refurbished, or both?",
         "options": {
           "new": "New",
-          "occasion": "Refurbished",
+          "occasion": "Used or refurbished",
           "any": "No preference"
         }
       },

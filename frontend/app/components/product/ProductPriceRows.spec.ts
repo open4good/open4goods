@@ -391,6 +391,32 @@ describe('ProductPriceRows', () => {
     vi.unstubAllGlobals()
   })
 
+  it('offers no empty menu when one page is listed under both second-hand states (GOU-4580)', async () => {
+    const used = {
+      price: 300,
+      currency: 'EUR',
+      datasourceName: 'backmarket.fr',
+      url: 'https://shop.example/1',
+      condition: 'OCCASION',
+    }
+    const wrapper = await mountComponent({
+      ...baseProduct,
+      offers: {
+        offersCount: 2,
+        bestOccasionOffer: used,
+        offersByCondition: {
+          OCCASION: [used],
+          REFURBISHED: [{ ...used, condition: 'REFURBISHED' }],
+        },
+      },
+    } as unknown as ProductCardDto)
+
+    expect(wrapper.text()).toContain('backmarket.fr')
+    expect(wrapper.find('.product-price-rows__more-btn').exists()).toBe(false)
+
+    await wrapper.unmount()
+  })
+
   it('tracks affiliate clicks before opening a contrib link', async () => {
     const product: ProductDto = {
       ...baseProduct,

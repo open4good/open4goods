@@ -970,6 +970,7 @@ import {
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import { isRefurbished } from '~~/shared/utils/offer-condition'
 import type {
   AttributeConfigDto,
   ProductDto,
@@ -1434,13 +1435,17 @@ const priceRows = computed<AttributeRow[]>(() => {
       key: 'occasion-price',
       icon: 'mdi-rotate-orbit',
       label: t('compare.pricing.occasionPrice'),
-      values: productEntries.value.map(entry =>
-        formatOfferPrice(
-          entry.product.offers?.bestOccasionOffer,
+      values: productEntries.value.map(entry => {
+        const offer = entry.product.offers?.bestOccasionOffer
+        const price = formatOfferPrice(
+          offer,
           n,
           entry.product.offers?.bestPrice?.currency
         )
-      ),
+        return price && isRefurbished(offer?.condition)
+          ? `${price} · ${t('product.price.condition.REFURBISHED')}`
+          : price
+      }),
       highlight: computeHighlightSet(occasionPrices, 'lower'),
       availability: occasionPrices.map(value => value != null),
     },

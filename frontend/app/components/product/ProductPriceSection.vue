@@ -451,6 +451,11 @@
                       </span>
                       <span class="product-price__history-cta-merchant">
                         {{ bestOccasionOffer.datasourceName }}
+                        <template
+                          v-if="isRefurbished(bestOccasionOffer.condition)"
+                        >
+                          · {{ $t('product.price.condition.REFURBISHED') }}
+                        </template>
                       </span>
                     </div>
                     <v-icon :icon="mdiOpenInNew" size="18" />
@@ -629,7 +634,10 @@ import type {
   ProductAggregatedPriceDto,
   ProductAggregatedPriceDtoConditionEnum,
 } from '~~/shared/api-client'
-import { OFFER_CONDITIONS } from '~~/shared/utils/offer-condition'
+import {
+  OFFER_CONDITIONS,
+  isRefurbished,
+} from '~~/shared/utils/offer-condition'
 import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'

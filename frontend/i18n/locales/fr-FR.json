@@ -3839,7 +3839,7 @@
         "subtitle": "Préférer l'occasion ou le reconditionné.",
         "options": {
           "new": "Neuf",
-          "occasion": "Reconditionné",
+          "occasion": "Occasion ou reconditionné",
           "any": "Peu importe"
         }
       },
