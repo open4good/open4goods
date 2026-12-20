@@ -293,6 +293,9 @@ public class ProductRepository {
 	/** Documents refused by Elasticsearch in the bulks of the full indexation queue (GOU-4535) */
 	private final IndexationRejections fullIndexationRejections = new IndexationRejections();
 
+	/** Writes the global index and the vertical indexes (ADR 0026); none until a constructor sets it */
+	private ProductIndexWriter indexWriter = new ProductIndexWriter(null, List.of(), fullIndexationRejections);
+
 	public ProductRepository() {
 
 
@@ -300,6 +303,7 @@ public class ProductRepository {
 
 	public ProductRepository(ElasticsearchOperations elasticsearchOperations) {
 		this.elasticsearchOperations = elasticsearchOperations;
+		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, List.of(), fullIndexationRejections);
 	}
 
 //	private ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -311,8 +315,17 @@ public class ProductRepository {
 
 	//TODO(p3,perf) : Virtual threads, but ko with visualVM profiling
 	public ProductRepository(IndexationConfig indexationConfig, ElasticsearchOperations elasticsearchOperations) {
+		this(indexationConfig, elasticsearchOperations, List.of());
+	}
+
+	/**
+	 * @param verticalIndexes verticals written to their own index ({@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY})
+	 */
+	public ProductRepository(IndexationConfig indexationConfig, ElasticsearchOperations elasticsearchOperations,
+			Collection<String> verticalIndexes) {
 
 		this.elasticsearchOperations = elasticsearchOperations;
+		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, verticalIndexes, fullIndexationRejections);
 		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
 		this.fullProductQueue = new LinkedBlockingQueue<>(indexationConfig.getProductsQueueMaxSize());
@@ -1403,14 +1416,7 @@ public class ProductRepository {
 	    logger.info("Indexing {} products", data.size());
 
 	    data.forEach(Product::refreshSources);
-	    List<IndexQuery> indexQueries = data.stream()
-	        .map(p -> new IndexQueryBuilder()
-	            .withId(String.valueOf(p.getId()))
-	            .withObject(p)
-	            .build())
-	        .collect(Collectors.toList());
-
-	    elasticsearchOperations.bulkIndex(indexQueries, currentIndex());
+	    indexWriter.index(data, currentIndex());
 	}
 
 	/**
@@ -1463,14 +1469,7 @@ public class ProductRepository {
 	public void forceIndex(Product data) {
 		logger.info("Indexing  product {}", data.gtin());
 		data.refreshSources();
-
-//		executor.submit(() -> {
-			elasticsearchOperations.save(data, currentIndex());
-//		});
-
-//		executor.submit(() -> {
-//			redisRepository.save(data);
-//		});
+		indexWriter.index(data, currentIndex());
 	}
 
 	/**
@@ -2234,9 +2233,20 @@ public class ProductRepository {
 		return partialProductQueue;
 	}
 
+	/**
+	 * Deletes a product by id, from the global index and its vertical index.
+	 *
+	 * @param p the product to delete
+	 */
 	public void delete(Product p) {
-		elasticsearchOperations.delete(p.gtin(), currentIndex());
+		indexWriter.delete(p, currentIndex());
+	}
 
+	/**
+	 * @return the writer of the global and vertical indexes (ADR 0026)
+	 */
+	public ProductIndexWriter getIndexWriter() {
+		return indexWriter;
 	}
 
 	public ElasticsearchOperations getElasticsearchOperations() {

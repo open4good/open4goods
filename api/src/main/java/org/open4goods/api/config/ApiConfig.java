@@ -89,6 +89,7 @@ import org.open4goods.services.feedservice.service.WebgainsFeedService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.prompt.service.PromptService;
 import org.open4goods.services.referencedatasets.config.yml.ReferenceDatasetsProperties;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
@@ -649,8 +650,9 @@ public class ApiConfig {
 
 	@Bean
 	@org.springframework.context.annotation.Profile("!local")
-	ProductRepository aggregatedDatasRepository(@Autowired final ApiProperties config, ElasticsearchOperations elasticsearchOperations) {
-		return new ProductRepository(config.getIndexationConfig(), elasticsearchOperations);
+	ProductRepository aggregatedDatasRepository(@Autowired final ApiProperties config, ElasticsearchOperations elasticsearchOperations,
+			@Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes) {
+		return new ProductRepository(config.getIndexationConfig(), elasticsearchOperations, verticalIndexes);
 	}
 
 	@Bean
