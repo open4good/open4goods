@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -47,6 +48,7 @@ import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingEntryDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRecallDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandServiceBarometerDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandSlugDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandVerticalScoreDto;
@@ -76,6 +78,8 @@ import org.springframework.stereotype.Service;
  * <li>only enabled verticals are read;</li>
  * <li>a brand exists for these endpoints when it has at least one rated product in an enabled vertical; its name is
  * the canonical name given by {@link BrandService#resolve(String)} (the referential's when the brand is known);</li>
+ * <li>{@link #brandSlugs} lists exactly the brands {@link #brand} serves, from the same {@link #servedBrands()}
+ * (GOU-4660);</li>
  * <li>the slug is derived from that canonical name only ({@link #slug(String)}): it never depends on a
  * {@code company-id};</li>
  * <li>below {@link BrandScoreService#MIN_RATED_PRODUCTS} rated products, the score is {@code null} and only the number
@@ -171,6 +175,20 @@ public class BrandPageService {
     }
 
     /**
+     * Brands served by {@link #brand(String, DomainLanguage)}, for the sitemap and the links (GOU-4660): one entry per
+     * slug, with the canonical name served for that slug. Same computation as the brand page ({@link #servedBrands()},
+     * cached brand scores of the enabled verticals): a slug is listed if and only if its brand page answers.
+     *
+     * @param domainLanguage requested language (the list does not depend on it)
+     * @return the served brands, sorted by slug; empty when no enabled vertical has a rated product
+     */
+    public List<BrandSlugDto> brandSlugs(DomainLanguage domainLanguage) {
+        return servedBrands().namesBySlug().entrySet().stream()
+                .map(entry -> new BrandSlugDto(entry.getKey(), entry.getValue().first()))
+                .toList();
+    }
+
+    /**
      * Brand page of a slug.
      *
      * <p>The enabled verticals are read in their display order. When two canonical names give the same slug (never
@@ -185,18 +203,11 @@ public class BrandPageService {
         if (StringUtils.isBlank(slug)) {
             return Optional.empty();
         }
-        List<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault(true);
-        List<VerticalBrandScores> allScores = new ArrayList<>(verticals.size());
-        TreeSet<String> names = new TreeSet<>();
-        for (VerticalConfig vertical : verticals) {
-            VerticalBrandScores scores = brandScoreService.scores(vertical.getId()).orElse(null);
-            allScores.add(scores);
-            if (scores != null) {
-                scores.brands().stream().map(BrandScore::brandName).filter(name -> slug.equals(slug(name)))
-                        .forEach(names::add);
-            }
-        }
-        if (names.isEmpty()) {
+        ServedBrands served = servedBrands();
+        List<VerticalConfig> verticals = served.verticals();
+        List<VerticalBrandScores> allScores = served.scores();
+        TreeSet<String> names = served.namesBySlug().get(slug);
+        if (names == null) {
             return Optional.empty();
         }
         if (names.size() > 1) {
@@ -230,6 +241,43 @@ public class BrandPageService {
         return Optional.of(new BrandDto(slug, name, List.copyOf(brandVerticals), commitments(companies.values()),
                 recalls.stream().limit(maxRecalls).map(BrandPageService::recall).toList(), recalls.size(),
                 serviceBarometer(name), brandService.isServiceBarometerPublisherBrand(name), news(name)));
+    }
+
+    /**
+     * Brands of the brand pages: the cached brand scores ({@link BrandScoreService#scores(String)}) of the enabled
+     * verticals, and the canonical names of their brands by slug. The single source of {@link #brand} and
+     * {@link #brandSlugs}; a name whose slug is empty is never served.
+     *
+     * @return the enabled verticals in display order, their scores at the same index ({@code null} when a vertical has
+     *         none), and the canonical names by slug, both sorted
+     */
+    private ServedBrands servedBrands() {
+        List<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault(true);
+        List<VerticalBrandScores> allScores = new ArrayList<>(verticals.size());
+        TreeMap<String, TreeSet<String>> namesBySlug = new TreeMap<>();
+        for (VerticalConfig vertical : verticals) {
+            VerticalBrandScores scores = brandScoreService.scores(vertical.getId()).orElse(null);
+            allScores.add(scores);
+            if (scores == null) {
+                continue;
+            }
+            for (BrandScore score : scores.brands()) {
+                String slug = slug(score.brandName());
+                if (!slug.isEmpty()) {
+                    namesBySlug.computeIfAbsent(slug, key -> new TreeSet<>()).add(score.brandName());
+                }
+            }
+        }
+        return new ServedBrands(verticals, allScores, namesBySlug);
+    }
+
+    /**
+     * @param verticals   enabled verticals, in display order
+     * @param scores      brand scores of each vertical, at the same index; {@code null} when it has none
+     * @param namesBySlug canonical names of the brands with a rated product, by slug
+     */
+    private record ServedBrands(List<VerticalConfig> verticals, List<VerticalBrandScores> scores,
+            TreeMap<String, TreeSet<String>> namesBySlug) {
     }
 
     /**

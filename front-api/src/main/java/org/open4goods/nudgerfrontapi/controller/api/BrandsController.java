@@ -1,11 +1,14 @@
 package org.open4goods.nudgerfrontapi.controller.api;
 
+import java.util.List;
+
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
+import org.open4goods.nudgerfrontapi.dto.brand.BrandSlugDto;
 import org.open4goods.nudgerfrontapi.service.BrandPageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +24,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -30,7 +34,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * Brand pages (GOU-3433, lot 1): the brand score per category and the real manufacturer of a brand in each category;
  * since lot 2 (GOU-3732), the brand page adds the public commitments of these companies and the brand's product recalls,
  * as information only.
- * Both endpoints answer 404 while {@code front.brands.enabled} is {@code false}. The score is the mean ImpactScore of
+ * Since GOU-4660, {@code GET /brands/slugs} lists the brands whose page is served, for the sitemap and the links.
+ * Every endpoint answers 404 while {@code front.brands.enabled} is {@code false}. The score is the mean ImpactScore of
  * the brand's rated products ({@link org.open4goods.nudgerfrontapi.service.BrandScoreService}); no brand criterion,
  * agency rating or xmeta enters it.
  */
@@ -51,6 +56,43 @@ public class BrandsController {
     public BrandsController(BrandPageService brandPageService, BrandsProperties properties) {
         this.brandPageService = brandPageService;
         this.properties = properties;
+    }
+
+    /**
+     * Brands whose page is served, for the sitemap and the links (GOU-4660).
+     *
+     * @param domainLanguage requested language (the list does not depend on it)
+     * @return the brands, sorted by slug; 404 when the feature is disabled
+     */
+    @GetMapping("/slugs")
+    @Operation(operationId = "getBrandSlugs", summary = "List the brands whose page is served",
+            description = "Every brand whose page GET /brands/{slug} serves, once per slug, sorted by slug: the brands "
+                    + "with at least one rated product in an enabled category (score or not). Same computation and "
+                    + "same cache as the brand page, so a slug is listed if and only if its page answers 200. When two "
+                    + "canonical names give the same slug, the name served by the brand page (first in alphabetical "
+                    + "order) is given. Meant for the sitemap and the links to the brand pages.",
+            parameters = {
+                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
+                            description = "Language of the request; the list does not depend on it",
+                            schema = @Schema(implementation = DomainLanguage.class))
+            },
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Brands whose page is served, empty when none",
+                            headers = @Header(name = "X-Locale", description = "Resolved locale",
+                                    schema = @Schema(type = "string", example = "fr")),
+                            content = @Content(mediaType = "application/json",
+                                    array = @ArraySchema(schema = @Schema(implementation = BrandSlugDto.class)))),
+                    @ApiResponse(responseCode = "404", description = "Feature disabled"),
+                    @ApiResponse(responseCode = "500", description = "Brand scores unavailable")
+            })
+    public ResponseEntity<List<BrandSlugDto>> slugs(
+            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+        if (!properties.isEnabled()) {
+            return ResponseEntity.notFound().build();
+        }
+        LOGGER.info("Entering slugs(domainLanguage={})", domainLanguage);
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
+                .header("X-Locale", domainLanguage.languageTag()).body(brandPageService.brandSlugs(domainLanguage));
     }
 
     /**

@@ -170,7 +170,9 @@ published (never 0), no aggregated note. The `manufacturing` sites of each verti
 `BrandService.displayedManufacturingSites` only: display only, an empty list means unknown (never guess a country),
 never expose coordinates or a distance. The press articles (`news`, GOU-4474) come from `BrandService.news` only,
 checked again before serving (`BrandNews.rejectionReason()`, `https`), last 12 months on an injected clock, 5 at most,
-never the `review`: never a controversy, never part of a score. Rules in README "Brand pages endpoints".
+never the `review`: never a controversy, never part of a score. `GET /brands/slugs` (GOU-4660) lists the brands
+`GET /brands/{slug}` serves, from the same `BrandPageService.servedBrands()`: never a second rule nor another source
+for the sitemap or the links. Rules in README "Brand pages endpoints".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).

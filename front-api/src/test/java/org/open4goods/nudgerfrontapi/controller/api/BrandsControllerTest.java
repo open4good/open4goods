@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * since GOU-4412, the manufacturing sites per vertical (sourced group factory, merchant-declared country reduced to the
  * country, empty list when unknown, no coordinates) and the other fields unchanged by them; since GOU-4474, the press
  * articles (validated only, 12-month window on a fixed clock, 5 most recent, never the review, empty array by default,
- * rules checked again in front-api).
+ * rules checked again in front-api); since GOU-4660, the list of the served brands ({@code GET /brands/slugs}) crossed
+ * with the brand page, a slug collision and an empty list.
  */
 class BrandsControllerTest {
 
@@ -287,10 +289,11 @@ class BrandsControllerTest {
     }
 
     @Test
-    void disabledFlag_bothRoutesAre404WithoutReadingScores() throws Exception {
+    void disabledFlag_allRoutesAre404WithoutReadingScores() throws Exception {
         properties.setEnabled(false);
 
         mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr")).andExpect(status().isNotFound());
         mockMvc.perform(get("/brands").param("verticalId", "tv").param("domainLanguage", "fr"))
                 .andExpect(status().isNotFound());
         verifyNoInteractions(brandScoreService);
@@ -854,6 +857,81 @@ class BrandsControllerTest {
             news.setReview(review);
         }
         return news;
+    }
+
+    @Test
+    void slugs_listExactlyTheBrandsServedByTheBrandPage() throws Exception {
+        // oven: a name without letter nor digit (empty slug); wine-cooler is disabled, its brand is never read.
+        when(brandScoreService.scores("oven")).thenReturn(Optional.of(new VerticalBrandScores("oven", 14, 10.4, 1,
+                List.of(new BrandScore("BRANDT", 12, 10.6, 1, List.of("BRANDT")),
+                        new BrandScore("PHILIPS", 2, null, null, List.of("PHILIPS")),
+                        new BrandScore("BOSCH", 3, null, null, List.of("BOSCH")),
+                        new BrandScore("***", 1, null, null, List.of("***"))))));
+        when(brandScoreService.scores("wine-cooler")).thenReturn(Optional.of(new VerticalBrandScores("wine-cooler", 8,
+                12.0, 1, List.of(new BrandScore("LIEBHERR", 8, 12.0, 1, List.of("LIEBHERR"))))));
+
+        String pageCache = mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+                .andReturn().getResponse().getHeader("Cache-Control");
+        String body = mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Locale", "fr"))
+                .andExpect(header().string("Cache-Control", pageCache))
+                .andReturn().getResponse().getContentAsString();
+
+        JSONAssert.assertEquals("""
+                [ { "slug": "bosch", "name": "BOSCH" }, { "slug": "brandt", "name": "BRANDT" },
+                  { "slug": "continental-edison", "name": "CONTINENTAL EDISON" },
+                  { "slug": "philips", "name": "PHILIPS" },
+                  { "slug": "proline", "name": "PROLINE" }, { "slug": "samsung", "name": "SAMSUNG" } ]
+                """, body, true);
+        // Every listed slug is served with the listed name; every other brand of the scores answers 404.
+        JSONArray listed = new JSONArray(body);
+        List<String> listedSlugs = new ArrayList<>();
+        for (int i = 0; i < listed.length(); i++) {
+            JSONObject brand = listed.getJSONObject(i);
+            listedSlugs.add(brand.getString("slug"));
+            mockMvc.perform(get("/brands/" + brand.getString("slug")).param("domainLanguage", "fr"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.slug").value(brand.getString("slug")))
+                    .andExpect(jsonPath("$.name").value(brand.getString("name")));
+        }
+        for (String vertical : List.of("tv", "oven", "wine-cooler")) {
+            for (BrandScore score : brandScoreService.scores(vertical).orElseThrow().brands()) {
+                String slug = BrandPageService.slug(score.brandName());
+                if (!slug.isEmpty() && !listedSlugs.contains(slug)) {
+                    mockMvc.perform(get("/brands/" + slug).param("domainLanguage", "fr"))
+                            .andExpect(status().isNotFound());
+                }
+            }
+        }
+        mockMvc.perform(get("/brands/liebherr").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void slugs_collidingNames_listTheSlugOnceWithTheNameServedByTheBrandPage() throws Exception {
+        when(brandScoreService.scores("oven")).thenReturn(Optional.of(new VerticalBrandScores("oven", 14, 10.4, 1,
+                List.of(new BrandScore("Hotpoint Ariston", 8, 10.6, 1, List.of("Hotpoint Ariston")),
+                        new BrandScore("HOTPOINT/ARISTON", 6, 9.8, 2, List.of("HOTPOINT/ARISTON"))))));
+
+        mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                // bosch, brandt, continental-edison, hotpoint-ariston (once), philips, proline, samsung
+                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$[3].slug").value("hotpoint-ariston"))
+                .andExpect(jsonPath("$[3].name").value("HOTPOINT/ARISTON"));
+        mockMvc.perform(get("/brands/hotpoint-ariston").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("HOTPOINT/ARISTON"));
+    }
+
+    @Test
+    void slugs_withoutRatedProduct_isAnEmptyList() throws Exception {
+        when(brandScoreService.scores("tv")).thenReturn(Optional.empty());
+        when(brandScoreService.scores("oven")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

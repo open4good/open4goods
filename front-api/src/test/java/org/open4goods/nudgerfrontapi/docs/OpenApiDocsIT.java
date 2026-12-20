@@ -79,6 +79,15 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['/products'].post.responses['400']").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.basicAuth").exists())
                 .andExpect(jsonPath("$.paths['/brands/{slug}'].get.responses['404']").exists())
+                // GOU-4660: the list of the served brands, for the sitemap and the links
+                .andExpect(jsonPath("$.paths['/brands/slugs'].get.operationId").value("getBrandSlugs"))
+                .andExpect(jsonPath("$.paths['/brands/slugs'].get.parameters[?(@.name == 'domainLanguage')].required")
+                        .value(true))
+                .andExpect(jsonPath("$.paths['/brands/slugs'].get.responses['200'].content['application/json'].schema"
+                        + ".items['$ref']").value("#/components/schemas/BrandSlugDto"))
+                .andExpect(jsonPath("$.paths['/brands/slugs'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.slug").exists())
+                .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.name").exists())
                 .andExpect(jsonPath("$.paths['/brands'].get.parameters[?(@.name == 'verticalId')].required")
                         .value(true))
                 .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists())
