@@ -13,7 +13,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
@@ -26,6 +28,7 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -38,8 +41,12 @@ import org.slf4j.Logger;
  *
  * <p>Processing steps:
  * <ol>
+ *   <li>On a product of a vertical, keep no offer from a fragment whose own category is a spare part or accessory
+ *       category ({@link #dropOfferOfAnotherNature}, GOU-4682), and remove the stored offer of that row.</li>
  *   <li>Drop the offers whose title gives another value than their product, for an attribute whose
  *       {@code titleExtraction} has {@code excludeMismatchedOffers} ({@link #dropMismatchedOffers}, GOU-4045).</li>
+ *   <li>Remove from the price histories the entries of each offer dropped by the two steps above: same datasource,
+ *       same price ({@link #purgeHistory}, GOU-4682), so that the history repairs itself.</li>
  *   <li>Add the fragment's price to the product's offer set, unless the
  *       fragment is explicitly out of stock (merchants such as Back Market
  *       publish placeholder prices, e.g. 1 EUR, on out-of-stock rows).</li>
@@ -115,7 +122,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 		if (isOffer(fragment)) {
 			AggregatedPrice aggPrice = new AggregatedPrice(fragment);
-			aggregatedData.getPrice().getOffers().add(aggPrice);
+			if (!dropOfferOfAnotherNature(fragment, aggPrice, aggregatedData, vConf)) {
+				aggregatedData.getPrice().getOffers().add(aggPrice);
+			}
 		} else {
 			dedicatedLogger.debug("Data fragment {} carries no offer (no price, price 0 or out of stock), skipping its price", fragment);
 		}
@@ -137,6 +146,81 @@ public class PriceAggregationService extends AbstractAggregationService {
 				&& fragment.getInStock() != InStock.OUTOFSTOCK;
 	}
 
+
+	/**
+	 * Keeps no offer from a fragment whose own category ({@link DataFragment#getCategory()}) carries a spare part or
+	 * accessory marker ({@link VerticalConfig#offerCategoryNature}, GOU-4682), on a product of a vertical. A merchant
+	 * that gives the GTIN of a product to a row of another nature (Certideal: a "Batterie neuve" at 44.99 EUR filed
+	 * under "APPAREILS ELECTRONIQUES | TELEPHONIE | BATTERIES NEUVES" on the iPhone 15 0195949036781) then no longer
+	 * gives the best price. The category of the row decides, not those of the product. A product without vertical
+	 * keeps every offer: its nature already says whether it is a spare part or an accessory.
+	 *
+	 * <p>The offers already stored for the row (same datasource, and same url or same title) are removed as well, and
+	 * the history entries of the row are purged ({@link #purgeHistory}). The dropped offer is logged once, at INFO.
+	 *
+	 * @param fragment the incoming data fragment
+	 * @param offer    the offer built from the fragment
+	 * @param data     the product, its prices updated in place when the offer is dropped
+	 * @param vConf    configuration of the vertical of the product
+	 * @return true when the offer is dropped
+	 */
+	boolean dropOfferOfAnotherNature(DataFragment fragment, AggregatedPrice offer, Product data, VerticalConfig vConf) {
+		if (data.getVertical() == null || vConf == null) {
+			return false;
+		}
+		ProductNature nature = vConf.offerCategoryNature(fragment.getCategory());
+		if (nature == null) {
+			return false;
+		}
+		List<AggregatedPrice> dropped = new ArrayList<>();
+		dropped.add(offer);
+		data.getPrice().getOffers().removeIf(stored -> {
+			boolean sameRow = Objects.equals(stored.getDatasourceName(), offer.getDatasourceName())
+					&& (Objects.equals(stored.getUrl(), offer.getUrl())
+							|| Objects.equals(stored.getOfferName(), offer.getOfferName()));
+			if (sameRow) {
+				dropped.add(stored);
+			}
+			return sameRow;
+		});
+		dedicatedLogger.info("Offer of {} dropped from {}: its category {} is a {} category ({})",
+				offer.getDatasourceName(), data.gtin(), fragment.getCategory(), nature, offer.getOfferName());
+		purgeHistory(data.getPrice(), dropped);
+		return true;
+	}
+
+	/**
+	 * Removes from the best price histories and the merchant histories of both conditions the entries of the given
+	 * offers: same datasource and same price (GOU-4682). An entry left by an offer that is no longer kept would
+	 * otherwise stay up to 2 years, and show a price the product never had. An entry without datasource (recorded
+	 * before GOU-3000) is kept: its merchant is unknown.
+	 *
+	 * @param prices  the product prices, updated in place
+	 * @param dropped the offers no longer kept
+	 */
+	static void purgeHistory(AggregatedPrices prices, Collection<AggregatedPrice> dropped) {
+		if (dropped.isEmpty()) {
+			return;
+		}
+		prices.setNewPricehistory(withoutEntriesOf(prices.getNewPricehistory(), dropped));
+		prices.setOccasionPricehistory(withoutEntriesOf(prices.getOccasionPricehistory(), dropped));
+		prices.setNewMerchantPricehistory(withoutEntriesOf(prices.getNewMerchantPricehistory(), dropped));
+		prices.setOccasionMerchantPricehistory(withoutEntriesOf(prices.getOccasionMerchantPricehistory(), dropped));
+	}
+
+	/**
+	 * @return the history without the entries of the dropped offers, or the history itself when it is null
+	 */
+	private static List<PriceHistory> withoutEntriesOf(List<PriceHistory> history, Collection<AggregatedPrice> dropped) {
+		if (history == null) {
+			return null;
+		}
+		return history.stream()
+				.filter(entry -> entry == null || dropped.stream().noneMatch(offer -> entry.datasourceName() != null
+						&& entry.datasourceName().equals(offer.getDatasourceName())
+						&& entry.getPrice() != null && entry.getPrice().equals(offer.getPrice())))
+				.collect(Collectors.toCollection(ArrayList::new));
+	}
 
 	@Override
 	public void onProduct(Product data, VerticalConfig vConf) throws AggregationSkipException {
@@ -253,7 +337,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * ({@link AttributeRealtimeAggregationService#merchantValues}). The past titles of {@code offerNames} carry no
 	 * merchant: a value read from them alone drops no offer.
 	 *
-	 * <p>Each dropped offer is logged once per aggregation, at INFO.
+	 * <p>Each dropped offer is logged once per aggregation, at INFO, and its history entries are purged
+	 * ({@link #purgeHistory}, GOU-4682).
 	 *
 	 * @param data  the product, its offers updated in place
 	 * @param vConf configuration of the vertical of the product; {@code null} drops no offer
@@ -275,6 +360,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 				continue;
 			}
 			Set<String> carriers = carriers(data, indexed, productValue, attrConf, vConf);
+			List<AggregatedPrice> dropped = new ArrayList<>();
 			data.getPrice().getOffers().removeIf(offer -> {
 				String read = titleReader.titleValue(offer.getOfferName(), attrConf, vConf);
 				BigDecimal offerValue = number(read);
@@ -285,8 +371,10 @@ public class PriceAggregationService extends AbstractAggregationService {
 				dedicatedLogger.info("Offer of {} dropped from {}: its title gives {} {}, the product {} ({})",
 						offer.getDatasourceName(), data.gtin(), attrConf.getKey(), read, indexed.getValue(),
 						offer.getOfferName());
+				dropped.add(offer);
 				return true;
 			});
+			purgeHistory(data.getPrice(), dropped);
 		}
 	}
 

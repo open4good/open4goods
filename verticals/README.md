@@ -110,6 +110,15 @@ compares it with and without them on every real category, every `matchingCategor
 every other marker and fragment). There is no generic `COMPOSANT` token. The historical rule does not read these
 lists.
 
+The price aggregation reads the same markers on the category of each offer of a product of a vertical
+(`VerticalConfig#offerCategoryNature`, GOU-4682): an offer whose own category carries one is dropped (rule in
+`api/AGENTS.md`). It removes the `natureNeutralCategoryFragments`, then the `offerNeutralCategoryFragments`
+(`& ACCESSOIRES`), which the nature does not read. Measure in production on 2026-12-20 (connector), with
+`BATTERIES NEUVES` added: 33 of the 13,255 smartphones with offers carry a marked category, all of them accessory
+or spare part rows (Fnac "ACCESSOIRE TELEPHONIE", Darty "ACCESSOIRE POUR TELEPHONE MOBILE", Cdiscount
+"ACCESSOIRE TELEPHONE > ...", the Certideal battery); without `& ACCESSOIRES`, 130 real smartphones of JPG would lose
+an offer.
+
 Choices made at review (GOU-2317):
 
 - **Another vertical votes against.** The card only counts marked categories against V. Counting the votes

@@ -2,6 +2,7 @@ package org.open4goods.model.vertical;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import org.open4goods.model.StandardiserService;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.product.Score;
 
 import org.open4goods.model.vertical.referential.TaxonomyReferentials;
@@ -238,6 +240,16 @@ public class VerticalConfig {
 	 */
 	@JsonMerge
 	private Set<String> natureNeutralCategoryFragments = new HashSet<String>();
+
+	/**
+	 * Fragments removed from the category of an offer, on top of the
+	 * {@code natureNeutralCategoryFragments}, before the nature markers are searched
+	 * ({@link #offerCategoryNature(String)}, GOU-4682), e.g. {@code & ACCESSOIRES} in
+	 * {@code SMARTPHONES | TELEPHONES PORTABLES & ACCESSOIRES}. They leave the nature
+	 * of the products unchanged.
+	 */
+	@JsonMerge
+	private Set<String> offerNeutralCategoryFragments = new HashSet<String>();
 
 	/**
 	 * Minimum share (0 to 1) of a product's distinct normalised merchant
@@ -1184,6 +1196,78 @@ public class VerticalConfig {
 
 	public void setNatureNeutralCategoryFragments(Set<String> natureNeutralCategoryFragments) {
 		this.natureNeutralCategoryFragments = natureNeutralCategoryFragments;
+	}
+
+	public Set<String> getOfferNeutralCategoryFragments() {
+		return offerNeutralCategoryFragments;
+	}
+
+	public void setOfferNeutralCategoryFragments(Set<String> offerNeutralCategoryFragments) {
+		this.offerNeutralCategoryFragments = offerNeutralCategoryFragments;
+	}
+
+	/**
+	 * Reads the nature marker of one merchant category (GOU-2233): the category is
+	 * normalised ({@link IdHelper#getCategoryName(String)}), the
+	 * {@code natureNeutralCategoryFragments} are removed from it, then the remainder
+	 * is searched for the {@code sparePartCategoryMarkers} and
+	 * {@code accessoryCategoryMarkers}, as substrings. A spare part marker wins.
+	 *
+	 * @param category the merchant category, raw or normalised, may be null
+	 * @return {@link ProductNature#SPARE_PART}, {@link ProductNature#ACCESSORY}, or
+	 *         null when the category carries no marker
+	 */
+	public ProductNature categoryNature(String category) {
+		return categoryNature(category, natureNeutralCategoryFragments, null);
+	}
+
+	/**
+	 * Same as {@link #categoryNature(String)} for the category of an offer, with the
+	 * {@code offerNeutralCategoryFragments} removed as well (GOU-4682).
+	 *
+	 * @param category the category of the offer, raw or normalised, may be null
+	 * @return {@link ProductNature#SPARE_PART}, {@link ProductNature#ACCESSORY}, or
+	 *         null when the category carries no marker
+	 */
+	public ProductNature offerCategoryNature(String category) {
+		return categoryNature(category, natureNeutralCategoryFragments, offerNeutralCategoryFragments);
+	}
+
+	private ProductNature categoryNature(String rawCategory, Set<String> neutral, Set<String> moreNeutral) {
+		String category = IdHelper.getCategoryName(rawCategory);
+		if (category == null) {
+			return null;
+		}
+		List<String> fragments = new ArrayList<>();
+		if (neutral != null) {
+			fragments.addAll(neutral);
+		}
+		if (moreNeutral != null) {
+			fragments.addAll(moreNeutral);
+		}
+		// Longest first, so that a fragment containing another one is removed whole
+		fragments.sort(Comparator.comparingInt(String::length).reversed());
+		for (String fragment : fragments) {
+			if (fragment != null && !fragment.isBlank()) {
+				category = category.replace(fragment, " ");
+			}
+		}
+		if (containsAny(category, sparePartCategoryMarkers)) {
+			return ProductNature.SPARE_PART;
+		}
+		return containsAny(category, accessoryCategoryMarkers) ? ProductNature.ACCESSORY : null;
+	}
+
+	private static boolean containsAny(String category, Set<String> markers) {
+		if (markers == null) {
+			return false;
+		}
+		for (String marker : markers) {
+			if (marker != null && !marker.isBlank() && category.contains(marker)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public double getNatureMinMarkedCategoryShare() {
