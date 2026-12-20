@@ -352,13 +352,12 @@ class ProductRepositoryTest
                 .thenReturn(it);
 
         repository.exportAll();
-        repository.exportAll("tv");
         repository.exportAll((String[]) null);
         repository.exportAll(new String[0]);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor =
                 ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(elasticsearchOperations, org.mockito.Mockito.times(4))
+        verify(elasticsearchOperations, org.mockito.Mockito.times(3))
                 .searchForStream(captor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         assertThat(captor.getAllValues()).allSatisfy(q -> {
             assertThat(q.getPageable().isPaged()).isTrue();

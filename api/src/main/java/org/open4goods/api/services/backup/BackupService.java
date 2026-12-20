@@ -41,6 +41,7 @@ import org.open4goods.api.config.yml.BackupConfig;
 import org.open4goods.api.services.AggregationFacadeService;
 import org.open4goods.api.services.backup.ProductBackupThread.ProductBackupFile;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
@@ -75,6 +76,9 @@ public class BackupService implements HealthIndicator {
 	/** sha256sum-format checksum file, written last: its presence marks a complete generation. */
 	static final String PRODUCT_BACKUP_CHECKSUMS = "products-backup.sha256";
 	private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+	/** Complete products per page of {@link #exportVertical(String)}, as the copy into a vertical index (GOU-4740). */
+	static final int VERTICAL_EXPORT_PAGE_SIZE = 200;
 
 
 
@@ -410,17 +414,24 @@ public class BackupService implements HealthIndicator {
 	             GZIPOutputStream gzipOutputStream = new GZIPOutputStream(fos);
 	             BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(gzipOutputStream, StandardCharsets.UTF_8))) {
 
-	            Stream<Product> str = productRepo.exportAll(vertical);
-
-	            str.forEach(p -> {
-	                try {
-	                	String json = serialisationService.toJson(p);
-	                    writer.write(json);
-	                    writer.newLine(); // Ensure each JSON object is on a new line
-	                } catch (Exception e) {
-	                    logger.error("Serialization exception", e);
-	                }
-	            });
+	            // Adaptive read (GOU-4740): a page of 1,000 complete TV products was above the 100 MB client buffer
+	            ExportReadReport report = new ExportReadReport();
+	            try (Stream<Product> str = productRepo.exportGlobalVerticalAdaptive(vertical, null,
+	                    VERTICAL_EXPORT_PAGE_SIZE, report)) {
+	                str.forEach(p -> {
+	                    try {
+	                        String json = serialisationService.toJson(p);
+	                        writer.write(json);
+	                        writer.newLine(); // Ensure each JSON object is on a new line
+	                    } catch (Exception e) {
+	                        logger.error("Serialization exception", e);
+	                    }
+	                });
+	            }
+	            if (report.pageReductions() > 0 || report.skippedProducts() > 0) {
+	                logger.warn("Vertical export {}: {} pages read again smaller, {} skipped above the response buffer {}",
+	                        vertical, report.pageReductions(), report.skippedProducts(), report.skippedIds());
+	            }
 
 	        } catch (Exception e) {
 	            logger.error("Error while backing up data", e);

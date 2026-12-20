@@ -132,9 +132,9 @@ GET products-moustik/_search
 
 Le contrôle 2 a besoin des GTIN complets : export des produits des verticales (`id`, `vertical`,
 `attributes.referentielAttributes.BRAND`, `gtinInfos`), puis calcul hors ligne.
-`ProductRepository` offre `exportAll(String vertical)` (produits complets, par verticale) et
-`exportAll(String[] includeFields)` (champs choisis, tous les produits) : soit une méthode
-combinée (à créer), soit `exportAll(String vertical)` verticale par verticale.
+`ProductRepository` offre `exportAllInVerticals(verticals, includeFields, pageSize)` (champs choisis,
+par verticale) et `exportGlobalVerticalAdaptive` (produits complets d'une verticale, page réduite
+au-dessus du buffer de 100 Mo du client, GOU-4740).
 
 ### 5.2 Plan minimal avec l'API, si l'adhésion existe
 

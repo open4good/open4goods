@@ -4,17 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.springframework.data.elasticsearch.BulkFailureException;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
@@ -64,6 +70,39 @@ class GlobalVerticalIndexCopierTest {
 
 		assertThat(copied).containsExactlyElementsOf(LongStream.range(0, PRODUCTS).boxed().toList());
 		assertThat(searchedIndexes).isNotEmpty().allMatch(Product.INDEX_ALIAS::equals);
+	}
+
+	/**
+	 * GOU-4740: with {@code since}, only the changed products are read, {@value GlobalVerticalIndexCopier#PAGE_SIZE}
+	 * per bulk; a refused page is skipped and the next ones are still written.
+	 */
+	@Test
+	void sinceIsPassedToTheReadAndARefusedPageDoesNotStopTheCopy() {
+		ProductRepository repository = mock(ProductRepository.class);
+		Instant since = Instant.ofEpochMilli(1_700_000_000_000L);
+		when(repository.exportGlobalVerticalAdaptive(eq("tv"), eq(since.toEpochMilli()),
+				eq(GlobalVerticalIndexCopier.PAGE_SIZE), any(ExportReadReport.class)))
+				.thenReturn(LongStream.range(0, PRODUCTS).mapToObj(GlobalVerticalIndexCopierTest::product));
+		List<Integer> bulks = new ArrayList<>();
+		doAnswer(call -> {
+			List<Product> page = call.getArgument(0);
+			bulks.add(page.size());
+			if (bulks.size() == 2) {
+				throw new BulkFailureException("1 refused",
+						Map.of(String.valueOf(page.getFirst().getId()), new BulkFailureException.FailureDetails(400,
+								"mapper_parsing_exception")));
+			}
+			page.forEach(p -> copied.add(p.getId()));
+			return null;
+		}).when(repository).store(anyList(), eq("products-v-tv-1"));
+		when(repository.getElasticsearchOperations()).thenReturn(operations);
+		when(operations.indexOps(any(IndexCoordinates.class))).thenReturn(mock(IndexOperations.class));
+
+		new GlobalVerticalIndexCopier(repository).copy("tv", "products-v-tv-1", since);
+
+		assertThat(bulks).containsExactly(200, 200, 50);
+		assertThat(copied).hasSize(250).contains(0L, 199L, 400L, 449L).doesNotContain(200L);
+		verify(operations).indexOps(IndexCoordinates.of("products-v-tv-1"));
 	}
 
 	private SearchHits<Product> page(Query query, IndexCoordinates index) {
