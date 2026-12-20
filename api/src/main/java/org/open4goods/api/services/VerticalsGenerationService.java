@@ -1052,7 +1052,7 @@ public class VerticalsGenerationService {
 
     private Aggregate aggregation(org.springframework.data.elasticsearch.client.elc.NativeQuery query, String name) {
         SearchHits<Product> results = repository.getElasticsearchOperations()
-                .search(query, Product.class, ProductRepository.CURRENT_INDEX);
+                .search(query, Product.class, repository.currentIndex());
         if (results.getAggregations() == null) {
             return null;
         }

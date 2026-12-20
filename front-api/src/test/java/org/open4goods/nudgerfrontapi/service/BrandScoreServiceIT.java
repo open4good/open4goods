@@ -48,6 +48,7 @@ import org.testcontainers.utility.DockerImageName;
 import com.github.benmanes.caffeine.cache.Ticker;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-3473: the brand score aggregation of {@link BrandScoreService} against a real Elasticsearch with the production
@@ -134,8 +135,8 @@ class BrandScoreServiceIT {
         products.add(methodology(product(id++, "fridge", "LIEBHERR", 14, now), 1));
         products.add(methodology(product(id++, "fridge", "LIEBHERR", 20, now), 2));
 
-        operations.save(products, ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.save(products, IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @BeforeEach

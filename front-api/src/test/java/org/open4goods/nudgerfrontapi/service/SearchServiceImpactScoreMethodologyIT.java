@@ -48,6 +48,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-4588: a product rated with another methodology than its vertical's current one (the page shows it as not
@@ -114,8 +115,8 @@ class SearchServiceImpactScoreMethodologyIT {
         products.add(methodology(product(F2, "fridge", 14.0, now), 1));
         products.add(methodology(product(F3, "fridge", 20.0, now), 2));
         products.add(product(F0, "fridge", null, now));
-        operations.save(products, ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.save(products, IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @BeforeEach

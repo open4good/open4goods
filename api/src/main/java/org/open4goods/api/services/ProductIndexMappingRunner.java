@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.IndexInformation;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.stereotype.Component;
@@ -20,8 +21,10 @@ import org.springframework.stereotype.Component;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
- * Applies the settings and mapping of the products index ({@value Product#DEFAULT_REPO}) once the api context is
- * created (GOU-1835).
+ * Applies the settings and mapping of the products index once the api context is created (GOU-1835). The index is
+ * {@code product-index.name}, else {@value Product#DEFAULT_REPO}; under any other name (the alias
+ * {@value Product#INDEX_ALIAS}) it is never created here: an absent alias is a failed attempt, not an empty index
+ * (GOU-4647, docs/operations/product-index-alias.md).
  * <p>
  * {@link Product} no longer lets Spring Data Elasticsearch create its index or write its mapping in the repository
  * constructor ({@code createIndex = false}, {@code alwaysWriteMapping = false}): a transient Elasticsearch failure
@@ -113,16 +116,24 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
      */
     Optional<Action> applyMapping() {
         long start = System.nanoTime();
+        String index;
+        try {
+            index = elasticsearchOperations.getIndexCoordinatesFor(Product.class).getIndexName();
+        } catch (RuntimeException e) {
+            LOGGER.error("Products index mapping: index name not resolved, mapping not applied; the api keeps"
+                    + " starting", e);
+            return Optional.empty();
+        }
         Duration delay = retryDelay;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                Action action = applyOnce();
-                LOGGER.info("Products index mapping: index {}, action {}, attempt {}/{}, {} ms", Product.DEFAULT_REPO,
+                Action action = applyOnce(index);
+                LOGGER.info("Products index mapping: index {}, action {}, attempt {}/{}, {} ms", index,
                         action, attempt, MAX_ATTEMPTS, elapsedMillis(start));
                 return Optional.of(action);
             } catch (RuntimeException e) {
                 // Last argument without placeholder: SLF4J prints the full stack trace, Caused by included.
-                LOGGER.warn("Products index mapping: index {}, attempt {}/{} failed", Product.DEFAULT_REPO, attempt,
+                LOGGER.warn("Products index mapping: index {}, attempt {}/{} failed", index, attempt,
                         MAX_ATTEMPTS, e);
             }
             if (attempt < MAX_ATTEMPTS) {
@@ -131,21 +142,25 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     LOGGER.error("Products index mapping: index {}, interrupted after {} attempt(s), {} ms, mapping not"
-                            + " applied; the api keeps starting", Product.DEFAULT_REPO, attempt, elapsedMillis(start));
+                            + " applied; the api keeps starting", index, attempt, elapsedMillis(start));
                     return Optional.empty();
                 }
                 delay = delay.multipliedBy(2);
             }
         }
         LOGGER.error("Products index mapping: index {}, failed after {} attempts, {} ms, mapping not applied; the api"
-                + " keeps starting (stack traces in the WARN lines above)", Product.DEFAULT_REPO, MAX_ATTEMPTS,
+                + " keeps starting (stack traces in the WARN lines above)", index, MAX_ATTEMPTS,
                 elapsedMillis(start));
         return Optional.empty();
     }
 
-    private Action applyOnce() {
+    private Action applyOnce(String index) {
         IndexOperations indexOperations = elasticsearchOperations.indexOps(Product.class);
         if (!indexOperations.exists()) {
+            if (!Product.DEFAULT_REPO.equals(index)) {
+                throw new IllegalStateException("alias " + index + " absent: create it over "
+                        + Product.DEFAULT_REPO + " first (docs/operations/product-index-alias.md)");
+            }
             requireAcknowledged(indexOperations.createWithMapping(), "index creation");
             return Action.CREATED;
         }
@@ -155,25 +170,28 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
     }
 
     /**
-     * Sets the {@value #TOTAL_FIELDS_LIMIT} of {@code product-settings.json} on the existing index when higher than its
-     * current one: a limit raised by hand on the index is kept.
+     * Sets the {@value #TOTAL_FIELDS_LIMIT} of {@code product-settings.json} on each concrete index behind the name when
+     * higher than its current one: a limit raised by hand on the index is kept. An alias has no settings of its own,
+     * hence one read per concrete index (GOU-4647).
      */
     private void raiseTotalFieldsLimit(IndexOperations indexOperations) {
         Long configured = totalFieldsLimit(indexOperations.createSettings());
         if (configured == null) {
             return;
         }
-        Long current = totalFieldsLimit(indexOperations.getSettings(true));
-        if (current != null && current >= configured) {
-            return;
+        for (IndexInformation information : indexOperations.getInformation()) {
+            Long current = totalFieldsLimit(information.getSettings());
+            if (current != null && current >= configured) {
+                continue;
+            }
+            try {
+                totalFieldsLimitWriter.write(information.getName(), configured);
+            } catch (IOException e) {
+                throw new UncheckedIOException("total fields limit update failed", e);
+            }
+            LOGGER.info("Products index mapping: index {}, {} raised from {} to {}", information.getName(),
+                    TOTAL_FIELDS_LIMIT, current, configured);
         }
-        try {
-            totalFieldsLimitWriter.write(Product.DEFAULT_REPO, configured);
-        } catch (IOException e) {
-            throw new UncheckedIOException("total fields limit update failed", e);
-        }
-        LOGGER.info("Products index mapping: index {}, {} raised from {} to {}", Product.DEFAULT_REPO,
-                TOTAL_FIELDS_LIMIT, current, configured);
     }
 
     private static Long totalFieldsLimit(Settings settings) {

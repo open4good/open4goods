@@ -3,7 +3,6 @@ package org.open4goods.nudgerfrontapi.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -144,7 +143,7 @@ class BrandScoreServiceTest {
         ProductRepository repository = mock(ProductRepository.class);
         @SuppressWarnings("unchecked")
         SearchHits<org.open4goods.model.product.Product> hits = mock(SearchHits.class);
-        when(repository.search(any(), anyString())).thenReturn(hits);
+        when(repository.search(any())).thenReturn(hits);
         AtomicLong nanos = new AtomicLong();
         BrandScoreService service = service(repository, nanos);
 
@@ -152,18 +151,18 @@ class BrandScoreServiceTest {
         service.scores("tv");
         nanos.addAndGet(Duration.ofHours(2).toNanos());
         service.scores("tv");
-        verify(repository, times(1)).search(any(), anyString());
+        verify(repository, times(1)).search(any());
 
         service.scores("oven");
-        verify(repository, times(2)).search(any(), anyString());
+        verify(repository, times(2)).search(any());
 
         nanos.addAndGet(Duration.ofHours(2).toNanos());
         service.scores("tv");
-        verify(repository, times(3)).search(any(), anyString());
+        verify(repository, times(3)).search(any());
 
         assertThat(service.scores("unknown")).isEmpty();
         assertThat(service.scores(null)).isEmpty();
-        verify(repository, times(3)).search(any(), anyString());
+        verify(repository, times(3)).search(any());
     }
 
     @Test
@@ -171,12 +170,12 @@ class BrandScoreServiceTest {
         ProductRepository repository = mock(ProductRepository.class);
         @SuppressWarnings("unchecked")
         SearchHits<org.open4goods.model.product.Product> hits = mock(SearchHits.class);
-        when(repository.search(any(), anyString())).thenThrow(new IllegalStateException("es down")).thenReturn(hits);
+        when(repository.search(any())).thenThrow(new IllegalStateException("es down")).thenReturn(hits);
         BrandScoreService service = service(repository, new AtomicLong());
 
         assertThatThrownBy(() -> service.scores("tv")).isInstanceOf(IllegalStateException.class);
         assertThat(service.scores("tv")).isPresent();
-        verify(repository, times(2)).search(any(), anyString());
+        verify(repository, times(2)).search(any());
     }
 
     private BrandScoreService service(ProductRepository repository, AtomicLong nanos) {

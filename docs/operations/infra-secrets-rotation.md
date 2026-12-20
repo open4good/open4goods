@@ -27,9 +27,9 @@ secrets without a source to change (API keys, tokens) follow
 | `INFRA_PLAUSIBLE_PG_PASSWORD`       | beta         | Postgres user `postgres` of `plausible_db`        | Plausible: `infra.env` -> `PLAUSIBLE_PG_PASSWORD` (`DATABASE_URL`)                        |
 | `INFRA_CLICKHOUSE_PASSWORD`         | beta         | ClickHouse user `default` of `plausible_events_db` (set from its env at every start) | ClickHouse and Plausible: `infra.env` -> `CLICKHOUSE_PASSWORD` |
 | `INFRA_GOOGLE_CLIENT_ID`, `INFRA_GOOGLE_CLIENT_SECRET` | beta | none (Google OAuth client of the Search Console integration, issued by Google) | Plausible: `infra.env` -> `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| `INFRA_ES_OPS_READONLY_PASSWORD`    | beta, prod   | Elasticsearch user and role `ops_readonly` (created or updated: cluster `monitor`; `read`, `view_index_metadata` on the products index `products-moustik` and on the clicks index `affiliation-clicks` only, no wildcard, no write or `manage` privilege) | none: curl config `/etc/open4goods/ops-es-readonly.curlrc` (600, one `user = "ops_readonly:<value>"` line), read by Ops with `curl -s -K /etc/open4goods/ops-es-readonly.curlrc http://<es>:9200/...` (never `-u`: the value would show in `ps`) |
-| `INFRA_ES_AGENTS_READONLY_PASSWORD` | beta, prod   | Elasticsearch user and role `agents_readonly` (created or updated: no cluster privilege, not even `monitor`; `read`, `view_index_metadata` on `products-moustik`, `eprel-products` and `affiliation-clicks` only, no wildcard, no system index, no write or `manage` privilege) | none on the host: the consumer is the `paperclip-es-readonly` service of 1box (MCP connector of the agents); no file is left on the host (beta: a second read-only service of 1box pointing at the beta cluster, not in service yet, D181) |
-| `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD` | beta, prod   | Elasticsearch user and role `ops_index_admin` (created or updated: no cluster privilege; `manage`, `read`, `write` on `products-moustik` only, no wildcard, no other index) | none: curl config `/etc/open4goods/ops-es-index-admin.curlrc` (600, one `user = "ops_index_admin:<value>"` line), read by Ops for mapping migrations with `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/...` |
+| `INFRA_ES_OPS_READONLY_PASSWORD`    | beta, prod   | Elasticsearch user and role `ops_readonly` (created or updated: cluster `monitor`; `read`, `view_index_metadata` on `products*` (the products index, its alias `products` and the indexes of ADR 0026) and on the clicks index `affiliation-clicks` only, no other wildcard, no write or `manage` privilege) | none: curl config `/etc/open4goods/ops-es-readonly.curlrc` (600, one `user = "ops_readonly:<value>"` line), read by Ops with `curl -s -K /etc/open4goods/ops-es-readonly.curlrc http://<es>:9200/...` (never `-u`: the value would show in `ps`) |
+| `INFRA_ES_AGENTS_READONLY_PASSWORD` | beta, prod   | Elasticsearch user and role `agents_readonly` (created or updated: no cluster privilege, not even `monitor`; `read`, `view_index_metadata` on `products*`, `eprel-products` and `affiliation-clicks` only, no other wildcard, no system index, no write or `manage` privilege) | none on the host: the consumer is the `paperclip-es-readonly` service of 1box (MCP connector of the agents); no file is left on the host (beta: a second read-only service of 1box pointing at the beta cluster, not in service yet, D181) |
+| `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD` | beta, prod   | Elasticsearch user and role `ops_index_admin` (created or updated: no cluster privilege; `manage`, `read`, `write` on `products*` only, no other wildcard, no other index) | none: curl config `/etc/open4goods/ops-es-index-admin.curlrc` (600, one `user = "ops_index_admin:<value>"` line), read by Ops for mapping migrations with `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/...` |
 | Elasticsearch transport certificates | beta, prod  | regenerated on the host by Ops                    | Elasticsearch (see [Transport certificates](#transport-certificates-30))                  |
 
 Access generates every value with `secret_generate` `kind=hex32`: the workflow
@@ -226,7 +226,7 @@ What each target does:
 - `es-ops-readonly` (beta, prod): read-only Elasticsearch account for Ops
   (campaign GOU-1716). Authenticated with the `elastic` password in service,
   `source` sets the role `ops_readonly` (`PUT _security/role`: cluster `monitor`; `read`,
-  `view_index_metadata` on `products-moustik` and `affiliation-clicks` only,
+  `view_index_metadata` on `products*` and `affiliation-clicks` only,
   extended for Growth's content routine, GOU-1818) and the user
   (`PUT _security/user`, which also changes the password of an existing
   user), writes a curl config file `/etc/open4goods/ops-es-readonly.curlrc`
@@ -251,8 +251,8 @@ What each target does:
   MCP connector (GOU-1864, design GOU-1869 D160; beta allowed by D181, GOU-3649). Same model as `es-ops-readonly`,
   authenticated with the `elastic` password in service. `source` sets the role
   `agents_readonly` (`PUT _security/role`: `cluster: []`, no privilege at all, not even
-  `monitor`; `read` and `view_index_metadata` on `products-moustik`, `eprel-products` and
-  `affiliation-clicks` only, exact names, no wildcard, no system index), the user
+  `monitor`; `read` and `view_index_metadata` on `products*`, `eprel-products` and
+  `affiliation-clicks` only, no other wildcard, no system index), the user
   `agents_readonly` (`PUT _security/user`, which also changes the password of an existing
   user) and checks `GET _security/_authenticate` with the new credentials. The credentials
   only go through a mode 600 temporary file of the remote run, deleted on exit: no curlrc,
@@ -274,8 +274,8 @@ What each target does:
   add analyzers to its settings, open it, then `_update_by_query`. Same model as
   `es-ops-readonly`, authenticated with the `elastic` password in service.
   `source` sets the role `ops_index_admin` (`PUT _security/role`: `cluster: []`,
-  no cluster privilege; `manage`, `read`, `write` on `products-moustik` only,
-  exact name, no wildcard), the user `ops_index_admin` (`PUT _security/user`,
+  no cluster privilege; `manage`, `read`, `write` on `products*` only,
+  no other wildcard), the user `ops_index_admin` (`PUT _security/user`,
   which also changes the password of an existing user), writes the curl config
   file `/etc/open4goods/ops-es-index-admin.curlrc` (mode 600, root when the
   deploy user is root, one `user = "ops_index_admin:<value>"` line) and checks

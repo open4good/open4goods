@@ -20,6 +20,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-4179: the products without vertical still holding an excluded brand are found by their stored brand, and only
@@ -73,8 +74,8 @@ class ProductRepositoryExcludedBrandIT {
 		Product otherSeller = branded(8445648341085L, null, "SUPERMERCHANTPL", null, null);
 		Product inAkaBrandsOnly = branded(5901234123457L, null, "CHAUVET", "joom.com", "SUPERMERCHANTEU");
 		operations.save(List.of(chauvet, sellerOnly, ofAVertical, otherSeller, inAkaBrandsOnly),
-				ProductRepository.CURRENT_INDEX);
-		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+				IndexCoordinates.of(Product.DEFAULT_REPO));
+		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
 
 		assertThat(repository.countWithoutVerticalByBrand("SUPERMERCHANTEU")).isEqualTo(2);
 		assertThat(repository.countWithoutVerticalByBrand("SUPERMERCHANTPL")).isEqualTo(1);

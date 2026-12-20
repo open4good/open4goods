@@ -102,7 +102,7 @@ class SearchServiceTest {
 
         // Mock empty results for product searches while we focus on the CTA resolution.
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f, java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
 
@@ -135,7 +135,7 @@ class SearchServiceTest {
         SearchHit<Product> frzHit = freshHit(2L, "frz", now);
         when(hits.isEmpty()).thenReturn(false);
         when(hits.getSearchHits()).thenReturn(List.of(tvHit, frzHit));
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(hits);
+        when(repository.search(any())).thenReturn(hits);
         when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
 
@@ -178,7 +178,7 @@ class SearchServiceTest {
         when(apiProperties.getResourceRootPath()).thenReturn("https://cdn.nudger.fr");
 
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f, java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.initializeSuggestIndex();
 
@@ -201,7 +201,7 @@ class SearchServiceTest {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f, java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
 
         // Setup repository to return empty results
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
         searchService.globalSearch("iphone", DomainLanguage.fr, null,
@@ -210,7 +210,7 @@ class SearchServiceTest {
         // THEN
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository, atLeastOnce()).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository, atLeastOnce()).search(queryCaptor.capture());
         assertThat(queryCaptor.getAllValues()).allSatisfy(query -> {
             NativeQuery nativeQuery = (NativeQuery) query;
             assertThat(nativeQuery.getKnnSearches()).isEmpty();
@@ -245,7 +245,7 @@ class SearchServiceTest {
         when(staleHit.getContent()).thenReturn(staleProduct);
         when(hits.isEmpty()).thenReturn(false);
         when(hits.getSearchHits()).thenReturn(List.of(freshHit, staleHit));
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(hits);
+        when(repository.search(any())).thenReturn(hits);
 
         SearchService.SuggestResult result = searchService.suggest("livre", DomainLanguage.fr);
 
@@ -260,13 +260,13 @@ class SearchServiceTest {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
 
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.suggest("iphone", DomainLanguage.fr);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository, times(1)).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository, times(1)).search(queryCaptor.capture());
         NativeQuery nativeQuery = (NativeQuery) queryCaptor.getValue();
         assertThat(nativeQuery.getKnnSearches()).isEmpty();
         // The projection applies (GOU-2960) and covers what the mapping reads: fresh offers and display name
@@ -280,14 +280,14 @@ class SearchServiceTest {
         // GIVEN
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
         searchService.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null);
 
         // THEN
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
 
         org.springframework.data.elasticsearch.core.query.Query capturedQuery = queryCaptor.getValue();
         assertThat(capturedQuery).isInstanceOf(NativeQuery.class);
@@ -306,14 +306,14 @@ class SearchServiceTest {
         // GIVEN
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         // WHEN
         searchService.search(org.springframework.data.domain.Pageable.unpaged(), null, "some query", null, null);
 
         // THEN
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
 
         org.springframework.data.elasticsearch.core.query.Query capturedQuery = queryCaptor.getValue();
         assertThat(capturedQuery).isInstanceOf(NativeQuery.class);
@@ -627,7 +627,7 @@ class SearchServiceTest {
     void search_shouldBoundPageSizeAndAggregations() {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
         java.util.List<org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg> aggs = new java.util.ArrayList<>();
         for (int i = 0; i < SearchService.MAX_AGGREGATIONS + 16; i++) {
             aggs.add(new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg("t" + i, "vertical",
@@ -640,7 +640,7 @@ class SearchServiceTest {
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(captor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(captor.capture());
         NativeQuery nativeQuery = (NativeQuery) captor.getValue();
         assertThat(nativeQuery.getPageable().getPageSize()).isEqualTo(SearchService.MAX_PAGE_SIZE);
         assertThat(nativeQuery.getAggregations()).hasSize(SearchService.MAX_AGGREGATIONS);
@@ -654,7 +654,7 @@ class SearchServiceTest {
         // technical facets beyond the 20th (LOW_NOISE, CLIMATE_CLASS...).
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
         java.util.List<org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg> aggs = new java.util.ArrayList<>();
         for (int i = 0; i < 37; i++) {
             aggs.add(new org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg("t" + i, "vertical",
@@ -667,14 +667,14 @@ class SearchServiceTest {
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(captor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(captor.capture());
         NativeQuery nativeQuery = (NativeQuery) captor.getValue();
         assertThat(nativeQuery.getAggregations()).hasSize(37).containsKeys("t0", "t28", "t36");
     }
 
     @Test
     void search_shouldThrowExplicitExceptionWhenElasticsearchResponseTooLarge() {
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenThrow(
+        when(repository.search(any())).thenThrow(
                 new org.springframework.dao.DataAccessResourceFailureException("failed",
                         new java.io.IOException("entity content is too long [104862036] for the configured buffer limit [104857600]")));
 
@@ -712,7 +712,7 @@ class SearchServiceTest {
     void search_sortedByImpactScoreSendsTheGtinTieBreakToElasticsearch() {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20,
                 org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("scores.ECOSCORE.value"))),
@@ -720,7 +720,7 @@ class SearchServiceTest {
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(captor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(captor.capture());
         assertThat(captor.getValue().getSort().stream().map(org.springframework.data.domain.Sort.Order::getProperty).toList())
                 .containsExactly("scores.ECOSCORE.value", ProductRepository.STABLE_SORT_TIE_BREAK_FIELD);
     }
@@ -781,14 +781,14 @@ class SearchServiceTest {
                 new MasterCanonicalProperties());
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         withAccessoryTerms.search(org.springframework.data.domain.PageRequest.of(0, 20), null, "machine a cafe", null,
                 null);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
         assertThat(esQuery.toString()).isEqualTo(SEARCH_QUERY_BEFORE_GOU_2029)
                 .doesNotContain("intervals", "function_score", "boosting", "match_phrase");
@@ -844,13 +844,13 @@ class SearchServiceTest {
                 apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties());
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         service.search(org.springframework.data.domain.Pageable.unpaged(), null, null, null, null);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
         long freshSince = FIXED_NOW.toEpochMilli() - Duration.ofDays(3).toMillis();
         assertThat(esQuery.bool().mustNot()).extracting(Query::toString)
@@ -865,13 +865,13 @@ class SearchServiceTest {
                 apiProperties, freshness, new GlobalSearchProperties(), new MasterCanonicalProperties());
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         service.suggest("iphone", DomainLanguage.fr);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         Query esQuery = ((NativeQuery) queryCaptor.getValue()).getQuery();
         assertThat(esQuery.functionScore().query().bool().mustNot()).extracting(Query::toString)
                 .containsExactly(SearchService.singleStaleOfferQuery(freshness.freshSince()).toString());
@@ -1021,14 +1021,14 @@ class SearchServiceTest {
     void search_inACategoryIsNeverTypoTolerant() {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, "lave linge hisence", null,
                 null);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         assertThat(((NativeQuery) queryCaptor.getValue()).getQuery().toString()).doesNotContain("fuzziness");
     }
 
@@ -1040,7 +1040,7 @@ class SearchServiceTest {
         Map<String, Product> byId = new java.util.HashMap<>();
         vertical.forEach(product -> byId.put(String.valueOf(product.getId()), product));
         List<NativeQuery> queries = new java.util.ArrayList<>();
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenAnswer(invocation -> {
+        when(repository.search(any())).thenAnswer(invocation -> {
             NativeQuery query = invocation.getArgument(0);
             queries.add(query);
             if (query.getQuery().isIds()) {
@@ -1214,7 +1214,7 @@ class SearchServiceTest {
         java.util.stream.Stream.of(vertical, longTail, accessories).flatMap(List::stream)
                 .forEach(product -> byId.put(String.valueOf(product.getId()), product));
         List<NativeQuery> queries = new java.util.ArrayList<>();
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenAnswer(invocation -> {
+        when(repository.search(any())).thenAnswer(invocation -> {
             NativeQuery query = invocation.getArgument(0);
             queries.add(query);
             if (query.getQuery().isIds()) {
@@ -1258,7 +1258,7 @@ class SearchServiceTest {
             if (product == null) {
                 continue;
             }
-            hits.add(new SearchHit<>(ProductRepository.MAIN_INDEX_NAME, String.valueOf(product.getId()), null,
+            hits.add(new SearchHit<>(Product.DEFAULT_REPO, String.valueOf(product.getId()), null,
                     score--, null, null, null, null, null, null, product));
         }
         return new SearchHitsImpl<>(hits.size(), TotalHitsRelation.EQUAL_TO, products.size(), Duration.ZERO, null,
@@ -1281,13 +1281,13 @@ class SearchServiceTest {
     private String searchQueryWithText(String text) {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, text, null, null);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         return ((NativeQuery) queryCaptor.getValue()).getQuery().toString();
     }
 
@@ -1297,13 +1297,13 @@ class SearchServiceTest {
     private String searchQueryWithFilters(FilterRequestDto filters) {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), null, null, null, filters);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         return ((NativeQuery) queryCaptor.getValue()).getQuery().toString();
     }
 
@@ -1447,13 +1447,13 @@ class SearchServiceTest {
     private Query capturedCategoryQuery(String verticalId) {
         SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
                 java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any(), eq(ProductRepository.MAIN_INDEX_NAME))).thenReturn(emptyHits);
+        when(repository.search(any())).thenReturn(emptyHits);
 
         searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), verticalId, null, null, null);
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
                 .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture(), eq(ProductRepository.MAIN_INDEX_NAME));
+        verify(repository).search(queryCaptor.capture());
         return ((NativeQuery) queryCaptor.getValue()).getQuery();
     }
 

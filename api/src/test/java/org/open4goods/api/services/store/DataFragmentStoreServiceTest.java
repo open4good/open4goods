@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,6 +39,7 @@ import org.springframework.data.elasticsearch.ElasticsearchErrorCause;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
 import org.springframework.data.elasticsearch.core.query.Query;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * Tests {@link DataFragmentStoreService#aggregateAndstore} against a real
@@ -77,6 +79,10 @@ class DataFragmentStoreServiceTest {
 		indexationConfig.setPartialProductWorkers(0);
 		indexationConfig.setDataFragmentworkers(0);
 
+		lenient().when(elasticsearchOperations.getIndexCoordinatesFor(Product.class))
+
+				.thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
+
 		repository = new ProductRepository(indexationConfig, elasticsearchOperations);
 		offerActivity = mock(DatasourceOfferActivityService.class);
 		service = new DataFragmentStoreService(mock(StandardiserService.class), generationService, repository,
@@ -104,7 +110,7 @@ class DataFragmentStoreServiceTest {
 	}
 
 	private void elasticReturns(MultiGetItem<Product> item) {
-		when(elasticsearchOperations.multiGet(any(Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+		when(elasticsearchOperations.multiGet(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
 				.thenReturn(List.of(item));
 	}
 
@@ -113,7 +119,7 @@ class DataFragmentStoreServiceTest {
 	 * id is asked for.
 	 */
 	private void elasticStores(Product... products) {
-		when(elasticsearchOperations.multiGet(any(Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+		when(elasticsearchOperations.multiGet(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
 				.thenAnswer(inv -> {
 					Collection<String> ids = inv.getArgument(0, Query.class).getIds();
 					return ids.stream()
@@ -161,7 +167,7 @@ class DataFragmentStoreServiceTest {
 		ElasticsearchErrorCause cause = new ElasticsearchErrorCause("es_rejected_execution_exception", "rejected", null,
 				null, List.of(), List.of());
 		elasticReturns(MultiGetItem.of(null,
-				MultiGetItem.Failure.of(ProductRepository.MAIN_INDEX_NAME, null, String.valueOf(GTIN), null, cause)));
+				MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, String.valueOf(GTIN), null, cause)));
 
 		service.aggregateAndstore(List.of(offer(String.valueOf(GTIN))));
 
@@ -270,7 +276,7 @@ class DataFragmentStoreServiceTest {
 
 		verify(generationService, never()).updateOne(any(), any());
 		verify(elasticsearchOperations, never()).multiGet(any(Query.class), eq(Product.class),
-				eq(ProductRepository.CURRENT_INDEX));
+				eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
 		assertThat(queuedFullProducts()).isEmpty();
 	}
 

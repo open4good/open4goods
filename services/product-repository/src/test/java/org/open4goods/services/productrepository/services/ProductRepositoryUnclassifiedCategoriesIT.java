@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-3413: the products without vertical holding a matching category of a vertical, whatever the datasource the
@@ -81,8 +82,8 @@ class ProductRepositoryUnclassifiedCategoriesIT {
 				product(103, null, "ELECTROMENAGER | CAVE-A-VIN"),
 				product(104, "wine-cooler", ALL),
 				product(105, "refrigerator", ALL, BOULANGER),
-				product(106, null)), ProductRepository.CURRENT_INDEX);
-		operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+				product(106, null)), IndexCoordinates.of(Product.DEFAULT_REPO));
+		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
 
 		List<Long> ids;
 		try (Stream<Product> stream = repository.getUnclassifiedProductsMatchingCategories(wineCooler())) {

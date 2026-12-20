@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -31,6 +32,11 @@ class FullProductIndexationWorkerTest {
 	private final ProductRepository repository = new ProductRepository(operations);
 
 	private final FullProductIndexationWorker worker = new FullProductIndexationWorker(repository, 10, 1, "worker-test");
+
+	@BeforeEach
+	void productsIndex() {
+		when(operations.getIndexCoordinatesFor(Product.class)).thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
+	}
 
 	@Test
 	void partialBulkFailureCountsTheRefusedDocumentsByCause() throws InterruptedException {

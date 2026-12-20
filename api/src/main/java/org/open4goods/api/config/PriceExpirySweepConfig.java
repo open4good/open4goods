@@ -2,7 +2,9 @@ package org.open4goods.api.config;
 
 import org.open4goods.api.config.yml.PriceExpirySweepProperties;
 import org.open4goods.api.services.PriceExpirySweepService;
+import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -21,8 +23,9 @@ public class PriceExpirySweepConfig {
 
 	@Bean
 	PriceExpirySweepService priceExpirySweepService(ProductRepository productRepository,
-			ElasticsearchClient elasticsearchClient, PriceExpirySweepProperties properties) {
-		return new PriceExpirySweepService(productRepository, elasticsearchClient, ProductRepository.MAIN_INDEX_NAME,
+			ElasticsearchClient elasticsearchClient, PriceExpirySweepProperties properties,
+			@Value(Product.INDEX_NAME) String productIndex) {
+		return new PriceExpirySweepService(productRepository, elasticsearchClient, productIndex,
 				properties.getPageSize(), properties.getMaxProductsPerPass());
 	}
 }

@@ -35,6 +35,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-2960: the source projections built by {@link ProductRepository#customSourceFilter(String[], String[])} reach
@@ -85,8 +86,8 @@ class ProductRepositorySourceProjectionIT {
         settings.put("index.mapping.exclude_source_vectors", false);
         index.create(settings, index.createMapping());
 
-        operations.save(List.of(completeProduct(ID), completeProduct(ID + 1)), ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        operations.save(List.of(completeProduct(ID), completeProduct(ID + 1)), IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     /** A product holding the dense vectors, offers, attributes and resources that a partial read must not drop. */
@@ -160,7 +161,7 @@ class ProductRepositorySourceProjectionIT {
                 .withSourceFilter(ProductRepository.customSourceFilter(CANDIDATE_FIELDS, null))
                 .build();
 
-        List<Product> products = repository.search(query, ProductRepository.MAIN_INDEX_NAME).getSearchHits().stream()
+        List<Product> products = repository.search(query, Product.DEFAULT_REPO).getSearchHits().stream()
                 .map(SearchHit::getContent).toList();
 
         assertThat(products).hasSize(2).allSatisfy(product -> {
@@ -178,7 +179,7 @@ class ProductRepositorySourceProjectionIT {
 
     @Test
     void fullProjectionStillReadsTheVectors() {
-        Product product = operations.get(String.valueOf(ID), Product.class, ProductRepository.CURRENT_INDEX);
+        Product product = operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
 
         assertThat(product.getEmbedding()).hasSize(512);
         assertThat(product.getResources()).singleElement()

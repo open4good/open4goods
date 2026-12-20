@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
  * GOU-2956: the adaptive export reads every product once through a point in time, {@code _shard_doc} and
@@ -66,9 +67,9 @@ class ProductRepositoryAdaptiveExportIT {
             p.setVertical(id % 3 == 0 ? "tv" : "washing-machine");
             p.getOfferNames().add("Product " + id);
             return p;
-        }).toList(), ProductRepository.CURRENT_INDEX);
-        operations.save(laptop(), ProductRepository.CURRENT_INDEX);
-        operations.indexOps(ProductRepository.CURRENT_INDEX).refresh();
+        }).toList(), IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.save(laptop(), IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
     }
 
     @Test

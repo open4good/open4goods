@@ -58,7 +58,7 @@ import org.springframework.data.elasticsearch.annotations.FieldType;
  * its context is created (ProductIndexMappingRunner, GOU-1835). @Setting and @Mapping are still read by createIndex(),
  * createWithMapping() and putMapping().
  */
-@Document(indexName = Product.DEFAULT_REPO, alwaysWriteMapping = false, createIndex = false, writeTypeHint = WriteTypeHint.FALSE, dynamic = Dynamic.FALSE)
+@Document(indexName = Product.INDEX_NAME, alwaysWriteMapping = false, createIndex = false, writeTypeHint = WriteTypeHint.FALSE, dynamic = Dynamic.FALSE)
 @Setting(settingPath = "/product-settings.json")
 @Mapping(mappingPath = "/product-mappings.json")
 public class Product implements Standardisable {
@@ -66,9 +66,23 @@ public class Product implements Standardisable {
 	private final static Logger logger = LoggerFactory.getLogger(Product.class);
 
 	/**
-	 * Name of the elastic index
+	 * Products index used when {@value #INDEX_NAME_PROPERTY} is not set: the concrete index, until the alias
+	 * {@value #INDEX_ALIAS} exists on every environment (ADR 0026, docs/operations/product-index-alias.md).
 	 */
 	public static final String DEFAULT_REPO = "products-moustik";
+
+	/** Alias of the global products index (ADR 0026), read and written once {@value #INDEX_NAME_PROPERTY} names it. */
+	public static final String INDEX_ALIAS = "products";
+
+	/**
+	 * Spring property naming the products index or alias read and written by every application; resolved by Spring
+	 * Data Elasticsearch from {@link Document#indexName()}, read back through
+	 * {@code ElasticsearchOperations.getIndexCoordinatesFor(Product.class)}.
+	 */
+	public static final String INDEX_NAME_PROPERTY = "product-index.name";
+
+	/** Placeholder of the products index name, for {@code @Document} and {@code @Value}. */
+	public static final String INDEX_NAME = "${" + INDEX_NAME_PROPERTY + ":" + DEFAULT_REPO + "}";
 
 	/**
 	 * Name of the ecoscore

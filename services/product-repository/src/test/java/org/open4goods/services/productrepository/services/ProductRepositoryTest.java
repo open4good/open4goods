@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,6 +38,7 @@ import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 import org.springframework.data.elasticsearch.core.query.SourceFilter;
 import org.springframework.data.elasticsearch.core.query.UpdateQuery;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 @ExtendWith(MockitoExtension.class)
 class ProductRepositoryTest
@@ -55,6 +57,8 @@ class ProductRepositoryTest
     {
         repository = new ProductRepository();
         ReflectionTestUtils.setField(repository, "elasticsearchOperations", elasticsearchOperations);
+        lenient().when(elasticsearchOperations.getIndexCoordinatesFor(Product.class))
+                .thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
     }
 
     @Test
@@ -77,8 +81,8 @@ class ProductRepositoryTest
         Product leadingZero = new Product();
         leadingZero.setId(7333394145372L);
         leadingZero.getAttributes().getReferentielAttributes().put(ReferentielKey.GTIN, "07333394145372");
-        MultiGetItem.Failure failure = MultiGetItem.Failure.of(ProductRepository.MAIN_INDEX_NAME, null, "8690842629433", null, null);
-        when(elasticsearchOperations.multiGet(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        MultiGetItem.Failure failure = MultiGetItem.Failure.of(Product.DEFAULT_REPO, null, "8690842629433", null, null);
+        when(elasticsearchOperations.multiGet(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(List.of(MultiGetItem.of(leadingZero, null), MultiGetItem.of(null, failure), MultiGetItem.of(null, null)));
 
         ProductRepository.AggregationLookup lookup = repository.multiGetForAggregation(List.of(7333394145372L, 8690842629433L, 1L));
@@ -90,13 +94,13 @@ class ProductRepositoryTest
     @Test
     void knnSearchByEmbeddingAddsGuardrailsToQuery()
     {
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX))).thenReturn(searchHits);
+        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(searchHits);
 
         Criteria baseCriteria = new Criteria("vertical").is("phones");
         repository.knnSearchByEmbedding(new float[] {0.1f, 0.2f}, baseCriteria, 3);
 
         ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
 
         NativeQuery submittedQuery = queryCaptor.getValue();
         KnnSearch knnSearch = submittedQuery.getKnnSearches().getFirst();
@@ -119,12 +123,12 @@ class ProductRepositoryTest
     @Test
     void getRandomProductsWithVerticalIdAddsCriteria()
     {
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX))).thenReturn(searchHits);
+        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(searchHits);
 
         repository.getRandomProducts(10, 3, "test-vertical");
 
         ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
 
         NativeQuery submittedQuery = queryCaptor.getValue();
         assertThat(submittedQuery).isNotNull();
@@ -134,7 +138,7 @@ class ProductRepositoryTest
     @Test
     void countMainIndexHavingScoreWithFiltersReturnsCount()
     {
-        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(ProductRepository.CURRENT_INDEX))).thenReturn(17L);
+        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(17L);
 
         Long count = repository.countMainIndexHavingScoreWithFilters("ECOSCORE", "tv");
 
@@ -144,7 +148,7 @@ class ProductRepositoryTest
     @Test
     void countMainIndexHavingScoreThresholdReturnsCount()
     {
-        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(ProductRepository.CURRENT_INDEX))).thenReturn(9L);
+        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(9L);
 
         Long count = repository.countMainIndexHavingScoreThreshold("ECOSCORE", "tv", SubsetCriteriaOperator.GREATER_THAN, 2.5);
 
@@ -204,7 +208,7 @@ class ProductRepositoryTest
     void getLogsAndRethrowsSearchFailure()
     {
         RuntimeException failure = new RuntimeException("boom");
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenThrow(failure);
 
         assertThatThrownBy(() -> repository.get(PageRequest.of(0, 1))).isSameAs(failure);
@@ -213,12 +217,12 @@ class ProductRepositoryTest
     @Test
     void countMainIndexHavingImpactScoreUsesEcoscoreField()
     {
-        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(ProductRepository.CURRENT_INDEX))).thenReturn(4L);
+        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(4L);
 
         repository.countMainIndexHavingImpactScore();
 
         ArgumentCaptor<CriteriaQuery> queryCaptor = ArgumentCaptor.forClass(CriteriaQuery.class);
-        verify(elasticsearchOperations).count(queryCaptor.capture(), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).count(queryCaptor.capture(), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         assertThat(criteriaFields(queryCaptor.getValue().getCriteria())).contains("scores.ECOSCORE.value");
         assertThat(criteriaFields(queryCaptor.getValue().getCriteria())).doesNotContain("scores.IMPACTSCORE.value");
     }
@@ -228,13 +232,13 @@ class ProductRepositoryTest
     {
         org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> emptyIterator =
                 org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
-        when(elasticsearchOperations.searchForStream(any(NativeQuery.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.searchForStream(any(NativeQuery.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(emptyIterator);
 
         repository.exportVerticalWithValidDateOrderByImpactScore("tv", false);
 
         ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).searchForStream(queryCaptor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).searchForStream(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
 
         NativeQuery submittedQuery = queryCaptor.getValue();
         CriteriaQuery springDataQuery = (CriteriaQuery) submittedQuery.getSpringDataQuery();
@@ -258,7 +262,7 @@ class ProductRepositoryTest
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<UpdateQuery>> updateCaptor = ArgumentCaptor.forClass(List.class);
-        verify(elasticsearchOperations).bulkUpdate(updateCaptor.capture(), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).bulkUpdate(updateCaptor.capture(), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         List<UpdateQuery> updates = updateCaptor.getValue();
         assertThat(updates).hasSize(1);
         assertThat(updates.getFirst().getId()).isEqualTo("42");
@@ -298,7 +302,7 @@ class ProductRepositoryTest
         @SuppressWarnings("unchecked")
         SearchHits<Product> hits = org.mockito.Mockito.mock(SearchHits.class);
         when(hits.stream()).thenReturn(java.util.stream.Stream.of(hit));
-        when(elasticsearchOperations.search(any(NativeQuery.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.search(any(NativeQuery.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
             .thenReturn(hits);
 
         Product result;
@@ -311,7 +315,7 @@ class ProductRepositoryTest
         assertThat(result).isEqualTo(expectedProduct);
 
         ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
 
         NativeQuery submitted = queryCaptor.getValue();
         // The query must be a native ids query — NOT a match-all generated by withIds()
@@ -358,13 +362,13 @@ class ProductRepositoryTest
     {
         org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> it =
                 org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
-        when(elasticsearchOperations.searchForStream(any(NativeQuery.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.searchForStream(any(NativeQuery.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(it);
 
         repository.exportAllInVerticals(List.of("tv", "oven"), new String[] {"id", "attributes.indexed.WARRANTY.value"}, 500);
 
         ArgumentCaptor<NativeQuery> captor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).searchForStream(captor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).searchForStream(captor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         NativeQuery submitted = captor.getValue();
         Criteria criteria = ((CriteriaQuery) submitted.getSpringDataQuery()).getCriteria();
         assertThat(criteria.getField().getName()).isEqualTo("vertical");
@@ -391,7 +395,7 @@ class ProductRepositoryTest
 
         org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> it =
                 org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
-        when(elasticsearchOperations.searchForStream(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.searchForStream(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(it);
 
         repository.exportAll();
@@ -402,7 +406,7 @@ class ProductRepositoryTest
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor =
                 ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
         verify(elasticsearchOperations, org.mockito.Mockito.times(4))
-                .searchForStream(captor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+                .searchForStream(captor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         assertThat(captor.getAllValues()).allSatisfy(q -> {
             assertThat(q.getPageable().isPaged()).isTrue();
             assertThat(q.getPageable().getPageSize()).isLessThanOrEqualTo(ProductRepository.FULL_PRODUCT_PAGE_SIZE);
@@ -415,7 +419,7 @@ class ProductRepositoryTest
         // GOU-2274: the caller queues pages of products between two scroll requests; the 1 minute default could expire
         org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> it =
                 org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
-        when(elasticsearchOperations.searchForStream(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.searchForStream(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(it);
         org.open4goods.model.vertical.VerticalConfig vertical = new org.open4goods.model.vertical.VerticalConfig();
         vertical.setId("washing-machine");
@@ -425,7 +429,7 @@ class ProductRepositoryTest
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor =
                 ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(elasticsearchOperations).searchForStream(captor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).searchForStream(captor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         assertThat(captor.getValue().getScrollTime()).isEqualTo(java.time.Duration.ofMinutes(5))
                 .isEqualTo(ProductRepository.CATEGORY_MATCH_SCROLL_KEEP_ALIVE);
         assertThat(captor.getValue().getPageable().getPageSize()).isEqualTo(ProductRepository.CATEGORY_MATCH_SCROLL_PAGE_SIZE)
@@ -454,7 +458,7 @@ class ProductRepositoryTest
                 org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHit.class);
         when(hit.getContent()).thenReturn(indexed);
         when(searchHits.getSearchHits()).thenReturn(List.of(hit));
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(searchHits);
 
         java.util.Map<Long, ProductRepository.OfferState> newer =
@@ -492,7 +496,7 @@ class ProductRepositoryTest
                 org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHit.class);
         when(hit.getContent()).thenReturn(indexed);
         when(searchHits.getSearchHits()).thenReturn(List.of(hit));
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(ProductRepository.CURRENT_INDEX)))
+        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
                 .thenReturn(searchHits);
 
         // The indexed state is newer than the oldest product of the page, not than this product
@@ -501,7 +505,7 @@ class ProductRepositoryTest
         assertThat(newer.getLastChange()).isEqualTo(2_000L);
 
         ArgumentCaptor<NativeQuery> captor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).search(captor.capture(), eq(Product.class), eq(ProductRepository.CURRENT_INDEX));
+        verify(elasticsearchOperations).search(captor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         NativeQuery submitted = captor.getValue();
         BoolQuery bool = submitted.getQuery().bool();
         assertThat(bool.filter()).filteredOn(f -> f.isIds()).singleElement()
