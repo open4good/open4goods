@@ -199,4 +199,120 @@ class SmartphoneEprelMappingTest {
         assertThat(samsung.resolveEprelModel("SAMSUNG", List.of("Coque pour Samsung Galaxy S25 Ultra"))).isEmpty();
         assertThat(samsung.resolveEprelModel("APPLE", List.of("Galaxy S25 Ultra"))).isEmpty();
     }
+
+    private static EprelModelAliasTable xiaomiTable() throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/xiaomi.yml").getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4693: the Xiaomi table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    @Test
+    void xiaomiTableIsShippedDisabledAndSkipped() throws Exception {
+        assertThat(xiaomiTable().isEnabled()).isFalse();
+        assertThat(xiaomiTable().getOtherBrands()).containsExactly("REDMI", "POCO", "XIAOMI REDMI");
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("XIAOMI");
+    }
+
+    /**
+     * GOU-4693: every Xiaomi, Redmi and POCO smartphone registered in EPREL (eprel-products, productGroup
+     * smartphonestablets20231669, deviceType SMARTPHONE, read on 2026-12-20; the 9 tablets are left out) is in the
+     * table, once.
+     */
+    @Test
+    void xiaomiTableCoversEveryXiaomiSmartphoneRegisteredInEprel() throws Exception {
+        List<String> codes = xiaomiTable().getModels().stream().map(EprelModelAlias::eprelModel)
+                .filter(java.util.Objects::nonNull).toList();
+        assertThat(codes).doesNotHaveDuplicates().containsExactlyInAnyOrder(
+                // Xiaomi
+                "24129PN74G", "25010PN30G", "25069PTEBG", "2506BPN68G", "25113PN0EG", "2512BPNDAG", "2602DPT53G",
+                "2602EPTC0G", "2609BPN61G", "2611FPNFAG", "25128PNA1G",
+                // Redmi
+                "24117RN76E", "24094RAD4G", "24116RACCG", "24090RA29G", "24115RA8EG", "2510DRA23E", "25098RA98G",
+                "25100RA69G", "25080RABDG", "2510ERA8BG", "26012RN62Y", "26081RA18G", "2607DRA18G", "2609FRA74G",
+                "25062RN2DE", "25057RN09E", "25078RA3EE", "2508CRN2BE", "2606FRN72Y", "26062RN92G", "2607FRNEAG",
+                "25028RN03Y", "25128RN17Y",
+                // POCO
+                "24095PCADG", "2412DPC0AG", "2511FPC34G", "2602BPC18G", "2607DPC18G", "2609CPC5FG", "25053PC47G",
+                "24117RK2CG", "24122RKC7G", "2510DPC44G", "25102PCBEG", "2607APCA5G", "26077PC53G", "25062PC34E",
+                "2409FPCC4G", "25118PC98G", "2510EPC8BG", "25078PC3EE", "25128PC17Y", "2606FPC72Y");
+        // tablets of the same group stay out of the smartphones vertical
+        assertThat(codes).doesNotContain("2410CRP4CG", "25040RP0AE", "2505DRP06E", "25091RP04G", "25097RP43G",
+                "25099RP13G", "2509ARPBDG", "2509BRP2DG", "2603ARP14G");
+    }
+
+    /** GOU-4693: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void xiaomiTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable xiaomi = xiaomiTable();
+        // 6932554400330, brand XIAOMI, the Redmi name in the title
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi Note 14 Pro 5G 8/128 Go 50MP Blanc")))
+                .contains("24090RA29G");
+        // 4151249563255: "Pro+" is the Pro Plus, not the Pro 5G
+        assertThat(xiaomi.resolveEprelModel("XIAOMI",
+                List.of("Smartphone - XIAOMI - Redmi Note 14 Pro+ - 16GB RAM - 512GB ROM - 5G Vert")))
+                .contains("24115RA8EG");
+        // 190997043644
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi Note 15 Pro+ 12Go/512Go - Bleu")))
+                .contains("2510ERA8BG");
+        // 754197827406: the Pro Max, not the Note 17 Pro 5G
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of(
+                "Smartphone - XIAOMI - Redmi Note 17 Pro Max 5G - 8 Go RAM - 512 Go ROM - Blanc Avec Xiaomi 120W Hypercharge")))
+                .contains("2609FRA74G");
+        // 739067029753, brand REDMI
+        assertThat(xiaomi.resolveEprelModel("REDMI",
+                List.of("Smartphone - XIAOMI - REDMI Note 17 Pro 5G - 8Go RAM 512Go ROM - Batterie 8340 mAh - Noir")))
+                .contains("2607DRA18G");
+        // 6939093016268, brand POCO
+        assertThat(xiaomi.resolveEprelModel("POCO", List.of(
+                "POCO F9 Ultra - 12 Go RAM + 256 Go - Snapdragon 8 Elite Gen 5 - Batterie 8050 mAh - Charge 100W - Noir")))
+                .contains("26077PC53G");
+        // 3603402079093, brand XIAOMI REDMI: "- 4G -" names the 4G version
+        assertThat(xiaomi.resolveEprelModel("XIAOMI REDMI",
+                List.of("Smartphone - XIAOMI REDMI - Redmi 15C - 4G - 4 Go RAM - 128 Go ROM - Noir")))
+                .contains("25078RA3EE");
+        // 6932554447427 and 6932554448806: the 15T Pro and the 15T, not the Xiaomi 15
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of(
+                "Smartphone Xiaomi 15T Pro 5G 12Go 512Go Gris Écran 683” 144 Hz MediaTek Dimensity 9400+ - Globale version")))
+                .contains("2506BPN68G");
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Smartphone Xiaomi 15T 5G 12Go 256Go Noir-EU version")))
+                .contains("25069PTEBG");
+        // 5025813984021: the Redmi A5 is sold in 4G only
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Smartphone Xiaomi Redmi A5 128Go 4Go RAM")))
+                .contains("25028RN03Y");
+        // 6932554451868: POCO M7 4G, explicit network
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of(
+                "Smartphone Xiaomi POCO M7 4G 8Go RAM 256Go Noir Écran 69 7000 mAh caméra IA - Globale version")))
+                .contains("25062PC34E");
+        // 4372568885334 and 6939093035979: the X8 and the X8s
+        assertThat(xiaomi.resolveEprelModel("XIAOMI",
+                List.of("XIAOMI POCO X8 8+256 Go Noir Smartphone Batterie 8340 mAh Charge 67 W"))).contains("2607DPC18G");
+        assertThat(xiaomi.resolveEprelModel("POCO",
+                List.of("POCO X8s - Smartphone - 12+512Go - Batterie 6330 mAh Écran haut de gamme - Noir")))
+                .contains("2609CPC5FG");
+
+        // 4G and 5G under one name: a title without the network gives no match (3603402078850 says 5G after the RAM)
+        assertThat(xiaomi.resolveEprelModel("XIAOMI",
+                List.of("Redmi Note 14 Pro Smartphone 5G 8Go RAM 256Go ROM - Vert"))).isEmpty();
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi 15 128 Go Violet"))).isEmpty();
+        // 722402685424: one wrong "Xiaomi 15" title among Redmi 15C offers does not win
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Xiaomi redmi 15c stockage 256 Go noir",
+                "Smartphone Xiaomi 15 noir 6.9 pouces RAM 4 Go stockage 256 Go",
+                "Smartphone - XIAOMI - Redmi 15C - 69 - 256 Go - 6000 mAh"))).isEmpty();
+        // 3619995218627: a laptop title and an older Redmi on the same GTIN
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of(
+                "XIAOMI Redmi Note 12 Pro 128Go 5G Noir - Reconditionné - Excellent état",
+                "PC Portable Xiaomi 17 stockage 128 Go RAM 6 Go"))).isEmpty();
+        // older models (6934177740633, 129882306601, 699972821807) and accessories
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi Note 10 5G 64 Go - Bleu - Débloqué")))
+                .isEmpty();
+        assertThat(xiaomi.resolveEprelModel("REDMI",
+                List.of("Xiaomi Redmi Note 7 Pro - 6GB RAM 128GB ROM - Smartphone 6.3 - Rouge"))).isEmpty();
+        assertThat(xiaomi.resolveEprelModel("XIAOMI",
+                List.of("Smartphone Xiaomi Mi Note 10 Lite noir 6.47 stockage 128 Go"))).isEmpty();
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Xiaomi 14T Pro 512 Go Noir"))).isEmpty();
+        assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Coque pour Xiaomi Redmi Note 14 Pro 5G"))).isEmpty();
+        assertThat(xiaomi.resolveEprelModel("SAMSUNG", List.of("Xiaomi Redmi Note 14 Pro 5G"))).isEmpty();
+    }
 }

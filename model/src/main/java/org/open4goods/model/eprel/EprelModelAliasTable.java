@@ -25,10 +25,13 @@ import org.open4goods.model.util.ProductModelCandidateHelper;
  * <p>Tables are loaded from {@code classpath*:eprel-model-aliases/{vertical-id}/*.yml}. Resolution is
  * conservative, because a wrong EPREL match gives a product another model's classes:
  * <ul>
- *   <li>the product brand must equal the table brand;</li>
+ *   <li>the product brand must equal the table brand or one of its other brands (Xiaomi phones are catalogued
+ *       under XIAOMI, REDMI and POCO);</li>
  *   <li>each label (offer title, model, part number) casts at most one vote: an exact regulatory number, a known
  *       part-number base, or the longest commercial name found as a whole phrase;</li>
  *   <li>a name preceded by an accessory marker ("pour", "for", "compatible"...) does not vote;</li>
+ *   <li>a name listed without EPREL model (sold as 4G and 5G, or without EPREL record) casts an ambiguous vote,
+ *       which counts in the total but never wins;</li>
  *   <li>the winner needs a strict majority of the votes, otherwise nothing is resolved.</li>
  * </ul>
  */
@@ -41,10 +44,15 @@ public class EprelModelAliasTable
     private static final Pattern LETTER_DIGIT_BOUNDARY = Pattern.compile("(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])");
 
     /**
-     * A {@code +} glued to a model token ({@code S25+}, {@code Galaxy S24+ 256 Go}) and not followed by a digit: it
-     * means "Plus". A capacity such as {@code 12+256} or {@code 4+128Go} keeps its {@code +} as a separator.
+     * A {@code +} (or a full-width plus, U+FF0B) after a word ({@code Note 14 Pro+ 5G}, {@code Pro + 256 Go}), or
+     * glued to a model token and not followed by a digit ({@code S25+}, {@code Galaxy S24+ 256 Go}): it means "Plus".
+     * A capacity such as {@code 12+256} or {@code 4+128Go} keeps its {@code +} as a separator (GOU-4693).
      */
-    private static final Pattern MODEL_PLUS = Pattern.compile("(?<=[A-Za-z]\\d{1,3})\\+(?!\\d)");
+    private static final Pattern MODEL_PLUS = Pattern.compile(
+            "(?<=[A-Za-z]) ?[+\\uFF0B]|(?<=[A-Za-z]\\d{1,3})[+\\uFF0B](?!\\d)");
+
+    /** Vote of a name listed without EPREL model: it counts in the total and never wins (GOU-4693). */
+    private static final String AMBIGUOUS = "";
 
     /** Words that, just before a commercial name, mean the offer is an accessory for that model. */
     private static final Set<String> ACCESSORY_MARKERS = Set.of("pour", "for", "compatible", "para", "fur", "per",
@@ -54,6 +62,8 @@ public class EprelModelAliasTable
     private static final int ACCESSORY_MARKER_WINDOW = 3;
 
     private String brand;
+
+    private List<String> otherBrands = new ArrayList<>();
 
     private String source;
 
@@ -68,13 +78,12 @@ public class EprelModelAliasTable
      *
      * @param productBrand brand of the catalogue product
      * @param labels       offer titles, model, alternate models and part numbers of the product
-     * @return the EPREL model identifier, or empty when the brand differs, nothing matches or the votes are split
+     * @return the EPREL model identifier, or empty when the brand differs, nothing matches, the votes are split or
+     *         the winning name is ambiguous
      */
     public Optional<String> resolveEprelModel(String productBrand, Collection<String> labels)
     {
-        String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(productBrand);
-        if (normalizedBrand == null || labels == null
-                || !normalizedBrand.equals(ProductModelCandidateHelper.normalizePhrase(brand)))
+        if (labels == null || !appliesTo(productBrand))
         {
             return Optional.empty();
         }
@@ -87,14 +96,30 @@ public class EprelModelAliasTable
         return votes.entrySet().stream()
                 .filter(entry -> entry.getValue() * 2 > total)
                 .map(Map.Entry::getKey)
+                .filter(model -> !AMBIGUOUS.equals(model))
                 .findFirst();
+    }
+
+    /**
+     * Checks that the product brand is the table brand or one of its other brands.
+     */
+    private boolean appliesTo(String productBrand)
+    {
+        String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(productBrand);
+        if (normalizedBrand == null)
+        {
+            return false;
+        }
+        return normalizedBrand.equals(ProductModelCandidateHelper.normalizePhrase(brand)) || otherBrands.stream()
+                .anyMatch(other -> normalizedBrand.equals(ProductModelCandidateHelper.normalizePhrase(other)));
     }
 
     /**
      * Returns the EPREL model named by one label.
      *
      * @param label offer title, model or part number
-     * @return EPREL model identifier, or empty when the label names no known model
+     * @return EPREL model identifier, an empty string when the longest name found is listed without EPREL model, or
+     *         empty when the label names no known model
      */
     Optional<String> vote(String label)
     {
@@ -135,7 +160,11 @@ public class EprelModelAliasTable
                 }
             }
         }
-        return best == null ? Optional.empty() : Optional.ofNullable(best.eprelModel());
+        if (best == null)
+        {
+            return Optional.empty();
+        }
+        return Optional.of(best.eprelModel() == null ? AMBIGUOUS : best.eprelModel());
     }
 
     private static boolean sameCode(String compactLabel, String code)
@@ -191,6 +220,20 @@ public class EprelModelAliasTable
     public void setBrand(String brand)
     {
         this.brand = brand;
+    }
+
+    /**
+     * @return other catalogue brands of the same manufacturer, matched like {@link #getBrand()} (REDMI and POCO for
+     *         the Xiaomi table, GOU-4693)
+     */
+    public List<String> getOtherBrands()
+    {
+        return otherBrands;
+    }
+
+    public void setOtherBrands(List<String> otherBrands)
+    {
+        this.otherBrands = otherBrands == null ? new ArrayList<>() : otherBrands;
     }
 
     /**
