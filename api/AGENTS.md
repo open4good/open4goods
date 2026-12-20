@@ -755,6 +755,22 @@ marchand. Chaque offre écartée donne une ligne INFO du logger d'agrégation (d
 fiche). La mise à jour partielle d'un fragment inchangé passe par `AggregationFacadeService.updatePrices`, avec la
 verticale ; le balayage des prix périmés et la fusion des offres du batch (sans verticale) n'écartent rien.
 
+Sur une fiche de verticale, l'agrégation des prix ne retient pas non plus l'offre d'un fragment dont **sa propre
+catégorie** (`DataFragment#getCategory`) porte un `sparePartCategoryMarkers` ou un `accessoryCategoryMarkers`
+(`PriceAggregationService.dropOfferOfAnotherNature`, GOU-4682) : la batterie Certideal ("APPAREILS ELECTRONIQUES |
+TELEPHONIE | BATTERIES NEUVES", 44,99 €) sur l'iPhone 15 0195949036781. La catégorie est lue comme pour la `nature`
+(`VerticalConfig#offerCategoryNature` : normalisée, `natureNeutralCategoryFragments` retirés), avec en plus les
+`offerNeutralCategoryFragments` de `_default.yml` (`& ACCESSOIRES` : JPG range de vrais smartphones sous "SMARTPHONES |
+TELEPHONES PORTABLES & ACCESSOIRES"), qui ne changent pas la nature. L'offre déjà stockée de la même ligne (même
+datasource, même URL ou même titre) part avec elle ; une ligne INFO par offre écartée. Une fiche sans verticale garde
+l'offre. La règle s'applique quand la ligne revient du flux (agrégation complète ou mise à jour partielle) : le batch
+seul ne la rejoue pas, l'offre stockée n'ayant pas de catégorie.
+
+Pour chaque offre écartée, par cette règle ou par `excludeMismatchedOffers`, `PriceAggregationService.purgeHistory`
+retire de `newPricehistory`, `occasionPricehistory`, `newMerchantPricehistory` et `occasionMerchantPricehistory` les
+points de même datasource et de même prix : l'historique se répare à l'agrégation suivante, sans purge manuelle. Un
+point sans datasource (antérieur à GOU-3000) reste.
+
 Un attribut qu'aucune source ne donne, ni ses titres (`titleExtraction`), peut prendre une valeur fixe dérivée d'autres
 signaux si son YAML a un bloc `valueDerivation` (GOU-3349, `AttributeValueDerivation`) : `value` (la valeur donnée,
 le code `YES`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque

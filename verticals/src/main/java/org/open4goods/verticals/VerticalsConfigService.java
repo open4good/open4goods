@@ -1867,7 +1867,9 @@ public class VerticalsConfigService {
 	 * <p>Each category is normalised ({@link IdHelper#getCategoryName(String)}), the
 	 * {@code natureNeutralCategoryFragments} of {@code _default.yml} are removed from
 	 * it, then the remainder is searched for the {@code sparePartCategoryMarkers} and
-	 * {@code accessoryCategoryMarkers}. A category carrying either is "marked".
+	 * {@code accessoryCategoryMarkers} ({@link VerticalConfig#categoryNature(String)},
+	 * also read on the category of each offer by the price aggregation, GOU-4682). A
+	 * category carrying either is "marked".
 	 *
 	 * <p>The nature is set only when at least one distinct normalised category is
 	 * marked and the marked share of the distinct categories reaches
@@ -1886,13 +1888,6 @@ public class VerticalsConfigService {
 			return null;
 		}
 
-		List<String> neutralFragments = defaultConfig.getNatureNeutralCategoryFragments() == null ? List.of()
-				: defaultConfig.getNatureNeutralCategoryFragments().stream()
-						.filter(StringUtils::isNotBlank)
-						// Longest first, so that a fragment containing another one is removed whole
-						.sorted(Comparator.comparingInt(String::length).reversed())
-						.toList();
-
 		Set<String> distinctCategories = new LinkedHashSet<>();
 		for (String rawCategory : categories) {
 			String category = IdHelper.getCategoryName(rawCategory);
@@ -1904,14 +1899,10 @@ public class VerticalsConfigService {
 		int marked = 0;
 		boolean sparePart = false;
 		for (String normalised : distinctCategories) {
-			String category = normalised;
-			for (String fragment : neutralFragments) {
-				category = category.replace(fragment, " ");
-			}
-			boolean spare = containsAny(category, defaultConfig.getSparePartCategoryMarkers());
-			if (spare || containsAny(category, defaultConfig.getAccessoryCategoryMarkers())) {
+			ProductNature nature = defaultConfig.categoryNature(normalised);
+			if (nature != null) {
 				marked++;
-				sparePart |= spare;
+				sparePart |= nature == ProductNature.SPARE_PART;
 			}
 		}
 

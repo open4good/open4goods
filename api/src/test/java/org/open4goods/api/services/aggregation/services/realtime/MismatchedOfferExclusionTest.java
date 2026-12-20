@@ -21,6 +21,7 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -177,6 +178,29 @@ class MismatchedOfferExclusionTest {
 
 		assertThat(datasources(s26)).containsExactlyInAnyOrder("joom.com", "fnac.com");
 		assertThat(datasources(a128)).containsExactly("joom.com");
+	}
+
+	/**
+	 * GOU-4682: the entries of the dropped offer leave the best price and merchant histories (same datasource, same
+	 * price); the entries of the other merchants and of the other Certideal prices stay.
+	 */
+	@Test
+	void theDroppedOfferLeavesTheHistory() {
+		storage.getTitleExtraction().setExcludeMismatchedOffers(true);
+		Product product = product("128");
+		offer(product, "fnac.com", "Apple iPhone 16 128 Go Noir", 699);
+		offer(product, CERTIDEAL, "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Correct - Bleu intense", 549);
+		long yesterday = System.currentTimeMillis() - 86_400_000L;
+		PriceHistory mismatched = new PriceHistory(yesterday, 549.0, CERTIDEAL);
+		PriceHistory certidealOwn = new PriceHistory(yesterday - 86_400_000L, 619.0, CERTIDEAL);
+		PriceHistory fnac = new PriceHistory(yesterday, 699.0, "fnac.com");
+		product.getPrice().setNewPricehistory(List.of(certidealOwn, mismatched));
+		product.getPrice().setNewMerchantPricehistory(List.of(certidealOwn, fnac, mismatched));
+
+		prices.dropMismatchedOffers(product, smartphones);
+
+		assertThat(product.getPrice().getNewPricehistory()).containsExactly(certidealOwn);
+		assertThat(product.getPrice().getNewMerchantPricehistory()).containsExactly(certidealOwn, fnac);
 	}
 
 	/** Criterion 2: a product without an indexed capacity keeps all its offers. */
