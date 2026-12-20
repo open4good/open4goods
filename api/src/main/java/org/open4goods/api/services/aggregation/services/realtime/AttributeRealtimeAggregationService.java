@@ -879,6 +879,31 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	}
 
 	/**
+	 * Writes the family that {@link ModelFamilyResolver#resolveDeclared} reads in the brand and offer titles as
+	 * model of a product left without model by the model rules (GOU-4688), in its {@link ModelFamilyResolver#displayName
+	 * readable form}. The rule of the declared brand only, as P0-12 links: a family read through another brand's series
+	 * names would describe another product. Nothing when the product has a model, or when the titles give no family or
+	 * several ({@code AMBIGUOUS}).
+	 *
+	 * @param data product
+	 */
+	void adoptModelFamily(Product data) {
+		if (StringUtils.isNotEmpty(data.model())) {
+			return;
+		}
+		List<String> texts = new ArrayList<>();
+		if (data.getOfferNames() != null) {
+			texts.addAll(data.getOfferNames());
+		}
+		ModelFamilyResolution resolution = familyResolver.resolveDeclared(data.brand(), texts);
+		if (resolution.hasFamily() && data.adoptModelFamily(ModelFamilyResolver.displayName(resolution.family()))) {
+			dedicatedLogger.info("Model {} of {} read from its laptop family {}", data.model(), data, resolution.family());
+		} else {
+			dedicatedLogger.debug("No model family for {}: {}", data, resolution.outcome());
+		}
+	}
+
+	/**
 	 * Extracts manufacturer-like model candidates from offer titles and promotes the
 	 * best into the product identity.
 	 *
@@ -893,32 +918,6 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 *
 	 * @param data the product from which to extract model information
 	 */
-	/**
-	 * Writes the family that {@link ModelFamilyResolver#resolveDeclared} reads in the brand, model and offer titles as
-	 * model of a product left without model by the model rules (GOU-4688), in its {@link ModelFamilyResolver#displayName
-	 * readable form}. The rule of the declared brand only, as P0-12 links: a family read through another brand's series
-	 * names would describe another product. Nothing when the product has a model, or when the titles give no family or
-	 * several ({@code AMBIGUOUS}).
-	 *
-	 * @param data product
-	 */
-	void adoptModelFamily(Product data) {
-		if (StringUtils.isNotEmpty(data.model())) {
-			return;
-		}
-		List<String> texts = new ArrayList<>();
-		texts.add(data.model());
-		if (data.getOfferNames() != null) {
-			texts.addAll(data.getOfferNames());
-		}
-		ModelFamilyResolution resolution = familyResolver.resolveDeclared(data.brand(), texts);
-		if (resolution.hasFamily() && data.adoptModelFamily(ModelFamilyResolver.displayName(resolution.family()))) {
-			dedicatedLogger.info("Model {} of {} read from its laptop family {}", data.model(), data, resolution.family());
-		} else {
-			dedicatedLogger.debug("No model family for {}: {}", data, resolution.outcome());
-		}
-	}
-
 	public void extractModelFromTitles(Product data) {
 		if (data == null || data.getOfferNames() == null || data.getOfferNames().isEmpty()) {
 			dedicatedLogger.info("No offer titles available; cannot extract model.");
