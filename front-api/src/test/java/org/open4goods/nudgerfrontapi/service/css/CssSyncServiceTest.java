@@ -209,8 +209,7 @@ class CssSyncServiceTest {
         };
         when(domains.domainResolver()).thenReturn(resolver);
         when(domains.partnersLoaded()).thenAnswer(i -> partnersLoaded);
-        CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(),
-                CssTestFixtures.affiliation(), properties, clock);
+        CssProductInputMapper mapper = CssTestFixtures.mapper(properties, clock);
         CssSyncService service = new CssSyncService(repository, verticalsConfig, domains, CssTestFixtures.eligibility(),
                 mapper, client, properties, meters, clock, millis -> {
                     beforeSleep.run();
@@ -269,6 +268,9 @@ class CssSyncServiceTest {
         p.setId(Long.parseLong(gtin));
         p.getAttributes().getReferentielAttributes().put(ReferentielKey.GTIN, gtin);
         p.getNames().getDisplayName().put("fr", title);
+        // The CSS title is brand and model (GOU-4566): the model follows the title
+        p.getAttributes().getReferentielAttributes().put(ReferentielKey.MODEL,
+                title.startsWith("Acme ") ? title.substring("Acme ".length()) : title);
         p.getNames().getUrl().put("fr", "produit-" + gtin);
         index.put(gtin, p);
         return p;

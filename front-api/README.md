@@ -707,6 +707,10 @@ page read it.
   (`STALE_HEADLINE_OFFER`): Google checks the merchant's current price. No other offer replaces it. Offers are read
   through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
+  The cover (GOU-4566) must not be the "no image" icon of the batch (`PLACEHOLDER_IMAGE`), its resource must carry
+  its dimensions (`COVER_SIZE_UNKNOWN`) and measure at least 500 × 500 px (`COVER_TOO_SMALL`, Google refuses smaller
+  ones from 31/01/2027). With `masterCanonical` active, a page whose canonical points to its master page
+  (`ProductDuplicateGroupService`, the rule of the page) is not sent (`NON_MASTER_DUPLICATE`): its master GTIN is.
 - Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
   `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`. `headlineOfferPrice`, `headlineOfferCondition`
   and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer"), the
@@ -722,6 +726,19 @@ page read it.
   - `description` (GOU-4536) is composed by `ProductSeoMetaService.buildFactualDescription`: product type, name, then the
     governed attributes of the vertical (`popularAttributes`, `technicalFilters`, `ecoFilters`) as `name : value`. Google
     refuses prices, promotional text and the name of the site there: never send the meta description of the page.
+  - `title` (GOU-4566): product type, then the label of the page title (display brand and model, colour when it tells
+    two pages apart), by `ProductSeoMetaService.channelTitle`; a word of five capitals or more loses its capitals but
+    the first (`SMART`, `LAVE-VAISSELLE`), acronyms and model codes keep their case.
+  - `productDetails` (GOU-4566): the governed attributes of the vertical under their French label
+    (`ProductSeoMetaService.governedAttributeFacts`, the facts of the description), at most
+    `front.css.max-product-details`. Never a raw attribute: no price, promotion, stock or URL.
+  - `mpn` (GOU-4566): the model cleaned of its trailing reference and leading brand, sent only when plausible: not the
+    GTIN nor holding it, not GTIN-like, 40 characters at most, no feed reference (`_` followed by digits), at least
+    one digit, not a sentence (several words, one without digit).
+  - `itemGroupId` (GOU-4566): not sent. The batch computes no group in `smartphones` (`ProductDuplicateGroups`,
+    vertical excluded), and elsewhere a group is one product under several GTINs, never variants.
+  - Images: the cover is left out of `additionalImageLinks` by its resource (path, cache key or content), never by its
+    URL: it is served as `.webp`, the other images with their extension.
   - `certifications`: the code is the EPREL **registration number**, from which Google finds the energy class. Without a
     number, no certification is sent.
 - Images: Google reads them on `static.nudger.fr`, served by the `ui` module (`ui/src/main/resources/static/robots.txt`).

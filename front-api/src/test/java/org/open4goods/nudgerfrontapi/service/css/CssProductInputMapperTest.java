@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.offer;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
 
@@ -10,23 +11,32 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.service.AffiliationPartnerService;
 import org.open4goods.nudgerfrontapi.service.OfferFreshnessService;
 import org.open4goods.services.contribution.model.ContributionVote;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import com.google.protobuf.util.JsonFormat;
 import com.google.shopping.css.v1.CssProductInput;
@@ -35,8 +45,8 @@ class CssProductInputMapperTest {
 
     private static final Instant NOW = Instant.parse("2026-11-10T10:00:00Z");
 
-    private final CssProductInputMapper mapper = new CssProductInputMapper(CssTestFixtures.eligibility(),
-            CssTestFixtures.affiliation(), new CssProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+    private final CssProductInputMapper mapper = CssTestFixtures.mapper(new CssProperties(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void mapsRequiredFields() {
@@ -50,7 +60,7 @@ class CssProductInputMapperTest {
         assertThat(input.getFeedLabel()).isEqualTo("FR");
         var a = input.getAttributes();
         assertThat(a.getGtin()).isEqualTo(CssTestFixtures.GTIN);
-        assertThat(a.getTitle()).isEqualTo("Acme X-100 55 pouces");
+        assertThat(a.getTitle()).isEqualTo("Acme X-100");
         assertThat(a.getBrand()).isEqualTo("Acme");
         assertThat(a.getMpn()).isEqualTo("X-100");
         assertThat(a.getImageLink()).isEqualTo("https://static.nudger.fr/images/acme_abc.webp");
@@ -263,12 +273,90 @@ class CssProductInputMapperTest {
         Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
         p.getNames().getMetaDescription().put("fr", "Dès 100 €. Comparez les offres sur Nudger.");
         var a = mapper.map(p, CssTestFixtures.vertical()).getAttributes();
-        assertThat(a.getDescription()).isEqualTo("Acme X-100 55 pouces.");
+        assertThat(a.getDescription()).isEqualTo("Acme X-100.");
     }
 
     @Test
     void priceUsesDecimalMicros() {
         assertThat(CssProductInputMapper.price(0.1 + 0.2, "EUR").getAmountMicros()).isEqualTo(300_000L);
         assertThat(CssProductInputMapper.price(19.99, "EUR").getAmountMicros()).isEqualTo(19_990_000L);
+    }
+
+    /**
+     * GOU-4566: the product details of the shipped tv vertical are its governed attributes under their French label,
+     * never a raw attribute (crossed price, stock indicator, URL).
+     */
+    @Test
+    void productDetailsAreTheGovernedAttributesOfTheVerticalOnly() {
+        VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
+                mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+        VerticalConfig tv = verticals.getConfigById("tv");
+        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
+        raw(p, "CROSSED PRICE", "655.99 EUR");
+        raw(p, "STOCK INDICATOR", "1");
+        raw(p, "STORE_PRICE", "599");
+        raw(p, "LIEN", "https://merchant.example/tv");
+        raw(p, "ABC_CODE_42", "X");
+        Set<String> governed = new java.util.LinkedHashSet<>();
+        for (List<String> keys : List.of(tv.getPopularAttributes(), tv.getTechnicalFilters(), tv.getEcoFilters())) {
+            if (keys != null) {
+                governed.addAll(keys);
+            }
+        }
+        tv.getAttributesConfig().getConfigs().forEach(config -> {
+            boolean labelled = config.getValues() != null && !config.getValues().isEmpty();
+            IndexedAttribute attribute = new IndexedAttribute(config.getKey(),
+                    labelled ? config.getValues().keySet().iterator().next() : "12");
+            attribute.setNumericValue(labelled ? null : 12.0);
+            p.getAttributes().getIndexed().put(config.getKey(), attribute);
+        });
+        Set<String> labels = tv.getAttributesConfig().getConfigs().stream()
+                .filter(config -> governed.contains(config.getKey()) && config.getName() != null
+                        && config.getName().get("fr") != null)
+                .map(config -> config.getName().get("fr").replaceAll("\\s*\\([^)]*\\)", "").trim())
+                .collect(Collectors.toSet());
+
+        var details = mapper.map(p, tv).getAttributes().getProductDetailsList();
+
+        assertThat(details).isNotEmpty().allSatisfy(d -> {
+            assertThat(d.getSectionName()).isEqualTo("Caractéristiques");
+            assertThat(labels).contains(d.getAttributeName());
+            assertThat(d.getAttributeValue()).doesNotContain("http", "EUR", "€");
+        });
+        assertThat(details).extracting(d -> d.getAttributeName())
+                .doesNotContain("CROSSED PRICE", "STOCK INDICATOR", "STORE_PRICE", "LIEN", "ABC_CODE_42");
+    }
+
+    private static void raw(Product p, String name, String value) {
+        ProductAttribute attribute = new ProductAttribute();
+        attribute.setName(name);
+        attribute.setValue(value);
+        p.getAttributes().getAll().put(name, attribute);
+    }
+
+    /** GOU-4566: an {@code mpn} is sent only when it is plausible. */
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "X-100, Acme, X-100",
+            "SAMSUNG SM-A175F/DSB, SAMSUNG, SM-A175F/DSB",
+            "E62LB200S 911572124, Electrolux, E62LB200S",
+            "4006381333931, Acme, null",
+            "REF-4006381333931, Acme, null",
+            "3700000000002, Acme, null",
+            "406962_AABWP44299_6_MANOFR, Acme, null",
+            "Thomson Smart TV 32HG2S15W, Thomson, null",
+            "BRAVIA, Sony, null",
+            "AB12-CD34-EF56-GH78-IJ90-KL12-MN34-OP56-Q, Acme, null",
+            "null, Acme, null" })
+    void mpnIsSentOnlyWhenPlausible(String model, String brand, String expected) {
+        assertThat(CssProductInputMapper.plausibleMpn(model, brand, CssTestFixtures.GTIN)).isEqualTo(expected);
+    }
+
+    @Test
+    void implausibleMpnIsNotSent() {
+        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
+        p.getAttributes().getReferentielAttributes().put(org.open4goods.model.attribute.ReferentielKey.MODEL,
+                "406962_AABWP44299_6_MANOFR");
+        assertThat(mapper.map(p, CssTestFixtures.vertical()).getAttributes().hasMpn()).isFalse();
     }
 }

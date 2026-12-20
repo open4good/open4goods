@@ -84,6 +84,13 @@ public class ProductSeoMetaService {
     /** A word written in capitals that is long enough to be prose rather than an acronym. */
     private static final Pattern SHOUTED_WORD = Pattern.compile("\\p{Lu}{5,}");
 
+    /**
+     * A whole word of capitals, hyphens allowed ({@code SMART}, {@code LAVE-VAISSELLE}), never part of a model code
+     * ({@code QE55Q60D}). Emphasis from five letters on: shorter ones are acronyms ({@code OLED}).
+     */
+    private static final Pattern CAPITALS_WORD = Pattern.compile("(?<![\\p{L}\\d])\\p{Lu}[\\p{Lu}-]*\\p{Lu}(?![\\p{L}\\d])");
+    private static final int MIN_EMPHASIS_LETTERS = 5;
+
     /** Short words kept lower case when a brand is title-cased (De Dietrich). */
     private static final Set<String> BRAND_PARTICLES = Set.of("DE", "DA", "DI", "DU", "LA", "LE", "VAN", "VON");
 
@@ -254,25 +261,84 @@ public class ProductSeoMetaService {
         String type = resolveProductType(vConfig, domainLanguage);
         List<String> sentences = new ArrayList<>();
         sentences.add(type == null || containsWord(name, type) ? name : StringUtils.capitalize(type) + " " + name);
-        if (vConfig != null && vConfig.getAttributesConfig() != null && product.getAttributes() != null
-                && product.getAttributes().getIndexed() != null) {
-            Set<String> keys = new LinkedHashSet<>();
-            for (List<String> list : Arrays.asList(vConfig.getPopularAttributes(), vConfig.getTechnicalFilters(),
-                    vConfig.getEcoFilters())) {
-                if (list != null) {
-                    keys.addAll(list);
-                }
-            }
-            keys.removeIf(key -> key == null || ProductFactualSummaryService.WARRANTY_ATTRIBUTE.equals(key));
-            for (String key : keys) {
-                String fact = attributeFact(product.getAttributes().getIndexed().get(key),
-                        vConfig.getAttributesConfig().getAttributeConfigByKey(key), type, domainLanguage);
-                if (fact != null) {
-                    sentences.add(fact);
-                }
+        String separator = isFrench(domainLanguage) ? " : " : ": ";
+        governedAttributeFacts(product, vConfig, domainLanguage)
+                .forEach(fact -> sentences.add(fact.name() + separator + fact.value()));
+        return normalizeSpaces(String.join(". ", sentences) + ".");
+    }
+
+    /**
+     * Governed attribute of a product, under its label: the facts of {@link #buildFactualDescription}, also sent as
+     * the product details of Google CSS (GOU-4566).
+     *
+     * @param name  label of the attribute in the requested language, without the unit in brackets
+     * @param value measured value with its unit, or label of the value in the attribute catalogue
+     */
+    public record AttributeFact(String name, String value) {
+    }
+
+    /**
+     * Governed attributes of a product: the keys of the vertical ({@code popularAttributes}, then
+     * {@code technicalFilters} and {@code ecoFilters}), each once, with a measured value or a value holding a label in
+     * the attribute catalogue. Never the warranty, never a raw text from a merchant: no price, no promotion, no stock,
+     * no URL.
+     *
+     * @param product        product to read
+     * @param vConfig        vertical configuration, may be {@code null}
+     * @param domainLanguage requested language
+     * @return the facts in the order of the vertical, empty without vertical or attributes
+     */
+    public static List<AttributeFact> governedAttributeFacts(Product product, VerticalConfig vConfig,
+            DomainLanguage domainLanguage) {
+        if (product == null || vConfig == null || vConfig.getAttributesConfig() == null
+                || product.getAttributes() == null || product.getAttributes().getIndexed() == null) {
+            return List.of();
+        }
+        String type = resolveProductType(vConfig, domainLanguage);
+        Set<String> keys = new LinkedHashSet<>();
+        for (List<String> list : Arrays.asList(vConfig.getPopularAttributes(), vConfig.getTechnicalFilters(),
+                vConfig.getEcoFilters())) {
+            if (list != null) {
+                keys.addAll(list);
             }
         }
-        return normalizeSpaces(String.join(". ", sentences) + ".");
+        keys.removeIf(key -> key == null || ProductFactualSummaryService.WARRANTY_ATTRIBUTE.equals(key));
+        List<AttributeFact> facts = new ArrayList<>();
+        for (String key : keys) {
+            AttributeFact fact = attributeFact(product.getAttributes().getIndexed().get(key),
+                    vConfig.getAttributesConfig().getAttributeConfigByKey(key), type, domainLanguage);
+            if (fact != null) {
+                facts.add(fact);
+            }
+        }
+        return facts;
+    }
+
+    /**
+     * Title of a product for the channels that refuse capitals of emphasis (Google CSS, GOU-4566): the product type,
+     * then the label of the page title ({@link #titleLabel}, display brand and model, colour when it tells apart two
+     * pages), or the fallback name without its reference. A word of five letters or more written in capitals
+     * ({@code SMART}, {@code LAVE-VAISSELLE}) loses its capitals but the first; acronyms and model codes keep their
+     * case ({@code OLED}, {@code QE55Q60D}).
+     *
+     * @param product        product to name
+     * @param fallbackName   name used when the product has no brand or model
+     * @param vConfig        vertical configuration, may be {@code null}
+     * @param domainLanguage requested language
+     * @return the title, or {@code null} without brand, model or fallback name
+     */
+    public String channelTitle(Product product, String fallbackName, VerticalConfig vConfig,
+            DomainLanguage domainLanguage) {
+        String label = withColorSuffix(product, vConfig, domainLanguage,
+                resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true));
+        if (!StringUtils.hasText(label)) {
+            return null;
+        }
+        label = CAPITALS_WORD.matcher(label).replaceAll(m -> Matcher.quoteReplacement(
+                m.group().replace("-", "").length() < MIN_EMPHASIS_LETTERS ? m.group()
+                        : m.group().charAt(0) + m.group().substring(1).toLowerCase(Locale.ROOT)));
+        String type = resolveProductType(vConfig, domainLanguage);
+        return type == null || containsWord(label, type) ? label : StringUtils.capitalize(type) + " " + label;
     }
 
     /** Whether a name already holds the product type ("Thomson Smart TV 32HG2S15W"), whatever the case. */
@@ -282,10 +348,10 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * {@code name : value} of a governed attribute, or {@code null} when its value is missing or not governed, or when
+     * Name and value of a governed attribute, or {@code null} when its value is missing or not governed, or when
      * it only repeats the product type (a wine cooler has {@code Cave à vin : Oui}).
      */
-    private static String attributeFact(IndexedAttribute attribute, AttributeConfig config, String type,
+    private static AttributeFact attributeFact(IndexedAttribute attribute, AttributeConfig config, String type,
             DomainLanguage domainLanguage) {
         if (attribute == null || config == null) {
             return null;
@@ -308,7 +374,7 @@ public class ProductSeoMetaService {
             value = withUnits(formatNumber(numeric, isFrench(domainLanguage) ? Locale.FRANCE : Locale.UK),
                     localised(config.getUnit(), lang), repeated ? null : suffix);
         }
-        return StringUtils.hasText(value) ? name + (isFrench(domainLanguage) ? " : " : ": ") + value.trim() : null;
+        return StringUtils.hasText(value) ? new AttributeFact(name, value.trim()) : null;
     }
 
     /**
@@ -663,7 +729,7 @@ public class ProductSeoMetaService {
      * @param model raw model, may be {@code null}
      * @return model without reference
      */
-    static String cleanModel(String model) {
+    public static String cleanModel(String model) {
         if (!StringUtils.hasText(model)) {
             return model;
         }

@@ -5,12 +5,16 @@ import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.offer;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
 
 import java.time.Duration;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.vertical.MasterCanonicalConfig;
+import org.open4goods.model.vertical.VerticalConfig;
 
 class CssEligibilityServiceTest {
 
@@ -137,5 +141,82 @@ class CssEligibilityServiceTest {
         assertThat(CssEligibilityService.isValidGtin("96385074")).isTrue();
         assertThat(CssEligibilityService.isValidGtin("abc")).isFalse();
         assertThat(CssEligibilityService.isValidGtin(null)).isFalse();
+    }
+
+    /** GOU-4566: the « no image » icon of the batch is not an image. */
+    @Test
+    void noImageIconIsExcluded() {
+        Product p = eligible();
+        p.setCoverImagePath("/icons/no-image.png");
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.PLACEHOLDER_IMAGE);
+    }
+
+    /** GOU-4566: a cover without resource or without dimensions cannot be checked. */
+    @Test
+    void coverOfUnknownDimensionsIsExcluded() {
+        Product p = eligible();
+        p.getResources().clear();
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.COVER_SIZE_UNKNOWN);
+        p.getResources().add(CssTestFixtures.image("acme", "abc", "jpg", null, null));
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.COVER_SIZE_UNKNOWN);
+    }
+
+    /** GOU-4566: Google refuses covers under 500 × 500 px from 31/01/2027. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({ "499,800", "800,499" })
+    void coverUnder500PixelsIsExcluded(int width, int height) {
+        Product p = eligible();
+        p.getResources().clear();
+        p.getResources().add(CssTestFixtures.image("acme", "abc", "jpg", width, height));
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.COVER_TOO_SMALL);
+        p.getResources().clear();
+        p.getResources().add(CssTestFixtures.image("acme", "abc", "jpg", 500, 500));
+        assertThat(evaluate(p).eligible()).isTrue();
+    }
+
+    /** GOU-4566: with the canonical to the master page, only the master GTIN is sent. */
+    @Test
+    void nonMasterDuplicateIsExcludedWhenTheMasterCanonicalIsActive() {
+        VerticalConfig vertical = CssTestFixtures.vertical();
+        MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
+        masterCanonical.setEnabled(true);
+        vertical.setMasterCanonical(masterCanonical);
+        Product p = eligible();
+        ProductDuplicateGroup group = new ProductDuplicateGroup();
+        group.setKey("tv|ACME|X100");
+        group.setVertical("tv");
+        group.setMasterId(5000000000005L);
+        group.setMasterGtin("5000000000005");
+        group.getMasterUrl().put("fr", "acme-x-100-5000000000005");
+        group.setGtins(List.of(CssTestFixtures.GTIN, "5000000000005"));
+        p.setDuplicateGroup(group);
+
+        assertThat(service.evaluate(p, vertical, CssTestFixtures.resolver()).reasons())
+                .containsExactly(CssExclusionReason.NON_MASTER_DUPLICATE);
+        masterCanonical.setEnabled(false);
+        assertThat(service.evaluate(p, vertical, CssTestFixtures.resolver()).eligible()).isTrue();
+        masterCanonical.setEnabled(true);
+        group.setMasterId(p.getId());
+        group.setMasterGtin(CssTestFixtures.GTIN);
+        assertThat(service.evaluate(p, vertical, CssTestFixtures.resolver()).eligible()).isTrue();
+    }
+
+    /**
+     * GOU-4566: the cover is served as {@code .webp}, the other images with their extension: it is recognised by its
+     * resource, never by its URL.
+     */
+    @Test
+    void coverIsNeverAnAdditionalImage() {
+        Product p = eligible();
+        p.getResources().iterator().next().setMd5("same");
+        var copy = CssTestFixtures.image("acme-copy", "def", "png", 800, 800);
+        copy.setMd5("same");
+        copy.setGroup(2);
+        var other = CssTestFixtures.image("acme-side", "ghi", "jpg", 800, 800);
+        other.setGroup(3);
+        p.getResources().add(copy);
+        p.getResources().add(other);
+
+        assertThat(service.additionalImageUrls(p)).containsExactly("https://static.nudger.fr/images/acme-side_ghi.jpg");
     }
 }
