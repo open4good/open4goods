@@ -78,6 +78,12 @@ or missing), when its `impactScoreMeta.methodologyRevision` is the vertical's `I
 agree with `ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)` on the product page.
 `ProductRepositorySitemapExportIT` checks the rule against a real Elasticsearch.
 
+The rated counters (`countMainIndexValidAndRated(Map)`, `countMainIndexHavingImpactScore(Map)`,
+`countMainIndexValidAndRated(vertical, config)`) and `getRandomProducts(vertical, config, limit)` apply it too
+(GOU-4665): the caller passes the `ImpactScoreConfig` of each vertical (`impactScoreConfigs(Collection<VerticalConfig>)`)
+or of the vertical, `null` for no rule. They are not cached here, since `ImpactScoreConfig` has no value equality: the
+caller caches. `ProductRepositoryCurrentImpactScoreCountIT` checks them against a real Elasticsearch.
+
 ## Export page sizes
 
 A complete product weighs about 21 KB on average in production, and the Elasticsearch client rejects

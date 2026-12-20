@@ -888,6 +888,57 @@ public class ProductRepository {
 	}
 
 	/**
+	 * {@link #currentImpactScoreQuery(int, String)} of one vertical, from its configuration.
+	 *
+	 * @param config the vertical's ImpactScore configuration, {@code null} for a vertical without one (no rule: any
+	 *               score counts, as in {@code ImpactScoreConfig.isCurrentMethodology})
+	 * @return the products a page shows as rated
+	 */
+	public static co.elastic.clients.elasticsearch._types.query_dsl.Query currentImpactScoreQuery(ImpactScoreConfig config) {
+	    return config == null
+	        ? co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.exists(e -> e.field(IMPACT_SCORE_FIELD)))
+	        : currentImpactScoreQuery(config.effectiveMethodologyVersion(), config.getMethodologyRevision());
+	}
+
+	/**
+	 * The input of {@link #currentImpactScoreQuery(Map)}: the ImpactScore configuration of each vertical that has one.
+	 *
+	 * @param verticals vertical configurations, usually {@code VerticalsConfigService.getConfigsWithoutDefault()}
+	 * @return the configuration of each vertical, by id
+	 */
+	public static Map<String, ImpactScoreConfig> impactScoreConfigs(Collection<VerticalConfig> verticals) {
+	    Map<String, ImpactScoreConfig> configs = new LinkedHashMap<>();
+	    if (verticals != null) {
+	        for (VerticalConfig vertical : verticals) {
+	            if (vertical != null && vertical.getId() != null && !vertical.getId().isBlank()
+	                    && vertical.getImpactScoreConfig() != null) {
+	                configs.put(vertical.getId(), vertical.getImpactScoreConfig());
+	            }
+	        }
+	    }
+	    return configs;
+	}
+
+	/** Products with a recent offer: same rule as {@link #getRecentPriceQuery()}, as a native query. */
+	private co.elastic.clients.elasticsearch._types.query_dsl.Query recentOfferQuery() {
+	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	        .filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(String.valueOf(expirationClause())))))
+	        .filter(f -> f.range(r -> r.number(n -> n.field("offersCount").gt(0.0))))));
+	}
+
+	/**
+	 * Recent, not excluded products holding a score of their vertical's current methodology: the rated products of
+	 * the counters.
+	 */
+	private co.elastic.clients.elasticsearch._types.query_dsl.Query ratedWithRecentOfferQuery(
+	        co.elastic.clients.elasticsearch._types.query_dsl.Query currentScore) {
+	    return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+	        .filter(recentOfferQuery())
+	        .filter(f -> f.term(t -> t.field("excluded").value(false)))
+	        .filter(currentScore)));
+	}
+
+	/**
 	 * First key of an ImpactScore sort: the products holding a score of their vertical's current methodology come
 	 * first, whatever the direction of the score order that follows; the others (stale score, no score) come after
 	 * all of them. Same rule as {@link #currentImpactScoreQuery(Map)}.
@@ -1259,15 +1310,19 @@ public class ProductRepository {
 	}
 
     /**
-     * Get random products for a vertical
-     * @param vertical
-     * @param limit
-     * @return
+     * Random products of a vertical holding an ImpactScore of its current methodology
+     * ({@link #currentImpactScoreQuery(ImpactScoreConfig)}): a stale score is not a sample of the rated products.
+     *
+     * @param vertical vertical id
+     * @param config   the vertical's ImpactScore configuration, {@code null} for no rule (any score)
+     * @param limit    number of products
+     * @return the sampled products, in random order
      */
-    public List<Product> getRandomProducts(String vertical, int limit) {
+    public List<Product> getRandomProducts(String vertical, ImpactScoreConfig config, int limit) {
 
-        Criteria c = new Criteria("vertical").is(vertical)
-                .and(new Criteria("scores.ECOSCORE.value").exists());
+        var verticalAndScore = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+                .filter(f -> f.term(t -> t.field("vertical").value(vertical)))
+                .filter(currentImpactScoreQuery(config))));
 
         // Script sort for random
         SortOptions sortOptions = new SortOptions.Builder()
@@ -1281,7 +1336,7 @@ public class ProductRepository {
                 .build();
 
         NativeQuery query = new NativeQueryBuilder()
-                .withQuery(new CriteriaQuery(c))
+                .withQuery(verticalAndScore)
                 .withSort(sortOptions)
                 .withMaxResults(limit)
                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
@@ -1763,17 +1818,18 @@ public class ProductRepository {
         }
 
         /**
-         * Count recent products with offers, a registered impact score, and not excluded from the catalogue
-         * ({@link #countScored}).
+         * Count recent products with offers, not excluded from the catalogue, holding an ImpactScore of their
+         * vertical's current methodology ({@link #currentImpactScoreQuery(Map)}, GOU-4665): the same products as
+         * {@link #countMainIndexValidAndRated(Map)}. Counted with {@link #countScored}.
          *
-         * @return count of recent products with an ImpactScore
+         * <p>Not cached here: {@code ImpactScoreConfig} compares by identity, so the caller caches the figure.
+         *
+         * @param configByVertical ImpactScore configuration of each vertical that has one
+         *                         ({@link #impactScoreConfigs(Collection)})
+         * @return count of recent products with a current ImpactScore
          */
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public Long countMainIndexHavingImpactScore() {
-                Criteria criteria = getRecentPriceQuery()
-                        .and(new Criteria("excluded").is(false))
-                        .and(new Criteria("scores.ECOSCORE.value").exists());
-                return countScored(new CriteriaQuery(criteria));
+        public Long countMainIndexHavingImpactScore(Map<String, ImpactScoreConfig> configByVertical) {
+                return countMainIndexValidAndRated(configByVertical);
         }
 
         /**
@@ -1866,17 +1922,20 @@ public class ProductRepository {
         }
 
         /**
-         * Count recent products with offers, a valid ECOSCORE, and not excluded from the catalogue
-         * ({@link #countScored}).
+         * Count recent products with offers, not excluded from the catalogue, holding an ImpactScore of their
+         * vertical's current methodology ({@link #currentImpactScoreQuery(Map)}, GOU-4665): a stale score (version 1
+         * or without recorded version in a version 2 vertical) is not counted. Counted with {@link #countScored}.
          *
-         * @return count of recent products with an ECOSCORE
+         * <p>Not cached here: {@code ImpactScoreConfig} compares by identity, so the caller caches the figure.
+         *
+         * @param configByVertical ImpactScore configuration of each vertical that has one
+         *                         ({@link #impactScoreConfigs(Collection)})
+         * @return count of recent products with a current ImpactScore
          */
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public Long countMainIndexValidAndRated() {
-            CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery()
-                    .and(new Criteria("excluded").is(false))
-                    .and(new Criteria("scores.ECOSCORE.value").exists()));
-            return countScored(query);
+        public Long countMainIndexValidAndRated(Map<String, ImpactScoreConfig> configByVertical) {
+            return countScored(new NativeQueryBuilder()
+                    .withQuery(ratedWithRecentOfferQuery(currentImpactScoreQuery(configByVertical)))
+                    .build());
         }
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
@@ -1891,13 +1950,21 @@ public class ProductRepository {
             return elasticsearchOperations.count(query, currentIndex());
         }
 
-        @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
-        public Long countMainIndexValidAndRated(String vertical) {
-            CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery()
-                    .and(new Criteria("vertical").is(vertical))
-                    .and(new Criteria("excluded").is(false))
-                    .and(new Criteria("scores.ECOSCORE.value").exists()));
-            return countVertical(query, vertical);
+        /**
+         * {@link #countMainIndexValidAndRated(Map)} for one vertical, read from its index
+         * ({@link #verticalSearchIndex(String)}).
+         *
+         * <p>Not cached here: {@code ImpactScoreConfig} compares by identity, so the caller caches the figure.
+         *
+         * @param vertical vertical id
+         * @param config   the vertical's ImpactScore configuration, {@code null} for no rule (any score)
+         * @return count of recent products of the vertical with a current ImpactScore
+         */
+        public Long countMainIndexValidAndRated(String vertical, ImpactScoreConfig config) {
+            var current = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
+                    .filter(f -> f.term(t -> t.field("vertical").value(vertical)))
+                    .filter(currentImpactScoreQuery(config))));
+            return countVertical(new NativeQueryBuilder().withQuery(ratedWithRecentOfferQuery(current)).build(), vertical);
         }
 
         /**

@@ -1,5 +1,6 @@
 package org.open4goods.api.controller.api;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -15,7 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.commons.services.ProductNameSelectionService;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -31,15 +35,24 @@ public class LegacyApiProductControllerTest {
     @Mock
     private ProductNameSelectionService productNameSelectionService;
 
+    @Mock
+    private VerticalsConfigService verticalsConfigService;
+
     @BeforeEach
     public void setup() {
-        ProductAdminController controller = new ProductAdminController(productRepository, productNameSelectionService);
+        ProductAdminController controller = new ProductAdminController(productRepository, productNameSelectionService,
+                verticalsConfigService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     @Test
     public void getRandomProducts() throws Exception {
-        when(productRepository.getRandomProducts(anyString(), anyInt())).thenReturn(Collections.emptyList());
+        // GOU-4665: the sample only takes a score of the vertical's current methodology
+        ImpactScoreConfig tvImpactScore = new ImpactScoreConfig();
+        VerticalConfig tv = new VerticalConfig();
+        tv.setImpactScoreConfig(tvImpactScore);
+        when(verticalsConfigService.getConfigById("tv")).thenReturn(tv);
+        when(productRepository.getRandomProducts(anyString(), any(), anyInt())).thenReturn(Collections.emptyList());
 
         mockMvc.perform(get("/product/random")
                 .param("number", "5")
@@ -47,6 +60,6 @@ public class LegacyApiProductControllerTest {
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
 
-        verify(productRepository).getRandomProducts("tv", 5);
+        verify(productRepository).getRandomProducts("tv", tvImpactScore, 5);
     }
 }

@@ -42,7 +42,8 @@ public class MockProductRepository extends ProductRepository {
     }
 
     @Override
-    public Long countMainIndexHavingImpactScore() {
+    public Long countMainIndexHavingImpactScore(
+            java.util.Map<String, org.open4goods.model.vertical.ImpactScoreConfig> configByVertical) {
         return 0L;
     }
 

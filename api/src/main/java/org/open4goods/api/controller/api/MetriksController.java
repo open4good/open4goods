@@ -27,6 +27,7 @@ import org.open4goods.api.services.metriks.affiliation.AffiliationMetriksService
 import org.open4goods.model.RolesConstants;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -70,6 +71,7 @@ public class MetriksController {
     private final AffiliationMetriksService affiliationMetriksService;
     private final PageSpeedInsightsService pageSpeedInsightsService;
     private final MetriksLiveService metriksLiveService;
+    private final VerticalsConfigService verticalsConfigService;
 
     public MetriksController(FeedService feedService,
                              ElasticsearchOperations elasticsearchOperations,
@@ -77,7 +79,8 @@ public class MetriksController {
                              GoogleSearchConsoleService searchConsoleService,
                              AffiliationMetriksService affiliationMetriksService,
                              PageSpeedInsightsService pageSpeedInsightsService,
-                             MetriksLiveService metriksLiveService) {
+                             MetriksLiveService metriksLiveService,
+                             VerticalsConfigService verticalsConfigService) {
         this.feedService = feedService;
         this.elasticsearchOperations = elasticsearchOperations;
         this.productRepository = productRepository;
@@ -85,6 +88,7 @@ public class MetriksController {
         this.affiliationMetriksService = affiliationMetriksService;
         this.pageSpeedInsightsService = pageSpeedInsightsService;
         this.metriksLiveService = metriksLiveService;
+        this.verticalsConfigService = verticalsConfigService;
     }
 
     @GetMapping("/system")
@@ -129,7 +133,9 @@ public class MetriksController {
 
         events.add(measure("business.products.rated", "Produits notés (ImpactScore)", "count",
                 List.of("products"), List.of("elasticsearch", "products"),
-                productRepository::countMainIndexValidAndRated));
+                // only a score of the vertical's current methodology counts (GOU-4665)
+                () -> productRepository.countMainIndexValidAndRated(
+                        ProductRepository.impactScoreConfigs(verticalsConfigService.getConfigsWithoutDefault()))));
 
         events.add(measure("business.datasources.feeds", "Datasources / feeds", "count",
                 List.of("business"), List.of("feeds", "datasources"),

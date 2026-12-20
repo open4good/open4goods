@@ -59,6 +59,9 @@ public class MetriksControllerTest {
     @MockitoBean
     private MetriksLiveService metriksLiveService;
 
+    @MockitoBean
+    private org.open4goods.verticals.VerticalsConfigService verticalsConfigService;
+
     @Test
     @WithMockUser(roles = "ADMIN")
     public void testGetSeoTemplateMetricsRaisesTheAlert() throws Exception {
@@ -116,7 +119,13 @@ public class MetriksControllerTest {
         partners.add(p2);
 
         when(productRepository.countMainIndex()).thenReturn(1234L);
-        when(productRepository.countMainIndexValidAndRated()).thenReturn(99L);
+        // GOU-4665: the rated count gets the ImpactScore configuration of each vertical
+        org.open4goods.model.vertical.ImpactScoreConfig tvImpactScore = new org.open4goods.model.vertical.ImpactScoreConfig();
+        org.open4goods.model.vertical.VerticalConfig tv = new org.open4goods.model.vertical.VerticalConfig();
+        tv.setId("tv");
+        tv.setImpactScoreConfig(tvImpactScore);
+        when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(java.util.List.of(tv));
+        when(productRepository.countMainIndexValidAndRated(java.util.Map.of("tv", tvImpactScore))).thenReturn(99L);
         when(feedService.getFeedsUrl()).thenReturn(new HashSet<>());
         when(feedService.getPartners()).thenReturn(partners);
 
