@@ -102,6 +102,18 @@ class TechnicalModelAggregationTest {
 		assertThat(product.getAkaModels()).isEmpty();
 	}
 
+	/** GOU-4687: a processor with the HQ suffix or a bare graphics card stored as model on beta. */
+	@ParameterizedTest
+	@CsvSource({ "7700HQ, 83GW00HUFR", "7820HQ, 7J0V2EA", "5070TI, FA608UMI" })
+	void storedHqProcessorOrBareGraphicsCardGivesWayToTheReference(String stored, String reference) throws Exception {
+		Product product = laptop(4L, stored, reference, "RTX5070TI");
+
+		chain().onProduct(product);
+
+		assertThat(product.model()).isEqualTo(reference);
+		assertThat(product.getAkaModels()).isEmpty();
+	}
+
 	@Test
 	void storedTechnicalModelWithoutAlternateLeavesMissingModel() throws Exception {
 		Product product = laptop(2L, "802.11BE", "DDR5-SDRAM");

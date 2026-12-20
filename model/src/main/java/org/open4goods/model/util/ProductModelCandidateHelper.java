@@ -82,12 +82,13 @@ public final class ProductModelCandidateHelper {
             + "|(?:INTEL[- ]?)?CORE[- ]?I[3579]|M[357]-\\d{4}Y\\d*"
             + "|(?:INTEL[- ]?)?(?:CORE[- ]?)?ULTRA[- ]?[579][- ]?\\d{3}[A-Z]{1,2}"
             + "|(?:AMD[- ]?)?RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}[A-Z]{0,2})?"
-            + "|R[3579][- ]\\d{4}[A-Z]{0,2}|\\d{4,5}(?:HX|HS|HK|H|U|P)|\\d{4}G[1-7]"
+            + "|R[3579][- ]\\d{4}[A-Z]{0,2}|\\d{4,5}(?:HX|HS|HK|HQ|H|U|P)|\\d{4}G[1-7]"
             + "|N\\d{4}[A-Z]?|N(?:95|97|100|150|200|250|300|305|350|355)(?:/N\\d{3,4})*|X1[EP]-\\d{2}-\\d{3}"
             + "|(?:INTEL[- ]?)?(?:CELERON|PENTIUM)(?:[- ]?(?:SILVER|GOLD))?[- ]?[A-Z]?\\d{3,4}[A-Z]{0,2}"
             + "|(?:AMD[- ]?)?ATHLON(?:[- ]?(?:SILVER|GOLD))?[- ]?\\d{3,4}[A-Z]{0,2}"
             // graphics
             + "|(?:NVIDIA[- ]?)?(?:GEFORCE[- ]?)?(?:RTX|GTX)[- ]?A?\\d{3,4}(?:[- ]?(?:TI|SUPER))?(?:[- ]?MAX-?Q)?"
+            + "|\\d{4}[- ]?(?:TI|SUPER|XT)"
             + "|MX[1-5]\\d0|(?:INTEL[- ]?)?(?:UHD|IRIS(?:[- ]?XE)?)[- ]?(?:GRAPHICS[- ]?)?[5-6]\\d{2}"
             + "|(?:AMD[- ]?)?RADEON[- ]?(?:RX[- ]?)?\\d{3,4}[A-Z]{0,2}(?:[- ]?XT)?|RX[- ]?[5-9]\\d{3}[MS]?(?:[- ]?XT)?"
             // connectors

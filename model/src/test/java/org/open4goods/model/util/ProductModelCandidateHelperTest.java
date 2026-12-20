@@ -245,7 +245,10 @@ class ProductModelCandidateHelperTest
             "HDMI2.1", "USB3.2", "USB-C", "BT5.3", "W11-PRO", "W10PRO", "16GBDDR4", "8GO-DDR5", "PC4-25600",
             // title fragments glued to a technical token, elected once the stored token was removed (beta)
             "I7-6600U-NVIDIA", "I5/8/250SSD", "14C/20TJUSQU", "6C-12T", "1.6GHZCORE", "64.98WH", "15.6FHD-INTEL",
-            "156FHD", "11PRO-RJ45-ORDINATEUR", "PRO-RJ45-ORDINATEUR", "RJ45HDMI", "WIN10PRO64");
+            "156FHD", "11PRO-RJ45-ORDINATEUR", "PRO-RJ45-ORDINATEUR", "RJ45HDMI", "WIN10PRO64",
+            // processor with the HQ suffix and bare graphics card, still elected on beta (GOU-4687)
+            "7700HQ", "7820HQ", "6700HQ", "5070TI", "5070 TI", "4060TI", "4070SUPER", "7900XT", "RTX5070TI",
+            "GTX1050TI");
 
     /** Real models close to the tokens, which must stay accepted. */
     private static final List<String> REAL_MODELS = List.of(
@@ -254,7 +257,9 @@ class ProductModelCandidateHelperTest
             "FA506NFR", "G614PM", "R31831EI", "R31842I", "W11 PRO",
             "15-FA1010SF", "17-CN3002NF", "16ARP10", "90NB0TY6-M02ZP0", "A15-TUF506NFR-HN004W", "55UHD7000",
             "43FHD20", "UX3405CA", "X1704VA", "R5-SERIES", "N4020X1", "USB3BOX", "W1100-PRO",
-            "QE55Q80C", "OLED55C3", "KD-65X85L", "SMS4HVI33E", "GF63 THIN 12VE");
+            "QE55Q80C", "OLED55C3", "KD-65X85L", "SMS4HVI33E", "GF63 THIN 12VE",
+            // neighbours of the GOU-4687 tokens
+            "83GW00HUFR", "FA608UMI", "FA608WV", "7J0V2EA", "8F0X5EA");
 
     @Test
     void technicalTokensAreNeverModels()
