@@ -66,12 +66,16 @@ public class Product implements Standardisable {
 	private final static Logger logger = LoggerFactory.getLogger(Product.class);
 
 	/**
-	 * Products index used when {@value #INDEX_NAME_PROPERTY} is not set: the concrete index, until the alias
-	 * {@value #INDEX_ALIAS} exists on every environment (ADR 0026, docs/operations/product-index-alias.md).
+	 * Concrete global products index, behind the alias {@value #INDEX_ALIAS} (ADR 0026,
+	 * docs/operations/product-index-alias.md). Only the api creates it, and only when {@value #INDEX_NAME_PROPERTY}
+	 * names it.
 	 */
 	public static final String DEFAULT_REPO = "products-moustik";
 
-	/** Alias of the global products index (ADR 0026), read and written once {@value #INDEX_NAME_PROPERTY} names it. */
+	/**
+	 * Alias of the global products index (ADR 0026), read and written by every application when
+	 * {@value #INDEX_NAME_PROPERTY} is not set (GOU-4677).
+	 */
 	public static final String INDEX_ALIAS = "products";
 
 	/**
@@ -82,7 +86,7 @@ public class Product implements Standardisable {
 	public static final String INDEX_NAME_PROPERTY = "product-index.name";
 
 	/** Placeholder of the products index name, for {@code @Document} and {@code @Value}. */
-	public static final String INDEX_NAME = "${" + INDEX_NAME_PROPERTY + ":" + DEFAULT_REPO + "}";
+	public static final String INDEX_NAME = "${" + INDEX_NAME_PROPERTY + ":" + INDEX_ALIAS + "}";
 
 	/**
 	 * Name of the ecoscore

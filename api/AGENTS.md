@@ -94,8 +94,9 @@ Preuve : `ApiGoogleSsoAccessTest` (contexte complet servi par Tomcat, y compris 
 
 ## Mapping de l'index produits
 
-`ProductIndexMappingRunner` (GOU-1835, `ApplicationRunner`) est la seule écriture du mapping de `products-moustik` :
-index absent → création avec settings et mapping, présent → `index.mapping.total_fields.limit` de
+`ProductIndexMappingRunner` (GOU-1835, `ApplicationRunner`) est la seule écriture du mapping de l'index produits
+(alias `products` sur `products-moustik`, défaut de `product-index.name` depuis GOU-4677) : index absent → création
+avec settings et mapping sous le seul nom `products-moustik` (alias absent = échec, jamais d'index `products`), présent → `index.mapping.total_fields.limit` de
 `product-settings.json` posé s'il dépasse celui de l'index (jamais baissé, GOU-4461), puis `putMapping` de
 `product-mappings.json`. ES rejette un document qui ajoute un champ au-delà de la limite (le reste du bulk passe) :
 une nouvelle clé d'attribut indexé consomme plusieurs champs, surveille la marge. 3 tentatives

@@ -87,8 +87,8 @@ class SearchServiceDisabledVerticalIT {
         operations.save(List.of(
                 product(WINE_COOLER, "wine-cooler", "Cave à vin Haier WS120GA", now),
                 product(FRIDGE, "refrigerator", "Cave à vin réfrigérateur Liebherr", now)),
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @BeforeEach

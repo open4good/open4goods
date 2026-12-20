@@ -83,8 +83,8 @@ class SearchServiceLanguageFieldsIT {
         operations.indexOps(Product.class).createWithMapping();
 
         operations.save(product(FRIDGE, "Samsung fridge freezer RB34", System.currentTimeMillis()),
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @BeforeEach
@@ -135,7 +135,7 @@ class SearchServiceLanguageFieldsIT {
     }
 
     private static List<String> tokens(String field, String text) throws IOException {
-        return client.indices().analyze(a -> a.index(Product.DEFAULT_REPO).field(field).text(text)).tokens().stream()
+        return client.indices().analyze(a -> a.index(Product.INDEX_ALIAS).field(field).text(text)).tokens().stream()
                 .map(AnalyzeToken::token).toList();
     }
 

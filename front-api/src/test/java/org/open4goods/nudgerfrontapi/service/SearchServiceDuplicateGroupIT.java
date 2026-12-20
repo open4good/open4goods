@@ -105,8 +105,8 @@ class SearchServiceDuplicateGroupIT {
                         true),
                 grouped(product(OVEN_MASTER, "oven", "Four Valberg 123", now), "oven", OVEN_MASTER, false),
                 grouped(product(OVEN_DUPLICATE, "oven", "Four Valberg 123 noir", now), "oven", OVEN_MASTER, true)),
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @BeforeEach

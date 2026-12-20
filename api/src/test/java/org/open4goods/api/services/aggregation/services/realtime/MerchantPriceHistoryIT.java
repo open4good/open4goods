@@ -80,17 +80,17 @@ class MerchantPriceHistoryIT {
         for (int day = 0; day < fnac.length; day++) {
             long seenAt = firstDay + day * DAY;
             Product product = day == 0 ? newProduct()
-                    : operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+                    : operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
             product.getPrice().getOffers().add(offer("darty.com", 399.0, seenAt));
             product.getPrice().getOffers().add(offer("fnac.com", fnac[day], seenAt));
 
             aggregation.refreshPrices(product, seenAt);
 
-            operations.save(product, IndexCoordinates.of(Product.DEFAULT_REPO));
-            operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+            operations.save(product, IndexCoordinates.of(Product.INDEX_ALIAS));
+            operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
         }
 
-        Product stored = operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+        Product stored = operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
         assertThat(stored.getPrice().getMinPrice().getDatasourceName()).isEqualTo("darty.com");
         assertThat(stored.getPrice().getNewMerchantPricehistory())
                 .filteredOn(entry -> "fnac.com".equals(entry.datasourceName()))
@@ -103,7 +103,7 @@ class MerchantPriceHistoryIT {
                 .containsExactly(tuple(399.0, "darty.com"));
 
         // The field is in the stored document itself, under the strict mapping
-        Map<?, ?> source = client.get(g -> g.index(IndexCoordinates.of(Product.DEFAULT_REPO).getIndexName())
+        Map<?, ?> source = client.get(g -> g.index(IndexCoordinates.of(Product.INDEX_ALIAS).getIndexName())
                 .id(String.valueOf(ID)), Map.class).source();
         assertThat(((Map<?, ?>) source.get("price")).keySet()).anyMatch("newMerchantPricehistory"::equals);
     }

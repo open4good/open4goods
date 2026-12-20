@@ -166,8 +166,8 @@ class ReferenceProjectionServiceIT {
 		String category = "GROS ELECTROMENAGER>LAVE-LINGE>LAVE-LINGE HUBLOT | LAVE-LINGE HUBLOT";
 		batched.getDatasourceCategories().add(category);
 		batched.getCategoriesByDatasources().put("Boulanger", category);
-		operations.save(List.of(product(KEPT), product(REMOVED), withOffer, batched), IndexCoordinates.of(Product.DEFAULT_REPO));
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.save(List.of(product(KEPT), product(REMOVED), withOffer, batched), IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 	}
 
 	private static Product product(String gtin) {
@@ -231,7 +231,7 @@ class ReferenceProjectionServiceIT {
 		assertThat(removed.getDatasourceCodes()).doesNotContainKey(SOURCE);
 		removed.getAttributes().getAll().values().forEach(attribute -> assertThat(attribute.getSource())
 				.extracting(SourcedAttribute::getDataSourcename).doesNotContain(SOURCE));
-		assertThat(operations.get(KEPT, Product.class, IndexCoordinates.of(Product.DEFAULT_REPO)).getSourceAttributions())
+		assertThat(operations.get(KEPT, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS)).getSourceAttributions())
 				.containsKey(SOURCE);
 	}
 
@@ -267,7 +267,7 @@ class ReferenceProjectionServiceIT {
 
 		// The batch of the vertical, hours later: read back from the index by a search (the projection write is
 		// visible to it once refreshed), aggregated by the standard chain, rewritten in full.
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		VerticalConfig vertical = verticals.getConfigById("washing-machine");
 		Set<Product> loaded;
 		try (Stream<Product> products = repository.getProductsMatchingVerticalId(vertical)) {
@@ -276,9 +276,9 @@ class ReferenceProjectionServiceIT {
 		assertThat(loaded).hasSize(1);
 		facade.aggregateProducts(vertical, loaded);
 		repository.store(loaded);
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
-		Product batched = operations.get(BATCHED, Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+		Product batched = operations.get(BATCHED, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 		assertThat(batched.getSourceAttributions()).containsOnlyKeys(SOURCE);
 		assertThat(batched.getSourceAttributions().get(SOURCE).sourceRecordId()).isEqualTo("batched");
 		assertThat(batched.getSources()).contains(SOURCE);
@@ -301,8 +301,8 @@ class ReferenceProjectionServiceIT {
 		laptop.setVertical("laptop");
 		laptop.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "HP");
 		laptop.setOfferNames(Set.of("HP ProBook 445 G11 14\" Ryzen 5 7535U 16 Go 512 Go SSD"));
-		operations.save(laptop, IndexCoordinates.of(Product.DEFAULT_REPO));
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.save(laptop, IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		Path certificates = Files.writeString(folder.resolve("certificates.json"), """
 				[{"status": "Archived", "number": "N924040471", "model_name": "HSN-Q39C-4", "sales_name": ["HP ProBook 445 14 inch G11 Notebook PC"], "certified_on": "2024-04-14", "expiry_date": "2026-04-14"},
 				 {"status": "Active", "number": "N1026020221", "model_name": "HSN-Q39C-4", "sales_name": ["HP ProBook 445 14 inch G11 Notebook PC"], "certified_on": "2026-02-10", "expiry_date": "2027-04-14"}]
@@ -349,9 +349,9 @@ class ReferenceProjectionServiceIT {
 	void energyStarFamilyProjectionWritesTheTecTheFullCodeDecides() throws Exception {
 		List<Product> laptops = ReferenceProjectionEnergyStarTest.laptops();
 		for (Product laptop : laptops) {
-			operations.save(laptop, IndexCoordinates.of(Product.DEFAULT_REPO));
+			operations.save(laptop, IndexCoordinates.of(Product.INDEX_ALIAS));
 		}
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 		Path rows = Files.writeString(folder.resolve("computers.json"), ReferenceProjectionEnergyStarTest.ROWS);
 		EnergyStarComputersProvider provider = new EnergyStarComputersProvider() {
 			@Override
@@ -388,7 +388,7 @@ class ReferenceProjectionServiceIT {
 		// GOU-4171: the specification version that the laptop matrix reads as ENERGY_STAR_CERTIFIED
 		assertThat(vap.getAttributes().getAll().get(EnergyStarComputersProvider.SPEC_VERSION).getValue()).isEqualTo("9");
 		for (Product other : laptops.subList(1, 3)) {
-			Product read = operations.get(String.valueOf(other.getId()), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+			Product read = operations.get(String.valueOf(other.getId()), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 			assertThat(read.getSourceAttributions()).doesNotContainKey(provider.id());
 			assertThat(read.getAttributes().getAll()).doesNotContainKeys(EnergyStarComputersProvider.TEC,
 					EnergyStarComputersProvider.SPEC_VERSION);
@@ -399,8 +399,8 @@ class ReferenceProjectionServiceIT {
 	private static Product awaitIndexed(String gtin, Predicate<Product> condition) throws InterruptedException {
 		Product product = null;
 		for (int i = 0; i < 150; i++) {
-			operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
-			product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+			operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+			product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 			if (product != null && condition.test(product)) {
 				return product;
 			}

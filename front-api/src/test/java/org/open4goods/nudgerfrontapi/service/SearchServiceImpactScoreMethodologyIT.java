@@ -115,8 +115,8 @@ class SearchServiceImpactScoreMethodologyIT {
         products.add(methodology(product(F2, "fridge", 14.0, now), 1));
         products.add(methodology(product(F3, "fridge", 20.0, now), 2));
         products.add(product(F0, "fridge", null, now));
-        operations.save(products, IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @BeforeEach

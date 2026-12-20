@@ -108,11 +108,11 @@ class SearchServiceVerticalIndexIT {
         List<Product> tv = List.of(product(1, "tv", 12.0, 9.5, false, now), product(2, "tv", 8.0, 14.0, false, now),
                 product(3, "tv", 16.0, 9.5, true, now), product(4, "tv", null, null, false, now),
                 product(5, "tv", 4.0, 21.0, false, now));
-        save(tv, Product.DEFAULT_REPO);
+        save(tv, Product.INDEX_ALIAS);
         List<Product> oven = List.of(product(8, "oven", 15.0, 30.0, false, now), product(9, "oven", 3.0, 31.0, false, now));
         save(List.of(product(6, "fridge", 10.0, 40.0, false, now), product(7, "laptop", 5.0, 2.0, false, now)),
-                Product.DEFAULT_REPO);
-        save(oven, Product.DEFAULT_REPO);
+                Product.INDEX_ALIAS);
+        save(oven, Product.INDEX_ALIAS);
         // products-v-tv holds every TV product, excluded ones included; products-v-fridge is still empty
         save(tv, verticalIndex("tv"));
         verticalIndex("fridge");

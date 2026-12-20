@@ -82,8 +82,8 @@ class ProductRepositoryUnclassifiedCategoriesIT {
 				product(103, null, "ELECTROMENAGER | CAVE-A-VIN"),
 				product(104, "wine-cooler", ALL),
 				product(105, "refrigerator", ALL, BOULANGER),
-				product(106, null)), IndexCoordinates.of(Product.DEFAULT_REPO));
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+				product(106, null)), IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
 		List<Long> ids;
 		try (Stream<Product> stream = repository.getUnclassifiedProductsMatchingCategories(wineCooler())) {

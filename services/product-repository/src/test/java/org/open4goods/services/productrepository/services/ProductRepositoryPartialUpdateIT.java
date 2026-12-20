@@ -104,7 +104,7 @@ class ProductRepositoryPartialUpdateIT {
         product.setLastChange(EXPIRED);
         product.setOffersCount(1);
         product.setPrice(price);
-        operations.save(product, IndexCoordinates.of(Product.DEFAULT_REPO));
+        operations.save(product, IndexCoordinates.of(Product.INDEX_ALIAS));
         return product;
     }
 
@@ -118,9 +118,9 @@ class ProductRepositoryPartialUpdateIT {
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> indexedPrice(ElasticsearchOperations operations, Product product) {
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
         Map<String, Object> source = operations.get(String.valueOf(product.getId()), Map.class,
-                IndexCoordinates.of(Product.DEFAULT_REPO));
+                IndexCoordinates.of(Product.INDEX_ALIAS));
         assertThat(source).containsEntry("lastChange", NOW);
         return (Map<String, Object>) source.get("price");
     }
@@ -135,8 +135,8 @@ class ProductRepositoryPartialUpdateIT {
 
         operations.bulkUpdate(List.of(UpdateQuery.builder(String.valueOf(product.getId()))
                 .withDocument(Document.from(changes))
-                .withIndex(IndexCoordinates.of(Product.DEFAULT_REPO).getIndexName())
-                .build()), IndexCoordinates.of(Product.DEFAULT_REPO));
+                .withIndex(IndexCoordinates.of(Product.INDEX_ALIAS).getIndexName())
+                .build()), IndexCoordinates.of(Product.INDEX_ALIAS));
 
         Map<String, Object> price = indexedPrice(operations, product);
         assertThat(price.get("offers")).asList().isEmpty();

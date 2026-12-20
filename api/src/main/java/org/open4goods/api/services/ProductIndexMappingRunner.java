@@ -32,9 +32,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
  * Applies the settings and mapping of the products index once the api context is created (GOU-1835). The index is
- * {@code product-index.name}, else {@value Product#DEFAULT_REPO}; under any other name (the alias
- * {@value Product#INDEX_ALIAS}) it is never created here: an absent alias is a failed attempt, not an empty index
- * (GOU-4647, docs/operations/product-index-alias.md).
+ * {@code product-index.name}, else the alias {@value Product#INDEX_ALIAS} (GOU-4677). It is created here only under
+ * the name {@value Product#DEFAULT_REPO}; under any other name (the alias) an absent index is a failed attempt, never
+ * an empty index (GOU-4647, docs/operations/product-index-alias.md).
  * <p>
  * {@link Product} no longer lets Spring Data Elasticsearch create its index or write its mapping in the repository
  * constructor ({@code createIndex = false}, {@code alwaysWriteMapping = false}): a transient Elasticsearch failure
