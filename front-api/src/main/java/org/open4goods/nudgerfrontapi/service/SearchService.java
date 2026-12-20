@@ -525,9 +525,8 @@ public class SearchService {
 
             String mapping = "scores." + normalizedKey + ".value";
             FieldMetadataDto.AggregationMetadata aggregation = resolveAggregationMetadata(config, mapping, normalizedKey);
-            // Allow both "score.value" (mapped to "value" in Cardinality) and "score.relativ.value"
+            // relativ is not indexed (enabled: false): only the raw value is a filter (ADR 0026, section 5).
             results.add(new FieldMetadataDto(mapping, title, description, VALUE_TYPE_NUMERIC, aggregation));
-            results.add(new FieldMetadataDto("scores." + normalizedKey + ".relativ.value", title, description, VALUE_TYPE_NUMERIC, aggregation));
         }
         return List.copyOf(results);
     }

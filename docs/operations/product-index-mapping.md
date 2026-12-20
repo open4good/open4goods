@@ -44,12 +44,11 @@ Check the margin, read only:
 number of fields of `GET products-moustik/_mapping`.
 
 `ui` and `front-api` never write to the products index at startup. The
-`Product` document has `createIndex = false` and `alwaysWriteMapping = false`,
-so building the `ElasticProductRepository` proxy (in `ui` and `api`) no longer
-calls Elasticsearch. Before GOU-1835, that constructor ran `exists` then
-`PUT _mapping` in `ui` and `api`, and any transient Elasticsearch failure
-there failed the whole startup (GOU-1812, 2026-11-07). `front-api` never built
-that proxy and never wrote this mapping.
+`Product` document has `createIndex = false` and `alwaysWriteMapping = false`.
+Before GOU-1835, building the `ElasticProductRepository` proxy ran `exists`
+then `PUT _mapping` in `ui` and `api`, and any transient Elasticsearch failure
+there failed the whole startup (GOU-1812, 2026-11-07). That repository had no
+caller and was removed (GOU-4647).
 
 A new field of `product-mappings.json` therefore reaches the production index
 when the `api` restarts, not when `ui` restarts.

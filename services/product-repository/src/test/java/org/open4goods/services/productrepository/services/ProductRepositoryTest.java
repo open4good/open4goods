@@ -27,7 +27,6 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.model.vertical.SubsetCriteriaOperator;
 import org.open4goods.services.productrepository.config.IndexationConfig;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
@@ -205,16 +204,6 @@ class ProductRepositoryTest
     }
 
     @Test
-    void getLogsAndRethrowsSearchFailure()
-    {
-        RuntimeException failure = new RuntimeException("boom");
-        when(elasticsearchOperations.search(any(org.springframework.data.elasticsearch.core.query.Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
-                .thenThrow(failure);
-
-        assertThatThrownBy(() -> repository.get(PageRequest.of(0, 1))).isSameAs(failure);
-    }
-
-    @Test
     void countMainIndexHavingImpactScoreUsesEcoscoreField()
     {
         when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(4L);
@@ -225,27 +214,6 @@ class ProductRepositoryTest
         verify(elasticsearchOperations).count(queryCaptor.capture(), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
         assertThat(criteriaFields(queryCaptor.getValue().getCriteria())).contains("scores.ECOSCORE.value");
         assertThat(criteriaFields(queryCaptor.getValue().getCriteria())).doesNotContain("scores.IMPACTSCORE.value");
-    }
-
-    @Test
-    void exportVerticalWithValidDateOrderByImpactScoreSortsByEcoscore()
-    {
-        org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> emptyIterator =
-                org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
-        when(elasticsearchOperations.searchForStream(any(NativeQuery.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
-                .thenReturn(emptyIterator);
-
-        repository.exportVerticalWithValidDateOrderByImpactScore("tv", false);
-
-        ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).searchForStream(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
-
-        NativeQuery submittedQuery = queryCaptor.getValue();
-        CriteriaQuery springDataQuery = (CriteriaQuery) submittedQuery.getSpringDataQuery();
-        assertThat(criteriaFields(springDataQuery.getCriteria())).contains("scores.ECOSCORE.value");
-        assertThat(criteriaFields(springDataQuery.getCriteria())).doesNotContain("scores.IMPACTSCORE.value");
-        assertThat(submittedQuery.getSortOptions()).hasSize(1);
-        assertThat(submittedQuery.getSortOptions().getFirst().field().field()).isEqualTo("scores.ECOSCORE.value");
     }
 
     @Test

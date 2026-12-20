@@ -18,12 +18,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.open4goods.api.services.ProductIndexMappingRunner.Action;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
-import org.open4goods.services.productrepository.repository.ElasticProductRepository;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
@@ -39,7 +37,6 @@ import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.springframework.data.elasticsearch.repository.support.ElasticsearchRepositoryFactory;
 import org.springframework.mock.env.MockEnvironment;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -62,14 +59,14 @@ import co.elastic.clients.elasticsearch.indices.IndicesBlockOptions;
 /**
  * GOU-1835 acceptance criteria against a real Elasticsearch:
  * <ul>
- * <li>C1: with {@code index.blocks.metadata=true} (or {@code read_only=true}) on {@code products-moustik}, so that
- * {@code PUT _mapping} fails, {@link ElasticProductRepository} (the only products index access ui builds at startup)
- * is still created;</li>
- * <li>C2: in the same case, the api step logs three WARN lines with the full stack trace, then one ERROR, and
+ * <li>C2: with {@code index.blocks.metadata=true} (or {@code read_only=true}) on {@code products-moustik}, so that
+ * {@code PUT _mapping} fails, the api step logs three WARN lines with the full stack trace, then one ERROR, and
  * returns;</li>
  * <li>C3: on an empty Elasticsearch, the step creates {@code products-moustik} with the same mapping and settings as
  * the former repository constructor ({@code createWithMapping()} on {@link Product}).</li>
  * </ul>
+ * C1 (the repository proxy ui built at startup) went with {@code ElasticProductRepository}, which had no caller
+ * (GOU-4647).
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl api -Dit.test=ProductIndexMappingRunnerIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
@@ -144,19 +141,6 @@ class ProductIndexMappingRunnerIT {
             }
             client.indices().delete(r -> r.index(index).ignoreUnavailable(true));
         }
-    }
-
-    @ParameterizedTest
-    @EnumSource(names = { "Metadata", "ReadOnly" })
-    void c1_productRepositoryIsBuiltWhenPutMappingFails(IndicesBlockOptions block) throws IOException {
-        blockedProductsIndex(block);
-        // Sanity: the former constructor call fails on this index.
-        assertThatThrownBy(() -> operations.indexOps(Product.class).putMapping()).isInstanceOf(RuntimeException.class);
-
-        ElasticProductRepository repository = new ElasticsearchRepositoryFactory(operations)
-                .getRepository(ElasticProductRepository.class);
-
-        assertThat(repository).isNotNull();
     }
 
     /**

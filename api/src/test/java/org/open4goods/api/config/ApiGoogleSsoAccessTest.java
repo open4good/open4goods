@@ -26,7 +26,6 @@ import org.open4goods.icecat.repository.IcecatFeatureRepository;
 import org.open4goods.icecat.repository.IcecatSupplierRepository;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.services.eprelservice.repository.EprelProductRepository;
-import org.open4goods.services.productrepository.repository.ElasticProductRepository;
 import org.open4goods.services.prompt.service.PromptService;
 import org.open4goods.services.prompt.service.provider.GeminiProvider;
 import org.open4goods.services.prompt.service.provider.ProviderRegistry;
@@ -102,7 +101,6 @@ class ApiGoogleSsoAccessTest {
     private static final String METRIKS_ENDPOINT = "/api/metriks/system";
 
     @MockitoBean private BrandService brandService;
-    @MockitoBean private ElasticProductRepository elasticProductRepository;
     @MockitoBean private EprelProductRepository eprelProductRepository;
     @MockitoBean private IcecatFeatureRepository icecatFeatureRepository;
     @MockitoBean private IcecatFeatureGroupRepository icecatFeatureGroupRepository;

@@ -2,7 +2,6 @@
 package org.open4goods.ui;
 
 import org.open4goods.model.CacheKeyGenerator;
-import org.open4goods.services.productrepository.repository.ElasticProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -10,7 +9,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.elasticsearch.repository.config.EnableElasticsearchRepositories;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /** Main entry point for the open4goods UI (legacy) application. */
@@ -19,7 +17,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableCaching
 @Configuration
 @ConfigurationPropertiesScan
-@EnableElasticsearchRepositories(basePackageClasses = {ElasticProductRepository.class})
 public class Ui {
 
     private static final Logger logger = LoggerFactory.getLogger(Ui.class);

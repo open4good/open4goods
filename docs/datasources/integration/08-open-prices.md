@@ -158,7 +158,7 @@ flux marchands ont déjà créé des produits alimentaires.
 - Ensuite, `computeMinPrice` le prendrait pour prix minimum, et `offersCount = prices.size()`
   passerait au-dessus de 0. Le produit entrerait alors dans
   `ProductRepository.exportVerticalWithValidDate` (completion, batch de verticale) et dans les
-  filtres `offersCount > 0` (`ElasticProductRepository`, `ProductRepository`). Il entrerait aussi
+  filtres `offersCount > 0` (`ProductRepository`). Il entrerait aussi
   dans les colonnes `min_price` et `offers_count` de l'export ouvert, dans l'historique et la
   tendance de prix (`computePriceHistory`), et dans la `compensation`, une contribution
   d'affiliation estimée sur un prix sans affiliation.
