@@ -2613,14 +2613,18 @@ public class SearchService {
 				.filter(agg -> EXCLUDED_CAUSES_FIELD.equals(agg.field().trim())).toList();
 	}
 
+	/**
+	 * Aggregations of the exclusion causes over the products of the search, excluded ones included. Aggregations
+	 * only: the request asks for no hit ({@code size: 0}), since an unpaged request returned every product of the
+	 * vertical and exceeded the client buffer (GOU-4751).
+	 */
 	private List<AggregationResponseDto> computeExcludedAggregations(Query query, List<Agg> aggregations,
 			String index) {
 		if (query == null || aggregations == null || aggregations.isEmpty()) {
 			return List.of();
 		}
 
-		var builder = new NativeQueryBuilder().withQuery(query).withPageable(Pageable.unpaged())
-				.withSourceFilter(ProductRepository.productFieldsWithoutEmbeddingSourceFilter());
+		var builder = new NativeQueryBuilder().withQuery(query).withMaxResults(0);
 
 		List<AggregationDescriptor> descriptors = new ArrayList<>();
 		for (Agg agg : aggregations) {
@@ -2631,6 +2635,11 @@ public class SearchService {
 		try {
 			hits = searchIn(builder.build(), index);
 		} catch (Exception e) {
+			if (isResponseTooLarge(e)) {
+				LOGGER.warn("Elasticsearch excluded aggregations response exceeds the client buffer: aggregations={}",
+						descriptors.stream().map(d -> d.request.name() + ":" + d.request.field()).toList());
+				throw new SearchResponseTooLargeException("Search response too large, narrow the request", e);
+			}
 			elasticLog(e);
 			throw e;
 		}
