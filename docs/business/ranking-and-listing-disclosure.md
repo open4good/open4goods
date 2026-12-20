@@ -41,10 +41,8 @@ does not split a model. The line shows the best ranked variant, the first in
 the listing order, and the order of the ranking is never changed. A product
 without brand or model is never grouped. When the first page of the listing
 holds fewer than 5 rated models, the next page of the same listing completes
-the Top 5, once. No commission, programme or merchant takes part.
-
-The public page does not describe this Top 5 yet: its text changes with the
-CTO's agreement (see the last paragraph).
+the Top 5, once. No commission, programme or merchant takes part. The public page describes
+this Top 5 in its default sort section (`rankingPolicy.sections.defaultSort.hubTop`).
 
 ## The text describes the code
 
@@ -56,6 +54,7 @@ to one of these behaviours:
 |---|---|
 | Default listing sort (ImpactScore, descending) | `frontend/app/utils/_category-initial-sort.ts`, `CategoryPage.vue` (`PRIMARY_SORT_STRATEGY`) |
 | Unrated products last, GTIN tie-break | `ProductController.sanitizeSort`, `SearchService.withStableTieBreak` (front-api) |
+| Top 5 of the category hubs: rated products of the default order, one line per model (brand and model normalized, capacity does not split), best ranked variant shown, order unchanged | `frontend/app/components/category/CategoryHubEditorial.vue`, `frontend/app/utils/_distinct-models.ts` |
 | Other sorts | `ProductDto.ProductDtoSortableFields`, `SearchService.resolveVerticalFields` |
 | Price used for sorting (lowest, new and used) | `PriceAggregationService.computeMinPrice` (api) |
 | Search relevance and suggestions | `SearchService.globalSearch`, `OFFER_NAMES_DENSITY_SCRIPT` |

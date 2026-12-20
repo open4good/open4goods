@@ -100,7 +100,7 @@ describe('ranking and listing page (GOU-1995)', () => {
 
     expect(
       wrapper.find('[data-testid="ranking-policy-updated"]').text()
-    ).toContain('29 novembre 2026')
+    ).toContain('20 décembre 2026')
 
     const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
     expect(hrefs).toContain('/impact-score')
@@ -120,6 +120,17 @@ describe('ranking and listing page (GOU-1995)', () => {
         frMessages[`rankingPolicy.sections.aiAssistants.${paragraph}`]
       )
     }
+  })
+
+  it('describes the Top 5 of the category hubs, one line per model (GOU-4605)', async () => {
+    const wrapper = await mountPage()
+    const section = wrapper.find(
+      '[data-testid="ranking-policy-section-defaultSort"]'
+    )
+
+    expect(section.text()).toContain(
+      frMessages['rankingPolicy.sections.defaultSort.hubTop']
+    )
   })
 
   it('has the same keys in fr-FR and en-US', () => {

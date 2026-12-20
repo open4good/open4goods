@@ -4134,6 +4134,7 @@
         "p1": "Dans une catégorie, les produits sont classés par défaut selon leur Impact Score, du plus élevé au plus bas. C'est le tri marqué (par défaut) dans la liste des tris. Les sélections de produits mises en avant sur les pages de catégories suivent le même critère.",
         "p2": "L'Impact Score est calculé à partir des caractéristiques du produit, de données sur sa marque et de la complétude des informations disponibles. Il n'utilise ni le prix, ni le marchand, ni une commission.",
         "p3": "Les produits qui n'ont pas encore d'Impact Score sont placés après les produits notés. À Impact Score égal, l'ordre est départagé par le code-barres (GTIN) du produit, pour rester le même d'une page à l'autre.",
+        "hubTop": "Sur la page d'une catégorie, l'encart \"Top 5\" reprend les premiers produits notés de ce classement, avec une ligne par modèle : même marque et même modèle, quels que soient le coloris ou le stockage. La ligne montre la variante la mieux classée et l'ordre du classement ne change pas.",
         "methodLink": "Lire la méthode de l'Impact Score"
       },
       "otherSorts": {
