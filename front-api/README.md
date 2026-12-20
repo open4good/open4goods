@@ -553,7 +553,7 @@ titles come back at the next restart.
 
 ## Brand pages endpoints (GOU-3474)
 
-`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. Both routes answer 404
+`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. Every route answers 404
 while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is switched on in beta through
 `open4goods-config`, and in production only on Goulven's decision.
 
@@ -611,6 +611,12 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   score, by rank, with `slug`, `name`, `average`, `productCount` and `rank`, plus the localised name and path of the
   vertical, its number of rated products, its mean and `minRatedProducts`. Unknown or disabled vertical: 404; missing
   `verticalId`: 400.
+- `GET /brands/slugs?domainLanguage=` (`BrandSlugDto[]`, GOU-4660): every brand whose page `GET /brands/{slug}`
+  serves, once per slug (`slug`, `name`), sorted by slug, for the sitemap and the links to the brand pages. Same
+  computation as the brand page (`BrandPageService.servedBrands`, cached brand scores of the enabled verticals, no
+  extra aggregation): a slug is listed if and only if its page answers 200, with the name that page serves. No
+  `noindex` state: a brand without rated product in an enabled vertical is neither listed nor served. Empty array
+  when no vertical has a rated product.
 - **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
   only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
   It never depends on a `company-id`. Only this exact slug is served.
