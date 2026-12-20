@@ -13,6 +13,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.LongSupplier;
 
 import org.open4goods.model.product.Product;
@@ -21,6 +23,7 @@ import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.BulkFailureException;
+import org.springframework.data.elasticsearch.NoSuchIndexException;
 import org.springframework.data.elasticsearch.BulkFailureException.FailureDetails;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.domain.PageRequest;
@@ -37,6 +40,8 @@ import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.Refresh;
+import co.elastic.clients.elasticsearch._types.mapping.Property;
+import co.elastic.clients.elasticsearch._types.mapping.TypeMapping;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
@@ -59,6 +64,11 @@ import co.elastic.clients.json.JsonData;
  * A listed vertical whose index is missing (its creation failed at the api startup) refuses every item with
  * {@code require_alias}: those refusals are counted as the others, and logged once per vertical every
  * {@link #MISSING_ALIAS_LOG_PERIOD} with their total, instead of one ERROR per bulk (GOU-4724).
+ * <p>
+ * A vertical index has {@code dynamic: false}: a key of {@code scores} or {@code attributes.indexed} missing from its
+ * mapping stays in {@code _source} but is not searchable. The writer counts those keys per vertical
+ * ({@link #undeclaredKeys()}) and logs them at WARN once per bulk (ADR 0026, section 3). The declared keys are read on
+ * the live mapping of the alias and reloaded after {@link #DECLARED_KEYS_TTL}; an unreadable mapping counts nothing.
  * <p>
  * <b>Clean reindex of the global index (ADR 0026, section 6).</b> With {@value #REINDEX_TARGET_PROPERTY} set, every
  * write also goes to the alias {@value #NEXT_GLOBAL_ALIAS} of the new global index, in the same bulk, with
@@ -90,6 +100,9 @@ public class ProductIndexWriter {
 	/** Minimum time between two logs of the items refused because the index of a vertical is missing */
 	static final Duration MISSING_ALIAS_LOG_PERIOD = Duration.ofMinutes(10);
 
+	/** Reload delay of the keys declared in a vertical index mapping: an api startup may add keys */
+	static final Duration DECLARED_KEYS_TTL = Duration.ofMinutes(10);
+
 	private static final Logger logger = LoggerFactory.getLogger(ProductIndexWriter.class);
 
 	private final ElasticsearchOperations operations;
@@ -106,6 +119,12 @@ public class ProductIndexWriter {
 
 	/** Missing vertical indexes, by vertical: refused items not logged yet and time of the last log, guarded by itself */
 	private final Map<String, long[]> missingAliases = new HashMap<>();
+
+	/** Keys declared in the mapping of each vertical index, as last read */
+	private final Map<String, DeclaredKeys> declaredKeys = new ConcurrentHashMap<>();
+
+	/** Products written with a key missing from their vertical index mapping, by {@code <verticalId> <field>.<KEY>} */
+	private final Map<String, LongAdder> undeclaredKeys = new ConcurrentHashMap<>();
 
 	/**
 	 * @param operations Elasticsearch access, an {@link ElasticsearchTemplate} when {@code verticals} is not empty
@@ -199,6 +218,17 @@ public class ProductIndexWriter {
 	 */
 	public boolean writesVertical(String verticalId) {
 		return listed(verticalId) != null;
+	}
+
+	/**
+	 * @return the products written to a vertical index with a score or attribute key missing from its mapping,
+	 *         counted since the start by {@code <verticalId> scores.<KEY>} or
+	 *         {@code <verticalId> attributes.indexed.<KEY>}
+	 */
+	public Map<String, Long> undeclaredKeys() {
+		Map<String, Long> counts = new TreeMap<>();
+		undeclaredKeys.forEach((key, count) -> counts.put(key, count.sum()));
+		return counts;
 	}
 
 	/**
@@ -368,6 +398,7 @@ public class ProductIndexWriter {
 	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {
 		// The vertical held by the global index, updated as the page writes it: an id twice in a page moves once
 		Map<Long, String> stored = verticals.isEmpty() ? new HashMap<>() : storedVerticals(page, global);
+		Map<String, Set<String>> undeclared = new TreeMap<>();
 		Bulk bulk = new Bulk();
 		for (Product product : page) {
 			String id = String.valueOf(product.getId());
@@ -382,13 +413,81 @@ public class ProductIndexWriter {
 				// require_alias: a vertical index not created yet refuses the item instead of being auto-created
 				bulk.add(vertical, BulkOperation.of(b -> b.index(i -> i.index(verticalIndex(vertical)).id(id)
 						.document(document).requireAlias(true))));
+				countUndeclared(vertical, product, undeclared);
 			}
 			if (nextGlobal) {
 				bulk.add(NEXT_GLOBAL_ALIAS, BulkOperation.of(b -> b.index(i -> i.index(NEXT_GLOBAL_ALIAS).id(id)
 						.document(document).requireAlias(true))));
 			}
 		}
+		undeclared.forEach((vertical, keys) -> logger.warn("Vertical {}: keys {} are not in the mapping of {}, kept in "
+				+ "_source but not searchable: declare them in the vertical configuration", vertical, keys,
+				verticalIndex(vertical)));
 		return bulk.execute();
+	}
+
+	/** Counts the score and attribute keys of a product missing from the mapping of its vertical index. */
+	private void countUndeclared(String vertical, Product product, Map<String, Set<String>> undeclared) {
+		DeclaredKeys declared = declaredKeys(vertical);
+		if (declared.scores() == null) {
+			return;
+		}
+		Set<String> keys = new TreeSet<>();
+		if (product.getScores() != null) {
+			product.getScores().keySet().stream().filter(k -> !declared.scores().contains(k))
+					.forEach(k -> keys.add("scores." + k));
+		}
+		if (product.getAttributes() != null && product.getAttributes().getIndexed() != null) {
+			product.getAttributes().getIndexed().keySet().stream().filter(k -> !declared.attributes().contains(k))
+					.forEach(k -> keys.add("attributes.indexed." + k));
+		}
+		keys.forEach(k -> undeclaredKeys.computeIfAbsent(vertical + " " + k, x -> new LongAdder()).increment());
+		if (!keys.isEmpty()) {
+			undeclared.computeIfAbsent(vertical, v -> new TreeSet<>()).addAll(keys);
+		}
+	}
+
+	/**
+	 * @return the keys of the live mapping of a vertical index, reloaded after {@link #DECLARED_KEYS_TTL}; null keys
+	 *         when it cannot be read, read again after the same delay so that a missing index logs once per delay
+	 */
+	private DeclaredKeys declaredKeys(String vertical) {
+		long now = clock.getAsLong();
+		DeclaredKeys cached = declaredKeys.get(vertical);
+		if (cached != null && now - cached.loadedAt() < DECLARED_KEYS_TTL.toMillis()) {
+			return cached;
+		}
+		try {
+			TypeMapping mapping = template().execute(client -> client.indices()
+					.getMapping(r -> r.index(verticalIndex(vertical)))).mappings().values().iterator().next().mappings();
+			Property attributes = mapping.properties().get("attributes");
+			Property indexed = attributes == null || !attributes.isObject() ? null
+					: attributes.object().properties().get("indexed");
+			DeclaredKeys loaded = new DeclaredKeys(keys(mapping.properties().get("scores")), keys(indexed), now);
+			declaredKeys.put(vertical, loaded);
+			return loaded;
+		} catch (RuntimeException e) {
+			// A missing vertical index is already logged with its refused items
+			if (!(e instanceof NoSuchIndexException)) {
+					logger.warn("Mapping of {} not read, undeclared keys not counted until the next read in {}: {}",
+						verticalIndex(vertical), DECLARED_KEYS_TTL, e.getMessage());
+			}
+			DeclaredKeys unread = new DeclaredKeys(null, null, now);
+			declaredKeys.put(vertical, unread);
+			return unread;
+		}
+	}
+
+	/** @return the properties of an object mapping, none when it is missing or not an object */
+	private static Set<String> keys(Property object) {
+		return object == null || !object.isObject() ? Set.of() : Set.copyOf(object.object().properties().keySet());
+	}
+
+	/**
+	 * Keys of {@code scores} and {@code attributes.indexed} in a vertical index mapping, read at {@code loadedAt};
+	 * null when the mapping was not read
+	 */
+	private record DeclaredKeys(Set<String> scores, Set<String> attributes, long loadedAt) {
 	}
 
 	/** The verticals stored in the global index, by product id; a product absent or not read is missing. */
