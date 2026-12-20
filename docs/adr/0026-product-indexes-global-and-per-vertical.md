@@ -245,3 +245,11 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   `document_missing_exception`. The replay deletes from the new index each recorded id that the global index no longer
   holds (section 6, step 4). Lot 6 is split in pull requests under 400 lines: double write (6a), lean mapping and new
   index, replay and runbook.
+- 2026-12-20 (GOU-4744, lot 6b): with `product-index.reindex-target` set, `GlobalReindexService` creates the new
+  global index at api startup with the lean mapping: `product-mappings.json` overlaid with
+  `product-mappings-lean.json`, where `scores`, `attributes.indexed` and the legacy root objects still mapped in
+  production (`reviewFacts`, `reviewFetchDiagnostics`, `reviewMetadata`, `reviews`: 1,582 fields read on 2026-12-20)
+  are `enabled: false`, without dynamic templates. The legacy objects are listed because the root is `strict`: the
+  `_reindex` would fail on them. `product-index.reindex-codec` sets `index.codec` (for instance `best_compression`).
+  The service also creates `products-next` and `products-next-replay` when absent. `enabled: false` cannot go back
+  to an object with fields, so after the switch `ProductIndexMappingRunner` puts the lean mapping on a lean index.

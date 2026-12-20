@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 
+import org.open4goods.api.services.productindex.GlobalReindexService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
@@ -58,6 +59,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * verticals without index are logged. After each mapping, the fields of each concrete index are counted and logged;
  * above {@code api.product-index-mapping.max-fields} (0 disables the check) an ERROR is logged and the api stops
  * starting: the field limit of the index would soon reject products again (GOU-4461).
+ * <p>
+ * <b>Lean index (ADR 0026, section 6, lot 6).</b> Once a clean reindex switched the name to an index whose
+ * {@code scores} is {@code enabled: false}, the lean mapping of {@link GlobalReindexService} is put instead.
  * <p>
  * At most {@value #MAX_ATTEMPTS} attempts, the delay between two of them doubling from
  * {@code api.product-index-mapping.retry-delay} (default 2 s). Each failure is logged at WARN with its full stack
@@ -237,7 +241,16 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
                     : indexOperations.createWithMapping(), "index creation");
             return Action.CREATED;
         }
-        raiseTotalFieldsLimit(indexOperations);
+        List<IndexInformation> information = indexOperations.getInformation();
+        raiseTotalFieldsLimit(indexOperations, information);
+        if (information.stream().map(IndexInformation::getMapping)
+                .anyMatch(mapping -> mapping != null && GlobalReindexService.isLean(mapping))) {
+            // After the switch of a clean reindex, enabled: false cannot go back to an object with fields
+            requireAcknowledged(indexOperations.putMapping(GlobalReindexService.leanMapping(
+                    indexOperations.createMapping())), "put lean mapping");
+            LOGGER.info("Products index mapping: index {} is lean (ADR 0026, section 6), lean mapping put", index);
+            return Action.MAPPING_UPDATED;
+        }
         requireAcknowledged(lean ? indexOperations.putMapping(lean(indexOperations.createMapping()))
                 : indexOperations.putMapping(), "put mapping");
         return Action.MAPPING_UPDATED;
@@ -304,12 +317,12 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
      * higher than its current one: a limit raised by hand on the index is kept. An alias has no settings of its own,
      * hence one read per concrete index (GOU-4647).
      */
-    private void raiseTotalFieldsLimit(IndexOperations indexOperations) {
+    private void raiseTotalFieldsLimit(IndexOperations indexOperations, List<IndexInformation> concreteIndexes) {
         Long configured = totalFieldsLimit(indexOperations.createSettings());
         if (configured == null) {
             return;
         }
-        for (IndexInformation information : indexOperations.getInformation()) {
+        for (IndexInformation information : concreteIndexes) {
             Long current = totalFieldsLimit(information.getSettings());
             if (current != null && current >= configured) {
                 continue;
