@@ -21,7 +21,12 @@
     {
       "name": "product-index.reindex-target",
       "type": "java.lang.String",
-      "description": "Clean reindex of the global products index (ADR 0026, section 6): concrete name of the new lean index, for instance products-20270115. When set, every product write of the api also goes to the alias products-next (require_alias), and the ids to replay after the copy are recorded in products-next-replay. Empty by default: no double write."
+      "description": "Clean reindex of the global products index (ADR 0026, section 6): concrete name of the new lean index, for instance products-20270115. When set, every product write of the api also goes to the alias products-next (require_alias), and the ids to replay after the copy are recorded in products-next-replay. At api startup, GlobalReindexService creates this index with the lean mapping, its alias products-next and the index products-next-replay. Empty by default: no double write."
+    },
+    {
+      "name": "product-index.reindex-codec",
+      "type": "java.lang.String",
+      "description": "index.codec of the new global index created by a clean reindex, for instance best_compression; empty by default: the Elasticsearch default."
     },
     {
       "name": "api.backup.product-export-page-size",

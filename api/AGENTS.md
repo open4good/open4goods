@@ -120,6 +120,17 @@ aussi les comptes et statistiques de verticale, le sitemap (`ui`) et les scores 
 valeur dans l'api, le front-api et `ui` ; la bêta liste `tv`.
 Doc : [products index mapping](../docs/operations/product-index-mapping.md#vertical-indexes-adr-0026-lot-2a-gou-4648).
 
+## Réindexation propre du global (ADR 0026, lot 6, GOU-4655 et GOU-4744)
+
+`product-index.reindex-target` (vide par défaut) nomme le nouvel index global ; posé, `ProductIndexWriter` écrit aussi
+l'alias `products-next` et enregistre dans `products-next-replay` les ids à rejouer après la copie (lot 6a).
+`GlobalReindexService` (`services/productindex`) crée au démarrage cet index avec `product-settings.json`, le codec
+`product-index.reindex-codec` s'il est posé et le mapping maigre (`product-mappings.json` recouvert par
+`product-mappings-lean.json` : `scores`, `attributes.indexed` et les objets racine hérités de la prod en
+`enabled: false`), puis l'alias `products-next` et l'index `products-next-replay`, chacun s'il manque. Après la bascule,
+`ProductIndexMappingRunner` pose le mapping maigre sur un index maigre : `enabled: false` ne revient pas en arrière.
+Doc : [ADR 0026, section 6](../docs/adr/0026-product-indexes-global-and-per-vertical.md).
+
 ## Groupes de fiches en double (GOU-2733)
 
 `BatchService.assignDuplicateGroups`, après le scoring de chaque verticale : groupes de fiches du même produit sous
