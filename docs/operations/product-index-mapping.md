@@ -274,12 +274,11 @@ The `front-api` reads the same property `product-index.vertical-indexes`; its
 value must equal the `api` one. For a listed vertical, the category search
 (`SearchService.search`: hits, sorts, filters, aggregations, the admin
 `excluded` aggregation) reads `products-v-<v>`. Two cases stay on the global
-index: a request holding a `rankingPercentile` filter (its script reads
-`scores.<KEY>.absolute.count`, not mapped in a vertical index, until lot 4b
-turns it into a `range`), and a vertical index the `api` has not created yet
-(WARN `Vertical index products-v-<v> missing, search served by the global
-index`). Every other read (product page by id, global search, suggest,
-statistics, sitemap) is unchanged until lot 4.
+index: a request holding a `rankingPercentile` filter (until lot 4b, below),
+and a vertical index the `api` has not created yet (WARN `Vertical index
+products-v-<v> missing, search served by the global index`). Every other read
+(product page by id, global search, suggest, statistics, sitemap) is unchanged
+until lot 4.
 
 Beta lists `tv` in both `application-beta.yml` (the `api` one with GOU-4697,
 which also fills the index at its creation); production lists nothing.
@@ -352,3 +351,24 @@ give the same result. Counts on root fields (totals, excluded) and the reads by
 id stay on the global index.
 
 Beta lists `tv` in the three `application-beta.yml`; production lists nothing.
+
+## Search of the front-api, lot 4b (GOU-4653)
+
+- **Target.** `SearchService.search` reads `products-v-<v>` for a vertical. A
+  search without vertical whose filters require a `vertical` term (the
+  navigation of several verticals, `CategoriesController` top products) reads
+  the index of that vertical, or `products-verticals` for several when each one
+  is listed and its index exists, else the global index. The query keeps its
+  `vertical` filter.
+- **Percentile.** A `rankingPercentile` filter on `scores.<KEY>.ranking` is a
+  `range` (`count * from / 100 <= ranking < count * to / 100`); no script any
+  more. `count` is `scores.<KEY>.absolute.count` of the best ranked product of
+  the vertical (current ImpactScore methodology only for `ECOSCORE`), read once
+  per vertical and score and kept one hour, the lifetime of the cached search
+  results. A percentile without a single vertical (none, or several) or without
+  a ranked product matches nothing.
+- **Validation.** `POST /products` and `/products/cards` without `verticalId`,
+  and `POST /search`, answer 400 to a filter on `scores.*` or
+  `attributes.indexed.*`; the global sorts, filters and aggregations no longer
+  list a score (`ProductDtoSortableFields`, `AllowedGlobalFilters`,
+  `AllowedGlobalAggregations`, `FilterRequestDto.FilterField`).

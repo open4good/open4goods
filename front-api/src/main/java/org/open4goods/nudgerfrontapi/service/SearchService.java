@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.text.Normalizer;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -175,6 +177,9 @@ public class SearchService {
 	private static final String CURRENT_HISTOGRAM = "histogram";
 	private static final String CURRENT_STATS = "stats";
 	private static final String IMPACT_SCORE_FIELD_PREFIX = "scores.ECOSCORE.";
+	private static final String RANKING_SUFFIX = ".ranking";
+	/** Lifetime of a {@link #rankedCount}: the one of the cached {@link #search} results. */
+	private static final Duration RANKED_COUNT_TTL = Duration.ofHours(1);
 	private static final String DUPLICATE_GROUP_VERTICAL_FIELD = "duplicateGroup.vertical";
 	private static final String DUPLICATE_GROUP_CANONICALISED_FIELD = "duplicateGroup.canonicalised";
     private static final String VALUE_TYPE_NUMERIC = "numeric";
@@ -193,6 +198,8 @@ public class SearchService {
 	private final Map<SearchLanguage, GlobalSearchRelevance> languageRelevances = new EnumMap<>(SearchLanguage.class);
 	private final MasterCanonicalProperties masterCanonicalProperties;
 	private volatile List<VerticalSuggestionEntry> verticalSuggestions = List.of();
+	/** {@link #rankedCount} per vertical and score. */
+	private final Map<String, RankedCount> rankedCounts = new ConcurrentHashMap<>();
 
 	public SearchService(ProductRepository repository, VerticalsConfigService verticalsConfigService,
 			@Lazy ProductMappingService productMappingService, ApiProperties apiProperties,
@@ -775,7 +782,7 @@ public class SearchService {
 		Query adminAggregationQuery = requiresAdminExcludedAggregation
 				? buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters, false)
 				: null;
-		String index = verticalIndex(normalizedVerticalId, normalizedFilters);
+		String index = searchIndex(normalizedVerticalId, normalizedFilters);
 
 		List<AggregationDescriptor> descriptors = new ArrayList<>();
 		var nativeQueryBuilder = new org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder()
@@ -834,19 +841,52 @@ public class SearchService {
 	}
 
 	/**
-	 * Vertical index of a search (ADR 0026, lot 3): {@code products-v-<id>} when the vertical has its own index, else
-	 * null for the global index. A percentile filter reads {@code scores.<KEY>.absolute.count}, which a vertical index
-	 * does not map: such a search stays on the global index until the percentile becomes a {@code range} on
-	 * {@code ranking} (lot 4).
+	 * Index of a search (ADR 0026, section 5): {@code products-v-<id>} for a vertical, else for the verticals of a
+	 * {@code vertical} filter (navigation of several verticals) their index or {@code products-verticals}, else null for
+	 * the global index. The query keeps its {@code vertical} filter, so the global index gives the same result.
 	 */
-	private String verticalIndex(String verticalId, FilterRequestDto filters) {
-		Stream<FilterRequestDto.Filter> all = filters == null ? Stream.empty() : Stream.concat(
+	private String searchIndex(String verticalId, FilterRequestDto filters) {
+		if (StringUtils.hasText(verticalId)) {
+			return repository.verticalSearchIndex(verticalId);
+		}
+		List<String> verticals = verticalTerms(filters);
+		return verticals.isEmpty() ? null : repository.verticalsSearchIndex(verticals);
+	}
+
+	/**
+	 * Verticals of the first {@code vertical} term filter that every product must match (top-level filters, then
+	 * {@code must} of the groups); a {@code should} clause does not restrict the verticals.
+	 *
+	 * @return the vertical ids, empty when no filter restricts them
+	 */
+	private static List<String> verticalTerms(FilterRequestDto filters) {
+		if (filters == null) {
+			return List.of();
+		}
+		Stream<Filter> required = Stream.concat(
 				filters.filters() == null ? Stream.empty() : filters.filters().stream(),
 				filters.filterGroups() == null ? Stream.empty() : filters.filterGroups().stream()
-						.flatMap(g -> Stream.concat(g.must() == null ? Stream.empty() : g.must().stream(),
-								g.should() == null ? Stream.empty() : g.should().stream())));
-		boolean percentile = all.anyMatch(f -> f != null && f.operator() == FilterOperator.rankingPercentile);
-		return percentile ? null : repository.verticalSearchIndex(verticalId);
+						.filter(Objects::nonNull)
+						.flatMap(g -> g.must() == null ? Stream.empty() : g.must().stream()));
+		return required.filter(f -> f != null && f.operator() == FilterOperator.term && f.terms() != null
+				&& StringUtils.hasText(f.field()) && FilterField.vertical.fieldPath().equals(f.field().trim()))
+				.map(f -> f.terms().stream().filter(StringUtils::hasText).map(String::trim).distinct().toList())
+				.filter(terms -> !terms.isEmpty())
+				.findFirst().orElse(List.of());
+	}
+
+	/**
+	 * Vertical whose rankings a percentile filter reads: the searched vertical, else the single vertical of a
+	 * {@code vertical} filter.
+	 *
+	 * @return the vertical id, or null when the search spans no vertical or several
+	 */
+	private static String percentileVertical(String verticalId, FilterRequestDto filters) {
+		if (StringUtils.hasText(verticalId)) {
+			return verticalId;
+		}
+		List<String> verticals = verticalTerms(filters);
+		return verticals.size() == 1 ? verticals.get(0) : null;
 	}
 
 	/**
@@ -984,6 +1024,7 @@ public class SearchService {
 				.toList();
 		Long expiration = repository.expirationClause();
 		Query singleStaleOffer = singleStaleOfferQuery(offerFreshnessService.freshSince());
+		String rankedVertical = percentileVertical(verticalId, filters);
 
 		return Query.of(q -> q.bool(b -> {
 			b.filter(f -> f.range(r -> r.date(d -> d.field("lastChange").gt(expiration.toString()))));
@@ -1033,7 +1074,7 @@ public class SearchService {
 			}
 
 			if (filters != null) {
-				applyFilterRequest(filters, b);
+				applyFilterRequest(filters, b, rankedVertical);
 			}
 			return b;
 		}));
@@ -1463,13 +1504,14 @@ public class SearchService {
 	}
 
 	private void applyFilterRequest(FilterRequestDto filters,
-			co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery.Builder builder) {
+			co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery.Builder builder, String rankedVertical) {
 		if (filters.filters() != null) {
-			filters.filters().stream().map(this::toQuery).filter(Objects::nonNull).forEach(builder::filter);
+			filters.filters().stream().map(f -> toQuery(f, rankedVertical)).filter(Objects::nonNull)
+					.forEach(builder::filter);
 		}
 		if (filters.filterGroups() != null) {
 			for (FilterRequestDto.FilterGroup group : filters.filterGroups()) {
-				Query groupQuery = buildGroupQuery(group);
+				Query groupQuery = buildGroupQuery(group, rankedVertical);
 				if (groupQuery != null) {
 					builder.filter(groupQuery);
 				}
@@ -1477,7 +1519,7 @@ public class SearchService {
 		}
 	}
 
-	private Query buildGroupQuery(FilterRequestDto.FilterGroup group) {
+	private Query buildGroupQuery(FilterRequestDto.FilterGroup group, String rankedVertical) {
 		if (group == null) {
 			return null;
 		}
@@ -1488,10 +1530,10 @@ public class SearchService {
 		}
 		return Query.of(q -> q.bool(b -> {
 			if (hasMust) {
-				group.must().stream().map(this::toQuery).filter(Objects::nonNull).forEach(b::filter);
+				group.must().stream().map(f -> toQuery(f, rankedVertical)).filter(Objects::nonNull).forEach(b::filter);
 			}
 			if (hasShould) {
-				group.should().stream().map(this::toQuery).filter(Objects::nonNull).forEach(b::should);
+				group.should().stream().map(f -> toQuery(f, rankedVertical)).filter(Objects::nonNull).forEach(b::should);
 				b.minimumShouldMatch("1");
 			}
 			return b;
@@ -1515,7 +1557,10 @@ public class SearchService {
 				.anyMatch(field -> field.equals(EXCLUDED_CAUSES_FIELD));
 	}
 
-	private Query toQuery(Filter filter) {
+	/**
+	 * @param rankedVertical vertical whose rankings a percentile filter reads ({@link #percentileVertical}), may be null
+	 */
+	private Query toQuery(Filter filter, String rankedVertical) {
 		if (filter == null || !StringUtils.hasText(filter.field()) || filter.operator() == null) {
 			return null;
 		}
@@ -1528,7 +1573,7 @@ public class SearchService {
 		case term -> buildTermQuery(fieldPath, valueType, filter.terms());
 		case range -> buildRangeQuery(fieldPath, filter.min(), filter.max(), Boolean.TRUE.equals(filter.minExclusive()),
 				Boolean.TRUE.equals(filter.maxExclusive()));
-		case rankingPercentile -> buildRankingPercentileQuery(fieldPath, filter.min(), filter.max());
+		case rankingPercentile -> buildRankingPercentileQuery(fieldPath, filter.min(), filter.max(), rankedVertical);
 		case contains -> buildContainsQuery(fieldPath, filter.terms());
 		};
 		if (query == null || !isImpactScoreField(fieldPath)) {
@@ -1625,50 +1670,92 @@ public class SearchService {
 	}
 
 	/**
-	 * Builds a script query for percentile-based ranking filters.
-	 * 
-	 * <p>The fieldPath should be a ranking field (e.g., "scores.ECOSCORE.ranking").
-	 * The min value represents fromPercent and max represents toPercent.
-	 * 
-	 * <p>Formula:
-	 * <ul>
-	 *   <li>MaxRank = count * (1 - fromPercent/100.0)</li>
-	 *   <li>MinRank = count * (1 - toPercent/100.0)</li>
-	 *   <li>Query: ranking > MinRank AND ranking <= MaxRank</li>
-	 * </ul>
-	 * 
-	 * @param fieldPath the ranking field path (e.g., "scores.ECOSCORE.ranking")
-	 * @param fromPercent the lower percentile bound (e.g., 70 for top 30%)
-	 * @param toPercent the upper percentile bound (e.g., 100 for best)
-	 * @return a script query, or null if parameters are invalid
+	 * Builds the percentile filter on a ranking field (ADR 0026, section 5): a {@code range} on
+	 * {@code scores.<KEY>.ranking}, whose bounds come from the number of ranked products of the vertical
+	 * ({@link #rankedCount}).
+	 *
+	 * <p>The ranking is 0 for the worst ranked product and {@code count - 1} for the best. The filter keeps
+	 * {@code count * fromPercent / 100 <= ranking < count * toPercent / 100}: {@code [70, 100]} keeps the best 30 %.
+	 *
+	 * @param fieldPath      the ranking field path (e.g. {@code scores.ECOSCORE.ranking})
+	 * @param fromPercent    the lower percentile bound, 0 when null
+	 * @param toPercent      the upper percentile bound, 100 when null
+	 * @param rankedVertical the vertical whose rankings are read; without it, or without a ranked product, the filter
+	 *                       matches nothing
+	 * @return the range query, or null when both bounds are missing or the field is not a ranking
 	 */
-	private Query buildRankingPercentileQuery(String fieldPath, Double fromPercent, Double toPercent) {
+	private Query buildRankingPercentileQuery(String fieldPath, Double fromPercent, Double toPercent,
+			String rankedVertical) {
 		if (fromPercent == null && toPercent == null) {
 			return null;
 		}
-		if (fieldPath == null || !fieldPath.contains(".ranking")) {
+		if (fieldPath == null || !fieldPath.startsWith("scores.") || !fieldPath.endsWith(RANKING_SUFFIX)) {
 			LOGGER.warn("rankingPercentile filter requires a ranking field path, got: {}", fieldPath);
 			return null;
 		}
-		
-		// Derive count field from ranking field: scores.ECOSCORE.ranking -> scores.ECOSCORE.absolute.count
-		String countField = fieldPath.replace(".ranking", ".absolute.count");
-		
-		double from = fromPercent != null ? fromPercent : 0.0;
-		double to = toPercent != null ? toPercent : 100.0;
-		
-		// Build script: ranking >= count * (fromPercent/100) AND ranking < count * (toPercent/100)
-		// Ranking is 0-indexed where 0=worst and count-1=best
-		String scriptSource = String.format(Locale.ROOT,
-				"doc['%s'].size() > 0 && doc['%s'].size() > 0 && " +
-				"doc['%s'].value >= doc['%s'].value * (%f/100.0) && " +
-				"doc['%s'].value < doc['%s'].value * (%f/100.0)",
-				fieldPath, countField,
-				fieldPath, countField, from,
-				fieldPath, countField, to
-		);
-		
-		return Query.of(q -> q.script(s -> s.script(Script.of(sc -> sc.source(src -> src.scriptString(scriptSource))))));
+		String scoreName = fieldPath.substring("scores.".length(), fieldPath.length() - RANKING_SUFFIX.length());
+		Integer count = StringUtils.hasText(rankedVertical) ? rankedCount(rankedVertical, scoreName) : null;
+		if (count == null) {
+			// Rankings are per vertical: across verticals, or with no ranked product, no product is in a percentile
+			LOGGER.warn("rankingPercentile filter on {} without ranked products of a single vertical (vertical={})",
+					fieldPath, rankedVertical);
+			return Query.of(q -> q.matchNone(m -> m));
+		}
+		double from = count * (fromPercent != null ? fromPercent : 0.0) / 100.0;
+		double to = count * (toPercent != null ? toPercent : 100.0) / 100.0;
+		return Query.of(q -> q.range(r -> r.number(n -> n.field(fieldPath).gte(from).lt(to))));
+	}
+
+	/**
+	 * Number of ranked products of a vertical for a score ({@code scores.<KEY>.absolute.count}): the batch writes the
+	 * same value on every product it ranks. Read once per vertical and score from the best ranked product of the
+	 * vertical index, then kept {@link #RANKED_COUNT_TTL}, the lifetime of the cached {@link #search} results.
+	 *
+	 * @param verticalId the vertical
+	 * @param scoreName  the score key (e.g. {@code ECOSCORE})
+	 * @return the count, or null when no product of the vertical is ranked on the score
+	 */
+	private Integer rankedCount(String verticalId, String scoreName) {
+		String key = verticalId + '|' + scoreName;
+		long now = System.nanoTime();
+		RankedCount cached = rankedCounts.get(key);
+		if (cached != null && now - cached.readAt() < RANKED_COUNT_TTL.toNanos()) {
+			return cached.count();
+		}
+		Integer count = readRankedCount(verticalId, scoreName);
+		rankedCounts.put(key, new RankedCount(count, now));
+		return count;
+	}
+
+	private Integer readRankedCount(String verticalId, String scoreName) {
+		String rankingField = "scores." + scoreName + RANKING_SUFFIX;
+		Query query = Query.of(q -> q.bool(b -> {
+			b.filter(f -> f.term(t -> t.field("vertical").value(verticalId)));
+			b.filter(f -> f.exists(e -> e.field(rankingField)));
+			if (isImpactScoreField(rankingField)) {
+				// A stale ImpactScore keeps the count of the batch of its methodology (GOU-4588)
+				b.filter(ProductRepository.currentImpactScoreQuery(impactScoreVersions()));
+			}
+			return b;
+		}));
+		NativeQuery nativeQuery = new NativeQueryBuilder().withQuery(query)
+				.withSort(Sort.by(Sort.Order.desc(rankingField)))
+				.withSourceFilter(ProductRepository.customSourceFilter(
+						new String[] { "scores." + scoreName + ".absolute.count" }, null))
+				.withPageable(PageRequest.of(0, 1))
+				.build();
+		SearchHits<Product> hits = searchIn(nativeQuery, repository.verticalSearchIndex(verticalId));
+		if (!hits.hasSearchHits()) {
+			return null;
+		}
+		Product product = hits.getSearchHit(0).getContent();
+		Score score = product.getScores() == null ? null : product.getScores().get(scoreName);
+		Integer count = score == null || score.getAbsolute() == null ? null : score.getAbsolute().getCount();
+		return count == null || count <= 0 ? null : count;
+	}
+
+	/** Cached {@link #rankedCount}, with the {@link System#nanoTime()} of its read. */
+	private record RankedCount(Integer count, long readAt) {
 	}
 
 	private FilterValueType resolveValueType(String fieldPath, FilterOperator operator) {
@@ -1680,7 +1767,7 @@ public class SearchService {
 		if (operator == FilterOperator.range) {
 			return FilterValueType.numeric;
 		}
-		if (fieldPath != null && fieldPath.endsWith(".numericValue")) {
+		if (fieldPath != null && (fieldPath.endsWith(".numericValue") || fieldPath.startsWith("scores."))) {
 			return FilterValueType.numeric;
 		}
 		return FilterValueType.keyword;

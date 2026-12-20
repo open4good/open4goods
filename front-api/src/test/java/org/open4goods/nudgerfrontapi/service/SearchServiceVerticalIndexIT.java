@@ -33,6 +33,7 @@ import org.open4goods.nudgerfrontapi.dto.search.AggregationResponseDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.domain.PageRequest;
@@ -61,8 +62,9 @@ import org.testcontainers.utility.DockerImageName;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
- * ADR 0026, lot 3: the TV category search served by {@code products-v-tv} gives the page of the global index (hits,
- * order, totals, aggregations, filters, excluded products), against a real Elasticsearch. The vertical index uses the
+ * ADR 0026, lots 3 and 4b: the TV category search served by {@code products-v-tv} gives the page of the global index
+ * (hits, order, totals, aggregations, filters, percentiles, excluded products), and so does the navigation of several
+ * verticals served by {@code products-verticals}, against a real Elasticsearch. The vertical index uses the
  * production {@code product-mappings.json} with {@code scores} and {@code attributes.indexed} generated as the api's
  * {@code VerticalIndexMappingFactory} does ({@code dynamic: false}, declared keys only). Run by failsafe:
  * {@code mvn -Pit verify -pl front-api -Dit.test=SearchServiceVerticalIndexIT -Dtest=NONE
@@ -74,6 +76,9 @@ class SearchServiceVerticalIndexIT {
     private static final long BASE = 3_000_000_400_000L;
     private static final String SCORE = "scores.ECOSCORE.value";
     private static final String WEIGHT = "attributes.indexed.WEIGHT";
+    private static final String RANKING = "scores.ECOSCORE.ranking";
+    /** ImpactScore ranking written by the batch: 0 for the worst rated TV, 3 for the best, of 4 rated TVs. */
+    private static final Map<Long, Integer> RANKINGS = Map.of(5L, 0, 2L, 1, 1L, 2, 3L, 3);
 
     @Container
     static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
@@ -104,22 +109,26 @@ class SearchServiceVerticalIndexIT {
                 product(3, "tv", 16.0, 9.5, true, now), product(4, "tv", null, null, false, now),
                 product(5, "tv", 4.0, 21.0, false, now));
         save(tv, Product.DEFAULT_REPO);
+        List<Product> oven = List.of(product(8, "oven", 15.0, 30.0, false, now), product(9, "oven", 3.0, 31.0, false, now));
         save(List.of(product(6, "fridge", 10.0, 40.0, false, now), product(7, "laptop", 5.0, 2.0, false, now)),
                 Product.DEFAULT_REPO);
+        save(oven, Product.DEFAULT_REPO);
         // products-v-tv holds every TV product, excluded ones included; products-v-fridge is still empty
         save(tv, verticalIndex("tv"));
         verticalIndex("fridge");
+        save(oven, verticalIndex("oven"));
     }
 
     @BeforeEach
     void setUp() {
         VerticalsConfigService verticals = mock(VerticalsConfigService.class);
-        List<VerticalConfig> configs = List.of(vertical("tv"), vertical("fridge"), vertical("laptop"));
+        List<VerticalConfig> configs = List.of(vertical("tv"), vertical("fridge"), vertical("laptop"),
+                vertical("oven"));
         when(verticals.getConfigsWithoutDefault()).thenReturn(configs);
         configs.forEach(config -> when(verticals.getConfigById(config.getId())).thenReturn(config));
         global = service(new ProductRepository(operations), verticals);
         // laptop is listed but its index is missing
-        vertical = service(new ProductRepository(operations, List.of("tv", "fridge", "laptop")), verticals);
+        vertical = service(new ProductRepository(operations, List.of("tv", "fridge", "laptop", "oven")), verticals);
     }
 
     @Test
@@ -153,17 +162,74 @@ class SearchServiceVerticalIndexIT {
     }
 
     @Test
-    void listedVerticalReadsItsIndex_percentileAndMissingIndexReadTheGlobalIndex() {
+    void listedVerticalReadsItsIndex_missingIndexReadsTheGlobalIndex() {
         assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, null))).isEmpty();
         assertThat(ids(global.search(PageRequest.of(0, 10), "fridge", null, null, null))).containsExactly(BASE + 6);
-
-        // scores.<KEY>.absolute.count is not mapped in a vertical index: the percentile filter stays global
-        FilterRequestDto percentile = filters(
-                new Filter("scores.ECOSCORE.ranking", FilterOperator.rankingPercentile, null, 0.0, 100.0, null, null));
-        assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, percentile)))
-                .containsExactly(BASE + 6);
+        // The percentile is read on the vertical index too: no ranked fridge there, no product
+        assertThat(ids(vertical.search(PageRequest.of(0, 10), "fridge", null, null, percentile(0.0, 100.0)))).isEmpty();
 
         assertThat(ids(vertical.search(PageRequest.of(0, 10), "laptop", null, null, null))).containsExactly(BASE + 7);
+    }
+
+    /**
+     * The percentile is a {@code range} on {@code ranking}, bounded by {@code absolute.count} of the vertical, which a
+     * vertical index does not map: {@code count * from / 100 <= ranking < count * to / 100}.
+     */
+    @Test
+    void percentileIsARangeOnTheRankingOfTheVertical() {
+        Map<List<Double>, List<Long>> expected = Map.of(
+                // ranking >= 2 and < 4: products 1 and 3, the excluded 3 left out by default
+                List.of(50.0, 100.0), List.of(BASE + 1),
+                // ranking >= 0 and < 2
+                List.of(0.0, 50.0), List.of(BASE + 2, BASE + 5),
+                // ranking >= 1 and < 3.2
+                List.of(25.0, 80.0), List.of(BASE + 1, BASE + 2));
+        expected.forEach((bounds, ids) -> {
+            FilterRequestDto filter = percentile(bounds.get(0), bounds.get(1));
+            PageRequest page = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "price.minPrice.price"));
+            assertThat(ids(vertical.search(page, "tv", null, null, filter))).as("%s", bounds)
+                    .containsExactlyElementsOf(ids);
+            assertThat(ids(global.search(page, "tv", null, null, filter))).as("%s", bounds)
+                    .containsExactlyElementsOf(ids);
+        });
+        // A bound alone keeps its default for the other one; the vertical comes from the filter as well
+        assertThat(ids(vertical.search(PageRequest.of(0, 10, Sort.by("price.minPrice.price")), null, null, null,
+                new FilterRequestDto(List.of(verticalFilter("tv"), new Filter(RANKING, FilterOperator.rankingPercentile,
+                        null, null, 50.0, null, null)), List.of())))).containsExactly(BASE + 2, BASE + 5);
+        // Rankings are per vertical: across two verticals no product is in a percentile
+        assertThat(ids(vertical.search(PageRequest.of(0, 10), null, null, null, new FilterRequestDto(
+                List.of(verticalFilter("tv", "oven"), new Filter(RANKING, FilterOperator.rankingPercentile, null, 0.0,
+                        100.0, null, null)), List.of())))).isEmpty();
+    }
+
+    /**
+     * Navigation of several verticals (category hubs, {@code CategoriesController}): a search without vertical and a
+     * {@code vertical} filter reads {@code products-verticals} when every vertical has its index, else the global index.
+     */
+    @Test
+    void severalVerticalsReadTheCommonAliasWhenEveryIndexExists() {
+        PageRequest page = PageRequest.of(0, 10, Sort.by(Sort.Order.desc(SCORE)));
+        FilterRequestDto tvAndOven = filters(verticalFilter("tv", "oven"));
+        SearchService.SearchResult expected = global.search(page, null, null, null, tvAndOven);
+        SearchService.SearchResult actual = vertical.search(page, null, null, null, tvAndOven);
+        assertThat(ids(actual)).isEqualTo(ids(expected)).containsExactly(BASE + 8, BASE + 1, BASE + 2, BASE + 5,
+                BASE + 9, BASE + 4);
+        assertThat(actual.hits().getTotalHits()).isEqualTo(expected.hits().getTotalHits());
+
+        // products-v-fridge is empty: read on products-verticals, the fridge is missing
+        assertThat(ids(vertical.search(page, null, null, null, filters(verticalFilter("tv", "fridge")))))
+                .doesNotContain(BASE + 6).contains(BASE + 1);
+        // laptop has no index yet: the global index serves the read
+        assertThat(ids(vertical.search(page, null, null, null, filters(verticalFilter("tv", "laptop")))))
+                .contains(BASE + 7, BASE + 1);
+    }
+
+    private static FilterRequestDto percentile(Double from, Double to) {
+        return filters(new Filter(RANKING, FilterOperator.rankingPercentile, null, from, to, null, null));
+    }
+
+    private static Filter verticalFilter(String... verticals) {
+        return new Filter("vertical", FilterOperator.term, List.of(verticals), null, null, null, null);
     }
 
     private static SearchService service(ProductRepository repository, VerticalsConfigService verticals) {
@@ -202,8 +268,8 @@ class SearchServiceVerticalIndexIT {
         String alias = "products-v-" + id;
         IndexOperations index = operations.indexOps(IndexCoordinates.of(alias + "-1"));
         index.create(settings, mapping);
-        index.alias(new AliasActions(new AliasAction.Add(
-                AliasActionParameters.builder().withIndices(alias + "-1").withAliases(alias).build())));
+        index.alias(new AliasActions(new AliasAction.Add(AliasActionParameters.builder().withIndices(alias + "-1")
+                .withAliases(alias, ProductIndexWriter.VERTICALS_ALIAS).build())));
         return alias;
     }
 
@@ -235,9 +301,10 @@ class SearchServiceVerticalIndexIT {
         product.setOfferNames(Set.of("offer " + id));
         if (impactScore != null) {
             Score score = new Score(Product.ECOSCORE_NAME, impactScore);
-            score.setRanking(0);
+            // One rated product in the other verticals
+            score.setRanking(RANKINGS.getOrDefault(id, 0));
             Cardinality absolute = new Cardinality();
-            absolute.setCount(1);
+            absolute.setCount("tv".equals(vertical) ? RANKINGS.size() : 1);
             score.setAbsolute(absolute);
             product.getScores().put(Product.ECOSCORE_NAME, score);
         }

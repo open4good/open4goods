@@ -227,3 +227,7 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   brand scores from `products-v-<id>`. A read of several verticals uses `products-verticals` only when each index
   exists, since the common alias would silently miss a vertical whose index is not created yet; otherwise the global
   index. `ui` reads `product-index.vertical-indexes` too (sitemap).
+- 2026-12-20 (GOU-4653, lot 4b): the front-api search reads `products-verticals` for a search without vertical whose
+  filters require several verticals (navigation), with the same existence check as lot 4a. The percentile count is
+  kept one hour, the lifetime of the cached search results, not until the next batch: the front-api does not see the
+  end of a batch. A percentile across several verticals matches nothing, since rankings are per vertical.
