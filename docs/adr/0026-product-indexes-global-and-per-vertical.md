@@ -216,3 +216,6 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
 - 2026-12-20 (GOU-4647): `ProductIndexDynamicMappingIT` proves on ES 9 that `PUT _mapping` sets `dynamic: false` on
   `scores` and `attributes.indexed` of an existing index. The api puts `product-mappings.json` again at each
   startup and that file says `dynamic: true`: lot 5 changes the file, not only the live index.
+- 2026-12-20 (GOU-4651, lot 3): the index manager copies the vertical from the global index when it **creates** an
+  index too, before adding its aliases (section 2, "Vertical lifecycle": the next batch no longer has to fill it), so a
+  search routed to it never reads an empty index.

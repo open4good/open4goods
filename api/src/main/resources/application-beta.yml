@@ -37,3 +37,9 @@ excluded-brand-cleanup:
 # approval). Rollback: remove the vertical, then the next batch.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
+
+# GOU-4651: TV trial of the vertical indexes (ADR 0026, lot 3), beta only. The api creates products-v-tv at startup,
+# copies TV from the global index and writes it with every TV product. The front-api reads it once its own
+# application-beta.yml lists tv too.
+product-index:
+  vertical-indexes: tv
