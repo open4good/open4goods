@@ -233,6 +233,14 @@ pas seulement les smartphones.
    nom plus court. Même entrée pour un nom vendu sans fiche qui en contient un enregistré (edge 50 pro, edge 50
    ultra). Livrée `enabled: false`. Gain attendu : jusqu'à 175
    smartphones avec offres (prod, 20/12/2026).
+   **Table Google (GOU-4694)** : `eprel-model-aliases/smartphones/google.yml`, les 14 Pixel d'EPREL (Pixel 8a à
+   Pixel 11 Pro Fold). Google enregistre le modèle matériel de la version européenne (`GUR25` pour le Pixel 9), lu
+   sur la page Google "Pixel phone hardware tech specs" ; les codes US et JP sont d'autres matériels et ne sont pas
+   repris. `GZC4K` et `GEC77` sont enregistrés avec une espace finale : la recherche sans séparateurs les trouve.
+   Pixel 9 Pro Fold, Pixel 8 et Pixel 8 Pro, sans fiche, ont une entrée sans `eprelModel` : le premier ne retombe
+   pas sur le Pixel 9 Pro, et tous empêchent une fusion d'offres de plusieurs Pixel (même GTIN) de donner la fiche
+   d'un seul. Livrée `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (225 smartphones GOOGLE avec
+   offres et sans EPREL) : la table donne un code EPREL à 100 d'entre eux (simulation hors ligne des règles).
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 

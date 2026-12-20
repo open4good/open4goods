@@ -1,0 +1,58 @@
+# Google Pixel: commercial name -> hardware model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# Google registers in EPREL the hardware model of the European version (GUR25 for the Pixel 9), that offers never
+# print: they give the commercial name. 225 Google smartphones with offers were left without EPREL data in prod on
+# 2026-12-20, 86 of them Pixel 9 and later (GOU-4685, document `diagnostic`, cause A4). EprelCompletionService adds
+# the resolved code to the model candidates of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each Pixel launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Google: every
+#     modelIdentifier must be in this file (GZC4K and GEC77 are registered with a trailing space; the search
+#     ignores it).
+#  2. Read the name of the code on the Google page "Pixel phone hardware tech specs" (source below). Only the
+#     European ("ROW", "FR", "Global") code is registered; the US and JP codes are other hardware.
+#  3. A Pixel sold without EPREL record gets an entry without eprelModel: its ambiguous vote counts in the total but
+#     never wins. Needed when its name contains a registered one (Pixel 9 Pro Fold is not a Pixel 9 Pro), useful for
+#     the recent ones that wrong offer merges mix with a registered Pixel (Pixel 8, Pixel 8 Pro).
+#  4. Before a "Pixel 11a" launch, add it: the "Pixel 11" name does not match it ("pixel 11 a" is another phrase),
+#     but its offers stay without EPREL data until then.
+brand: GOOGLE
+source: https://support.google.com/pixelphone/answer/7158570 (Pixel phone hardware tech specs, read 2026-12-20); EPREL index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  - eprelModel: G6GPR
+    names: ["Pixel 8a"]
+  # no EPREL record (before 20 June 2025)
+  - names: ["Pixel 8", "Pixel 8 Pro"]
+  - eprelModel: GUR25
+    names: ["Pixel 9"]
+  - eprelModel: GEC77
+    names: ["Pixel 9 Pro"]
+  - eprelModel: GZC4K
+    names: ["Pixel 9 Pro XL", "Pixel 9 ProXL"]
+  # no EPREL record (before 20 June 2025): must not fall back to the Pixel 9 Pro
+  - names: ["Pixel 9 Pro Fold"]
+  - eprelModel: GTF7P
+    names: ["Pixel 9a"]
+  - eprelModel: GK2MP
+    names: ["Pixel 10"]
+  - eprelModel: GEHN3
+    names: ["Pixel 10 Pro"]
+  - eprelModel: G45RY
+    names: ["Pixel 10 Pro XL", "Pixel 10 ProXL"]
+  - eprelModel: GU0NP
+    names: ["Pixel 10 Pro Fold"]
+  - eprelModel: G4H7L
+    names: ["Pixel 10a"]
+  - eprelModel: GUJ0N
+    names: ["Pixel 11"]
+  - eprelModel: GM45K
+    names: ["Pixel 11 Pro"]
+  - eprelModel: G4HCD
+    names: ["Pixel 11 Pro XL", "Pixel 11 ProXL"]
+  - eprelModel: GZDQ6
+    names: ["Pixel 11 Pro Fold"]

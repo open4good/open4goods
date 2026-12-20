@@ -27,7 +27,8 @@ import org.testcontainers.utility.DockerImageName;
  * GOU-3639: the search of a model followed by a product code on a real Elasticsearch; GOU-3640: the search with a dot
  * and parentheses as separators, or followed by a suffix, with the {@code eprel-products}
  * mapping and settings of {@link EprelProduct} (lowercase keyword {@code modelIdentifier}); GOU-4694: the exact search
- * of a candidate with more than two spaces. Records read from
+ * of a candidate with more than two spaces, and of a Google hardware model registered with a trailing space. Records
+ * read from
  * {@code eprel-products} on 05/12/2026; the frozen tests of the rule emulate this search with the same expression.
  * Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -am -Dit.test=EprelProductCodeSearchIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker).
@@ -67,7 +68,8 @@ class EprelProductCodeSearchIT {
 				record("311997", "KG 320.2"), record("2269494", "CFE12EW80/W-FR"), record("944000", "RVU 10020 GBK "),
 				record("900801", "XG 24.5F"), smartphone("2264664", "edge 60 fusion (XT2503-4)"),
 				smartphone("2264838", "edge 60 (XT2505-1)"), smartphone("2348185", "g06 power   (XT2535-9)"),
-				smartphone("2445066", "g06 power (XT2535-13)")));
+				smartphone("2445066", "g06 power (XT2535-13)"), smartphone("2191509", "GZC4K "),
+				smartphone("2191507", "GUR25")));
 		index.refresh();
 		search = new EprelSearchService(operations, new EprelServiceProperties());
 	}
@@ -117,6 +119,18 @@ class EprelProductCodeSearchIT {
 		assertThat(search.search("0840023295843", List.of("Motorola edge 60 Smartphone 256 Go"), SMARTPHONES))
 				.isEmpty();
 		assertThat(search.search("0840023295843", List.of("edge 60 fusion (XT2503-4)"), WASHING_MACHINES)).isEmpty();
+	}
+
+	/**
+	 * GOU-4694: Google registered the Pixel 9 Pro XL as {@code GZC4K } (trailing space); the hardware model given by
+	 * the alias table still reaches it, and only it.
+	 */
+	@Test
+	void searchFindsAModelRegisteredWithATrailingSpace() {
+		assertThat(search.search("0840353909434", List.of("GZC4K"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2191509");
+		assertThat(search.search("0840353909434", List.of("GUR25"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2191507");
 	}
 
 	private static EprelProduct smartphone(String number, String model) {
