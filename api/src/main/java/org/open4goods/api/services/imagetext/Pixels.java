@@ -4,11 +4,50 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Iterator;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 /** Pixel access shared by the text reader and the product shape. */
 final class Pixels {
 
 	private Pixels() {
+	}
+
+	/**
+	 * Decodes an image, skipping pixels when its longest side is at least twice {@code maxSide}: a 64 megapixel supplier
+	 * image would otherwise take 200 MB of heap.
+	 *
+	 * @param file    image file
+	 * @param maxSide the longest side of a reduced image stays at least this long, and below its double
+	 * @return the image, null when Java has no reader for its format
+	 * @throws IOException when the file cannot be decoded
+	 */
+	static BufferedImage decode(File file, int maxSide) throws IOException {
+		try (ImageInputStream input = ImageIO.createImageInputStream(file)) {
+			Iterator<ImageReader> readers = input == null ? Collections.emptyIterator() : ImageIO.getImageReaders(input);
+			if (!readers.hasNext()) {
+				return null;
+			}
+			ImageReader reader = readers.next();
+			try {
+				reader.setInput(input, true, true);
+				int step = Math.max(1, Math.max(reader.getWidth(0), reader.getHeight(0)) / maxSide);
+				ImageReadParam parameters = reader.getDefaultReadParam();
+				// The offset takes the middle of each step, and 0 keeps a side shorter than the step
+				parameters.setSourceSubsampling(step, step, Math.min(step, reader.getWidth(0)) / 2,
+						Math.min(step, reader.getHeight(0)) / 2);
+				return reader.read(0, parameters);
+			} finally {
+				reader.dispose();
+			}
+		}
 	}
 
 	/**
@@ -21,14 +60,15 @@ final class Pixels {
 	static BufferedImage onWhite(BufferedImage source, int maxSide) {
 		int longest = Math.max(source.getWidth(), source.getHeight());
 		double scale = Math.min(1, (double) maxSide / longest);
-		BufferedImage current = draw(source, source.getWidth(), source.getHeight());
+		BufferedImage current = source;
 		int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
 		int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
 		// Halved step by step: one large bilinear reduction would skip pixels and break thin characters
 		while (current.getWidth() / 2 >= width && current.getHeight() / 2 >= height) {
 			current = draw(current, current.getWidth() / 2, current.getHeight() / 2);
 		}
-		return current.getWidth() == width && current.getHeight() == height ? current : draw(current, width, height);
+		return current != source && current.getWidth() == width && current.getHeight() == height ? current
+				: draw(current, width, height);
 	}
 
 	private static BufferedImage draw(BufferedImage source, int width, int height) {

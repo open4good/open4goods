@@ -9,8 +9,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
-import javax.imageio.ImageIO;
-
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +26,8 @@ public class AddedTextDetector implements AutoCloseable {
 
 	/** Longest side of the analysed image, as in the study that set the thresholds. */
 	private static final int MAX_SIDE = 1024;
+	/** Longest side above which a decoded image is already reduced by skipping pixels. */
+	private static final int DECODED_SIDE = 2 * MAX_SIDE;
 	/** Wait after a failed load: a model host that is down must not slow each image. */
 	private static final Duration RETRY_AFTER = Duration.ofMinutes(10);
 
@@ -84,7 +84,7 @@ public class AddedTextDetector implements AutoCloseable {
 
 	private BufferedImage read(File file) throws IOException {
 		try {
-			BufferedImage image = ImageIO.read(file);
+			BufferedImage image = Pixels.decode(file, DECODED_SIDE);
 			if (image != null) {
 				return image;
 			}
@@ -93,7 +93,7 @@ public class AddedTextDetector implements AutoCloseable {
 		}
 		File converted = imageMagickService.createJavaCompatiblePng(file);
 		try {
-			BufferedImage image = ImageIO.read(converted);
+			BufferedImage image = Pixels.decode(converted, DECODED_SIDE);
 			if (image == null) {
 				throw new IOException("Image format not supported: " + file.getName());
 			}

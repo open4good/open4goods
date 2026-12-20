@@ -624,13 +624,14 @@ index, `POST /batch/backfill/image-text` :
   image sans valeur ;
 - n'écrit que `addedText`, image par image, retrouvée par sa clé de cache : ni agrégation, ni nouvelle couverture ;
 - compte en dry-run (défaut) les images à analyser (`toAnalyse`) sans lancer les modèles ;
-- analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image ;
+- analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image. Prévoir environ 500 Mo
+  de mémoire native pour deux images à la fois, en plus du tas (mesure locale) ;
 - garde `batchSize` petit (défaut 20) : une page doit finir dans les 30 minutes du point in time ;
 - n'a ni sauvegarde ni restauration : la valeur se recalcule.
 
 **Mesure.** `AddedTextMeasureTest` compare le détecteur à des images étiquetées à la main. Il ne tourne que si
 `IMAGE_TEXT_LABELS` et `IMAGE_TEXT_MODELS` sont définis ; ni les images ni les modèles ne sont dans le dépôt. Mesure du
-20/12/2026 : 5,1 % d'erreurs sur 176 couvertures, 7,6 % sur 341 autres images. Relancer la mesure avant de changer un
+20/12/2026 : 5,7 % d'erreurs sur 176 couvertures, 7,6 % sur 341 autres images. Relancer la mesure avant de changer un
 seuil. `AddedTextBackfillIT` couvre l'écriture sur un vrai Elasticsearch.
 
 `NatureBackfillIT` (Testcontainers, hors CI) couvre :
