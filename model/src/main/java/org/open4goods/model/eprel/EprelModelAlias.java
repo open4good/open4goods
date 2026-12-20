@@ -11,7 +11,8 @@ import java.util.Objects;
  * {@code A3096}, commercial name "iPhone 15 Plus", part-number bases {@code MU163}, {@code MU0Y3}.
  *
  * @param eprelModel  model identifier registered in EPREL (for Apple, the number for "other countries and
- *                    regions", which covers the EU)
+ *                    regions", which covers the EU); {@code null} for names that must not resolve alone (a name sold
+ *                    as 4G and 5G, a model without EPREL record): they cast an ambiguous vote
  * @param otherModels other regulatory numbers of the same commercial model (other regions), never registered in
  *                    EPREL but sometimes given by feeds
  * @param names       commercial names, matched as whole phrases in offer titles

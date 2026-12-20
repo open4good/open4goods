@@ -76,4 +76,55 @@ class EprelModelAliasTableTest {
         assertThat(samsung.resolveEprelModel("SAMSUNG", List.of("Galaxy S25 12+256Go Noir"))).contains("SM-S931B/DS");
         assertThat(EprelModelAliasTable.words("Galaxy A16 4+128Go")).isEqualTo("galaxy a 16 4 128 go");
     }
+
+    private static EprelModelAliasTable xiaomi() {
+        EprelModelAliasTable xiaomi = new EprelModelAliasTable();
+        xiaomi.setBrand("XIAOMI");
+        xiaomi.setOtherBrands(List.of("REDMI", "POCO"));
+        xiaomi.setModels(List.of(
+                new EprelModelAlias("24129PN74G", null, List.of("Xiaomi 15"), null),
+                new EprelModelAlias("24090RA29G", null, List.of("Redmi Note 14 Pro 5G"), null),
+                new EprelModelAlias("24115RA8EG", null, List.of("Redmi Note 14 Pro Plus"), null),
+                new EprelModelAlias(null, null, List.of("Redmi Note 14 Pro", "Redmi 15C"), null)));
+        return xiaomi;
+    }
+
+    /** GOU-4693: the table applies to its brand and to its other brands only. */
+    @Test
+    void otherBrandsShareTheTable() {
+        assertThat(xiaomi().resolveEprelModel("Xiaomi", List.of("Redmi Note 14 Pro 5G 256 Go"))).contains("24090RA29G");
+        assertThat(xiaomi().resolveEprelModel("REDMI", List.of("Redmi Note 14 Pro 5G 256 Go"))).contains("24090RA29G");
+        assertThat(xiaomi().resolveEprelModel("Poco", List.of("Redmi Note 14 Pro 5G 256 Go"))).contains("24090RA29G");
+        assertThat(xiaomi().resolveEprelModel("SAMSUNG", List.of("Redmi Note 14 Pro 5G 256 Go"))).isEmpty();
+        assertThat(xiaomi().resolveEprelModel(null, List.of("Redmi Note 14 Pro 5G 256 Go"))).isEmpty();
+    }
+
+    /**
+     * GOU-4693: a name listed without EPREL model never wins, does not fall back on a shorter name, and votes
+     * against a single wrong title.
+     */
+    @Test
+    void ambiguousNamesNeverWinAndSplitTheVotes() {
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi Note 14 Pro 256 Go Noir"))).isEmpty();
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Smartphone Xiaomi 15 noir 6.9 pouces",
+                "Xiaomi Redmi 15C 256 Go noir", "Redmi 15C 6,9 256 Go"))).isEmpty();
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Redmi Note 14 Pro 5G 256 Go",
+                "Redmi Note 14 Pro 5G Noir", "Redmi Note 14 Pro Noir"))).contains("24090RA29G");
+    }
+
+    /** GOU-4693: a {@code +} after a word is "Plus", so a "Pro+ 5G" is never read as the "Pro 5G". */
+    @Test
+    void plusAfterAWordMeansPlus() {
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi Note 14 Pro+ 5G 512Go Violet")))
+                .contains("24115RA8EG");
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Redmi Note 14 Pro + 5G 256 Go")))
+                .contains("24115RA8EG");
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Xiaomi Redmi Note 14 Pro+ 256-8-5G Black")))
+                .contains("24115RA8EG");
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Smartphone Redmi Note 14 Pro\uFF0B 12Go/256Go")))
+                .contains("24115RA8EG");
+        assertThat(xiaomi().resolveEprelModel("XIAOMI", List.of("Redmi Note 14 Pro 5G 8+256 Go")))
+                .contains("24090RA29G");
+        assertThat(EprelModelAliasTable.words("Redmi Note 14 Pro 5G 12+512Go")).isEqualTo("redmi note 14 pro 5 g 12 512 go");
+    }
 }

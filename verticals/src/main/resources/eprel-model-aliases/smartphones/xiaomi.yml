@@ -1,0 +1,193 @@
+# Xiaomi, Redmi and POCO: commercial name and EU model code -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# Xiaomi registers in EPREL the regulatory code of each phone (25053PC47G for the POCO F7), that offers never
+# print: they give the commercial name. 541 Xiaomi, Redmi and POCO smartphones with offers of a recent model were
+# left without EPREL data in prod on 2026-12-20, 369 of them without model (GOU-4685, document `diagnostic`;
+# GOU-4693). EprelCompletionService adds the resolved code to the model candidates of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# The catalogue files these phones under XIAOMI (most of them, "Xiaomi Redmi Note 14 5G"), REDMI and POCO: the
+# table applies to the three brands (otherBrands). Names keep their range word (Xiaomi, Redmi, POCO).
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each Xiaomi, Redmi and POCO launch):
+#  1. Aggregate eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Xiaomi,
+#     XIAOMI, Redmi, REDMI, POCO with deviceType = SMARTPHONE: every model there must be in this file (the TABLET
+#     ones are Xiaomi Pad, Redmi Pad and POCO Pad, out of the smartphones vertical).
+#  2. Read the name of the code on a public page that lists it (GSMArena "Models", GSMchoice "Other names",
+#     certification and retailer sheets); never from memory.
+#  3. A name sold as 4G and 5G under different codes (Redmi Note 14, Redmi 15C, POCO C85...) gets explicit names
+#     only ("Redmi Note 14 5G"): a title without the network gives no match. So does a name whose other network
+#     version exists outside Europe (POCO M7 5G, Redmi A7 Pro 5G in India) or was not checked.
+#  4. A "Pro+" model gets "Pro Plus" names: a "+" glued to a word is read "plus", so "Note 14 Pro+ 5G" never
+#     reads as the "Note 14 Pro 5G".
+brand: XIAOMI
+otherBrands: [REDMI, POCO, XIAOMI REDMI]
+source: >-
+  GSMArena, GSMchoice, phonedb.net, deviceinfohw.ru, DeviceAtlas, Global Certification Forum, Wikipedia (one page
+  per code, read 2026-12-20, URL in each comment); EPREL index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  # Xiaomi
+  - eprelModel: 24129PN74G # gsmchoice.com/en/catalogue/xiaomi/15/
+    names: ["Xiaomi 15"]
+  - eprelModel: 25010PN30G # gsmchoice.com/en/catalogue/xiaomi/15-ultra/
+    names: ["Xiaomi 15 Ultra"]
+  - eprelModel: 25069PTEBG # globalcertificationforum.org/pub_product/13060.html
+    names: ["Xiaomi 15T"]
+  - eprelModel: 2506BPN68G # gsmarena.com news-68636 (Xiaomi 15T Pro name and model number)
+    names: ["Xiaomi 15T Pro"]
+  - eprelModel: 25113PN0EG # telekom.de produktdatenblatt-xiaomi-17 ("Modellkennung 25113PN0EG")
+    names: ["Xiaomi 17"]
+  - eprelModel: 2512BPNDAG # thetechoutlook.com (Xiaomi 17 Ultra global variant 2512BPNDAG)
+    names: ["Xiaomi 17 Ultra"]
+  - eprelModel: 2602DPT53G # gsmchoice.com/en/catalogue/xiaomi/17t/
+    names: ["Xiaomi 17T"]
+  - eprelModel: 2602EPTC0G # gsmchoice.com/en/catalogue/xiaomi/17t-pro/
+    names: ["Xiaomi 17T Pro"]
+  - eprelModel: 2609BPN61G # gsmchoice.com/en/catalogue/xiaomi/18-pro-global/
+    names: ["Xiaomi 18 Pro"]
+  - eprelModel: 2611FPNFAG # gsmchoice.com/en/catalogue/xiaomi/18-pro-max-global/ ("Other names: 2611FPNFAG")
+    names: ["Xiaomi 18 Pro Max"]
+  - eprelModel: 25128PNA1G # leica-camera.com quick start guide ("Model: 25128PNA1G")
+    names: ["Leitzphone powered by Xiaomi"]
+  # Redmi
+  - eprelModel: 24117RN76E # gsmarena.com/xiaomi_redmi_note_14_4g_(global)-13616.php
+    names: ["Redmi Note 14 4G"]
+  - eprelModel: 24094RAD4G # gsmchoice.com/en/catalogue/redmi/note-14-5g-global/
+    names: ["Redmi Note 14 5G"]
+  - eprelModel: 24116RACCG # deviceinfohw.ru item 112252 (Helio G99); ifixit.com Xiaomi_Redmi_Note_14_Pro_4G
+    names: ["Redmi Note 14 Pro 4G"]
+  - eprelModel: 24090RA29G # phonedb.net id=24090
+    names: ["Redmi Note 14 Pro 5G"]
+  - eprelModel: 24115RA8EG # deviceinfohw.ru item 108716 ("Redmi Note 14 Pro+ 5G")
+    names: ["Redmi Note 14 Pro Plus", "Redmi Note 14 Pro Plus 5G"]
+  - eprelModel: 2510DRA23E # globalcertificationforum.org/pub_product/13342.html
+    names: ["Redmi Note 15 4G"]
+  - eprelModel: 25098RA98G # chooseyourmobile.com/redmi-note-15-5g
+    names: ["Redmi Note 15 5G"]
+  - eprelModel: 25100RA69G # gsmarena.com news-68900 (Redmi Note 15 Pro 4G certified)
+    names: ["Redmi Note 15 Pro 4G"]
+  - eprelModel: 25080RABDG # notebookcheck.net (Redmi Note 15 Pro and Pro Plus spotted before global releases)
+    names: ["Redmi Note 15 Pro 5G"]
+  - eprelModel: 2510ERA8BG # gsmarena.com/xiaomi_redmi_note_15_pro+_5g_(global)-14326.php
+    names: ["Redmi Note 15 Pro Plus", "Redmi Note 15 Pro Plus 5G"]
+  - eprelModel: 26012RN62Y # gsmchoice.com/en/catalogue/redmi/note-17-4g/
+    names: ["Redmi Note 17 4G"]
+  - eprelModel: 26081RA18G # gsmchoice.com/en/catalogue/redmi/note-17-5g/
+    names: ["Redmi Note 17 5G"]
+  - eprelModel: 2607DRA18G # globalcertificationforum.org/pub_product/13785.html
+    names: ["Redmi Note 17 Pro 5G"]
+  - eprelModel: 2609FRA74G # gsmchoice.com/en/catalogue/redmi/note-17-pro-max/
+    names: ["Redmi Note 17 Pro Max"]
+  - eprelModel: 25062RN2DE # en.wikipedia.org/wiki/Redmi_15 (25062RN2DE)
+    names: ["Redmi 15 4G"]
+  - eprelModel: 25057RN09E # gsmchoice.com/en/catalogue/redmi/15-5g/
+    names: ["Redmi 15 5G"]
+  - eprelModel: 25078RA3EE # devicebeast.com Redmi 15C 4G NFC EU 25078ra3ee
+    names: ["Redmi 15C 4G"]
+  - eprelModel: 2508CRN2BE # chooseyourmobile.com/redmi-15c-5g-2508crn2be
+    names: ["Redmi 15C 5G"]
+  - eprelModel: 2606FRN72Y # gsmarena.com/xiaomi_redmi_17-14807.php
+    names: ["Redmi 17 4G"]
+  - eprelModel: 26062RN92G # gsmarena.com news-73572 (Redmi 17 5G certifications)
+    names: ["Redmi 17 5G"]
+  - eprelModel: 2607FRNEAG # globalcertificationforum.org/pub_product/13789.html
+    names: ["Redmi 17C 5G"]
+  - eprelModel: 25028RN03Y # deviceinfohw.ru item 125440 ("Redmi A5"), 4G only
+    names: ["Redmi A5"]
+  - eprelModel: 25128RN17Y # notebookcheck.net (Redmi A7 Pro global release); a 5G version is sold in India
+    names: ["Redmi A7 Pro 4G"]
+  # POCO
+  - eprelModel: 24095PCADG # gsmchoice.com/en/catalogue/poco/x7/
+    names: ["POCO X7"]
+  - eprelModel: 2412DPC0AG # phonedb.net id=24200
+    names: ["POCO X7 Pro"]
+  - eprelModel: 2511FPC34G # deviceatlas.com poco/2511fpc34g
+    names: ["POCO X8 Pro"]
+  - eprelModel: 2602BPC18G # deviceatlas.com poco/2602bpc18g
+    names: ["POCO X8 Pro Max"]
+  - eprelModel: 2607DPC18G # notebookcheck.net (Poco X8 clears multiple certifications)
+    names: ["POCO X8"]
+  - eprelModel: 2609CPC5FG # gsmchoice.com/en/catalogue/poco/x8s/
+    names: ["POCO X8s"]
+  - eprelModel: 25053PC47G # gsmarena.com/xiaomi_poco_f7_5g-13951.php
+    names: ["POCO F7"]
+  - eprelModel: 24117RK2CG # gsmarena.com news-66076 ("Pro is 24117RK2CG")
+    names: ["POCO F7 Pro"]
+  - eprelModel: 24122RKC7G # gsmarena.com/xiaomi_poco_f7_ultra-13723.php
+    names: ["POCO F7 Ultra"]
+  - eprelModel: 2510DPC44G # deviceatlas.com poco/2510dpc44g
+    names: ["POCO F8 Pro"]
+  - eprelModel: 25102PCBEG # phonedb.net id=25851
+    names: ["POCO F8 Ultra"]
+  - eprelModel: 2607APCA5G # swiftronics.ca POCO F9 Pro 2607APCA5G
+    names: ["POCO F9 Pro"]
+  - eprelModel: 26077PC53G # thetechoutlook.com (POCO F9 Ultra global variant 26077PC53G)
+    names: ["POCO F9 Ultra"]
+  - eprelModel: 25062PC34E # gsmchoice.com/en/catalogue/poco/m7/ ("M7 4G"); a POCO M7 5G is sold in India
+    names: ["POCO M7 4G"]
+  - eprelModel: 2409FPCC4G # gsmarena.com/xiaomi_poco_m7_pro_5g-13570.php
+    names: ["POCO M7 Pro 5G"]
+  - eprelModel: 25118PC98G # chooseyourmobile.com/poco-m8-5g-25118pc98g
+    names: ["POCO M8 5G"]
+  - eprelModel: 2510EPC8BG # deviceatlas.com poco/2510epc8bg
+    names: ["POCO M8 Pro 5G"]
+  - eprelModel: 25078PC3EE # gsmchoice.com/en/compare/poco-c85/ ("Other names: 25078PC3EE"); a POCO C85 5G exists
+    names: ["POCO C85 4G"]
+  - eprelModel: 25128PC17Y # deviceatlas.com poco/25128pc17y
+    names: ["POCO C81 Pro 4G"]
+  - eprelModel: 2606FPC72Y # gsmchoice.com/en/catalogue/poco/c95-pro/, 4G only
+    names: ["POCO C95 Pro"]
+  # Names without eprelModel: a name sold as 4G and 5G, or a model without EPREL record. Such a name casts an
+  # "ambiguous" vote that never wins: "Redmi Note 14 Pro" does not fall back on another model, and a product whose
+  # offers also say "Redmi 15C" is not resolved by a wrong "Xiaomi 15" title.
+  - names: ["Xiaomi 15 Pro", "Xiaomi 15S Pro", "Xiaomi 17 Pro", "Xiaomi 17 Pro Max", "Xiaomi 18"]
+  - names:
+      - "Redmi Note 14"
+      - "Redmi Note 14 Pro"
+      - "Redmi Note 14S"
+      - "Redmi Note 15"
+      - "Redmi Note 15 Pro"
+      - "Redmi Note 17"
+      - "Redmi Note 17 Pro"
+      - "Redmi Note 17 Pro Plus"
+  - names: ["Redmi 15", "Redmi 15C", "Redmi 17", "Redmi 17C", "Redmi A7 Pro"]
+  - names: ["POCO M7", "POCO M7 Pro", "POCO C85", "POCO C81 Pro", "POCO F8"]
+  # Ranges launched before 2025-06-20 (no EPREL record): an offer of the same GTIN that names one does not let
+  # another title win alone.
+  - names:
+      - "Xiaomi 11"
+      - "Xiaomi 12"
+      - "Xiaomi 13"
+      - "Xiaomi 14"
+      - "Mi 10"
+      - "Mi 11"
+      - "Redmi Note 8"
+      - "Redmi Note 9"
+      - "Redmi Note 10"
+      - "Redmi Note 11"
+      - "Redmi Note 12"
+      - "Redmi Note 13"
+      - "Redmi 9"
+      - "Redmi 10"
+      - "Redmi 12"
+      - "Redmi 13"
+      - "Redmi 14C"
+      - "Redmi A3"
+      - "POCO X3"
+      - "POCO X4"
+      - "POCO X5"
+      - "POCO X6"
+      - "POCO F3"
+      - "POCO F4"
+      - "POCO F5"
+      - "POCO F6"
+      - "POCO M4"
+      - "POCO M5"
+      - "POCO M6"
+      - "POCO C65"
+      - "POCO C71"
+      - "POCO C75"

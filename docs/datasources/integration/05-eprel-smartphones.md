@@ -209,6 +209,18 @@ pas seulement les smartphones.
    le nom ("Coque pour Samsung Galaxy S25 Ultra"). Une table qui déclare `enabled: false` est livrée sans être
    chargée : la table Samsung l'est jusqu'à sa PR d'activation. Gain attendu : 375 smartphones avec offres
    (prod, 20/12/2026), diagnostic sur GOU-4685.
+   **Table Xiaomi (GOU-4693)** : `eprel-model-aliases/smartphones/xiaomi.yml`, les 54 smartphones Xiaomi,
+   Redmi et POCO d'EPREL (lus le 2026-12-20 ; les 9 tablettes du groupe restent hors verticale), nom lu sur
+   une page publique qui cite le code (GSMArena, GSMchoice, phonedb, certification GCF), URL en commentaire
+   de chaque code. Elle vaut pour la marque `brand` et ses `otherBrands` (XIAOMI, REDMI, POCO, XIAOMI REDMI :
+   le catalogue range la plupart des Redmi et POCO sous XIAOMI). Une entrée sans `eprelModel` liste des noms
+   ambigus (vendus en 4G et en 5G, ou sans fiche EPREL, gammes d'avant le 2025-06-20) : leur vote compte dans
+   le total mais ne gagne jamais, si bien que "Redmi Note 14 Pro" sans réseau ne résout rien et qu'un titre
+   marchand faux ("Xiaomi 15" sur des offres de Redmi 15C) n'emporte pas seul la majorité. Un `+` après un mot
+   (`Pro+`, `Pro +`, `＋` pleine chasse) se lit aussi "Plus" : un "Note 14 Pro+ 5G" n'est jamais le
+   "Note 14 Pro 5G". Livrée `enabled: false` jusqu'à sa PR d'activation. Gain mesuré sur l'export prod du
+   2026-12-20 (1 471 smartphones XIAOMI, REDMI, POCO avec offres et sans classe EPREL) : la table donne un code
+   EPREL à 633 d'entre elles (simulation hors ligne des règles de la table).
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 
