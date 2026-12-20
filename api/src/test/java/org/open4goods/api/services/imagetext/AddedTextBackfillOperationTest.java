@@ -62,6 +62,14 @@ class AddedTextBackfillOperationTest {
 	}
 
 	@Test
+	void missingModelsFailTheRunInsteadOfSkippingTheImages() throws Exception {
+		when(detector.detect(any(), any())).thenReturn(null);
+
+		assertThatThrownBy(() -> operation(false).plan("1", product(image(FLAGGED))))
+				.hasRootCauseInstanceOf(IllegalStateException.class).hasMessageContaining("models unavailable");
+	}
+
+	@Test
 	void dryRunCountsTheImagesWithoutRunningTheModels() throws Exception {
 		BackfillChange change = operation(true).plan("1", product(image(FLAGGED), image(NO_FILE))).orElseThrow();
 

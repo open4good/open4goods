@@ -146,7 +146,17 @@ public class AddedTextBackfillOperation implements BackfillOperation {
 			Resource resource = new Resource();
 			resource.setCacheKey(cacheKey);
 			File file = resourceService.getCacheFile(resource);
-			return file.isFile() ? detector.detect(file, vertical) : null;
+			if (!file.isFile()) {
+				return null;
+			}
+			Boolean verdict = detector.detect(file, vertical);
+			if (verdict == null) {
+				throw new IllegalStateException("image text models unavailable");
+			}
+			return verdict;
+		} catch (IllegalStateException e) {
+			// Models missing or api shutting down: the run fails on this page, a resumed run reads it again
+			throw e;
 		} catch (Exception e) {
 			logger.warn("Cannot look for added text in image {} of {}: {}", cacheKey, id, e.getMessage());
 			return null;

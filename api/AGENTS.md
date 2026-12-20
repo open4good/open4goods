@@ -598,6 +598,13 @@ curl -H "Authorization: $O4G_INTERNAL_API_KEY" https://api.nudger.fr/batch/backf
 curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/batch/backfill/nature?dryRun=false"
 ```
 
+`NatureBackfillIT` (Testcontainers, hors CI) couvre :
+- le dry-run (comptes par seuil et exemple) ;
+- l'écriture (seul `nature` change, et seulement sur les produits du périmètre) ;
+- le second passage, qui n'écrit rien ;
+- le seuil 0,5 ;
+- les gardes du script (verticale reçue, catégories changées).
+
 ### Texte ajouté sur les images (GOU-4567)
 
 `resources.imageInfo.addedText` dit si un texte a été ajouté autour du produit (accroche, pastille, étiquette énergie).
@@ -624,22 +631,19 @@ index, `POST /batch/backfill/image-text` :
   image sans valeur ;
 - n'écrit que `addedText`, image par image, retrouvée par sa clé de cache : ni agrégation, ni nouvelle couverture ;
 - compte en dry-run (défaut) les images à analyser (`toAnalyse`) sans lancer les modèles ;
-- analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image. Prévoir environ 500 Mo
-  de mémoire native pour deux images à la fois, en plus du tas (mesure locale) ;
+- analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image. Mémoire native mesurée
+  en plus du tas : 0,8 Go à 2 images à la fois, 1,7 Go à 10 (maximum du batch) ;
 - garde `batchSize` petit (défaut 20) : une page doit finir dans les 30 minutes du point in time ;
+- échoue si les modèles manquent, et se reprend avec `resume=true` ;
 - n'a ni sauvegarde ni restauration : la valeur se recalcule.
+
+À lancer hors des fenêtres de 13 h et de 23 h : le batch réécrit les fiches entières et efface les valeurs écrites
+pendant qu'il tourne. Relancer tant que `toAnalyse` baisse.
 
 **Mesure.** `AddedTextMeasureTest` compare le détecteur à des images étiquetées à la main. Il ne tourne que si
 `IMAGE_TEXT_LABELS` et `IMAGE_TEXT_MODELS` sont définis ; ni les images ni les modèles ne sont dans le dépôt. Mesure du
-20/12/2026 : 5,7 % d'erreurs sur 176 couvertures, 7,6 % sur 341 autres images. Relancer la mesure avant de changer un
-seuil. `AddedTextBackfillIT` couvre l'écriture sur un vrai Elasticsearch.
-
-`NatureBackfillIT` (Testcontainers, hors CI) couvre :
-- le dry-run (comptes par seuil et exemple) ;
-- l'écriture (seul `nature` change, et seulement sur les produits du périmètre) ;
-- le second passage, qui n'écrit rien ;
-- le seuil 0,5 ;
-- les gardes du script (verticale reçue, catégories changées).
+20/12/2026 : 5,7 % d'erreurs sur 176 couvertures, 7,6 % sur 341 autres images. Les seuils ont été réglés sur ces mêmes
+images. Relancer la mesure avant de changer un seuil. `AddedTextBackfillIT` couvre l'écriture sur un vrai Elasticsearch.
 
 ## Génération open data
 

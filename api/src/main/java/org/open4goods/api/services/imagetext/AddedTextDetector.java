@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.slf4j.Logger;
@@ -35,6 +37,9 @@ public class AddedTextDetector implements AutoCloseable {
 	private final Path modelsFolder;
 	private final ImageMagickService imageMagickService;
 	private final Clock clock;
+	/** Shared by the images being analysed, exclusive to close: freeing a model in use crashes the JVM. */
+	private final ReadWriteLock inUse = new ReentrantReadWriteLock();
+	private boolean closed;
 	private TextReader reader;
 	private Instant nextLoad = Instant.MIN;
 
@@ -63,16 +68,26 @@ public class AddedTextDetector implements AutoCloseable {
 	 * @param file       image file
 	 * @param verticalId vertical of the product; null for a product without vertical, which is not analysed
 	 * @return true or false, null when the image was not analysed: detection disabled, model unavailable or no vertical
-	 * @throws IOException when the image cannot be read or a model fails on it
+	 * @throws IOException           when the image cannot be read or a model fails on it
+	 * @throws IllegalStateException when the detector is closed, the api being shut down
 	 */
 	public Boolean detect(File file, String verticalId) throws IOException {
 		if (!properties.enabled() || verticalId == null) {
 			return null;
 		}
-		TextReader textReader = reader();
-		if (textReader == null) {
-			return null;
+		inUse.readLock().lock();
+		try {
+			if (closed) {
+				throw new IllegalStateException("Image text detector closed");
+			}
+			TextReader textReader = reader();
+			return textReader == null ? null : detect(textReader, file, verticalId);
+		} finally {
+			inUse.readLock().unlock();
 		}
+	}
+
+	private boolean detect(TextReader textReader, File file, String verticalId) throws IOException {
 		BufferedImage image = Pixels.onWhite(read(file), MAX_SIDE);
 		try {
 			return AddedTextRule.hasAddedText(textReader.read(image), ProductShape.of(image),
@@ -118,16 +133,20 @@ public class AddedTextDetector implements AutoCloseable {
 		return reader;
 	}
 
+	/** Waits for the images being analysed, then frees the models. */
 	@Override
-	public synchronized void close() {
-		if (reader != null) {
-			try {
+	public void close() {
+		inUse.writeLock().lock();
+		try {
+			closed = true;
+			if (reader != null) {
 				reader.close();
-			} catch (OrtException e) {
-				logger.warn("Cannot close the image text models", e);
+				reader = null;
 			}
-			reader = null;
-			nextLoad = Instant.MAX;
+		} catch (OrtException e) {
+			logger.warn("Cannot close the image text models", e);
+		} finally {
+			inUse.writeLock().unlock();
 		}
 	}
 }
