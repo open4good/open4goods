@@ -45,7 +45,7 @@
         <ProductBuyBox
           v-show="panel.condition === activeTab"
           :condition="panel.condition"
-          :condition-label="panel.conditionLabel"
+          :condition-label="panel.offerConditionLabel"
           :price-title="panel.priceTitle"
           :price-label="panel.priceLabel"
           :price-currency="panel.priceCurrency"
@@ -75,11 +75,15 @@ import { useAnalytics } from '~/composables/useAnalytics'
 import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import { resolveOfferHref } from '~/utils/_product-pricing'
 import { useAffiliationContentPath } from '~/composables/useAffiliationContentPath'
+import {
+  isRefurbished,
+  offersOfBucket,
+  resolveOfferBucket,
+  type OfferBucket as OfferCondition,
+} from '~~/shared/utils/offer-condition'
 import type { ProductDto } from '~~/shared/api-client'
 import ProductBuyBox from '~/components/product/ProductBuyBox.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
-
-type OfferCondition = 'occasion' | 'new'
 
 defineOptions({ inheritAttrs: false })
 
@@ -105,6 +109,7 @@ type AggregatedOffer = NonNullable<
 type OfferOption = {
   id: string
   label: string
+  conditionLabel: string | null
   offerName: string | null
   priceLabel: string
   favicon: string | null
@@ -122,33 +127,27 @@ const headlineOffer = computed<AggregatedOffer | null>(
   () => props.product.offers?.headlineOffer ?? null
 )
 
-const headlineCondition = computed<OfferCondition | null>(() => {
-  switch (headlineOffer.value?.condition) {
-    case 'NEW':
-      return 'new'
-    case 'OCCASION':
-      return 'occasion'
-    default:
-      return null
-  }
-})
+const headlineCondition = computed<OfferCondition | null>(() =>
+  resolveOfferBucket(headlineOffer.value?.condition)
+)
 
 const bestOffersByCondition = computed<
   Record<OfferCondition, AggregatedOffer | null>
 >(() => {
   const offers = props.product.offers
   const aggregated = aggregatedBestOffer.value
+  const aggregatedCondition = resolveOfferBucket(aggregated?.condition)
 
   const mapped: Record<OfferCondition, AggregatedOffer | null> = {
     occasion: offers?.bestOccasionOffer ?? null,
     new: offers?.bestNewOffer ?? null,
   }
 
-  if (!mapped.occasion && aggregated?.condition === 'OCCASION') {
+  if (!mapped.occasion && aggregatedCondition === 'occasion') {
     mapped.occasion = aggregated
   }
 
-  if (!mapped.new && aggregated?.condition === 'NEW') {
+  if (!mapped.new && aggregatedCondition === 'new') {
     mapped.new = aggregated
   }
 
@@ -177,26 +176,22 @@ const defaultCurrencyCode = computed(
   () => aggregatedBestOffer.value?.currency ?? 'EUR'
 )
 
-const offersByCondition = computed(
-  () => props.product.offers?.offersByCondition ?? {}
-)
-
-const resolveOffersForCondition = (condition: OfferCondition) => {
-  const normalized = condition.toLowerCase()
-  const entries = Object.entries(offersByCondition.value)
-  return entries.flatMap(([key, offers]) => {
-    if (key.toLowerCase() !== normalized || !Array.isArray(offers)) {
-      return []
-    }
-
-    return offers
-  })
-}
+const resolveOffersForCondition = (condition: OfferCondition) =>
+  offersOfBucket(props.product.offers?.offersByCondition, condition)
 
 const offersCountByCondition = computed(() => ({
   new: resolveOffersForCondition('new').length,
   occasion: resolveOffersForCondition('occasion').length,
 }))
+
+// State of one offer: a panel gathers the second-hand offers, refurbished included.
+const resolveOfferConditionLabel = (
+  condition: OfferCondition,
+  offer: AggregatedOffer | null
+) =>
+  isRefurbished(offer?.condition)
+    ? t('product.price.condition.REFURBISHED')
+    : t(`product.hero.offerConditions.${condition}`)
 
 const isSameOffer = (
   offer: AggregatedOffer,
@@ -206,11 +201,12 @@ const isSameOffer = (
     return false
   }
 
-  // Compare merchant + price only; URLs can differ across affiliation tokens
-  // for the same underlying offer.
+  // Compare merchant, price and state only; URLs can differ across affiliation
+  // tokens for the same underlying offer.
   return (
     offer.price === bestOffer.price &&
-    offer.datasourceName === bestOffer.datasourceName
+    offer.datasourceName === bestOffer.datasourceName &&
+    isRefurbished(offer.condition) === isRefurbished(bestOffer.condition)
   )
 }
 
@@ -234,6 +230,11 @@ const buildOffersList = (condition: OfferCondition): OfferOption[] => {
       label:
         offer.datasourceName ??
         t('product.hero.alternativeOffers.unknownMerchant'),
+      // Only when it differs from the state written above the list.
+      conditionLabel:
+        isRefurbished(offer.condition) === isRefurbished(bestOffer?.condition)
+          ? null
+          : resolveOfferConditionLabel(condition, offer),
       offerName: offer.offerName ?? null,
       priceLabel,
       favicon: offer.favicon ?? null,
@@ -370,7 +371,10 @@ const scrollToSelector = (selector: string, offset = 120) => {
 
 type ConditionPanel = {
   condition: OfferCondition
+  /** Name of the tab: the bucket. */
   conditionLabel: string
+  /** State of the offer the panel puts forward. */
+  offerConditionLabel: string
   offersCount: number
   offersCountLabel: string | null
   priceTitle: string
@@ -417,6 +421,7 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
     return {
       condition,
       conditionLabel: t(`product.hero.offerConditions.${condition}`),
+      offerConditionLabel: resolveOfferConditionLabel(condition, offer),
       offersCount: count,
       offersCountLabel:
         count > 0 ? t('product.hero.offersCountLabel', count) : null,

@@ -49,7 +49,7 @@ const props = withDefaults(
     priceLabel: string | null
     href: string | null
     merchantName?: string | null
-    /** "Occasion" when the bar shows a used offer, as the buy box does. */
+    /** "Occasion" or "Reconditionné" when the bar shows such an offer, as the buy box does. */
     conditionLabel?: string | null
     offersCount?: number
     visible?: boolean

@@ -537,13 +537,14 @@ describe('product-jsonld', () => {
     })
 
     const aggregateOf = (
-      offersByCondition: Record<string, ReturnType<typeof offer>[]>
+      offersByCondition: Record<string, ReturnType<typeof offer>[]>,
+      headlineOffer?: { condition: string; currency: string }
     ) => {
       const graph = buildProductJsonLdGraph({
         ...(mockInput as unknown as ProductJsonLdInput),
         product: {
           ...mockProduct,
-          offers: { offersByCondition },
+          offers: { offersByCondition, headlineOffer },
         } as unknown as ProductJsonLdInput['product'],
       })
       return (
@@ -555,7 +556,7 @@ describe('product-jsonld', () => {
             offerCount?: number
             lowPrice?: number
             highPrice?: number
-            offers: unknown[]
+            offers: Array<{ price?: number; itemCondition?: string }>
           }
         }>
       )?.find(n => n['@type'] === 'Product')?.offers
@@ -610,6 +611,50 @@ describe('product-jsonld', () => {
       expect(aggregate?.highPrice).toBe(340)
       expect(aggregate?.offerCount).toBe(2)
       expect(aggregate?.offers).toHaveLength(4)
+    })
+
+    // GOU-4579: same offers as OfferFreshnessService.headlineConditionOffers and
+    // CssProductInputMapper of front-api (second-hand bucket, headline currency,
+    // not known out of stock).
+    it.each([
+      ['REFURBISHED', 'OCCASION', 'https://schema.org/RefurbishedCondition'],
+      ['OCCASION', 'REFURBISHED', 'https://schema.org/UsedCondition'],
+    ])(
+      'summarises both second-hand conditions behind a %s headline offer',
+      (headline, other, itemCondition) => {
+        const aggregate = aggregateOf(
+          {
+            NEW: [offer(280, 'NEW')],
+            [headline]: [offer(300, headline), offer(290, headline, 0)],
+            [other]: [offer(340, other), offer(310, other, undefined, 'USD')],
+          },
+          { condition: headline, currency: 'EUR' }
+        )
+
+        expect(aggregate?.lowPrice).toBe(300)
+        expect(aggregate?.highPrice).toBe(340)
+        expect(aggregate?.offerCount).toBe(2)
+        // A mixed bucket has no single state: each offer says its own, and the
+        // one at lowPrice is the headline offer, named the same on the page.
+        expect(aggregate).not.toHaveProperty('itemCondition')
+        expect(
+          aggregate?.offers.find(({ price }) => price === aggregate.lowPrice)
+            ?.itemCondition
+        ).toBe(itemCondition)
+      }
+    )
+
+    it('leaves the second-hand offers out behind a new headline offer', () => {
+      const aggregate = aggregateOf(
+        {
+          NEW: [offer(500, 'NEW'), offer(520, 'NEW')],
+          REFURBISHED: [offer(300, 'REFURBISHED')],
+        },
+        { condition: 'NEW', currency: 'EUR' }
+      )
+
+      expect(aggregate?.lowPrice).toBe(500)
+      expect(aggregate?.offerCount).toBe(2)
     })
 
     it('excludes new offers known to be out of stock', () => {

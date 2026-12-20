@@ -102,6 +102,22 @@ describe('server/api/products/cards.post', () => {
     expect(response.products?.data?.[0]?.gtin).toBe(123)
   })
 
+  // front-api compares exact terms: a link shared before GOU-4580 only carries OCCASION.
+  it.each([
+    [['OCCASION'], ['OCCASION', 'REFURBISHED']],
+    [['NEW'], ['NEW']],
+  ])('searches the conditions %j as %j', async (terms, searched) => {
+    const filterOn = (values: string[]) => ({
+      filters: [{ field: 'price.conditions', operator: 'term', terms: values }],
+    })
+
+    await handler(buildEvent({ filters: filterOn(terms) }) as never)
+
+    expect(searchProductCardsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: filterOn(searched) })
+    )
+  })
+
   it('rejects a request without body', async () => {
     await expect(handler(buildEvent(null) as never)).rejects.toMatchObject({
       statusCode: 400,

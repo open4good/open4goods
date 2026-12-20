@@ -627,8 +627,9 @@ import type {
   ProductDto,
   CommercialEvent,
   ProductAggregatedPriceDto,
+  ProductAggregatedPriceDtoConditionEnum,
 } from '~~/shared/api-client'
-import { ProductAggregatedPriceDtoConditionEnum } from '~~/shared/api-client'
+import { OFFER_CONDITIONS } from '~~/shared/utils/offer-condition'
 import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
@@ -1115,13 +1116,12 @@ const productCategorySlug = computed(() => {
   return fullSlug.split('/').filter(Boolean)[0] ?? null
 })
 
-// The keys of `offersByCondition` are the back-end `ProductCondition` values.
+// The keys of `offersByCondition` are the back-end `ProductCondition` values. The
+// generated type lacks `REFURBISHED` until the production specification has it.
 const isOfferCondition = (
   value: string
 ): value is ProductAggregatedPriceDtoConditionEnum =>
-  (Object.values(ProductAggregatedPriceDtoConditionEnum) as string[]).includes(
-    value
-  )
+  OFFER_CONDITIONS.includes(value)
 
 const allOffers = computed(() => {
   const byCondition = props.offers?.offersByCondition ?? {}

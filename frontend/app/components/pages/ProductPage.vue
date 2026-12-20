@@ -4,11 +4,7 @@
       :price-label="bestOfferLink.priceLabel.value"
       :href="bestOfferLink.href.value"
       :merchant-name="bestOfferLink.merchantName.value"
-      :condition-label="
-        bestOfferLink.isUsed.value
-          ? $t('product.hero.offerConditions.occasion')
-          : null
-      "
+      :condition-label="bestOfferLink.conditionLabel.value"
       :offers-count="bestOfferLink.offersCount.value"
       :visible="isBuyBoxPassed"
       @buy="bestOfferLink.track('product-mobile-buy-bar')"
@@ -93,8 +89,9 @@
             :active-section="activeSection"
             :label="$t('product.navigation.label')"
             :price-label="
-              bestOfferLink.isUsed.value && bestOfferLink.priceLabel.value
-                ? `${bestOfferLink.priceLabel.value} · ${$t('product.hero.offerConditions.occasion')}`
+              bestOfferLink.conditionLabel.value &&
+              bestOfferLink.priceLabel.value
+                ? `${bestOfferLink.priceLabel.value} · ${bestOfferLink.conditionLabel.value}`
                 : bestOfferLink.priceLabel.value
             "
             :buy-href="bestOfferLink.href.value"

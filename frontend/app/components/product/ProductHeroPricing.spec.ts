@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { defineComponent, h } from 'vue'
 import type { ProductDto } from '~~/shared/api-client'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductHeroPricing from './ProductHeroPricing.vue'
 import {
   AFFILIATE_LINK_REFERRER_POLICY,
@@ -144,6 +145,7 @@ describe('ProductHeroPricing', () => {
             trendPeriodMinutes: '{count} minute | {count} minutes',
           },
           price: {
+            condition: frFR.product.price.condition,
             trend: {
               decrease: 'Baisse de prix de {amount}',
               increase: 'Hausse de prix de {amount}',
@@ -330,6 +332,56 @@ describe('ProductHeroPricing', () => {
     expect(panels[0]?.text()).toContain('Second-hand')
     expect(panels[0]?.text()).toContain('300')
     expect(panels[1]?.text()).toContain('500')
+
+    await wrapper.unmount()
+  })
+
+  it('gathers occasion and refurbished offers in one panel and names the state of each (GOU-4579)', async () => {
+    const offer = (price: number, condition: string, datasourceName: string) => ({
+      price,
+      currency: 'EUR',
+      datasourceName,
+      url: `https://shop.example/${price}`,
+      condition,
+    })
+    const refurbished = offer(300, 'REFURBISHED', 'backmarket.fr')
+    const newOffer = offer(500, 'NEW', 'darty.com')
+    const wrapper = await createWrapper(
+      {
+        offersCount: 4,
+        bestPrice: refurbished,
+        bestNewOffer: newOffer,
+        bestOccasionOffer: refurbished,
+        headlineOffer: refurbished,
+        offersByCondition: {
+          NEW: [newOffer],
+          OCCASION: [offer(320, 'OCCASION', 'fnac.com')],
+          REFURBISHED: [
+            refurbished,
+            offer(310, 'REFURBISHED', 'certideal.com'),
+          ],
+        },
+      } as unknown as NonNullable<ProductDto['offers']>,
+      'french'
+    )
+
+    const [occasionPanel, newPanel] = wrapper.findAll('.product-buy-box')
+    expect(wrapper.findAll('.v-tab').map(tab => tab.text())).toEqual([
+      expect.stringContaining('Occasion'),
+      expect.stringContaining('Neuf'),
+    ])
+    const head = occasionPanel?.get('.product-buy-box__head').text()
+    expect(head).toContain('Reconditionné')
+    expect(head).toContain('3 offres')
+    expect(head).not.toContain('Occasion')
+    // Cheapest first across both conditions, and the state where it differs.
+    expect(
+      occasionPanel
+        ?.findAll('.product-buy-box__offer-name')
+        .map(row => row.text())
+    ).toEqual(['certideal.com', 'fnac.com · Occasion'])
+    expect(newPanel?.get('.product-buy-box__head').text()).toContain('Neuf')
+    expect(newPanel?.text()).not.toContain('backmarket.fr')
 
     await wrapper.unmount()
   })

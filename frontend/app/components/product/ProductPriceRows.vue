@@ -8,9 +8,12 @@
     <template v-for="badge in shownBadges" :key="badge.key">
       <div
         class="product-price-rows__row"
-        :class="`product-price-rows__row--${badge.appearance}`"
+        :class="[
+          `product-price-rows__row--${badge.appearance}`,
+          { 'product-price-rows__row--refurbished': badge.refurbished },
+        ]"
       >
-        <!-- Label (Neuf / Occasion) -->
+        <!-- Label (Neuf / Occasion / Reconditionné) -->
         <span class="product-price-rows__label">
           {{ badge.label }}
         </span>
@@ -134,6 +137,9 @@
                 >
                   {{ alt.merchantName }}
                 </span>
+                <span v-if="alt.conditionLabel" class="text-body-small">
+                  {{ alt.conditionLabel }}
+                </span>
                 <span class="font-weight-bold text-action-secondary">
                   {{ alt.priceLabel }}
                 </span>
@@ -164,6 +170,11 @@ import {
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
 } from '~/utils/_product-pricing'
+import {
+  isRefurbished,
+  offersOfBucket,
+  type OfferBucket,
+} from '~~/shared/utils/offer-condition'
 
 const props = defineProps<{
   product: ProductDto | ProductCardDto
@@ -238,36 +249,47 @@ const deterministicId = (url?: string, index: number = 0) =>
 type AlternativeOffer = {
   id: string
   merchantName: string
+  /** State of the offer, only when it is not the one of the row. */
+  conditionLabel: string | null
   priceLabel: string
   favicon?: string
   url?: string
   offer: PriceOffer
 }
 
-const getAlternatives = (
-  conditionKey: string,
-  bestOfferUrl?: string | null
-): AlternativeOffer[] => {
-  const offers = props.product.offers?.offersByCondition?.[conditionKey] || []
-  if (!offers.length) return []
+const resolveUsedLabel = (offer: PriceOffer) =>
+  isRefurbished(offer.condition)
+    ? t('product.price.condition.REFURBISHED')
+    : t('category.products.pricing.occasionOfferLabel')
 
-  return offers
-    .filter(o => o.url !== bestOfferUrl)
+const getBucketOffers = (bucket: OfferBucket): PriceOffer[] =>
+  offersOfBucket<PriceOffer>(props.product.offers?.offersByCondition, bucket)
+
+const getAlternatives = (
+  bucket: OfferBucket,
+  bestOffer: PriceOffer
+): AlternativeOffer[] =>
+  getBucketOffers(bucket)
+    .filter(o => o.url !== bestOffer.url)
     .map((o, index) => ({
       id: deterministicId(o.url ?? undefined, index),
       merchantName: o.datasourceName ?? 'Unknown',
+      conditionLabel:
+        isRefurbished(o.condition) === isRefurbished(bestOffer.condition)
+          ? null
+          : resolveUsedLabel(o),
       priceLabel: formatOfferPrice(o) || 'N/A',
       favicon: o.favicon ?? undefined,
       url: resolveUrl(o), // Apply same URL resolution logic
       offer: o,
     }))
-}
 
 type Badge = {
   key: string
   label: string
   price: string
   appearance: 'new' | 'occasion' | 'default'
+  refurbished?: boolean
   trendIcon?: string
   trendColor?: string
   trendDescription?: string | null
@@ -312,9 +334,8 @@ const offerBadges = computed<Badge[]>(() => {
         merchantName: newOffer.datasourceName ?? undefined,
         url,
         offer: newOffer,
-        hasAlternatives:
-          (props.product.offers?.offersByCondition?.['NEW']?.length ?? 0) > 1,
-        alternatives: getAlternatives('NEW', newOffer.url),
+        hasAlternatives: getBucketOffers('new').length > 1,
+        alternatives: getAlternatives('new', newOffer),
       })
     }
   }
@@ -326,9 +347,10 @@ const offerBadges = computed<Badge[]>(() => {
     if (formatted) {
       entries.push({
         key: 'occasion',
-        label: t('category.products.pricing.occasionOfferLabel'),
+        label: resolveUsedLabel(occasionOffer),
         price: formatted,
         appearance: 'occasion',
+        refurbished: isRefurbished(occasionOffer.condition),
         trendIcon: occasionTrend ? resolveTrendIcon(tone) : undefined,
         trendColor: resolveTrendColor(tone),
         trendDescription: formatTrendTooltip(
@@ -339,11 +361,8 @@ const offerBadges = computed<Badge[]>(() => {
         merchantName: occasionOffer.datasourceName ?? undefined,
         url,
         offer: occasionOffer,
-        // The back-end `ProductCondition` keys are only NEW and OCCASION.
-        hasAlternatives:
-          (props.product.offers?.offersByCondition?.['OCCASION']?.length ?? 0) >
-          1,
-        alternatives: getAlternatives('OCCASION', occasionOffer.url),
+        hasAlternatives: getBucketOffers('occasion').length > 1,
+        alternatives: getAlternatives('occasion', occasionOffer),
       })
     }
   }
@@ -473,6 +492,16 @@ const trackOfferClick = (
     opacity: 0.85
     width: 4rem /* Fixed width for alignment */
     flex-shrink: 0
+
+  // « Reconditionné » is wider than the column of « Neuf » and « Occasion »: in a narrow card, the price goes under it.
+  &__row--refurbished
+    flex-wrap: wrap
+
+    .product-price-rows__label
+      width: auto
+
+    .product-price-rows__content
+      flex-basis: 8rem
 
   &__content
     flex: 1

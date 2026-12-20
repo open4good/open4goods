@@ -96,7 +96,10 @@ export interface ProductJsonLdInput {
     } | null
     offers?: {
       offersCount?: number | null
-      headlineOffer?: { condition?: string | null } | null
+      headlineOffer?: {
+        condition?: string | null
+        currency?: string | null
+      } | null
       offersByCondition?: Record<
         string,
         Array<{
@@ -537,34 +540,43 @@ const OUT_OF_STOCK = 'https://schema.org/OutOfStock'
 
 /**
  * Offers summarised by the AggregateOffer price range (lowPrice, highPrice,
- * offerCount): the offers of the headline offer's condition (GOU-4562), the
- * offer the top of the page puts forward and the Google CSS input describes,
- * read from `offers.headlineOffer`, never recomputed here. Offers known to be
- * out of stock are left out of the range; most feeds give no stock quantity:
- * such an offer is still the price the page shows, so it counts (its
- * availability stays omitted). Without a headline condition (a payload older
- * than the field), the new offers are summarised as before.
+ * offerCount): the offers of the headline offer's condition bucket (GOU-4562),
+ * in its currency. The headline offer is the one the top of the page puts
+ * forward and the Google CSS input describes, read from `offers.headlineOffer`,
+ * never recomputed here. Its bucket is new, or every second-hand condition,
+ * refurbished included (GOU-4579), as `OfferFreshnessService` of front-api does
+ * for the CSS input: both give the same range and count. An offer without
+ * condition joins no bucket. Offers known to be out of stock are left out of
+ * the range; most feeds give no stock quantity: such an offer is still the
+ * price the page shows, so it counts (its availability stays omitted). Without
+ * a headline condition (a payload older than the field), the new offers are
+ * summarised as before.
  * The set is never empty when offers exist, because Google requires lowPrice
  * on every AggregateOffer: it falls back to any offer not known to be out of
  * stock, then to every listed offer.
  */
 const selectAggregatedOffers = (
   offers: Array<Record<string, JsonLdValue>>,
-  headlineCondition?: string | null
+  headline?: { condition?: string | null; currency?: string | null } | null
 ): Array<Record<string, JsonLdValue>> => {
-  const headlineItemCondition = resolveOfferItemCondition(headlineCondition)
+  const headlineItemCondition = resolveOfferItemCondition(headline?.condition)
   if (headlineItemCondition) {
-    const sameCondition = offers.filter(
-      offer => offer.itemCondition === headlineItemCondition
+    const isNewHeadline = headlineItemCondition === NEW_CONDITION
+    const currency = normalizeString(headline?.currency)
+    const sameBucket = offers.filter(
+      offer =>
+        offer.itemCondition !== undefined &&
+        (offer.itemCondition === NEW_CONDITION) === isNewHeadline &&
+        (!currency || offer.priceCurrency === currency)
     )
-    const available = sameCondition.filter(
+    const available = sameBucket.filter(
       offer => offer.availability !== OUT_OF_STOCK
     )
     if (available.length > 0) {
       return available
     }
-    if (sameCondition.length > 0) {
-      return sameCondition
+    if (sameBucket.length > 0) {
+      return sameBucket
     }
   }
 
@@ -605,7 +617,7 @@ export const buildProductJsonLdGraph = (
   const offers = buildOfferList(input.site.url, offersByCondition)
   const aggregatedOffers = selectAggregatedOffers(
     offers,
-    product.offers?.headlineOffer?.condition
+    product.offers?.headlineOffer
   )
   const offerPrices = aggregatedOffers
     .map(offer => offer.price)
@@ -614,6 +626,9 @@ export const buildProductJsonLdGraph = (
   const offerCurrency = [...aggregatedOffers, ...offers]
     .map(offer => offer.priceCurrency)
     .find(isNonEmptyString)
+  // No itemCondition on the AggregateOffer: a bucket may mix used and
+  // refurbished offers. Each Offer carries its own, and the cheapest one is the
+  // headline offer, with the state of the buy box and of the Google CSS input.
   // Google rejects an AggregateOffer without lowPrice or priceCurrency
   // (Product snippets, critical issue): it is emitted complete or not at all.
   const aggregateOffer =

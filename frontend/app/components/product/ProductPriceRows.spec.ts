@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { createI18n } from 'vue-i18n'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductPriceRows from './ProductPriceRows.vue'
 import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
@@ -36,6 +37,7 @@ const i18nMessages = {
     },
     product: {
       price: {
+        condition: frFR.product.price.condition,
         trend: {
           decrease: 'Baisse de {amount} chez {merchant}',
           increase: 'Hausse de {amount} chez {merchant}',
@@ -352,6 +354,41 @@ describe('ProductPriceRows', () => {
     const wrapper = await mountComponent(product)
 
     expect(wrapper.find('.product-price-rows__more-btn').exists()).toBe(true)
+  })
+
+  it('names a refurbished offer and lists the occasion ones beside it (GOU-4579)', async () => {
+    const offer = (price: number, condition: string) => ({
+      price,
+      currency: 'EUR',
+      datasourceName: `Merchant ${price}`,
+      url: `https://shop.example/${price}`,
+      condition,
+    })
+    const wrapper = await mountComponent({
+      ...baseProduct,
+      offers: {
+        offersCount: 2,
+        bestOccasionOffer: offer(80, 'REFURBISHED'),
+        offersByCondition: {
+          OCCASION: [offer(95, 'OCCASION')],
+          REFURBISHED: [offer(80, 'REFURBISHED')],
+        },
+      },
+    } as unknown as ProductCardDto)
+
+    expect(wrapper.get('.product-price-rows__label').text()).toBe(
+      'Reconditionné'
+    )
+    vi.stubGlobal('visualViewport', new EventTarget())
+    await wrapper.get('.product-price-rows__more-btn').trigger('click')
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('.product-price-rows__menu-item')?.textContent
+      ).toMatch(/Merchant 95\s*Occasion/)
+    )
+
+    await wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 
   it('tracks affiliate clicks before opening a contrib link', async () => {

@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import type { CommercialEvent, ProductDto } from '~~/shared/api-client'
 import ProductPriceSection from './ProductPriceSection.vue'
 import {
@@ -93,13 +94,7 @@ const i18nMessages = {
           condition: 'État',
           updated: 'Mise à jour',
         },
-        condition: {
-          new: 'Neuf',
-          occasion: 'Occasion',
-          used: 'Occasion',
-          refurbished: 'Reconditionné',
-          unknown: 'Inconnu',
-        },
+        condition: frFR.product.price.condition,
       },
     },
   },
@@ -476,6 +471,32 @@ describe('ProductPriceSection', () => {
     expect(wrapper.text()).not.toContain('Dernier prix relevé')
 
     await wrapper.unmount()
+  })
+
+  it('lists a refurbished offer with its state (GOU-4579)', async () => {
+    const wrapper = await mountComponent({
+      offersByCondition: {
+        ...baseOffers.offersByCondition,
+        REFURBISHED: [
+          {
+            datasourceName: 'Merchant R',
+            price: 599,
+            currency: 'EUR',
+            condition: 'REFURBISHED',
+            url: 'https://merchant-r.example',
+          },
+        ],
+      } as never,
+    })
+
+    const rows = wrapper
+      .findAll('.product-price__offers-table tbody tr')
+      .map(row => row.text())
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toContain('Merchant R')
+    expect(rows[0]).toContain('Reconditionné')
+    expect(rows[1]).toContain('Occasion')
+    expect(rows[2]).toContain('Neuf')
   })
 
   it('hides charts when history has fewer than three points', async () => {
