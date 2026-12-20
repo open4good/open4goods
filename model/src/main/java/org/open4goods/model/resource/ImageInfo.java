@@ -29,6 +29,13 @@ public class ImageInfo {
 	private Integer clusterId;
     private float[] embedding;
 
+	/**
+	 * True when a text was added around the product (marketing line, badge, energy label), false when there is none, null
+	 * while the image has not been analysed (GOU-4567). Only the Google CSS input reads it, to leave the image out of
+	 * the additional images.
+	 */
+	private Boolean addedText;
+
 	public ImageInfo() {
 		super();
 	}
@@ -101,6 +108,14 @@ public class ImageInfo {
 
 	public void setEmbedding(float[] embedding) {
 		this.embedding = embedding;
+	}
+
+	public Boolean getAddedText() {
+		return addedText;
+	}
+
+	public void setAddedText(Boolean addedText) {
+		this.addedText = addedText;
 	}
 
 

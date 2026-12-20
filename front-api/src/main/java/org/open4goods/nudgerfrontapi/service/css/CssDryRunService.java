@@ -262,6 +262,7 @@ public class CssDryRunService {
             Function<String, MerchantDomain> resolver, Path file) throws IOException {
         long examined = 0;
         long eligible = 0;
+        CssDryRunReport.ImageReport images = CssDryRunReport.ImageReport.NONE;
         Map<CssExclusionReason, Long> exclusions = new EnumMap<>(CssExclusionReason.class);
         JsonFormat.Printer printer = JsonFormat.printer().omittingInsignificantWhitespace();
         try (BufferedWriter out = Files.newBufferedWriter(file, StandardCharsets.UTF_8); Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
@@ -273,6 +274,7 @@ public class CssDryRunService {
                     out.write(printer.print(mapper.map(product, vertical)));
                     out.newLine();
                     eligible++;
+                    images = images.plus(eligibilityService.addedText(product));
                 } else {
                     result.reasons().forEach(r -> exclusions.merge(r, 1L, Long::sum));
                 }
@@ -280,6 +282,6 @@ public class CssDryRunService {
         } catch (UncheckedIOException e) {
             throw e.getCause();
         }
-        return new CssDryRunReport.VerticalReport(examined, eligible, exclusions);
+        return new CssDryRunReport.VerticalReport(examined, eligible, exclusions, images);
     }
 }

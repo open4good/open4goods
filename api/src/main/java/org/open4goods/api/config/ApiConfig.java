@@ -29,6 +29,7 @@ import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.api.services.completion.IcecatCompletionService;
 import org.open4goods.api.services.completion.ResourceCompletionService;
 import org.open4goods.api.services.completion.WikidataCompletionService;
+import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.api.services.store.DataFragmentStoreService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.helper.DevModeService;
@@ -466,8 +467,8 @@ public class ApiConfig {
 
 
 	@Bean
-	ResourceCompletionService resourceCompletionService(ImageMagickService imageService, VerticalsConfigService verticalConfigService, ResourceService resourceService, ProductRepository dataRepository, ApiProperties apiProperties, ObjectProvider<DjlImageEmbeddingService> imageEmbeddingServiceProvider) {
-		return new ResourceCompletionService(imageService, verticalConfigService, resourceService, dataRepository, apiProperties, imageEmbeddingServiceProvider.getIfAvailable());
+	ResourceCompletionService resourceCompletionService(ImageMagickService imageService, VerticalsConfigService verticalConfigService, ResourceService resourceService, ProductRepository dataRepository, ApiProperties apiProperties, ObjectProvider<DjlImageEmbeddingService> imageEmbeddingServiceProvider, AddedTextDetector addedTextDetector) {
+		return new ResourceCompletionService(imageService, verticalConfigService, resourceService, dataRepository, apiProperties, imageEmbeddingServiceProvider.getIfAvailable(), addedTextDetector);
 
 	}
 

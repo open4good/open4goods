@@ -241,6 +241,20 @@ embedding:
   async-loading: true
   predictor-pool-size: ${EMBEDDING_PREDICTOR_POOL_SIZE:2}
 
+# Text added around the product in the images, left out of the Google CSS additional images (GOU-4567). Off in beta and
+# prod until the beta check, then the image-text backfill. The models (PP-OCRv4, Apache-2.0, 15 MB) are downloaded once
+# from a fixed revision and refused when their SHA-256 differs.
+image-text:
+  enabled: false
+  threads: 1
+  screen-verticals: [tv, smartphones]
+  detection:
+    url: https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx
+    sha256: d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9
+  recognition:
+    url: https://huggingface.co/SWHL/RapidOCR/resolve/1cfba2e90fc938db55889873735088de210cc173/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx
+    sha256: 48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b
+
 google-taxonomy:
   fr: https://www.google.com/basepages/producttype/taxonomy-with-ids.fr-FR.txt
   en: https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt

@@ -219,4 +219,31 @@ class CssEligibilityServiceTest {
 
         assertThat(service.additionalImageUrls(p)).containsExactly("https://static.nudger.fr/images/acme-side_ghi.jpg");
     }
+
+    /**
+     * GOU-4567: an image with added text is left out of the additional images; a cover with added text is sent as it is,
+     * and the product stays eligible.
+     */
+    @Test
+    void imagesWithAddedTextAreNeverAdditionalImages() {
+        Product p = eligible();
+        String cover = service.imageUrl(p);
+        p.getResources().iterator().next().getImageInfo().setAddedText(true);
+        p.getResources().add(image("acme-clean", "c1", 2, false));
+        p.getResources().add(image("acme-banner", "c2", 3, true));
+        p.getResources().add(image("acme-new", "c3", 4, null));
+
+        assertThat(service.additionalImageUrls(p)).containsExactlyInAnyOrder(
+                "https://static.nudger.fr/images/acme-clean_c1.jpg", "https://static.nudger.fr/images/acme-new_c3.jpg");
+        assertThat(service.imageUrl(p)).isEqualTo(cover);
+        assertThat(service.evaluate(p, CssTestFixtures.vertical(), CssTestFixtures.resolver()).eligible()).isTrue();
+        assertThat(service.addedText(p)).isEqualTo(new CssDryRunReport.ImageReport(1, 1, 1));
+    }
+
+    private static org.open4goods.model.resource.Resource image(String name, String cacheKey, int group, Boolean addedText) {
+        var image = CssTestFixtures.image(name, cacheKey, "jpg", 800, 800);
+        image.setGroup(group);
+        image.getImageInfo().setAddedText(addedText);
+        return image;
+    }
 }

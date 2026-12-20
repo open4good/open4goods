@@ -7,7 +7,11 @@ import org.open4goods.api.services.backfill.BackfillService;
 import org.open4goods.api.services.backfill.BackfillStatus;
 import org.open4goods.api.services.backfill.DecitrePurgeOperation;
 import org.open4goods.api.services.backfill.NatureBackfillOperation;
+import org.open4goods.api.services.imagetext.AddedTextBackfillOperation;
+import org.open4goods.api.services.imagetext.AddedTextDetector;
+import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.RolesConstants;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,10 +40,15 @@ public class BackfillController {
 
 	private final BackfillService backfillService;
 	private final VerticalsConfigService verticalsConfigService;
+	private final AddedTextDetector addedTextDetector;
+	private final ResourceService resourceService;
 
-	public BackfillController(BackfillService backfillService, VerticalsConfigService verticalsConfigService) {
+	public BackfillController(BackfillService backfillService, VerticalsConfigService verticalsConfigService,
+			AddedTextDetector addedTextDetector, ResourceService resourceService) {
 		this.backfillService = backfillService;
 		this.verticalsConfigService = verticalsConfigService;
+		this.addedTextDetector = addedTextDetector;
+		this.resourceService = resourceService;
 	}
 
 	@PostMapping("/batch/backfill/decitre-purge")
@@ -155,6 +164,52 @@ public class BackfillController {
 					batchSize, maxProductsPerSecond));
 		} catch (IllegalArgumentException e) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+		}
+	}
+
+	@PostMapping("/batch/backfill/image-text")
+	@Operation(summary = "Look for text added to the images already in the index",
+			description = "Scans the products with offers of the given verticals and analyses the cached file of each image "
+					+ "that has no resources.imageInfo.addedText yet, then writes this field and nothing else: the cover "
+					+ "and the image groups of the site cannot change. dryRun=true (default) runs no model and only counts "
+					+ "the images to analyse (label toAnalyse): run it first, about 0.6 s of one processor core per image. "
+					+ "No backup and no restore: the verdict is recomputable and only read by the Google CSS input. Stop "
+					+ "and resume as the other backfills. Needs image-text.enabled=true. The run is asynchronous: this "
+					+ "call answers 202.")
+	@ApiResponses({
+			@ApiResponse(responseCode = "202", description = "Run started (or already running: current status returned)"),
+			@ApiResponse(responseCode = "400", description = "Detection disabled, invalid batch size, rate, parallelism or vertical"),
+			@ApiResponse(responseCode = "409", description = "resume=true but nothing to resume")
+	})
+	public ResponseEntity<BackfillStatus> backfillImageText(
+			@Parameter(description = "When true (default), nothing is analysed nor written")
+			@RequestParam(defaultValue = "true") boolean dryRun,
+			@Parameter(description = "Products read per page and updated per bulk: a page must end within the 30 minutes "
+					+ "the point in time stays open")
+			@RequestParam(defaultValue = "20") int batchSize,
+			@Parameter(description = "Reading rate cap, in scanned products per second; 0 means no cap")
+			@RequestParam(defaultValue = "0") int maxProductsPerSecond,
+			@Parameter(description = "Continue the last stopped, interrupted or failed run of the same mode from its cursor")
+			@RequestParam(defaultValue = "false") boolean resume,
+			@Parameter(description = "Images analysed at the same time, one processor core each (1 to 8)")
+			@RequestParam(defaultValue = "2") int parallelism,
+			@Parameter(description = "Verticals to scan, the enabled ones by default")
+			@RequestParam(required = false) List<String> verticals) {
+		try {
+			List<String> enabled = verticalsConfigService.getConfigsWithoutDefault(true).stream().map(VerticalConfig::getId)
+					.toList();
+			List<String> scanned = verticals == null || verticals.isEmpty() ? enabled : verticals;
+			if (!enabled.containsAll(scanned)) {
+				throw new IllegalArgumentException("verticals must be among " + enabled);
+			}
+			AddedTextBackfillOperation operation = new AddedTextBackfillOperation(addedTextDetector, resourceService,
+					scanned, dryRun, parallelism);
+			BackfillOptions options = new BackfillOptions(dryRun, batchSize, maxProductsPerSecond, resume);
+			return ResponseEntity.accepted().body(backfillService.start(operation, options));
+		} catch (IllegalArgumentException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+		} catch (IllegalStateException e) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
 		}
 	}
 

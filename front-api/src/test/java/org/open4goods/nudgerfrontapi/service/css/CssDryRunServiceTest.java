@@ -76,6 +76,38 @@ class CssDryRunServiceTest {
         assertThat(tmp.resolve("report.json.tmp")).doesNotExist();
     }
 
+    /** GOU-4567: the dry run counts the images with added text of the eligible products. */
+    @Test
+    void reportCountsTheImagesWithAddedText() throws Exception {
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(flagged(true), flagged(false)));
+
+        CssDryRunReport report = service().run();
+
+        assertThat(report.verticals().values()).singleElement()
+                .extracting(CssDryRunReport.VerticalReport::eligible, CssDryRunReport.VerticalReport::images)
+                .containsExactly(2L, new CssDryRunReport.ImageReport(1, 1, 1));
+    }
+
+    @Test
+    void aReportWrittenBeforeTheImageCountsIsStillRead() throws Exception {
+        Files.writeString(tmp.resolve("report.json"), "{\"generatedAt\":\"2026-12-18T04:00:00Z\",\"verticals\":{\"tv\":"
+                + "{\"examined\":2,\"eligible\":1,\"exclusions\":{\"NO_IMAGE\":1}}}}");
+
+        assertThat(service().persistedReport().orElseThrow().verticals().get("tv").images()).isNull();
+    }
+
+    /** A product with its cover, one other image with the same verdict and, when clean, one image not analysed. */
+    private static Product flagged(boolean addedText) {
+        Product product = CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100),
+                CssTestFixtures.offer("shop-b.fr", 110));
+        product.getResources().iterator().next().getImageInfo().setAddedText(addedText);
+        var other = CssTestFixtures.image("other", "other", "jpg", 800, 800);
+        other.setGroup(7);
+        other.getImageInfo().setAddedText(addedText ? Boolean.TRUE : null);
+        product.getResources().add(other);
+        return product;
+    }
+
     @Test
     void missingReportGivesEmptyWithWarning(CapturedOutput output) {
         assertThat(service().persistedReport()).isEmpty();
