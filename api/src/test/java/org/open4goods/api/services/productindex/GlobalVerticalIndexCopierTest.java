@@ -45,7 +45,7 @@ class GlobalVerticalIndexCopierTest {
 	@Test
 	@SuppressWarnings("unchecked")
 	void pageAboveTheResponseBufferIsReadAgainSmallerAndEveryProductIsCopied() {
-		when(operations.getIndexCoordinatesFor(Product.class)).thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
+		when(operations.getIndexCoordinatesFor(Product.class)).thenReturn(IndexCoordinates.of(Product.INDEX_ALIAS));
 		when(operations.openPointInTime(any(IndexCoordinates.class), any(Duration.class))).thenAnswer(call -> {
 			searchedIndexes.add(call.<IndexCoordinates>getArgument(0).getIndexName());
 			return "pit";
@@ -63,7 +63,7 @@ class GlobalVerticalIndexCopierTest {
 				null);
 
 		assertThat(copied).containsExactlyElementsOf(LongStream.range(0, PRODUCTS).boxed().toList());
-		assertThat(searchedIndexes).isNotEmpty().allMatch(Product.DEFAULT_REPO::equals);
+		assertThat(searchedIndexes).isNotEmpty().allMatch(Product.INDEX_ALIAS::equals);
 	}
 
 	private SearchHits<Product> page(Query query, IndexCoordinates index) {
@@ -76,7 +76,7 @@ class GlobalVerticalIndexCopierTest {
 		List<Object> after = query.getSearchAfter();
 		long from = after == null || after.isEmpty() ? 0 : (Long) after.getFirst() + 1;
 		List<SearchHit<Product>> hits = LongStream.range(from, Math.min(PRODUCTS, from + size))
-				.mapToObj(id -> new SearchHit<>(Product.DEFAULT_REPO, String.valueOf(id), null, 1f,
+				.mapToObj(id -> new SearchHit<>(Product.INDEX_ALIAS, String.valueOf(id), null, 1f,
 						new Object[] { id }, null, null, null, null, null, product(id)))
 				.toList();
 		return new SearchHitsImpl<>(0, TotalHitsRelation.OFF, 1f, Duration.ZERO, null, "pit", hits, null, null, null);

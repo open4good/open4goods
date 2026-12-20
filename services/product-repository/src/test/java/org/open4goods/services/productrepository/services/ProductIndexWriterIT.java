@@ -214,7 +214,7 @@ class ProductIndexWriterIT {
 				now.addAndGet(60_000);
 			}
 
-			assertThat(holds(Product.DEFAULT_REPO, first)).as("global write kept").isTrue();
+			assertThat(holds(Product.INDEX_ALIAS, first)).as("global write kept").isTrue();
 			IndexationRejections.Snapshot refused = rejections.snapshot();
 			assertThat(refused.total()).isEqualTo(6);
 			assertThat(refused.byCause().keySet()).singleElement().asString().startsWith("404 no such index [products-v-oven]");
