@@ -499,6 +499,23 @@ describe('ProductPriceSection', () => {
     expect(rows[2]).toContain('Neuf')
   })
 
+  it('names the refurbished state of the best offer beside the history (GOU-4579)', async () => {
+    const state = '.product-price__history-cta-condition'
+    const used = await mountComponent()
+    expect(used.find('.product-price__history-cta').exists()).toBe(true)
+    expect(used.find(state).exists()).toBe(false)
+    await used.unmount()
+
+    const refurbished = await mountComponent({
+      bestOccasionOffer: {
+        ...baseOffers.bestOccasionOffer,
+        condition: 'REFURBISHED',
+      } as never,
+    })
+    expect(refurbished.get(state).text()).toBe('Reconditionné')
+    await refurbished.unmount()
+  })
+
   it('hides charts when history has fewer than three points', async () => {
     const wrapper = await mountComponent({
       newHistory: {

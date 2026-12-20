@@ -451,11 +451,12 @@
                       </span>
                       <span class="product-price__history-cta-merchant">
                         {{ bestOccasionOffer.datasourceName }}
-                        <template
-                          v-if="isRefurbished(bestOccasionOffer.condition)"
-                        >
-                          · {{ $t('product.price.condition.REFURBISHED') }}
-                        </template>
+                      </span>
+                      <span
+                        v-if="isRefurbished(bestOccasionOffer.condition)"
+                        class="product-price__history-cta-condition"
+                      >
+                        {{ $t('product.price.condition.REFURBISHED') }}
                       </span>
                     </div>
                     <v-icon :icon="mdiOpenInNew" size="18" />
@@ -2057,6 +2058,11 @@ onBeforeUnmount(() => {
   font-size: 1.2rem;
   font-weight: 700;
   color: rgb(var(--v-theme-action-secondary));
+}
+
+.product-price__history-cta-condition {
+  font-size: 0.85rem;
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-price__history-cta-merchant {
