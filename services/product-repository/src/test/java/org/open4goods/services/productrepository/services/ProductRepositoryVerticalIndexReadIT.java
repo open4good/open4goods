@@ -88,7 +88,7 @@ class ProductRepositoryVerticalIndexReadIT {
         save(verticalIndex("oven"), Stream.concat(oven.stream(), Stream.of(rated(12, "oven", 1.0))).toList());
         // Scored outside the batched verticals, excluded so that no rated count sees them
         List<Product> old = List.of(outside(30, "old", false), outside(31, "old", true));
-        save(IndexCoordinates.of(Product.DEFAULT_REPO), Stream.concat(old.stream(),
+        save(IndexCoordinates.of(Product.INDEX_ALIAS), Stream.concat(old.stream(),
                 Stream.of(outside(32, null, true), outside(33, null, false))).toList());
         save(verticalIndex("old"), old);
 
@@ -168,7 +168,7 @@ class ProductRepositoryVerticalIndexReadIT {
         assertThat(ids).containsExactlyInAnyOrder(30L, 31L, 32L);
 
         indexed.clearScores(ids, batched);
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
         operations.indexOps(IndexCoordinates.of(ProductIndexWriter.VERTICALS_ALIAS)).refresh();
 
         assertThat(indexed.countScoredOutsideVerticals(batched)).isZero();
