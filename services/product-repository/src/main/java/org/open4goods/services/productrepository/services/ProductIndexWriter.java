@@ -60,6 +60,9 @@ public class ProductIndexWriter {
 	/** Verticals written to their own index, comma-separated, empty by default (ADR 0026, lot 2) */
 	public static final String VERTICAL_INDEXES_PROPERTY = "product-index.vertical-indexes";
 
+	/** Alias over every vertical index, for the reads scoped to several verticals (ADR 0026, section 5) */
+	public static final String VERTICALS_ALIAS = "products-verticals";
+
 	/** Products per bulk of full writes, and ids per previous-vertical read */
 	static final int PAGE_SIZE = 200;
 

@@ -154,7 +154,7 @@ public class BrandScoreService {
                 .withPageable(PageRequest.of(0, 1))
                 .withSourceFilter(ProductRepository.noSourceFilter());
 
-        SearchHits<Product> hits = repository.search(query.build());
+        SearchHits<Product> hits = repository.searchVertical(query.build(), verticalId);
         if (hits == null || !(hits.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
             return rank(verticalId, 0, 0, List.of(), this::canonicalName);
         }

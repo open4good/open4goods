@@ -117,6 +117,11 @@
       "type": "java.lang.String",
       "description": "ImpactScore methodology version forced per vertical, comma-separated <vertical>:<version> pairs (for example tv:2), versions 1 or 2. Blank or none forces nothing. Rendered from the GitHub Environment variable IMPACTSCORE_METHODOLOGY_OVERRIDES; api, front-api and ui must receive the same value. An invalid value fails the startup (docs/impactscore/v2-design.md, section 5.2).",
       "defaultValue": ""
+    },
+    {
+      "name": "product-index.vertical-indexes",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Verticals whose sitemap reads their own index products-v-<id> (ADR 0026, lot 4a), comma-separated; empty by default: the sitemap reads the global index. Must equal the api value, which creates the indexes."
     }
   ],
   "hints": []
