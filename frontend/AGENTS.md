@@ -409,7 +409,15 @@ Every downstream call should be wrapped in a thin service that:
   front-api `GET /brands/{slug}` (`useBrandsService`, `public, max-age=3600`).
 - Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, beta only; same switch as
   `front.brands.enabled` on front-api, both enabled together): off, the page and the route answer 404 without calling
-  front-api. The page is `noindex, nofollow` and in no sitemap until Goulven opens it in production.
+  front-api. The flag is removed by a later card; the page is in no sitemap yet.
+- Indexability (GOU-4662, CTO rule): a page served (200) is a brand rated in at least one enabled vertical, hence
+  indexable; front-api answers 404 for any other brand. No intermediate `noindex` state: the page sets no `robots`
+  meta. The canonical is absolute, `useCanonicalUrl('/marques/<slug>')` with the slug **returned by front-api**
+  (`data.slug`), never the URL one, so an upper-case or alternative slug points to the canonical page; `og:url`
+  repeats it.
+- Structured data: one `Brand` JSON-LD (`buildBrandJsonLd`, `app/utils/brand-jsonld.ts`) with `name` and `url` (the
+  canonical) only, nothing that the page does not show. Never an `aggregateRating`: the ImpactScore is not a customer
+  review. `brand-page.spec.ts` checks the absent `noindex`, the canonical and the JSON-LD fields.
 - One block per vertical (`BrandVerticalCard`): manufacturer and group, score (`ImpactScore` badge) or "Données
   insuffisantes" under `minRatedProducts`, rank, vertical mean, rated products with a link to the category page whose
   brand facet holds every raw value of `brandValues` (canonical name as fallback; hash state of `buildCategoryHash`,
