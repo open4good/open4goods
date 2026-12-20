@@ -1,0 +1,68 @@
+# HONOR: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# HONOR registers in EPREL the regulatory code of each phone (DNY-NX9 for the HONOR 400), that offers never print:
+# they give the commercial name. 187 HONOR smartphones with offers were left without EPREL data in prod on
+# 2026-12-20 (GOU-4685, document `diagnostic`, cause A5). EprelCompletionService adds the resolved code to the
+# model candidates of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each HONOR launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = HONOR with
+#     deviceType = SMARTPHONE: every model there must be in this file (the TABLET ones, HONOR Pad and MagicPad,
+#     are out of the smartphones vertical).
+#  2. Read the name of the code on a public page that lists it (Global Certification Forum, retailer sheets);
+#     never from memory.
+#  3. Offers often drop the brand ("400 Pro", "Magic7 Lite"): names are listed with and without HONOR when the
+#     rest is specific enough, never a bare number ("400").
+#  4. A name sold under two codes (HONOR 400 Smart 4G and 5G) gets explicit names only; the name without network
+#     gets an entry without eprelModel, whose vote counts in the total and never wins. So does a name that
+#     contains a registered one: "HONOR 400 Smart" must not fall back to the HONOR 400.
+brand: HONOR
+source: >-
+  Global Certification Forum (one product page per code, read 2026-12-20, URL in each comment), newmobile.com
+  specifications; EPREL index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  # HONOR 400 series
+  - eprelModel: DNY-NX9 # globalcertificationforum.org/pub_product/12843.html
+    names: ["HONOR 400"]
+  - eprelModel: DNP-NX9 # globalcertificationforum.org/pub_product/12844.html
+    names: ["HONOR 400 Pro", "400 Pro"]
+  - eprelModel: ABR-NX1 # globalcertificationforum.org smartphone certifications, q=ABR-NX1 (product 12778)
+    names: ["HONOR 400 Lite", "400 Lite"]
+  - eprelModel: LGN-LX1 # newmobile.com/phones/honor/400-smart-4g/specifications (item LGN-LX1, EPREL 2444035)
+    names: ["HONOR 400 Smart 4G", "400 Smart 4G"]
+  - eprelModel: LGN-NX1 # globalcertificationforum.org smartphone certifications, q=LGN (product 13143)
+    names: ["HONOR 400 Smart 5G", "400 Smart 5G"]
+  # sold as 4G and 5G: the network decides
+  - names: ["HONOR 400 Smart", "400 Smart"]
+  # HONOR 600 series
+  - eprelModel: VKJ-NX9 # globalcertificationforum.org/pub_product/13591.html
+    names: ["HONOR 600"]
+  - eprelModel: VKP-NX9 # globalcertificationforum.org/pub_product/13590.html
+    names: ["HONOR 600 Pro", "600 Pro"]
+  - eprelModel: LNA-NX1 # globalcertificationforum.org/pub_product/13518.html
+    names: ["HONOR 600 Lite", "600 Lite"]
+  # GCF marketing names "HONOR 600 Smart 5G,HONOR 600 Lite S"; no 4G version found
+  - eprelModel: MRK-NX1 # globalcertificationforum.org/pub_product/13731.html
+    names: ["HONOR 600 Smart", "600 Smart", "HONOR 600 Lite S", "600 Lite S"]
+  # X series
+  # NLA-LX2P, another 4G code of the X5c Plus (gsmchoice.com), has no EPREL record
+  - eprelModel: NLA-LX1 # globalcertificationforum.org/pub_product/13227.html
+    names: ["HONOR X5c Plus", "X5c Plus"]
+  # Magic series
+  - eprelModel: PTP-N49 # globalcertificationforum.org smartphone certifications, q=PTP-N49 (product 12560)
+    names: ["Magic7 Pro"]
+  - eprelModel: BRP-NX1M # globalcertificationforum.org/pub_product/12593.html
+    names: ["Magic7 Lite"]
+  - eprelModel: BKQ-N49 # globalcertificationforum.org/pub_product/13266.html
+    names: ["Magic8 Pro"]
+  - eprelModel: MTN-NX1M # globalcertificationforum.org/pub_product/13250.html
+    names: ["Magic8 Lite"]
+  - eprelModel: MBH-N49 # globalcertificationforum.org smartphone certifications, q=MBH-N49 (product 12963)
+    names: ["Magic V5"]
+  - eprelModel: PNM-N49 # globalcertificationforum.org/pub_product/13606.html
+    names: ["Magic V6"]
