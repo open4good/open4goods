@@ -179,6 +179,20 @@ class ProductRepositoryVerticalIndexReadIT {
         assertThat((Map<String, Object>) batchedProduct.get("scores")).containsKey("ECOSCORE");
     }
 
+    @Test
+    void theCopyOfAVerticalReadsTheGlobalIndexAdaptively() {
+        ExportReadReport report = new ExportReadReport();
+        try (Stream<Product> stream = routed.exportGlobalVerticalAdaptive("tv", null, 2, report)) {
+            // not 4, which only the vertical index holds
+            assertThat(stream.map(Product::getId)).containsExactlyInAnyOrder(1L, 2L, 3L);
+        }
+        assertThat(report.pageReductions()).isZero();
+        try (Stream<Product> stream = routed.exportGlobalVerticalAdaptive("tv", System.currentTimeMillis() + 60_000,
+                2, report)) {
+            assertThat(stream).as("nothing changed after it").isEmpty();
+        }
+    }
+
     private static List<Long> sitemap(ProductRepository repository, String vertical) {
         try (Stream<Product> stream = repository.exportVerticalForSitemap(vertical, 1)) {
             return stream.map(Product::getId).collect(Collectors.toList());

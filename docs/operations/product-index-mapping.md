@@ -28,8 +28,12 @@ index. Not empty:
   index (`mget`, 200 ids at most) and deletes the id from the previous vertical
   alias when it changed;
 - vertical items carry `require_alias`: a vertical index not created yet
-  refuses them instead of being auto-created;
-- an item refused by a vertical index is counted with the full indexation
+  refuses them instead of being auto-created; those refusals (404
+  `no such index [...] and [require_alias] ...`) are counted with the other
+  rejections but logged once per vertical every 10 minutes, with their total
+  since the previous line (WARN `Vertical index products-v-<v> missing: <n>
+  items refused (require_alias) since the last log`, GOU-4724);
+- another item refused by a vertical index is counted with the full indexation
   rejections and logged at ERROR (`vertical index items refused by
   Elasticsearch, global writes kept`); the global write is kept and the nightly
   batch rewrites the vertical;
@@ -294,10 +298,16 @@ with the live one on `scores` and `attributes.indexed`:
 
 The copy (`GlobalVerticalIndexCopier`, GOU-4651) reads every product of the
 vertical from the global index, excluded ones included, and writes it to the
-new concrete index by bulks of 200, then refreshes it. A refused bulk is
+new concrete index by bulks of 200, then refreshes it. The read is the adaptive
+one (`ProductRepository.exportGlobalVerticalAdaptive`, GOU-4724): point in
+time and `search_after`, 200 complete products per page (about 21 MB for TV,
+whose pages of 1,000 were above the 100 MB client buffer); a page still above
+the buffer is read again with half the products, a product alone above it is
+skipped. The second copy of a rebuild reads only the products whose
+`lastChange` is after its start. A refused bulk is
 logged at WARN and skipped: the nightly batch rewrites the vertical. A failure
 on one vertical is logged at ERROR and the api keeps starting. Log lines:
-`Vertical index: <n> products of <v> copied into <index> (all), <n> refused, <n> ms`
+`Vertical index: <n> products of <v> copied into <index> (all), <n> refused, <n> pages read again smaller, <n> skipped above the response buffer [ids], <n> ms`
 and `Vertical index: products-v-<v> -> <index>, action <A>, <n> fields, <n> score keys, <n> ms`.
 
 ## Vertical reads (ADR 0026, lot 3, GOU-4651)
