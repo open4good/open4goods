@@ -453,6 +453,27 @@ class ProductFactualSummaryServiceTest {
         assertThat(en.withUnit("1", "Year(s)", 1.0)).isEqualTo("1\u00A0year");
     }
 
+    /** Decimal numbers group thousands like integers: "1 058,3 W" (U+202F) in French, "1,058.3" in English (GOU-4671). */
+    @Test
+    void numberGroupsThousands() {
+        ProductFactualSummaryService.Formats fr = new ProductFactualSummaryService.Formats("fr");
+        ProductFactualSummaryService.Formats en = new ProductFactualSummaryService.Formats("en");
+
+        assertThat(fr.number(1058.3, 1)).isEqualTo("1\u202F058,3");
+        assertThat(en.number(1058.3, 1)).isEqualTo("1,058.3");
+        assertThat(fr.number(1234567, 0)).isEqualTo("1\u202F234\u202F567");
+        assertThat(en.number(1234567, 0)).isEqualTo("1,234,567");
+        assertThat(fr.number(999, 1)).isEqualTo("999");
+        assertThat(en.number(999.5, 1)).isEqualTo("999.5");
+        assertThat(fr.number(0, 2)).isEqualTo("0");
+        assertThat(en.number(0, 0)).isEqualTo("0");
+        assertThat(fr.number(-1058.3, 1)).isEqualTo("-1\u202F058,3");
+        assertThat(en.number(-1058.3, 1)).isEqualTo("-1,058.3");
+        assertThat(fr.withUnit(fr.number(1058.3, 1), "W", 1058.3)).isEqualTo("1\u202F058,3\u00A0W")
+                .doesNotContain("  ");
+        assertThat(fr.ordinal(1058)).isEqualTo(fr.integer(1058) + "e").isEqualTo("1\u202F058e");
+    }
+
     /**
      * A rated TV with every fact: rank 707 of 2133, two strong and one weak criterion, energy, spare parts,
      * warranty and a fresh best price of 768 EUR seen an hour ago (median 870 EUR). Rated in V2, the TV methodology
