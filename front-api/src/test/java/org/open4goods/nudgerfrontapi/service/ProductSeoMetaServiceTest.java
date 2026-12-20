@@ -301,8 +301,9 @@ class ProductSeoMetaServiceTest {
 
         String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr);
 
+        // GOU-4672: no longer capped at two features, the third one fits in 160 characters
         assertThat(description).isEqualTo("Electrolux E62LB200S, lave-vaisselle : score impact 13/20, 14 couverts, "
-                + "44 dB, prix de 454,99 à 699,99 €. Comparez les offres sur Nudger.");
+                + "44 dB, encastrable, prix de 454,99 à 699,99 €. Comparez les offres sur Nudger.");
         assertThat(description).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
     }
 
@@ -446,6 +447,130 @@ class ProductSeoMetaServiceTest {
 
         assertThat(description).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
         assertThat(description).contains("score impact 13/20");
+    }
+
+    @Test
+    void wineCoolerDescriptionNeverWritesABareYesAndKeepsMoreThanTwoFeatures() {
+        // GOU-4629: "465 L, Oui, prix : …" on 18 wine coolers out of 20
+        Product product = product("LIEBHERR", "WKT 4552");
+        index(product, "WINE_STORAGE", "YES");
+        number(product, "TOTAL_VOLUME", 465);
+        index(product, "LED_LIGHTING", "YES");
+        index(product, "CLASSE_ENERGY", "G");
+        offers(product, 899.0);
+
+        String description = service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr);
+
+        assertThat(description)
+                .startsWith("Liebherr WKT 4552, cave à vin : 465 L, Éclairage LED : Oui, G, prix : 899")
+                .endsWith(". Comparez les offres sur Nudger.")
+                .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
+        assertNoBareBoolean(description);
+    }
+
+    @Test
+    void booleanFeatureIsNamedWhenTrueAndLeftOutWhenFalseOrRepeatingTheType() {
+        Product product = product("LIEBHERR", "WKT 4552");
+        index(product, "WINE_STORAGE", "YES");
+        number(product, "TOTAL_VOLUME", 465);
+        index(product, "LED_LIGHTING", "TRUE");
+        index(product, "CLASSE_ENERGY", "G");
+        index(product, "CHILD_LOCK", "NO");
+
+        List<String> features = service.resolveFeatures(product, wineCoolerConfig(), DomainLanguage.fr, false, 10);
+
+        assertThat(features).containsExactly("465 L", "Éclairage LED : Oui", "G");
+        assertThat(service.resolveFeatures(product, wineCoolerConfig(), DomainLanguage.fr, true, 10))
+                .containsExactly("465 L");
+        assertNoBareBoolean(service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr));
+    }
+
+    @Test
+    void booleanLookingValueWithoutAttributeConfigIsLeftOut() {
+        Product product = product("LIEBHERR", "WKT 4552");
+        number(product, "TOTAL_VOLUME", 465);
+        index(product, "UNKNOWN_FLAG", "oui");
+        index(product, "OTHER_FLAG", "False");
+        index(product, "FINISH", "inox");
+        VerticalConfig config = wineCoolerConfig();
+        config.setPopularAttributes(List.of("UNKNOWN_FLAG", "TOTAL_VOLUME", "OTHER_FLAG", "FINISH"));
+
+        assertThat(service.resolveFeatures(product, config, DomainLanguage.fr, false, 10))
+                .containsExactly("465 L", "inox");
+    }
+
+    @Test
+    void factualDescriptionNeverWritesABareBoolean() {
+        Product product = product("LIEBHERR", "WKT 4552");
+        index(product, "WINE_STORAGE", "YES");
+        index(product, "LED_LIGHTING", "YES");
+        number(product, "TOTAL_VOLUME", 465);
+
+        String description = ProductSeoMetaService.buildFactualDescription(product, "Liebherr WKT 4552",
+                wineCoolerConfig(), DomainLanguage.fr);
+
+        assertThat(description).contains("Éclairage LED : Oui").doesNotContain("Cave à vin : Oui");
+        assertNoBareBoolean(description);
+    }
+
+    @Test
+    void descriptionWithManyLongFeaturesNeverExceedsTheLimit() {
+        List<String> keys = new java.util.ArrayList<>();
+        List<AttributeConfig> attributes = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            keys.add("LONG_" + i);
+            attributes.add(attribute("LONG_" + i, null, null));
+        }
+        VerticalConfig config = verticalConfig("|| cave à vin ||", "|| wine cooler ||", keys, attributes);
+        for (int brandLength = 3; brandLength < 60; brandLength += 7) {
+            for (int valueLength = 4; valueLength < 50; valueLength += 5) {
+                Product product = product("B".repeat(brandLength), "MODEL " + valueLength);
+                for (int i = 0; i < 12; i++) {
+                    index(product, "LONG_" + i, "valeur" + i + " " + "x".repeat(valueLength));
+                }
+                product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
+                offers(product, 454.99, 699.99);
+                for (DomainLanguage language : List.of(DomainLanguage.fr, DomainLanguage.en)) {
+                    assertThat(service.buildMetaDescription(product, null, config, language))
+                            .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
+                }
+            }
+        }
+    }
+
+    private static void assertNoBareBoolean(String description) {
+        // A fact never starts with a bare yes/no: neither after a comma nor right after the head of the text
+        assertThat(description).doesNotContain(", Oui,").doesNotContain(", Non,")
+                .doesNotMatch("(?s)(?:.*, |[^:]*: |.*\\. )(?:Oui|Non)\\b.*");
+    }
+
+    private static VerticalConfig wineCoolerConfig() {
+        Localisable<String, String> yes = new Localisable<>();
+        yes.put("fr", "Oui");
+        Localisable<String, String> no = new Localisable<>();
+        no.put("fr", "Non");
+        Map<String, String> mappings = Map.of("TRUE", "YES", "FALSE", "NO", "OUI", "YES", "NON", "NO");
+        AttributeConfig storage = named(attribute("WINE_STORAGE", null, null), "Cave à vin", "Wine storage",
+                AttributeType.BOOLEAN);
+        AttributeConfig led = named(attribute("LED_LIGHTING", null, null), "Éclairage LED", "LED lighting",
+                AttributeType.BOOLEAN);
+        AttributeConfig lock = named(attribute("CHILD_LOCK", null, null), "Sécurité enfants", "Child lock",
+                AttributeType.BOOLEAN);
+        for (AttributeConfig flag : List.of(storage, led, lock)) {
+            flag.setValues(Map.of("YES", yes, "NO", no));
+            flag.setMappings(mappings);
+        }
+        AttributeConfig volume = named(attribute("TOTAL_VOLUME", null, null), "Volume total", "Total volume",
+                AttributeType.NUMERIC);
+        Localisable<String, String> litres = new Localisable<>();
+        litres.put("fr", "L");
+        litres.put("en", "L");
+        volume.setUnit(litres);
+        AttributeConfig energy = named(attribute("CLASSE_ENERGY", null, null), "Classe énergétique", "Energy class",
+                AttributeType.TEXT);
+        return verticalConfig("|| cave à vin | caves à vin ||", "|| wine cooler | wine coolers ||",
+                List.of("WINE_STORAGE", "TOTAL_VOLUME", "LED_LIGHTING", "CLASSE_ENERGY", "CHILD_LOCK"),
+                List.of(storage, volume, led, energy, lock));
     }
 
     @Test
