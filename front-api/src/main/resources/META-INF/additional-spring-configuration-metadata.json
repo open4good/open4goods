@@ -625,6 +625,11 @@
       "description": "Inclusive start date of a commercial event."
     },
     {
+      "name": "product-index.vertical-indexes",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Verticals whose category search reads their own index products-v-<id> (ADR 0026, lot 3), comma-separated; empty by default: every search reads the global index. Must equal the api value, which creates the indexes."
+    },
+    {
       "name": "team-config.contributors[].bloc-id",
       "type": "java.lang.String",
       "description": "XWiki bloc identifier for a contributor biography."

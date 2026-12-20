@@ -4,3 +4,9 @@
 # application-beta.yml (BrandCriteriaVerticalsParityTest). Prod stays the blank application.yml value.
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
+
+# GOU-4651: TV trial of the vertical indexes (ADR 0026, lot 3), beta only. The TV category search reads products-v-tv,
+# created and filled by the api when its application-beta.yml lists tv too; until then the global index serves it.
+# Prod stays on the global index.
+product-index:
+  vertical-indexes: tv

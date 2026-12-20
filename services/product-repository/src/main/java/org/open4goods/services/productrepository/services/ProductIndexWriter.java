@@ -121,6 +121,14 @@ public class ProductIndexWriter {
 	}
 
 	/**
+	 * @param verticalId a vertical id, may be null
+	 * @return true when this vertical is written to its own index
+	 */
+	public boolean writesVertical(String verticalId) {
+		return listed(verticalId) != null;
+	}
+
+	/**
 	 * @param verticalId a vertical id
 	 * @return the alias of its vertical index
 	 */

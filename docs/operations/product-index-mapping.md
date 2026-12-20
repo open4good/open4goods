@@ -263,3 +263,62 @@ until then nothing writes a vertical index and a rebuilt index starts empty
 (WARN `copy of <v> into <index> not implemented before lot 2b`). A failure on
 one vertical is logged at ERROR and the api keeps starting. Log line:
 `Vertical index: products-v-<v> -> <index>, action <A>, <n> fields, <n> score keys, <n> ms`.
+
+## Vertical reads (ADR 0026, lot 3, GOU-4651)
+
+The `front-api` reads the same property `product-index.vertical-indexes`; its
+value must equal the `api` one. For a listed vertical, the category search
+(`SearchService.search`: hits, sorts, filters, aggregations, the admin
+`excluded` aggregation) reads `products-v-<v>`. Two cases stay on the global
+index: a request holding a `rankingPercentile` filter (its script reads
+`scores.<KEY>.absolute.count`, not mapped in a vertical index, until lot 4b
+turns it into a `range`), and a vertical index the `api` has not created yet
+(WARN `Vertical index products-v-<v> missing, search served by the global
+index`). Every other read (product page by id, global search, suggest,
+statistics, sitemap) is unchanged until lot 4.
+
+Beta lists `tv` in both `application-beta.yml` (the `api` one with GOU-4697,
+which also fills the index at its creation); production lists nothing.
+Rollback: remove the line from both files (the index stays, unread).
+
+### TV trial check on beta
+
+With `ops_readonly` (read on `products*`) on the beta Elasticsearch, after a
+TV batch:
+
+```bash
+# Counts: the two numbers must be equal (excluded products included)
+curl -s -u "$ES_USER" "$ES/products-v-tv/_count" | jq .count
+curl -s -u "$ES_USER" "$ES/products/_count" -H 'Content-Type: application/json' \
+  -d '{"query":{"term":{"vertical":"tv"}}}' | jq .count
+
+# Latency: the same TV category bodies, alternated on both indexes, 50 rounds,
+# request cache off; p50 and p95 of the Elasticsearch "took" (ms) per index
+cat > listing.json <<'JSON'
+{"size":24,"sort":[{"price.minPrice.price":"asc"},{"id":"asc"}],
+ "_source":{"excludes":["embedding"]},
+ "query":{"bool":{"filter":[{"term":{"vertical":"tv"}},{"term":{"excluded":false}},
+   {"range":{"offersCount":{"gt":0}}}]}},
+ "aggs":{"brand":{"terms":{"field":"attributes.referentielAttributes.BRAND","size":50}},
+   "price":{"histogram":{"field":"price.minPrice.price","interval":100}},
+   "impact":{"histogram":{"field":"scores.ECOSCORE.value","interval":2}}}}
+JSON
+cat > filtered.json <<'JSON'
+{"size":24,"sort":[{"scores.ECOSCORE.value":"desc"},{"id":"asc"}],
+ "_source":{"excludes":["embedding"]},
+ "query":{"bool":{"filter":[{"term":{"vertical":"tv"}},{"term":{"excluded":false}},
+   {"range":{"offersCount":{"gt":0}}},{"range":{"scores.ECOSCORE.value":{"gte":10}}}]}},
+ "aggs":{"price":{"histogram":{"field":"price.minPrice.price","interval":100}}}}
+JSON
+for round in $(seq 50); do for body in listing filtered; do for index in products products-v-tv; do
+  took=$(curl -s -u "$ES_USER" "$ES/$index/_search?request_cache=false" \
+    -H 'Content-Type: application/json' -d @"$body.json" | jq .took)
+  echo "$index $body $took"
+done; done; done > took.txt
+for index in products products-v-tv; do
+  grep "^$index " took.txt | awk '{print $3}' | sort -n | awk -v i="$index" \
+    '{v[NR]=$1} END {print i, "n=" NR, "p50=" v[int(NR*0.5+0.5)], "p95=" v[int(NR*0.95+0.5)]}'
+done
+```
+
+The figures go to the `mesures` document of GOU-4651.

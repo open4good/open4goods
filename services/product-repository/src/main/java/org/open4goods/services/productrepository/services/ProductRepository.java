@@ -308,8 +308,17 @@ public class ProductRepository {
 	}
 
 	public ProductRepository(ElasticsearchOperations elasticsearchOperations) {
+		this(elasticsearchOperations, List.of());
+	}
+
+	/**
+	 * A repository without indexation queue (front-api).
+	 *
+	 * @param verticalIndexes verticals that have their own index ({@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY})
+	 */
+	public ProductRepository(ElasticsearchOperations elasticsearchOperations, Collection<String> verticalIndexes) {
 		this.elasticsearchOperations = elasticsearchOperations;
-		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, List.of(), fullIndexationRejections);
+		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, verticalIndexes, fullIndexationRejections);
 	}
 
 //	private ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -1076,6 +1085,17 @@ public class ProductRepository {
 	 */
 	public String mainIndexName() {
 		return currentIndex().getIndexName();
+	}
+
+	/**
+	 * Index that serves the searches of a vertical (ADR 0026, section 5).
+	 *
+	 * @param verticalId a vertical id, may be null
+	 * @return its alias {@code products-v-<id>} when the vertical has its own index, else null: search
+	 *         {@link #currentIndex()}
+	 */
+	public String verticalSearchIndex(String verticalId) {
+		return indexWriter.writesVertical(verticalId) ? ProductIndexWriter.verticalIndex(verticalId) : null;
 	}
 
 	/**
