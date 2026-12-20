@@ -34,6 +34,12 @@ public class FactualSummaryTemplates {
 	/** Yearly energy use and cost: {@code {kwh}}, {@code {cost}}, {@code {watts}}, {@code {hours}}, {@code {kwhPrice}}, {@code {energyClass}}. */
 	private String energy;
 
+	/**
+	 * Energy label, when the {@link #energy} sentence is not produced: {@code {energyClass}} and, optional,
+	 * {@code {consumption}} (GOU-4669).
+	 */
+	private String energyLabel;
+
 	/** Official repairability index: {@code {index}}. */
 	private String repairability;
 
@@ -64,7 +70,7 @@ public class FactualSummaryTemplates {
 	/**
 	 * All templates by name, in a stable order, used to derive the template version.
 	 *
-	 * @return the templates by name, absent ones included as {@code null}
+	 * @return the templates by name, absent ones included as {@code null} except {@code energyLabel}
 	 */
 	public Map<String, String> asMap() {
 		Map<String, String> templates = new LinkedHashMap<>();
@@ -74,6 +80,10 @@ public class FactualSummaryTemplates {
 		templates.put("criterion", criterion);
 		templates.put("criterionWithoutAverage", criterionWithoutAverage);
 		templates.put("energy", energy);
+		if (energyLabel != null) {
+			// Only when set, so the version of the verticals without this template does not change.
+			templates.put("energyLabel", energyLabel);
+		}
 		templates.put("repairability", repairability);
 		templates.put("durability", durability);
 		templates.put("spareParts", spareParts);
@@ -132,6 +142,14 @@ public class FactualSummaryTemplates {
 
 	public void setEnergy(String energy) {
 		this.energy = energy;
+	}
+
+	public String getEnergyLabel() {
+		return energyLabel;
+	}
+
+	public void setEnergyLabel(String energyLabel) {
+		this.energyLabel = energyLabel;
 	}
 
 	public String getRepairability() {

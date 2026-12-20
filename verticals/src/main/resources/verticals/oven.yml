@@ -86,6 +86,8 @@ enabled: true
 # lot 2 GOU-4572. Rollback: enabled: false.
 factualSummary:
   enabled: true
+  # Consumption cited by the energyLabel sentence (GOU-4669), with the unit of its attribute.
+  energyConsumptionAttribute: "OVEN_ENERGY_CONSUMPTION_CYCLE"
 
 popular: true
 
@@ -172,8 +174,8 @@ i18n:
     # "Factual product summary". Never name the product. Each sentence picks its wording on its own, so no
     # sentence but the first refers to the product by a pronoun: a noun or a possessive instead. The strengths
     # intros read right with one criterion or two.
-    # No energy sentence: no usagePowerAttribute. No spareParts or softwareUpdates sentence: matrices/oven.yml has no
-    # MINAVAILABILITY* attribute. No repairability sentence: ovens have no legal repairability index
+    # No energy sentence (no usagePowerAttribute): energyLabel instead, class and declared use per cycle (GOU-4669).
+    # No spareParts or softwareUpdates sentence: matrices/oven.yml has no MINAVAILABILITY* attribute. No repairability sentence: ovens have no legal repairability index
     # (docs/datasources/integration/02-indice-reparabilite.md, 4.2) and the matrix takes REPAIRABILITY_INDEX from
     # any source, so a merchant value would be called official.
     factualSummary:
@@ -182,6 +184,7 @@ i18n:
       weakness: "||Son point faible face aux autres fours : | Point à surveiller avant de choisir ce four : | Ce four reste en retrait des autres modèles sur | Point faible relevé pour ce four :|| {criteria}."
       criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des fours étant de {average}||"
       criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, ce four est classé {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
       warranty: "||La garantie annoncée pour ce four est de {years} | Ce four est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour ce four : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
       priceBelow: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des fours référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des fours, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des fours, de {median} | À {price} le {date}, ce four se situe {gap} sous le prix médian des fours, qui est de {median}||."
       priceAbove: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des fours référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des fours, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des fours, de {median} | À {price} le {date}, ce four se situe {gap} au-dessus du prix médian des fours, qui est de {median}||."
@@ -224,6 +227,7 @@ i18n:
       weakness: "||Its weak point against other ovens: | Point to check before choosing this oven: | This oven lags behind other models on | Weak point noted for this oven:|| {criteria}."
       criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the oven average being {average}||"
       criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this oven is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
       warranty: "||The warranty announced for this oven runs for {years} | This oven is covered by a declared warranty of {years} | The declared warranty period for this oven is {years} | The warranty announced for this model runs for {years}||."
       priceBelow: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} below the median price of the ovens listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the ovens listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the ovens listed ({median}) | At {price} on {date}, this oven sits {gap} below the median price of the ovens listed, which is {median}||."
       priceAbove: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} above the median price of the ovens listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the ovens listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the ovens listed ({median}) | At {price} on {date}, this oven sits {gap} above the median price of the ovens listed, which is {median}||."

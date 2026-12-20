@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,7 +61,9 @@ import org.springframework.util.StringUtils;
  * key), among the criteria with a numeric value and a unit whose value is also better (or worse) than the
  * vertical average shown, given {@code impactBetterIs};</li>
  * <li>yearly energy use (kWh) and cost (euros), when the vertical sets {@code usagePowerAttribute},
- * {@code averageHoursPerDay} and {@code averageKwhCost} (same formula as {@code UsageCostAggregationService});</li>
+ * {@code averageHoursPerDay} and {@code averageKwhCost} (same formula as {@code UsageCostAggregationService});
+ * otherwise the energy label: class of {@code CLASSE_ENERGY} and, when the vertical sets
+ * {@code factualSummary.energyConsumptionAttribute}, the declared consumption (GOU-4669);</li>
  * <li>official durability index when the vertical has a durability template, else repairability index, out of
  * 10; spare parts and software updates availability; warranty;</li>
  * <li>gap of the best fresh price to the median best price of the vertical, with the date of the price;</li>
@@ -119,6 +122,8 @@ public class ProductFactualSummaryService {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z]+)}");
     private static final Pattern OPTIONAL_SEGMENT = Pattern.compile("\\[\\[(.*?)]]");
     private static final Pattern ENERGY_CLASS = Pattern.compile("[A-G]");
+    /** Classes of the energy label sentence: also A+ to A+++, the scale of ovens and air conditioners (GOU-4669). */
+    private static final Pattern ENERGY_LABEL_CLASS = Pattern.compile("A\\+{1,3}|[A-G]");
     private static final Pattern WORD_SEPARATOR = Pattern.compile("\\s+");
     private static final String FAST_OR_TOKEN = "||";
 
@@ -196,11 +201,19 @@ public class ProductFactualSummaryService {
         List<Sentence> sentences = new ArrayList<>();
         add(sentences, "position", true, templates.getPosition(), positionVariables(product, vConfig, formats), gtin);
         List<Criterion> criteria = criteria(product, vConfig, lang, formats);
+        List<Criterion> strengths = pick(criteria, true, MAX_STRENGTHS);
+        List<Criterion> weaknesses = pick(criteria, false, MAX_WEAKNESSES);
         add(sentences, "strengths", true, templates.getStrengths(),
-                criteriaVariables(pick(criteria, true, MAX_STRENGTHS), templates, formats, gtin), gtin);
+                criteriaVariables(strengths, templates, formats, gtin), gtin);
         add(sentences, "weakness", true, templates.getWeakness(),
-                criteriaVariables(pick(criteria, false, MAX_WEAKNESSES), templates, formats, gtin), gtin);
-        add(sentences, "energy", true, templates.getEnergy(), energyVariables(product, vConfig, formats), gtin);
+                criteriaVariables(weaknesses, templates, formats, gtin), gtin);
+        if (!add(sentences, "energy", true, templates.getEnergy(), energyVariables(product, vConfig, formats), gtin)) {
+            Set<String> cited = new HashSet<>();
+            strengths.forEach(criterion -> cited.add(criterion.key()));
+            weaknesses.forEach(criterion -> cited.add(criterion.key()));
+            add(sentences, "energyLabel", true, templates.getEnergyLabel(),
+                    energyLabelVariables(product, vConfig, lang, formats, cited), gtin);
+        }
         // A vertical without durability template (its legal index is the repairability one) cites the
         // repairability index even when a merchant gives a DURABILITY_INDEX (GOU-4572).
         Double durability = StringUtils.hasText(templates.getDurability())
@@ -244,16 +257,20 @@ public class ProductFactualSummaryService {
 
     /**
      * Render a sentence and append it when all its placeholders have a value.
+     *
+     * @return {@code true} when the sentence was appended
      */
-    private static void add(List<Sentence> sentences, String key, boolean fact, String template,
+    private static boolean add(List<Sentence> sentences, String key, boolean fact, String template,
             Map<String, String> variables, long gtin) {
         if (variables == null || !StringUtils.hasText(template)) {
-            return;
+            return false;
         }
         String text = render(template, variables, random(gtin, key));
-        if (text != null) {
-            sentences.add(new Sentence(key, text, fact));
+        if (text == null) {
+            return false;
         }
+        sentences.add(new Sentence(key, text, fact));
+        return true;
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -439,6 +456,40 @@ public class ProductFactualSummaryService {
         }
         String kwhPrice = formats.number(kwhCost, 3);
         variables.put("kwhPrice", (formats.fr ? kwhPrice + NBSP + "€" : "€" + kwhPrice) + "/kWh");
+        return variables;
+    }
+
+    /**
+     * Energy label of a vertical without usage power: {@code energyClass}, the class A to G, or A+ to A+++, of
+     * {@code CLASSE_ENERGY}, and {@code consumption}, the value of {@code factualSummary.energyConsumptionAttribute}
+     * with the unit of its attribute, left out when missing, not positive or already cited as a strong or weak
+     * criterion.
+     *
+     * @param citedCriteria keys of the criteria cited as strong or weak points
+     * @return the variables, {@code null} without an energy class
+     */
+    Map<String, String> energyLabelVariables(Product product, VerticalConfig vConfig, String lang, Formats formats,
+            Set<String> citedCriteria) {
+        String energyClass = textAttribute(product, ENERGY_CLASS_ATTRIBUTE);
+        if (energyClass == null || !ENERGY_LABEL_CLASS.matcher(energyClass).matches()) {
+            return null;
+        }
+        Map<String, String> variables = new HashMap<>();
+        variables.put("energyClass", energyClass);
+        String key = vConfig.getFactualSummary() == null ? null
+                : vConfig.getFactualSummary().getEnergyConsumptionAttribute();
+        if (!StringUtils.hasText(key) || citedCriteria.contains(key)) {
+            return variables;
+        }
+        Double value = numericAttribute(product, key);
+        AttributeConfig attributeConfig = attributeConfig(vConfig, key);
+        String unit = attributeConfig == null ? null : unit(attributeConfig, lang);
+        if (value != null && value > 0 && unit != null) {
+            int decimals = value < 1 ? 2 : 1;
+            if (BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_UP).signum() > 0) {
+                variables.put("consumption", formats.withUnit(formats.number(value, decimals), unit, value));
+            }
+        }
         return variables;
     }
 

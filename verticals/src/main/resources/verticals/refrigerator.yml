@@ -64,6 +64,8 @@ enabled: true
 # lot 1 GOU-4571. Rollback: enabled: false.
 factualSummary:
   enabled: true
+  # Consumption cited by the energyLabel sentence (GOU-4669), with the unit of its attribute.
+  energyConsumptionAttribute: "ENERGY_CONSUMPTION_ANNUAL"
 
 popular: true
 
@@ -147,8 +149,9 @@ i18n:
     # Factual product summary (GOU-2802), as in tv.yml; placeholders in front-api README, "Factual product
     # summary". Never name the product. Each sentence picks its wording on its own, so no sentence but the first
     # refers to the product by a pronoun (il, elle): a noun (ce modèle, cet appareil) or a possessive instead.
-    # No energy, spareParts or softwareUpdates sentence: no usagePowerAttribute, and matrices/refrigerator.yml has no
-    # MINAVAILABILITY* attribute, so they could never render.
+    # No energy sentence (no usagePowerAttribute): energyLabel instead, class and declared yearly use (GOU-4669).
+    # No spareParts or softwareUpdates sentence: matrices/refrigerator.yml has no MINAVAILABILITY* attribute, so
+    # they could never render.
     # No repairability sentence: this category has no legal repairability index
     # (docs/datasources/integration/02-indice-reparabilite.md, 4.2) and the matrix takes REPAIRABILITY_INDEX from
     # any source, so a merchant value would be called official.
@@ -158,6 +161,7 @@ i18n:
       weakness: "||Son point faible face aux autres réfrigérateurs : | Point à surveiller avant de choisir ce modèle : | Ce modèle reste en retrait des autres réfrigérateurs sur | Point faible relevé pour ce réfrigérateur :|| {criteria}."
       criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des réfrigérateurs étant de {average}||"
       criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, ce réfrigérateur est classé {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
       warranty: "||La garantie annoncée pour ce réfrigérateur est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
       priceBelow: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des réfrigérateurs référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des réfrigérateurs, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des réfrigérateurs, de {median} | À {price} le {date}, ce réfrigérateur se situe {gap} sous le prix médian des réfrigérateurs, qui est de {median}||."
       priceAbove: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des réfrigérateurs référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des réfrigérateurs, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des réfrigérateurs, de {median} | À {price} le {date}, ce réfrigérateur se situe {gap} au-dessus du prix médian des réfrigérateurs, qui est de {median}||."
@@ -200,6 +204,7 @@ i18n:
       weakness: "||Its weak point against other refrigerators: | Point to check before choosing this model: | This model lags behind other refrigerators on | Weak point noted for this refrigerator:|| {criteria}."
       criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the refrigerator average being {average}||"
       criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this refrigerator is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
       warranty: "||The warranty announced for this refrigerator runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
       priceBelow: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} below the median price of the refrigerators listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the refrigerators listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the refrigerators listed ({median}) | At {price} on {date}, this refrigerator sits {gap} below the median price of the refrigerators listed, which is {median}||."
       priceAbove: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} above the median price of the refrigerators listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the refrigerators listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the refrigerators listed ({median}) | At {price} on {date}, this refrigerator sits {gap} above the median price of the refrigerators listed, which is {median}||."

@@ -454,6 +454,125 @@ class ProductFactualSummaryServiceTest {
     }
 
     /**
+     * GOU-4669: a vertical without usage power cites its energy label, class and declared consumption with the unit
+     * of the attribute, as one more fact.
+     */
+    @Test
+    void energyLabelCitesTheClassAndTheConsumption() {
+        VerticalConfig refrigerator = verticals.getConfigById("refrigerator");
+        Product product = appliance(3_500_000_000_001L, "refrigerator", false);
+        energyClass(product, "E");
+        index(product, "ENERGY_CONSUMPTION_ANNUAL", 150.0);
+
+        ProductFactualSummaryDto fr = service.build(product, refrigerator, DomainLanguage.fr);
+        ProductFactualSummaryDto en = service.build(product, refrigerator, DomainLanguage.en);
+
+        assertThat(fr.factsCount()).isEqualTo(5);
+        assertThat(fr.text()).contains("150\u00A0kWh/an").containsPattern("(classe|classé|affichée :) E");
+        assertThat(en.factsCount()).isEqualTo(5);
+        assertThat(en.text()).contains("150\u00A0kWh/year");
+    }
+
+    /** GOU-4669: without a consumption attribute (air conditioners), the class alone, A+ to A+++ included. */
+    @Test
+    void energyLabelCitesTheClassAloneWithoutConsumption() {
+        Product product = appliance(3_500_000_000_001L, "air-conditioner", false);
+        energyClass(product, "A+++");
+
+        ProductFactualSummaryDto summary = service.build(product, verticals.getConfigById("air-conditioner"),
+                DomainLanguage.fr);
+
+        assertThat(summary.factsCount()).isEqualTo(5);
+        assertThat(summary.text()).contains("A+++").doesNotContain("kWh");
+    }
+
+    /** GOU-4669: no sentence without a class, or with a class outside A to G and A+ to A+++. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "H", "A++++", "B+", "classe A"})
+    void energyLabelIsDroppedWithoutAValidClass(String value) {
+        Product product = appliance(3_500_000_000_001L, "refrigerator", false);
+        index(product, "ENERGY_CONSUMPTION_ANNUAL", 150.0);
+        if (!value.isEmpty()) {
+            energyClass(product, value);
+        }
+
+        ProductFactualSummaryDto summary = service.build(product, verticals.getConfigById("refrigerator"),
+                DomainLanguage.fr);
+
+        assertThat(summary.factsCount()).isEqualTo(4);
+        assertThat(summary.text()).doesNotContain("kWh");
+    }
+
+    /** GOU-4669: the consumption is left out when it is already cited as a strong or weak criterion. */
+    @Test
+    void energyLabelLeavesOutAConsumptionAlreadyCited() {
+        VerticalConfig oven = verticals.getConfigById("oven");
+        Product product = appliance(3_500_000_000_001L, "oven", false);
+        energyClass(product, "A+");
+        index(product, "OVEN_ENERGY_CONSUMPTION_CYCLE", 0.79);
+        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats("fr");
+
+        assertThat(service.energyLabelVariables(product, oven, "fr", formats, Set.of()))
+                .containsEntry("energyClass", "A+").containsEntry("consumption", "0,79\u00A0kWh/cycle");
+        assertThat(service.energyLabelVariables(product, oven, "fr", formats,
+                Set.of("OVEN_ENERGY_CONSUMPTION_CYCLE"))).containsOnlyKeys("energyClass");
+    }
+
+    /**
+     * GOU-4669: never both energy sentences. A TV, whose energy sentence is produced, keeps its text; the label
+     * comes only when the energy sentence cannot be built.
+     */
+    @Test
+    void energyLabelIsDroppedWhenTheEnergySentenceIsProduced() {
+        FactualSummaryTemplates templates = tv.getI18n().get("fr").getFactualSummary();
+        String usagePower = tv.getUsagePowerAttribute();
+        Product product = fullTv(8806097120667L);
+        energyClass(product, "B");
+        String before = service.build(product, tv, DomainLanguage.fr).text();
+        try {
+            templates.setEnergyLabel("Étiquette témoin {energyClass}.");
+
+            assertThat(service.build(product, tv, DomainLanguage.fr).text()).isEqualTo(before)
+                    .doesNotContain("témoin");
+            tv.setUsagePowerAttribute(null);
+            assertThat(service.build(product, tv, DomainLanguage.fr).text()).contains("Étiquette témoin B.")
+                    .doesNotContain("kWh par an");
+        } finally {
+            templates.setEnergyLabel(null);
+            tv.setUsagePowerAttribute(usagePower);
+        }
+    }
+
+    /**
+     * GOU-4669: the floor of the verticals that cite no index (rank, warranty, a single fresh offer: 3 facts, no
+     * text before) gets a fourth fact with its energy label; each text then holds 80 to 150 words.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "oven", "air-conditioner"})
+    void energyLabelLiftsTheFloorToFourFacts(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        int texts = 0;
+        for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+            for (DomainLanguage language : DomainLanguage.values()) {
+                Product product = appliance(gtin, verticalId, false);
+                product.getScores().remove(weakCriterion(product, verticalId));
+                energyClass(product, "A");
+                index(product, "ENERGY_CONSUMPTION_ANNUAL", 150.0);
+                index(product, "OVEN_ENERGY_CONSUMPTION_CYCLE", 0.79);
+                ProductFactualSummaryDto summary = service.build(product, vertical, language);
+                if (summary != null) {
+                    texts++;
+                    assertThat(ProductFactualSummaryService.countWords(summary.text())).as(summary.text())
+                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                    assertThat(summary.factsCount()).as(summary.text()).isEqualTo(4);
+                    assertNoProductPronounAfterFirstSentence(summary.text());
+                }
+            }
+        }
+        assertThat(texts).as(verticalId).isPositive();
+    }
+
+    /**
      * A rated TV with every fact: rank 707 of 2133, two strong and one weak criterion, energy, spare parts,
      * warranty and a fresh best price of 768 EUR seen an hour ago (median 870 EUR). Rated in V2, the TV methodology
      * since wave 3 (GOU-3799).
@@ -567,6 +686,10 @@ class ProductFactualSummaryServiceTest {
         score.setAbsolute(absolute);
         product.getScores().put(key, score);
         return key;
+    }
+
+    private static void energyClass(Product product, String value) {
+        product.getAttributes().getIndexed().put("CLASSE_ENERGY", new IndexedAttribute("CLASSE_ENERGY", value));
     }
 
     private static void index(Product product, String key, double value) {
