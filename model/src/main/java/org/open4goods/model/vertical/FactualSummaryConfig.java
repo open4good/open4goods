@@ -14,6 +14,13 @@ public class FactualSummaryConfig {
 	private boolean enabled = false;
 
 	/**
+	 * Numeric attribute of the energy consumption cited by the {@code energyLabel} sentence, with the unit of its
+	 * attribute config (for instance {@code ENERGY_CONSUMPTION_ANNUAL}, kWh/an), for the verticals without
+	 * {@code usagePowerAttribute} (GOU-4669). Optional: without it, the sentence cites the energy class alone.
+	 */
+	private String energyConsumptionAttribute;
+
+	/**
 	 * @return {@code true} when the factual summary is built for the vertical
 	 */
 	public boolean isEnabled() {
@@ -25,5 +32,20 @@ public class FactualSummaryConfig {
 	 */
 	public void setEnabled(boolean enabled) {
 		this.enabled = enabled;
+	}
+
+	/**
+	 * @return key of the energy consumption attribute cited by the {@code energyLabel} sentence, or {@code null}
+	 */
+	public String getEnergyConsumptionAttribute() {
+		return energyConsumptionAttribute;
+	}
+
+	/**
+	 * @param energyConsumptionAttribute key of the energy consumption attribute cited by the {@code energyLabel}
+	 *                                   sentence
+	 */
+	public void setEnergyConsumptionAttribute(String energyConsumptionAttribute) {
+		this.energyConsumptionAttribute = energyConsumptionAttribute;
 	}
 }
