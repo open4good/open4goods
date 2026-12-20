@@ -2,6 +2,8 @@ package org.open4goods.api.services.backup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.config.yml.BackupConfig;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.productrepository.services.ExportReadReport;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.boot.health.contributor.Health;
@@ -60,6 +64,23 @@ class BackupServiceTest {
         productRepository = mock(ProductRepository.class);
         serialisationService = mock(SerialisationService.class);
         backupService = new BackupService(productRepository, backupConfig, serialisationService, null);
+    }
+
+    @Test
+    void exportVerticalReadsTheGlobalIndexAdaptivelyAndClosesTheStream() throws Exception {
+        Product first = new Product(1L);
+        Product second = new Product(2L);
+        AtomicBoolean closed = new AtomicBoolean();
+        when(productRepository.exportGlobalVerticalAdaptive(eq("tv"), isNull(),
+                eq(BackupService.VERTICAL_EXPORT_PAGE_SIZE), any(ExportReadReport.class)))
+                .thenReturn(Stream.of(first, second).onClose(() -> closed.set(true)));
+        when(serialisationService.toJson(first)).thenReturn("product-1");
+        when(serialisationService.toJson(second)).thenReturn("product-2");
+
+        backupService.exportVertical("tv");
+
+        assertThat(readGzipLines(productBackupFolder.resolve("tv.gz"))).containsExactly("product-1", "product-2");
+        assertThat(closed).isTrue();
     }
 
     @Test
@@ -322,6 +343,13 @@ class BackupServiceTest {
         try (GZIPInputStream inputStream = new GZIPInputStream(Files.newInputStream(path));
                 BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
             return reader.readLine();
+        }
+    }
+
+    private List<String> readGzipLines(Path path) throws IOException {
+        try (GZIPInputStream inputStream = new GZIPInputStream(Files.newInputStream(path));
+                BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+            return reader.lines().toList();
         }
     }
 

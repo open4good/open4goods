@@ -446,19 +446,6 @@ public class ProductRepository {
 
 
 
-	public Stream<Product> exportAll(String vertical) {
-
-		Criteria c = new Criteria("vertical").is(vertical);
-
-		final NativeQuery initialQuery = new NativeQueryBuilder()
-				.withQuery(new CriteriaQuery(c))
-				.withPageable(EXPORT_STREAM_PAGE)
-				.build();
-
-		var iterator = elasticsearchOperations.searchForStream(initialQuery, Product.class, currentIndex());
-		return iterator.stream().onClose(iterator::close)
-				.map(SearchHit::getContent);
-	}
 
 	/**
 	 * Export all aggregated data restricted to the given source fields, with a page of

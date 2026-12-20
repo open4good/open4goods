@@ -107,9 +107,9 @@ On n'a pas besoin d'un référentiel externe : nos produits de la verticale `sma
 déjà le référentiel des variantes neuves, avec leur GTIN.
 
 - `SmartphoneVariantIndex` **(à créer)**, en mémoire dans `api`, reconstruit chaque jour à
-  partir des produits de la verticale. `ProductRepository` offre `exportAll(String vertical)`
-  (produits complets) et `exportAll(String[] includeFields)` (tous les produits) : il faut soit
-  une méthode combinée (à créer), soit `exportAll(String vertical)`. Champs utiles : GTIN, marque
+  partir des produits de la verticale. `ProductRepository` offre
+  `exportAllInVerticals(verticals, includeFields, pageSize)` (champs choisis, par verticale) et
+  `exportGlobalVerticalAdaptive` (produits complets d'une verticale, GOU-4740). Champs utiles : GTIN, marque
   (`attributes.referentielAttributes.BRAND`), modèle et `akaModels`, noms d'offres,
   `attributes.indexed.STORAGE_CAPACITY.numericValue`, `attributes.indexed.COLOR.value`,
   `offersCount`. Environ 49 000 entrées.

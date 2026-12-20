@@ -3,10 +3,8 @@ package org.open4goods.nudgerfrontapi.service.css;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -497,7 +495,6 @@ class CssSyncServiceTest {
         clock.advance(Duration.ofHours(6));
         service().run();
 
-        verify(repository, never()).exportAll(anyString());
         assertThat(events.subList(0, 4)).containsExactly("read " + gtin(1), "read " + gtin(2), "read " + gtin(3),
                 "read closed");
         assertThat(calls()).containsExactlyInAnyOrder("delete " + gtin(1), "insert " + gtin(2), "insert " + gtin(3));
