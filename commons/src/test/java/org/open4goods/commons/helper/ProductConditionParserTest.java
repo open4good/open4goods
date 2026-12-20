@@ -105,7 +105,8 @@ class ProductConditionParserTest {
     /** GOU-4580: names as fnac.com, darty.com, certideal.com or amazon.fr write them. */
     @Test
     void namesThatAnnounceARefurbishedItem() {
-        for (String name : List.of("TV Tcl 65P635 165 cm Reconditionné", "TV Tcl 58P635 146 cm 4K UHD RECONDITIONNE",
+        for (String name : List.of("iPhone 12 Comme neuf / Reconditionné", "iPhone 13 batterie neuve et reconditionné",
+                "TV Tcl 65P635 165 cm Reconditionné", "TV Tcl 58P635 146 cm 4K UHD RECONDITIONNE",
                 "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Argent",
                 "Lave-linge hublot 8 kg reconditionné Thomson TW148A", "Table de cuisson reconditionnée",
                 "Lot de 2 enceintes reconditionnées", "iPhone 12 64 Go Noir - Reconditionné - avec BATTERIE NEUVE",

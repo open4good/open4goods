@@ -82,7 +82,7 @@ public class ProductConditionParser {
 	 * of English titles: they only count between brackets, as Amazon writes them ("(Renewed)").
 	 */
 	private static final Pattern REFURBISHED_NAME = Pattern.compile("(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU) )"
-			+ "(?<!\\b(?:NEUFS?|NEUVES?|NEW) ?(?:/|ET|OR|AND) ?)"
+			+ "(?<!(?<!\\b(?:COMME|QUASI|LIKE|BATTERIE|BATTERY) )\\b(?:NEUFS?|NEUVES?|NEW) ?(?:/|ET|OR|AND) ?)"
 			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURBISHED|GENERALUBERHOLT(?:E[RNSM]?)?|RICONDIZIONAT[OAIE]|REACONDICIONAD[OA]S?)"
 			+ "(?!\\p{L})(?! ?(?:/|OU|ET|OR|AND) ?(?:NEUF|NEUVE|NEW)S?(?!\\p{L}))|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
 
