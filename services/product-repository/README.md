@@ -68,6 +68,16 @@ merged objects instead: the client serializer omits null properties, so a `price
 the expired offer in the index, and a sub-field or a trend that disappeared stayed too (GOU-1784).
 `ProductRepositoryPartialUpdateIT` checks it against a real Elasticsearch (not run by the PR CI).
 
+## Current ImpactScore rule
+
+`ProductRepository.currentImpactScoreQuery` and `currentImpactScoreSort` hold the query side of the "current
+methodology only" rule (`docs/impactscore/v2-design.md`, 4.2): a score counts when its
+`impactScoreMeta.methodologyVersion` is the vertical's version and, for a product without offers (`offersCount` 0
+or missing), when its `impactScoreMeta.methodologyRevision` is the vertical's `ImpactScoreConfig.getMethodologyRevision()`
+(GOU-4734). The search filters, sort and histogram, the brand scores and `exportVerticalForSitemap` use them, so they
+agree with `ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)` on the product page.
+`ProductRepositorySitemapExportIT` checks the rule against a real Elasticsearch.
+
 ## Export page sizes
 
 A complete product weighs about 21 KB on average in production, and the Elasticsearch client rejects

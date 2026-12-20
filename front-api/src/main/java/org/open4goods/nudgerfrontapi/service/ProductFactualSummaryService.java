@@ -266,7 +266,7 @@ public class ProductFactualSummaryService {
      */
     Map<String, String> positionVariables(Product product, VerticalConfig vConfig, Formats formats) {
         ImpactScoreConfig impactScoreConfig = vConfig.getImpactScoreConfig();
-        if (!ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product.impactScoreMethodologyVersion())) {
+        if (!ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product)) {
             return null;
         }
         Score ecoscore = product.ecoscore();

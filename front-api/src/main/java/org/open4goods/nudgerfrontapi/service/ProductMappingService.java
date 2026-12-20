@@ -945,15 +945,15 @@ public class ProductMappingService {
      * Only an ImpactScore of the vertical's current methodology is exposed (design
      * {@code docs/impactscore/v2-design.md}, section 4.2): the product's version is
      * {@code impactScoreMeta.methodologyVersion}, or 1 for a legacy score without metadata. When it differs from the
-     * vertical's effective version, {@code ecoscore}, {@code scores.ECOSCORE} and {@code ranking} are left out and
-     * {@code impactScore} says {@code NOT_RATED}. In methodology version 1 a legacy score is still shown, so nothing
-     * changes before a switch.
+     * vertical's effective version, or when a product without offers was assessed with another revision of the matrix
+     * ({@code impactScoreMeta.methodologyRevision}, missing included, GOU-4734), {@code ecoscore},
+     * {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says {@code NOT_RATED}
+     * ({@code OUTDATED_METHOD}). See {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}.
      */
     private ProductScoresDto mapScores(Product product, DomainLanguage domainLanguage, VerticalConfig vConf,
             Map<Long, ProductReferenceDto> referencedProducts) {
         ImpactScoreConfig impactScoreConfig = vConf == null ? null : vConf.getImpactScoreConfig();
-        boolean currentMethodology = ImpactScoreConfig.isCurrentMethodology(impactScoreConfig,
-                product.impactScoreMethodologyVersion());
+        boolean currentMethodology = ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product);
         Map<String, ProductScoreDto> scores = product.getScores() == null
                 ? Collections.emptyMap()
                 : product.getScores().entrySet().stream()
@@ -977,7 +977,7 @@ public class ProductMappingService {
      *
      * @param product the product
      * @param vConf   the product's vertical, {@code null} when unknown
-     * @return the ECOSCORE score, or {@code null} when absent or of another methodology version
+     * @return the ECOSCORE score, or {@code null} when absent or of another methodology version or revision
      */
     static Score currentEcoscore(Product product, VerticalConfig vConf) {
         return ProductIndexability.shownImpactScore(product, vConf);

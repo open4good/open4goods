@@ -580,7 +580,7 @@ kWh against the electric kWh of the others.
 | Listings and search (`SearchService`, `excluded=false`, `offersCount > 0`) | Listed |
 | Sort by ImpactScore (`scores.ECOSCORE.value`) | When the ImpactScore is the first sort key, a script key comes first (`ProductRepository.currentImpactScoreSort`). Products rated with the current methodology of their vertical come first; stale scores and unrated products come after them, in both directions (GOU-4588); covered by `SearchServiceImpactScoreMethodologyIT` |
 | "Top X %" filters and `impact_*` subsets | The painless script skips documents without `ranking`, so unrated products are not included |
-| Sitemap (`exportVerticalForSitemap`) | With a recent offer: present, rated or not. Without: present only with a current-version score (4.2) |
+| Sitemap (`exportVerticalForSitemap`) | With a recent offer: present, rated or not. Without: present only with a current score (version and, without offers, revision, 4.2) |
 | "Rated products" counter (GOU-436) | Counts `exists scores.ECOSCORE.value`: rated products only. Unchanged |
 
 ## 4. Front-api and frontend
@@ -593,7 +593,7 @@ set for a product of a vertical:
 | Field | Source |
 |---|---|
 | `status` | `RATED` or `NOT_RATED`, after the display rule (4.2) |
-| `notRatedReason` | `LOW_COVERAGE`, `FEW_CRITERIA`, `NO_REAL_CRITERIA`, `OUTDATED_METHOD` (score of another version), `NOT_SCORED` (never assessed) |
+| `notRatedReason` | `LOW_COVERAGE`, `FEW_CRITERIA`, `NO_REAL_CRITERIA`, `OUTDATED_METHOD` (score of another version, or without offers of another revision, 4.2), `NOT_SCORED` (never assessed) |
 | `methodologyVersion`, `methodologyRevision`, `scoredAt` | `impactScoreMeta` (`scoredAt` in the product DTO date format) |
 | `currentMethodologyVersion` | the vertical's effective version |
 | `realWeightCoverage`, `realCriteriaCount`, `totalCriteriaCount` | `impactScoreMeta` |
@@ -645,12 +645,24 @@ every client:
 - in V1 a score without version is still shown, so nothing changes before the
   switch. In V2 a score without version (a product without offers never
   rescored) is "Not rated", as decided. After a rollback to V1, a V2 score is
-  "Not rated" the same way.
+  "Not rated" the same way;
+- revision (GOU-4734): a product **without offers** (`offersCount` 0 or
+  missing) is shown only when `impactScoreMeta.methodologyRevision` equals the
+  vertical's `ImpactScoreConfig.getMethodologyRevision()` (matrix, bounds,
+  `numericMapping`); a score of another revision, or without revision, is
+  `OUTDATED_METHOD`. The batch only rescores the products with offers, so one
+  without offers keeps the score of the matrix it was assessed with (on the
+  beta, 20/12: 664 ovens rated with an older revision, none with an offer). A
+  product **with offers** stays current whatever its revision: the next batch
+  rescores it, and a configuration deployed before its batch (or a batch
+  stopped by `ImpactScoreBatchGuard`) must not hide a whole vertical. The
+  stale score is kept in the index (decision GOU-4667, option A), it is only
+  not shown as current.
 
 Implementation (GOU-1882): the rule also covers `base.ecoscoreValue` and the
 score in the product meta description (`ProductSeoMetaService`), through
-`ImpactScoreConfig.isCurrentMethodology` and
-`Product.impactScoreMethodologyVersion()`. In version 1 the scores output is
+`ImpactScoreConfig.isCurrentMethodology(ImpactScoreConfig, Product)` (version
+and revision). In version 1 the scores output is
 unchanged; only `impactScore` is added. `betterThanPercent` uses the lot 0
 formula (`scores.ECOSCORE.ranking / (globalCount - 1)`), `position` and
 `ratedCount` come from `EcoScoreRanking`. The whole percent is rounded down
@@ -669,7 +681,14 @@ currentVersion)` replaces `exists scores.ECOSCORE.value` with:
 - version 1: `exists value` AND (no `impactScoreMeta.methodologyVersion` OR
   it equals 1);
 - version 2 or more: `exists value` AND `impactScoreMeta.methodologyVersion`
-  equals the version.
+  equals the version;
+- with the vertical's revision (`exportVerticalForSitemap(vertical,
+  currentVersion, currentRevision)`, `currentImpactScoreQuery(int, String)`,
+  GOU-4734): AND (`offersCount > 0` OR `impactScoreMeta.methodologyRevision`
+  equals the revision). `currentImpactScoreQuery(Map)` and
+  `currentImpactScoreSort` take each vertical's `ImpactScoreConfig`, so the
+  sort, the filters, the histogram, the brand scores and the sitemap apply
+  the same rule.
 
 The ui then applies `ProductIndexability` (`model` module) to each exported
 product: an active offer or a current-version score. The front-api exposes the

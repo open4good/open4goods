@@ -453,6 +453,7 @@ class ProductMappingServiceTest {
         names.setMetaDescription(storedDescription);
         product.setNames(names);
         product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 14.25)));
+        product.setOffersCount(1);
 
         VerticalConfig verticalConfig = new VerticalConfig();
         ProductI18nElements frI18n = new ProductI18nElements();
@@ -704,6 +705,7 @@ class ProductMappingServiceTest {
         HashMap<String, Score> scores = new HashMap<>();
         scores.put("ENERGY", score);
         product.setScores(scores);
+        product.setOffersCount(1);
 
         EcoScoreRanking ranking = new EcoScoreRanking();
         ranking.setGlobalBest(111L);
@@ -1463,6 +1465,8 @@ class ProductMappingServiceTest {
     @Test
     void v1VerticalShowsALegacyScoreWithoutVersion() throws Exception {
         Product product = scoredProduct(null);
+        // with offers: without offers, a score without revision is outdated (GOU-4734)
+        product.setOffersCount(1);
         ProductDto dto = mapScoredProduct(product, verticalWithMethodology(1));
 
         assertThat(dto.scores().ecoscore()).isNotNull();
@@ -1502,7 +1506,8 @@ class ProductMappingServiceTest {
 
         assertThat(impactScore.status()).isEqualTo("RATED");
         assertThat(impactScore.methodologyVersion()).isEqualTo(1);
-        assertThat(impactScore.methodologyRevision()).isEqualTo("0123abcd");
+        assertThat(impactScore.methodologyRevision())
+                .isEqualTo(verticalWithMethodology(1).getImpactScoreConfig().getMethodologyRevision());
         assertThat(impactScore.scoredAt()).isEqualTo(1_794_163_200_000L);
         assertThat(impactScore.realWeightCoverage()).isEqualTo(0.8);
         assertThat(impactScore.realCriteriaCount()).isEqualTo(4);
@@ -1601,12 +1606,14 @@ class ProductMappingServiceTest {
     void brandPartHasNoEffectiveWeightForAScoreOfAnotherRevisionOrNotRated() throws Exception {
         VerticalConfig vertical = verticalWithBrandCriterion();
         Product otherRevision = scoredProduct(2);
+        // with offers, a score of another revision stays shown until the next batch (GOU-4734)
+        otherRevision.setOffersCount(1);
         otherRevision.getScores().put("BRAND_RELIABILITY", brandReliability(162.0));
 
         assertThat(mapScoredProduct(otherRevision, vertical).scores().impactScore().brandCriteria()).singleElement()
                 .satisfies(brand -> {
                     assertThat(brand.status()).isEqualTo("VALUED");
-                    assertThat(brand.effectiveWeight()).as("scored with revision 0123abcd").isNull();
+                    assertThat(brand.effectiveWeight()).as("scored with another revision").isNull();
                 });
 
         Product notRated = scoredProduct(2);
@@ -1705,6 +1712,47 @@ class ProductMappingServiceTest {
     @Test
     void v1VerticalHidesAV2ScoreAfterARollback() throws Exception {
         assertNotRated(mapScoredProduct(scoredProduct(2), verticalWithMethodology(1)), "OUTDATED_METHOD");
+    }
+
+    // GOU-4734: without offers, a score of another revision of the matrix is outdated, as one without revision
+
+    @Test
+    void productWithoutOffersHidesAScoreOfAnotherRevision() throws Exception {
+        Product product = scoredProduct(2);
+        product.getImpactScoreMeta().setMethodologyRevision("0123abcd");
+
+        ProductDto dto = mapScoredProduct(product, verticalWithMethodology(2));
+
+        assertNotRated(dto, "OUTDATED_METHOD");
+        assertThat(dto.base().indexable()).as("no fresh offer, no current score").isFalse();
+    }
+
+    @Test
+    void productWithoutOffersHidesAScoreWithoutRevision() throws Exception {
+        Product product = scoredProduct(2);
+        product.getImpactScoreMeta().setMethodologyRevision(null);
+
+        assertNotRated(mapScoredProduct(product, verticalWithMethodology(2)), "OUTDATED_METHOD");
+    }
+
+    @Test
+    void productWithOffersKeepsAScoreOfAnotherRevisionUntilTheNextBatch() throws Exception {
+        Product product = scoredProduct(2);
+        product.getImpactScoreMeta().setMethodologyRevision("0123abcd");
+        product.setOffersCount(2);
+
+        ProductDto dto = mapScoredProduct(product, verticalWithMethodology(2));
+
+        assertThat(dto.scores().impactScore().status()).isEqualTo("RATED");
+        assertThat(dto.scores().ecoscore()).isNotNull();
+    }
+
+    @Test
+    void productWithoutOffersShowsAScoreOfTheCurrentRevision() throws Exception {
+        ProductDto dto = mapScoredProduct(scoredProduct(2), verticalWithMethodology(2));
+
+        assertThat(dto.scores().impactScore().status()).isEqualTo("RATED");
+        assertThat(dto.scores().ecoscore()).isNotNull();
     }
 
     // GOU-2705: a page is indexable with a fresh offer or a score of the current methodology, the sitemap rule
@@ -1865,7 +1913,10 @@ class ProductMappingServiceTest {
         return service.mapProduct(product, Locale.ENGLISH, Set.of("base", "scores"), DomainLanguage.en, false);
     }
 
-    /** A product with an ImpactScore 12/20, rank 3 of 5 (position 2), assessed with {@code version} (null: legacy). */
+    /**
+     * A product without offers, with an ImpactScore 12/20, rank 3 of 5 (position 2), assessed with {@code version}
+     * (null: legacy) and the matrix of {@link #verticalWithMethodology} in that version.
+     */
     private static Product scoredProduct(Integer version) {
         Product product = new Product(777L);
         product.setVertical("tv");
@@ -1882,7 +1933,7 @@ class ProductMappingServiceTest {
         if (version != null) {
             ImpactScoreMeta meta = new ImpactScoreMeta();
             meta.setMethodologyVersion(version);
-            meta.setMethodologyRevision("0123abcd");
+            meta.setMethodologyRevision(verticalWithMethodology(version).getImpactScoreConfig().getMethodologyRevision());
             meta.setScoredAt(1_794_163_200_000L);
             meta.setStatus("RATED");
             meta.setRealWeightCoverage(0.8);

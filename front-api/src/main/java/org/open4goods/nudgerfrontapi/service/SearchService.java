@@ -792,7 +792,7 @@ public class SearchService {
 		if (impactScoreLeadsSort(pageable.getSort())) {
 			// Native sort options come before the pageable sort in the request: a product without a score of its
 			// vertical's current methodology goes after all the others, whatever the direction (GOU-4588)
-			nativeQueryBuilder.withSort(ProductRepository.currentImpactScoreSort(impactScoreVersions()));
+			nativeQueryBuilder.withSort(ProductRepository.currentImpactScoreSort(impactScoreConfigs()));
 		}
 
 		if (aggregationQuery != null && aggregationQuery.aggs() != null) {
@@ -906,20 +906,20 @@ public class SearchService {
 	}
 
 	/**
-	 * Effective ImpactScore methodology version of every vertical that has an ImpactScore configuration: the input of
-	 * the shared rule {@link ProductRepository#currentImpactScoreQuery(Map)} (GOU-4588). A vertical without
+	 * ImpactScore configuration of every vertical that has one: the input of the shared rule
+	 * {@link ProductRepository#currentImpactScoreQuery(Map)} (version GOU-4588, revision GOU-4734). A vertical without
 	 * configuration has no rule: any score counts, as in {@link ImpactScoreConfig#isCurrentMethodology}.
 	 *
-	 * @return the version of each vertical, by id
+	 * @return the configuration of each vertical, by id
 	 */
-	private Map<String, Integer> impactScoreVersions() {
-		Map<String, Integer> versions = new LinkedHashMap<>();
+	private Map<String, ImpactScoreConfig> impactScoreConfigs() {
+		Map<String, ImpactScoreConfig> configs = new LinkedHashMap<>();
 		for (VerticalConfig config : verticalsConfigService.getConfigsWithoutDefault()) {
 			if (config != null && StringUtils.hasText(config.getId()) && config.getImpactScoreConfig() != null) {
-				versions.put(config.getId(), config.getImpactScoreConfig().effectiveMethodologyVersion());
+				configs.put(config.getId(), config.getImpactScoreConfig());
 			}
 		}
-		return versions;
+		return configs;
 	}
 
 	/**
@@ -1580,7 +1580,7 @@ public class SearchService {
 			return query;
 		}
 		// A stale score (another methodology than its vertical's) is not a score: no filter lets it in (GOU-4588)
-		Query current = ProductRepository.currentImpactScoreQuery(impactScoreVersions());
+		Query current = ProductRepository.currentImpactScoreQuery(impactScoreConfigs());
 		return Query.of(q -> q.bool(b -> b.filter(query).filter(current)));
 	}
 
@@ -1734,7 +1734,7 @@ public class SearchService {
 			b.filter(f -> f.exists(e -> e.field(rankingField)));
 			if (isImpactScoreField(rankingField)) {
 				// A stale ImpactScore keeps the count of the batch of its methodology (GOU-4588)
-				b.filter(ProductRepository.currentImpactScoreQuery(impactScoreVersions()));
+				b.filter(ProductRepository.currentImpactScoreQuery(impactScoreConfigs()));
 			}
 			return b;
 		}));
@@ -1898,7 +1898,7 @@ public class SearchService {
 	 */
 	private AggregationDescriptor configureCurrentImpactScoreRangeAggregation(
 			org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder builder, Agg agg, double interval) {
-		Query current = ProductRepository.currentImpactScoreQuery(impactScoreVersions());
+		Query current = ProductRepository.currentImpactScoreQuery(impactScoreConfigs());
 		String missingName = agg.name() + "_missing";
 		builder.withAggregation(agg.name(), Aggregation.of(a -> a.filter(current)
 				.aggregations(CURRENT_HISTOGRAM, Aggregation.of(h -> h.histogram(hist -> {

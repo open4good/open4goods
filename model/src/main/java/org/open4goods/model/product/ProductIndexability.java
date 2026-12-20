@@ -92,14 +92,15 @@ public final class ProductIndexability {
 	 *
 	 * @param product  product to read, may be {@code null}
 	 * @param vertical the product's vertical, {@code null} when unknown (no methodology rule applied)
-	 * @return the ECOSCORE score, or {@code null} when absent or of another methodology version
+	 * @return the ECOSCORE score, or {@code null} when absent or not current
+	 *         ({@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)})
 	 */
 	public static Score shownImpactScore(Product product, VerticalConfig vertical) {
 		if (product == null || product.getScores() == null) {
 			return null;
 		}
 		ImpactScoreConfig impactScoreConfig = vertical == null ? null : vertical.getImpactScoreConfig();
-		return ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product.impactScoreMethodologyVersion())
+		return ImpactScoreConfig.isCurrentMethodology(impactScoreConfig, product)
 				? product.ecoscore()
 				: null;
 	}

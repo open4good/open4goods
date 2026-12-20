@@ -66,10 +66,29 @@ class ProductIndexabilityTest {
 	@Test
 	void verticalStillInV1KeepsItsV1Scores() {
 		VerticalConfig v1Vertical = vertical(null);
+		Product legacyWithOffers = scored(null);
+		legacyWithOffers.setOffersCount(1);
 
-		assertThat(ProductIndexability.isIndexable(scored(null), v1Vertical, NOW, MAX_AGE)).isTrue();
+		assertThat(ProductIndexability.isIndexable(legacyWithOffers, v1Vertical, NOW, MAX_AGE)).isTrue();
+		// GOU-4734: without offers, a legacy score (no revision) is outdated
+		assertThat(ProductIndexability.isIndexable(scored(null), v1Vertical, NOW, MAX_AGE)).isFalse();
 		assertThat(ProductIndexability.isIndexable(scored(1), v1Vertical, NOW, MAX_AGE)).isTrue();
 		assertThat(ProductIndexability.isIndexable(scored(2), v1Vertical, NOW, MAX_AGE)).isFalse();
+	}
+
+	@Test
+	void withoutOffersOnlyAScoreOfTheCurrentRevisionIsShown() {
+		Product oldRevision = scored(2);
+		oldRevision.getImpactScoreMeta().setMethodologyRevision("0123abcd");
+		Product noRevision = scored(2);
+		noRevision.getImpactScoreMeta().setMethodologyRevision(null);
+
+		assertThat(ProductIndexability.shownImpactScore(oldRevision, v2Vertical())).isNull();
+		assertThat(ProductIndexability.shownImpactScore(noRevision, v2Vertical())).isNull();
+		assertThat(ProductIndexability.isIndexable(oldRevision, v2Vertical(), NOW, MAX_AGE)).isFalse();
+		// with offers the next batch rescores it: shown meanwhile
+		oldRevision.setOffersCount(2);
+		assertThat(ProductIndexability.shownImpactScore(oldRevision, v2Vertical())).isNotNull();
 	}
 
 	@Test
@@ -97,6 +116,7 @@ class ProductIndexabilityTest {
 		if (methodologyVersion != null) {
 			ImpactScoreMeta meta = new ImpactScoreMeta();
 			meta.setMethodologyVersion(methodologyVersion);
+			meta.setMethodologyRevision(vertical(methodologyVersion).getImpactScoreConfig().getMethodologyRevision());
 			product.setImpactScoreMeta(meta);
 		}
 		return product;

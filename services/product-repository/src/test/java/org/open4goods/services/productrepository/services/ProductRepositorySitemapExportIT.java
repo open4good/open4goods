@@ -12,9 +12,13 @@ import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
+import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
@@ -24,10 +28,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
 /**
- * GOU-1744, GOU-1882: runs {@link ProductRepository#exportVerticalForSitemap(String, int)} against a real
+ * GOU-1744, GOU-1882: runs {@link ProductRepository#exportVerticalForSitemap(String, int, String)} against a real
  * Elasticsearch with the production {@code product-mappings.json}.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositorySitemapExportIT
@@ -71,9 +76,13 @@ class ProductRepositorySitemapExportIT {
     }
 
     private static Product scoredWith(Product product, int methodologyVersion) {
+        return scoredWith(product, methodologyVersion, "0123abcd");
+    }
+
+    private static Product scoredWith(Product product, int methodologyVersion, String methodologyRevision) {
         ImpactScoreMeta meta = new ImpactScoreMeta();
         meta.setMethodologyVersion(methodologyVersion);
-        meta.setMethodologyRevision("0123abcd");
+        meta.setMethodologyRevision(methodologyRevision);
         meta.setScoredAt(System.currentTimeMillis());
         meta.setStatus(ImpactScoreMeta.Status.RATED.name());
         meta.setRealWeightCoverage(0.8);
@@ -101,7 +110,7 @@ class ProductRepositorySitemapExportIT {
         operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         List<Long> ids;
-        try (var stream = repository.exportVerticalForSitemap("tv", 1)) {
+        try (var stream = repository.exportVerticalForSitemap("tv", 1, null)) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
 
@@ -109,13 +118,61 @@ class ProductRepositorySitemapExportIT {
         assertThat(ids).containsExactly(2L, 1L, 3L);
 
         // GOU-1882: without a recent offer, only a score of the current methodology keeps a product listed
-        try (var stream = repository.exportVerticalForSitemap("oven", 1)) {
+        try (var stream = repository.exportVerticalForSitemap("oven", 1, null)) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
         assertThat(ids).containsExactly(8L, 10L, 11L);
-        try (var stream = repository.exportVerticalForSitemap("oven", 2)) {
+        try (var stream = repository.exportVerticalForSitemap("oven", 2, null)) {
             ids = stream.map(Product::getId).collect(Collectors.toList());
         }
         assertThat(ids).containsExactly(9L, 11L);
+    }
+
+    /**
+     * GOU-4734: without offers, only a score of the vertical's current revision of the matrix counts; with offers the
+     * next batch rescores the product, so any revision of the current version counts. The sitemap, the single
+     * vertical rule and the rule over several verticals (filter and sort of the search) agree.
+     */
+    @Test
+    void withoutOffersOnlyAScoreOfTheCurrentRevisionCounts() {
+        ImpactScoreConfig fridge = new ImpactScoreConfig();
+        fridge.setMethodologyVersionOverride(2);
+        String current = fridge.getMethodologyRevision();
+        operations.save(List.of(
+                scoredWith(product(21, "fridge", false, 4.0, false), 2, current),     // no offer, current revision
+                scoredWith(product(22, "fridge", false, 5.0, false), 2, "0123abcd"),  // no offer, older revision: out
+                scoredWith(product(23, "fridge", false, 6.0, false), 2, null),        // no offer, no revision: out
+                scoredWith(product(24, "fridge", true, 3.0, false), 2, "0123abcd")),  // offer, older revision
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+
+        List<Long> ids;
+        try (var stream = repository.exportVerticalForSitemap("fridge", 2, current)) {
+            ids = stream.map(Product::getId).collect(Collectors.toList());
+        }
+        assertThat(ids).containsExactly(21L, 24L);
+        // without the revision rule, every score of the version counts
+        try (var stream = repository.exportVerticalForSitemap("fridge", 2, null)) {
+            ids = stream.map(Product::getId).collect(Collectors.toList());
+        }
+        assertThat(ids).containsExactly(23L, 22L, 21L, 24L);
+
+        Map<String, ImpactScoreConfig> configs = Map.of("fridge", fridge);
+        var fridgeOnly = Query.of(q -> q.term(t -> t.field("vertical").value("fridge")));
+        var filtered = new NativeQueryBuilder()
+                .withQuery(Query.of(q -> q.bool(b -> b.filter(fridgeOnly)
+                        .filter(ProductRepository.currentImpactScoreQuery(configs)))))
+                .build();
+        assertThat(operations.search(filtered, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
+                .stream().map(hit -> hit.getContent().getId()).toList()).containsExactlyInAnyOrder(21L, 24L);
+
+        // the current scores first whatever their value, then the stale ones, each group by score descending
+        var sorted = new NativeQueryBuilder()
+                .withQuery(fridgeOnly)
+                .withSort(ProductRepository.currentImpactScoreSort(configs))
+                .withPageable(PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, ProductRepository.IMPACT_SCORE_FIELD)))
+                .build();
+        assertThat(operations.search(sorted, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
+                .stream().map(hit -> hit.getContent().getId()).toList()).containsExactly(21L, 24L, 23L, 22L);
     }
 }

@@ -483,7 +483,7 @@ class ProductRepositoryTest
                 eq(Product.class), any(org.springframework.data.elasticsearch.core.mapping.IndexCoordinates.class)))
                 .thenReturn(iterator);
 
-        repository.exportVerticalForSitemap("tv", 1).close();
+        repository.exportVerticalForSitemap("tv", 1, null).close();
 
         ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor =
                 ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);

@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import org.open4goods.model.product.ImpactScoreMeta;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.scoring.ScoreScoringConfig;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -118,6 +120,28 @@ public class ImpactScoreConfig {
 	 */
 	public static boolean isCurrentMethodology(ImpactScoreConfig config, int methodologyVersion) {
 		return config == null || config.effectiveMethodologyVersion() == methodologyVersion;
+	}
+
+	/**
+	 * Whether the ImpactScore of a product may be shown: a score of the vertical's current version and, for a product
+	 * without offers, of its current revision too (GOU-4734). The batch only rescores the products with offers: one
+	 * without offers keeps the score of the matrix it was assessed with, so a revision change makes it stale. A
+	 * product with offers is rescored by the next batch and stays current meanwhile, so that a configuration deployed
+	 * before its batch does not hide a whole vertical.
+	 *
+	 * @param config  the vertical's configuration, {@code null} when unknown (no rule applied)
+	 * @param product the product, its methodology read from {@code impactScoreMeta}
+	 * @return {@code true} when the score may be shown
+	 */
+	public static boolean isCurrentMethodology(ImpactScoreConfig config, Product product) {
+		if (!isCurrentMethodology(config, product.impactScoreMethodologyVersion())) {
+			return false;
+		}
+		if (config == null || (product.getOffersCount() != null && product.getOffersCount() > 0)) {
+			return true;
+		}
+		ImpactScoreMeta meta = product.getImpactScoreMeta();
+		return meta != null && config.getMethodologyRevision().equals(meta.getMethodologyRevision());
 	}
 
 	/**

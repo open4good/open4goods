@@ -18,6 +18,7 @@ import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -342,6 +343,10 @@ class ProductSeoMetaServiceTest {
         product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
         offers(product);
         product.getPrice().getOffers().add(staleOffer(299.0));
+        // without offers, only a score of the current revision of the matrix is shown (GOU-4734)
+        ImpactScoreMeta meta = new ImpactScoreMeta();
+        meta.setMethodologyRevision(dishwasherConfig().getImpactScoreConfig().getMethodologyRevision());
+        product.setImpactScoreMeta(meta);
 
         String description = service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr);
 
@@ -481,6 +486,7 @@ class ProductSeoMetaServiceTest {
         AggregatedPrices aggregatedPrices = new AggregatedPrices();
         aggregatedPrices.setOffers(offers);
         product.setPrice(aggregatedPrices);
+        product.setOffersCount(offers.size());
     }
 
     private static AggregatedPrice staleOffer(double price) {

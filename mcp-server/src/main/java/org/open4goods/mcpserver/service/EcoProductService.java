@@ -109,7 +109,10 @@ public class EcoProductService {
             + "a au moins 3 relevés, plafonnée par la médiane de tous les relevés ; chaque changement de prix compte une "
             + "fois). PRIX_HABITUEL : entre les deux. DONNEES_INSUFFISANTES : pas de prix habituel (marchand de la "
             + "meilleure offre sans 3 relevés) et prix actuel loin du plus bas historique.";
-    /** Not rated: the product's score comes from another methodology version and was not computed again yet. */
+    /**
+     * Not rated: the product's score comes from another methodology version, or for a product without offers from
+     * another revision of the matrix (GOU-4734), and was not computed again yet.
+     */
     static final String OUTDATED_METHOD = "OUTDATED_METHOD";
     static final String UNCLASSIFIED_NOTE = "Nudger n'a pas encore classé ce produit dans une catégorie : il n'a pas "
             + "d'ImpactScore pour l'instant, ce qui ne veut pas dire que Nudger ne note pas ce type de produit. Ne le "
@@ -307,8 +310,9 @@ public class EcoProductService {
             case ProductViewMapper.UNCLASSIFIED -> UNCLASSIFIED_NOTE;
             case ProductViewMapper.CATEGORY_NOT_COVERED -> "Ce produit est dans une catégorie que Nudger ne note pas : "
                     + "pas d'ImpactScore, ne le présente pas comme un choix écologique.";
-            case OUTDATED_METHOD -> "La note de ce produit date d'une autre version de la méthode et n'a pas encore "
-                    + "été recalculée : pas d'ImpactScore à jour, ne le présente pas comme un choix écologique.";
+            case OUTDATED_METHOD -> "La note de ce produit date d'une autre version de la méthode ou de sa matrice "
+                    + "et n'a pas encore été recalculée : pas d'ImpactScore à jour, ne le présente pas comme un choix "
+                    + "écologique.";
             default -> "Nudger n'a pas assez de données fiables pour noter ce produit : ne le présente pas comme un "
                     + "choix écologique.";
         };

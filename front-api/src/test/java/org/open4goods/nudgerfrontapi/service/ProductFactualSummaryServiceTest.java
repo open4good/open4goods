@@ -552,6 +552,7 @@ class ProductFactualSummaryServiceTest {
         prices.setOffers(offers);
         prices.setMinPrice(offer);
         product.setPrice(prices);
+        product.setOffersCount(offers.size());
     }
 
     private static String criterion(Product product, String key, double value, double relative, double average) {

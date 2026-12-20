@@ -45,7 +45,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * <ul>
  * <li>a rated product is a product of the vertical's category page ({@link SearchService#verticalProductsQuery})
  * holding {@code scores.ECOSCORE.value}, the absolute ImpactScore on the scale already displayed (0 to 20), of the
- * vertical's current methodology ({@link ProductRepository#currentImpactScoreQuery(int)}, the rule of the sitemap):
+ * vertical's current methodology ({@link ProductRepository#currentImpactScoreQuery(int, String)}, the rule of the sitemap):
  * a product the page shows as not rated ({@code OUTDATED_METHOD}) is left out of the count, the mean and the rank
  * (GOU-3556);</li>
  * <li>the raw {@code BRAND} values go through {@link BrandService#resolve(String)}: values resolving to the same brand
@@ -113,10 +113,12 @@ public class BrandScoreService {
         if (vertical == null) {
             return Optional.empty();
         }
-        int methodologyVersion = vertical.getImpactScoreConfig() == null ? ImpactScoreConfig.METHODOLOGY_V1
-                : vertical.getImpactScoreConfig().effectiveMethodologyVersion();
-        return Optional.of(cache.get(new CacheKey(vertical.getId(), methodologyVersion),
-                key -> compute(key.verticalId(), key.methodologyVersion())));
+        ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
+        int methodologyVersion = impactScoreConfig == null ? ImpactScoreConfig.METHODOLOGY_V1
+                : impactScoreConfig.effectiveMethodologyVersion();
+        String methodologyRevision = impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
+        return Optional.of(cache.get(new CacheKey(vertical.getId(), methodologyVersion, methodologyRevision),
+                key -> compute(key.verticalId(), key.methodologyVersion(), key.methodologyRevision())));
     }
 
     /**
@@ -138,12 +140,13 @@ public class BrandScoreService {
      * Runs the aggregation of a vertical and ranks its brands.
      *
      * @param verticalId         known vertical identifier
-     * @param methodologyVersion the vertical's effective ImpactScore methodology version
+     * @param methodologyVersion  the vertical's effective ImpactScore methodology version
+     * @param methodologyRevision the vertical's matrix fingerprint, {@code null} without configuration
      * @return the vertical's brand scores
      */
-    private VerticalBrandScores compute(String verticalId, int methodologyVersion) {
+    private VerticalBrandScores compute(String verticalId, int methodologyVersion, String methodologyRevision) {
         Query cohort = searchService.verticalProductsQuery(verticalId);
-        Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion);
+        Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion, methodologyRevision);
         Query rated = Query.of(q -> q.bool(b -> b.filter(cohort).filter(currentScore)));
         NativeQueryBuilder query = new NativeQueryBuilder()
                 .withQuery(rated)
@@ -246,13 +249,14 @@ public class BrandScoreService {
     }
 
     /**
-     * Cache key: the methodology version is part of it, so that a change of the vertical's version never serves the
-     * scores of the other one.
+     * Cache key: the methodology version and revision are part of it, so that a change of the vertical's methodology
+     * never serves the scores of the other one.
      *
-     * @param verticalId         vertical identifier
-     * @param methodologyVersion effective ImpactScore methodology version
+     * @param verticalId          vertical identifier
+     * @param methodologyVersion  effective ImpactScore methodology version
+     * @param methodologyRevision matrix fingerprint, {@code null} without configuration
      */
-    private record CacheKey(String verticalId, int methodologyVersion) {
+    private record CacheKey(String verticalId, int methodologyVersion, String methodologyRevision) {
     }
 
     /**
