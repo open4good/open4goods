@@ -146,6 +146,9 @@ A value indexed as a code (ADR 0025, section 10) is shown through `AttributeConf
 `label` of the aggregation buckets (`SearchService.withValueLabels`, after the cached search) and of the indexed
 attributes, the colour suffix and the meta description features. Never another language and never the code as a label:
 a missing label stays absent, and the caller shows the value as before.
+A yes/no attribute (`BOOLEAN`, or a raw oui/non/true/false without configuration) is never a bare value in the meta
+description: true, it reads `name : value` and is left out when its name is the product type; false, it is left out.
+The description keeps as many features as its 160 characters hold (GOU-4672); the title keeps two measured ones.
 Rules in README "Shared page titles".
 Rules in README "Commercial name of technical models".
 

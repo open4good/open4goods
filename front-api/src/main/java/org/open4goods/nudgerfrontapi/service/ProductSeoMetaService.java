@@ -101,7 +101,12 @@ public class ProductSeoMetaService {
     private static final Pattern SINGLE_COLOUR = Pattern.compile("\\p{L}+(?:[ -]\\p{L}+)*");
 
     private static final int MAX_TITLE_FEATURES = 2;
-    private static final int MAX_DESCRIPTION_FEATURES = 2;
+    /** Wide bound: the {@value #MAX_DESCRIPTION_LENGTH} characters drop the last features first (GOU-4672). */
+    private static final int MAX_DESCRIPTION_FEATURES = 6;
+
+    /** Raw values of a yes/no attribute, whatever the case (GOU-4672). */
+    private static final Set<String> TRUE_VALUES = Set.of("yes", "oui", "true", "y", "1");
+    private static final Set<String> FALSE_VALUES = Set.of("no", "non", "false", "n", "0");
 
     private final OfferFreshnessService offerFreshnessService;
     private final ProductCommercialNameService productCommercialNameService;
@@ -816,7 +821,9 @@ public class ProductSeoMetaService {
      * @param measuredOnly   keep only numeric values carrying a unit or suffix
      *                       (self-explanatory in a title)
      * @param limit          maximum number of features
-     * @return formatted features, measured ones first
+     * @return formatted features, measured ones first. A yes/no attribute is never a bare value: true, it is written
+     *         {@code name : value} as in {@link #attributeFact} (left out when it repeats the product type); false,
+     *         or without attribute configuration, it is left out (GOU-4672)
      */
     List<String> resolveFeatures(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
             boolean measuredOnly, int limit) {
@@ -827,6 +834,8 @@ public class ProductSeoMetaService {
         String lang = languageTag(domainLanguage);
         Locale locale = isFrench(domainLanguage) ? Locale.FRANCE : Locale.UK;
         Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+        String type = resolveProductType(vConfig, domainLanguage);
+        String separator = isFrench(domainLanguage) ? " : " : ": ";
         List<String> measured = new ArrayList<>();
         List<String> textual = new ArrayList<>();
         for (String key : new LinkedHashSet<>(vConfig.getPopularAttributes())) {
@@ -836,6 +845,20 @@ public class ProductSeoMetaService {
             }
             AttributeConfig config = vConfig.getAttributesConfig() == null ? null
                     : vConfig.getAttributesConfig().getAttributeConfigByKey(key);
+            if (config != null && config.getFilteringType() == AttributeType.BOOLEAN) {
+                // "465 L, Oui" says nothing: "Éclairage LED : Oui", and nothing for "Non"
+                // The label is read on the mapped code: an unmapped "TRUE" reads "Oui" as "YES" does
+                AttributeFact fact = isTrue(attribute, config) ? attributeFact(
+                        new IndexedAttribute(key, mappedValue(attribute.getValue(), config)), config, type,
+                        domainLanguage) : null;
+                if (fact != null && !measuredOnly) {
+                    textual.add(fact.name() + separator + fact.value());
+                }
+                continue;
+            }
+            if (config == null && booleanValue(attribute.getValue()) != null) {
+                continue;
+            }
             String unit = config == null ? null : localised(config.getUnit(), lang);
             String suffix = config == null ? null : localised(config.getSuffix(), lang);
             Double numeric = attribute.getNumericValue();
@@ -894,6 +917,25 @@ public class ProductSeoMetaService {
         }
         return fr ? "prix de " + formatAmount(min, true) + " à " + formatMoney(max, currency, true)
                 : "prices from " + formatMoney(min, currency, false) + " to " + formatMoney(max, currency, false);
+    }
+
+    /** Whether a yes/no attribute holds its true value, read on the raw value and on its mapped code. */
+    private static boolean isTrue(IndexedAttribute attribute, AttributeConfig config) {
+        Boolean value = booleanValue(mappedValue(attribute.getValue(), config));
+        if (value == null) {
+            value = booleanValue(attribute.getValue());
+        }
+        return Boolean.TRUE.equals(value);
+    }
+
+    /** {@code true} or {@code false} for a raw yes/no value ({@code OUI}, {@code false}), otherwise {@code null}. */
+    private static Boolean booleanValue(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
+        return TRUE_VALUES.contains(normalized) ? Boolean.TRUE
+                : FALSE_VALUES.contains(normalized) ? Boolean.FALSE : null;
     }
 
     private static List<String> orderFacts(List<String> kept, String score, String prices) {
