@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -51,6 +52,13 @@ public class AggregatedPrices implements Standardisable {
 
 	// Contains the conditions for this product. Shortcut for elastic queryng
 	private Set<ProductCondition> conditions = new HashSet<>();
+
+	/**
+	 * Names of the datasources of the current offers, a keyword aggregated in Elasticsearch to count the merchants
+	 * with an offer and the products with an offer of each merchant, per vertical (GOU-4686): {@link #offers} is not
+	 * indexed. Recomputed with {@link #conditions} by {@link #refreshDatasources()}.
+	 */
+	private Set<String> datasources = new HashSet<>();
 
 	/**
 	 * Epoch millis at which an offer of each condition was last seen, kept after the offers expire, so a product
@@ -291,6 +299,25 @@ public class AggregatedPrices implements Standardisable {
 
 	public void setConditions(Set<ProductCondition> conditions) {
 		this.conditions = conditions;
+	}
+
+	/**
+	 * Sets {@link #getDatasources()} to the datasource names of the current offers.
+	 */
+	public void refreshDatasources() {
+		Set<String> names = new HashSet<>();
+		if (offers != null) {
+			offers.stream().map(AggregatedPrice::getDatasourceName).filter(Objects::nonNull).forEach(names::add);
+		}
+		datasources = names;
+	}
+
+	public Set<String> getDatasources() {
+		return datasources;
+	}
+
+	public void setDatasources(Set<String> datasources) {
+		this.datasources = datasources;
 	}
 
 	public List<PriceHistory> getNewPricehistory() {

@@ -320,6 +320,7 @@ public class DatasourcePurgeService {
 		Set<ProductCondition> conditions = new HashSet<>();
 		offers.stream().map(AggregatedPrice::getProductState).filter(Objects::nonNull).forEach(conditions::add);
 		prices.setConditions(conditions);
+		prices.refreshDatasources();
 	}
 
 	/**

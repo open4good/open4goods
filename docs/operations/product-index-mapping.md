@@ -117,7 +117,7 @@ it logs an ERROR and stops starting. Check on beta, read only, that a new key
 adds no field: the number of fields of `GET products/_mapping` before and
 after a batch that writes it.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -132,7 +132,8 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    properties (`GET products-moustik/_mapping/field/nature` for the
    `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword,
    `.../_mapping/field/sourceAttributions` for the `sourceAttributions`
-   object).
+   object, `.../_mapping/field/price.datasources` for the `price.datasources`
+   keyword).
 4. Only then let the batch run. On beta first, then production.
 
 If step 2 fails, the batch rejects every product it scores until the next

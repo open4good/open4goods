@@ -244,7 +244,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * the product ({@link #dropMismatchedOffers}), then the offers older than
 	 * {@code ProductRepository.VALID_UNTIL_DURATION}, keeps one offer per (datasource, condition) pair
 	 * ({@link #currentOffer}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
-	 * {@code offersCount}, the price history, the trends and {@code price.conditions}. It reads and writes
+	 * {@code offersCount}, the price history, the trends, {@code price.conditions} and {@code price.datasources}. It reads and writes
 	 * {@code price} and {@code offersCount} only.
 	 *
 	 * <p>This is the whole of {@link #onProduct}, also replayed between two aggregations by the expired price sweep
@@ -317,6 +317,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 		aggPrices.getConditions().clear();
 		aggPrices.getOffers().stream().map(AggregatedPrice::getProductState).filter(Objects::nonNull)
 				.forEach(aggPrices.getConditions()::add);
+		aggPrices.refreshDatasources();
 	}
 
 
