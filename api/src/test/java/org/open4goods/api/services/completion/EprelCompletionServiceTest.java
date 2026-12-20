@@ -583,6 +583,38 @@ class EprelCompletionServiceTest {
         assertThat(iphone.getEprelDatas()).isNull();
     }
 
+    /**
+     * GOU-4694: an edge 60 fusion sold under its name reaches the record Motorola registered under the name and code
+     * ("edge 60 fusion (XT2503-4)"), through the alias table; the selection keeps it.
+     */
+    @Test
+    void processProductMatchesMotorolaNamedModelThroughAliasTable()
+    {
+        Product edge = new Product(840023295843L);
+        edge.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "MOTOROLA");
+        edge.getAttributes().addReferentielAttribute(ReferentielKey.MODEL, "MOTOEDGE60FUS8256B");
+        edge.setOfferNames(new HashSet<>(Set.of("Motorola edge 60 fusion", "edge 60 fusion",
+                "Smartphone Motorola Edge 60 fusion 8 256 Amazonite")));
+        EprelModelAliasTable table = new EprelModelAliasTable();
+        table.setBrand("MOTOROLA");
+        table.setModels(List.of(new EprelModelAlias("edge 60 (XT2505-1)", null, List.of("edge 60"), null),
+                new EprelModelAlias("edge 60 fusion (XT2503-4)", null, List.of("edge 60 fusion"), null)));
+        vertical.setEprelModelAliases(List.of(table));
+        EprelProduct record = new EprelProduct();
+        record.setEprelRegistrationNumber("2264664");
+        record.setModelIdentifier("edge 60 fusion (XT2503-4)");
+        record.setSupplierOrTrademark("motorola");
+        record.setLastVersion(true);
+        when(eprelSearchService.search(anyString(),
+                argThat((List<String> models) -> models.contains("edge 60 fusion (XT2503-4)")), anyCollection()))
+                .thenReturn(List.of(record));
+
+        service.processProduct(vertical, edge);
+
+        assertThat(edge.getEprelDatas()).isEqualTo(record);
+        assertThat(edge.getExternalIds().getEprel()).isEqualTo("2264664");
+    }
+
     private static Product appleIphone15Plus()
     {
         Product iphone = new Product(195949041273L);

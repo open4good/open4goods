@@ -221,6 +221,16 @@ pas seulement les smartphones.
    "Note 14 Pro 5G". Livrée `enabled: false` jusqu'à sa PR d'activation. Gain mesuré sur l'export prod du
    2026-12-20 (1 471 smartphones XIAOMI, REDMI, POCO avec offres et sans classe EPREL) : la table donne un code
    EPREL à 633 d'entre elles (simulation hors ligne des règles de la table).
+   **Table Motorola (GOU-4694)** : `eprel-model-aliases/smartphones/motorola.yml`. Motorola enregistre le nom
+   commercial suivi du code (`edge 60 fusion (XT2503-4)`) : la table recopie l'identifiant tel quel, espaces compris,
+   et le nom est la partie avant la parenthèse. La recherche EPREL essaie un candidat de plus de 2 espaces
+   (`excludeIfSpaces`) par modèle exact seulement, après les autres candidats, jamais par préfixe ni par
+   "contient". Deux fiches sous un même nom : attributs identiques, le plus petit numéro (g06, g06 power) ;
+   attributs différents (g05, edge 70 fusion, razr 60, signature 27), une entrée sans `eprelModel`, dont le vote
+   ambigu compte dans le total sans jamais gagner, comme pour Xiaomi : le nom ne résout rien et ne retombe pas sur un
+   nom plus court. Même entrée pour un nom vendu sans fiche qui en contient un enregistré (edge 50 pro, edge 50
+   ultra). Livrée `enabled: false`. Gain attendu : jusqu'à 175
+   smartphones avec offres (prod, 20/12/2026).
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 

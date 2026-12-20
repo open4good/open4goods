@@ -315,4 +315,80 @@ class SmartphoneEprelMappingTest {
         assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Coque pour Xiaomi Redmi Note 14 Pro 5G"))).isEmpty();
         assertThat(xiaomi.resolveEprelModel("SAMSUNG", List.of("Xiaomi Redmi Note 14 Pro 5G"))).isEmpty();
     }
+
+    private static EprelModelAliasTable motorolaTable() throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/motorola.yml").getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4694: the Motorola table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    @Test
+    void motorolaTableIsShippedDisabledAndSkipped() throws Exception {
+        assertThat(motorolaTable().isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("MOTOROLA");
+    }
+
+    /**
+     * GOU-4694: every Motorola smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
+     * supplierOrTrademark motorola, read on 2026-12-20) is in the table, identifier copied as is (the search is exact),
+     * except the records of a name with two different records (g05, edge 70 fusion, razr 60, signature 27) and the
+     * equivalent records of the g06 and g06 power.
+     */
+    @Test
+    void motorolaTableCoversEveryMotorolaSmartphoneRegisteredInEprel() throws Exception {
+        assertThat(motorolaTable().getModels()).extracting(EprelModelAlias::eprelModel).filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("e15 (XT2523-6)", "Moto Edge 50 (XT2407-1)", "edge 50 fusion (XT2429-2)",
+                        "edge 50 neo (XT2409-1)", "edge 60 (XT2505-1)", "edge 60 fusion (XT2503-4)",
+                        "edge 60 neo (XT2509-1)", "edge 60 pro (XT2507-1)", "edge 70 (XT2601-2)",
+                        "edge 70 max (XT2611-3)", "edge 70 plus (XT2627-6)", "edge 70 pro (XT2607-1)", "g06 (XT2535-3)",
+                        "g06 power   (XT2535-9)", "g15 (XT2521-3)", "g15 power (XT2521-5)", "g17 (XT2623-2)",
+                        "g17 power  (XT2623-4)", "g35 5G (XT2433-5)", "g37 (XT2625-4)", "g37 power (XT2625-3)",
+                        "g47 (XT2625-2)", "g47 power (XT2625-15)", "g55 5G (XT2435-2)", "g56 5G (XT2529-2)",
+                        "g57 (XT2537-2)", "g57 power  (XT2537-5)", "g67 (XT2621-2)", "g75 5G (XT2437-3)",
+                        "g77 (XT2621-4)", "g86 5G (XT2527-2)", "g86 power 5G (XT2527-7)", "g87 (XT2621-6)",
+                        "razr 60 ultra (XT2551-6)", "razr 70 (XT2657-1)", "razr 70 plus (XT2659-3)",
+                        "razr 70 ultra (XT2655-1)", "razr fold (XT2651-1)", "signature  (XT2603-2)",
+                        "ThinkPhone25 (XT2409-6)");
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void motorolaTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable motorola = motorolaTable();
+        // 840023295843
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola edge 60 fusion", "edge 60 fusion",
+                "Smartphone Motorola Edge 60 fusion 8 256 Amazonite", "MOTOEDGE60FUS8256B", "TECHCARRE4")))
+                .contains("edge 60 fusion (XT2503-4)");
+        // 840493603728: one title says "edge 60" only, the others "edge 60 Neo"
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of(
+                "Smartphone Motorola edge 60 bleu 6.36 pouces RAM 12 Go stockage 256 Go", "Motorola edge 60 Neo",
+                "edge 60 Neo", "Mobile Phone - Motorola - Edge 60 Neo - 12 GB RAM - 256 GB - Grisaille", "GO/256",
+                "PBA80003SE"))).contains("edge 60 neo (XT2509-1)");
+        // 840493609355
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Moto Edge 60 Pro 5G DS 8/256 Go Vert Ombre",
+                "edge 60 pro", "Motorola Edge 60 Pro 5g 8 Go/256 Go Vert (shadow Green) Double Sim Xt2507", "XT2507")))
+                .contains("edge 60 pro (XT2507-1)");
+        // 840023287213
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Edge 60 12/512 Go Vert", "edge 60")))
+                .contains("edge 60 (XT2505-1)");
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Moto G86 Power 5G 8/256 Go")))
+                .contains("g86 power 5G (XT2527-7)");
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola moto g06 power 4/64Go")))
+                .contains("g06 power   (XT2535-9)");
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Razr 60 Ultra 512 Go")))
+                .contains("razr 60 ultra (XT2551-6)");
+        // a regulatory code given by a feed
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("XT2503-4"))).contains("edge 60 fusion (XT2503-4)");
+        // names without a single record do not fall back to a shorter name
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Edge 50 Pro 512 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola edge 70 fusion 256 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Signature 27 512 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola moto g05 128 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola razr 60 256 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Razr 50 Ultra 5G"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Coque pour Motorola Moto G86"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("SAMSUNG", List.of("Motorola edge 60 fusion"))).isEmpty();
+    }
 }

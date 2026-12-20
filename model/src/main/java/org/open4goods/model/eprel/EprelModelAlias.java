@@ -12,7 +12,9 @@ import java.util.Objects;
  *
  * @param eprelModel  model identifier registered in EPREL (for Apple, the number for "other countries and
  *                    regions", which covers the EU); {@code null} for names that must not resolve alone (a name sold
- *                    as 4G and 5G, a model without EPREL record): they cast an ambiguous vote
+ *                    as 4G and 5G, several records with different attributes, a model without EPREL record): they
+ *                    cast an ambiguous vote, counted in the total but never winning, so the name does not fall back
+ *                    to a shorter one either (Xiaomi GOU-4693, Motorola edge 70 fusion GOU-4694)
  * @param otherModels other regulatory numbers of the same commercial model (other regions), never registered in
  *                    EPREL but sometimes given by feeds
  * @param names       commercial names, matched as whole phrases in offer titles
