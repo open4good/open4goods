@@ -78,7 +78,7 @@ public class DatasourcePurgeService {
 	 * Source fields read in scope {@link DatasourcePurgeScope#OFFERS}: the prices, the offers count and the
 	 * referential GTIN of the sample GTINs. The id comes with every hit.
 	 */
-	static final String[] OFFERS_FIELDS = { "price", "offersCount", "attributes.referentielAttributes.GTIN" };
+	static final String[] OFFERS_FIELDS = { "price", "offersCount", "attributes.referentielAttributes.GTIN", "vertical" };
 
 	/** Number of GTINs reported as examples. */
 	static final int SAMPLE_GTINS_SIZE = 20;
@@ -403,7 +403,7 @@ public class DatasourcePurgeService {
 
 	/** Partial update of a product purged in scope OFFERS: its whole {@code price} and its {@code offersCount}. */
 	private static ProductPartialUpdateHolder offersUpdate(Product product) {
-		ProductPartialUpdateHolder update = new ProductPartialUpdateHolder(product.getId());
+		ProductPartialUpdateHolder update = new ProductPartialUpdateHolder(product.getId(), product.getVertical());
 		update.addChange(ProductPartialUpdateField.PRICE, product.getPrice());
 		update.addChange(ProductPartialUpdateField.OFFERS_COUNT, product.getOffersCount());
 		return update;

@@ -9,6 +9,8 @@ import java.util.Objects;
 
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,8 +27,6 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
-import co.elastic.clients.elasticsearch.core.BulkResponse;
-import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
 import co.elastic.clients.json.JsonData;
 
@@ -52,8 +52,11 @@ public class PriceExpirySweepService {
 
 	private static final Logger logger = LoggerFactory.getLogger(PriceExpirySweepService.class);
 
-	/** Fields read for each product: the prices, the offers count and the version the update is guarded by. */
-	static final String[] SOURCE_FIELDS = { "lastChange", "price", "offersCount" };
+	/**
+	 * Fields read for each product: the prices, the offers count, the version the update is guarded by and the
+	 * vertical whose index gets the same update (ADR 0026).
+	 */
+	static final String[] SOURCE_FIELDS = { "lastChange", "price", "offersCount", "vertical" };
 
 	/**
 	 * Replaces {@code price} and {@code offersCount} unless the product changed since it was read. The guard compares
@@ -150,7 +153,7 @@ public class PriceExpirySweepService {
 			}
 			selected += products.size();
 
-			BulkResponse response;
+			List<BulkResponseItem> response;
 			try {
 				response = write(products, now);
 			} catch (IOException | ElasticsearchException e) {
@@ -159,7 +162,7 @@ public class PriceExpirySweepService {
 				firstFailure = firstFailure == null ? e.getMessage() : firstFailure;
 				break;
 			}
-			for (BulkResponseItem item : response.items()) {
+			for (BulkResponseItem item : response) {
 				if (item.error() == null) {
 					if ("noop".equals(item.result())) {
 						noop++;
@@ -218,9 +221,12 @@ public class PriceExpirySweepService {
 		return builder.build();
 	}
 
-	/** Recomputes the prices of the page and sends them in one bulk, without refresh. */
-	private BulkResponse write(List<Product> products, long now) throws IOException {
-		List<BulkOperation> operations = new ArrayList<>(products.size());
+	/**
+	 * Recomputes the prices of the page and sends them in one bulk, without refresh, to the global index and to the
+	 * index of each product's vertical ({@link ProductIndexWriter#update}).
+	 */
+	private List<BulkResponseItem> write(List<Product> products, long now) throws IOException {
+		List<ScriptedUpdate> updates = new ArrayList<>(products.size());
 		for (Product product : products) {
 			long readVersion = product.getLastChange();
 			priceAggregation.refreshPrices(product, now);
@@ -228,15 +234,8 @@ public class PriceExpirySweepService {
 			params.put("lastChange", JsonData.of(readVersion));
 			params.put("price", JsonData.of(product.getPrice()));
 			params.put("offersCount", JsonData.of(product.getOffersCount()));
-			operations.add(BulkOperation.of(o -> o.update(u -> u
-					.index(index)
-					.id(String.valueOf(product.getId()))
-					.retryOnConflict(RETRY_ON_CONFLICT)
-					.action(a -> a.script(s -> s
-							.source(src -> src.scriptString(UPDATE_SCRIPT))
-							.lang("painless")
-							.params(params))))));
+			updates.add(new ScriptedUpdate(String.valueOf(product.getId()), product.getVertical(), UPDATE_SCRIPT, params));
 		}
-		return client.bulk(b -> b.index(index).refresh(Refresh.False).operations(operations));
+		return productRepository.getIndexWriter().update(client, index, updates, RETRY_ON_CONFLICT, Refresh.False);
 	}
 }

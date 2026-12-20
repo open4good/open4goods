@@ -18,6 +18,9 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,9 +30,7 @@ import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch._types.ShardFailure;
 import co.elastic.clients.elasticsearch._types.SortOrder;
-import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
-import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
 import co.elastic.clients.elasticsearch.core.search.Hit;
 import co.elastic.clients.json.JsonData;
@@ -47,8 +48,9 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>each product gets its {@link BackfillOperation#plan(String, Map) planned change}, if any;</li>
  *   <li>outside dry run, the backup line of each change ({@code {"id":...,"data":...}}) is appended to the JSONL
  *       backup file and forced to disk <b>before</b> any update is sent;</li>
- *   <li>the changes go in one bulk of painless update scripts ({@code retry_on_conflict} 3, no refresh): only the
- *       fields of the operation are written, never the complete document;</li>
+ *   <li>the changes go in one bulk of painless update scripts ({@code retry_on_conflict} 3, no refresh), on the
+ *       global index and on the index of the product's vertical ({@link ProductIndexWriter#update}, ADR 0026): only
+ *       the fields of the operation are written, never the complete document;</li>
  *   <li>the cursor moves past the page, the counters are reported and logged, and the reading rate is capped.</li>
  * </ol>
  * The run stops cleanly when a stop is requested (between two pages) or when Elasticsearch answers 429 (search, shard
@@ -57,7 +59,8 @@ import tools.jackson.databind.json.JsonMapper;
  * the operations are idempotent, so the products already changed are skipped.
  *
  * <p>{@link #restore} reads a backup file back and gives each line's {@code data} to the operation's
- * {@link BackfillOperation#restoreScript() restore script}.
+ * {@link BackfillOperation#restoreScript() restore script}, on the global index only: the backup does not hold the
+ * vertical, the next batch of the vertical rewrites its index.
  */
 public class BackfillEngine {
 
@@ -83,16 +86,30 @@ public class BackfillEngine {
 	private final ElasticsearchClient client;
 	private final String index;
 	private final Duration keepAlive;
+	private final ProductIndexWriter writer;
 
 	/**
+	 * An engine that writes the global index only.
+	 *
 	 * @param client    Elasticsearch client
 	 * @param index     products index, for instance {@code products-moustik}
 	 * @param keepAlive how long the point in time stays open after each page, and so after a stop
 	 */
 	public BackfillEngine(ElasticsearchClient client, String index, Duration keepAlive) {
+		this(client, index, keepAlive, new ProductIndexWriter(null, List.of(), new IndexationRejections()));
+	}
+
+	/**
+	 * @param client    Elasticsearch client
+	 * @param index     products index, for instance {@code products-moustik}
+	 * @param keepAlive how long the point in time stays open after each page, and so after a stop
+	 * @param writer    sends the updates to the global index and to the vertical indexes
+	 */
+	public BackfillEngine(ElasticsearchClient client, String index, Duration keepAlive, ProductIndexWriter writer) {
 		this.client = Objects.requireNonNull(client, "client");
 		this.index = Objects.requireNonNull(index, "index");
 		this.keepAlive = Objects.requireNonNull(keepAlive, "keepAlive");
+		this.writer = Objects.requireNonNull(writer, "writer");
 	}
 
 	/**
@@ -171,6 +188,7 @@ public class BackfillEngine {
 				batch++;
 
 				List<String> ids = new ArrayList<>();
+				List<String> verticals = new ArrayList<>();
 				List<BackfillChange> changes = new ArrayList<>();
 				for (Hit<Map<String, Object>> hit : hits) {
 					counters.scanned++;
@@ -178,6 +196,7 @@ public class BackfillEngine {
 					operation.plan(hit.id(), source).ifPresent(change -> {
 						counters.matched(hit.id(), change);
 						ids.add(hit.id());
+						verticals.add(source.get("vertical") instanceof String vertical ? vertical : null);
 						changes.add(change);
 					});
 				}
@@ -187,7 +206,7 @@ public class BackfillEngine {
 					if (backup != null) {
 						backup.append(ids, changes);
 					}
-					rejected = write(operation, ids, changes, counters);
+					rejected = write(operation, ids, verticals, changes, counters);
 				}
 				if (rejected) {
 					stopReason = BackfillReport.BACKPRESSURE;
@@ -272,7 +291,7 @@ public class BackfillEngine {
 						break;
 					}
 					int size = changes.size();
-					if (write(operation, ids, changes, counters)) {
+					if (write(operation, ids, null, changes, counters)) {
 						stopReason = BackfillReport.BACKPRESSURE;
 						break;
 					}
@@ -293,11 +312,12 @@ public class BackfillEngine {
 	/**
 	 * Sends one bulk of scripted updates.
 	 *
+	 * @param verticals the vertical of each product, null for the global index only
 	 * @return true when Elasticsearch rejected the bulk or one of its items with a 429: the caller stops
 	 */
-	private boolean write(BackfillOperation operation, List<String> ids, List<BackfillChange> changes,
-			Counters counters) throws IOException {
-		List<BulkOperation> operations = new ArrayList<>(changes.size());
+	private boolean write(BackfillOperation operation, List<String> ids, List<String> verticals,
+			List<BackfillChange> changes, Counters counters) throws IOException {
+		List<ScriptedUpdate> updates = new ArrayList<>(changes.size());
 		for (int i = 0; i < changes.size(); i++) {
 			String id = ids.get(i);
 			BackfillChange change = changes.get(i);
@@ -308,18 +328,11 @@ public class BackfillEngine {
 					params.put(k, JsonData.of(v));
 				}
 			});
-			operations.add(BulkOperation.of(o -> o.update(u -> u
-					.index(index)
-					.id(id)
-					.retryOnConflict(RETRY_ON_CONFLICT)
-					.action(a -> a.script(s -> s
-							.source(src -> src.scriptString(change.script()))
-							.lang("painless")
-							.params(params))))));
+			updates.add(new ScriptedUpdate(id, verticals == null ? null : verticals.get(i), change.script(), params));
 		}
-		BulkResponse response;
+		List<BulkResponseItem> response;
 		try {
-			response = client.bulk(b -> b.index(index).refresh(Refresh.False).operations(operations));
+			response = writer.update(client, index, updates, RETRY_ON_CONFLICT, Refresh.False);
 		} catch (ElasticsearchException e) {
 			counters.failed += changes.size();
 			if (isBackpressure(e)) {
@@ -332,7 +345,7 @@ public class BackfillEngine {
 		boolean backpressure = false;
 		int failures = 0;
 		Map<String, Integer> failuresByType = new LinkedHashMap<>();
-		for (BulkResponseItem item : response.items()) {
+		for (BulkResponseItem item : response) {
 			if (item.error() == null) {
 				if ("noop".equals(item.result())) {
 					counters.unchanged++;
@@ -380,7 +393,7 @@ public class BackfillEngine {
 					// A failed shard fails the page rather than leaving its products out of it
 					.allowPartialSearchResults(false)
 					.sort(o -> o.field(f -> f.field("_shard_doc").order(SortOrder.Asc)))
-					.source(src -> src.filter(f -> f.includes(operation.sourceFields())));
+					.source(src -> src.filter(f -> f.includes(operation.sourceFields()).includes("vertical")));
 			if (after != null && !after.isEmpty()) {
 				s.searchAfter(after);
 			}
