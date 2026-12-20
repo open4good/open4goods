@@ -2061,7 +2061,7 @@ onBeforeUnmount(() => {
 }
 
 .product-price__history-cta-condition {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
