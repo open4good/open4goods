@@ -246,6 +246,11 @@ when `governed`, else `filteringType`). Scores: `ECOSCORE`, the `asScore`
 keys, the composite scores, `DATA_QUALITY`, `BRAND_RELIABILITY` and the
 `BRAND_<provider>_SCORING` keys of the matrix, `value` as `double` and
 `ranking` as `integer`. On 2026-12-20: tv 271 fields, laptop 247.
+`VerticalIndexMappingFactoryTest` checks, for every real vertical, that each
+score and indexed attribute field the front-api searches there (filters,
+aggregations, sub-sets, nudge tool) is mapped. Beta lists every vertical in the
+three `application-beta.yml` since GOU-4653; production lists nothing.
+Rollback: put `tv` back in the three files (the other indexes stay, unread).
 
 At every api startup, per listed vertical, the generated mapping is compared
 with the live one on `scores` and `attributes.indexed`:

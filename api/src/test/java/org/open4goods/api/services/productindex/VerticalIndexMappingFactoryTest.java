@@ -3,18 +3,26 @@ package org.open4goods.api.services.productindex;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
+import org.open4goods.model.vertical.SubsetCriteria;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.VerticalSubset;
 import org.open4goods.model.vertical.matrix.AttributeGovernance;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.MatrixValueType;
@@ -38,6 +46,9 @@ class VerticalIndexMappingFactoryTest {
 
 	@BeforeAll
 	static void loadVerticals() {
+		if (verticals != null) {
+			return;
+		}
 		verticals = new VerticalsConfigService(new SerialisationService(), mock(GoogleTaxonomyService.class),
 				new PathMatchingResourcePatternResolver());
 	}
@@ -76,6 +87,91 @@ class VerticalIndexMappingFactoryTest {
 
 		assertThat(attribute(mapping, "DIAGONALE_POUCES")).containsKeys("value", "numericValue");
 		assertThat(scores(mapping)).containsKeys("BRAND_CDP_SCORING", "BRAND_BCORP_SCORING");
+	}
+
+	/**
+	 * Every score and indexed attribute field that the front-api searches in a vertical (filters and aggregations of the
+	 * category page, sub-sets, nudge tool) is mapped by its index: once the search is routed there (GOU-4653), an
+	 * unmapped field would silently match nothing.
+	 */
+	@ParameterizedTest
+	@MethodSource("verticalIds")
+	void everyFieldSearchedInTheVerticalIsMapped(String id) {
+		VerticalConfig vertical = verticals.getConfigById(id);
+		Document mapping = factory.mapping(vertical);
+
+		List<String> unmapped = searchedFields(vertical).stream().filter(field -> !mapped(mapping, field)).sorted()
+				.toList();
+
+		assertThat(unmapped).as("fields of %s searched by the front-api and not mapped by products-v-%s", id, id)
+				.isEmpty();
+	}
+
+	static Stream<String> verticalIds() {
+		loadVerticals();
+		return verticals.getConfigsWithoutDefault().stream().map(VerticalConfig::getId).sorted();
+	}
+
+	/** Score and indexed attribute paths the front-api searches in a vertical ({@code SearchService}). */
+	private static Set<String> searchedFields(VerticalConfig vertical) {
+		Set<String> fields = new TreeSet<>();
+		Stream.of(vertical.getAggregatedScores(), vertical.getCompositeScores(),
+				vertical.getAvailableImpactScoreCriterias())
+				.filter(Objects::nonNull).flatMap(Collection::stream).forEach(key -> fields.add("scores." + key + ".value"));
+		if (vertical.getAggregationConfiguration() != null) {
+			fields.addAll(vertical.getAggregationConfiguration().keySet());
+		}
+		Stream.of(vertical.getMoneyFilters(), vertical.getEcoFilters(), vertical.getGlobalTechnicalFilters(),
+				vertical.getTechnicalFilters()).filter(Objects::nonNull).flatMap(Collection::stream)
+				.forEach(key -> fields.add(filterField(vertical, key)));
+		List<VerticalSubset> subsets = new ArrayList<>();
+		if (vertical.getSubsets() != null) {
+			subsets.addAll(vertical.getSubsets());
+		}
+		if (vertical.getNudgeToolConfig() != null) {
+			if (vertical.getNudgeToolConfig().getSubsets() != null) {
+				subsets.addAll(vertical.getNudgeToolConfig().getSubsets());
+			}
+			if (vertical.getNudgeToolConfig().getScores() != null) {
+				vertical.getNudgeToolConfig().getScores().forEach(score -> fields.add("scores." + score.getScoreName()
+						+ (score.getFromPercent() != null || score.getToPercent() != null ? ".ranking" : ".value")));
+			}
+		}
+		subsets.stream().filter(subset -> subset.getCriterias() != null).flatMap(s -> s.getCriterias().stream())
+				.map(SubsetCriteria::getField).filter(Objects::nonNull).forEach(fields::add);
+		fields.removeIf(field -> !field.startsWith("scores.") && !field.startsWith("attributes.indexed."));
+		// A key without leaf (an attribute the vertical does not configure, e.g. YEAR of laptop) is an object path:
+		// it selects nothing on any index
+		fields.removeIf(field -> field.startsWith("attributes.indexed.")
+				&& field.indexOf('.', "attributes.indexed.".length()) < 0);
+		return fields;
+	}
+
+	/** Path of a vertical attribute filter, as {@code SearchService.toIndexedAttribute} builds it. */
+	private static String filterField(VerticalConfig vertical, String key) {
+		AttributeConfig config = vertical.getAttributesConfig() == null ? null
+				: vertical.getAttributesConfig().getAttributeConfigByKey(key);
+		if (config != null && config.getFilteringType() == AttributeType.NUMERIC) {
+			return "attributes.indexed." + key + ".numericValue";
+		}
+		if (config != null && (config.getFilteringType() == AttributeType.TEXT
+				|| config.getFilteringType() == AttributeType.BOOLEAN)) {
+			return "attributes.indexed." + key + ".value";
+		}
+		return "attributes.indexed." + key;
+	}
+
+	/** Whether {@code scores.<KEY>[.<leaf>]} or {@code attributes.indexed.<KEY>[.<leaf>]} is a mapped path. */
+	private static boolean mapped(Document mapping, String field) {
+		boolean score = field.startsWith("scores.");
+		String rest = field.substring(score ? "scores.".length() : "attributes.indexed.".length());
+		int dot = rest.indexOf('.');
+		String key = dot < 0 ? rest : rest.substring(0, dot);
+		Object keyMapping = (score ? scores(mapping) : indexed(mapping)).get(key);
+		if (keyMapping == null) {
+			return false;
+		}
+		return dot < 0 || object(VerticalIndexMappingFactory.asMap(keyMapping), null).containsKey(rest.substring(dot + 1));
 	}
 
 	@Test
