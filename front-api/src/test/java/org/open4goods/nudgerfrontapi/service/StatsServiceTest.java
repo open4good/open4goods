@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -12,6 +13,8 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.affiliation.AffiliationPartner;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
 import org.open4goods.nudgerfrontapi.model.stats.ActiveMerchantDomains;
@@ -25,6 +28,7 @@ import org.open4goods.services.opendata.model.OpenDataManifest;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.ResourcePatternResolver;
+import org.open4goods.verticals.VerticalsConfigService;
 
 class StatsServiceTest {
 
@@ -49,9 +53,18 @@ class StatsServiceTest {
                 .willReturn(new Resource[]{defaultResource, enabledResource, disabledResource});
         given(openDataManifestService.snapshot()).willReturn(OpenDataManifestSnapshot.NOT_CONFIGURED);
         given(productRepository.countMainIndexHavingVertical("enabled")).willReturn(42L);
-        given(productRepository.countMainIndexHavingImpactScore()).willReturn(5_925L);
+        // GOU-4665: the rated counts get the ImpactScore configuration of each vertical
+        ImpactScoreConfig enabledImpactScore = new ImpactScoreConfig();
+        VerticalConfig enabledConfig = new VerticalConfig();
+        enabledConfig.setId("enabled");
+        enabledConfig.setImpactScoreConfig(enabledImpactScore);
+        VerticalsConfigService verticalsConfigService = mock(VerticalsConfigService.class);
+        given(verticalsConfigService.getConfigsWithoutDefault()).willReturn(List.of(enabledConfig));
+        Map<String, ImpactScoreConfig> impactScoreConfigs = Map.of("enabled", enabledImpactScore);
+        given(productRepository.countMainIndexHavingImpactScore(impactScoreConfigs)).willReturn(5_925L);
+        given(productRepository.countMainIndexValidAndRated(eq("enabled"), eq(enabledImpactScore))).willReturn(17L);
         given(productRepository.countMainIndexWithoutVertical()).willReturn(3_210L);
-        given(productRepository.countMainIndexValidAndRated()).willReturn(9_876L);
+        given(productRepository.countMainIndexValidAndRated(impactScoreConfigs)).willReturn(9_876L);
         given(partnerService.getPartners()).willReturn(List.of(mock(AffiliationPartner.class), mock(AffiliationPartner.class)));
 
         MerchantDomainsService merchantDomainsService = mock(MerchantDomainsService.class);
@@ -61,7 +74,8 @@ class StatsServiceTest {
         given(merchantDomainsService.current()).willReturn(new ActiveMerchantDomains(domains, computedAt, false,
                 computedAt.minusSeconds(864_000), List.of(), Map.of()));
 
-        StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, merchantDomainsService);
+        StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, merchantDomainsService,
+                verticalsConfigService);
 
         CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
 
@@ -75,6 +89,7 @@ class StatsServiceTest {
         assertThat(dto.productsCountByCategory()).isEqualTo(Map.of("enabled", 42L));
         assertThat(dto.productsCountSum()).isEqualTo(42L);
         assertThat(dto.ratedProductsCount()).isEqualTo(9_876L);
+        assertThat(dto.detailedStats().get("enabled").ratedProducts()).isEqualTo(17L);
     }
 
     private Resource resource(String filename, String yaml) {
@@ -99,7 +114,7 @@ class StatsServiceTest {
                 Instant.now(), null));
         MerchantDomainsService merchantDomainsService = mock(MerchantDomainsService.class);
         StatsService service = new StatsService(new SerialisationService(), resolver, mock(AffiliationPartnerService.class),
-                manifestService, mock(ProductRepository.class), merchantDomainsService);
+                manifestService, mock(ProductRepository.class), merchantDomainsService, mock(VerticalsConfigService.class));
 
         CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
 

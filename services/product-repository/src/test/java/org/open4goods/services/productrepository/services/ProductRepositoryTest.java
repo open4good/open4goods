@@ -191,14 +191,14 @@ class ProductRepositoryTest
     @Test
     void countMainIndexHavingImpactScoreUsesEcoscoreField()
     {
-        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(4L);
+        when(elasticsearchOperations.count(any(NativeQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(4L);
 
-        repository.countMainIndexHavingImpactScore();
+        repository.countMainIndexHavingImpactScore(Map.of());
 
-        ArgumentCaptor<CriteriaQuery> queryCaptor = ArgumentCaptor.forClass(CriteriaQuery.class);
+        ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
         verify(elasticsearchOperations).count(queryCaptor.capture(), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
-        assertThat(criteriaFields(queryCaptor.getValue().getCriteria())).contains("scores.ECOSCORE.value");
-        assertThat(criteriaFields(queryCaptor.getValue().getCriteria())).doesNotContain("scores.IMPACTSCORE.value");
+        assertThat(queryCaptor.getValue().getQuery().toString()).contains("scores.ECOSCORE.value")
+                .doesNotContain("scores.IMPACTSCORE.value");
     }
 
     @Test
@@ -288,26 +288,6 @@ class ProductRepositoryTest
         assertThat(fetchSourceFilter.fetchSource()).isNull();
         assertThat(fetchSourceFilter.getIncludes()).isNull();
         assertThat(fetchSourceFilter.getExcludes()).contains("embedding", "resources.imageInfo.embedding");
-    }
-
-    private Set<String> criteriaFields(Criteria criteria)
-    {
-        Set<String> fields = new java.util.LinkedHashSet<>();
-        Set<Criteria> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        collectCriteriaFields(criteria, fields, visited);
-        return fields;
-    }
-
-    private void collectCriteriaFields(Criteria criteria, Set<String> fields, Set<Criteria> visited)
-    {
-        if (criteria == null || !visited.add(criteria)) {
-            return;
-        }
-        if (criteria.getField() != null && criteria.getField().getName() != null) {
-            fields.add(criteria.getField().getName());
-        }
-        criteria.getCriteriaChain().forEach(child -> collectCriteriaFields(child, fields, visited));
-        criteria.getSubCriteria().forEach(child -> collectCriteriaFields(child, fields, visited));
     }
 
     @Test

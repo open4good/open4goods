@@ -690,6 +690,26 @@ currentVersion)` replaces `exists scores.ECOSCORE.value` with:
   sort, the filters, the histogram, the brand scores and the sitemap apply
   the same rule.
 
+The rated counters and the random sample read the same rule (GOU-4665):
+`countMainIndexValidAndRated(Map)` and `countMainIndexHavingImpactScore(Map)`
+(the `business.products.rated` event of the api's `/metriks/functional`, the
+`ratedProductsCount` and `impactScoreProductsCount` of the front-api's
+`/stats/categories`) take every vertical's `ImpactScoreConfig`
+(`ProductRepository.impactScoreConfigs(VerticalsConfigService.getConfigsWithoutDefault())`);
+`countMainIndexValidAndRated(vertical, config)` (the per-vertical `ratedProducts`)
+and `getRandomProducts(vertical, config, limit)` (the api's `/product/random`)
+take the vertical's one. These methods are not cached in the repository:
+`ImpactScoreConfig` has no value equality, so `StatsService.categories` caches
+the figures. The counters only count products with a recent offer, so the
+revision clause never removes one of them; the random sample also reads products
+without offers. On the production, 20/12: 13,814 rated products counted, all of
+the current version, so the counters do not move; 6,628 scores of version 1 or
+without version remain, all on products without offers.
+
+Those stale scores of products without offers are kept in the index on purpose
+(decision GOU-4667, option A): no reader shows them as current, and removing
+them at the batch waits for the decision of GOU-4612.
+
 The ui then applies `ProductIndexability` (`model` module) to each exported
 product: an active offer or a current-version score. The front-api exposes the
 same answer as `base.indexable`, and the product page is `noindex, follow`

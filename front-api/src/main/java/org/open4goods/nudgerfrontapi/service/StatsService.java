@@ -10,6 +10,7 @@ import java.util.Objects;
 
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.constants.CacheConstants;
+import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
@@ -23,6 +24,7 @@ import org.open4goods.services.opendata.model.DatasetManifest;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.exception.SerialisationException;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.ResourcePatternResolver;
@@ -50,19 +52,22 @@ public class StatsService {
     private final OpenDataManifestService openDataManifestService;
     private final ProductRepository productRepository;
     private final MerchantDomainsService merchantDomainsService;
+    private final VerticalsConfigService verticalsConfigService;
 
     public StatsService(SerialisationService serialisationService,
                         ResourcePatternResolver resourceResolver,
                         AffiliationPartnerService affiliationPartnerService,
                         OpenDataManifestService openDataManifestService,
                         ProductRepository productRepository,
-                        MerchantDomainsService merchantDomainsService) {
+                        MerchantDomainsService merchantDomainsService,
+                        VerticalsConfigService verticalsConfigService) {
         this.serialisationService = serialisationService;
         this.resourceResolver = resourceResolver;
         this.affiliationPartnerService = affiliationPartnerService;
         this.openDataManifestService = openDataManifestService;
         this.productRepository = productRepository;
         this.merchantDomainsService = merchantDomainsService;
+        this.verticalsConfigService = verticalsConfigService;
     }
 
     /**
@@ -87,11 +92,14 @@ public class StatsService {
         OpenDataManifestSnapshot manifest = openDataManifestService.snapshot();
         Long gtinItemsCount = publishedRows(manifest, OpenDataManifestService.GTIN);
         Long isbnItemsCount = publishedRows(manifest, OpenDataManifestService.ISBN);
-        long impactScoreProductsCount = safeCount(productRepository.countMainIndexHavingImpactScore());
+        // Rated counts: only a score of the vertical's current methodology counts (GOU-4665), as on the pages
+        Map<String, ImpactScoreConfig> impactScoreConfigs =
+                ProductRepository.impactScoreConfigs(verticalsConfigService.getConfigsWithoutDefault());
+        long impactScoreProductsCount = safeCount(productRepository.countMainIndexHavingImpactScore(impactScoreConfigs));
         long productsWithoutVerticalCount = safeCount(productRepository.countMainIndexWithoutVertical());
         long totalProductsCount = safeCount(productRepository.countMainIndex());
         long excludedProductsCount = safeCount(productRepository.countMainIndexExcluded());
-        long ratedProductsCount = safeCount(productRepository.countMainIndexValidAndRated());
+        long ratedProductsCount = safeCount(productRepository.countMainIndexValidAndRated(impactScoreConfigs));
 
         Map<String, Long> productsCountByCategory = new LinkedHashMap<>();
         Map<String, VerticalStatsDto> detailedStats = new LinkedHashMap<>();
@@ -108,7 +116,8 @@ public class StatsService {
 
             long vTotal = safeCount(productRepository.countMainIndexTotal(verticalId));
             long vExcluded = safeCount(productRepository.countMainIndexExcluded(verticalId));
-            long vRated = safeCount(productRepository.countMainIndexValidAndRated(verticalId));
+            long vRated = safeCount(productRepository.countMainIndexValidAndRated(verticalId,
+                    impactScoreConfigs.get(verticalId)));
 
             detailedStats.put(verticalId, new VerticalStatsDto(vTotal, vExcluded, safeCount, vRated));
         }

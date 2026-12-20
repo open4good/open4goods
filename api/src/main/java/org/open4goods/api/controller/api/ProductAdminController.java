@@ -7,7 +7,9 @@ import org.open4goods.commons.services.ProductNameSelectionService;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,11 +32,14 @@ public class ProductAdminController {
 
     private final ProductRepository repository;
     private final ProductNameSelectionService productNameSelectionService;
+    private final VerticalsConfigService verticalsConfigService;
 
     public ProductAdminController(ProductRepository repository,
-                                  ProductNameSelectionService productNameSelectionService) {
+                                  ProductNameSelectionService productNameSelectionService,
+                                  VerticalsConfigService verticalsConfigService) {
         this.repository = repository;
         this.productNameSelectionService = productNameSelectionService;
+        this.verticalsConfigService = verticalsConfigService;
     }
 
     @GetMapping(path = "/product", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -72,7 +77,8 @@ public class ProductAdminController {
     @GetMapping(path = "/product/random", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
             summary = "Get random products from a vertical",
-            description = "Returns a random sample of product documents from the given vertical. "
+            description = "Returns a random sample of the products of the given vertical holding an ImpactScore "
+                    + "of the vertical's current methodology (a stale score is left out). "
                     + "Useful for manual QA, UI testing and checking the output of batch pipelines "
                     + "without having to know specific GTINs.")
     @ApiResponse(responseCode = "200", description = "List of randomly sampled product documents")
@@ -81,6 +87,7 @@ public class ProductAdminController {
             @RequestParam(defaultValue = "5") final int number,
             @Parameter(description = "Vertical identifier to sample from (e.g. 'tv', 'laptop')", required = false)
             @RequestParam(defaultValue = "tv") final String vertical) {
-        return repository.getRandomProducts(vertical, number);
+        VerticalConfig config = verticalsConfigService.getConfigById(vertical);
+        return repository.getRandomProducts(vertical, config == null ? null : config.getImpactScoreConfig(), number);
     }
 }

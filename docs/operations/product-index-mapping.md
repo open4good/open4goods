@@ -376,7 +376,7 @@ The figures go to the `mesures` document of GOU-4651.
 
 - score counts and ranges of the vertical generation
   (`countMainIndexHavingScore`, `countMainIndexHavingScoreWithFilters`, `countMainIndexHavingScoreThreshold`, `scoresCoverage`,
-  `getScoreRange`) and `countMainIndexValidAndRated(vertical)`;
+  `getScoreRange`) and `countMainIndexValidAndRated(vertical, config)`;
 - the ImpactScore statistics of a vertical (`impactScoreVerticalStats`, its
   outdated count included) and the brand scores (`BrandScoreService`,
   front-api);

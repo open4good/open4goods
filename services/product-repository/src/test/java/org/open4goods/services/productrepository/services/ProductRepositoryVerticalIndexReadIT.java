@@ -108,7 +108,7 @@ class ProductRepositoryVerticalIndexReadIT {
                 .isEqualTo(1L);
         assertThat(global.getScoreRange("ECOSCORE", "tv", 100)).isEqualTo(new ScoreRange(3.0, 4.0));
         assertThat(routed.getScoreRange("ECOSCORE", "tv", 100)).isEqualTo(new ScoreRange(3.0, 5.0));
-        assertThat(routed.countMainIndexValidAndRated("tv")).isEqualTo(3L);
+        assertThat(routed.countMainIndexValidAndRated("tv", null)).isEqualTo(3L);
     }
 
     @Test
@@ -119,7 +119,7 @@ class ProductRepositoryVerticalIndexReadIT {
         assertThat(sitemap(global, "tv")).containsExactly(2L, 1L, 3L);
         assertThat(sitemap(routed, "tv")).containsExactly(4L, 2L, 1L, 3L);
 
-        assertThat(routed.getRandomProducts("tv", 10)).extracting(Product::getId)
+        assertThat(routed.getRandomProducts("tv", null, 10)).extracting(Product::getId)
                 .containsExactlyInAnyOrder(1L, 2L, 4L);
     }
 
@@ -146,12 +146,12 @@ class ProductRepositoryVerticalIndexReadIT {
 
     @Test
     void ratedCountsOfEveryVerticalReadTheCommonAliasWhenEveryListedIndexExists() {
-        assertThat(global.countMainIndexHavingImpactScore()).isEqualTo(4L);
-        assertThat(global.countMainIndexValidAndRated()).isEqualTo(4L);
-        assertThat(indexed.countMainIndexHavingImpactScore()).as("1, 2, 4, 10, 12").isEqualTo(5L);
-        assertThat(indexed.countMainIndexValidAndRated()).isEqualTo(5L);
+        assertThat(global.countMainIndexHavingImpactScore(Map.of())).isEqualTo(4L);
+        assertThat(global.countMainIndexValidAndRated(Map.of())).isEqualTo(4L);
+        assertThat(indexed.countMainIndexHavingImpactScore(Map.of())).as("1, 2, 4, 10, 12").isEqualTo(5L);
+        assertThat(indexed.countMainIndexValidAndRated(Map.of())).isEqualTo(5L);
         // laptop has no index: the common alias would miss it
-        assertThat(routed.countMainIndexHavingImpactScore()).isEqualTo(4L);
+        assertThat(routed.countMainIndexHavingImpactScore(Map.of())).isEqualTo(4L);
     }
 
     @Test
