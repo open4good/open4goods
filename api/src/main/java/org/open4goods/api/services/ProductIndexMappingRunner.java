@@ -3,9 +3,18 @@ package org.open4goods.api.services;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Supplier;
 
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +24,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexInformation;
 import org.springframework.data.elasticsearch.core.IndexOperations;
+import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.stereotype.Component;
 
@@ -39,6 +49,16 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * indexed: the products whose attributes need a new field (the {@code provenance} of an attribute never mapped
  * before) kept their former attributes through every batch and sanitisation (GOU-4461). The limit was only read when
  * the index was created; it is now raised on the existing index too, never lowered.
+ * <p>
+ * <b>Lean global mapping (ADR 0026, section 4, lot 5).</b> When every vertical has its own index
+ * ({@code product-index.vertical-indexes} holds every vertical), the searches on scores and indexed attributes read the
+ * vertical indexes: the mapping is then created or put with {@code dynamic: false} on {@code scores} and
+ * {@code attributes.indexed}. A new key stays in {@code _source} and adds no field to the global index; the keys
+ * mapped before stay. Otherwise {@code product-mappings.json} is applied as is ({@code dynamic: true}) and the
+ * verticals without index are logged. After each mapping, the fields of each concrete index are counted and logged;
+ * above {@code api.product-index-mapping.max-fields} (0 disables the check) an ERROR is logged and the api stops
+ * starting: the field limit of the index would soon reject products again (GOU-4461).
+ * <p>
  * At most {@value #MAX_ATTEMPTS} attempts, the delay between two of them doubling from
  * {@code api.product-index-mapping.retry-delay} (default 2 s). Each failure is logged at WARN with its full stack
  * trace, {@code Caused by} included. After the last one, an ERROR is logged and the api keeps starting: the index
@@ -79,23 +99,63 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
     private final Duration retryDelay;
     private final Sleeper sleeper;
     private final TotalFieldsLimitWriter totalFieldsLimitWriter;
+    /** Whether the global mapping is applied lean, read at each run */
+    private final Supplier<Boolean> leanGlobal;
+    /** Fields above which the api stops starting, 0 or less: no check */
+    private final long maxFields;
 
     /**
      * @param elasticsearchOperations the api Elasticsearch template
      * @param retryDelay              delay before the second attempt, doubled before the third
+     * @param maxFields               fields above which the api stops starting, 0 or less: no check
+     * @param verticalIndexes         verticals written to their own index
+     * @param verticalsConfigService  the configured verticals
      */
     @Autowired
     public ProductIndexMappingRunner(ElasticsearchOperations elasticsearchOperations, ElasticsearchClient client,
-            @Value("${api.product-index-mapping.retry-delay:PT2S}") Duration retryDelay) {
-        this(elasticsearchOperations, retryDelay, delay -> Thread.sleep(delay), clientWriter(client));
+            @Value("${api.product-index-mapping.retry-delay:PT2S}") Duration retryDelay,
+            @Value("${api.product-index-mapping.max-fields:1800}") long maxFields,
+            @Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes,
+            VerticalsConfigService verticalsConfigService) {
+        this(elasticsearchOperations, retryDelay, delay -> Thread.sleep(delay), clientWriter(client),
+                () -> everyVerticalIndexed(verticalIndexes, verticalsConfigService.getConfigsWithoutDefault().stream()
+                        .map(VerticalConfig::getId).toList()),
+                maxFields);
+    }
+
+    /** The global mapping applied as is, without field check. */
+    ProductIndexMappingRunner(ElasticsearchOperations elasticsearchOperations, ElasticsearchClient client,
+            Duration retryDelay) {
+        this(elasticsearchOperations, retryDelay, delay -> Thread.sleep(delay), clientWriter(client), () -> false, 0);
     }
 
     ProductIndexMappingRunner(ElasticsearchOperations elasticsearchOperations, Duration retryDelay, Sleeper sleeper,
             TotalFieldsLimitWriter totalFieldsLimitWriter) {
+        this(elasticsearchOperations, retryDelay, sleeper, totalFieldsLimitWriter, () -> false, 0);
+    }
+
+    ProductIndexMappingRunner(ElasticsearchOperations elasticsearchOperations, Duration retryDelay, Sleeper sleeper,
+            TotalFieldsLimitWriter totalFieldsLimitWriter, Supplier<Boolean> leanGlobal, long maxFields) {
         this.elasticsearchOperations = elasticsearchOperations;
         this.retryDelay = retryDelay;
         this.sleeper = sleeper;
         this.totalFieldsLimitWriter = totalFieldsLimitWriter;
+        this.leanGlobal = leanGlobal;
+        this.maxFields = maxFields;
+    }
+
+    /**
+     * @return true when every configured vertical is written to its own index; the others are logged
+     */
+    static boolean everyVerticalIndexed(Collection<String> verticalIndexes, Collection<String> verticals) {
+        Set<String> missing = new TreeSet<>(verticals);
+        missing.removeAll(verticalIndexes);
+        if (verticals.isEmpty() || !missing.isEmpty()) {
+            LOGGER.info("Products index mapping: scores and attributes.indexed stay dynamic, verticals {} have no index"
+                    + " of their own ({})", missing, ProductIndexWriter.VERTICAL_INDEXES_PROPERTY);
+            return false;
+        }
+        return true;
     }
 
     /** Writes the limit with {@code PUT <index>/_settings}, a dynamic setting applied to the open index. */
@@ -110,7 +170,8 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
     }
 
     /**
-     * Creates the products index or puts its mapping, retrying on failure. Never throws.
+     * Creates the products index or puts its mapping, retrying on failure. Throws only when the index holds more than
+     * {@code max-fields} fields.
      *
      * @return the action applied, or empty when every attempt failed
      */
@@ -126,15 +187,25 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
         }
         Duration delay = retryDelay;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            Action action;
+            long fields;
             try {
-                Action action = applyOnce(index);
-                LOGGER.info("Products index mapping: index {}, action {}, attempt {}/{}, {} ms", index,
-                        action, attempt, MAX_ATTEMPTS, elapsedMillis(start));
-                return Optional.of(action);
+                boolean lean = leanGlobal.get();
+                action = applyOnce(index, lean);
+                fields = fieldCount(elasticsearchOperations.indexOps(Product.class));
+                LOGGER.info("Products index mapping: index {}, action {}, attempt {}/{}, {} fields, scores and"
+                        + " attributes.indexed {}, {} ms", index, action, attempt, MAX_ATTEMPTS, fields,
+                        lean ? "not dynamic" : "dynamic", elapsedMillis(start));
             } catch (RuntimeException e) {
                 // Last argument without placeholder: SLF4J prints the full stack trace, Caused by included.
                 LOGGER.warn("Products index mapping: index {}, attempt {}/{} failed", index, attempt,
                         MAX_ATTEMPTS, e);
+                action = null;
+                fields = 0;
+            }
+            if (action != null) {
+                requireFieldCount(index, fields);
+                return Optional.of(action);
             }
             if (attempt < MAX_ATTEMPTS) {
                 try {
@@ -154,19 +225,78 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
         return Optional.empty();
     }
 
-    private Action applyOnce(String index) {
+    private Action applyOnce(String index, boolean lean) {
         IndexOperations indexOperations = elasticsearchOperations.indexOps(Product.class);
         if (!indexOperations.exists()) {
             if (!Product.DEFAULT_REPO.equals(index)) {
                 throw new IllegalStateException("alias " + index + " absent: create it over "
                         + Product.DEFAULT_REPO + " first (docs/operations/product-index-alias.md)");
             }
-            requireAcknowledged(indexOperations.createWithMapping(), "index creation");
+            requireAcknowledged(lean
+                    ? indexOperations.create(indexOperations.createSettings(), lean(indexOperations.createMapping()))
+                    : indexOperations.createWithMapping(), "index creation");
             return Action.CREATED;
         }
         raiseTotalFieldsLimit(indexOperations);
-        requireAcknowledged(indexOperations.putMapping(), "put mapping");
+        requireAcknowledged(lean ? indexOperations.putMapping(lean(indexOperations.createMapping()))
+                : indexOperations.putMapping(), "put mapping");
         return Action.MAPPING_UPDATED;
+    }
+
+    /**
+     * @param mapping {@code product-mappings.json}
+     * @return the mapping with {@code dynamic: false} on {@code scores} and {@code attributes.indexed}
+     */
+    static Document lean(Document mapping) {
+        Map<String, Object> properties = asMap(mapping.get("properties"));
+        asMap(properties.get("scores")).put("dynamic", "false");
+        asMap(asMap(asMap(properties.get("attributes")).get("properties")).get("indexed")).put("dynamic", "false");
+        return mapping;
+    }
+
+    /**
+     * @return the largest number of fields of the concrete indexes behind the name, as Elasticsearch counts them
+     *         against {@value #TOTAL_FIELDS_LIMIT}
+     */
+    private static long fieldCount(IndexOperations indexOperations) {
+        long max = 0;
+        for (IndexInformation information : indexOperations.getInformation()) {
+            Document mapping = information.getMapping();
+            if (mapping != null) {
+                max = Math.max(max, fieldCount(mapping.get("properties")));
+            }
+        }
+        return max;
+    }
+
+    /** Every mapped object and leaf, multi-fields included. */
+    static long fieldCount(Object properties) {
+        long count = 0;
+        if (properties instanceof Map<?, ?> fields) {
+            for (Object field : fields.values()) {
+                Map<String, Object> definition = asMap(field);
+                count += 1 + fieldCount(definition.get("properties")) + fieldCount(definition.get("fields"));
+            }
+        }
+        return count;
+    }
+
+    private void requireFieldCount(String index, long fields) {
+        if (maxFields > 0 && fields > maxFields) {
+            String message = "Products index mapping: index " + index + " holds " + fields
+                    + " fields, above api.product-index-mapping.max-fields " + maxFields
+                    + ": the api stops starting (ADR 0026, section 4)";
+            LOGGER.error(message);
+            throw new IllegalStateException(message);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asMap(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
+        }
+        throw new IllegalStateException("product-mappings.json: object expected, got " + value);
     }
 
     /**

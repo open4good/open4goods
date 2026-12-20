@@ -243,6 +243,19 @@ class ProductIndexMappingRunnerTest {
                 .contains("interrupted after 1 attempt(s)");
     }
 
+    /** ADR 0026, lot 5: the global mapping is lean only when every configured vertical has its own index. */
+    @Test
+    void leanGlobalMapping_requiresAnIndexForEveryVertical() {
+        assertThat(ProductIndexMappingRunner.everyVerticalIndexed(List.of("tv", "oven"), List.of("tv", "oven")))
+                .isTrue();
+        assertThat(ProductIndexMappingRunner.everyVerticalIndexed(List.of("tv"), List.of("tv", "oven"))).isFalse();
+        assertThat(ProductIndexMappingRunner.everyVerticalIndexed(List.of(), List.of("tv"))).isFalse();
+        assertThat(ProductIndexMappingRunner.everyVerticalIndexed(List.of(), List.of())).isFalse();
+        assertThat(events(Level.INFO)).extracting(ILoggingEvent::getFormattedMessage)
+                .contains("Products index mapping: scores and attributes.indexed stay dynamic, verticals [oven] have no"
+                        + " index of their own (product-index.vertical-indexes)");
+    }
+
     private static List<IndexInformation> information(int totalFieldsLimit) {
         return List.of(IndexInformation.of(Product.DEFAULT_REPO, totalFieldsLimit(totalFieldsLimit), null, List.of()));
     }

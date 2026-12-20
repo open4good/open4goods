@@ -100,7 +100,9 @@ index absent → création avec settings et mapping, présent → `index.mapping
 `product-mappings.json`. ES rejette un document qui ajoute un champ au-delà de la limite (le reste du bulk passe) :
 une nouvelle clé d'attribut indexé consomme plusieurs champs, surveille la marge. 3 tentatives
 (`api.product-index-mapping.retry-delay`, défaut `2s`, doublé), un WARN à pile complète par échec, puis un ERROR et
-l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWriteMapping = false` : ne les remets pas à
+l'api continue de démarrer. Lot 5 de l'ADR 0026 (GOU-4654) : quand `product-index.vertical-indexes` liste toutes les
+verticales, le mapping global est posé avec `dynamic: false` sur `scores` et `attributes.indexed` ; au-delà de
+`api.product-index-mapping.max-fields` champs (défaut 1 800), ERROR et l'api ne démarre pas. `Product` garde `createIndex = false` et `alwaysWriteMapping = false` : ne les remets pas à
 `true`, le constructeur du repository ferait de nouveau tomber `ui` et `api` sur une panne ES passagère. Doc :
 [products index mapping](../docs/operations/product-index-mapping.md).
 

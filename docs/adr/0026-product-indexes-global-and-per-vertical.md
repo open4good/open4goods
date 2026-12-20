@@ -231,3 +231,10 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   filters require several verticals (navigation), with the same existence check as lot 4a. The percentile count is
   kept one hour, the lifetime of the cached search results, not until the next batch: the front-api does not see the
   end of a batch. A percentile across several verticals matches nothing, since rankings are per vertical.
+- 2026-12-20 (GOU-4654, lot 5): `product-mappings.json` keeps `dynamic: true`. `ProductIndexMappingRunner` applies it
+  with `dynamic: false` on `scores` and `attributes.indexed` when `product-index.vertical-indexes` holds every
+  configured vertical, so a deployment without the list (production until the train brings it) keeps searchable
+  keys on the global index. It counts the fields after each mapping and stops the api start above
+  `api.product-index-mapping.max-fields` (default 1,800). The rated counts read `products-verticals` when each listed
+  vertical index exists, assuming the list holds every vertical. The score cleanup clears the vertical indexes too,
+  by update by query on `products-verticals`, so that a cleared product is not found again there.

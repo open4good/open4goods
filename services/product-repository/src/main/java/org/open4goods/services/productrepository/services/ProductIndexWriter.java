@@ -124,6 +124,13 @@ public class ProductIndexWriter {
 	}
 
 	/**
+	 * @return ids of the verticals written to their own index
+	 */
+	public Set<String> verticals() {
+		return verticals;
+	}
+
+	/**
 	 * @param verticalId a vertical id, may be null
 	 * @return true when this vertical is written to its own index
 	 */
