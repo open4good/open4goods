@@ -131,7 +131,8 @@ class CssProductInputMapperTest {
         CssProductInput input = mapper.map(p, CssTestFixtures.vertical());
         String path = ProductCanonicalUrl.fullSlug(p, CssTestFixtures.vertical(), DomainLanguage.fr);
         assertThat(path).isEqualTo("/televisions/acme-x-100-4006381333931");
-        assertThat(input.getAttributes().getCppLink()).isEqualTo("https://nudger.fr" + path);
+        assertThat(input.getAttributes().getCppLink())
+                .isEqualTo("https://nudger.fr" + path + "?utm_source=google&utm_medium=css");
         // Same expression as the button of the offer on the page (ProductMappingService#mapAggregatedPrice).
         String buttonPath = AffiliationPartnerService.CONTRIB_ENDPOINT + CssTestFixtures.affiliation()
                 .encryptAffiliationLink("darty.com", "https://darty.com/p", CssTestFixtures.GTIN);
@@ -143,6 +144,48 @@ class CssProductInputMapperTest {
                 .decryptAffiliationLink(buttonPath.substring(AffiliationPartnerService.CONTRIB_ENDPOINT.length()));
         assertThat(vote.getUrl()).isEqualTo("https://darty.com/p");
         assertThat(vote.getGtin()).isEqualTo(CssTestFixtures.GTIN);
+    }
+
+    /** GOU-4733: Plausible tells a visit from the CSS page apart; the canonical URL of the page stays bare. */
+    @Test
+    void cppLinkCarriesTheTrackingParamsOnceAndTheCanonicalUrlNone() {
+        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
+        String canonical = CssTestFixtures.eligibility().canonicalUrl(p, CssTestFixtures.vertical());
+        String cppLink = mapper.map(p, CssTestFixtures.vertical()).getAttributes().getCppLink();
+        assertThat(canonical).isEqualTo("https://nudger.fr/televisions/acme-x-100-4006381333931").doesNotContain("?");
+        assertThat(cppLink).isEqualTo(canonical + "?utm_source=google&utm_medium=css");
+        assertThat(cppLink.split("utm_source=", -1)).hasSize(2);
+        assertThat(cppLink.split("utm_medium=", -1)).hasSize(2);
+    }
+
+    @Test
+    void blankTrackingParamsLeaveTheCppLinkAsTheCanonicalUrl() {
+        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
+        for (String blank : new String[] { "", "  ", null }) {
+            CssProperties properties = new CssProperties();
+            properties.setCppLinkTrackingParams(blank);
+            CssProductInput input = CssTestFixtures.mapper(properties, Clock.fixed(NOW, ZoneOffset.UTC))
+                    .map(p, CssTestFixtures.vertical());
+            assertThat(input.getAttributes().getCppLink())
+                    .isEqualTo("https://nudger.fr/televisions/acme-x-100-4006381333931");
+        }
+    }
+
+    @Test
+    void trackingParamsJoinAnExistingQueryAndAreNeverAddedTwice() {
+        String params = "utm_source=google&utm_medium=css";
+        assertThat(CssProductInputMapper.withTrackingParams("https://nudger.fr/a", params))
+                .isEqualTo("https://nudger.fr/a?" + params);
+        assertThat(CssProductInputMapper.withTrackingParams("https://nudger.fr/a?x=1", params))
+                .isEqualTo("https://nudger.fr/a?x=1&" + params);
+        assertThat(CssProductInputMapper.withTrackingParams("https://nudger.fr/a?", "?" + params))
+                .isEqualTo("https://nudger.fr/a?" + params);
+        assertThat(CssProductInputMapper.withTrackingParams("https://nudger.fr/a#top", params))
+                .isEqualTo("https://nudger.fr/a?" + params + "#top");
+        String once = CssProductInputMapper.withTrackingParams("https://nudger.fr/a", params);
+        assertThat(CssProductInputMapper.withTrackingParams(once, params)).isEqualTo(once);
+        assertThat(CssProductInputMapper.withTrackingParams("https://nudger.fr/a?x=1&" + params, params))
+                .isEqualTo("https://nudger.fr/a?x=1&" + params);
     }
 
     /** GOU-4562: the page puts the occasion forward, so Google gets it, with the occasion offers only. */

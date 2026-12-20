@@ -105,7 +105,8 @@ through `OfferFreshnessService` and merchant domains through `MerchantDomainsSer
 "Google CSS dry run"); never send `rating`/`reviewCount`. The offer sent as headline offer is
 `OfferFreshnessService.headlineOffer`, the one of the top of the page and `offers.headlineOffer` (GOU-4562, README
 "Headline offer"): never another rule, never a fallback to another offer, and `headlineOfferLink` is its `/contrib/`
-link, never `cppLink`. The scheduled dry run (`front.css.dry-run-cron`, `-` =
+link, never `cppLink`. `cppLink` alone carries `front.css.cpp-link-tracking-params` (GOU-4733): never add it to the
+canonical URL of the page. The scheduled dry run (`front.css.dry-run-cron`, `-` =
 disabled by default) goes through `CssDryRunService#start()`; figures for monitoring come from the files only
 (`CssDryRunService#persistedReport()`, `CssSyncStatsService`, GOU-4497): never a scan or a Google call per HTTP
 request, never a GTIN in an aggregate. `GET /api/metriks/css` (`MetriksController`, `CssMetriksService`, GOU-4498)

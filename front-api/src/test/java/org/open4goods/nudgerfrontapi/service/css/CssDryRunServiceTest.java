@@ -29,6 +29,9 @@ import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import com.google.protobuf.util.JsonFormat;
+import com.google.shopping.css.v1.CssProductInput;
+
 /** Persisted report and scheduled dry run (GOU-4497): files only, no network. */
 @ExtendWith(OutputCaptureExtension.class)
 class CssDryRunServiceTest {
@@ -86,6 +89,23 @@ class CssDryRunServiceTest {
         assertThat(report.verticals().values()).singleElement()
                 .extracting(CssDryRunReport.VerticalReport::eligible, CssDryRunReport.VerticalReport::images)
                 .containsExactly(2L, new CssDryRunReport.ImageReport(1, 1, 1));
+    }
+
+    /** GOU-4733: every input of the NDJSON carries the tracking parameters on {@code cppLink}, and only there. */
+    @Test
+    void dryRunFilesCarryTheTrackedCppLink() throws Exception {
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(flagged(false)));
+
+        service().run();
+
+        List<String> lines = Files.readAllLines(tmp.resolve(CssTestFixtures.vertical().getId() + ".ndjson"));
+        assertThat(lines).isNotEmpty().allSatisfy(line -> {
+            CssProductInput.Builder input = CssProductInput.newBuilder();
+            JsonFormat.parser().merge(line, input);
+            assertThat(input.getAttributes().getCppLink()).isEqualTo(
+                    "https://nudger.fr/televisions/acme-x-100-4006381333931?utm_source=google&utm_medium=css");
+            assertThat(input.getAttributes().getHeadlineOfferLink()).doesNotContain("utm_");
+        });
     }
 
     @Test

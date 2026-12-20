@@ -839,6 +839,13 @@
       "defaultValue": "https://nudger.fr"
     },
     {
+      "name": "front.css.cpp-link-tracking-params",
+      "type": "java.lang.String",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Fixed query parameters appended to cppLink only, read by Plausible (utm_medium=css). Blank: cppLink is the canonical URL unchanged (GOU-4733).",
+      "defaultValue": "utm_source=google&utm_medium=css"
+    },
+    {
       "name": "front.css.content-language",
       "type": "java.lang.String",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
