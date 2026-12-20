@@ -326,3 +326,29 @@ done
 ```
 
 The figures go to the `mesures` document of GOU-4651.
+
+## Vertical reads of the repository (ADR 0026, lot 4a, GOU-4652)
+
+`ProductRepository` routes its vertical reads with the same property; `ui`
+(sitemap) reads it too, so the value must be the same in `api`, `front-api` and
+`ui`. For a listed vertical these reads go to `products-v-<v>`:
+
+- score counts and ranges of the vertical generation
+  (`countMainIndexHavingScore`, `countMainIndexHavingScoreWithFilters`, `countMainIndexHavingScoreThreshold`, `scoresCoverage`,
+  `getScoreRange`) and `countMainIndexValidAndRated(vertical)`;
+- the ImpactScore statistics of a vertical (`impactScoreVerticalStats`, its
+  outdated count included) and the brand scores (`BrandScoreService`,
+  front-api);
+- the sitemap of a vertical (`exportVerticalForSitemap`, `ui`) and the admin
+  random products of a vertical.
+
+`exportAllInVerticalsAdaptive` (open data impact pass, laptop coverage,
+reference projection) reads `products-v-<v>` for one vertical and
+`products-verticals` for several when each one is listed and its index exists;
+otherwise the global index. A listed vertical whose index is missing is read
+from the global index (WARN `Vertical index products-v-<v> missing, read served
+by the global index`). Queries keep their `vertical` filter, so both indexes
+give the same result. Counts on root fields (totals, excluded) and the reads by
+id stay on the global index.
+
+Beta lists `tv` in the three `application-beta.yml`; production lists nothing.

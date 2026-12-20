@@ -1,0 +1,7 @@
+# Beta-only overrides (profile `beta`, set by jvm-launch.sh of open4goods-config: spring.profiles.active=nudger,beta).
+
+# GOU-4652: TV trial of the vertical indexes (ADR 0026, lot 4a), beta only, as in the api and front-api
+# application-beta.yml. The TV sitemap reads products-v-tv, created by the api; until then the global index serves it.
+# Prod stays on the global index.
+product-index:
+  vertical-indexes: tv

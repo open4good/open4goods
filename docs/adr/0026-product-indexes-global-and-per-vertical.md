@@ -223,3 +223,7 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
 - 2026-12-20 (GOU-4697, lot 3): the index manager copies the vertical from the global index when it **creates** an
   index too, before adding its aliases (section 2, "Vertical lifecycle": the next batch no longer has to fill it), so a
   search routed to it never reads an empty index.
+- 2026-12-20 (GOU-4652, lot 4a): `ProductRepository` reads the vertical counts and statistics, the sitemap and the
+  brand scores from `products-v-<id>`. A read of several verticals uses `products-verticals` only when each index
+  exists, since the common alias would silently miss a vertical whose index is not created yet; otherwise the global
+  index. `ui` reads `product-index.vertical-indexes` too (sitemap).

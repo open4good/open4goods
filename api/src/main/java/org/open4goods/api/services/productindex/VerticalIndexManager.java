@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +49,7 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 public class VerticalIndexManager implements ApplicationRunner {
 
 	/** Alias over every vertical index. */
-	public static final String COMMON_ALIAS = "products-verticals";
+	public static final String COMMON_ALIAS = ProductIndexWriter.VERTICALS_ALIAS;
 
 	/** Prefix of the alias of a vertical index. */
 	public static final String ALIAS_PREFIX = "products-v-";

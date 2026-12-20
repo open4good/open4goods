@@ -143,7 +143,7 @@ class BrandScoreServiceTest {
         ProductRepository repository = mock(ProductRepository.class);
         @SuppressWarnings("unchecked")
         SearchHits<org.open4goods.model.product.Product> hits = mock(SearchHits.class);
-        when(repository.search(any())).thenReturn(hits);
+        when(repository.searchVertical(any(), any())).thenReturn(hits);
         AtomicLong nanos = new AtomicLong();
         BrandScoreService service = service(repository, nanos);
 
@@ -151,18 +151,18 @@ class BrandScoreServiceTest {
         service.scores("tv");
         nanos.addAndGet(Duration.ofHours(2).toNanos());
         service.scores("tv");
-        verify(repository, times(1)).search(any());
+        verify(repository, times(1)).searchVertical(any(), any());
 
         service.scores("oven");
-        verify(repository, times(2)).search(any());
+        verify(repository, times(2)).searchVertical(any(), any());
 
         nanos.addAndGet(Duration.ofHours(2).toNanos());
         service.scores("tv");
-        verify(repository, times(3)).search(any());
+        verify(repository, times(3)).searchVertical(any(), any());
 
         assertThat(service.scores("unknown")).isEmpty();
         assertThat(service.scores(null)).isEmpty();
-        verify(repository, times(3)).search(any());
+        verify(repository, times(3)).searchVertical(any(), any());
     }
 
     @Test
@@ -170,12 +170,12 @@ class BrandScoreServiceTest {
         ProductRepository repository = mock(ProductRepository.class);
         @SuppressWarnings("unchecked")
         SearchHits<org.open4goods.model.product.Product> hits = mock(SearchHits.class);
-        when(repository.search(any())).thenThrow(new IllegalStateException("es down")).thenReturn(hits);
+        when(repository.searchVertical(any(), any())).thenThrow(new IllegalStateException("es down")).thenReturn(hits);
         BrandScoreService service = service(repository, new AtomicLong());
 
         assertThatThrownBy(() -> service.scores("tv")).isInstanceOf(IllegalStateException.class);
         assertThat(service.scores("tv")).isPresent();
-        verify(repository, times(2)).search(any());
+        verify(repository, times(2)).searchVertical(any(), any());
     }
 
     private BrandScoreService service(ProductRepository repository, AtomicLong nanos) {
