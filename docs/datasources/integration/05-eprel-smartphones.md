@@ -249,6 +249,18 @@ pas seulement les smartphones.
    réseau ; sans réseau, son entrée sans `eprelModel` l'empêche de retomber sur le HONOR 400. Livrée
    `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (187 smartphones HONOR avec offres et sans
    classe EPREL) : la table donne un code EPREL à 95 d'entre eux (simulation hors ligne des règles).
+   **Tables OPPO et OnePlus (GOU-4694)** : `eprel-model-aliases/smartphones/oppo.yml` et `oneplus.yml`, les 29
+   smartphones OPPO et les 8 smartphones OnePlus d'EPREL (lus le 2026-12-20 ; les tablettes `OPD` restent hors
+   verticale). Les deux marques enregistrent le code `CPH` de la version européenne : nom OPPO lu sur la page de
+   caractéristiques OPPO de chaque code ("OPPO Reno13 5G (CPH2689)"), radio 4G ou 5G sur le Global Certification
+   Forum ; nom OnePlus lu sur une page publique qui cite le code (URL en commentaire). OPPO nomme ses versions 4G sans
+   "4G" (A5, A6, A6x, A5 Pro, A6 Pro, Reno13 F) : sans réseau, ces noms ont une entrée sans `eprelModel` et ne
+   résolvent rien. Même entrée pour un autre téléphone dont le nom en contient un enregistré, sans fiche EPREL
+   (Reno14 Pro, Reno15 Pro Max, Find X9s, OnePlus 13s, et "Nord 5G" / "Nord CE 5G", les premiers Nord, qui se lisent
+   "nord 5 g"). OnePlus Nord 6 et Nord CE 6 sont enregistrés sous leur nom commercial, recopié tel quel. Livrées
+   `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (160 smartphones OPPO et 127 OnePlus avec offres et
+   sans classe EPREL) : les tables donnent un code EPREL à 32 OPPO et 42 OnePlus (simulation hors ligne des règles) ;
+   le reste est surtout d'avant le 2025-06-20, sans fiche.
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 

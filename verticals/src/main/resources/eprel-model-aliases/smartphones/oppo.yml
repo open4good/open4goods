@@ -1,0 +1,116 @@
+# OPPO: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# OPPO registers in EPREL the regulatory code of the European version (CPH2689 for the Reno13 5G), that offers
+# rarely print: they give the commercial name. 160 OPPO smartphones with offers were left without EPREL data in
+# prod on 2026-12-20 (GOU-4685, document `diagnostic`, cause A5). EprelCompletionService adds the resolved code to
+# the model candidates of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each OPPO launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = OPPO with
+#     deviceType = SMARTPHONE: every model there must be in this file (the TABLET ones, OPD codes, OPPO Pad, are out
+#     of the smartphones vertical).
+#  2. Read the name of the code on the OPPO specifications page, which prints "OPPO <name> (CPHxxxx)"; never from
+#     memory. The Global Certification Forum gives the radio (LTE only or 5G NR), not the name.
+#  3. OPPO names its 4G versions without "4G" (A5, A6, A6x, A5 Pro): a name sold as 4G and 5G is recognised with
+#     the network only; the name without network gets an entry without eprelModel, whose vote counts in the total
+#     and never wins. So does a name that contains a registered one but is another phone ("Find X9s" is not the
+#     Find X9, "Reno15 Pro Max" is not the Reno15 Pro).
+brand: OPPO
+source: >-
+  OPPO specifications pages (one per code, read 2026-12-20, URL in each comment), Global Certification Forum for
+  the radio; EPREL index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  # Reno13 series
+  - eprelModel: CPH2689 # oppo.com/uk/smartphones/series-reno/reno13/specs/
+    names: ["Reno13"]
+  - eprelModel: CPH2697 # oppo.com/uk/smartphones/series-reno/reno13-pro/specs/
+    names: ["Reno13 Pro"]
+  # also "Reno13 FS 5G" (oppo.com/uk, lu)
+  - eprelModel: CPH2699 # oppo.com/uk/smartphones/series-reno/reno13-f-5g/specs/
+    names: ["Reno13 F 5G", "Reno13 FS"]
+  # the 4G Reno13 F (CPH2701, oppo.com/en/smartphones/series-reno/reno13-f-4g/specs/) has no EPREL record; sold as
+  # 4G and 5G, the name without network decides nothing
+  - names: ["Reno13 F 4G", "Reno13 F"]
+  # Reno14 series
+  - eprelModel: CPH2737 # oppo.com/ae/smartphones/series-reno/reno14/specs/
+    names: ["Reno14"]
+  # also "Reno14 FS 5G" (oppo.com/lu)
+  - eprelModel: CPH2743 # oppo.com/en/smartphones/series-reno/reno14-f-5g/specs/
+    names: ["Reno14 F", "Reno14 FS"]
+  # Reno14 Pro (CPH2739, oppo.com/en/smartphones/series-reno/reno14-pro/specs/) has no EPREL record: must not fall
+  # back to the Reno14
+  - names: ["Reno14 Pro"]
+  # Reno15 series
+  - eprelModel: CPH2825 # oppo.com/lu/smartphones/series-reno/reno15/specs/
+    names: ["Reno15"]
+  # European name; OPPO India sells CPH2813 as "Reno15 Pro Mini" and gives "Reno15 Pro" to CPH2811 (Pro Max)
+  - eprelModel: CPH2813 # oppo.com/lu/smartphones/series-reno/reno15-pro/specs/
+    names: ["Reno15 Pro"]
+  # also "Reno15 FS 5G" (oppo.com/uk)
+  - eprelModel: CPH2801 # oppo.com/en/smartphones/series-reno/reno15-f/specs/
+    names: ["Reno15 F", "Reno15 FS"]
+  # Reno15 Pro Max (CPH2811, oppo.com/en/smartphones/series-reno/reno15-pro-max/specs/) has no EPREL record: must
+  # not fall back to the Reno15 Pro
+  - names: ["Reno15 Pro Max"]
+  # Reno16 series
+  - eprelModel: CPH2865 # oppo.com/lu/smartphones/series-reno/reno16/specs/
+    names: ["Reno16"]
+  - eprelModel: CPH2863 # oppo.com/uk/smartphones/series-reno/reno16-pro/specs/
+    names: ["Reno16 Pro"]
+  # also "Reno16 FS 5G" (oppo.com/uk)
+  - eprelModel: CPH2859 # oppo.com/uk/smartphones/series-reno/reno16-f/specs/
+    names: ["Reno16 F", "Reno16 FS"]
+  # A5 series
+  - eprelModel: CPH2727 # oppo.com/ng/smartphones/series-a/a5/specs/ (LTE only)
+    names: ["OPPO A5 4G", "A5 4G"]
+  - eprelModel: CPH2735 # oppo.com/my/smartphones/series-a/a5-5g/specs/
+    names: ["OPPO A5 5G", "A5 5G"]
+  - eprelModel: CPH2711 # oppo.com/lk/smartphones/series-a/a5-pro/specs/ (LTE only)
+    names: ["OPPO A5 Pro 4G", "A5 Pro 4G"]
+  - eprelModel: CPH2695 # oppo.com/uk/smartphones/series-a/a5-pro-5g/specs/
+    names: ["OPPO A5 Pro 5G", "A5 Pro 5G"]
+  # the A5x 5G (CPH2733, oppo.com/in/smartphones/series-a/a5x-5g/specs/) has no EPREL record
+  - eprelModel: CPH2725 # oppo.com/en/smartphones/series-a/a5x/specs/ (LTE only)
+    names: ["OPPO A5x 4G", "A5x 4G"]
+  # sold as 4G and 5G: the network decides
+  - names: ["OPPO A5", "A5", "OPPO A5 Pro", "A5 Pro", "OPPO A5x", "A5x"]
+  # A6 series
+  - eprelModel: CPH2817 # oppo.com/eg-en/smartphones/series-a/a6/specs/ (LTE only)
+    names: ["OPPO A6 4G", "A6 4G"]
+  - eprelModel: CPH2831 # oppo.com/lu/smartphones/series-a/a6-5g/specs/
+    names: ["OPPO A6 5G", "A6 5G"]
+  - eprelModel: CPH2819 # oppo.com/tz/smartphones/series-a/a6x/specs/ (LTE only)
+    names: ["OPPO A6x 4G", "A6x 4G"]
+  - eprelModel: CPH2783 # oppo.com/sa-en/smartphones/series-a/a6x-5g/specs/
+    names: ["OPPO A6x 5G", "A6x 5G"]
+  # the 4G A6 Pro (CPH2799) has no EPREL record
+  - eprelModel: CPH2781 # oppo.com/en/smartphones/series-a/a6-pro-5g/specs/
+    names: ["OPPO A6 Pro 5G", "A6 Pro 5G"]
+  - eprelModel: CPH2891 # oppo.com/en/smartphones/series-a/a6k/specs/ (LTE only)
+    names: ["OPPO A6k", "A6k"]
+  # sold as 4G and 5G: the network decides
+  - names: ["OPPO A6", "A6", "OPPO A6x", "A6x", "OPPO A6 Pro", "A6 Pro"]
+  # A7 series
+  - eprelModel: CPH2931 # oppo.com/en/smartphones/series-a/a7-pro-5g/specs/
+    names: ["OPPO A7 Pro", "A7 Pro"]
+  - eprelModel: CPH2909 # oppo.com/ch/smartphones/series-a/a7-pro-max-5g/specs/
+    names: ["OPPO A7 Pro Max", "A7 Pro Max"]
+  # Find X9 and X10 series
+  - eprelModel: CPH2797 # oppo.com/en/smartphones/series-find/find-x9/specs/
+    names: ["Find X9"]
+  - eprelModel: CPH2791 # oppo.com/en/smartphones/series-find-x/find-x9-pro/specs/
+    names: ["Find X9 Pro"]
+  - eprelModel: CPH2841 # oppo.com/uk/smartphones/series-find-x/find-x9-ultra/specs/
+    names: ["Find X9 Ultra"]
+  # Find X9s (CPH2873, oppo.com/en/smartphones/series-find-x/find-x9s/specs/) has no EPREL record: must not fall
+  # back to the Find X9
+  - names: ["Find X9s"]
+  - eprelModel: CPH2911 # oppo.com/uk/smartphones/series-find-x/find-x10/specs/
+    names: ["Find X10"]
+  - eprelModel: CPH2913 # oppo.com/uk/smartphones/series-find-x/find-x10-pro-max/specs/
+    names: ["Find X10 Pro Max"]

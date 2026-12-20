@@ -545,4 +545,114 @@ class SmartphoneEprelMappingTest {
         assertThat(honor.resolveEprelModel("HONOR", List.of("Coque pour Honor 400 Lite"))).isEmpty();
         assertThat(honor.resolveEprelModel("SAMSUNG", List.of("Honor 400 Lite"))).isEmpty();
     }
+
+    private static EprelModelAliasTable table(String file) throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/" + file).getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4694: the OPPO and OnePlus tables are shipped disabled, so the vertical loader skips them. */
+    @Test
+    void oppoAndOnePlusTablesAreShippedDisabledAndSkipped() throws Exception {
+        assertThat(table("oppo.yml").isEnabled()).isFalse();
+        assertThat(table("oneplus.yml").isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("OPPO", "ONEPLUS");
+    }
+
+    /**
+     * GOU-4694: every OPPO and OnePlus smartphone registered in EPREL (eprel-products, productGroup
+     * smartphonestablets20231669, deviceType SMARTPHONE, read on 2026-12-20) is in its table.
+     */
+    @Test
+    void oppoAndOnePlusTablesCoverEverySmartphoneRegisteredInEprel() throws Exception {
+        assertThat(table("oppo.yml").getModels()).extracting(EprelModelAlias::eprelModel)
+                .filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("CPH2689", "CPH2695", "CPH2697", "CPH2699", "CPH2711", "CPH2725",
+                        "CPH2727", "CPH2735", "CPH2737", "CPH2743", "CPH2781", "CPH2783", "CPH2791", "CPH2797",
+                        "CPH2801", "CPH2813", "CPH2817", "CPH2819", "CPH2825", "CPH2831", "CPH2841", "CPH2859",
+                        "CPH2863", "CPH2865", "CPH2891", "CPH2909", "CPH2911", "CPH2913", "CPH2931");
+        assertThat(table("oneplus.yml").getModels()).extracting(EprelModelAlias::eprelModel)
+                .filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("CPH2645", "CPH2653", "CPH2709", "CPH2719", "CPH2747", "CPH2769",
+                        "OnePlus Nord 6", "OnePlus Nord CE 6");
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void oppoTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable oppo = table("oppo.yml");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo Reno 13 6,59\" 5G Double nano SIM 256 Go"
+                + " Bleu saphir"))).contains("CPH2689");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo Reno 13 Pro 6,83\" 5G Double nano SIM"
+                + " 512 Go Violet papillon"))).contains("CPH2697");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo Reno13 F 256 Go Bleu bleu",
+                "OPPO Reno13 F 5G - 8GB RAM 256GB 667 AMOLED Bleu Luminous Dual SIM IP69",
+                "OPPO Reno13 F 5G 8GB-256GB Azul (Luminous Blue) Dual SIM"))).contains("CPH2699");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO Reno14 F 5G 8GB-256GB Verde (Luminous Green) Dual SIM")))
+                .contains("CPH2743");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO Reno15 5G 8GB-512GB Blanco (Aurora White) Dual SIM")))
+                .contains("CPH2825");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone OPPO Reno15 FS 5G 8Go RAM 512Go Chargeur"
+                + " SuperVOOC 80W inclus"))).contains("CPH2801");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Oppo - Smartphone Pack Reno 16 Fs Noir 512go 5g + Enco Air5"
+                + " Pro"))).contains("CPH2859");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone - OPPO - Reno16 Pro 5G - Blanc - 12 Go RAM -"
+                + " 512 Go"))).contains("CPH2863");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO A6 Pro 5G 8GB-256GB Plata (Lunar Titanium) Dual SIM",
+                "Smartphone Oppo A6 Pro 8 Go de RAM 256 Go Titane Lunaire gris",
+                "OPPO A6 Pro 5G – 8GB RAM 256GB Lunar Titanium (gris) – Dual SIM IP69 AMOLED 120Hz")))
+                .contains("CPH2781");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone OPPO Find X9 Pro 5G 16Go 512Go Blanc EU version")))
+                .contains("CPH2791");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone OPPO Find X9 Ultra 1 To"))).contains("CPH2841");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO Find X10 5G Mist Grey 12+512 Go 80w chargeur et Enco"
+                + " Clip2 inclus"))).contains("CPH2911");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO Find X10 Pro Max 16Go/512 Blanc"))).contains("CPH2913");
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo A6x 4G 4 Go/128 Go Noir Violet noir")))
+                .contains("CPH2819");
+        // a regulatory code given by a feed
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("CPH2689"))).contains("CPH2689");
+        // sold as 4G and 5G: without network, nothing
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo Reno13 F 256 Go Bleu bleu"))).isEmpty();
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo A6 Pro 8 Go de RAM 256 Go"))).isEmpty();
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO A5 128 Go Noir"))).isEmpty();
+        // other phones whose name contains a registered one
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("SMARTPHONE - Oppo Reno14 Pro 5G Blanc 12Go 512Go",
+                "Oppo Reno 14 Pro Blanc 12/512GB"))).isEmpty();
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO Reno15 Pro Max 5G", "Oppo Reno 15 Pro Max 12/512GB"
+                + " Doré"))).isEmpty();
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Smartphone Oppo Find X9S 12/512GB Orange", "Oppo Find X9S")))
+                .isEmpty();
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("OPPO A54 5G 64Go Noir"))).isEmpty();
+        assertThat(oppo.resolveEprelModel("OPPO", List.of("Coque pour OPPO Reno13 F 5G"))).isEmpty();
+        assertThat(oppo.resolveEprelModel("ONEPLUS", List.of("OPPO Reno13 F 5G"))).isEmpty();
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void onePlusTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable onePlus = table("oneplus.yml");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus 15 5G 256 Go Infinite Black")))
+                .contains("CPH2747");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus 15R 5G Dual-SIM 256 Go Noir",
+                "Smartphone Oneplus 15r 12 Gb Ram 512 Gb Charcoal"))).contains("CPH2769");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("Smartphone OnePlus 13R 5G Débloqué Double SIM 12 Go/16"
+                + " Go de RAM 256 Go/512 Go 12/512GB noir"))).contains("CPH2645");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus 13 5G 12 Go/256 Go Noir"))).contains("CPH2653");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("Smartphone - ONEPLUS - OnePlus Nord 5 - 8 Go RAM -"
+                + " 256 Go - AMOLED 144 Hz"))).contains("CPH2709");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus Nord CE5 5G 8+256GB Batterie 5200mAh")))
+                .contains("CPH2719");
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus Nord CE 6 5G 8/256 Go")))
+                .contains("OnePlus Nord CE 6");
+        // other phones whose name contains a registered one
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("Smartphone OnePlus 13s Double nano SIM 512 Go 6.32''"
+                + " Noir"))).isEmpty();
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus Nord 5G 12Go/256Go Bleu (Blue Marble) Dual"
+                + " SIM", "Smartphone Nord 5G 128 Go Double SIM Gris onyx"))).isEmpty();
+        assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus Nord CE 5G 128 Go"))).isEmpty();
+        assertThat(onePlus.resolveEprelModel("OPPO", List.of("OnePlus 15 5G 256 Go"))).isEmpty();
+    }
 }
