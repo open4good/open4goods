@@ -6,6 +6,8 @@ import java.util.Optional;
 
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductIndexability;
+import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubset;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -13,8 +15,9 @@ import org.open4goods.verticals.VerticalsConfigService;
 
 /**
  * {@link CatalogLookup} backed by the product index and the verticals configuration. A product has an active offer
- * when its offers count is positive, and is rated when it holds an ImpactScore that its last assessment did not
- * flag as {@code NOT_RATED}.
+ * when its offers count is positive, and is rated when it holds an ImpactScore of its vertical's current methodology
+ * ({@link ProductIndexability#shownImpactScore}, GOU-4666) that its last assessment did not flag as
+ * {@code NOT_RATED}.
  */
 public class ElasticCatalogLookup implements CatalogLookup {
 
@@ -48,8 +51,11 @@ public class ElasticCatalogLookup implements CatalogLookup {
         Double score = null;
         boolean notRated = product.getImpactScoreMeta() != null
                 && org.open4goods.model.product.ImpactScoreMeta.Status.NOT_RATED.name().equals(product.getImpactScoreMeta().getStatus());
-        if (product.ecoscore() != null && product.ecoscore().getValue() != null && !notRated) {
-            score = product.ecoscore().getValue();
+        // A V1 or legacy score of a vertical now in V2 is not shown on the site: not a score here either
+        Score shown = ProductIndexability.shownImpactScore(product,
+                verticalsConfigService.getConfigById(product.getVertical()));
+        if (shown != null && shown.getValue() != null && !notRated) {
+            score = shown.getValue();
         }
         BigDecimal price = product.bestPrice() == null || product.bestPrice().getPrice() == null ? null
                 : BigDecimal.valueOf(product.bestPrice().getPrice());
