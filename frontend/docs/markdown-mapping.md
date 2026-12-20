@@ -389,7 +389,7 @@ A blog post with `draft: true` is reviewed on beta before it is published:
 
 The flag is the server-only runtime config `blogShowDrafts`, set by
 `NUXT_BLOG_SHOW_DRAFTS=true` in open4goods-config's
-`configs/beta/frontend/.env` only (beta is behind HTTP Basic Auth). A post with
+`configs/beta/frontend/.env` only (beta is reserved to signed-in team accounts). A post with
 `published: false` is never served. Publishing a reviewed draft is a one-line
 change: `draft: false`, with `date` and `updatedAt` set to the publication day
 for a new post; a rewrite of a post already published keeps its `date` and

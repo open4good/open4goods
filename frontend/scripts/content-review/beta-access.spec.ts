@@ -1,11 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-  BETA_ACCESS_HEADER,
-  BETA_ORIGIN,
-  betaAccess,
-  isBetaUrl,
-} from './beta-access'
+import { BETA_ACCESS_HEADER, betaAccess, isBetaUrl } from './beta-access'
 
 describe('betaAccess', () => {
   it('sends the access token header alone when only BETA_ACCESS_TOKEN is set', () => {
@@ -14,37 +9,17 @@ describe('betaAccess', () => {
     })
   })
 
-  it('falls back to Basic auth when only BETA_BASIC_AUTH is set', () => {
-    expect(betaAccess({ BETA_BASIC_AUTH: 'qa:se:cret' })).toEqual({
+  it('ignores BETA_BASIC_AUTH: the beta no longer accepts Basic auth', () => {
+    expect(
+      betaAccess({ BETA_ACCESS_TOKEN: 'tok-123', BETA_BASIC_AUTH: 'qa:secret' })
+    ).toEqual({ headers: { [BETA_ACCESS_HEADER]: 'tok-123' } })
+    expect(betaAccess({ BETA_BASIC_AUTH: 'qa:secret' })).toEqual({
       headers: {},
-      httpCredentials: {
-        username: 'qa',
-        password: 'se:cret',
-        origin: BETA_ORIGIN,
-      },
     })
-  })
-
-  it('uses both during the transition', () => {
-    const access = betaAccess({
-      BETA_ACCESS_TOKEN: 'tok-123',
-      BETA_BASIC_AUTH: 'qa:secret',
-    })
-    expect(access.headers).toEqual({ [BETA_ACCESS_HEADER]: 'tok-123' })
-    expect(access.httpCredentials?.username).toBe('qa')
   })
 
   it('returns nothing without any secret', () => {
     expect(betaAccess({})).toEqual({ headers: {} })
-  })
-
-  it('rejects a Basic value without separator and does not echo it', () => {
-    expect(() => betaAccess({ BETA_BASIC_AUTH: 'nocolon' })).toThrow(
-      'BETA_BASIC_AUTH must be user:password'
-    )
-    expect(() => betaAccess({ BETA_BASIC_AUTH: 'nocolon' })).not.toThrow(
-      /nocolon/
-    )
   })
 })
 

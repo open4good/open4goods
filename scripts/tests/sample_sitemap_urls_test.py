@@ -120,7 +120,7 @@ class SampleSitemapUrlsCheckTest(unittest.TestCase):
             headers = sampler.request_headers()
         self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
         self.assertNotIn("Authorization", headers)
-        env = {sampler.ACCESS_TOKEN_ENV: "tok-123", sampler.BETA_BASIC_AUTH_ENV: "qa:secret"}
+        env = {sampler.ACCESS_TOKEN_ENV: "tok-123", sampler.BASIC_AUTH_ENV: "qa:secret"}
         with unittest.mock.patch.dict("os.environ", env, clear=True):
             headers = sampler.request_headers()
         self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
@@ -128,12 +128,9 @@ class SampleSitemapUrlsCheckTest(unittest.TestCase):
         with unittest.mock.patch.dict("os.environ", {}, clear=True):
             self.assertNotIn("X-Nudger-Beta-Access", sampler.request_headers())
 
-    def test_beta_basic_auth_is_a_fallback(self) -> None:
-        with unittest.mock.patch.dict("os.environ", {sampler.BETA_BASIC_AUTH_ENV: "qa:secret"}, clear=True):
-            self.assertEqual(sampler.request_headers()["Authorization"], "Basic cWE6c2VjcmV0")
-        env = {sampler.BASIC_AUTH_ENV: "a:b", sampler.BETA_BASIC_AUTH_ENV: "qa:secret"}
-        with unittest.mock.patch.dict("os.environ", env, clear=True):
-            self.assertEqual(sampler.request_headers()["Authorization"], "Basic YTpi")
+    def test_beta_basic_auth_is_ignored(self) -> None:
+        with unittest.mock.patch.dict("os.environ", {"BETA_BASIC_AUTH": "qa:secret"}, clear=True):
+            self.assertNotIn("Authorization", sampler.request_headers())
 
 
 if __name__ == "__main__":

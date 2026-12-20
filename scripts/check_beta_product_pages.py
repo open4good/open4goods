@@ -28,10 +28,9 @@ Before the check, ``--wait-timeout`` seconds at most are spent waiting for the f
 seconds; a 403 or 429 stops the run instead of retrying.
 
 The protected beta is reached with the secrets of the ``beta`` GitHub Environment (GOU-3902):
-``BETA_ACCESS_TOKEN`` is sent as the ``X-Nudger-Beta-Access`` header and ``BETA_BASIC_AUTH=user:password``
-as ``Authorization: Basic``; both are sent when both are set (transition to the site SSO, GOU-3897).
-The values are never printed. With ``--require-auth`` and neither variable set, the run fails at once
-with an explicit error instead of checking pages that would answer 401.
+``BETA_ACCESS_TOKEN`` is sent as the ``X-Nudger-Beta-Access`` header (the beta no longer accepts Basic
+auth, GOU-3905). The value is never printed. With ``--require-auth`` and the variable unset, the run fails
+at once with an explicit error instead of checking pages that would answer 401.
 
 Example::
 
@@ -41,7 +40,6 @@ Example::
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import math
 import os
@@ -58,7 +56,6 @@ from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 USER_AGENT = "open4goods-beta-product-check/1.0"
-BASIC_AUTH_ENV = "BETA_BASIC_AUTH"
 ACCESS_TOKEN_ENV = "BETA_ACCESS_TOKEN"
 ACCESS_TOKEN_HEADER = "X-Nudger-Beta-Access"
 DEFAULT_PAGES = Path(__file__).resolve().parent / "beta-product-pages.json"
@@ -208,15 +205,9 @@ def evaluate(page: Page, response: Response) -> CheckResult:
 
 
 def beta_auth_headers() -> dict[str, str]:
-    """Beta access headers: the access token first, Basic auth as the fallback, both during the transition."""
-    headers = {}
+    """Beta access header: the access token, when set."""
     token = os.environ.get(ACCESS_TOKEN_ENV)
-    if token:
-        headers[ACCESS_TOKEN_HEADER] = token
-    credentials = os.environ.get(BASIC_AUTH_ENV)
-    if credentials:
-        headers["Authorization"] = "Basic " + base64.b64encode(credentials.encode("utf-8")).decode("ascii")
-    return headers
+    return {ACCESS_TOKEN_HEADER: token} if token else {}
 
 
 def request_headers() -> dict[str, str]:
@@ -421,13 +412,13 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
     parser.add_argument(
         "--require-auth",
         action="store_true",
-        help=f"Fail at once when neither {ACCESS_TOKEN_ENV} nor {BASIC_AUTH_ENV} is set.",
+        help=f"Fail at once when {ACCESS_TOKEN_ENV} is not set.",
     )
     args = parser.parse_args(argv)
     base_url = args.base_url.rstrip("/")
 
     if args.require_auth and not beta_auth_headers():
-        message = f"neither {ACCESS_TOKEN_ENV} nor {BASIC_AUTH_ENV} is set: beta product pages cannot be checked."
+        message = f"{ACCESS_TOKEN_ENV} is not set: beta product pages cannot be checked."
         print(f"::error title=Beta product pages check failed::{message}")
         publish(f"### Beta product pages check\n\nFailed: {message}\n")
         return 1
@@ -443,7 +434,7 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
         if ready.status not in (200, *REDIRECT_STATUSES):
             stopped = f"{pages[0].path} not ready after {args.wait_timeout:.0f} s: {ready.status or ready.error}"
             if ready.status == 401:
-                stopped = f"HTTP 401 on {pages[0].path}: set {ACCESS_TOKEN_ENV} or {BASIC_AUTH_ENV} (beta access)"
+                stopped = f"HTTP 401 on {pages[0].path}: set {ACCESS_TOKEN_ENV} (beta access)"
             publish(report(base_url, [], stopped))
             return 1
     results, stopped = check_pages(base_url, pages, fetch, args.delay, sleep)

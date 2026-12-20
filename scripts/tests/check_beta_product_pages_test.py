@@ -227,7 +227,7 @@ class MainTest(unittest.TestCase):
             return site.get(url, checker.Response(404, None, ""))
 
         stdout = io.StringIO()
-        environment = {"GITHUB_STEP_SUMMARY": str(self.summary), **({"BETA_BASIC_AUTH": "qa:secret"} if env is None else env)}
+        environment = {"GITHUB_STEP_SUMMARY": str(self.summary), **({"BETA_ACCESS_TOKEN": "tok-123"} if env is None else env)}
         with unittest.mock.patch.dict(os.environ, environment, clear=True), contextlib.redirect_stdout(stdout):
             code = checker.main(
                 ["--base-url", "https://beta.example/", "--pages", str(self.pages), *extra],
@@ -303,7 +303,7 @@ class MainTest(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertEqual(len(requested), 1)
-        self.assertIn("set BETA_ACCESS_TOKEN or BETA_BASIC_AUTH", output)
+        self.assertIn("set BETA_ACCESS_TOKEN (beta access)", output)
 
     def test_refused_source_stops_the_run_and_keeps_the_partial_report(self) -> None:
         def fetch(url: str) -> checker.Response:
@@ -323,7 +323,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(requested, [])
         self.assertIn(
-            "::error title=Beta product pages check failed::neither BETA_ACCESS_TOKEN nor BETA_BASIC_AUTH is set",
+            "::error title=Beta product pages check failed::BETA_ACCESS_TOKEN is not set",
             output,
         )
 
@@ -342,22 +342,16 @@ class MainTest(unittest.TestCase):
         self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
         self.assertNotIn("Authorization", headers)
 
-    def test_basic_auth_header_comes_from_the_environment(self) -> None:
-        with unittest.mock.patch.dict(os.environ, {"BETA_BASIC_AUTH": "qa:secret"}, clear=True):
-            headers = checker.request_headers()
-        self.assertEqual(headers["Authorization"], "Basic cWE6c2VjcmV0")
-        self.assertNotIn("X-Nudger-Beta-Access", headers)
-        with unittest.mock.patch.dict(os.environ, {}, clear=True):
-            headers = checker.request_headers()
-        self.assertNotIn("Authorization", headers)
-        self.assertNotIn("X-Nudger-Beta-Access", headers)
-
-    def test_both_secrets_are_sent_during_the_transition(self) -> None:
+    def test_basic_auth_is_no_longer_sent(self) -> None:
         env = {"BETA_ACCESS_TOKEN": "tok-123", "BETA_BASIC_AUTH": "qa:secret"}
         with unittest.mock.patch.dict(os.environ, env, clear=True):
             headers = checker.request_headers()
         self.assertEqual(headers["X-Nudger-Beta-Access"], "tok-123")
-        self.assertEqual(headers["Authorization"], "Basic cWE6c2VjcmV0")
+        self.assertNotIn("Authorization", headers)
+        with unittest.mock.patch.dict(os.environ, {"BETA_BASIC_AUTH": "qa:secret"}, clear=True):
+            headers = checker.request_headers()
+        self.assertNotIn("Authorization", headers)
+        self.assertNotIn("X-Nudger-Beta-Access", headers)
 
     def test_secret_values_never_reach_the_output(self) -> None:
         env = {"BETA_ACCESS_TOKEN": "tok-123", "BETA_BASIC_AUTH": "qa:secret"}

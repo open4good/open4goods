@@ -171,13 +171,10 @@ déploiements déclenchent donc le contrôle.
   réessayer. Toutes les fiches sont contrôlées avant le verdict : le tableau
   des échecs et celui des avertissements sont dans le résumé du job
   (`$GITHUB_STEP_SUMMARY`) et le job passe au rouge s'il y a au moins un échec.
-- **Accès** : le job lit deux secrets de l'environnement `beta`, que le
-  script ne journalise jamais : `BETA_ACCESS_TOKEN`, envoyé dans l'en-tête
-  `X-Nudger-Beta-Access`, et `BETA_BASIC_PASSWORD`, dont le job construit
-  `BETA_BASIC_AUTH` (`nudger-ci:<mot de passe>`, utilisateur propre à la CI ;
-  Fleet en dérive aussi le hash de Caddy, GOU-4015, Fleet F38), envoyé en
-  authentification Basic. Pendant la transition vers le SSO du site
-  (GOU-3897), les deux partent ensemble. Si aucun des deux n'est défini, le
+- **Accès** : le job lit le secret `BETA_ACCESS_TOKEN` de l'environnement
+  `beta`, envoyé dans l'en-tête `X-Nudger-Beta-Access` et jamais journalisé.
+  La bêta n'accepte plus l'authentification Basic depuis le passage au SSO du
+  site (GOU-3897, lot 7 GOU-3905). S'il n'est pas défini, le
   job échoue tout de suite avec une erreur explicite (`--require-auth`,
   GOU-3902) au lieu de sauter le contrôle.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de

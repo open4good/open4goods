@@ -143,12 +143,11 @@ const reviewUrl = async (
     return status
   }
 
-  const { headers: betaHeaders, httpCredentials } = betaAccess()
+  const { headers: betaHeaders } = betaAccess()
 
   // Desktop
   const desktop = await browser.newContext({
     viewport: { width: 1440, height: 900 },
-    httpCredentials,
   })
   try {
     await routeBetaHeaders(desktop, betaHeaders)
@@ -165,7 +164,7 @@ const reviewUrl = async (
 
   // Mobile: the observation used by the checks comes from this context.
   const { defaultBrowserType: _ignored, ...iphone } = devices['iPhone 13']!
-  const mobile = await browser.newContext({ ...iphone, httpCredentials })
+  const mobile = await browser.newContext({ ...iphone })
   try {
     await routeBetaHeaders(mobile, betaHeaders)
     const page = await mobile.newPage()
