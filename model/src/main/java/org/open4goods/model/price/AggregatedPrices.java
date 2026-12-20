@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.open4goods.model.Standardisable;
 import org.open4goods.model.StandardiserService;
@@ -77,11 +78,15 @@ public class AggregatedPrices implements Standardisable {
 	 * @return the offers of that bucket, cheapest first
 	 */
 	public List<AggregatedPrice> sortedBucketOffers(ProductCondition condition) {
-		final ProductCondition bucket = condition.bucket();
-		return offers.stream()
-				.filter(e -> e.getProductState() != null && e.getProductState().bucket() == bucket)
+		return bucketOffers(condition)
 				.sorted(AggregatedPrice.DISPLAY_ORDER)
 				.collect(Collectors.toList());
+	}
+
+	/** Offers of the bucket of a condition; an offer without condition is in no bucket. */
+	private Stream<AggregatedPrice> bucketOffers(ProductCondition condition) {
+		final ProductCondition bucket = condition.bucket();
+		return offers.stream().filter(e -> e.getProductState() != null && e.getProductState().bucket() == bucket);
 	}
 
 	/**
@@ -237,9 +242,12 @@ public class AggregatedPrices implements Standardisable {
 
 	}
 
+	/**
+	 * @param state a condition, replaced by its {@link ProductCondition#bucket()}
+	 * @return the lowest price of that bucket, offers without condition left out
+	 */
 	public Optional<AggregatedPrice> getMinPrice(ProductCondition state) {
-		final ProductCondition bucket = state.bucket();
-		return offers.stream().filter(e -> e.getProductState().bucket() == bucket) .min(Comparator.comparing(AggregatedPrice::getPrice)) ;
+		return bucketOffers(state).min(Comparator.comparing(AggregatedPrice::getPrice));
 	}
 
 

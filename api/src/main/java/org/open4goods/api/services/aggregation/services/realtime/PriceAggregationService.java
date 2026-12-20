@@ -59,9 +59,10 @@ import org.slf4j.Logger;
  *       of an earlier run is superseded, even when it was cheaper.</li>
  *   <li>Compute the estimated nudger contribution for each offer.</li>
  *   <li>Update min-price, offer count, and available product conditions.</li>
- *   <li>Maintain and trim a per-condition price history (max 2 years,
- *       one entry per day, computed trends), each entry with the datasource
- *       of its price. A condition without offer keeps its trimmed history but
+ *   <li>Maintain and trim a price history per condition bucket, new and second-hand
+ *       (used and refurbished together, {@link ProductCondition#bucket()}), max 2 years,
+ *       one entry per day, computed trends, each entry with the datasource
+ *       of its price. A bucket without offer keeps its trimmed history but
  *       loses its trend.</li>
  *   <li>For a product of a vertical, maintain the price history of each merchant
  *       ({@link MerchantPriceHistory}, GOU-3211): an entry per price change of
@@ -314,7 +315,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 		// Setting the product state summary
 		aggPrices.getConditions().clear();
-		aggPrices.getOffers().forEach(i -> aggPrices.getConditions().add(i.getProductState()));
+		aggPrices.getOffers().stream().map(AggregatedPrice::getProductState).filter(Objects::nonNull)
+				.forEach(aggPrices.getConditions()::add);
 	}
 
 
@@ -495,7 +497,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	}
 
     /**
-     * Compute the price history and the trend of a given product condition.
+     * Compute the price history and the trend of a condition bucket.
      *
      * <p>The history is always normalized (lowest price per day, sorted) and trimmed (entries without timestamp or
      * price, priced 0 or older than 2 years are dropped), even when the condition has no offer left. With an
@@ -510,7 +512,7 @@ public class PriceAggregationService extends AbstractAggregationService {
      * not price changes. Entries recorded before GOU-3000 keep a {@code null} datasource.
      *
      * @param prices the aggregated prices data, updated in place
-     * @param state  the product condition (NEW or OCCASION)
+     * @param state  the bucket: NEW, or OCCASION for every second-hand condition, refurbished included
      */
     private void computePriceHistory(AggregatedPrices prices, ProductCondition state) {
 

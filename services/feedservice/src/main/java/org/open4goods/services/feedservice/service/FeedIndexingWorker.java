@@ -351,6 +351,9 @@ public class FeedIndexingWorker implements Runnable {
 	/** Offers of the current feed url given OCCASION from the {@code utm_campaign} of their url. */
 	private int occasionFromUtmItems;
 
+	/** Offers of the current feed url given REFURBISHED from their name. */
+	private int refurbishedFromNameItems;
+
 	/** Currency columns of the feeds that carry one. */
 	private static final List<String> DEFAULT_CURRENCY_COLUMNS = List.of("currency", "currency_code", "devise");
 
@@ -523,6 +526,7 @@ public class FeedIndexingWorker implements Runnable {
 			unknownConditionItems = 0;
 			foreignCurrencyItems = 0;
 			occasionFromUtmItems = 0;
+			refurbishedFromNameItems = 0;
 			untrackedRejectedItems = 0;
 			// Feed URLs can carry API keys (Awin, Effinity): logs, stats and health details only use this label
 			String feedLabel = loggableFeedUrl(url);
@@ -647,8 +651,8 @@ public class FeedIndexingWorker implements Runnable {
 				currentFeedLogger = null;
 			}
 
-			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
-					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, occasionFromUtmItems,
+			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, refurbished_from_name: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
+					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, refurbishedFromNameItems, occasionFromUtmItems,
 					trackingRewrittenItems, untrackedRejectedItems, feedLabel);
 			if (unknownConditionItems > 0) {
 				logger.warn("{} offers skipped in {} ({}): condition present but not recognised, e.g. {}", unknownConditionItems, dsConfName,
@@ -668,6 +672,9 @@ public class FeedIndexingWorker implements Runnable {
 						feedLabel, foreignCurrencySamples);
 				dedicatedLogger.warn("{} offers skipped: price not in the datasource currency, found {} - {}", foreignCurrencyItems,
 						foreignCurrencySamples, feedLabel);
+			}
+			if (refurbishedFromNameItems > 0) {
+				dedicatedLogger.warn("{} offers marked REFURBISHED from their name - {}", refurbishedFromNameItems, feedLabel);
 			}
 			if (occasionFromUtmItems > 0) {
 				dedicatedLogger.warn("{} offers marked OCCASION from the utm_campaign of their url - {}", occasionFromUtmItems, feedLabel);
@@ -909,11 +916,19 @@ public class FeedIndexingWorker implements Runnable {
 	    addResources(dataFragment, item, config, dedicatedLogger);
 	    boolean explicitStockAvailability = setInStock(dataFragment, item, config, dedicatedLogger);
 	    setShippingDetails(dataFragment, item, config, dedicatedLogger, explicitStockAvailability);
+	    boolean refurbishedFromName = false;
 	    boolean occasionFromUtm = false;
-	    if (!setProductState(dataFragment, item, config) && config.isUsedFromUtmCampaign()
-	            && ProductCondition.NEW.equals(config.getDefaultItemCondition()) && usedFromCampaign(merchantUrl)) {
-	        dataFragment.setProductState(ProductCondition.OCCASION);
-	        occasionFromUtm = true;
+	    if (!setProductState(dataFragment, item, config)) {
+	        // No condition on the line: its name, then its utm_campaign, are more precise than the datasource default
+	        if (config.getDefaultItemCondition() != ProductCondition.REFURBISHED
+	                && dataFragment.getNames().stream().anyMatch(ProductConditionParser::announcesRefurbished)) {
+	            dataFragment.setProductState(ProductCondition.REFURBISHED);
+	            refurbishedFromName = true;
+	        } else if (config.isUsedFromUtmCampaign() && ProductCondition.NEW.equals(config.getDefaultItemCondition())
+	                && usedFromCampaign(merchantUrl)) {
+	            dataFragment.setProductState(ProductCondition.OCCASION);
+	            occasionFromUtm = true;
+	        }
 	    }
 	    addReferentielAttributes(dataFragment, item, config, dedicatedLogger);
 	    addExternalIds(dataFragment, item, config);
@@ -924,6 +939,9 @@ public class FeedIndexingWorker implements Runnable {
 	    enforceTrackedUrl(dataFragment, config);
 	    dataFragment.validate(config.getValidationFields());
 	    // Counted once the offer is valid, so that skipped lines do not inflate it
+	    if (refurbishedFromName) {
+	        refurbishedFromNameItems++;
+	    }
 	    if (occasionFromUtm) {
 	        occasionFromUtmItems++;
 	    }
@@ -1419,7 +1437,8 @@ public class FeedIndexingWorker implements Runnable {
 
 	/**
 	 * Sets the product state of the DataFragment from the first recognised condition of the candidate columns, then of
-	 * the {@code key:value} attributes. Without any condition the datasource default stays.
+	 * the {@code key:value} attributes. Without any condition the datasource default stays, and
+	 * {@link #parseCsvLine} then looks for a refurbished name.
 	 * <p>
 	 * A condition that is present but not recognised skips the offer (it is not indexed, and never reaches the
 	 * completion service which would give it the default): see {@link UnknownConditionException}.

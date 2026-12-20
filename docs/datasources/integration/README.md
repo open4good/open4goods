@@ -477,9 +477,8 @@ que `recalls`. Un attribut dérivé peut rester utile pour les filtres.
 
 ### P0-8 Offres éphémères et état reconditionné (pour 11 et 12)
 
-- `ProductCondition` ne connaît que `NEW` et `OCCASION` : "reconditionné" est perdu dès le
-  parsing. Il faut ajouter `REFURBISHED` (enum, parser, historique de prix, front) ou un grade
-  sur l'offre (plan 12, question 2).
+- État `REFURBISHED` : fait (GOU-4578, GOU-4580), sans troisième historique de prix. Le grade de
+  l'offre n'est pas gardé (plan 12, question 2).
 - Le prix minimum (`bestPrice`, colonne `min_price` de l'export) mélange aujourd'hui tous les
   états. Il faut un minimum par état.
 - Offres éphémères (eBay, fraîcheur de 6 h) : à créer `expiresAt` et `ephemeral` sur l'offre
@@ -812,8 +811,7 @@ Trouvées en préparant ces plans, et indépendantes des nouvelles sources :
   (GOU-2042), le champ est porté et cherchable.
 - `AttributesConfig.byEprelFeatureGroup` était construit mais jamais lu (supprimé par GOU-2279).
 - Les endpoints de dry-run EPREL décrits par ADR 0003 n'existent pas sur `main`.
-- `ProductCondition` ne connaît pas l'état reconditionné, et `min_price` mélange neuf et
-  occasion (P0-8).
+- `min_price` mélange neuf et occasion (P0-8).
 - `REPAIRABILITY_INDEX` normalise en `MINMAX_OBSERVED` une note sur 10 (plan 02).
 - L'export ISBN public (`isbn-open-data.zip`) date du 2026-06-04, alors qu'il devrait être
   régénéré chaque semaine, et sa colonne `souscategorie` est toujours vide (plan 09).

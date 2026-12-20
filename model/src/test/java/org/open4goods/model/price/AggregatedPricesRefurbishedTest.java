@@ -47,6 +47,17 @@ class AggregatedPricesRefurbishedTest {
 		assertThat(prices.sortedOffers(ProductCondition.OCCASION)).isEmpty();
 	}
 
+	/** GOU-4580: an offer without condition is in no bucket, and no longer breaks the aggregation of its product. */
+	@Test
+	void anOfferWithoutConditionIsLeftOutOfTheMinPrice() {
+		AggregatedPrices prices = new AggregatedPrices();
+		AggregatedPrice refurbished = offer("backmarket", 300, ProductCondition.REFURBISHED, 2L);
+		prices.setOffers(Set.of(offer("inconnu", 100, null, 1L), refurbished));
+
+		assertThat(prices.getMinPrice(ProductCondition.OCCASION)).containsSame(refurbished);
+		assertThat(prices.getMinPrice(ProductCondition.NEW)).isEmpty();
+	}
+
 	@Test
 	void refurbishedAndOccasionOffersAreSortedTogether() {
 		AggregatedPrices prices = new AggregatedPrices();

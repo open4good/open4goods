@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -66,7 +67,7 @@ class FeedIndexingWorkerConditionTest {
         assertThat(parse(config(ProductCondition.OCCASION), row("condition", "neuf")).getProductState()).isEqualTo(ProductCondition.NEW);
         Map<String, String> mixed = row("condition", "ZORGLUB");
         mixed.put("etat", "reconditionné");
-        assertThat(parse(config(ProductCondition.NEW), mixed).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.NEW), mixed).getProductState()).isEqualTo(ProductCondition.REFURBISHED);
         // "comme neuf" is a used grade
         assertThat(parse(config(ProductCondition.NEW), row("condition", "Comme neuf")).getProductState()).isEqualTo(ProductCondition.OCCASION);
     }
@@ -138,6 +139,87 @@ class FeedIndexingWorkerConditionTest {
     }
 
     /**
+     * GOU-4580: without any condition on the line, a name that announces a refurbished item gives REFURBISHED, whatever
+     * the default of the datasource. "Comme neuf" alone, or a battery reconditioner, keeps that default.
+     */
+    @Test
+    void refurbishedNameMarksTheOfferWhenNoConditionIsGiven() throws Exception {
+        String name = "TV Tcl 65P635 165 cm Reconditionné";
+        assertThat(parse(config(ProductCondition.NEW), nameRow(name)).getProductState()).isEqualTo(ProductCondition.REFURBISHED);
+        assertThat(parse(config(ProductCondition.OCCASION), nameRow(name)).getProductState())
+                .isEqualTo(ProductCondition.REFURBISHED);
+        // a value of another column is no condition
+        assertThat(parse(config(ProductCondition.NEW), nameRow(name, "condition", "N/A")).getProductState())
+                .isEqualTo(ProductCondition.REFURBISHED);
+        for (String other : List.of("iPhone 12 64 Go comme neuf", "Reconditionneur de batterie 12V", "iPhone 12 non reconditionné")) {
+            assertThat(parse(config(ProductCondition.NEW), nameRow(other)).getProductState()).as(other)
+                    .isEqualTo(ProductCondition.NEW);
+            assertThat(parse(config(ProductCondition.OCCASION), nameRow(other)).getProductState()).as(other)
+                    .isEqualTo(ProductCondition.OCCASION);
+        }
+    }
+
+    /**
+     * GOU-4580: a condition given by the line, in a column or a key:value attribute, wins over the name, and a condition
+     * present but unknown still skips the offer.
+     */
+    @Test
+    void conditionOfTheLineWinsOverTheName() throws Exception {
+        String name = "TV Tcl 65P635 165 cm Reconditionné";
+        assertThat(parse(config(ProductCondition.NEW), nameRow(name, "condition", "neuf")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+        assertThat(parse(config(ProductCondition.NEW), nameRow(name, "condition", "occasion")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
+        DataSourceProperties withAttributes = config(ProductCondition.NEW);
+        withAttributes.getCsvDatasource().setAttrs("additional");
+        withAttributes.getCsvDatasource().setAttributesSplitChar("\\|");
+        withAttributes.getCsvDatasource().setAttributesKeyValSplitChar(":");
+        assertThat(parse(withAttributes, nameRow(name, "additional", "Color:Black|Condition:New")).getProductState())
+                .isEqualTo(ProductCondition.NEW);
+        assertThatThrownBy(() -> parse(config(ProductCondition.NEW), nameRow(name, "condition", "ZORGLUB")))
+                .isInstanceOf(FeedIndexingWorker.UnknownConditionException.class);
+    }
+
+    /**
+     * GOU-4580: the name is more precise than the utm_campaign of a TradeTracker url, and the offer is counted once.
+     */
+    @Test
+    void refurbishedNameComesBeforeTheUtmCampaign() throws Exception {
+        FeedIndexingWorker worker = worker();
+        Map<String, String> row = urlRow("https://x.fr/p?utm_campaign=occasion");
+        row.put("name", "iPhone 12 64 Go reconditionné");
+
+        DataFragment fragment = worker.parseCsvLine(tradeTracker(), row, "shop.fr", LOGGER, "feed");
+
+        assertThat(fragment.getProductState()).isEqualTo(ProductCondition.REFURBISHED);
+        assertThat(nameCount(worker)).isEqualTo(1);
+        assertThat(utmCount(worker)).isZero();
+    }
+
+    /**
+     * GOU-4580: the refurbished_from_name counter ignores a line rejected by validation, and a datasource whose default
+     * already is REFURBISHED.
+     */
+    @Test
+    void nameCounterOnlyCountsValidOffersWhoseConditionCameFromTheName() throws Exception {
+        FeedIndexingWorker worker = worker();
+        worker.parseCsvLine(config(ProductCondition.NEW), nameRow("iPhone 12 reconditionné"), "shop.fr", LOGGER, "feed");
+        assertThat(nameCount(worker)).isEqualTo(1);
+
+        // validated, and the mocked completion gives no seller to the fragment
+        DataSourceProperties strict = config(ProductCondition.NEW);
+        strict.setValidationFields(new java.util.HashSet<>());
+        assertThatThrownBy(() -> worker.parseCsvLine(strict, nameRow("iPhone 12 reconditionné"), "shop.fr", LOGGER, "feed"))
+                .isInstanceOf(ValidationException.class);
+        assertThat(nameCount(worker)).isEqualTo(1);
+
+        DataFragment fragment = worker.parseCsvLine(config(ProductCondition.REFURBISHED), nameRow("iPhone 12 reconditionné"),
+                "shop.fr", LOGGER, "feed");
+        assertThat(fragment.getProductState()).isEqualTo(ProductCondition.REFURBISHED);
+        assertThat(nameCount(worker)).isEqualTo(1);
+    }
+
+    /**
      * The utm_campaign hint is limited to TradeTracker feeds: another network with the same url stays NEW.
      */
     @Test
@@ -194,8 +276,7 @@ class FeedIndexingWorkerConditionTest {
      */
     @Test
     void utmCounterIgnoresInvalidLines() throws Exception {
-        FeedIndexingWorker worker = new FeedIndexingWorker(mock(FeedIndexingService.class), completionService,
-                mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));
+        FeedIndexingWorker worker = worker();
         String url = "https://x.fr/p?utm_campaign=occasion";
         worker.parseCsvLine(tradeTracker(), urlRow(url), "shop.fr", LOGGER, "feed");
         assertThat(utmCount(worker)).isEqualTo(1);
@@ -210,7 +291,15 @@ class FeedIndexingWorkerConditionTest {
     }
 
     private static int utmCount(FeedIndexingWorker worker) throws Exception {
-        java.lang.reflect.Field field = FeedIndexingWorker.class.getDeclaredField("occasionFromUtmItems");
+        return counter(worker, "occasionFromUtmItems");
+    }
+
+    private static int nameCount(FeedIndexingWorker worker) throws Exception {
+        return counter(worker, "refurbishedFromNameItems");
+    }
+
+    private static int counter(FeedIndexingWorker worker, String name) throws Exception {
+        java.lang.reflect.Field field = FeedIndexingWorker.class.getDeclaredField(name);
         field.setAccessible(true);
         return field.getInt(worker);
     }
@@ -231,7 +320,7 @@ class FeedIndexingWorkerConditionTest {
         config.getCsvDatasource().setAttributesSplitChar("\\|");
         config.getCsvDatasource().setAttributesKeyValSplitChar(":");
         assertThat(parse(config, row("additional", "PRODUCT_CONDITION:Occasion")).getProductState()).isEqualTo(ProductCondition.OCCASION);
-        assertThat(parse(config, row("additional", "Item condition:Refurbished")).getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config, row("additional", "Item condition:Refurbished")).getProductState()).isEqualTo(ProductCondition.REFURBISHED);
         assertThat(parse(config, row("additional", "State:Gebraucht")).getProductState()).isEqualTo(ProductCondition.NEW);
     }
 
@@ -241,10 +330,19 @@ class FeedIndexingWorkerConditionTest {
         return row;
     }
 
-    private DataFragment parse(DataSourceProperties config, Map<String, String> row) throws Exception {
-        FeedIndexingWorker worker = new FeedIndexingWorker(mock(FeedIndexingService.class), completionService,
+    private static Map<String, String> nameRow(String name, String... extra) {
+        Map<String, String> row = row(extra);
+        row.put("name", name);
+        return row;
+    }
+
+    private FeedIndexingWorker worker() {
+        return new FeedIndexingWorker(mock(FeedIndexingService.class), completionService,
                 mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));
-        return worker.parseCsvLine(config, row, "shop.fr", LOGGER, "https://example.com/feed.csv");
+    }
+
+    private DataFragment parse(DataSourceProperties config, Map<String, String> row) throws Exception {
+        return worker().parseCsvLine(config, row, "shop.fr", LOGGER, "https://example.com/feed.csv");
     }
 
     private static DataSourceProperties config(ProductCondition defaultCondition) {

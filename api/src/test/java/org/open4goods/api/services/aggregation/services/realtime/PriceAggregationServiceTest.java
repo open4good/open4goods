@@ -509,6 +509,55 @@ class PriceAggregationServiceTest {
         assertThat(formerlyInAVertical.getPrice().getNewMerchantPricehistory()).containsExactly(kept);
     }
 
+    /**
+     * GOU-4580: the feed row read NEW yesterday is read REFURBISHED today (same merchant, same url). Offers are kept per
+     * (datasource, condition) pair: the refurbished offer is added at once, the former NEW one stays until it expires,
+     * {@code VALID_UNTIL_DURATION} (2 days) after it was last seen.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void offerWhoseConditionChangesKeepsItsFormerOneUntilItExpires() throws Exception {
+        long now = System.currentTimeMillis();
+        String url = "https://example.com/tcl-65p635-reconditionne";
+        Product product = new Product(637962135404L);
+        product.setVertical("tv");
+        product.getPrice().getOffers().add(aggregated("fnac.com", url, 319.0, now - Duration.ofDays(1).toMillis()));
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+
+        service.onDataFragment(offer("fnac.com", url, 319.0, 0.0, 2, 4, ProductCondition.REFURBISHED, InStock.INSTOCK),
+                product, new VerticalConfig());
+
+        assertThat(product.getPrice().getConditions())
+                .containsExactlyInAnyOrder(ProductCondition.NEW, ProductCondition.REFURBISHED);
+        assertThat(product.getOffersCount()).isEqualTo(2);
+
+        service.refreshPrices(product, now + Duration.ofHours(25).toMillis());
+
+        assertThat(product.getPrice().getConditions()).containsExactly(ProductCondition.REFURBISHED);
+        assertThat(product.getOffersCount()).isEqualTo(1);
+        assertThat(product.getPrice().getOccasionPricehistory()).singleElement()
+                .extracting(PriceHistory::getPrice).isEqualTo(319.0);
+        assertThat(product.getPrice().getOccasionMerchantPricehistory()).singleElement()
+                .extracting(PriceHistory::getPrice).isEqualTo(319.0);
+        assertThat(product.getPrice().getTrends()).containsOnlyKeys(ProductCondition.OCCASION);
+    }
+
+    /** GOU-4580: an offer without condition does not stop the aggregation, and gives no condition to the product. */
+    @Test
+    void offerWithoutConditionDoesNotStopTheAggregation() throws Exception {
+        Product product = new Product(123L);
+
+        new PriceAggregationService(LOGGER).onDataFragment(
+                offer("inconnu.fr", "https://example.com/x", 99.0, 0.0, 2, 4, null, InStock.INSTOCK), product,
+                new VerticalConfig());
+
+        assertThat(product.getOffersCount()).isEqualTo(1);
+        assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(99.0);
+        assertThat(product.getPrice().getConditions()).isEmpty();
+        assertThat(product.hasOccasions()).isFalse();
+    }
+
     /** A product whose stored best offer has expired, with a fresh more expensive offer and a fresh occasion. */
     private static Product mixedOffersProduct(long now, long expired) {
         Product product = new Product(123L);

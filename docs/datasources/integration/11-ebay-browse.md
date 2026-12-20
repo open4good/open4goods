@@ -97,9 +97,9 @@ source.
 
 Aucun attribut : eBay n'apporte que des offres.
 
-Une réponse produit au plus trois `DataFragment`, un par état (neuf, occasion, reconditionné
-quand le plan 12 l'aura créé), chacun portant l'annonce la moins chère de cet état. C'est déjà ce
-que fait `AmazonCompletionService.offerFragments` (une offre neuve, une offre d'occasion), et
+Une réponse produit au plus trois `DataFragment`, un par état (neuf, occasion,
+reconditionné), chacun portant l'annonce la moins chère de cet état. C'est déjà ce
+que fait `AmazonCompletionService.offerFragments` (l'offre la moins chère de chaque état), et
 `PriceAggregationService.pricMerchanteKey` ne garde de toute façon qu'une offre par couple
 (source, état).
 
