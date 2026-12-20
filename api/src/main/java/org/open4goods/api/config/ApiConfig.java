@@ -653,8 +653,11 @@ public class ApiConfig {
 	@Bean
 	@org.springframework.context.annotation.Profile("!local")
 	ProductRepository aggregatedDatasRepository(@Autowired final ApiProperties config, ElasticsearchOperations elasticsearchOperations,
-			@Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes) {
-		return new ProductRepository(config.getIndexationConfig(), elasticsearchOperations, verticalIndexes);
+			@Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes,
+			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget) {
+		// Only the api writes products: the double write of a clean reindex is configured here (ADR 0026, section 6)
+		return new ProductRepository(config.getIndexationConfig(), elasticsearchOperations, verticalIndexes,
+				!reindexTarget.isBlank());
 	}
 
 	@Bean

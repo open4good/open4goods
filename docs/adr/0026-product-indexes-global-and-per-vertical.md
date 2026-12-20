@@ -238,3 +238,10 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   `api.product-index-mapping.max-fields` (default 1,800). The rated counts read `products-verticals` when each listed
   vertical index exists, assuming the list holds every vertical. The score cleanup clears the vertical indexes too,
   by update by query on `products-verticals`, so that a cleared product is not found again there.
+- 2026-12-20 (GOU-4655, lot 6a): `product-index.reindex-target` (api, empty by default) turns the double write on:
+  `ProductIndexWriter` also writes the alias `products-next`, in the same bulk, with `require_alias`. A bulk delete has
+  no `require_alias` and would auto-create an index named `products-next` when the alias is missing, so a delete is not
+  sent there: its id is recorded in `products-next-replay`, as the id of an update refused with
+  `document_missing_exception`. The replay deletes from the new index each recorded id that the global index no longer
+  holds (section 6, step 4). Lot 6 is split in pull requests under 400 lines: double write (6a), lean mapping and new
+  index, replay and runbook.
