@@ -241,6 +241,14 @@ pas seulement les smartphones.
    pas sur le Pixel 9 Pro, et tous empêchent une fusion d'offres de plusieurs Pixel (même GTIN) de donner la fiche
    d'un seul. Livrée `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (225 smartphones GOOGLE avec
    offres et sans EPREL) : la table donne un code EPREL à 100 d'entre eux (simulation hors ligne des règles).
+   **Table HONOR (GOU-4694)** : `eprel-model-aliases/smartphones/honor.yml`, les 16 smartphones HONOR d'EPREL
+   (lus le 2026-12-20 ; les 14 tablettes du groupe restent hors verticale). HONOR enregistre le code réglementaire
+   (`DNY-NX9` pour le HONOR 400), lu sur la fiche Global Certification Forum de chaque code (URL en commentaire).
+   Les offres omettent souvent la marque ("400 Pro", "Magic7 Lite") : les noms figurent avec et sans HONOR, jamais
+   un nombre seul. Le HONOR 400 Smart, vendu en 4G (`LGN-LX1`) et en 5G (`LGN-NX1`), n'est reconnu qu'avec le
+   réseau ; sans réseau, son entrée sans `eprelModel` l'empêche de retomber sur le HONOR 400. Livrée
+   `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (187 smartphones HONOR avec offres et sans
+   classe EPREL) : la table donne un code EPREL à 95 d'entre eux (simulation hors ligne des règles).
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 

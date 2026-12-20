@@ -464,4 +464,85 @@ class SmartphoneEprelMappingTest {
         assertThat(google.resolveEprelModel("GOOGLE", List.of("Coque pour Google Pixel 9"))).isEmpty();
         assertThat(google.resolveEprelModel("SAMSUNG", List.of("Google Pixel 9"))).isEmpty();
     }
+
+    private static EprelModelAliasTable honorTable() throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/honor.yml").getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4694: the HONOR table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    @Test
+    void honorTableIsShippedDisabledAndSkipped() throws Exception {
+        assertThat(honorTable().isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("HONOR");
+    }
+
+    /**
+     * GOU-4694: every HONOR smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
+     * supplierOrTrademark HONOR, deviceType SMARTPHONE, read on 2026-12-20) is in the table.
+     */
+    @Test
+    void honorTableCoversEveryHonorSmartphoneRegisteredInEprel() throws Exception {
+        assertThat(honorTable().getModels()).extracting(EprelModelAlias::eprelModel).filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("ABR-NX1", "BKQ-N49", "BRP-NX1M", "DNP-NX9", "DNY-NX9", "LGN-LX1",
+                        "LGN-NX1", "LNA-NX1", "MBH-N49", "MRK-NX1", "MTN-NX1M", "NLA-LX1", "PNM-N49", "PTP-N49",
+                        "VKJ-NX9", "VKP-NX9");
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void honorTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable honor = honorTable();
+        assertThat(honor.resolveEprelModel("HONOR", List.of("400 5G", "Honor 400 5G"))).contains("DNY-NX9");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("400 Pro",
+                "Smartphone - HONOR - 400 Pro 5G - 12 Go RAM - 512 Go - Caméra 200 MP"))).contains("DNP-NX9");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone Vodafone 400 lite noir 6.7 pouces RAM 8 Go"
+                + " stockage 256 Go", "Honor 400 Lite 5G 8GB-256GB Negro (Velvet Black) Dual SIM")))
+                .contains("ABR-NX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of(
+                "Honor 400 Smart 5g 4 Go/128 Go Argent (meteor Silver) Double Sim"))).contains("LGN-NX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone HONOR 400 Smart 4G 8Go RAM 256Go Doré")))
+                .contains("LGN-LX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("HONOR 600 5G Smartphone 12G RAM 256G ROM Noir")))
+                .contains("VKJ-NX9");
+        assertThat(honor.resolveEprelModel("HONOR", List.of(
+                "Smartphone HONOR 600 Pro 5G Double nano SIM 12Go RAM 512Go 6.57'' Noir"))).contains("VKP-NX9");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone 600 Lite Double nano SIM 256 Go 6.6\" Or")))
+                .contains("LNA-NX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone 600 Smart Double SIM 128 Go 6.87'' Argent")))
+                .contains("MRK-NX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("HONOR 600 Lite S"))).contains("MRK-NX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of(
+                "Smartphone HONOR X5c Plus 4G 4Go Ram 128Go Noir - Reconditionné - Très bon état"))).contains("NLA-LX1");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone Honor Magic 7 Pro bleu RAM 12 Go stockage"
+                + " 512 Go", "Honor Magic7 Pro 5G 12 Go/512 Go Bleu (Breeze Blue) Double SIM"))).contains("PTP-N49");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone HONOR Magic 7 Lite Noir 256Go")))
+                .contains("BRP-NX1M");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Magic 8 Pro - 12/512GB - Noir"))).contains("BKQ-N49");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone Honor magic8 lite noir 6.79 pouces RAM 8 Go"
+                + " 256 Go"))).contains("MTN-NX1M");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone Honor Magic V5 16 Go/512 Go - Double NanoSim"
+                + " 5G - Écran LTPO OLED 795 pouces - Global Version Glod"))).contains("MBH-N49");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone HONOR Magic V6 Double nano SIM 512 Go 7.95''"
+                + " Noir"))).contains("PNM-N49");
+        // a regulatory code given by a feed
+        assertThat(honor.resolveEprelModel("HONOR", List.of("DNY-NX9"))).contains("DNY-NX9");
+        // the HONOR 400 Smart without network resolves nothing and does not fall back to the HONOR 400
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Honor 400 Smart"))).isEmpty();
+        // offers of the 4G and 5G versions merged under one GTIN
+        assertThat(honor.resolveEprelModel("HONOR", List.of("400 Smart 5G", "Smartphone HONOR 400 Smart 4G 8Go RAM"
+                + " 256Go Doré", "Honor 400 Smart", "Smartphone Honor 400 Smart 6,77\" Double nano SIM 8/256 Go"
+                + " Velvet Or"))).isEmpty();
+        // a merchant title of another phone is outvoted
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Smartphone HONOR X5c Plus Dual SIM 4+256GB 6.74 90Hz",
+                "Smartphone HONOR Magic8 lite 5G 8/512Go Noir 6.79\" AMOLED 7500mAh 66W Version Européenne",
+                "Smartphone Magic8 lite 5G 8/512Go Noir 6.79\" AMOLED 7500mAh 66W Version Européenne")))
+                .contains("MTN-NX1M");
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Honor Magic6 Pro 5G Double nano SIM 512 Go Vert")))
+                .isEmpty();
+        assertThat(honor.resolveEprelModel("HONOR", List.of("Coque pour Honor 400 Lite"))).isEmpty();
+        assertThat(honor.resolveEprelModel("SAMSUNG", List.of("Honor 400 Lite"))).isEmpty();
+    }
 }
