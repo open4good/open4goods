@@ -317,6 +317,9 @@
                 "conditions": {
                     "type": "keyword"
                 },
+                "datasources": {
+                    "type": "keyword"
+                },
                 "lastOfferSeen": {
                     "type": "object",
                     "enabled": false

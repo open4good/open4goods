@@ -439,6 +439,9 @@ class PriceAggregationServiceTest {
                 .containsExactlyInAnyOrderElementsOf(aggregated.getPrice().getConditions());
         assertThat(refreshed.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
                 .containsExactlyInAnyOrder("fnac.com", "backmarket.fr");
+        assertThat(refreshed.getPrice().getDatasources())
+                .containsExactlyInAnyOrder("fnac.com", "backmarket.fr")
+                .containsExactlyInAnyOrderElementsOf(aggregated.getPrice().getDatasources());
     }
 
     /**
@@ -454,6 +457,7 @@ class PriceAggregationServiceTest {
         product.getPrice().getOffers().add(aggregated("fnac.com", "https://example.com/fnac", 649.0, expired));
         product.getPrice().setMinPrice(darty);
         product.getPrice().getConditions().add(ProductCondition.NEW);
+        product.getPrice().getDatasources().addAll(List.of("darty.com", "fnac.com"));
         product.setOffersCount(2);
 
         new PriceAggregationService(LOGGER).refreshPrices(product, now);
@@ -462,6 +466,7 @@ class PriceAggregationServiceTest {
         assertThat(product.getPrice().getMinPrice()).isNull();
         assertThat(product.getPrice().getOffers()).isEmpty();
         assertThat(product.getPrice().getConditions()).isEmpty();
+        assertThat(product.getPrice().getDatasources()).isEmpty();
         assertThat(product.getPrice().getLastOfferSeen()).containsEntry(ProductCondition.NEW, expired);
     }
 

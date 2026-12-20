@@ -720,6 +720,18 @@ chemins (mise à jour partielle et agrégation complète ; rien si l'agrégation
   datasourceName, lastOfferSeen }] }`. front-api le lit toutes les heures pour compter les domaines marchands actifs
   (`MerchantDomainsService`, voir `front-api/README.md`). Ne pas renommer ce chemin sans mettre à jour ce client.
 
+## Marchands avec offre par verticale (GOU-4686)
+
+`price.datasources` (`keyword`) porte les noms des datasources des offres courantes de la fiche. Recalculé avec
+`price.conditions` (`AggregatedPrices.refreshDatasources`) par `PriceAggregationService.refreshPrices` (agrégation
+et `PriceExpirySweepService`) et par la purge d'une datasource. Les fiches l'ont à leur prochaine agrégation : une
+fiche dont les offres ont plus de 2 jours (`VALID_UNTIL_DURATION`) est réagrégée ou balayée, donc toutes les fiches
+avec offre l'ont au plus tard un cycle de flux après le déploiement, sans réindexation.
+
+Recette (connecteur ES, `aggregate` sur `products`, filtre `offersCount` > 0) : `terms` sur `vertical`, sous-agrégation
+`cardinality` sur `price.datasources` (marchands avec au moins une offre) et `terms` sur `price.datasources` (fiches
+avec offre par marchand). Testée sur ES réel par `ProductRepositoryOfferDatasourcesIT`.
+
 ## Agrégation temps réel des fragments
 
 `DataFragmentStoreService.aggregateAndstore` (GOU-1700) lit les produits du lot par identifiant numérique

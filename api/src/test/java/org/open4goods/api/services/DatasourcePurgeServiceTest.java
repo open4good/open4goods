@@ -124,6 +124,7 @@ class DatasourcePurgeServiceTest {
 		assertThat(mixed.getPrice().getMinPrice().getPrice()).isEqualTo(20.0);
 		assertThat(mixed.getOffersCount()).isEqualTo(2);
 		assertThat(mixed.getPrice().getConditions()).containsExactly(ProductCondition.NEW);
+		assertThat(mixed.getPrice().getDatasources()).containsExactlyInAnyOrder(OTHER, RAKUTEN_FR);
 		assertThat(mixed.getDatasourceCodes()).containsOnlyKeys(OTHER, RAKUTEN_FR);
 		assertThat(mixed.getCategoriesByDatasources()).containsOnlyKeys(OTHER, RAKUTEN_FR);
 		assertThat(mixed.getDatasourceCategories()).containsExactlyInAnyOrder("LIVRES", "SHARED");
@@ -140,6 +141,7 @@ class DatasourcePurgeServiceTest {
 		assertThat(rakutenOnly.getPrice().getMinPrice()).isNull();
 		assertThat(rakutenOnly.getOffersCount()).isZero();
 		assertThat(rakutenOnly.getPrice().getConditions()).isEmpty();
+		assertThat(rakutenOnly.getPrice().getDatasources()).isEmpty();
 		assertThat(rakutenOnly.getDatasourceCodes()).isEmpty();
 
 		// Product without Rakuten data: never written, nothing removed
