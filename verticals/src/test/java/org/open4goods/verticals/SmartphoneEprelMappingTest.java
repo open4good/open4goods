@@ -391,4 +391,77 @@ class SmartphoneEprelMappingTest {
         assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Coque pour Motorola Moto G86"))).isEmpty();
         assertThat(motorola.resolveEprelModel("SAMSUNG", List.of("Motorola edge 60 fusion"))).isEmpty();
     }
+
+    private static EprelModelAliasTable googleTable() throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/google.yml").getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4694: the Google table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    @Test
+    void googleTableIsShippedDisabledAndSkipped() throws Exception {
+        assertThat(googleTable().isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("GOOGLE");
+    }
+
+    /**
+     * GOU-4694: every Google smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
+     * supplierOrTrademark Google, read on 2026-12-20) is in the table, under the name of the Google page "Pixel phone
+     * hardware tech specs".
+     */
+    @Test
+    void googleTableCoversEveryGoogleSmartphoneRegisteredInEprel() throws Exception {
+        assertThat(googleTable().getModels()).extracting(EprelModelAlias::eprelModel).filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("G6GPR", "GUR25", "GEC77", "GZC4K", "GTF7P", "GK2MP", "GEHN3", "G45RY",
+                        "GU0NP", "G4H7L", "GUJ0N", "GM45K", "G4HCD", "GZDQ6");
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void googleTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable google = googleTable();
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 9 Pro 128 Go - Noir - Débloqué",
+                "Smartphone Google Pixel 9 Pro 6,3\" 5G Double nano SIM 128 Go Noir Obsidienne",
+                "Google Pixel 16Go/128Go - Noir"))).contains("GEC77");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("GOOGLE Pixel 9 Pro XL 512Go Noir")))
+                .contains("GZC4K");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Smartphone GOOGLE Pixel 9 Pro XL 128Go Noir",
+                "GOOGLE Pixel9ProXL 128Go Noir"))).contains("GZC4K");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 8A 128Go Noir"))).contains("G6GPR");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 9A 128Go Violet Iris"))).contains("GTF7P");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google - Smartphone Pixel 10 Pro 5g 128 Go Noir")))
+                .contains("GEHN3");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Smartphone GOOGLE Pixel 10 Pro Fold Quartz Gris 1To")))
+                .contains("GU0NP");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Téléphone portable - GOOGLE - Pixel 10a - 128 Go - 8 Go RAM - 5G - Lavande doccasion")))
+                .contains("G4H7L");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Pack Pixel 11 256 Go Noir Volcanique + Enceinte JBL Grip Noir"))).contains("GUJ0N");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Google - Smartphone Pack Pixel 11 Pro Xl Noir Volcanique 256 Go 5g + Enceinte B&O Explore")))
+                .contains("G4HCD");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Smartphone Google Pixel 11 Pro Fold 256 Go 5g Double Sim Noir Volcanique")))
+                .contains("GZDQ6");
+        // a hardware model given by a feed
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("GUR25"))).contains("GUR25");
+        // the Pixel 9 Pro Fold has no record and does not fall back to the Pixel 9 Pro
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 9 Pro Fold 512 Go - Noir - Débloqué")))
+                .isEmpty();
+        // older Pixels without record resolve nothing, and outvote a registered Pixel merged with them
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 8 Pro 128 Go - Noir - Débloqué")))
+                .isEmpty();
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 7a - 8/128 Go - Bleu"))).isEmpty();
+        // 9345872465337: offers of three phones merged under one GTIN
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Smartphone Google Pixel 8 Pro 12G/256Go 5G Noir Volcanique",
+                "Smartphone Google Pixel 10 Pro 12G/256Go 5G Noir Volcanique",
+                "Smartphone Google Pixel 9 Pro 12G/256Go 5G Noir Volcanique",
+                "Smartphone - GOOGLE - Pixel 8 Pro - 12 Go RAM - 256 Go - 5G Noir Volcanique"))).isEmpty();
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Coque pour Google Pixel 9"))).isEmpty();
+        assertThat(google.resolveEprelModel("SAMSUNG", List.of("Google Pixel 9"))).isEmpty();
+    }
 }
