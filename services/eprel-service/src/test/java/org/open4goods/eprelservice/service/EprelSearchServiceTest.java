@@ -137,20 +137,21 @@ class EprelSearchServiceTest
     }
 
     @Test
-    @DisplayName("search with model list should skip candidates exceeding space limit")
-    void searchShouldSkipModelsWithTooManySpaces()
+    @DisplayName("search with model list should try candidates exceeding space limit by exact model only, last")
+    void searchShouldTryModelsWithTooManySpacesByExactModelOnly()
     {
         properties.setExcludeIfSpaces(0);
-        service.search("INVALID", java.util.List.of("ACCEPTED", "TOO MANY SPACES"));
+        service.search("INVALID", java.util.List.of("TOO MANY SPACES", "ACCEPTED"));
 
         ArgumentCaptor<NativeQuery> captor = ArgumentCaptor.forClass(NativeQuery.class);
-        // GTIN "INVALID" is non-numeric so skips ES; for "ACCEPTED": exact(0), spaceInsensitive(1), prefix(2), bestMatch(3), contains(4)
-        org.mockito.Mockito.verify(elasticsearchOperations, org.mockito.Mockito.times(5)).search(captor.capture(), any(Class.class));
+        // GTIN "INVALID" is non-numeric so skips ES; exact "ACCEPTED"(0), exact "TOO MANY SPACES"(1), then for
+        // "ACCEPTED" only: spaceInsensitive(2), prefix(3), bestMatch(4), contains(5)
+        org.mockito.Mockito.verify(elasticsearchOperations, org.mockito.Mockito.times(6)).search(captor.capture(), any(Class.class));
 
         java.util.List<Query> queries = captor.getAllValues().stream().map(NativeQuery::getQuery).toList();
-        assertThat(queries).hasSize(5);
-        TermQuery termQuery = queries.getFirst().term();
-        assertThat(termQuery.value().stringValue()).isEqualTo("accepted");
+        assertThat(queries.get(0).term().value().stringValue()).isEqualTo("accepted");
+        assertThat(queries.get(1).term().value().stringValue()).isEqualTo("too many spaces");
+        assertThat(queries.subList(2, 6)).noneMatch(query -> query.toString().contains("too many spaces"));
     }
 
     @Test

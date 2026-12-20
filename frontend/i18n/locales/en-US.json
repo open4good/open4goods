@@ -4183,6 +4183,7 @@
         "p1": "In a category, products are ranked by default by their Impact Score, from highest to lowest. This is the sort marked as default in the sort list. The product selections highlighted on category pages follow the same criterion.",
         "p2": "The Impact Score is calculated from the characteristics of the product, data about its brand and how complete the available information is. It uses neither the price, nor the merchant, nor any commission.",
         "p3": "Products that do not have an Impact Score yet come after rated products. When two products have the same Impact Score, their barcode (GTIN) breaks the tie, so the order stays the same from one page to the next.",
+        "hubTop": "On a category page, the \"Top 5\" block takes the first rated products of this ranking, with one line per model: same brand and same model, whatever the colour or the storage. The line shows the best ranked variant and the order of the ranking does not change.",
         "methodLink": "Read the Impact Score method"
       },
       "otherSorts": {

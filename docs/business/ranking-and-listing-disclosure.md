@@ -28,6 +28,22 @@ server is the `ai-assistant` route (`/assistant-ia`,
 `frontend/app/pages/ai-assistant/index.vue`), whose transparency block repeats
 the same rules.
 
+## Top 5 of the category hubs
+
+The editorial block of a category hub (`/smartphones`, `/televiseurs`...,
+`CategoryHubEditorial.vue`, GOU-2716) shows a Top 5 taken from the hub listing
+in its default order (Impact Score, descending), rated products only. It shows
+one line per model (GOU-4605): two products are one model when their brand and
+model match once normalized (case, accents, spaces and punctuation ignored,
+`frontend/app/utils/_distinct-models.ts`, the rule of `ModelVariants` in
+`mcp-server`), whatever their colour or storage. Unlike the MCP, the capacity
+does not split a model. The line shows the best ranked variant, the first in
+the listing order, and the order of the ranking is never changed. A product
+without brand or model is never grouped. When the first page of the listing
+holds fewer than 5 rated models, the next page of the same listing completes
+the Top 5, once. No commission, programme or merchant takes part. The public page describes
+this Top 5 in its default sort section (`rankingPolicy.sections.defaultSort.hubTop`).
+
 ## The text describes the code
 
 The page is a public statement: it must stay true to the code. Update its
@@ -38,6 +54,7 @@ to one of these behaviours:
 |---|---|
 | Default listing sort (ImpactScore, descending) | `frontend/app/utils/_category-initial-sort.ts`, `CategoryPage.vue` (`PRIMARY_SORT_STRATEGY`) |
 | Unrated products last, GTIN tie-break | `ProductController.sanitizeSort`, `SearchService.withStableTieBreak` (front-api) |
+| Top 5 of the category hubs: rated products of the default order, one line per model (brand and model normalized, capacity does not split), best ranked variant shown, order unchanged | `frontend/app/components/category/CategoryHubEditorial.vue`, `frontend/app/utils/_distinct-models.ts` |
 | Other sorts | `ProductDto.ProductDtoSortableFields`, `SearchService.resolveVerticalFields` |
 | Price used for sorting (lowest, new and used) | `PriceAggregationService.computeMinPrice` (api) |
 | Search relevance and suggestions | `SearchService.globalSearch`, `OFFER_NAMES_DENSITY_SCRIPT` |

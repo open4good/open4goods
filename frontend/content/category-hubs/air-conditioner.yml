@@ -1,8 +1,8 @@
 # Hub editorial block of the air-conditioner vertical (format: README.md in this folder).
-# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Published on 19/12/2026 on Goulven's decision (GOU-4605).
 verticalId: air-conditioner
 language: fr
-published: false
+published: true
 title: "Climatiseurs : l'essentiel pour bien choisir"
 intro: |-
   Un climatiseur se choisit d'abord selon la **surface à rafraîchir** et le type d'appareil : le mobile se déplace et s'installe sans travaux, le split fixe est plus efficace mais demande une pose. La puissance de refroidissement, le niveau sonore et le mode réversible (chauffage) sont les autres critères. Le rendement, indiqué par l'étiquette énergie, change fortement la facture d'électricité d'un été à l'autre : à puissance égale, un appareil efficace coûte moins cher à utiliser pendant toute sa durée de vie.

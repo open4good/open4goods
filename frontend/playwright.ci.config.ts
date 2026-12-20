@@ -44,7 +44,7 @@ export default defineConfig({
         NITRO_CLUSTER_WORKERS: '2',
         // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
-        // As on beta: the unpublished hub of `/televiseurs` renders with its preview notice (GOU-4086).
+        // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
         NUXT_CATEGORY_HUBS_PREVIEW: 'true',
       },
     },

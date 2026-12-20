@@ -231,9 +231,9 @@ for (const viewport of VIEWPORTS) {
 
   // Dark system, no cookie (GOU-4086): the server renders the light theme and the client switches once
   // hydrated. A section hydrated on scroll (`hydrateOnVisible`) hydrates afterwards, and Vue does not patch
-  // classes at hydration: it kept the light theme class of the server HTML, like the hub preview notice of
-  // `/televiseurs` (NUXT_CATEGORY_HUBS_PREVIEW=true on this build, as on beta). The filtered listing covers the
-  // lazily hydrated filters sidebar (GOU-4088).
+  // classes at hydration: it kept the light theme class of the server HTML, like the icons of the published
+  // editorial block of `/televiseurs` (`CategoryHubEditorial`, hydrated on scroll, GOU-4605). The filtered
+  // listing covers the lazily hydrated filters sidebar (GOU-4088).
   for (const path of [
     '/televiseurs',
     '/televiseurs/televiseur-32-pouces',
@@ -251,9 +251,11 @@ for (const viewport of VIEWPORTS) {
       await scrollThrough(page)
 
       if (path === '/televiseurs') {
-        await expect(page.locator('.category-hub__preview')).toHaveClass(
-          /v-theme--dark-v1/
-        )
+        const hubIcons = page.locator('.category-hub__link .v-icon')
+        await expect(hubIcons.first()).toBeAttached()
+        for (const icon of await hubIcons.all()) {
+          await expect(icon).toHaveClass(/v-theme--dark-v1/)
+        }
       }
       const lightThemed = await page.evaluate(() =>
         [...document.querySelectorAll('.v-theme--nudger-v1')].map(

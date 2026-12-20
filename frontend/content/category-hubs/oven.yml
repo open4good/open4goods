@@ -1,8 +1,8 @@
 # Hub editorial block of the oven vertical (format: README.md in this folder).
-# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Published on 19/12/2026 on Goulven's decision (GOU-4605).
 verticalId: oven
 language: fr
-published: false
+published: true
 title: "Fours : l'essentiel pour bien choisir"
 intro: |-
   Pour choisir un four, regardez d'abord le **mode de nettoyage** : la pyrolyse chauffe la cavité à très haute température pour réduire les salissures en cendres, la catalyse laisse des parois autonettoyantes qui absorbent les graisses, et le nettoyage manuel reste le plus simple. Comptez aussi le volume utile, la chaleur tournante et les fonctions de cuisson. L'étiquette énergie classe les fours de A+++ à D et indique la consommation par cycle.

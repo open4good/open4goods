@@ -31,7 +31,9 @@
         rounded="lg"
       >
         <v-card-title class="ranking-policy-page__summary-title">
-          <h2 class="text-title-large">{{ t('rankingPolicy.summary.title') }}</h2>
+          <h2 class="text-title-large">
+            {{ t('rankingPolicy.summary.title') }}
+          </h2>
         </v-card-title>
         <v-card-text>
           <ul class="ranking-policy-page__summary-list">
@@ -108,7 +110,7 @@ definePageMeta({
   name: 'ranking-and-listing',
 })
 
-const RANKING_POLICY_UPDATED_AT = '2026-11-29'
+const RANKING_POLICY_UPDATED_AT = '2026-12-20'
 
 const SUMMARY_ITEM_KEYS = [
   'defaultSort',
@@ -131,7 +133,7 @@ const SECTIONS = [
   {
     key: 'defaultSort',
     id: 'default-sort',
-    paragraphs: ['p1', 'p2', 'p3'],
+    paragraphs: ['p1', 'p2', 'p3', 'hubTop'],
   },
   {
     key: 'otherSorts',

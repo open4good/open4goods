@@ -1,8 +1,8 @@
 # Hub editorial block of the tv vertical (format: README.md in this folder).
-# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Published on 19/12/2026 on Goulven's decision (GOU-4605).
 verticalId: tv
 language: fr
-published: false
+published: true
 title: "Téléviseurs : l'essentiel pour bien choisir"
 intro: |-
   Choisir un téléviseur, c'est d'abord choisir une **taille adaptée à la distance de visionnage** : un écran trop grand fatigue, un écran trop petit gâche l'image. Vient ensuite la technologie de dalle (LED, QLED, OLED), qui joue sur le contraste, la luminosité et la consommation. À taille égale, la consommation électrique varie beaucoup d'un modèle à l'autre : l'étiquette énergie en donne une première mesure.
