@@ -348,30 +348,93 @@ class AttributeValueDerivationsTest {
 				.isEqualTo(expectedFamily);
 	}
 
-	/** Without EPREL width, the GOU-4440 signals decide; an Icecat width or a value Icecat also gives stays. */
+	/**
+	 * GOU-4625: EPREL gives a wash-and-dry energy class or capacity to washer-dryers only, which wins over a "HUBLOT"
+	 * category and a width of 60 cm; the loading type stays front. Categories as in {@link #derivedValue}, then the
+	 * EPREL width and the EPREL raw attributes ({@code name=value}, empty: none); expected {@code LOADING_TYPE}, then
+	 * {@code WASHING_MACHINE_TYPE}.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			// Samsung WD90DG5G34BE (8806095513904), bêta 19/12/2026
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT|60|ENERGYCLASSWASHANDDRY=E|FRONT_LOADING|WASHER_DRYER",
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT||RATEDCAPACITYWASHANDDRY=6|FRONT_LOADING|WASHER_DRYER",
+			"|60|ENERGYCLASSWASHANDDRY=D|FRONT_LOADING|WASHER_DRYER",
+			// A washing machine of 60 cm without wash-and-dry data stays front, a top of 40 cm stays top
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT|60|ENERGYCLASS=A|FRONT_LOADING|FRONT_LOADING",
+			"Electro Depot=ELECTRO DEPOT > LAVE-LINGE > LAVE-LINGE TOP|40||TOP_LOADING|TOP_LOADING",
+			// An empty EPREL value is no signal
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT|60|ENERGYCLASSWASHANDDRY= |FRONT_LOADING|FRONT_LOADING" })
+	void theEprelWashAndDryDataGivesAWasherDryer(String categories, String width, String eprel,
+			String expectedLoadingType, String expectedFamily) throws Exception {
+		Product product = product(categories, null);
+		if (width != null) {
+			addSource(product, "DIMENSIONWIDTH", width, "eprel");
+		}
+		if (eprel != null) {
+			String[] parts = eprel.split("=", 2);
+			addSource(product, parts[0], parts[1], "eprel");
+		}
+
+		service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+		Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+		assertThat(indexed.get("LOADING_TYPE") == null ? null : indexed.get("LOADING_TYPE").getValue())
+				.as("LOADING_TYPE").isEqualTo(expectedLoadingType);
+		assertThat(indexed.get("WASHING_MACHINE_TYPE") == null ? null
+				: indexed.get("WASHING_MACHINE_TYPE").getValue()).as("WASHING_MACHINE_TYPE")
+				.isEqualTo(expectedFamily);
+	}
+
+	/**
+	 * GOU-4625: an Icecat "Top-load" on a front-loader of at least 55 cm is replaced, alone or with a merchant value
+	 * (Electrolux LFR62E114S, Samsung WW70K5410UW); on a top of 40 cm it stays.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "60|icecat.biz|FRONT_LOADING", "60|icecat.biz;rakuten.com|FRONT_LOADING",
+			"40|icecat.biz|TOP_LOADING" })
+	void theEprelWidthOverridesAnIcecatTopLoad(String width, String datasources, String expected) throws Exception {
+		Product product = product("Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT", null);
+		ProductAttribute loading = new ProductAttribute();
+		loading.setName("CHARGEMENT");
+		for (String datasource : datasources.split(";")) {
+			loading.addSourceAttribute(new SourcedAttribute(new Attribute("CHARGEMENT", "Top-load"), datasource));
+		}
+		product.getAttributes().getAll().put("CHARGEMENT", loading);
+		addSource(product, "DIMENSIONWIDTH", width, "eprel");
+
+		service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+		assertThat(product.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo(expected);
+	}
+
+	/**
+	 * Without EPREL width, the GOU-4440 signals decide; an Icecat width or a value a datasource not listed also gives
+	 * stays.
+	 */
 	@Test
 	void onlyTheEprelWidthOverridesAMerchantValue() throws Exception {
 		Product icecatWidth = product("Electro Depot=LAVE-LINGE TOP", null);
 		addSource(icecatWidth, "LARGEUR", "60", "icecat.biz");
 		Product noWidth = product(null, null);
 		addSource(noWidth, "CHARGEMENT", "Top", "rakuten.com");
-		Product alsoIcecat = product(null, null);
+		Product alsoOther = product(null, null);
 		ProductAttribute loading = new ProductAttribute();
 		loading.setName("CHARGEMENT");
 		loading.addSourceAttribute(new SourcedAttribute(new Attribute("CHARGEMENT", "Top"), "rakuten.com"));
-		loading.addSourceAttribute(new SourcedAttribute(new Attribute("CHARGEMENT", "Top"), "icecat.biz"));
-		alsoIcecat.getAttributes().getAll().put("CHARGEMENT", loading);
-		addSource(alsoIcecat, "DIMENSIONWIDTH", "60", "eprel");
+		loading.addSourceAttribute(new SourcedAttribute(new Attribute("CHARGEMENT", "Top"), "wikidata.org"));
+		alsoOther.getAttributes().getAll().put("CHARGEMENT", loading);
+		addSource(alsoOther, "DIMENSIONWIDTH", "60", "eprel");
 
 		service.onProduct(icecatWidth, realVerticals.getConfigById("washing-machine"));
 		service.onProduct(noWidth, realVerticals.getConfigById("washing-machine"));
-		service.onProduct(alsoIcecat, realVerticals.getConfigById("washing-machine"));
+		service.onProduct(alsoOther, realVerticals.getConfigById("washing-machine"));
 
 		assertThat(icecatWidth.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
 		assertThat(noWidth.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
 		assertThat(noWidth.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue())
 				.isEqualTo("TOP_LOADING");
-		assertThat(alsoIcecat.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
+		assertThat(alsoOther.getAttributes().getIndexed().get("LOADING_TYPE").getValue()).isEqualTo("TOP_LOADING");
 	}
 
 	/** The replaced merchant value is derived from the EPREL width: provenance {@code COMPUTED}, source {@code eprel}. */

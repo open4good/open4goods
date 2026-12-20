@@ -196,7 +196,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   `numericRange` (GOU-4505: `attribute`, `sources`, `min`, `max`, bounds included) is a signal read on an indexed
   numeric value; it replaces an indexed value like a category does, and `overridesSourceClasses` (`MERCHANT`) lists
   source classes instead of datasources. `LOADING_TYPE` and `WASHING_MACHINE_TYPE` use the EPREL `WIDTH`: at least
-  55 cm is front-loading over top, at most 45 cm top over front; a merchant loading type alone is replaced.
+  55 cm is front-loading over top, at most 45 cm top over front; a merchant loading type alone is replaced, and an
+  Icecat "Top-load" from 55 cm (GOU-4625: `overridesSources` and `overridesSourceClasses` combine, each source of the
+  value being listed in one of them). `WASHING_MACHINE_TYPE` also reads a washer-dryer in the EPREL raw attributes
+  `ENERGYCLASSWASHANDDRY` and `RATEDCAPACITYWASHANDDRY`, which only washer-dryers carry.
   Rules: `api/AGENTS.md`.
 - The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
   win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of

@@ -51,7 +51,8 @@ valueDerivations:
       - "\\bTOP[- ]?LOAD"
   # The EPREL width settles a front or top category, title or merchant value (GOU-4505): a top is 40 to 45 cm wide,
   # a front-loader about 60 ("LAVE-LINGE TOP" of Electro Depot also lists 60 cm front-loaders). A value of a merchant
-  # alone is replaced; one also given by EPREL or Icecat stays.
+  # alone is replaced; one also given by EPREL or Icecat stays, except an Icecat "Top-load" on a front-loader of at
+  # least 55 cm (GOU-4625: Electrolux LFR62E114S, Samsung WW70K5410UW).
   - value: "FRONT_LOADING"
     numericRange:
       attribute: "WIDTH"
@@ -60,6 +61,8 @@ valueDerivations:
       min: 55
     overrides:
       - "TOP_LOADING"
+    overridesSources:
+      - "icecat.biz"
     overridesSourceClasses:
       - "MERCHANT"
     overridesValues:

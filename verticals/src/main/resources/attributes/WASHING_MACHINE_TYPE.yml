@@ -1,7 +1,7 @@
 # Washing machine family: front-loading, top-loading or washer-dryer (GOU-4440). No datasource gives it: derived from
-# the loading type of the sources, the merchant categories, the offer titles and the EPREL width (GOU-4505). A
-# washer-dryer signal wins over the loading type, the EPREL width over the other front and top signals; front and top
-# signals that disagree give no value. Routing attribute of the Baromètre SAV families
+# the loading type of the sources, the merchant categories, the offer titles, the EPREL width (GOU-4505) and the EPREL
+# wash-and-dry data (GOU-4625). A washer-dryer signal wins over the loading type, the merchant category and the width,
+# the EPREL width over the other front and top signals; front and top signals that disagree give no value. Routing attribute of the Baromètre SAV families
 # (lave-linge hublot, top, séchant) in brands-company-mapping.
 key: "WASHING_MACHINE_TYPE"
 faIcon: "mdi-washing-machine"
@@ -21,6 +21,13 @@ valueDerivations:
     overrides:
       - "FRONT_LOADING"
       - "TOP_LOADING"
+    # EPREL gives a wash-and-dry energy class and capacity to washer-dryers only (GOU-4625): a Samsung WD90DG5G34BE
+    # sold as "LAVE-LINGE HUBLOT", 60 cm wide, is a washer-dryer.
+    attributes:
+      - "ENERGYCLASSWASHANDDRY"
+      - "RATEDCAPACITYWASHANDDRY"
+    attributePatterns:
+      - "\\S.*"
     # "... > LAVE-LINGE SECHANT", "MACHINES A LAVER AVEC SECHE LINGE", "WASHER DRYERS"; not the parent
     # "LAVE-LINGE ET SECHE-LINGE"
     categoryPatterns:
