@@ -15,8 +15,8 @@ import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.ProductCondition;
 
 /**
- * Price history of each merchant of a product condition (GOU-3211), as opposed to the best price history of
- * {@link PriceAggregationService}: the best price history records a merchant only when it is the cheapest, so the
+ * Price history of each merchant of a condition bucket (GOU-3211), new or second-hand, as opposed to the best price
+ * history of {@link PriceAggregationService}: the best price history records a merchant only when it is the cheapest, so the
  * merchant of the displayed offer rarely had three prices of its own to compute a usual price from.
  *
  * <p>For each current offer, an entry with its datasource is appended when:
@@ -26,8 +26,10 @@ import org.open4goods.model.product.ProductCondition;
  *       week, so that a stable price gets as many records as its duration, not a single one.</li>
  * </ul>
  * A merchant keeps one entry a day: a second price on the day of its latest entry replaces that entry, and a price
- * back to the previous entry's one within the day leaves no trace. An offer seen before the merchant's latest entry
- * is ignored, so replaying an aggregation on the same offers ({@code PriceExpirySweepService}) adds nothing.
+ * back to the previous entry's one within the day leaves no trace. A merchant with both a used and a refurbished offer
+ * has one second-hand price (GOU-4580): the lowest of its latest feed run
+ * ({@link PriceAggregationService#currentOffer}). An offer seen before the merchant's latest entry is ignored, so
+ * replaying an aggregation on the same offers ({@code PriceExpirySweepService}) adds nothing.
  *
  * <p>Retention: entries priced 0, older than 2 years (as the best price history) or beyond the
  * {@link #MAX_ENTRIES_PER_MERCHANT} latest of their merchant are dropped. Entries without datasource are dropped:
@@ -47,11 +49,11 @@ final class MerchantPriceHistory {
 	}
 
 	/**
-	 * Adds the current offers of a condition to its merchant history and applies the retention.
+	 * Adds the current offers of a condition bucket to its merchant history and applies the retention.
 	 *
-	 * @param stored the stored merchant history of the condition, may be {@code null}
+	 * @param stored the stored merchant history of the bucket, may be {@code null}
 	 * @param offers the current offers of the product, one per (datasource, condition) pair, all conditions
-	 * @param state  the condition whose history is computed
+	 * @param state  a condition of the bucket whose history is computed ({@link ProductCondition#bucket()})
 	 * @param now    current time, epoch millis
 	 * @return the new merchant history, in time order (then by datasource)
 	 */
@@ -69,13 +71,18 @@ final class MerchantPriceHistory {
 		}
 		byMerchant.values().forEach(own -> own.sort(Comparator.comparingLong(PriceHistory::getTimestamp)));
 
+		// One price per merchant: its used and its refurbished offers share the second-hand history
+		Map<String, List<AggregatedPrice>> offersByMerchant = new LinkedHashMap<>();
 		for (AggregatedPrice offer : offers) {
-			if (offer.getProductState() == state && offer.getDatasourceName() != null && offer.getTimeStamp() != null
+			if (offer.getProductState() != null && offer.getProductState().bucket() == state.bucket()
+					&& offer.getDatasourceName() != null && offer.getTimeStamp() != null
 					&& offer.getPrice() != null && offer.getPrice() != 0.0) {
-				recordOffer(byMerchant.computeIfAbsent(offer.getDatasourceName(), merchant -> new ArrayList<>()),
-						offer);
+				offersByMerchant.computeIfAbsent(offer.getDatasourceName(), merchant -> new ArrayList<>()).add(offer);
 			}
 		}
+		offersByMerchant.forEach((merchant, own) -> recordOffer(
+				byMerchant.computeIfAbsent(merchant, name -> new ArrayList<>()),
+				PriceAggregationService.currentOffer(own)));
 
 		long twoYearsAgo = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().minusYears(2)
 				.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();

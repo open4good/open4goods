@@ -332,31 +332,22 @@ public class AmazonCompletionService extends AbstractCompletionService {
                 .map(AmazonCompletionService::nullToEmpty)
                 .orElseGet(List::of);
 
-        Optional<OfferListing> newOffer = listings.stream()
-                .filter(this::hasMappablePrice)
-                .filter(this::isNewCondition)
-                .min(Comparator.comparing(offer -> offer.getPrice().getAmount()));
-
-        Optional<OfferListing> usedOffer = listings.stream()
-                .filter(this::hasMappablePrice)
-                .filter(this::isUsedCondition)
-                .min(Comparator.comparing(offer -> offer.getPrice().getAmount()));
-
-        return Stream.of(newOffer, usedOffer)
-                .flatMap(Optional::stream)
-                .map(offer -> mapOfferToDataFragment(offer, detailPageUrl, data))
-                .flatMap(Optional::stream)
+        // The cheapest listing of each condition. One second-hand listing for both would change condition from a pass to
+        // the next with the prices, and leave the offer of the other condition at its old price until it expires
+        return Stream.of(ProductCondition.values())
+                .flatMap(condition -> listings.stream()
+                        .filter(this::hasMappablePrice)
+                        .filter(offer -> condition(offer) == condition)
+                        .min(Comparator.comparing(offer -> offer.getPrice().getAmount()))
+                        .map(offer -> mapOfferToDataFragment(offer, condition, detailPageUrl, data))
+                        .stream())
                 .collect(java.util.stream.Collectors.toSet());
     }
 
-    private Optional<DataFragment> mapOfferToDataFragment(OfferListing offer, String url, Product data) {
-        if (!hasMappablePrice(offer)) {
-            return Optional.empty();
-        }
-
+    private DataFragment mapOfferToDataFragment(OfferListing offer, ProductCondition condition, String url, Product data) {
         DataFragment fragment = initDataFragment(url, data);
-        ProductCondition condition = isUsedCondition(offer) ? ProductCondition.OCCASION : ProductCondition.NEW;
         fragment.setProductState(condition);
+        // DataFragment equality is URL-based: one url per condition keeps every offer of the item
         fragment.setUrl(url + "#condition=" + condition.name().toLowerCase());
 
         Price price = new Price();
@@ -369,7 +360,7 @@ public class AmazonCompletionService extends AbstractCompletionService {
         }
         fragment.setPrice(price);
         mapShippingCost(offer, fragment);
-        return Optional.of(fragment);
+        return fragment;
     }
 
     private void mapShippingCost(OfferListing offer, DataFragment fragment) {
@@ -385,16 +376,17 @@ public class AmazonCompletionService extends AbstractCompletionService {
         return offer != null && offer.getPrice() != null && offer.getPrice().getAmount() != null;
     }
 
-    private boolean isNewCondition(OfferListing offer) {
+    /** Condition of a listing: new when Amazon gives none, {@code null} (listing ignored) when it is not known. */
+    private ProductCondition condition(OfferListing offer) {
         String condition = conditionValue(offer);
-        return condition == null || AMAZON_PRODUCT_STATE_NEW.equalsIgnoreCase(condition);
-    }
-
-    private boolean isUsedCondition(OfferListing offer) {
-        String condition = conditionValue(offer);
+        if (condition == null || AMAZON_PRODUCT_STATE_NEW.equalsIgnoreCase(condition)) {
+            return ProductCondition.NEW;
+        }
+        if (AMAZON_PRODUCT_STATE_REFURBISHED.equalsIgnoreCase(condition)) {
+            return ProductCondition.REFURBISHED;
+        }
         return AMAZON_PRODUCT_STATE_USED.equalsIgnoreCase(condition)
-                || AMAZON_PRODUCT_STATE_COLLECTIBLE.equalsIgnoreCase(condition)
-                || AMAZON_PRODUCT_STATE_REFURBISHED.equalsIgnoreCase(condition);
+                || AMAZON_PRODUCT_STATE_COLLECTIBLE.equalsIgnoreCase(condition) ? ProductCondition.OCCASION : null;
     }
 
     private String conditionValue(OfferListing offer) {

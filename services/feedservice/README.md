@@ -46,7 +46,17 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   from another column (number, yes/no, stock word, filler, two-letter code), keeps the datasource
   `default-item-condition`; a genuine but unknown label (grade "A", exotic wording) skips the offer at ingestion. It
   is counted per feed and summarized in one WARN (`skipped_unknown_condition` in the `Done:` line), at ERROR when it
-  concerns more than 100 lines and 20 % of the feed (vocabulary gap). Without any condition and with a NEW default,
+  concerns more than 100 lines and 20 % of the feed (vocabulary gap). Used goods are `REFURBISHED` when the label says
+  so ("Reconditionné", "Refurbished", "Remis à neuf", also in "Occasion reconditionné" or "Neuf - reconditionné") and
+  `OCCASION` otherwise (used, grades, "comme neuf", open box, "seconde vie", and "Occasion / Reconditionné", which does
+  not choose).
+- **Condition from the name (GOU-4580).** Without any condition on the line, an offer name that announces a refurbished
+  item gives `REFURBISHED`, whatever the datasource default (`refurbished_from_name` in the `Done:` line, counted only
+  for valid offers). `ProductConditionParser.announcesRefurbished` is strict, as feeds also hold books, parts and
+  tools: the whole adjective ("reconditionné", "refurbished"), not "reconditionneur" nor "reconditionnement", not
+  denied ("non reconditionné"), not a noun ("le guide du reconditionné"); "renewed" and "reconditioned" only between
+  brackets ("(Renewed)"). "Comme neuf", "occasion" and "remis à neuf" in a name change nothing.
+- **Condition from the campaign.** Without any condition nor such a name, and with a NEW default,
   on TradeTracker feeds only, the `utm_campaign` of the offer url (every occurrence; for a tracking link, its `u` / `url` target decoded up to twice) is matched against the used-goods keywords (`occasion_from_utm_campaign`, counted only for valid offers).
 - **Currency.** A row whose `currency` / `currency_code` / `devise` column holds a valid ISO 4217 code other than the
   datasource currency is skipped (`skipped_foreign_currency`): no conversion exists. A blank or invalid value, a code

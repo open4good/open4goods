@@ -154,19 +154,19 @@ Aucun attribut : la source apporte des offres.
 
 État des offres :
 
-- `ProductCondition` n'a que `NEW` et `OCCASION`. `ProductConditionParser` range "RECONDITIONNE",
-  "REFURBISHED", "PRODUIT RECONDITIONNE" et "REFURBUSHED" dans `OCCASION`. L'information est
-  perdue dès le parsing, et `AmazonCompletionService.isUsedCondition` fait de même pour
-  "Refurbished".
-- Le front sépare déjà neuf et occasion (`ProductPriceRows.vue`, filtre
-  `CategoryOffersStateToggle.vue`) et possède la clé i18n `condition.refurbished`
-  ("Reconditionné"), inutilisée faute de valeur.
+- Fait (GOU-4578, GOU-4580) : `ProductCondition.REFURBISHED` existe. `ProductConditionParser` y range
+  "RECONDITIONNE", "REFURBISHED", "PRODUIT RECONDITIONNE" et "REFURBUSHED", Amazon "Refurbished", et un
+  nom d'offre qui annonce un reconditionné quand la ligne n'a pas d'état. Les historiques et les
+  tendances restent à deux : neuf, et occasion avec reconditionné (`ProductCondition.bucket()`).
+- Le front sépare neuf et occasion ; le reconditionné compte dans l'occasion, sous son propre libellé
+  (GOU-4579).
 
-Deux options :
+Deux options avaient été étudiées ; A est retenue, sans le troisième historique ni l'évènement de
+chronologie :
 
 | Option | Changements | Effort |
 |---|---|---|
-| A. Nouvel état `ProductCondition.REFURBISHED` (à créer) | parser, `PriceAggregationService.computePriceHistory` (troisième historique, `price.refurbishedPricehistory`, ajouté au mapping par `putMapping` au démarrage), front (lignes de prix, filtre, JSON-LD), `ProductTimelineEventType`, Amazon (`Refurbished`), eBay (plan 11, `conditionId` 2000 à 2500) | M |
+| A. Nouvel état `ProductCondition.REFURBISHED` | parser, `PriceAggregationService.computePriceHistory` (troisième historique, `price.refurbishedPricehistory`, ajouté au mapping par `putMapping` au démarrage), front (lignes de prix, filtre, JSON-LD), `ProductTimelineEventType`, Amazon (`Refurbished`), eBay (plan 11, `conditionId` 2000 à 2500) | M |
 | B. Grade sur l'offre : `AggregatedPrice.conditionGrade` (à créer), texte libre ("Reconditionné, très bon état") | parser (garde `OCCASION`), affichage seulement | S |
 
 Recommandation : A. Le reconditionné et l'occasion entre particuliers n'ont ni le même prix ni

@@ -28,6 +28,7 @@ import org.mockito.ArgumentCaptor;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -108,6 +109,17 @@ class FeedIndexingWorkerTest {
                     + "c;12;https://shop.example/c;ZORGLUB\n"
                     + "d;13;https://shop.example/d;zorglub\n"
                     + "e;14;https://shop.example/e;A\n").getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        // A feed without condition column, two of its names announce a refurbished item
+        server.createContext("/refurbished/", exchange -> {
+            byte[] body = ("name;price;productURL\n"
+                    + "TV Tcl 65P635 165 cm Reconditionné;10;https://shop.example/a\n"
+                    + "TV Tcl 58P635 146 cm (Renewed);11;https://shop.example/b\n"
+                    + "Reconditionneur de batterie;12;https://shop.example/c\n").getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(body);
@@ -310,6 +322,31 @@ class FeedIndexingWorkerTest {
                 .allSatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
         assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains("Unknown product condition"));
         assertNoSecretLogged();
+    }
+
+    /**
+     * GOU-4580: the offers given REFURBISHED from their name are counted in the "Done" line of their feed url, and the
+     * count starts again at zero on the next url.
+     */
+    @Test
+    void refurbishedNamesAreCountedInTheDoneLineOfTheirFeed() throws Exception {
+        when(csvService.detectSchema(any(File.class), any(Charset.class)))
+                .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(';'));
+        DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
+        DataSourceProperties ds = datasource(baseUrl() + "/refurbished/feed.csv");
+        ds.getCsvDatasource().setDatasourceUrls(new java.util.LinkedHashSet<>(
+                List.of(baseUrl() + "/refurbished/feed.csv", baseUrl() + "/cond/feed.csv")));
+
+        newWorker(indexer).fetch(ds);
+
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+                .filteredOn(message -> message.startsWith("Done:")).satisfiesExactly(
+                        done -> assertThat(done).contains("imported: 3", "refurbished_from_name: 2", "occasion_from_utm_campaign: 0"),
+                        done -> assertThat(done).contains("imported: 2", "refurbished_from_name: 0"));
+        ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
+        verify(indexer, org.mockito.Mockito.times(5)).index(fragments.capture(), anyString());
+        assertThat(fragments.getAllValues()).filteredOn(f -> f.getProductState() == ProductCondition.REFURBISHED)
+                .extracting(DataFragment::getUrl).containsExactly("https://shop.example/a", "https://shop.example/b");
     }
 
     private FeedIndexingWorker newWorker() {

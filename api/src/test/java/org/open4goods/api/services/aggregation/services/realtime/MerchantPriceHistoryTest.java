@@ -97,6 +97,41 @@ class MerchantPriceHistoryTest {
     }
 
     /**
+     * GOU-4580: a merchant that sells the product both used and refurbished has one second-hand price per feed run, the
+     * lowest, whatever the order its offers are read in. Two competing entries would otherwise alternate.
+     */
+    @Test
+    void usedAndRefurbishedOffersOfAMerchantGiveOneEntryTheCheapest() {
+        long aMinuteLater = NOW + Duration.ofMinutes(1).toMillis();
+        for (ProductCondition cheapest : List.of(ProductCondition.OCCASION, ProductCondition.REFURBISHED)) {
+            ProductCondition other = cheapest == ProductCondition.OCCASION ? ProductCondition.REFURBISHED
+                    : ProductCondition.OCCASION;
+            AggregatedPrice low = offer("backmarket.fr", 299.0, NOW, cheapest);
+            AggregatedPrice high = offer("backmarket.fr", 349.0, aMinuteLater, other);
+
+            assertThat(MerchantPriceHistory.record(null, List.of(low, high), ProductCondition.OCCASION, aMinuteLater))
+                    .as("cheapest %s first", cheapest).containsExactly(new PriceHistory(NOW, 299.0, "backmarket.fr"));
+            assertThat(MerchantPriceHistory.record(null, List.of(high, low), ProductCondition.OCCASION, aMinuteLater))
+                    .as("cheapest %s last", cheapest).containsExactly(new PriceHistory(NOW, 299.0, "backmarket.fr"));
+            assertThat(MerchantPriceHistory.record(null, List.of(low, high), ProductCondition.NEW, aMinuteLater)).isEmpty();
+        }
+    }
+
+    /**
+     * GOU-4580: the day after its used offer became a refurbished one, the old offer is still there until it expires. It
+     * belongs to an earlier feed run: the merchant's price of the day is the refurbished one, even more expensive.
+     */
+    @Test
+    void offerOfAnEarlierRunDoesNotHideThePriceOfTheLatestRun() {
+        PriceHistory yesterday = new PriceHistory(NOW - DAY, 299.0, "backmarket.fr");
+        List<AggregatedPrice> offers = List.of(offer("backmarket.fr", 299.0, NOW - DAY, ProductCondition.OCCASION),
+                offer("backmarket.fr", 309.0, NOW, ProductCondition.REFURBISHED));
+
+        assertThat(MerchantPriceHistory.record(List.of(yesterday), offers, ProductCondition.OCCASION, NOW))
+                .containsExactly(yesterday, new PriceHistory(NOW, 309.0, "backmarket.fr"));
+    }
+
+    /**
      * Retention: the {@link MerchantPriceHistory#MAX_ENTRIES_PER_MERCHANT} latest entries of each merchant, within
      * 2 years, priced, of a known merchant. A merchant without offer keeps its entries.
      */
@@ -124,11 +159,15 @@ class MerchantPriceHistoryTest {
     }
 
     private static AggregatedPrice offer(String datasource, double price, long seenAt) {
+        return offer(datasource, price, seenAt, ProductCondition.NEW);
+    }
+
+    private static AggregatedPrice offer(String datasource, double price, long seenAt, ProductCondition condition) {
         AggregatedPrice offer = new AggregatedPrice();
         offer.setDatasourceName(datasource);
         offer.setPrice(price);
         offer.setCurrency(Currency.EUR);
-        offer.setProductState(ProductCondition.NEW);
+        offer.setProductState(condition);
         offer.setTimeStamp(seenAt);
         return offer;
     }

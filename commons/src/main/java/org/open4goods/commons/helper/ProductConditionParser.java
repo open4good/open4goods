@@ -15,6 +15,13 @@ import org.open4goods.model.product.ProductCondition;
  * The vocabulary is deliberately wide: a label that is present but not understood makes the feed ingestion skip the
  * offer, so every usual spelling (French, English, German, Italian, Spanish, Dutch, schema.org) must be known.
  * </p>
+ * <p>
+ * Used goods are split in two (GOU-4580): a label that says the item is refurbished ("Reconditionne", "Refurbished",
+ * "Remis a neuf"...) gives {@link ProductCondition#REFURBISHED}, every other used label (used, grades, "comme neuf",
+ * open box, exhibition model, "seconde vie") gives {@link ProductCondition#OCCASION}. The more precise word wins in a
+ * composite label ("Occasion reconditionnee", "Neuf - reconditionne"); an alternative that does not choose ("Occasion
+ * / Reconditionne") stays {@link ProductCondition#OCCASION}.
+ * </p>
  */
 public class ProductConditionParser {
 
@@ -52,6 +59,36 @@ public class ProductConditionParser {
 			+ "|RECONDITIONED|OCCASION|USED|USATO|USADO|GEBRAUCHT|OPEN BOX|DEBALLE\\p{L}*|DEFAUT\\p{L}*|B WARE|EXPOSITION"
 			+ "|DEMO|SECONDE MAIN|SECOND HAND|PRE OWNED|PREOWNED|RICONDIZIONATO|REACONDICIONADO|TWEEDEHANDS"
 			+ "|GENERALUBERHOLT)(?!\\p{L})");
+
+	/** Words before a refurbished indicator that deny it ("Occasion non reconditionnee"). */
+	private static final String NEGATIONS = "NON|PAS|NI|JAMAIS|SANS|NOT|NEVER";
+
+	/**
+	 * Words that make a used label a refurbished one. The adjective only: "Reconditionnement" is not a condition. Only
+	 * read on a label already known as used, so it never changes what is new, absent or unknown.
+	 */
+	private static final Pattern REFURBISHED_LABEL = Pattern.compile("(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + ") )"
+			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURB|REFURBISHED|REFURBUSHED|REFURBISHEDCONDITION|RECONDITIONED|RENEWED"
+			+ "|REMIS A NEUF|GENERALUBERHOLT|RICONDIZIONATO|REACONDICIONADO)(?!\\p{L})");
+
+	/** Words for used goods that are not refurbished, the other half of "Occasion / Reconditionne". */
+	private static final Pattern SECOND_HAND_WORD = Pattern.compile("(?<!\\p{L})(?:OCCASIONS?|USED|SECONDE MAIN|SECOND HAND"
+			+ "|PRE OWNED|PREOWNED|GEBRAUCHT|USATO|USADO|TWEEDEHANDS|GEBRUIKT)(?!\\p{L})");
+
+	/**
+	 * Refurbished indicator in an offer name, where the words around are free text: whole adjective only (neither
+	 * "reconditionneur" nor "reconditionnement"), not denied ("non reconditionne"), not a noun ("le guide du
+	 * reconditionne") nor an open choice ("neuf ou reconditionne"). "Renewed" and "reconditioned" also are plain words
+	 * of English titles: they only count between brackets, as Amazon writes them ("(Renewed)").
+	 */
+	private static final Pattern REFURBISHED_NAME = Pattern.compile("(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU) )"
+			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURBISHED|GENERALUBERHOLT(?:E[RNSM]?)?|RICONDIZIONAT[OAIE]|REACONDICIONAD[OA]S?)"
+			+ "(?!\\p{L})|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
+
+	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
+
+	/** Spaces, hyphens and underscores, all read as one space in an offer name. */
+	private static final Pattern NAME_SEPARATORS = Pattern.compile("[\\s\\p{Z}\\p{Pd}_]+");
 
 	/** "Near new" phrases: used goods that contain the word "new" ("Comme neuf", "Like new", "Remis a neuf"). */
 	private static final Pattern NEAR_NEW_PHRASE = Pattern.compile(
@@ -143,13 +180,13 @@ public class ProductConditionParser {
 		label = LABEL_PREFIX.matcher(label).replaceFirst("");
 		// Explicit full labels have priority over the first-word rule ("COMME NEUF" is used)
 		if (OCCASION_LABELS.contains(label)) {
-			return recognised(ProductCondition.OCCASION, label);
+			return used(raw, label);
 		}
 		if (NEW_LABELS.contains(label)) {
 			return recognised(ProductCondition.NEW, label);
 		}
 		if (USED_GRADE_LABEL.matcher(label).matches()) {
-			return recognised(ProductCondition.OCCASION, label);
+			return used(raw, label);
 		}
 		if (GRADE_ABBREVIATIONS.contains(label)) {
 			return new Classification(Kind.UNKNOWN, null, label);
@@ -161,16 +198,16 @@ public class ProductConditionParser {
 		String first = words[0];
 		if (OCCASION_FIRST_WORDS.contains(first) || first.startsWith("RECONDITIONNE")
 				|| (words.length > 1 && Set.of("SECONDE MAIN", "SECOND HAND", "PRE OWNED").contains(first + " " + words[1]))) {
-			return recognised(ProductCondition.OCCASION, label);
+			return used(raw, label);
 		}
 		if (label.startsWith("COMME NEUF ") || label.startsWith("LIKE NEW ") || label.startsWith("REMIS A NEUF ")
 				|| label.startsWith("WIE NEU ") || label.startsWith("COME NUOVO ") || label.startsWith("COMO NUEVO ")) {
-			return recognised(ProductCondition.OCCASION, label);
+			return used(raw, label);
 		}
 		// A used indicator in a short label makes it used ("Neuf - reconditionne", "Certified Refurbished"); a longer
 		// text is a shifted row or a description, not a condition
 		if (OCCASION_INDICATOR.matcher(WITHOUT_DEFECT.matcher(label).replaceAll(" ")).find()) {
-			return words.length <= MAX_INDICATOR_WORDS ? recognised(ProductCondition.OCCASION, label)
+			return words.length <= MAX_INDICATOR_WORDS ? used(raw, label)
 					: new Classification(Kind.UNKNOWN, null, label);
 		}
 		if (NEW_FIRST_WORDS.contains(first)) {
@@ -181,6 +218,37 @@ public class ProductConditionParser {
 			return recognised(ProductCondition.NEW, label);
 		}
 		return new Classification(Kind.UNKNOWN, null, label);
+	}
+
+	/**
+	 * Tells whether an offer name announces a refurbished item ("TV TCL 65P635 165 cm Reconditionne"), for the offers
+	 * of a feed that gives no condition (GOU-4580). Strict on purpose: a missed name keeps the datasource default, a
+	 * wrong match would show a new item as second-hand. "Comme neuf", "occasion" and "remis a neuf" (cleaning products,
+	 * "kit de remise a neuf") say nothing here.
+	 *
+	 * @param name offer name as given by the merchant, may be {@code null}
+	 * @return {@code true} when the name says the item is refurbished
+	 */
+	public static boolean announcesRefurbished(String name) {
+		if (StringUtils.isBlank(name)) {
+			return false;
+		}
+		String plain = DIACRITICS.matcher(Normalizer.normalize(name, Normalizer.Form.NFKD)).replaceAll("")
+				.toUpperCase(Locale.ROOT);
+		return REFURBISHED_NAME.matcher(NAME_SEPARATORS.matcher(plain).replaceAll(" ")).find();
+	}
+
+	/**
+	 * Classifies a label known as used: refurbished when it says so, second-hand otherwise.
+	 *
+	 * @param raw normalized value, its slashes kept
+	 * @param label normalized label
+	 * @return the recognised condition
+	 */
+	private static Classification used(String raw, String label) {
+		boolean undecided = ALTERNATIVE_JOINER.matcher(raw).find() && SECOND_HAND_WORD.matcher(label).find();
+		return recognised(!undecided && REFURBISHED_LABEL.matcher(label).find() ? ProductCondition.REFURBISHED
+				: ProductCondition.OCCASION, label);
 	}
 
 	private static Classification recognised(ProductCondition condition, String label) {

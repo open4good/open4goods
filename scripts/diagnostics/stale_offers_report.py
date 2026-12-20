@@ -43,7 +43,8 @@ DEFAULT_INDEX = "products-moustik"
 VALID_UNTIL_MS = 2 * 24 * 3600 * 1000
 DAY_MS = 24 * 3600 * 1000
 PAGE = 2000
-CONDITIONS = ("NEW", "OCCASION")
+# Offer states of each history: used and refurbished offers share the second-hand one (ProductCondition.bucket)
+CONDITIONS = {"NEW": ("NEW",), "OCCASION": ("OCCASION", "REFURBISHED")}
 HISTORY_FIELD = {"NEW": "newPricehistory", "OCCASION": "occasionPricehistory"}
 
 
@@ -94,7 +95,7 @@ def product(es: Es, index: str, gtin: str, now: int) -> None:
     for offer in sorted(price.get("offers") or [], key=lambda o: o.get("timeStamp") or 0, reverse=True):
         ts = offer.get("timeStamp") or 0
         state = "fresh" if now - ts <= VALID_UNTIL_MS else "EXPIRED"
-        print(f"  offer {offer.get('datasourceName')!s:28} {offer.get('productState')!s:9} "
+        print(f"  offer {offer.get('datasourceName')!s:28} {offer.get('productState')!s:11} "
               f"{offer.get('price')!s:>9} {offer.get('currency', '')} seen {fmt(ts)} ({state})")
     for condition in CONDITIONS:
         history = price.get(HISTORY_FIELD[condition]) or []
@@ -116,7 +117,7 @@ def lost(es: Es, index: str, days: int, now: int) -> None:
         offers = price.get("offers") or []
         totals["vertical_products"] += 1
         for condition in CONDITIONS:
-            mine = [o for o in offers if o.get("productState") == condition and o.get("timeStamp")]
+            mine = [o for o in offers if o.get("productState") in CONDITIONS[condition] and o.get("timeStamp")]
             fresh = [o for o in mine if now - o["timeStamp"] <= VALID_UNTIL_MS]
             for o in fresh:
                 fresh_by_source[condition][o.get("datasourceName")] += 1

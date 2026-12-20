@@ -175,7 +175,8 @@ public class DataSourceProperties {
 	private Integer ratingMin;
 
 	/**
-	 * The default condition of the item
+	 * The condition of the items whose feed line gives none: {@code NEW}, {@code OCCASION} or {@code REFURBISHED}. A
+	 * name that announces a refurbished item wins over it ({@code ProductConditionParser.announcesRefurbished}).
 	 */
 	private ProductCondition defaultItemCondition = ProductCondition.NEW;
 

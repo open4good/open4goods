@@ -13,7 +13,7 @@ import org.open4goods.model.product.ProductCondition;
  */
 class ProductConditionParserTest {
 
-    private static final List<String> NEW_LABELS = List.of("NEUF", "neuve", "Neufs", "Neuves", "new", "Brand New", "NEW_ITEM",
+    private static final List<String> NEW_LABELS = List.of("NEUF", "neuf", "neuve", "Neufs", "Neuves", "new", "Brand New", "NEW_ITEM",
             "New item", "etat neuf", "Neu", "Nuevo", "Nuovo", "Nieuw", "http://schema.org/NewCondition",
             "https://schema.org/NewCondition", "schema.org/NewCondition", "NewCondition", "Neuf sous blister",
             "New - sealed", "https://www.schema.org/NewCondition",
@@ -22,26 +22,38 @@ class ProductConditionParserTest {
             "Neuf - sans défaut");
 
     private static final List<String> OCCASION_LABELS = List.of("VERY_GOOD", "Etat correct", "Très bon état", "used",
-            "Occasion", "Occasion - Bon état", "Reconditionné - Très bon état", "Reconditionnée", "reconditionnés",
-            "Seconde main", "Second hand", "second-hand phone", "Pre owned", "Refurb", "Reconditioned", "Refurbished",
-            "Remis à neuf", "Parfait état", "Like new", "Open box", "Gebraucht", "Generalüberholt", "B-Ware",
-            "Usato", "Ricondizionato", "Usado", "Reacondicionado", "Tweedehands", "Comme neuf", "comme-neuf",
-            "http://schema.org/UsedCondition", "https://schema.org/RefurbishedCondition",
-            "schema.org/DamagedCondition", "UsedCondition",
+            "Occasion", "occasion", "Occasion - Bon état", "Seconde main", "Second hand", "second-hand phone", "Pre owned",
+            "Parfait état", "Like new", "Open box", "Gebraucht", "B-Ware", "Usato", "Usado", "Tweedehands", "Comme neuf",
+            "comme-neuf", "http://schema.org/UsedCondition", "schema.org/DamagedCondition", "UsedCondition",
             // used-grade prefixes, with or without a grade (round 3, session choice)
             "Très bon état - Grade A", "Comme neuf - Grade A", "Bon état Grade B", "Etat correct - Grade C",
             "Parfait état Grade A", "https://www.schema.org/UsedCondition",
             // a used indicator beats the leading "new" word
-            "Neuf - reconditionné", "New - refurbished", "New (open box)", "Neuf déballé", "Neuf avec défaut",
+            "New (open box)", "Neuf déballé", "Neuf avec défaut",
             // round 4: punctuation, prefixes, indicator anywhere, wider vocabulary
             "Occasion, très bon état", "Produit d'occasion", "Article d'occasion", "Etat : Occasion", "Etat : Comme neuf",
-            "État : Très bon", "Grade A - Reconditionné", "Certified Refurbished", "Smartphone reconditionné",
-            "Gebraucht - sehr gut", "Gebruikt", "Come nuovo", "Como nuevo", "Wie neu", "Renewed", "Very good condition",
+            "État : Très bon", "Gebraucht - sehr gut", "Gebruikt", "Come nuovo", "Como nuevo", "Wie neu",
+            "Very good condition",
             "Excellent - Grade A", "Correct - Grade C", "Occasions", "Seconde vie",
             // round 5: used half first, near-new phrase after the joiner
-            "Used/Like New", "Used / Like new", "Refurbished/Like new", "Occasion / Comme neuf",
-            "Reconditionné / Comme neuf", "Seconde main / Comme neuf", "Remis à neuf / Garantie", "Démo", "Exposition",
-            "Produit d'exposition");
+            "Used/Like New", "Used / Like new", "Occasion / Comme neuf", "Seconde main / Comme neuf", "Démo",
+            "Exposition", "Produit d'exposition",
+            // GOU-4580: used, but not said to be refurbished: denied, not chosen, or another word
+            "Non reconditionné", "Occasion non reconditionné", "Occasion (pas reconditionné)", "Used, not refurbished",
+            "Occasion / Reconditionné", "Occasion ou reconditionné", "Reconditionné/Occasion", "Used or refurbished",
+            "Reconditionnement", "Reconditionneur");
+
+    /** GOU-4580: refurbished goods, split from the used ones. */
+    private static final List<String> REFURBISHED_LABELS = List.of("Reconditionné", "reconditionne", "Reconditionnée",
+            "reconditionnés", "Reconditionnées", "RECONDITIONNE", "Produit reconditionné", "Refurbished", "refurbushed",
+            "Refurb", "Reconditioned", "Renewed", "Remis à neuf", "Generalüberholt", "Ricondizionato", "Reacondicionado",
+            "http://schema.org/RefurbishedCondition", "https://schema.org/RefurbishedCondition", "RefurbishedCondition",
+            // composite labels: the more precise word wins over "new", "used" and the grade, in any order
+            "Neuf - reconditionné", "New - refurbished", "Occasion reconditionné", "Occasion - Reconditionné",
+            "Used - Refurbished", "Reconditionné - Très bon état", "Reconditionné - Bon état", "Grade A - Reconditionné",
+            "Excellent - Refurbished", "Comme neuf - reconditionné", "Reconditionné à neuf", "Reconditionné(e)",
+            "Certified Refurbished", "Smartphone reconditionné", "Refurbished/Like new", "Reconditionné / Comme neuf",
+            "Remis à neuf / Garantie", "Etat : Reconditionné", "Canon reconditionné");
 
     private static final List<String> ABSENT_VALUES = java.util.Arrays.asList(null, "", "  ", "2500", "12,5", "NON",
             "oui", "EUR", "€", "N/A", "NA", "EN STOCK", "In stock", "Disponible", "Indisponible", "Rupture",
@@ -52,7 +64,8 @@ class ProductConditionParserTest {
 
     private static final List<String> UNKNOWN_VALUES = List.of("A", "B", "Grade A+", "Excellent plus", "Zorglub",
             // present but ambiguous: the offer is skipped
-            "Neuf ou occasion", "New other (see details)", "Grade B", "Grade A",
+            "Neuf ou occasion", "Neuf ou reconditionné", "New or refurbished", "Neuf / Reconditionné", "Remise à neuf",
+            "New other (see details)", "Grade B", "Grade A",
             // known grade abbreviations must not fall in the two-letter rule (ABSENT, hence the NEW default)
             "BE", "TB", "TBE", "HS", "LN", "OB",
             // alternatives are ambiguous whatever the joiner; "or" alone is the French gold
@@ -78,6 +91,49 @@ class ProductConditionParserTest {
         for (String label : OCCASION_LABELS) {
             assertThat(ProductConditionParser.classify(label).condition()).as(label).isEqualTo(ProductCondition.OCCASION);
             assertThat(ProductConditionParser.classify(label).kind()).as(label).isEqualTo(Kind.RECOGNISED);
+        }
+    }
+
+    @Test
+    void refurbishedLabelsAreRefurbished() {
+        for (String label : REFURBISHED_LABELS) {
+            assertThat(ProductConditionParser.classify(label).condition()).as(label).isEqualTo(ProductCondition.REFURBISHED);
+            assertThat(ProductConditionParser.classify(label).kind()).as(label).isEqualTo(Kind.RECOGNISED);
+        }
+    }
+
+    /** GOU-4580: names as fnac.com, darty.com, certideal.com or amazon.fr write them. */
+    @Test
+    void namesThatAnnounceARefurbishedItem() {
+        for (String name : List.of("TV Tcl 65P635 165 cm Reconditionné", "TV Tcl 58P635 146 cm 4K UHD RECONDITIONNE",
+                "Apple - iPhone 17 Pro - 256 Go - Reconditionné - Très bon état - Argent",
+                "Lave-linge hublot 8 kg reconditionné Thomson TW148A", "Table de cuisson reconditionnée",
+                "Lot de 2 enceintes reconditionnées", "iPhone 12 64 Go Noir - Reconditionné - avec BATTERIE NEUVE",
+                "Galaxy S23 128 Go (Reconditionné)", "Galaxy S23 [reconditionné]", "Galaxy S23 reconditionné(e)",
+                "Dell Latitude 7490 Refurbished", "Dell Latitude 7490 refurbished_grade_A",
+                "Apple iPhone 12 64 Go Noir (Renewed)", "Apple iPhone 12 [renewed]", "Apple iPhone 12 (Renewed Premium)",
+                "Appareil photo (Reconditioned)", "iPhone 13 (Generalüberholt)", "Cellulare ricondizionato",
+                "iPhone 13 Reacondicionado", "iPhone 12 or reconditionné",
+                // last letters of a brand or a word that look like a denial or an article
+                "Appareil photo Canon reconditionné", "Ampli Denon reconditionné", "PC portable reconditionné")) {
+            assertThat(ProductConditionParser.announcesRefurbished(name)).as(name).isTrue();
+        }
+    }
+
+    /** GOU-4580: a feed holds books, spare parts and tools; a doubtful name keeps the datasource default. */
+    @Test
+    void namesThatDoNotAnnounceARefurbishedItem() {
+        for (String name : java.util.Arrays.asList(null, "", " ", "Galaxy A70 128 Go", "iPhone 12 comme neuf",
+                "iPhone 12 d'occasion", "iPhone 12 - Très bon état",
+                "Reconditionneur de batterie 12V", "Chargeur reconditionneur de batterie", "Kit de reconditionnement",
+                "Pièce pour reconditionnement de moteur", "Reconditionner sa batterie soi-même",
+                "iPhone 12 neuf non reconditionné", "iPhone 12 non-reconditionné", "iPhone 12 NON RECONDITIONNÉ",
+                "iPhone 12 neuf, pas reconditionné", "iPhone 12 jamais reconditionné", "iPhone 12 not refurbished",
+                "iPhone 12 neuf ou reconditionné", "Le guide du reconditionné", "Le reconditionné pour les nuls",
+                "Vows Renewed", "Renewed: Finding Your Inner Happy", "A Renewed Hope (Book 2)",
+                "Reconditioned hearts", "Refurbishment manual", "Joy-Con refurb kit",
+                "Kit de remise à neuf pour cuir", "Phares remis à neuf : polish")) {
+            assertThat(ProductConditionParser.announcesRefurbished(name)).as(String.valueOf(name)).isFalse();
         }
     }
 

@@ -1,6 +1,7 @@
 package org.open4goods.api.services.completion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -49,6 +50,8 @@ import com.amazon.paapi5.v1.SearchResult;
 import com.amazon.paapi5.v1.SingleStringValuedAttribute;
 
 class AmazonCompletionServiceTest {
+
+    private static final String AMAZON_URL = "https://www.amazon.fr/dp/B000TEST?tag=tag-21";
 
     private AmazonCompletionService service;
     private RecordingAmazonPaapiClient paapiClient;
@@ -155,19 +158,42 @@ class AmazonCompletionServiceTest {
         assertThat(fragments).hasSize(2);
     }
 
+    /**
+     * GOU-4580: one fragment per condition, the cheapest listing of each, with its own url. The used and the refurbished
+     * offers both come at every pass, so that the second-hand offer does not change condition with the prices.
+     */
+    @Test
+    void eachConditionGivesItsCheapestListing() {
+        Product product = new Product(1234567890123L);
+        paapiClient.searchResponse = new SearchItemsResponse().searchResult(new SearchResult().items(List.of(
+                amazonItem(offer("New", "19.99"), offer("Used", "12.50"), offer("Collectible", "11.00"),
+                        offer("Refurbished", "15.00"), offer("refurbished", "14.00"), offer("Rental", "1.00")))));
+
+        Set<DataFragment> fragments = service.completeSearch(product);
+
+        assertThat(fragments).extracting(DataFragment::getProductState, fragment -> fragment.getPrice().getPrice(),
+                DataFragment::getUrl).containsExactlyInAnyOrder(
+                        tuple(ProductCondition.NEW, 19.99, AMAZON_URL + "#condition=new"),
+                        tuple(ProductCondition.OCCASION, 11.00, AMAZON_URL + "#condition=occasion"),
+                        tuple(ProductCondition.REFURBISHED, 14.00, AMAZON_URL + "#condition=refurbished"));
+        assertThat(fragments).allSatisfy(fragment -> assertThat(fragment.getAffiliatedUrl()).isEqualTo(AMAZON_URL));
+    }
+
     private Item amazonItem() {
+        return amazonItem(offer("New", "19.99"), offer("Used", "12.50"));
+    }
+
+    private Item amazonItem(OfferListing... listings) {
         return new Item()
                 .ASIN("B000TEST")
-                .detailPageURL("https://www.amazon.fr/dp/B000TEST?tag=tag-21")
+                .detailPageURL(AMAZON_URL)
                 .images(new Images().primary(new ImageType().large(new ImageSize()
                         .URL("https://m.media-amazon.com/images/I/test.jpg"))))
                 .itemInfo(new ItemInfo()
                         .title(new SingleStringValuedAttribute().displayValue("Test Amazon Product"))
                         .byLineInfo(new ByLineInfo().brand(new SingleStringValuedAttribute()
                                 .displayValue("Test Brand"))))
-                .offers(new Offers().listings(List.of(
-                        offer("New", "19.99"),
-                        offer("Used", "12.50"))));
+                .offers(new Offers().listings(List.of(listings)));
     }
 
     private OfferListing offer(String condition, String amount) {

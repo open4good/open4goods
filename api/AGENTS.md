@@ -153,7 +153,10 @@ passage suivant, au lieu d'être masquée par l'ancien prix bas jusqu'à son exp
 indexés une fois par jour (`feed.indexation.cron`) ; elle doit rester sous l'intervalle entre deux passages d'une
 datasource. Avant de retirer les offres expirées, on enregistre par état la date de la dernière offre vue
 (`price.lastOfferSeen`, qui ne recule jamais). front-api s'en sert pour dater le dernier prix d'une fiche sans offre.
-Un état (neuf, occasion) qui n'a plus d'offre perd sa tendance (clé retirée de `price.trends`, comme pour une fiche
+Une offre qui change d'état d'un passage à l'autre (neuf lu `REFURBISHED` au passage suivant) forme un nouveau couple :
+l'offre du nouvel état s'ajoute tout de suite, l'ancienne reste servie jusqu'à son expiration, 2 jours après son dernier
+passage. Historiques et tendances vont par groupe d'états (`ProductCondition.bucket()`) : neuf, ou occasion et
+reconditionné ensemble. Un groupe qui n'a plus d'offre perd sa tendance (clé retirée de `price.trends`, comme pour une fiche
 qui n'en a jamais eu), et son historique est quand même nettoyé : un prix par jour, sans prix à 0 ni entrée de plus
 de 2 ans. Une entrée d'historique sans date ou sans prix (données anciennes) est écartée au lieu de faire échouer
 l'agrégation (GOU-2277).
@@ -171,7 +174,8 @@ Historique par marchand (GOU-3211, `MerchantPriceHistory`) : `price.newMerchantP
 `price.occasionMerchantPricehistory` gardent les prix de **chaque** marchand, meilleur prix ou non, pour qu'un
 marchand affiché sans être le moins cher ait un prix habituel à lui. Une entrée (avec `datasourceName`) s'ajoute quand
 le prix du marchand change, ou après `REMINDER_INTERVAL` (7 jours) à prix inchangé : un prix stable compte autant de
-relevés que de semaines. Une entrée par jour et par marchand (le dernier prix du jour remplace le précédent) ; une
+relevés que de semaines. Un marchand qui a une offre d'occasion et une offre reconditionnée n'a qu'un prix par passage
+de flux, le plus bas des deux (GOU-4580). Une entrée par jour et par marchand (le dernier prix du jour remplace le précédent) ; une
 offre pas plus récente que la dernière entrée n'ajoute rien (rejeu du balayage des prix expirés). Rétention : 2 ans et
 les `MAX_ENTRIES_PER_MERCHANT` (60) dernières entrées par marchand. Seulement pour un produit qui a une verticale
 (≈ 32 000 avec offre au 30/11, contre ≈ 80 millions sans verticale) ; un produit sans verticale garde la sienne telle
