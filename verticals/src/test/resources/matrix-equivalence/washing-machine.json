@@ -1095,6 +1095,7 @@
         },
         "overrides" : [ "TOP_LOADING" ],
         "overridesSourceClasses" : [ "MERCHANT" ],
+        "overridesSources" : [ "icecat.biz" ],
         "overridesValues" : [ "TOP_LOADING" ],
         "value" : "FRONT_LOADING"
       }, {
@@ -1143,6 +1144,8 @@
       },
       "userBetterIs" : "GREATER",
       "valueDerivations" : [ {
+        "attributePatterns" : [ "\\S.*" ],
+        "attributes" : [ "ENERGYCLASSWASHANDDRY", "RATEDCAPACITYWASHANDDRY" ],
         "categoryPatterns" : [ "\\bLAVE[- ]?LINGE SECHANT", "\\bAVEC SECHE[- ]?LINGE\\b", "\\bWASHER[- ]?DRYER", "\\bLAVANTE[- ]?SECHANTE" ],
         "minTitles" : 2,
         "overrides" : [ "FRONT_LOADING", "TOP_LOADING" ],

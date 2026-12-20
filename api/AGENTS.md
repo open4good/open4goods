@@ -869,7 +869,11 @@ d'après l'attribut lu. Un tel signal remplace aussi la valeur indexée, comme u
 `overridesSources` ou `overridesSourceClasses` (classes de sources : `MERCHANT`, toutes les sources de la valeur doivent
 en être). `LOADING_TYPE` et `WASHING_MACHINE_TYPE` : largeur EPREL ≥ 55 cm, hublot qui écarte le top ; ≤ 45 cm, top qui
 écarte le hublot ; entre les deux, rien. Sur `LOADING_TYPE`, elle remplace le "Top" (ou "Frontal") d'un marchand
-seul ; une valeur portée aussi par EPREL ou Icecat reste. Le séchant de `WASHING_MACHINE_TYPE` garde sa priorité.
+seul ; une valeur portée aussi par EPREL reste. Exception (GOU-4625) : le "Top-load" d'Icecat, seul ou avec un
+marchand, est remplacé à 55 cm ou plus (`overridesSources: [icecat.biz]` et `overridesSourceClasses: [MERCHANT]` se
+combinent : chaque source de la valeur doit figurer dans l'une ou l'autre liste). Le séchant de `WASHING_MACHINE_TYPE`
+garde sa priorité ; il se lit aussi dans les attributs bruts EPREL `ENERGYCLASSWASHANDDRY` et
+`RATEDCAPACITYWASHANDDRY`, que seule une lavante-séchante porte.
 
 ### Slug produit figé
 
