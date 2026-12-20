@@ -88,11 +88,7 @@ public record FilterRequestDto(
         @Schema(description = "Filter on the datasources contributing to the aggregation", example = "datasource")
         datasource("sources", FilterValueType.keyword),
         @Schema(description = "Filter on the moderation causes applied to the product", example = "excludedCauses")
-        excludedCauses("excludedCauses", FilterValueType.keyword),
-        @Schema(description = "Filter on the product ecoscore", example = "ecoscore")
-        ecoscore("scores.ECOSCORE.value", FilterValueType.numeric),
-        @Schema(description = "Filter on the product ecoscore ranking", example = "ecoscoreRanking")
-        ecoscoreRanking("scores.ECOSCORE.ranking", FilterValueType.numeric);
+        excludedCauses("excludedCauses", FilterValueType.keyword);
 
         private final String fieldPath;
         private final FilterValueType valueType;

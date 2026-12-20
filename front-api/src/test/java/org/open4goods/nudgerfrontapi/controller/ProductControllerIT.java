@@ -230,21 +230,22 @@ class ProductControllerIT {
                 .andExpect(status().isOk());
     }
 
+    /** Scores are mapped by the vertical indexes only (ADR 0026, section 5): no global aggregation, filter or sort. */
     @Test
-    void productsEndpointAllowsEcoscoreGlobalAggregation() throws Exception {
-        var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
-        PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
-        ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
-                .willReturn(responseDto);
-
-        mockMvc.perform(post("/products")
-                        .content("{\"aggs\": {\"aggs\": [{\"name\":\"by_ecoscore\",\"field\":\"scores.ECOSCORE.value\",\"type\":\"range\"}]}}")
-                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
-                        .header("X-Shared-Token", SHARED_TOKEN)
-                        .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
-                .andExpect(status().isOk());
+    void productsEndpointRejectsScoreAggregationFilterAndSortWithoutVertical() throws Exception {
+        for (String body : List.of(
+                "{\"aggs\": {\"aggs\": [{\"name\":\"by_ecoscore\",\"field\":\"scores.ECOSCORE.value\",\"type\":\"range\"}]}}",
+                "{\"filters\": {\"filters\": [{\"field\":\"scores.ECOSCORE.value\",\"operator\":\"range\",\"min\":10}]}}",
+                "{\"filters\": {\"filters\": [{\"field\":\"attributes.indexed.WEIGHT.numericValue\",\"operator\":\"range\",\"min\":10}]}}",
+                "{\"sort\": {\"sorts\": [{\"field\":\"scores.ECOSCORE.value\",\"order\":\"desc\"}]}}")) {
+            mockMvc.perform(post("/products")
+                            .content(body)
+                            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .param("domainLanguage", "fr")
+                            .header("X-Shared-Token", SHARED_TOKEN)
+                            .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
     @Test
@@ -434,7 +435,9 @@ class ProductControllerIT {
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_FRONTEND)))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.global").isArray())
-                .andExpect(jsonPath("$.global[?(@.mapping=='scores.ECOSCORE.value')]").exists())
+                // A vertical sorts on its ImpactScore, listed with the impact fields, no longer as a global sort
+                .andExpect(jsonPath("$.global[?(@.mapping=='scores.ECOSCORE.value')]").isEmpty())
+                .andExpect(jsonPath("$.impact[?(@.mapping=='scores.ECOSCORE.value')]").exists())
                 // Import and update dates are not buyer sorts (GOU-4604)
                 .andExpect(jsonPath("$.global[?(@.mapping=='creationDate')]").isEmpty())
                 .andExpect(jsonPath("$.global[?(@.mapping=='lastChange')]").isEmpty());
@@ -480,9 +483,13 @@ class ProductControllerIT {
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
+        VerticalConfig config = new VerticalConfig();
+        config.setId("washing-machine");
+        given(verticalsConfigService.getConfigById("washing-machine")).willReturn(config);
 
         // Sub-category "8-9 kg": GREATER_THAN_OR_EQUAL 8 and LOWER_THAN 10 (GOU-2586)
         mockMvc.perform(post("/products")
+                        .param("verticalId", "washing-machine")
                         .content("{\"filters\": {\"filters\": [{\"field\":\"attributes.indexed.WASHING_CAPACITY.numericValue\","
                                 + "\"operator\":\"range\",\"min\":8,\"max\":10,\"maxExclusive\":true}],"
                                 + " \"filterGroups\": [{\"should\": [{\"field\":\"price.minPrice.price\",\"operator\":\"range\","

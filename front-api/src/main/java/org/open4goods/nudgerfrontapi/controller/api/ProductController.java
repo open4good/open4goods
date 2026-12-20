@@ -105,6 +105,9 @@ public class ProductController {
     private final ProductCardMappingService cardMappingService;
 
     private static final String VALUE_TYPE_NUMERIC = "numeric";
+    /** Score and indexed attribute fields: mapped only by the vertical indexes (ADR 0026, section 5). */
+    private static final String SCORE_FIELD_PREFIX = "scores.";
+    private static final String INDEXED_ATTRIBUTE_FIELD_PREFIX = "attributes.indexed.";
     private static final String VALUE_TYPE_TEXT = "text";
     private static final String NUMERIC_VALUE_SUFFIX = ".numericValue";
     private static final String KEYWORD_VALUE_SUFFIX = ".value";
@@ -531,7 +534,7 @@ public class ProductController {
         aggDto = aggregationValidation.value();
 
         FilterRequestDto filterDto = searchPayload == null ? null : searchPayload.filters();
-        Validation<FilterRequestDto> filterValidation = sanitizeFilters(filterDto);
+        Validation<FilterRequestDto> filterValidation = sanitizeFilters(filterDto, normalizedVerticalId);
         if (filterValidation.hasError()) {
             LOGGER.warn("Filter validation failed for request: {}", filterDto);
             return ProductSearchExecution.failure(filterValidation.error());
@@ -600,7 +603,7 @@ public class ProductController {
         FilterRequestDto filterDto = request != null ? request.filters() : null;
         SortRequestDto sortDto = request != null ? request.sort() : null;
 
-        Validation<FilterRequestDto> filterValidation = sanitizeFilters(filterDto);
+        Validation<FilterRequestDto> filterValidation = sanitizeFilters(filterDto, null);
         if (filterValidation.hasError()) {
             LOGGER.warn("Filter validation failed for global search request: {}", filterDto);
             return castError(filterValidation.error());
@@ -871,18 +874,27 @@ public class ProductController {
     /**
      * Validate filter clauses.
      */
-    private Validation<FilterRequestDto> sanitizeFilters(FilterRequestDto filterRequest) {
-        LOGGER.info("Entering sanitizeFilters(filterRequest={})", filterRequest);
+    /**
+     * Trims the filter fields and rejects the invalid ones.
+     *
+     * @param filterRequest filters of the request, may be {@code null}
+     * @param verticalId    searched vertical; without it, a score or indexed attribute field is rejected: only vertical
+     *                      indexes map them (ADR 0026, section 5)
+     * @return the trimmed filters, or a 400 response
+     */
+    private Validation<FilterRequestDto> sanitizeFilters(FilterRequestDto filterRequest, String verticalId) {
+        LOGGER.info("Entering sanitizeFilters(filterRequest={}, verticalId={})", filterRequest, verticalId);
         if (filterRequest == null) {
             return Validation.ok(null);
         }
-        Validation<List<FilterRequestDto.Filter>> legacyValidation = sanitizeFilterList(filterRequest.filters());
+        boolean vertical = StringUtils.hasText(verticalId);
+        Validation<List<FilterRequestDto.Filter>> legacyValidation = sanitizeFilterList(filterRequest.filters(), vertical);
         if (legacyValidation.hasError()) {
             return Validation.error(legacyValidation.error());
         }
 
         Validation<List<FilterRequestDto.FilterGroup>> groupValidation = sanitizeFilterGroups(
-                filterRequest.filterGroups());
+                filterRequest.filterGroups(), vertical);
         if (groupValidation.hasError()) {
             return Validation.error(groupValidation.error());
         }
@@ -891,7 +903,7 @@ public class ProductController {
     }
 
     private Validation<List<FilterRequestDto.FilterGroup>> sanitizeFilterGroups(
-            List<FilterRequestDto.FilterGroup> filterGroups) {
+            List<FilterRequestDto.FilterGroup> filterGroups, boolean vertical) {
         if (filterGroups == null) {
             return Validation.ok(null);
         }
@@ -901,11 +913,11 @@ public class ProductController {
             if (group == null) {
                 continue;
             }
-            Validation<List<FilterRequestDto.Filter>> sanitizedMust = sanitizeFilterList(group.must());
+            Validation<List<FilterRequestDto.Filter>> sanitizedMust = sanitizeFilterList(group.must(), vertical);
             if (sanitizedMust.hasError()) {
                 return Validation.error(sanitizedMust.error());
             }
-            Validation<List<FilterRequestDto.Filter>> sanitizedShould = sanitizeFilterList(group.should());
+            Validation<List<FilterRequestDto.Filter>> sanitizedShould = sanitizeFilterList(group.should(), vertical);
             if (sanitizedShould.hasError()) {
                 return Validation.error(sanitizedShould.error());
             }
@@ -926,7 +938,8 @@ public class ProductController {
         return Validation.ok(sanitizedGroups.isEmpty() ? List.of() : List.copyOf(sanitizedGroups));
     }
 
-    private Validation<List<FilterRequestDto.Filter>> sanitizeFilterList(List<FilterRequestDto.Filter> filters) {
+    private Validation<List<FilterRequestDto.Filter>> sanitizeFilterList(List<FilterRequestDto.Filter> filters,
+            boolean vertical) {
         if (filters == null) {
             return Validation.ok(null);
         }
@@ -938,7 +951,11 @@ public class ProductController {
                 return Validation.error(badRequest("Invalid filters parameter", "Filter field is mandatory"));
             }
             String mapping = filter.field().trim();
-            
+            if (!vertical && (mapping.startsWith(SCORE_FIELD_PREFIX) || mapping.startsWith(INDEXED_ATTRIBUTE_FIELD_PREFIX))) {
+                LOGGER.warn("Filter on {} without vertical rejected", mapping);
+                return Validation.error(badRequest("Invalid filters parameter",
+                        "Filter field requires a verticalId: " + mapping));
+            }
             sanitized.add(new FilterRequestDto.Filter(mapping, filter.operator(), filter.terms(), filter.min(), filter.max(),
                     filter.minExclusive(), filter.maxExclusive()));
         }
@@ -971,7 +988,7 @@ public class ProductController {
     private String determineSortableValueType(ProductDtoSortableFields field) {
         LOGGER.info("Entering determineSortableValueType(field={})", field);
         return switch (field) {
-        case price, offersCount, ecoscore -> VALUE_TYPE_NUMERIC;
+        case price, offersCount -> VALUE_TYPE_NUMERIC;
 		case brand, model -> VALUE_TYPE_TEXT;
 		default -> throw new IllegalArgumentException("Unexpected value: " + field);
         };
