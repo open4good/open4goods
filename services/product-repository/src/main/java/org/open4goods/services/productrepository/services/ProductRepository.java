@@ -340,9 +340,20 @@ public class ProductRepository {
 	 */
 	public ProductRepository(IndexationConfig indexationConfig, ElasticsearchOperations elasticsearchOperations,
 			Collection<String> verticalIndexes) {
+		this(indexationConfig, elasticsearchOperations, verticalIndexes, false);
+	}
+
+	/**
+	 * @param verticalIndexes verticals written to their own index ({@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY})
+	 * @param nextGlobal true to write the new global index too, during a clean reindex
+	 *        ({@value ProductIndexWriter#REINDEX_TARGET_PROPERTY})
+	 */
+	public ProductRepository(IndexationConfig indexationConfig, ElasticsearchOperations elasticsearchOperations,
+			Collection<String> verticalIndexes, boolean nextGlobal) {
 
 		this.elasticsearchOperations = elasticsearchOperations;
-		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, verticalIndexes, fullIndexationRejections);
+		this.indexWriter = new ProductIndexWriter(elasticsearchOperations, verticalIndexes, fullIndexationRejections,
+				nextGlobal);
 		this.updateRetryOnConflict = indexationConfig.getUpdateRetryOnConflict();
 
 		this.fullProductQueue = new LinkedBlockingQueue<>(indexationConfig.getProductsQueueMaxSize());
@@ -2229,7 +2240,7 @@ public class ProductRepository {
 	 * @throws BulkFailureException holding the products the global index refused; the others are written
 	 */
 	public void bulkUpdateDocument(Collection<ProductPartialUpdateHolder> partialItemsResults) {
-	    if (indexWriter.writesVerticals()) {
+	    if (indexWriter.writesSeveralIndexes()) {
 	        List<ScriptedUpdate> updates = mergePartialUpdates(partialItemsResults).stream()
 	                .map(p -> new ScriptedUpdate(String.valueOf(p.getProductId()), p.getVertical(), PARTIAL_UPDATE_SCRIPT,
 	                        Map.of("changes", JsonData.of(p.getChanges()))))

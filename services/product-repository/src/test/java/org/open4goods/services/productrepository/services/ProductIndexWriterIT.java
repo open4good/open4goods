@@ -178,6 +178,37 @@ class ProductIndexWriterIT {
 	}
 
 	@Test
+	void doubleWriteOfACleanReindexRecordsTheIdsToReplay() throws Exception {
+		operations.execute(client -> client.indices().create(r -> r.index("products-next-1")
+				.aliases(ProductIndexWriter.NEXT_GLOBAL_ALIAS, a -> a)
+				.mappings(m -> m.withJson(new StringReader(VERTICAL_MAPPING)))));
+		IndexationConfig config = new IndexationConfig();
+		config.setProductWorkers(0);
+		config.setPartialProductWorkers(0);
+		ProductRepository repository = new ProductRepository(config, operations, List.of(), true);
+		Product copied = product(null);
+		Product notCopied = product(null);
+		Product deleted = product(null);
+		repository.getIndexWriter().index(List.of(copied), GLOBAL);
+		// Written before the double write, not copied yet by the _reindex
+		operations.save(notCopied, GLOBAL);
+		operations.save(deleted, GLOBAL);
+
+		repository.bulkUpdateDocument(List.of(offers(copied, 3), offers(notCopied, 4)));
+		repository.getIndexWriter().delete(deleted, GLOBAL);
+
+		assertThat(offersCount(ProductIndexWriter.NEXT_GLOBAL_ALIAS, copied)).isEqualTo(3);
+		assertThat(offersCount(Product.INDEX_ALIAS, notCopied)).isEqualTo(4);
+		assertThat(holds(ProductIndexWriter.NEXT_GLOBAL_ALIAS, notCopied)).isFalse();
+		assertThat(holds(Product.INDEX_ALIAS, deleted)).isFalse();
+		operations.indexOps(IndexCoordinates.of(ProductIndexWriter.REPLAY_INDEX)).refresh();
+		assertThat(operations.execute(client -> client.search(s -> s.index(ProductIndexWriter.REPLAY_INDEX), Map.class))
+				.hits().hits()).extracting(hit -> hit.id()).containsExactlyInAnyOrder(
+						String.valueOf(notCopied.getId()), String.valueOf(deleted.getId()));
+		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+	}
+
+	@Test
 	void reconciliationDeletesTheProductsThatLeftTheVertical() {
 		Product kept = product("tv");
 		Product moved = product("tv");
@@ -202,7 +233,7 @@ class ProductIndexWriterIT {
 	@Test
 	void missingVerticalIndexIsCountedForEachItemAndLoggedOncePerPeriod() {
 		AtomicLong now = new AtomicLong(1_000_000);
-		ProductIndexWriter missing = new ProductIndexWriter(operations, List.of("tv", "oven"), rejections, now::get);
+		ProductIndexWriter missing = new ProductIndexWriter(operations, List.of("tv", "oven"), rejections, false, now::get);
 		Logger logger = (Logger) LoggerFactory.getLogger(ProductIndexWriter.class);
 		ListAppender<ILoggingEvent> appender = new ListAppender<>();
 		appender.start();

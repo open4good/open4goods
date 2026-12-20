@@ -59,7 +59,13 @@ import co.elastic.clients.json.JsonData;
  * A listed vertical whose index is missing (its creation failed at the api startup) refuses every item with
  * {@code require_alias}: those refusals are counted as the others, and logged once per vertical every
  * {@link #MISSING_ALIAS_LOG_PERIOD} with their total, instead of one ERROR per bulk (GOU-4724).
- * With an empty list, every write is the request of the former {@code ProductRepository} writes.
+ * <p>
+ * <b>Clean reindex of the global index (ADR 0026, section 6).</b> With {@value #REINDEX_TARGET_PROPERTY} set, every
+ * write also goes to the alias {@value #NEXT_GLOBAL_ALIAS} of the new global index, in the same bulk, with
+ * {@code require_alias}, deletes excepted. The ids of the updates of a product not copied there yet
+ * ({@code document_missing_exception}) and of every delete are recorded in {@value #REPLAY_INDEX}: after the copy, each
+ * recorded id is copied again from the global index, or deleted from the new one.
+ * With an empty list and no reindex, every write is the request of the former {@code ProductRepository} writes.
  */
 public class ProductIndexWriter {
 
@@ -68,6 +74,15 @@ public class ProductIndexWriter {
 
 	/** Alias over every vertical index, for the reads scoped to several verticals (ADR 0026, section 5) */
 	public static final String VERTICALS_ALIAS = "products-verticals";
+
+	/** Concrete name of the new global index of a clean reindex, empty by default: no double write */
+	public static final String REINDEX_TARGET_PROPERTY = "product-index.reindex-target";
+
+	/** Alias of the new global index during a clean reindex */
+	public static final String NEXT_GLOBAL_ALIAS = "products-next";
+
+	/** Ids of the products to replay on the new global index after the copy, one document per id */
+	public static final String REPLAY_INDEX = "products-next-replay";
 
 	/** Products per bulk of full writes, and ids per previous-vertical read */
 	static final int PAGE_SIZE = 200;
@@ -80,6 +95,9 @@ public class ProductIndexWriter {
 	private final ElasticsearchOperations operations;
 
 	private final Set<String> verticals;
+
+	/** Whether every write also goes to {@value #NEXT_GLOBAL_ALIAS} */
+	private final boolean nextGlobal;
 
 	private final IndexationRejections rejections;
 
@@ -96,17 +114,34 @@ public class ProductIndexWriter {
 	 */
 	public ProductIndexWriter(ElasticsearchOperations operations, Collection<String> verticals,
 			IndexationRejections rejections) {
-		this(operations, verticals, rejections, System::currentTimeMillis);
+		this(operations, verticals, rejections, false);
+	}
+
+	/**
+	 * @param operations Elasticsearch access, an {@link ElasticsearchTemplate} when {@code verticals} is not empty or
+	 *        {@code nextGlobal} is true
+	 * @param verticals ids of the verticals written to their own index
+	 * @param rejections where the items refused by a vertical index or the new global index are counted
+	 * @param nextGlobal true to write {@value #NEXT_GLOBAL_ALIAS} too, during a clean reindex
+	 */
+	public ProductIndexWriter(ElasticsearchOperations operations, Collection<String> verticals,
+			IndexationRejections rejections, boolean nextGlobal) {
+		this(operations, verticals, rejections, nextGlobal, System::currentTimeMillis);
 	}
 
 	ProductIndexWriter(ElasticsearchOperations operations, Collection<String> verticals,
-			IndexationRejections rejections, LongSupplier clock) {
+			IndexationRejections rejections, boolean nextGlobal, LongSupplier clock) {
 		this.operations = operations;
 		this.clock = clock;
 		this.verticals = Set.copyOf(verticals);
+		this.nextGlobal = nextGlobal;
 		this.rejections = rejections;
 		if (!this.verticals.isEmpty()) {
 			logger.info("Products of verticals {} are also written to their vertical index", new TreeSet<>(this.verticals));
+		}
+		if (nextGlobal) {
+			logger.warn("Clean reindex: every product write also goes to {}, ids to replay recorded in {}",
+					NEXT_GLOBAL_ALIAS, REPLAY_INDEX);
 		}
 	}
 
@@ -145,6 +180,13 @@ public class ProductIndexWriter {
 	}
 
 	/**
+	 * @return true when a write goes to more than the global index: a vertical index or the new global index
+	 */
+	public boolean writesSeveralIndexes() {
+		return !verticals.isEmpty() || nextGlobal;
+	}
+
+	/**
 	 * @return ids of the verticals written to their own index
 	 */
 	public Set<String> verticals() {
@@ -175,7 +217,7 @@ public class ProductIndexWriter {
 	 * @throws BulkFailureException holding the products the global index refused; the others are written
 	 */
 	public void index(Collection<Product> products, IndexCoordinates global) {
-		if (verticals.isEmpty()) {
+		if (!writesSeveralIndexes()) {
 			List<IndexQuery> queries = products.stream()
 					.map(p -> new IndexQueryBuilder().withId(String.valueOf(p.getId())).withObject(p).build())
 					.toList();
@@ -199,7 +241,7 @@ public class ProductIndexWriter {
 	 * @param global the global products index or alias
 	 */
 	public void index(Product product, IndexCoordinates global) {
-		if (verticals.isEmpty()) {
+		if (!writesSeveralIndexes()) {
 			operations.save(product, global);
 		} else {
 			index(List.of(product), global);
@@ -207,8 +249,8 @@ public class ProductIndexWriter {
 	}
 
 	/**
-	 * Deletes a product by id from the global index and from the index of its vertical. A copy left in another
-	 * vertical index is removed by the reconciliation of its batch.
+	 * Deletes a product by id from the global index, from the index of its vertical and from the new global index
+	 * during a clean reindex. A copy left in another vertical index is removed by the reconciliation of its batch.
 	 *
 	 * @param product the product to delete
 	 * @param global the global products index or alias
@@ -217,13 +259,19 @@ public class ProductIndexWriter {
 	public void delete(Product product, IndexCoordinates global) {
 		String id = String.valueOf(product.getId());
 		String vertical = listed(product.getVertical());
-		if (vertical == null) {
+		if (vertical == null && !nextGlobal) {
 			operations.delete(id, global);
 			return;
 		}
 		Bulk bulk = new Bulk();
 		bulk.add(null, BulkOperation.of(b -> b.delete(d -> d.index(global.getIndexName()).id(id))));
-		bulk.add(vertical, BulkOperation.of(b -> b.delete(d -> d.index(verticalIndex(vertical)).id(id))));
+		if (vertical != null) {
+			bulk.add(vertical, BulkOperation.of(b -> b.delete(d -> d.index(verticalIndex(vertical)).id(id))));
+		}
+		if (nextGlobal) {
+			// A delete has no require_alias: the replay deletes the id from the new global index once the copy is done
+			bulk.replay.add(id);
+		}
 		Map<String, FailureDetails> failed = bulk.execute();
 		if (!failed.isEmpty()) {
 			throw new BulkFailureException("Delete of product " + id + " failed [" + failed + "]", failed);
@@ -253,8 +301,13 @@ public class ProductIndexWriter {
 			if (vertical != null) {
 				bulk.add(vertical, update.operation(verticalIndex(vertical), retryOnConflict, true));
 			}
+			if (nextGlobal) {
+				bulk.add(NEXT_GLOBAL_ALIAS, update.operation(NEXT_GLOBAL_ALIAS, retryOnConflict, true));
+			}
 		}
-		return bulk.globalItems(client.bulk(b -> bulk.request(b, global, refresh)));
+		List<BulkResponseItem> items = bulk.globalItems(client.bulk(b -> bulk.request(b, global, refresh)));
+		bulk.recordReplay(client);
+		return items;
 	}
 
 	/**
@@ -314,7 +367,7 @@ public class ProductIndexWriter {
 
 	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {
 		// The vertical held by the global index, updated as the page writes it: an id twice in a page moves once
-		Map<Long, String> stored = storedVerticals(page, global);
+		Map<Long, String> stored = verticals.isEmpty() ? new HashMap<>() : storedVerticals(page, global);
 		Bulk bulk = new Bulk();
 		for (Product product : page) {
 			String id = String.valueOf(product.getId());
@@ -328,6 +381,10 @@ public class ProductIndexWriter {
 			if (vertical != null) {
 				// require_alias: a vertical index not created yet refuses the item instead of being auto-created
 				bulk.add(vertical, BulkOperation.of(b -> b.index(i -> i.index(verticalIndex(vertical)).id(id)
+						.document(document).requireAlias(true))));
+			}
+			if (nextGlobal) {
+				bulk.add(NEXT_GLOBAL_ALIAS, BulkOperation.of(b -> b.index(i -> i.index(NEXT_GLOBAL_ALIAS).id(id)
 						.document(document).requireAlias(true))));
 			}
 		}
@@ -384,15 +441,15 @@ public class ProductIndexWriter {
 	}
 
 	/**
-	 * Adds refused items to the total of a missing vertical index, and logs that total at most once per
-	 * {@link #MISSING_ALIAS_LOG_PERIOD}.
+	 * Adds refused items to the total of a missing vertical index or new global index, and logs that total at most
+	 * once per {@link #MISSING_ALIAS_LOG_PERIOD}.
 	 */
-	private void missingAliasRefused(String vertical, long refused) {
+	private void missingAliasRefused(String target, long refused) {
 		long now = clock.getAsLong();
 		long logged;
 		synchronized (missingAliases) {
 			// pending items, time of the last log (none yet: Long.MIN_VALUE)
-			long[] state = missingAliases.computeIfAbsent(vertical, v -> new long[] { 0, Long.MIN_VALUE });
+			long[] state = missingAliases.computeIfAbsent(target, v -> new long[] { 0, Long.MIN_VALUE });
 			state[0] += refused;
 			if (state[1] != Long.MIN_VALUE && now - state[1] < MISSING_ALIAS_LOG_PERIOD.toMillis()) {
 				return;
@@ -401,21 +458,39 @@ public class ProductIndexWriter {
 			state[0] = 0;
 			state[1] = now;
 		}
-		logger.warn("Vertical index {} missing: {} items refused (require_alias) since the last log, global writes "
-				+ "kept; next log in {} at the earliest, the api creates the index at its startup", verticalIndex(vertical),
+		logger.warn("Index {} missing: {} items refused (require_alias) since the last log, global writes "
+				+ "kept; next log in {} at the earliest, the api creates the index at its startup", index(target),
 				logged, MISSING_ALIAS_LOG_PERIOD);
+	}
+
+	/** @return the index written for a bulk target: a vertical id or {@value #NEXT_GLOBAL_ALIAS} */
+	private static String index(String target) {
+		return NEXT_GLOBAL_ALIAS.equals(target) ? NEXT_GLOBAL_ALIAS : verticalIndex(target);
+	}
+
+	/**
+	 * @return true when an update of the new global index missed a product not copied there yet
+	 */
+	static boolean toReplay(BulkResponseItem item) {
+		return item.error() != null && "document_missing_exception".equals(item.error().type());
 	}
 
 	private String listed(String vertical) {
 		return vertical != null && verticals.contains(vertical) ? vertical : null;
 	}
 
-	/** One bulk request, each operation labelled with its vertical, {@code null} for the global index. */
+	/**
+	 * One bulk request, each operation labelled with its vertical, {@value #NEXT_GLOBAL_ALIAS} for the new global
+	 * index, {@code null} for the global index.
+	 */
 	private final class Bulk {
 
 		private final List<BulkOperation> items = new ArrayList<>();
 
 		private final List<String> targets = new ArrayList<>();
+
+		/** Ids of the items of the new global index to replay after the copy */
+		private final Set<String> replay = new TreeSet<>();
 
 		void add(String vertical, BulkOperation operation) {
 			items.add(operation);
@@ -432,6 +507,12 @@ public class ProductIndexWriter {
 					global.put(item.id(), new FailureDetails(item.status(), item.error().reason()));
 				}
 			}
+			if (!replay.isEmpty()) {
+				template.execute(client -> {
+					recordReplay(client);
+					return null;
+				});
+			}
 			return global;
 		}
 
@@ -447,7 +528,30 @@ public class ProductIndexWriter {
 		}
 
 		/**
-		 * Counts and logs the refused vertical items, a document missing from a vertical index excepted.
+		 * Records the ids to replay in {@value #REPLAY_INDEX}. A failure is logged with the ids, to replay by hand.
+		 */
+		void recordReplay(ElasticsearchClient client) {
+			if (replay.isEmpty()) {
+				return;
+			}
+			Map<String, Long> at = Map.of("at", clock.getAsLong());
+			List<BulkOperation> records = replay.stream().map(id -> BulkOperation.of(b -> b.index(i -> i.index(REPLAY_INDEX)
+					.id(id).document(at)))).toList();
+			try {
+				BulkResponse response = client.bulk(b -> b.operations(records));
+				if (response.errors()) {
+					throw new IllegalStateException(response.items().stream().filter(i -> i.error() != null)
+							.map(i -> i.id() + ": " + i.error().reason()).toList().toString());
+				}
+			} catch (IOException | RuntimeException e) {
+				logger.error("Clean reindex: ids to replay not recorded in {}, replay them by hand: {}", REPLAY_INDEX,
+						replay, e);
+			}
+		}
+
+		/**
+		 * Counts and logs the refused vertical and new global items, a document missing from a vertical index
+		 * excepted, and collects the ids to replay.
 		 *
 		 * @return the global items, in order
 		 */
@@ -461,8 +565,10 @@ public class ProductIndexWriter {
 				BulkResponseItem item = responses.get(i);
 				if (targets.get(i) == null) {
 					global.add(item);
+				} else if (NEXT_GLOBAL_ALIAS.equals(targets.get(i)) && toReplay(item)) {
+					replay.add(item.id());
 				} else if (item.error() != null && !"document_missing_exception".equals(item.error().type())) {
-					String key = verticalIndex(targets.get(i)) + "/" + item.id();
+					String key = index(targets.get(i)) + "/" + item.id();
 					FailureDetails details = new FailureDetails(item.status(), item.error().reason());
 					vertical.put(key, details);
 					if (missingAlias(item)) {
@@ -474,7 +580,7 @@ public class ProductIndexWriter {
 			}
 			rejections.record(vertical);
 			if (!logged.isEmpty()) {
-				logger.error("{} of {} vertical index items refused by Elasticsearch, global writes kept: {}",
+				logger.error("{} of {} vertical or new global index items refused by Elasticsearch, global writes kept: {}",
 						logged.size(), targets.stream().filter(Objects::nonNull).count(), logged);
 			}
 			missing.forEach(ProductIndexWriter.this::missingAliasRefused);
