@@ -1,0 +1,113 @@
+# Samsung Galaxy: commercial name and EU model code -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# Samsung registers in EPREL the EU model code with its SIM suffix (SM-S938B/DS for the Galaxy S25 Ultra). Many
+# offers, mostly refurbished ones, give the commercial name only: 375 Samsung smartphones with offers of a model
+# registered in EPREL were left without EPREL data in prod on 2026-12-20, 256 of them without model (GOU-4685,
+# document `diagnostic`). EprelCompletionService adds the resolved code to the model candidates of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each Galaxy S, A and Z launch):
+#  1. Aggregate eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Samsung: every
+#     SM-A, SM-F, SM-G and SM-S model there must be in this file (SM-X are tablets).
+#  2. Read the name on the Samsung France support page of the code (source below, one page per code).
+#  3. A model sold as 4G and 5G under one name (Galaxy A16, Galaxy A17) gets explicit names only ("A16 5G"): a
+#     title without the network gives no match. A model sold in one version gets its name with and without "5G".
+#  4. Keep the models without EPREL record whose name contains a registered one (Galaxy S24 Plus, S24 Ultra): the
+#     longest name wins, so they must not fall back to the Galaxy S24.
+brand: SAMSUNG
+source: https://www.samsung.com/fr/support/model/<code> (one page per code, read 2026-12-20); EPREL API and index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  - eprelModel: SM-A165F/DSB
+    otherModels: [SM-A165F]
+    names: ["Galaxy A16 4G", "Galaxy A16 LTE", "A16 4G"]
+  - eprelModel: SM-A166B/DS
+    otherModels: [SM-A166B]
+    names: ["Galaxy A16 5G", "A16 5G"]
+  - eprelModel: SM-A175F/DSB
+    otherModels: [SM-A175F]
+    names: ["Galaxy A17 4G", "Galaxy A17 LTE", "A17 4G"]
+  - eprelModel: SM-A176B/DS
+    otherModels: [SM-A176B]
+    names: ["Galaxy A17 5G", "A17 5G"]
+  - eprelModel: SM-A185F/DS
+    otherModels: [SM-A185F]
+    names: ["Galaxy A18", "A18 4G"]
+  - eprelModel: SM-A266B/DS
+    otherModels: [SM-A266B]
+    names: ["Galaxy A26", "A26 5G"]
+  - eprelModel: SM-A276B/DS
+    otherModels: [SM-A276B]
+    names: ["Galaxy A27", "A27 5G"]
+  - eprelModel: SM-A366B/DS
+    otherModels: [SM-A366B]
+    names: ["Galaxy A36", "A36 5G"]
+  - eprelModel: SM-A376B/DS
+    otherModels: [SM-A376B]
+    names: ["Galaxy A37", "A37 5G"]
+  - eprelModel: SM-A566B/DS
+    otherModels: [SM-A566B]
+    names: ["Galaxy A56", "A56 5G"]
+  - eprelModel: SM-A576B/DS
+    otherModels: [SM-A576B]
+    names: ["Galaxy A57", "A57 5G"]
+  - eprelModel: SM-F761B
+    names: ["Galaxy Z Flip7 FE", "Z Flip7 FE", "Flip7 FE"]
+  - eprelModel: SM-F766B
+    names: ["Galaxy Z Flip7", "Z Flip7", "Flip7"]
+  - eprelModel: SM-F776B
+    names: ["Galaxy Z Flip8", "Z Flip8", "Flip8"]
+  - eprelModel: SM-F966B/DS
+    otherModels: [SM-F966B]
+    names: ["Galaxy Z Fold7", "Z Fold7", "Fold7"]
+  - eprelModel: SM-F971B
+    names: ["Galaxy Z Fold8", "Z Fold8", "Fold8"]
+  - eprelModel: SM-F976B
+    names: ["Galaxy Z Fold8 Ultra", "Z Fold8 Ultra", "Fold8 Ultra"]
+  - eprelModel: SM-G556B
+    names: ["Galaxy XCover7", "XCover7"]
+  - eprelModel: SM-G766B
+    names: ["Galaxy XCover7 Pro", "XCover7 Pro"]
+  - eprelModel: SM-S721B/DS
+    otherModels: [SM-S721B]
+    names: ["Galaxy S24 FE", "S24 FE"]
+  - eprelModel: SM-S731B/DS
+    otherModels: [SM-S731B]
+    names: ["Galaxy S25 FE", "S25 FE"]
+  - eprelModel: SM-S741B/DS
+    otherModels: [SM-S741B]
+    names: ["Galaxy S26 FE", "S26 FE"]
+  - eprelModel: SM-S921B/DS
+    otherModels: [SM-S921B]
+    names: ["Galaxy S24", "S24"]
+  # No EPREL record (2024 models withdrawn before 2025-06-20); kept so that their names do not resolve to the S24.
+  - eprelModel: SM-S926B/DS
+    otherModels: [SM-S926B]
+    names: ["Galaxy S24 Plus", "S24 Plus"]
+  - eprelModel: SM-S928B/DS
+    otherModels: [SM-S928B]
+    names: ["Galaxy S24 Ultra", "S24 Ultra"]
+  - eprelModel: SM-S931B/DS
+    otherModels: [SM-S931B]
+    names: ["Galaxy S25", "S25"]
+  - eprelModel: SM-S936B/DS
+    otherModels: [SM-S936B]
+    names: ["Galaxy S25 Plus", "S25 Plus"]
+  - eprelModel: SM-S937B/DS
+    otherModels: [SM-S937B]
+    names: ["Galaxy S25 Edge", "S25 Edge"]
+  - eprelModel: SM-S938B/DS
+    otherModels: [SM-S938B]
+    names: ["Galaxy S25 Ultra", "S25 Ultra"]
+  - eprelModel: SM-S942B/DS
+    otherModels: [SM-S942B]
+    names: ["Galaxy S26", "S26"]
+  - eprelModel: SM-S947B/DS
+    otherModels: [SM-S947B]
+    names: ["Galaxy S26 Plus", "S26 Plus"]
+  - eprelModel: SM-S948B/DS
+    otherModels: [SM-S948B]
+    names: ["Galaxy S26 Ultra", "S26 Ultra"]
