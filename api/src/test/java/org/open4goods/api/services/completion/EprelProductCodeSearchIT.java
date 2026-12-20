@@ -26,7 +26,9 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * GOU-3639: the search of a model followed by a product code on a real Elasticsearch; GOU-3640: the search with a dot
  * and parentheses as separators, or followed by a suffix, with the {@code eprel-products}
- * mapping and settings of {@link EprelProduct} (lowercase keyword {@code modelIdentifier}). Records read from
+ * mapping and settings of {@link EprelProduct} (lowercase keyword {@code modelIdentifier}); GOU-4694: the exact search
+ * of a candidate with more than two spaces, and of a Google hardware model registered with a trailing space. Records
+ * read from
  * {@code eprel-products} on 05/12/2026; the frozen tests of the rule emulate this search with the same expression.
  * Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -am -Dit.test=EprelProductCodeSearchIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker).
@@ -35,6 +37,8 @@ import org.testcontainers.utility.DockerImageName;
 class EprelProductCodeSearchIT {
 
 	private static final List<String> WASHING_MACHINES = List.of("washingmachines2019", "washingmachines");
+
+	private static final List<String> SMARTPHONES = List.of("smartphonestablets20231669");
 
 	@Container
 	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
@@ -62,7 +66,10 @@ class EprelProductCodeSearchIT {
 				record("2640648", "TW 621C SILENCE FR 859991737670"), record("225595", "L6TB62K 913123504"),
 				record("900701", "L6TB62K"), record("63905", "BTW P D61253 (FR)"), record("2764033", "KG 320.3"),
 				record("311997", "KG 320.2"), record("2269494", "CFE12EW80/W-FR"), record("944000", "RVU 10020 GBK "),
-				record("900801", "XG 24.5F")));
+				record("900801", "XG 24.5F"), smartphone("2264664", "edge 60 fusion (XT2503-4)"),
+				smartphone("2264838", "edge 60 (XT2505-1)"), smartphone("2348185", "g06 power   (XT2535-9)"),
+				smartphone("2445066", "g06 power (XT2535-13)"), smartphone("2191509", "GZC4K "),
+				smartphone("2191507", "GUR25")));
 		index.refresh();
 		search = new EprelSearchService(operations, new EprelServiceProperties());
 	}
@@ -97,6 +104,39 @@ class EprelProductCodeSearchIT {
 				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("944000");
 		assertThat(search.searchBySeparatorInsensitiveModel(List.of("CFE12EW80W"), WASHING_MACHINES, false, false))
 				.isEmpty();
+	}
+
+	/**
+	 * GOU-4694: a candidate with more than two spaces, given by the Motorola alias table, is searched by exact model
+	 * (spaces included), never by prefix or contains.
+	 */
+	@Test
+	void exactSearchTriesACandidateWithManySpaces() {
+		assertThat(search.search("0840023295843", List.of("PB3H0000SE", "edge 60 fusion (XT2503-4)"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2264664");
+		assertThat(search.search("0840023295843", List.of("g06 power   (XT2535-9)"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2348185");
+		assertThat(search.search("0840023295843", List.of("Motorola edge 60 Smartphone 256 Go"), SMARTPHONES))
+				.isEmpty();
+		assertThat(search.search("0840023295843", List.of("edge 60 fusion (XT2503-4)"), WASHING_MACHINES)).isEmpty();
+	}
+
+	/**
+	 * GOU-4694: Google registered the Pixel 9 Pro XL as {@code GZC4K } (trailing space); the hardware model given by
+	 * the alias table still reaches it, and only it.
+	 */
+	@Test
+	void searchFindsAModelRegisteredWithATrailingSpace() {
+		assertThat(search.search("0840353909434", List.of("GZC4K"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2191509");
+		assertThat(search.search("0840353909434", List.of("GUR25"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2191507");
+	}
+
+	private static EprelProduct smartphone(String number, String model) {
+		EprelProduct record = record(number, model);
+		record.setProductGroup(SMARTPHONES.getFirst());
+		return record;
 	}
 
 	private static EprelProduct record(String number, String model) {

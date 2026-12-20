@@ -315,4 +315,153 @@ class SmartphoneEprelMappingTest {
         assertThat(xiaomi.resolveEprelModel("XIAOMI", List.of("Coque pour Xiaomi Redmi Note 14 Pro 5G"))).isEmpty();
         assertThat(xiaomi.resolveEprelModel("SAMSUNG", List.of("Xiaomi Redmi Note 14 Pro 5G"))).isEmpty();
     }
+
+    private static EprelModelAliasTable motorolaTable() throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/motorola.yml").getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4694: the Motorola table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    @Test
+    void motorolaTableIsShippedDisabledAndSkipped() throws Exception {
+        assertThat(motorolaTable().isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("MOTOROLA");
+    }
+
+    /**
+     * GOU-4694: every Motorola smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
+     * supplierOrTrademark motorola, read on 2026-12-20) is in the table, identifier copied as is (the search is exact),
+     * except the records of a name with two different records (g05, edge 70 fusion, razr 60, signature 27) and the
+     * equivalent records of the g06 and g06 power.
+     */
+    @Test
+    void motorolaTableCoversEveryMotorolaSmartphoneRegisteredInEprel() throws Exception {
+        assertThat(motorolaTable().getModels()).extracting(EprelModelAlias::eprelModel).filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("e15 (XT2523-6)", "Moto Edge 50 (XT2407-1)", "edge 50 fusion (XT2429-2)",
+                        "edge 50 neo (XT2409-1)", "edge 60 (XT2505-1)", "edge 60 fusion (XT2503-4)",
+                        "edge 60 neo (XT2509-1)", "edge 60 pro (XT2507-1)", "edge 70 (XT2601-2)",
+                        "edge 70 max (XT2611-3)", "edge 70 plus (XT2627-6)", "edge 70 pro (XT2607-1)", "g06 (XT2535-3)",
+                        "g06 power   (XT2535-9)", "g15 (XT2521-3)", "g15 power (XT2521-5)", "g17 (XT2623-2)",
+                        "g17 power  (XT2623-4)", "g35 5G (XT2433-5)", "g37 (XT2625-4)", "g37 power (XT2625-3)",
+                        "g47 (XT2625-2)", "g47 power (XT2625-15)", "g55 5G (XT2435-2)", "g56 5G (XT2529-2)",
+                        "g57 (XT2537-2)", "g57 power  (XT2537-5)", "g67 (XT2621-2)", "g75 5G (XT2437-3)",
+                        "g77 (XT2621-4)", "g86 5G (XT2527-2)", "g86 power 5G (XT2527-7)", "g87 (XT2621-6)",
+                        "razr 60 ultra (XT2551-6)", "razr 70 (XT2657-1)", "razr 70 plus (XT2659-3)",
+                        "razr 70 ultra (XT2655-1)", "razr fold (XT2651-1)", "signature  (XT2603-2)",
+                        "ThinkPhone25 (XT2409-6)");
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void motorolaTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable motorola = motorolaTable();
+        // 840023295843
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola edge 60 fusion", "edge 60 fusion",
+                "Smartphone Motorola Edge 60 fusion 8 256 Amazonite", "MOTOEDGE60FUS8256B", "TECHCARRE4")))
+                .contains("edge 60 fusion (XT2503-4)");
+        // 840493603728: one title says "edge 60" only, the others "edge 60 Neo"
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of(
+                "Smartphone Motorola edge 60 bleu 6.36 pouces RAM 12 Go stockage 256 Go", "Motorola edge 60 Neo",
+                "edge 60 Neo", "Mobile Phone - Motorola - Edge 60 Neo - 12 GB RAM - 256 GB - Grisaille", "GO/256",
+                "PBA80003SE"))).contains("edge 60 neo (XT2509-1)");
+        // 840493609355
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Moto Edge 60 Pro 5G DS 8/256 Go Vert Ombre",
+                "edge 60 pro", "Motorola Edge 60 Pro 5g 8 Go/256 Go Vert (shadow Green) Double Sim Xt2507", "XT2507")))
+                .contains("edge 60 pro (XT2507-1)");
+        // 840023287213
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Edge 60 12/512 Go Vert", "edge 60")))
+                .contains("edge 60 (XT2505-1)");
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Moto G86 Power 5G 8/256 Go")))
+                .contains("g86 power 5G (XT2527-7)");
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola moto g06 power 4/64Go")))
+                .contains("g06 power   (XT2535-9)");
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Razr 60 Ultra 512 Go")))
+                .contains("razr 60 ultra (XT2551-6)");
+        // a regulatory code given by a feed
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("XT2503-4"))).contains("edge 60 fusion (XT2503-4)");
+        // names without a single record do not fall back to a shorter name
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Edge 50 Pro 512 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola edge 70 fusion 256 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Signature 27 512 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola moto g05 128 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola razr 60 256 Go"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Motorola Razr 50 Ultra 5G"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("MOTOROLA", List.of("Coque pour Motorola Moto G86"))).isEmpty();
+        assertThat(motorola.resolveEprelModel("SAMSUNG", List.of("Motorola edge 60 fusion"))).isEmpty();
+    }
+
+    private static EprelModelAliasTable googleTable() throws Exception {
+        try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/google.yml").getInputStream()) {
+            return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
+        }
+    }
+
+    /** GOU-4694: the Google table is shipped disabled, so the vertical loader skips it until its activation PR. */
+    @Test
+    void googleTableIsShippedDisabledAndSkipped() throws Exception {
+        assertThat(googleTable().isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .doesNotContain("GOOGLE");
+    }
+
+    /**
+     * GOU-4694: every Google smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
+     * supplierOrTrademark Google, read on 2026-12-20) is in the table, under the name of the Google page "Pixel phone
+     * hardware tech specs".
+     */
+    @Test
+    void googleTableCoversEveryGoogleSmartphoneRegisteredInEprel() throws Exception {
+        assertThat(googleTable().getModels()).extracting(EprelModelAlias::eprelModel).filteredOn(model -> model != null)
+                .containsExactlyInAnyOrder("G6GPR", "GUR25", "GEC77", "GZC4K", "GTF7P", "GK2MP", "GEHN3", "G45RY",
+                        "GU0NP", "G4H7L", "GUJ0N", "GM45K", "G4HCD", "GZDQ6");
+    }
+
+    /** GOU-4694: titles of real catalogue products without EPREL data (products-moustik, prod, 2026-12-20). */
+    @Test
+    void googleTableResolvesRealCatalogueProducts() throws Exception {
+        EprelModelAliasTable google = googleTable();
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 9 Pro 128 Go - Noir - Débloqué",
+                "Smartphone Google Pixel 9 Pro 6,3\" 5G Double nano SIM 128 Go Noir Obsidienne",
+                "Google Pixel 16Go/128Go - Noir"))).contains("GEC77");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("GOOGLE Pixel 9 Pro XL 512Go Noir")))
+                .contains("GZC4K");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Smartphone GOOGLE Pixel 9 Pro XL 128Go Noir",
+                "GOOGLE Pixel9ProXL 128Go Noir"))).contains("GZC4K");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 8A 128Go Noir"))).contains("G6GPR");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 9A 128Go Violet Iris"))).contains("GTF7P");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google - Smartphone Pixel 10 Pro 5g 128 Go Noir")))
+                .contains("GEHN3");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Smartphone GOOGLE Pixel 10 Pro Fold Quartz Gris 1To")))
+                .contains("GU0NP");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Téléphone portable - GOOGLE - Pixel 10a - 128 Go - 8 Go RAM - 5G - Lavande doccasion")))
+                .contains("G4H7L");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Pack Pixel 11 256 Go Noir Volcanique + Enceinte JBL Grip Noir"))).contains("GUJ0N");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Google - Smartphone Pack Pixel 11 Pro Xl Noir Volcanique 256 Go 5g + Enceinte B&O Explore")))
+                .contains("G4HCD");
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Smartphone Google Pixel 11 Pro Fold 256 Go 5g Double Sim Noir Volcanique")))
+                .contains("GZDQ6");
+        // a hardware model given by a feed
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("GUR25"))).contains("GUR25");
+        // the Pixel 9 Pro Fold has no record and does not fall back to the Pixel 9 Pro
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 9 Pro Fold 512 Go - Noir - Débloqué")))
+                .isEmpty();
+        // older Pixels without record resolve nothing, and outvote a registered Pixel merged with them
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 8 Pro 128 Go - Noir - Débloqué")))
+                .isEmpty();
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Google Pixel 7a - 8/128 Go - Bleu"))).isEmpty();
+        // 9345872465337: offers of three phones merged under one GTIN
+        assertThat(google.resolveEprelModel("GOOGLE", List.of(
+                "Smartphone Google Pixel 8 Pro 12G/256Go 5G Noir Volcanique",
+                "Smartphone Google Pixel 10 Pro 12G/256Go 5G Noir Volcanique",
+                "Smartphone Google Pixel 9 Pro 12G/256Go 5G Noir Volcanique",
+                "Smartphone - GOOGLE - Pixel 8 Pro - 12 Go RAM - 256 Go - 5G Noir Volcanique"))).isEmpty();
+        assertThat(google.resolveEprelModel("GOOGLE", List.of("Coque pour Google Pixel 9"))).isEmpty();
+        assertThat(google.resolveEprelModel("SAMSUNG", List.of("Google Pixel 9"))).isEmpty();
+    }
 }

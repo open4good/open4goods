@@ -3,12 +3,14 @@ package org.open4goods.ui.config;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.constants.CacheConstants;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -86,11 +88,13 @@ public class AppConfig {
 	/**
 	 * Product repository backed by the Spring Data Elasticsearch operations.
 	 * The no-arg constructor leaves the operations {@code null}, which broke
-	 * every sitemap generation from 2026-06 (GOU-1365).
+	 * every sitemap generation from 2026-06 (GOU-1365). The sitemap of a vertical listed in
+	 * {@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY} reads {@code products-v-<id>} (ADR 0026, lot 4).
 	 */
 	@Bean
-	ProductRepository aggregatedDataRepo(ElasticsearchOperations elasticsearchOperations) {
-		return new ProductRepository(elasticsearchOperations);
+	ProductRepository aggregatedDataRepo(ElasticsearchOperations elasticsearchOperations,
+			@Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes) {
+		return new ProductRepository(elasticsearchOperations, verticalIndexes);
 	}
 
 	// TODO : should not be required at ui side

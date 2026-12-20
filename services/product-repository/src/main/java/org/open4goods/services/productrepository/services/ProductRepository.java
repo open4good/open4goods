@@ -15,6 +15,7 @@ import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -45,6 +46,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.elasticsearch.BulkFailureException;
 import org.springframework.data.elasticsearch.BulkFailureException.FailureDetails;
+import org.springframework.data.elasticsearch.NoSuchIndexException;
 import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -545,12 +547,12 @@ public class ProductRepository {
          * @return stream of (partial) products, in the order of the shards
          */
         public Stream<Product> exportAllAdaptive(String[] includeFields, int pageSize, ExportReadReport report) {
-                return adaptiveExport(Query.findAll(), includeFields, pageSize, report);
+                return adaptiveExport(Query.findAll(), null, includeFields, pageSize, report);
         }
 
         /**
          * {@link #exportAllAdaptive(String[], int, ExportReadReport)} restricted to the products of the given verticals
-         * ({@code terms} on {@code vertical}).
+         * ({@code terms} on {@code vertical}), read from {@link #verticalsSearchIndex(Collection)}.
          *
          * @param verticals vertical identifiers; none gives an empty stream, without any request
          */
@@ -559,18 +561,22 @@ public class ProductRepository {
                 if (verticals == null || verticals.isEmpty()) {
                         return Stream.empty();
                 }
-                return adaptiveExport(new CriteriaQuery(new Criteria("vertical").in(verticals)), includeFields, pageSize,
-                                report);
+                return adaptiveExport(new CriteriaQuery(new Criteria("vertical").in(verticals)),
+                                verticalsSearchIndex(verticals), includeFields, pageSize, report);
         }
 
-        private Stream<Product> adaptiveExport(Query filter, String[] includeFields, int pageSize,
+        private Stream<Product> adaptiveExport(Query filter, String verticalIndex, String[] includeFields, int pageSize,
                         ExportReadReport report) {
                 FetchSourceFilter fields = includeFields != null && includeFields.length > 0
                                 ? projectionSourceFilter(includeFields)
                                 : null;
                 FetchSourceFilter idOnly = projectionSourceFilter(new String[] { "id" });
                 // Elasticsearch may return a new point in time id with each page: the next page uses the last one
-                String[] pit = { elasticsearchOperations.openPointInTime(currentIndex(), EXPORT_PIT_KEEP_ALIVE) };
+                IndexCoordinates[] index = new IndexCoordinates[1];
+                String[] pit = { readVertical(verticalIndex, coordinates -> {
+                        index[0] = coordinates;
+                        return elasticsearchOperations.openPointInTime(coordinates, EXPORT_PIT_KEEP_ALIVE);
+                }) };
                 AdaptiveExportReader reader = new AdaptiveExportReader((after, size, idsOnly) -> {
                         NativeQueryBuilder builder = new NativeQueryBuilder()
                                         .withQuery(filter)
@@ -586,7 +592,7 @@ public class ProductRepository {
                                 builder.withSearchAfter(after);
                         }
                         SearchHits<Product> hits = elasticsearchOperations.search(builder.build(), Product.class,
-                                        currentIndex());
+                                        index[0]);
                         if (hits.getPointInTimeId() != null) {
                                 pit[0] = hits.getPointInTimeId();
                         }
@@ -717,7 +723,8 @@ public class ProductRepository {
 	/**
 	 * Export the non excluded products of a vertical that belong in the sitemap: a recent
 	 * offer <b>or</b> an impact score (a product without offer but with an impact score
-	 * stays listed, GOU-1744). Ordered by impact score descending, products without score last.
+	 * stays listed, GOU-1744). Ordered by impact score descending, products without score last. Read from
+	 * {@link #verticalSearchIndex(String)} (ADR 0026, section 5).
 	 *
 	 * <p>Only an impact score of the vertical's current methodology counts (design
 	 * {@code docs/impactscore/v2-design.md}, section 4.2), so that the sitemap keeps no product the site shows as
@@ -738,7 +745,7 @@ public class ProductRepository {
 	        .must(m -> m.term(t -> t.field("vertical").value(vertical)))
 	        .must(m -> m.term(t -> t.field("excluded").value(false)))
 	        .must(m -> m.bool(or -> or.should(recentOffer).should(hasScore).minimumShouldMatch("1")))));
-	    return streamOrderedByEcoscore(builder -> builder.withQuery(query), null);
+	    return streamOrderedByEcoscore(builder -> builder.withQuery(query), null, verticalSearchIndex(vertical));
 	}
 
 	/** Index path of the absolute ImpactScore, on the 0 to 20 scale. */
@@ -851,7 +858,8 @@ public class ProductRepository {
 
 	/**
 	 * Measured figures of the ImpactScore of a vertical (counts by outcome, coverage per criterion, distribution of
-	 * the scores), computed in one aggregated query over the products of the vertical's current methodology.
+	 * the scores), computed in one aggregated query over the products of the vertical's current methodology, read from
+	 * {@link #verticalSearchIndex(String)}.
 	 *
 	 * <p>Cached one hour: the figures only change with the batch.
 	 *
@@ -894,13 +902,13 @@ public class ProductRepository {
 	    try {
 	        var outdatedQuery = co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
 	            .must(cohort).mustNot(current)));
-	        outdated = elasticsearchOperations.count(new NativeQueryBuilder().withQuery(outdatedQuery).build(), currentIndex());
+	        outdated = countVertical(new NativeQueryBuilder().withQuery(outdatedQuery).build(), vertical);
 	        excluded = countMainIndexExcluded(vertical);
 	    } catch (RuntimeException e) {
 	        logger.warn("Cannot count the outdated or excluded products of vertical {}", vertical, e);
 	    }
 
-	    SearchHits<Product> results = search(queryBuilder.build());
+	    SearchHits<Product> results = searchVertical(queryBuilder.build(), vertical);
 	    if (results == null || !(results.getAggregations() instanceof ElasticsearchAggregations aggregations)) {
 	        return new org.open4goods.model.rating.ImpactScoreVerticalStats(0, 0, 0, outdated, excluded, 0, Map.of(), Map.of(),
 	            List.of(), SCORE_BAND_WIDTH, null, null, null, null, null, null);
@@ -1014,7 +1022,8 @@ public class ProductRepository {
 	    }
 	}
 
-	private Stream<Product> streamOrderedByEcoscore(UnaryOperator<NativeQueryBuilder> filter, Integer max) {
+	private Stream<Product> streamOrderedByEcoscore(UnaryOperator<NativeQueryBuilder> filter, Integer max,
+	        String verticalIndex) {
 
 	    // Build sort with unmapped_type to avoid shard-level mapping issues
 	    SortOptions ecoscoreSort = new SortOptions.Builder()
@@ -1036,8 +1045,8 @@ public class ProductRepository {
 	    NativeQuery query = queryBuilder.build();
 
 	    try {
-	        var iterator = elasticsearchOperations
-	            .searchForStream(query, Product.class, currentIndex());
+	        var iterator = readVertical(verticalIndex,
+	            index -> elasticsearchOperations.searchForStream(query, Product.class, index));
 	        return iterator.stream().onClose(iterator::close)
 	            .map(SearchHit::getContent);
 	    } catch (Exception e) {
@@ -1099,6 +1108,70 @@ public class ProductRepository {
 	}
 
 	/**
+	 * Index that serves the reads scoped to several verticals (ADR 0026, section 5). The query keeps its
+	 * {@code vertical} filter. The common alias would silently miss a vertical whose index the api has not created
+	 * yet: each one is checked, one request per vertical.
+	 *
+	 * @param verticalIds vertical ids
+	 * @return {@link #verticalSearchIndex(String)} for a single vertical, {@value ProductIndexWriter#VERTICALS_ALIAS}
+	 *         when every vertical has its own index, else null: search {@link #currentIndex()}
+	 */
+	public String verticalsSearchIndex(Collection<String> verticalIds) {
+		if (verticalIds == null || verticalIds.isEmpty()) {
+			return null;
+		}
+		List<String> distinct = verticalIds.stream().distinct().toList();
+		if (distinct.size() == 1) {
+			return verticalSearchIndex(distinct.get(0));
+		}
+		if (!distinct.stream().allMatch(indexWriter::writesVertical)) {
+			return null;
+		}
+		for (String verticalId : distinct) {
+			String index = ProductIndexWriter.verticalIndex(verticalId);
+			if (!elasticsearchOperations.indexOps(IndexCoordinates.of(index)).exists()) {
+				logger.warn("Vertical index {} missing, read of verticals {} served by the global index", index, distinct);
+				return null;
+			}
+		}
+		return ProductIndexWriter.VERTICALS_ALIAS;
+	}
+
+	/**
+	 * Searches the index of a vertical ({@link #verticalSearchIndex(String)}), else the global index.
+	 *
+	 * @param query a query that keeps its {@code vertical} filter, so that the global index gives the same result
+	 * @param verticalId a vertical id, may be null
+	 */
+	public SearchHits<Product> searchVertical(Query query, String verticalId) {
+		return readVertical(verticalSearchIndex(verticalId),
+				index -> elasticsearchOperations.search(query, Product.class, index));
+	}
+
+	/**
+	 * Counts in the index of a vertical ({@link #verticalSearchIndex(String)}), else in the global index.
+	 */
+	private long countVertical(Query query, String verticalId) {
+		return readVertical(verticalSearchIndex(verticalId), index -> elasticsearchOperations.count(query, index));
+	}
+
+	/**
+	 * Runs a read on a vertical index, or on {@link #currentIndex()} when {@code verticalIndex} is null or not created
+	 * yet by the api (same rule as the category search of the front-api).
+	 */
+	private <T> T readVertical(String verticalIndex, Function<IndexCoordinates, T> read) {
+		if (verticalIndex == null) {
+			return read.apply(currentIndex());
+		}
+		try {
+			return read.apply(IndexCoordinates.of(verticalIndex));
+		} catch (NoSuchIndexException e) {
+			logger.warn("Vertical index {} missing, read served by the global index", verticalIndex);
+			return read.apply(currentIndex());
+		}
+	}
+
+	/**
 	 * Searches the products index ({@link #currentIndex()}).
 	 */
 	public SearchHits<Product> search(Query query) {
@@ -1139,7 +1212,7 @@ public class ProductRepository {
                 .withSourceFilter(productFieldsWithoutEmbeddingSourceFilter())
                 .build();
 
-        return elasticsearchOperations.search(query, Product.class, currentIndex())
+        return searchVertical(query, vertical)
                 .stream()
                 .map(SearchHit::getContent)
                 .collect(Collectors.toList());
@@ -1709,7 +1782,7 @@ public class ProductRepository {
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
         public Long countMainIndexHavingScore(String scoreName, String vertical) {
                 CriteriaQuery query = new CriteriaQuery(new Criteria("vertical").is(vertical) .and(new Criteria("scores." + scoreName + ".value").exists()));
-                return elasticsearchOperations.count(query, currentIndex());
+                return countVertical(query, vertical);
         }
 
         /**
@@ -1727,7 +1800,7 @@ public class ProductRepository {
                         .and(new Criteria("excluded").is(false))
                         .and(new Criteria(scoreField).exists());
                 CriteriaQuery query = new CriteriaQuery(criteria);
-                return elasticsearchOperations.count(query, currentIndex());
+                return countVertical(query, vertical);
         }
 
         /**
@@ -1749,7 +1822,7 @@ public class ProductRepository {
 
                 Criteria thresholdCriteria = applyScoreThreshold(new Criteria(scoreField), operator, thresholdValue);
                 CriteriaQuery query = new CriteriaQuery(criteria.and(thresholdCriteria));
-                return elasticsearchOperations.count(query, currentIndex());
+                return countVertical(query, vertical);
         }
 
         private Criteria applyScoreThreshold(Criteria criteria, SubsetCriteriaOperator operator, double thresholdValue) {
@@ -1801,7 +1874,7 @@ public class ProductRepository {
                     .and(new Criteria("vertical").is(vertical))
                     .and(new Criteria("excluded").is(false))
                     .and(new Criteria("scores.ECOSCORE.value").exists()));
-            return elasticsearchOperations.count(query, currentIndex());
+            return countVertical(query, vertical);
         }
 
         /**
@@ -1824,7 +1897,7 @@ public class ProductRepository {
                                 .withPageable(PageRequest.of(0, 1))
                                 .withSourceFilter(noSourceFilter());
 
-                SearchHits<Product> results = search(queryBuilder.build());
+                SearchHits<Product> results = searchVertical(queryBuilder.build(), vertical);
                 if (results == null || results.getAggregations() == null) {
                         logger.debug("No aggregation results for score {} in vertical {}", scoreName, vertical);
                         return null;

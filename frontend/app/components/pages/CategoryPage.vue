@@ -505,9 +505,11 @@
           <!--
             Hub editorial block (GOU-2716), rendered only when the vertical has a
             published file in content/category-hubs/. Its Top 5 is the SSR listing,
-            which uses the default ImpactScore sort without filters on a hub. Page 1
-            only: on `?page=N` the listing is not the top of the ranking, and the
-            intro and FAQ would be duplicated on every paginated URL.
+            which uses the default ImpactScore sort without filters on a hub, one
+            line per model; the block loads the next page once if the first holds
+            fewer than 5 models (GOU-4605). Page 1 only: on `?page=N` the listing
+            is not the top of the ranking, and the intro and FAQ would be
+            duplicated on every paginated URL.
           -->
           <CategoryHubEditorial
             v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
@@ -517,6 +519,7 @@
             :sub-categories="relatedSubCategories"
             :guides="category.guides ?? []"
             :ranked-products="hubRankedProducts"
+            :ranked-total="hubRankedTotal"
           />
           <CategoryQuestionsBlock
             v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
@@ -1894,6 +1897,9 @@ const currentProducts = computed(() => productsData.value?.products?.data ?? [])
 // default ImpactScore ranking whatever the filters or sort chosen afterwards.
 const hubRankedProducts = computed(
   () => initialProductsData.value?.products?.data ?? []
+)
+const hubRankedTotal = computed(
+  () => initialProductsData.value?.products?.page?.totalElements ?? null
 )
 
 const showNotRatedAfterRatedNotice = computed(() =>

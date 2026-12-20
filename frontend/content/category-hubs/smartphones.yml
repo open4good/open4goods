@@ -1,8 +1,8 @@
 # Hub editorial block of the smartphones vertical (format: README.md in this folder).
-# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Set `published: true` once Goulven approves it on beta.
+# Text by Growth (GOU-2726), reviewed by the CTO (GOU-2800). Published on 19/12/2026 on Goulven's decision (GOU-4605).
 verticalId: smartphones
 language: fr
-published: false
+published: true
 title: "Smartphones : l'essentiel pour bien choisir"
 intro: |-
   Pour choisir un smartphone durable, regardez moins la fiche technique que la **durée d'usage** : durée des mises à jour logicielles, robustesse, réparabilité et capacité de la batterie décident du nombre d'années pendant lesquelles vous le garderez. Fabriquer un téléphone pèse lourd dans son impact : le garder longtemps est le geste le plus efficace. Depuis juin 2025, l'étiquette énergie européenne des smartphones indique l'autonomie, la résistance aux chutes et la réparabilité.
@@ -17,7 +17,12 @@ faq:
     answer: "L'Impact Score est une note sur 20 qui combine des critères mesurés, comme la réparabilité, la durée des mises à jour ou la consommation. La méthode est publiée sur la page méthodologie de la catégorie."
   - question: "Faut-il acheter un smartphone reconditionné ?"
     answer: "Un smartphone reconditionné évite la fabrication d'un appareil neuf, qui représente l'essentiel de son impact. Vérifiez la garantie, l'état de la batterie et la durée restante des mises à jour avant d'acheter."
-subCategories: []
+subCategories:
+  - smartphone-128-go
+  - smartphone-256-go
+  - smartphone-512-go
+  - smartphone-ip54
+  - smartphone-ip68
 guides:
   - slug: quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go
     label: "Quel stockage choisir : 128, 256 ou 512 Go"

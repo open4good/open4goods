@@ -103,6 +103,12 @@ import { computed, useId } from 'vue'
 
 import ImpactScore from '~/components/shared/ui/ImpactScore.vue'
 import {
+  CATEGORY_DEFAULT_VIEW_MODE,
+  CATEGORY_PAGE_SIZES,
+} from '~/constants/category'
+import { CATEGORY_INITIAL_SORT } from '~/utils/_category-initial-sort'
+import { distinctModels } from '~/utils/_distinct-models'
+import {
   isImpactScoreNotRated,
   resolveImpactScoreV2,
 } from '~/utils/_impact-score-v2'
@@ -112,6 +118,7 @@ import { resolveProductShortName } from '~/utils/_product-title-resolver'
 import type {
   ImpactScoreStatsDto,
   ProductCardDto,
+  ProductCardSearchResponseDto,
   VerticalSubCategoryDto,
 } from '~~/shared/api-client'
 import {
@@ -121,9 +128,10 @@ import {
 
 /**
  * Editorial block of a category hub (GOU-2716): intro, visible FAQ with its
- * FAQPage JSON-LD, Top 5 ImpactScore dated with the last calculation of the
- * vertical, and links to its sub-categories and guides. Renders nothing when
- * the vertical has no published file in content/category-hubs/.
+ * FAQPage JSON-LD, Top 5 ImpactScore (one line per model, GOU-4605) dated
+ * with the last calculation of the vertical, and links to its sub-categories
+ * and guides. Renders nothing when the vertical has no published file in
+ * content/category-hubs/.
  */
 const props = defineProps<{
   verticalId: string
@@ -133,13 +141,27 @@ const props = defineProps<{
   guides?: string[]
   /** Server-rendered listing, sorted by ImpactScore (CATEGORY_INITIAL_SORT), without filters. */
   rankedProducts?: ProductCardDto[]
+  /** Number of products of that listing, all pages included. */
+  rankedTotal?: number | null
 }>()
 
 const TOP_SIZE = 5
 
 const { t, locale } = useI18n()
 const requestFetch = useRequestFetch()
+const { $fetch: csrfFetch } = useNuxtApp()
 const headingId = useId()
+
+// The first TOP_SIZE rated models of a ranked list, best variant of each.
+const rankedModels = (products: ProductCardDto[]) =>
+  distinctModels(
+    products.filter(
+      product =>
+        resolvePrimaryImpactScore(product) != null &&
+        !isImpactScoreNotRated(resolveImpactScoreV2(product.scores))
+    ),
+    TOP_SIZE
+  )
 
 const { data } = await useAsyncData(
   `category-hub-${props.verticalId}`,
@@ -165,7 +187,42 @@ const { data } = await useAsyncData(
       )
     }
 
-    return { hub, lastScoredAt }
+    // The Top 5 shows one line per model (GOU-4605). When the first page of the
+    // listing holds fewer models, the next page of the same call completes it,
+    // once; only the products that enter the Top 5 are kept in the payload.
+    let nextRankedProducts: ProductCardDto[] = []
+    const ranked = props.rankedProducts ?? []
+    if (
+      rankedModels(ranked).length < TOP_SIZE &&
+      (props.rankedTotal ?? 0) > ranked.length
+    ) {
+      try {
+        const next = await csrfFetch<ProductCardSearchResponseDto>(
+          '/api/products/cards',
+          {
+            method: 'POST',
+            body: {
+              verticalId: props.verticalId,
+              pageNumber: 1,
+              pageSize: CATEGORY_PAGE_SIZES[CATEGORY_DEFAULT_VIEW_MODE],
+              sort: CATEGORY_INITIAL_SORT,
+            },
+          }
+        )
+        nextRankedProducts = rankedModels([
+          ...ranked,
+          ...(next?.products?.data ?? []),
+        ]).filter(product => !ranked.includes(product))
+      } catch (error) {
+        // The Top 5 stays shorter: the first page is still a valid ranking.
+        console.error(
+          '[CategoryHubEditorial] Failed to load the next ranked page',
+          error
+        )
+      }
+    }
+
+    return { hub, lastScoredAt, nextRankedProducts }
   },
   {
     server: true,
@@ -183,13 +240,10 @@ const title = computed(
 )
 
 const topProducts = computed(() =>
-  (props.rankedProducts ?? [])
-    .filter(
-      product =>
-        resolvePrimaryImpactScore(product) != null &&
-        !isImpactScoreNotRated(resolveImpactScoreV2(product.scores))
-    )
-    .slice(0, TOP_SIZE)
+  rankedModels([
+    ...(props.rankedProducts ?? []),
+    ...(data.value?.nextRankedProducts ?? []),
+  ])
 )
 
 // The date of the last real calculation, from front-api (max of impactScoreMeta.scoredAt).

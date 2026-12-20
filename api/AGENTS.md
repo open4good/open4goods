@@ -112,8 +112,9 @@ l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWri
 (`scores` et `attributes.indexed` en `dynamic: false`). Clé ajoutée : `PUT _mapping` ; clé retirée ou type changé :
 reconstruction avec bascule atomique des alias, index précédent gardé. Création et reconstruction copient la
 verticale depuis le global (`GlobalVerticalIndexCopier`, exclus compris) avant de poser les alias. Le front-api lit
-`products-v-<id>` pour la recherche de catégorie des verticales listées (lot 3, GOU-4651) : même valeur dans l'api et
-le front-api ; la bêta liste `tv`.
+`products-v-<id>` pour la recherche de catégorie des verticales listées (lot 3, GOU-4651). `ProductRepository` y lit
+aussi les comptes et statistiques de verticale, le sitemap (`ui`) et les scores de marque (lot 4a, GOU-4652) : même
+valeur dans l'api, le front-api et `ui` ; la bêta liste `tv`.
 Doc : [products index mapping](../docs/operations/product-index-mapping.md#vertical-indexes-adr-0026-lot-2a-gou-4648).
 
 ## Groupes de fiches en double (GOU-2733)
