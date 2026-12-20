@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -143,6 +144,15 @@ class BatchServiceScoreCleanupTest {
 		batch.batch();
 
 		verify(repository).countScoredOutsideVerticals(Set.of("tv"));
+	}
+
+	@Test
+	void frozenDuringACleanReindex() {
+		batch.setFrozenForReindex(true);
+
+		batch.batch();
+
+		verifyNoInteractions(repository);
 	}
 
 	/**

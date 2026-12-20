@@ -4,7 +4,10 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
@@ -22,20 +25,31 @@ import org.springframework.stereotype.Service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.mapping.DynamicMapping;
+import co.elastic.clients.elasticsearch.core.BulkResponse;
+import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
+import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
+import co.elastic.clients.elasticsearch.core.mget.MultiGetResponseItem;
+import co.elastic.clients.elasticsearch.core.search.Hit;
 
 /**
- * Clean reindex of the global products index (ADR 0026, section 6, lot 6b), run by Ops.
+ * Clean reindex of the global products index (ADR 0026, section 6, lot 6), run by Ops with
+ * docs/operations/product-index-reindex.md.
  * <ul>
  * <li>At api startup, with {@value ProductIndexWriter#REINDEX_TARGET_PROPERTY} set, creates the new global index with
  * {@code product-settings.json} and the lean mapping, the alias {@value ProductIndexWriter#NEXT_GLOBAL_ALIAS} over it,
  * which the {@link ProductIndexWriter} writes too, and {@value ProductIndexWriter#REPLAY_INDEX}, where it records the
  * ids to replay after the copy.</li>
+ * <li>After the copy, {@link #replay()} copies each recorded id again from the global index, or deletes it from the
+ * new one when the global index no longer holds it.</li>
  * </ul>
  * The lean mapping is {@code product-mappings.json} overlaid with {@code product-mappings-lean.json}: {@code scores},
  * {@code attributes.indexed} and the legacy root objects of the production index are {@code enabled: false}.
  */
 @Service
 public class GlobalReindexService implements ApplicationRunner {
+
+	/** Ids replayed per page */
+	static final int PAGE_SIZE = 200;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(GlobalReindexService.class);
 
@@ -48,6 +62,18 @@ public class GlobalReindexService implements ApplicationRunner {
 
 	/** {@code index.codec} of the new global index, blank: the default */
 	private final String codec;
+
+	private final AtomicBoolean replaying = new AtomicBoolean();
+
+	/**
+	 * Counts of a replay.
+	 *
+	 * @param copied ids copied again from the global index
+	 * @param deleted ids deleted from the new global index
+	 * @param kept records written again meanwhile, replayed by the next page
+	 */
+	public record Replay(int copied, int deleted, int kept) {
+	}
 
 	public GlobalReindexService(ElasticsearchOperations operations, ElasticsearchClient client,
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String target,
@@ -130,6 +156,97 @@ public class GlobalReindexService implements ApplicationRunner {
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Clean reindex: index {} or alias {} not created, writes to it are refused (require_alias)",
 					target, ProductIndexWriter.NEXT_GLOBAL_ALIAS, e);
+		}
+	}
+
+	/**
+	 * Starts {@link #replay()} in the background.
+	 *
+	 * @return false when no reindex is configured or a replay is running
+	 */
+	public boolean startReplay() {
+		if (target.isBlank() || !replaying.compareAndSet(false, true)) {
+			return false;
+		}
+		Thread.ofVirtual().name("product-index-replay").start(() -> {
+			try {
+				replay();
+			} catch (IOException | RuntimeException e) {
+				LOGGER.error("Clean reindex: replay failed, the remaining ids stay in {}: run it again",
+						ProductIndexWriter.REPLAY_INDEX, e);
+			} finally {
+				replaying.set(false);
+			}
+		});
+		return true;
+	}
+
+	/**
+	 * Replays every id of {@value ProductIndexWriter#REPLAY_INDEX} on {@value ProductIndexWriter#NEXT_GLOBAL_ALIAS},
+	 * {@value #PAGE_SIZE} per page: the product of the global index replaces the copied one, or the copied one is
+	 * deleted when the global index no longer holds it. A record is deleted only when unchanged since it was read
+	 * ({@code if_seq_no}), so an id recorded again meanwhile is replayed again. Runs before the switch of the alias.
+	 *
+	 * @return the counts, also logged
+	 * @throws IOException when Elasticsearch cannot be reached; the remaining ids stay recorded
+	 */
+	@SuppressWarnings("rawtypes")
+	public Replay replay() throws IOException {
+		String global = operations.getIndexCoordinatesFor(Product.class).getIndexName();
+		String next = ProductIndexWriter.NEXT_GLOBAL_ALIAS;
+		if (!client.indices().existsAlias(r -> r.name(next)).value()) {
+			// A delete would create an index named after the alias
+			throw new IllegalStateException("alias " + next + " absent: nothing to replay to");
+		}
+		int copied = 0;
+		int deleted = 0;
+		int kept = 0;
+		while (true) {
+			client.indices().refresh(r -> r.index(ProductIndexWriter.REPLAY_INDEX));
+			List<Hit<Map>> records = client.search(s -> s.index(ProductIndexWriter.REPLAY_INDEX).size(PAGE_SIZE)
+					.seqNoPrimaryTerm(true).source(src -> src.fetch(false)), Map.class).hits().hits();
+			if (records.isEmpty()) {
+				break;
+			}
+			List<String> ids = records.stream().map(Hit::id).toList();
+			List<BulkOperation> replays = new ArrayList<>();
+			for (MultiGetResponseItem<Map> item : client.mget(m -> m.index(global).ids(ids), Map.class).docs()) {
+				if (item.isFailure()) {
+					throw new IllegalStateException("product " + item.failure().id() + " not read from " + global + ": "
+							+ item.failure().error().reason());
+				}
+				String id = item.result().id();
+				if (item.result().found()) {
+					Map source = item.result().source();
+					replays.add(BulkOperation.of(b -> b.index(i -> i.index(next).id(id).document(source).requireAlias(true))));
+					copied++;
+				} else {
+					replays.add(BulkOperation.of(b -> b.delete(d -> d.index(next).id(id))));
+					deleted++;
+				}
+			}
+			requireNoError(client.bulk(b -> b.operations(replays)), next);
+			List<BulkOperation> done = records.stream().map(r -> BulkOperation.of(b -> b.delete(d -> d
+					.index(ProductIndexWriter.REPLAY_INDEX).id(r.id()).ifSeqNo(r.seqNo()).ifPrimaryTerm(r.primaryTerm()))))
+					.toList();
+			for (BulkResponseItem item : client.bulk(b -> b.operations(done)).items()) {
+				if (item.status() == 409) {
+					kept++;
+				} else if (item.error() != null) {
+					throw new IllegalStateException("record " + item.id() + " not deleted: " + item.error().reason());
+				}
+			}
+		}
+		Replay replay = new Replay(copied, deleted, kept);
+		LOGGER.info("Clean reindex: replay done from {} to {}: {} copied again, {} deleted, {} recorded again meanwhile",
+				global, next, copied, deleted, kept);
+		return replay;
+	}
+
+	private static void requireNoError(BulkResponse response, String index) {
+		if (response.errors()) {
+			throw new IllegalStateException("replay refused by " + index + ": " + response.items().stream()
+					.filter(i -> i.error() != null).map(i -> i.id() + " " + i.error().reason()).limit(10).toList());
 		}
 	}
 }

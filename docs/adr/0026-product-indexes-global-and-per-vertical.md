@@ -253,3 +253,11 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   `_reindex` would fail on them. `product-index.reindex-codec` sets `index.codec` (for instance `best_compression`).
   The service also creates `products-next` and `products-next-replay` when absent. `enabled: false` cannot go back
   to an object with fields, so after the switch `ProductIndexMappingRunner` puts the lean mapping on a lean index.
+- 2026-12-20 (GOU-4745, lot 6c): the replay is `POST /batch/product-index/replay` (api, admin key), run before the
+  switch, 200 recorded ids per page; a record is deleted with `if_seq_no`, so an id recorded again meanwhile is
+  replayed again. The batch freeze of step 2 is the property itself: the nightly batch does not run while
+  `product-index.reindex-target` is set; the backfills are stopped by hand. Every delete is recorded until the double
+  write stops, so the runbook (`docs/operations/product-index-reindex.md`) replays just before the switch, then deletes
+  from the new index the recorded ids that the old index no longer holds. A product written in the few milliseconds
+  between the read of the replay and its write to the new index can keep the version read; its next write corrects
+  it.

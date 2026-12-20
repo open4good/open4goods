@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,8 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -32,13 +36,16 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.Conflicts;
+import co.elastic.clients.elasticsearch._types.OpType;
 import co.elastic.clients.elasticsearch._types.Refresh;
-import co.elastic.clients.elasticsearch.core.ReindexResponse;
+import co.elastic.clients.elasticsearch.tasks.GetTasksResponse;
+import co.elastic.clients.json.JsonData;
 
 /**
- * Clean reindex of the global index (ADR 0026, section 6) on a real Elasticsearch: lean target created by the api,
- * {@code _reindex} from a production-like index with a legacy root object, then the api startup on the lean index
- * after the switch.
+ * Clean reindex of the global index (ADR 0026, section 6) on a real Elasticsearch: lean target created by the api, a
+ * throttled {@code _reindex} in progress while the {@link ProductIndexWriter} deletes, updates and rewrites products
+ * not copied yet, then the replay, then the api startup on the lean index after the switch.
  * <p>
  * {@code mvn -Pit verify -pl api -Dit.test=GlobalReindexIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false}
  */
@@ -78,7 +85,7 @@ class GlobalReindexIT {
 	}
 
 	@Test
-	void leanIndexTakesTheCopyAndStaysLeanAfterTheSwitch() throws Exception {
+	void writesDuringTheCopyAreReplayedOnTheLeanIndex() throws Exception {
 		// The production index: product-mappings.json, the alias products and a legacy root object (reviewMetadata)
 		IndexOperations products = operations.indexOps(Product.class);
 		client.indices().create(r -> r.index(OLD).aliases(Product.INDEX_ALIAS, a -> a)
@@ -105,11 +112,55 @@ class GlobalReindexIT {
 		assertThat(client.indices().getSettings(r -> r.index(NEW)).get(NEW).settings().index().codec())
 				.isEqualTo("best_compression");
 
-		// The strict root accepts the legacy object, the disabled objects add no field
-		ReindexResponse copy = client.reindex(r -> r.source(s -> s.index(OLD)).dest(d -> d.index(NEW))
-				.refresh(true));
-		assertThat(copy.failures()).isEmpty();
-		assertThat(copy.created()).isEqualTo((long) PRODUCTS);
+		// One product per batch, then 100 s between two batches: the copy stays in progress
+		String task = client.reindex(r -> r.source(s -> s.index(OLD).size(1))
+				.dest(d -> d.index(NEW).opType(OpType.Create)).conflicts(Conflicts.Proceed)
+				.requestsPerSecond(0.01f).waitForCompletion(false)).task();
+		List<Long> notCopied = List.of();
+		for (int attempt = 0; attempt < 100 && notCopied.size() != PRODUCTS - 1; attempt++) {
+			Thread.sleep(100);
+			client.indices().refresh(r -> r.index(NEW));
+			notCopied = LongStream.rangeClosed(1, PRODUCTS).boxed().filter(id -> !exists(NEW, id)).toList();
+		}
+		assertThat(notCopied).as("the first batch only is copied").hasSize(PRODUCTS - 1);
+		// Product 1 keeps its legacy reviewMetadata for the checks below
+		List<Long> touched = notCopied.stream().filter(id -> id != 1).toList();
+		long deleted = touched.get(0);
+		long updated = touched.get(1);
+		long rewritten = touched.get(2);
+
+		ProductIndexWriter writer = new ProductIndexWriter(operations, List.of(), new IndexationRejections(), true);
+		writer.delete(new Product(deleted), GLOBAL);
+		writer.update(client, Product.INDEX_ALIAS, List.of(new ScriptedUpdate(String.valueOf(updated), null,
+				"ctx._source.offersCount = params.count", Map.of("count", JsonData.of(42)))), 0, Refresh.True);
+		Product rewrite = product(rewritten, "ECOSCORE", "WEIGHT");
+		rewrite.setOffersCount(7);
+		writer.index(rewrite, GLOBAL);
+		client.indices().refresh(r -> r.index(ProductIndexWriter.REPLAY_INDEX));
+		assertThat(client.search(s -> s.index(ProductIndexWriter.REPLAY_INDEX), Map.class).hits().hits())
+				.extracting(h -> h.id()).containsExactlyInAnyOrder(String.valueOf(deleted), String.valueOf(updated));
+
+		client.reindexRethrottle(r -> r.taskId(task).requestsPerSecond(-1f));
+		GetTasksResponse done = client.tasks().get(t -> t.taskId(task).waitForCompletion(true)
+				.timeout(ti -> ti.time("60s")));
+		assertThat(done.completed()).isTrue();
+		assertThat(done.error()).isNull();
+		assertThat(String.valueOf(done.response().toJson())).contains("\"failures\":[]");
+		client.indices().refresh(r -> r.index(NEW));
+
+		// The copy brought back the deleted product and the former version of the updated one
+		assertThat(exists(NEW, deleted)).isTrue();
+		assertThat(source(NEW, updated).get("offersCount")).isNotEqualTo(42);
+		assertThat(source(NEW, rewritten).get("offersCount")).as("op_type create keeps the double write").isEqualTo(7);
+
+		assertThat(service.replay()).isEqualTo(new GlobalReindexService.Replay(1, 1, 0));
+		client.indices().refresh(r -> r.index(NEW));
+
+		assertThat(exists(NEW, deleted)).isFalse();
+		assertThat(source(NEW, updated).get("offersCount")).isEqualTo(42);
+		assertThat(client.count(c -> c.index(ProductIndexWriter.REPLAY_INDEX)).count()).isZero();
+		assertThat(client.count(c -> c.index(NEW)).count()).isEqualTo(client.count(c -> c.index(OLD)).count())
+				.isEqualTo(PRODUCTS - 1);
 		assertThat(source(NEW, 1)).containsKeys("reviewMetadata", "scores", "attributes");
 		long oldFields = ProductIndexMappingRunner.fieldCount(mapping(OLD).get("properties"));
 		long newFields = ProductIndexMappingRunner.fieldCount(mapping(NEW).get("properties"));
@@ -135,6 +186,14 @@ class GlobalReindexIT {
 
 	private static Map<String, Object> mapping(String index) throws IOException {
 		return operations.indexOps(IndexCoordinates.of(index)).getMapping();
+	}
+
+	private static boolean exists(String index, long id) {
+		try {
+			return client.exists(e -> e.index(index).id(String.valueOf(id))).value();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	@SuppressWarnings("unchecked")
