@@ -13,13 +13,15 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
+import { basename, join, resolve, sep } from 'node:path'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 
 const [amont, dossierPolices, sortie, ...variantes] = process.argv.slice(2)
 const PORT = Number(process.env.PORT_MANDATAIRE ?? 4106)
 const PASSAGES = Number(process.env.PASSAGES ?? 3)
 const PAGES = (process.env.PAGES ?? '/,/televiseurs,/blog/quelle-taille-de-tv-choisir-pour-son-salon').split(',')
+const RACINE_AMONT = new URL('/', amont)
+const RACINE_POLICES = resolve(dossierPolices) + sep
 
 const face = (famille, fichier, graisse, style = 'normal', affichage = 'swap') =>
   `@font-face{font-family:${famille};font-style:${style};font-weight:${graisse};font-display:${affichage};` +
@@ -90,9 +92,15 @@ const transformer = (type, texte) => {
 
 const mandataire = createServer(async (req, res) => {
   if (req.url.startsWith('/fonts/variantes/')) {
-    const fichier = req.url.split('/').pop().split('?')[0].replace(/[^\w.-]/g, '')
+    const fichier = basename(req.url.split('?')[0]).replace(/[^\w.-]/g, '')
+    // Le fichier servi reste dans le dossier des woff2 (CodeQL js/path-injection).
+    const chemin = resolve(RACINE_POLICES, fichier)
+    if (!chemin.startsWith(RACINE_POLICES)) {
+      res.writeHead(404).end()
+      return
+    }
     try {
-      const corps = readFileSync(join(dossierPolices, fichier))
+      const corps = readFileSync(chemin)
       res.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'public, max-age=31536000' })
       res.end(corps)
     } catch {
@@ -101,7 +109,18 @@ const mandataire = createServer(async (req, res) => {
     return
   }
   const { host, 'accept-encoding': encodage = '', ...entetes } = req.headers
-  const reponse = await fetch(new URL(req.url, amont), { headers: entetes, redirect: 'manual' })
+  // Chemin relatif seulement : une URL absolue ou « //hôte » remplacerait l'hôte amont (CodeQL
+  // js/request-forgery). Le préfixe « ./ » garde l'hôte amont, vérifié ensuite par l'origine.
+  if (!/^\/(?![/\\])/.test(req.url)) {
+    res.writeHead(400).end()
+    return
+  }
+  const cible = new URL(`./${req.url.slice(1)}`, RACINE_AMONT)
+  if (cible.origin !== RACINE_AMONT.origin) {
+    res.writeHead(400).end()
+    return
+  }
+  const reponse = await fetch(cible, { headers: entetes, redirect: 'manual' })
   const type = reponse.headers.get('content-type') ?? ''
   let corps = Buffer.from(await reponse.arrayBuffer())
   const sortants = Object.fromEntries(

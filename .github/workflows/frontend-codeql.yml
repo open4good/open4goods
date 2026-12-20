@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - "frontend/**"
+      - "docs/design/outils/**"
+      - ".github/workflows/frontend-codeql.yml"
     branches: ["main"]
   pull_request:
     paths:
       - "frontend/**"
+      - "docs/design/outils/**"
+      - ".github/workflows/frontend-codeql.yml"
     branches: ["main"]
   schedule:
     - cron: "0 0 * * 0"

@@ -359,7 +359,10 @@ Notes :
 - Merge queue : aucun workflow appelé ne lit `github.event.pull_request`,
   `github.head_ref`, `github.base_ref` ni ne commente la PR ; tous tournent
   donc à l'identique en `merge_group` (checkout du `github.sha` du groupe).
-- `frontend-codeql.yml` reste un workflow séparé, non requis.
+- `frontend-codeql.yml` reste un workflow séparé, non requis. Il analyse tout le
+  dépôt, mais ne se déclenche que sur `frontend/**`, `docs/design/outils/**`
+  (outils Node locaux de la DA, GOU-4684) et son propre fichier, plus le passage
+  du dimanche.
 - `frontend-pr.yml` : `pnpm install --frozen-lockfile`, `pnpm lint`,
   `pnpm generate`, `pnpm test --run` et `pnpm build` dans `frontend/`, avec
   les mêmes versions pnpm/Node que `frontend-ci.yml`. **Aucune étape de
