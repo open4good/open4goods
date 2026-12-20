@@ -138,6 +138,9 @@ Props:
 - `pageType`: `category`, `subcategory`, `search`, `guide` or `article`
 - `position`: 1-based rank of the card in the list, page offset included
 - `vertical`: vertical id, when the list has one
+- `placement`: block of the page, when it has several lists of the same type:
+  `top-rated-inset` for the inset after the standfirst of an article or a guide
+  (GOU-4641; `product-widget-click` carries the same value)
 
 Sent by `useListProductClick` (`app/composables/useListProductClick.ts`), called
 by `ListProductGrid` (list card B, every list above since GOU-4544) when the page
@@ -327,7 +330,7 @@ goal useful in the self-hosted UI:
 - `condition`
 - `destinationHost`
 - `metric`, `template`, `rating`, `value` (`web-vitals` goal)
-- `pageType`, `position` (`list-product-click` goal)
+- `pageType`, `position` (`list-product-click` goal; `placement` above)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

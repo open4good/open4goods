@@ -47,6 +47,22 @@ describe('useListProductClick', () => {
     })
   })
 
+  // GOU-4641: the "top rated" inset is a second list on an article or a guide.
+  it('sends the placement of the list when it has one', () => {
+    useListProductClick().trackListProductClick(
+      clickOn('[data-list-position="3"] .card-link'),
+      { pageType: 'guide', vertical: 'tv', placement: 'top-rated-inset' }
+    )
+    expect(plausibleTrack).toHaveBeenCalledWith('list-product-click', {
+      props: {
+        pageType: 'guide',
+        position: 3,
+        vertical: 'tv',
+        placement: 'top-rated-inset',
+      },
+    })
+  })
+
   it('omits an unknown vertical and ignores the other clicks', () => {
     const { trackListProductClick } = useListProductClick()
     const others = [

@@ -459,6 +459,113 @@ describe('GuideProductGrid', () => {
     )
   })
 
+  // GOU-4641: data of the "top rated" inset after the standfirst.
+  describe('top rated inset', () => {
+    const rated = (gtin: number) => ({
+      gtin,
+      fullSlug: `/televiseurs/${gtin}-tv`,
+      base: { bestName: `TV ${gtin}`, vertical: 'tv' },
+      scores: {
+        scores: { ECOSCORE: { value: 16 } },
+        impactScore: { status: 'RATED', currentMethodologyVersion: 2 },
+      },
+    })
+    const notRated = (gtin: number) => ({
+      ...rated(gtin),
+      scores: {
+        scores: { ECOSCORE: { value: 18 } },
+        impactScore: { status: 'NOT_RATED', currentMethodologyVersion: 2 },
+      },
+    })
+
+    it('keeps only rated products, from a wider page', async () => {
+      fetchMock.mockResolvedValue({
+        products: {
+          data: [notRated(1), rated(2), notRated(3), rated(4), rated(5)],
+          page: { totalElements: 2179 },
+        },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'tv-rated', top: 2, ratedOnly: true },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(10)
+      const grid = wrapper.findComponent(ListProductGrid)
+      const products = grid.props('products') as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([2, 4])
+    })
+
+    it('keeps the products without note by default', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [notRated(1), rated(2)] },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'tv-unrated', top: 2 },
+      })
+      await flushPromises()
+
+      expect(fetchMock.mock.calls[0]![1].body.pageSize).toBe(2)
+      const grid = wrapper.findComponent(ListProductGrid)
+      const products = grid.props('products') as Array<{ gtin: number }>
+      expect(products.map(product => product.gtin)).toEqual([1, 2])
+    })
+
+    it('gives its slots the total of the search', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [rated(1)], page: { totalElements: 2179 } },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: { vertical: 'tv-total' },
+        slots: {
+          header: ({ total }: { total: number | null }) => `header:${total}`,
+          footer: ({ total }: { total: number | null }) => `footer:${total}`,
+        },
+      })
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('header:2179')
+      expect(wrapper.text()).toContain('footer:2179')
+    })
+
+    it('sends its placement with both click events', async () => {
+      fetchMock.mockResolvedValue({
+        products: { data: [rated(1), rated(2)] },
+      })
+      const wrapper = await mountSuspended(GuideProductGrid, {
+        props: {
+          vertical: 'tv-placement',
+          listPageType: 'article',
+          trackingPlacement: 'top-rated-inset',
+        },
+      })
+      await flushPromises()
+
+      trackEventMock.mockClear()
+      await wrapper
+        .find('[data-list-position="1"] [data-list-product-link]')
+        .trigger('click')
+
+      expect(trackEventMock).toHaveBeenCalledWith('product-widget-click', {
+        props: {
+          page: expect.any(String),
+          vertical: 'tv-placement',
+          subcategory: '',
+          target: 'product',
+          placement: 'top-rated-inset',
+        },
+      })
+      expect(trackEventMock).toHaveBeenCalledWith('list-product-click', {
+        props: {
+          pageType: 'article',
+          position: 1,
+          vertical: 'tv-placement',
+          placement: 'top-rated-inset',
+        },
+      })
+    })
+  })
+
   describe('seeAllCategory', () => {
     it('links "Voir tout" to the category page without subcategory', async () => {
       fetchCategoryByIdMock.mockResolvedValue({ verticalHomeUrl: '/fours/' })
