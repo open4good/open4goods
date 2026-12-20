@@ -143,8 +143,8 @@ class ProductRepositorySitemapExportIT {
                 scoredWith(product(22, "fridge", false, 5.0, false), 2, "0123abcd"),  // no offer, older revision: out
                 scoredWith(product(23, "fridge", false, 6.0, false), 2, null),        // no offer, no revision: out
                 scoredWith(product(24, "fridge", true, 3.0, false), 2, "0123abcd")),  // offer, older revision
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         List<Long> ids;
         try (var stream = repository.exportVerticalForSitemap("fridge", 2, current)) {
@@ -163,7 +163,7 @@ class ProductRepositorySitemapExportIT {
                 .withQuery(Query.of(q -> q.bool(b -> b.filter(fridgeOnly)
                         .filter(ProductRepository.currentImpactScoreQuery(configs)))))
                 .build();
-        assertThat(operations.search(filtered, Product.class, IndexCoordinates.of(Product.DEFAULT_REPO))
+        assertThat(operations.search(filtered, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
                 .stream().map(hit -> hit.getContent().getId()).toList()).containsExactlyInAnyOrder(21L, 24L);
 
         // the current scores first whatever their value, then the stale ones, each group by score descending
@@ -172,7 +172,7 @@ class ProductRepositorySitemapExportIT {
                 .withSort(ProductRepository.currentImpactScoreSort(configs))
                 .withPageable(PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, ProductRepository.IMPACT_SCORE_FIELD)))
                 .build();
-        assertThat(operations.search(sorted, Product.class, IndexCoordinates.of(Product.DEFAULT_REPO))
+        assertThat(operations.search(sorted, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))
                 .stream().map(hit -> hit.getContent().getId()).toList()).containsExactly(21L, 24L, 23L, 22L);
     }
 }
