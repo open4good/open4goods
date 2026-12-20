@@ -525,6 +525,11 @@ public class EprelSearchService
      * Searches EPREL by GTIN then by model candidates, trying each strategy in turn
      * and returning on the first non-empty result set.
      *
+     * <p>A candidate with more spaces than {@code excludeIfSpaces} is tried by the exact strategy only, after the
+     * other candidates: its prefix or contains search would be too broad, but an identical model identifier is as
+     * safe as any. Motorola registers the commercial name with the code ({@code edge 60 fusion (XT2503-4)}), which the
+     * smartphone alias table gives as a candidate (GOU-4694).
+     *
      * @param gtin GTIN of the product
      * @param models all known model identifiers for the product
      * @param eprelCategories EPREL product-group names to restrict the search
@@ -533,6 +538,10 @@ public class EprelSearchService
     public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories)
     {
         List<String> candidates = sanitiseModelCandidates(models);
+        List<String> exactCandidates = new ArrayList<>(candidates);
+        ProductModelCandidateHelper.sanitise(models, Integer.MAX_VALUE, properties.getMinAlnumLength()).stream()
+            .filter(model -> !candidates.contains(model))
+            .forEach(exactCandidates::add);
 
         LOGGER.info("Searching by GTIN : {}", gtin);
         List<EprelProduct> results = searchByGtin(gtin, eprelCategories);
@@ -542,7 +551,7 @@ public class EprelSearchService
             return results;
         }
 
-        for (String model : candidates)
+        for (String model : exactCandidates)
         {
             LOGGER.info("Searching by exact model : {}", model);
             results = searchByExactModel(model, eprelCategories);

@@ -1,0 +1,156 @@
+# Motorola: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# Motorola registers in EPREL the commercial name followed by its regulatory code in parentheses
+# ("edge 60 fusion (XT2503-4)"); the offers give the name only, never the code. 175 recent Motorola smartphones with
+# offers were left without EPREL data in prod on 2026-12-20, 25 of them without model (GOU-4685, document
+# `diagnostic`, cause A3). EprelCompletionService adds the resolved identifier to the model candidates of the
+# product, and the EPREL search tries it by exact model despite its spaces (GOU-4694).
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each edge, g, razr launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = motorola: every
+#     modelIdentifier must be in this file, copied as is (spaces included: the search is exact).
+#  2. The name is the part before the parenthesis. Two records under one name follow the rule of equivalent records
+#     of docs/operations/eprel-curated-matches.md: identical attributes keep the lowest number; otherwise the name
+#     gets an entry without eprelModel: its ambiguous vote counts in the total but never wins, so the name resolves
+#     nothing and does not fall back to a shorter one (edge 70 fusion is not an edge 70).
+#  3. Same entry without eprelModel for a name sold without EPREL record that contains a registered name (edge 50 pro).
+brand: MOTOROLA
+source: EPREL API and index eprel-products (modelIdentifier of each record, read 2026-12-20)
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  - eprelModel: "e15 (XT2523-6)"
+    otherModels: [XT2523-6]
+    names: ["moto e15", "motorola e15"]
+  - eprelModel: "Moto Edge 50 (XT2407-1)"
+    otherModels: [XT2407-1]
+    names: ["edge 50"]
+  - eprelModel: "edge 50 fusion (XT2429-2)"
+    otherModels: [XT2429-2]
+    names: ["edge 50 fusion"]
+  - eprelModel: "edge 50 neo (XT2409-1)"
+    otherModels: [XT2409-1]
+    names: ["edge 50 neo"]
+  # no EPREL record (2024): must not fall back to the edge 50
+  - names: ["edge 50 pro", "edge 50 ultra"]
+  - eprelModel: "edge 60 (XT2505-1)"
+    otherModels: [XT2505-1]
+    names: ["edge 60"]
+  - eprelModel: "edge 60 fusion (XT2503-4)"
+    otherModels: [XT2503-4]
+    names: ["edge 60 fusion"]
+  - eprelModel: "edge 60 neo (XT2509-1)"
+    otherModels: [XT2509-1]
+    names: ["edge 60 neo"]
+  - eprelModel: "edge 60 pro (XT2507-1)"
+    otherModels: [XT2507-1]
+    names: ["edge 60 pro"]
+  - eprelModel: "edge 70 (XT2601-2)"
+    otherModels: [XT2601-2]
+    names: ["edge 70"]
+  # XT2605-1 (2578740, 5100 mAh) and XT2605-2 (2582967, 6790 mAh) differ: no record for the name
+  - names: ["edge 70 fusion"]
+  - eprelModel: "edge 70 max (XT2611-3)"
+    otherModels: [XT2611-3]
+    names: ["edge 70 max"]
+  - eprelModel: "edge 70 plus (XT2627-6)"
+    otherModels: [XT2627-6]
+    names: ["edge 70 plus"]
+  - eprelModel: "edge 70 pro (XT2607-1)"
+    otherModels: [XT2607-1]
+    names: ["edge 70 pro"]
+  # XT2523-3 (2208423) and XT2523-11 (2348186) differ by the endurance per cycle: no record for the name
+  - names: ["moto g05", "g05"]
+  # equivalent record XT2535-14 (2429444): lowest number kept
+  - eprelModel: "g06 (XT2535-3)"
+    otherModels: [XT2535-3]
+    names: ["moto g06", "g06"]
+  # equivalent record XT2535-13 (2445066): lowest number kept, as in the curated table (GOU-4042)
+  - eprelModel: "g06 power   (XT2535-9)"
+    otherModels: [XT2535-9]
+    names: ["moto g06 power", "g06 power"]
+  - eprelModel: "g15 (XT2521-3)"
+    otherModels: [XT2521-3]
+    names: ["moto g15", "g15"]
+  - eprelModel: "g15 power (XT2521-5)"
+    otherModels: [XT2521-5]
+    names: ["moto g15 power", "g15 power"]
+  - eprelModel: "g17 (XT2623-2)"
+    otherModels: [XT2623-2]
+    names: ["moto g17", "g17"]
+  - eprelModel: "g17 power  (XT2623-4)"
+    otherModels: [XT2623-4]
+    names: ["moto g17 power", "g17 power"]
+  - eprelModel: "g35 5G (XT2433-5)"
+    otherModels: [XT2433-5]
+    names: ["moto g35", "g35"]
+  - eprelModel: "g37 (XT2625-4)"
+    otherModels: [XT2625-4]
+    names: ["moto g37", "g37"]
+  - eprelModel: "g37 power (XT2625-3)"
+    otherModels: [XT2625-3]
+    names: ["moto g37 power", "g37 power"]
+  - eprelModel: "g47 (XT2625-2)"
+    otherModels: [XT2625-2]
+    names: ["moto g47", "g47"]
+  - eprelModel: "g47 power (XT2625-15)"
+    otherModels: [XT2625-15]
+    names: ["moto g47 power", "g47 power"]
+  - eprelModel: "g55 5G (XT2435-2)"
+    otherModels: [XT2435-2]
+    names: ["moto g55", "g55"]
+  - eprelModel: "g56 5G (XT2529-2)"
+    otherModels: [XT2529-2]
+    names: ["moto g56", "g56"]
+  - eprelModel: "g57 (XT2537-2)"
+    otherModels: [XT2537-2]
+    names: ["moto g57", "g57"]
+  - eprelModel: "g57 power  (XT2537-5)"
+    otherModels: [XT2537-5]
+    names: ["moto g57 power", "g57 power"]
+  - eprelModel: "g67 (XT2621-2)"
+    otherModels: [XT2621-2]
+    names: ["moto g67", "g67"]
+  - eprelModel: "g75 5G (XT2437-3)"
+    otherModels: [XT2437-3]
+    names: ["moto g75", "g75"]
+  - eprelModel: "g77 (XT2621-4)"
+    otherModels: [XT2621-4]
+    names: ["moto g77", "g77"]
+  - eprelModel: "g86 5G (XT2527-2)"
+    otherModels: [XT2527-2]
+    names: ["moto g86", "g86"]
+  - eprelModel: "g86 power 5G (XT2527-7)"
+    otherModels: [XT2527-7]
+    names: ["moto g86 power", "g86 power"]
+  - eprelModel: "g87 (XT2621-6)"
+    otherModels: [XT2621-6]
+    names: ["moto g87", "g87"]
+  # XT2553-1 (2270815, 4274 mAh) and XT2553-9 (2348180, 4275 mAh) differ: no record for the name
+  - names: ["razr 60"]
+  - eprelModel: "razr 60 ultra (XT2551-6)"
+    otherModels: [XT2551-6]
+    names: ["razr 60 ultra"]
+  - eprelModel: "razr 70 (XT2657-1)"
+    otherModels: [XT2657-1]
+    names: ["razr 70"]
+  - eprelModel: "razr 70 plus (XT2659-3)"
+    otherModels: [XT2659-3]
+    names: ["razr 70 plus"]
+  - eprelModel: "razr 70 ultra (XT2655-1)"
+    otherModels: [XT2655-1]
+    names: ["razr 70 ultra"]
+  - eprelModel: "razr fold (XT2651-1)"
+    otherModels: [XT2651-1]
+    names: ["razr fold"]
+  - eprelModel: "signature  (XT2603-2)"
+    otherModels: [XT2603-2]
+    names: ["motorola signature"]
+  # XT2701-1 (2877704, 6790 mAh) and XT2701-5 (2880964, 5350 mAh) differ: no record for the name
+  - names: ["motorola signature 27", "signature 27"]
+  - eprelModel: "ThinkPhone25 (XT2409-6)"
+    otherModels: [XT2409-6]
+    names: ["ThinkPhone 25"]
