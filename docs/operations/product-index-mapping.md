@@ -250,7 +250,9 @@ keys, the composite scores, `DATA_QUALITY`, `BRAND_RELIABILITY` and the
 At every api startup, per listed vertical, the generated mapping is compared
 with the live one on `scores` and `attributes.indexed`:
 
-- no alias: index created, both aliases added (`action CREATED`);
+- no alias: index created, filled by the copy, then both aliases added, so a
+  search never reads it half filled; second copy of the products changed
+  meanwhile (`action CREATED`);
 - every live field still generated identically: `PUT _mapping`, which adds the
   new keys (`action MAPPING_UPDATED`, also on a plain restart);
 - otherwise (key removed, type changed): new index, copy, atomic switch of both
@@ -258,11 +260,13 @@ with the live one on `scores` and `attributes.indexed`:
   The previous index is kept for rollback and is never deleted by the api:
   deleting it is an Ops card.
 
-The copy from the global index comes with `ProductIndexWriter` (lot 2b):
-until then nothing writes a vertical index and a rebuilt index starts empty
-(WARN `copy of <v> into <index> not implemented before lot 2b`). A failure on
-one vertical is logged at ERROR and the api keeps starting. Log line:
-`Vertical index: products-v-<v> -> <index>, action <A>, <n> fields, <n> score keys, <n> ms`.
+The copy (`GlobalVerticalIndexCopier`, GOU-4651) reads every product of the
+vertical from the global index, excluded ones included, and writes it to the
+new concrete index by bulks of 200, then refreshes it. A refused bulk is
+logged at WARN and skipped: the nightly batch rewrites the vertical. A failure
+on one vertical is logged at ERROR and the api keeps starting. Log lines:
+`Vertical index: <n> products of <v> copied into <index> (all), <n> refused, <n> ms`
+and `Vertical index: products-v-<v> -> <index>, action <A>, <n> fields, <n> score keys, <n> ms`.
 
 ## Vertical reads (ADR 0026, lot 3, GOU-4651)
 

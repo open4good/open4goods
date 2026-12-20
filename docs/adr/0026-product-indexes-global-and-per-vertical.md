@@ -220,3 +220,6 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   Until lot 4b, a search with a `rankingPercentile` filter stays on the global index: its script reads
   `scores.<KEY>.absolute.count`, which a vertical index does not map. A vertical index not created yet gives way to
   the global index.
+- 2026-12-20 (GOU-4697, lot 3): the index manager copies the vertical from the global index when it **creates** an
+  index too, before adding its aliases (section 2, "Vertical lifecycle": the next batch no longer has to fill it), so a
+  search routed to it never reads an empty index.

@@ -20,9 +20,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.productindex.VerticalIndexManager.Action;
 import org.open4goods.model.attribute.AttributeType;
+import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -32,6 +34,10 @@ import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
+import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -42,8 +48,9 @@ import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch._types.mapping.Property;
 
 /**
- * Vertical index manager against a real Elasticsearch (ADR 0026, lot 2a): creation with both aliases, additive
- * mapping, idempotent restart, rebuild with atomic alias switch, and nothing created for an empty list.
+ * Vertical index manager against a real Elasticsearch (ADR 0026, lots 2a and 3): creation with both aliases, filled
+ * from the global index before its alias exists, additive mapping, idempotent restart, rebuild with atomic alias
+ * switch, and nothing created for an empty list.
  * Run by failsafe: {@code mvn -Pit verify -pl api -Dit.test=VerticalIndexManagerIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
@@ -69,7 +76,13 @@ class VerticalIndexManagerIT {
 		ClientConfiguration configuration = ClientConfiguration.builder()
 				.connectedTo(ELASTICSEARCH.getHttpHostAddress()).build();
 		client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(configuration));
-		operations = new ElasticsearchTemplate(client);
+		ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
+		SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();
+		mappingContext.setSimpleTypeHolder(conversions.getSimpleTypeHolder());
+		MappingElasticsearchConverter converter = new MappingElasticsearchConverter(mappingContext);
+		converter.setConversions(conversions);
+		converter.afterPropertiesSet();
+		operations = new ElasticsearchTemplate(client, converter);
 	}
 
 	@AfterEach
@@ -151,7 +164,8 @@ class VerticalIndexManagerIT {
 		assertThat(indexed(index)).containsKeys("WEIGHT", "REPAIRABILITY");
 		assertThat(indexed(index).get("WEIGHT").object().properties()).containsKey("numericValue");
 		assertThat(scores(index)).containsKey("REPAIRABILITY");
-		assertThat(copies).isEmpty();
+		// Copied once, at creation; an additive mapping copies nothing
+		assertThat(copies).containsExactly("it-b>" + index + ">all", "it-b>" + index + ">since");
 	}
 
 	@Test
@@ -161,6 +175,7 @@ class VerticalIndexManagerIT {
 		manager.apply(vertical("it-d", attribute("WEIGHT", AttributeType.NUMERIC)));
 		String previous = single(aliasIndexes("products-v-it-c"));
 		String other = single(aliasIndexes("products-v-it-d"));
+		copies.clear();
 
 		// NUMERIC to TEXT drops numericValue: not additive.
 		Action action = manager.apply(vertical("it-c", attribute("WEIGHT", AttributeType.TEXT)));
@@ -172,6 +187,37 @@ class VerticalIndexManagerIT {
 		assertThat(client.indices().exists(e -> e.index(previous)).value()).isTrue();
 		assertThat(indexed(rebuilt).get("WEIGHT").object().properties()).doesNotContainKey("numericValue");
 		assertThat(copies).containsExactly("it-c>" + rebuilt + ">all", "it-c>" + rebuilt + ">since");
+	}
+
+	@Test
+	void createdIndexHoldsTheWholeVerticalBeforeItsAliasExists() throws IOException {
+		IndexCoordinates global = IndexCoordinates.of(Product.DEFAULT_REPO);
+		operations.indexOps(Product.class).createWithMapping();
+		operations.save(List.of(product(1, "it-e", false), product(2, "it-e", true), product(3, "laptop", false)),
+				global);
+		operations.indexOps(global).refresh();
+		VerticalIndexCopier real = new GlobalVerticalIndexCopier(new ProductRepository(operations));
+		List<Boolean> aliasDuringCopy = new ArrayList<>();
+		VerticalIndexCopier copier = (vertical, index, since) -> {
+			aliasDuringCopy.add(operations.indexOps(IndexCoordinates.of("products-v-it-e")).exists());
+			real.copy(vertical, index, since);
+		};
+
+		Action action = new VerticalIndexManager(operations, mock(VerticalsConfigService.class), factory, copier,
+				List.of(), new TickingClock()).apply(vertical("it-e", attribute("WEIGHT", AttributeType.NUMERIC)));
+
+		assertThat(action).isEqualTo(Action.CREATED);
+		assertThat(aliasDuringCopy).containsExactly(false, true);
+		// Every product of the vertical, the excluded one included
+		assertThat(client.count(c -> c.index("products-v-it-e")).count()).isEqualTo(2);
+	}
+
+	private static Product product(long id, String vertical, boolean excluded) {
+		Product product = new Product(id);
+		product.setVertical(vertical);
+		product.setExcluded(excluded);
+		product.setLastChange(System.currentTimeMillis());
+		return product;
 	}
 
 	private VerticalIndexManager manager(List<String> ids, VerticalsConfigService verticals) {
