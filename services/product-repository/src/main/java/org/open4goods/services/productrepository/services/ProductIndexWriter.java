@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,21 +20,26 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.BulkFailureException;
 import org.springframework.data.elasticsearch.BulkFailureException.FailureDetails;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.MultiGetItem;
 import org.springframework.data.elasticsearch.core.RefreshPolicy;
 import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 import org.springframework.data.elasticsearch.core.query.IndexQuery;
 import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.Refresh;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
+import co.elastic.clients.elasticsearch.core.mget.MultiGetResponseItem;
 import co.elastic.clients.json.JsonData;
 
 /**
@@ -45,7 +51,8 @@ import co.elastic.clients.json.JsonData;
  * the global index for the ids of the page ({@code mget}, at most {@value #PAGE_SIZE} ids) and deletes the id from the
  * previous vertical index when it differs. An item refused by a vertical index is counted in the
  * {@link IndexationRejections} and logged; it never fails the global write, the nightly batch rewrites the vertical.
- * A scripted update ({@link #update}) runs the same painless script on both targets, in the same bulk.
+ * A scripted update ({@link #update}) runs the same painless script on both targets, in the same bulk. After the batch
+ * of a vertical, {@link #reconcile} removes from its index the products that left it.
  * With an empty list, every write is the request of the former {@code ProductRepository} writes.
  */
 public class ProductIndexWriter {
@@ -94,6 +101,16 @@ public class ProductIndexWriter {
 					.requireAlias(requireAlias ? Boolean.TRUE : null)
 					.action(a -> a.script(sc -> sc.source(src -> src.scriptString(script)).lang("painless").params(params)))));
 		}
+	}
+
+	/**
+	 * Counts of a reconciliation.
+	 *
+	 * @param verticalIndex ids held by the vertical index before it
+	 * @param global products of the vertical in the global index
+	 * @param deleted ids deleted from the vertical index
+	 */
+	public record Reconciliation(int verticalIndex, int global, int deleted) {
 	}
 
 	/**
@@ -199,6 +216,61 @@ public class ProductIndexWriter {
 			}
 		}
 		return bulk.globalItems(client.bulk(b -> bulk.request(b, global, refresh)));
+	}
+
+	/**
+	 * Deletes from the index of a vertical the products whose global document no longer has this vertical, after
+	 * its batch rewrote every product of the vertical (ADR 0026, section 2). Both id sets are read in memory; an id
+	 * is deleted only when a realtime get of the global index confirms it, a product written meanwhile being kept.
+	 *
+	 * @param verticalId the vertical batched
+	 * @param global the global products index or alias
+	 * @return the counts, also logged; null when the vertical has no index
+	 */
+	public Reconciliation reconcile(String verticalId, IndexCoordinates global) {
+		String vertical = listed(verticalId);
+		if (vertical == null) {
+			return null;
+		}
+		// The vertical index first: a product written to both indexes meanwhile is then found in the global one
+		Set<String> indexed = ids(IndexCoordinates.of(verticalIndex(vertical)), Query.of(q -> q.matchAll(m -> m)));
+		Set<String> expected = ids(global, Query.of(q -> q.term(t -> t.field("vertical").value(vertical))));
+		List<String> candidates = indexed.stream().filter(id -> !expected.contains(id)).toList();
+		List<String> stale = new ArrayList<>();
+		for (int from = 0; from < candidates.size(); from += PAGE_SIZE) {
+			List<String> page = candidates.subList(from, Math.min(from + PAGE_SIZE, candidates.size()));
+			for (MultiGetResponseItem<Map> item : template().execute(client -> client.mget(m -> m
+					.index(global.getIndexName()).ids(page).sourceIncludes("vertical"), Map.class)).docs()) {
+				// A failed read keeps the id, the next reconciliation checks it again
+				if (item.isResult() && (!item.result().found() || item.result().source() == null
+						|| !vertical.equals(item.result().source().get("vertical")))) {
+					stale.add(item.result().id());
+				}
+			}
+		}
+		for (int from = 0; from < stale.size(); from += PAGE_SIZE) {
+			Bulk bulk = new Bulk();
+			stale.subList(from, Math.min(from + PAGE_SIZE, stale.size())).forEach(id -> bulk.add(vertical,
+					BulkOperation.of(b -> b.delete(d -> d.index(verticalIndex(vertical)).id(id)))));
+			bulk.execute();
+		}
+		Reconciliation result = new Reconciliation(indexed.size(), expected.size(), stale.size());
+		logger.info("Reconciliation of {}: {} products in the vertical index, {} of the vertical in the global index, "
+				+ "{} deleted from the vertical index", verticalIndex(vertical), result.verticalIndex(), result.global(),
+				result.deleted());
+		return result;
+	}
+
+	/** The ids of the documents matching a query, without their source. */
+	private Set<String> ids(IndexCoordinates index, Query query) {
+		NativeQuery search = new NativeQueryBuilder().withQuery(query)
+				.withSourceFilter(new FetchSourceFilter(false, null, null))
+				.withPageable(PageRequest.of(0, 1000)).build();
+		Set<String> ids = new HashSet<>();
+		try (var hits = operations.searchForStream(search, Product.class, index)) {
+			hits.forEachRemaining(hit -> ids.add(hit.getId()));
+		}
+		return ids;
 	}
 
 	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {

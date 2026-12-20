@@ -954,6 +954,12 @@ public class BatchService {
 		}
 		logger.info("{} products of vertical {} got offers updated in realtime during the batch, {} of them merged with "
 				+ "offers added by the batch", refreshed, vertical.getId(), merged);
+		// Every product of the vertical is rewritten: its index drops those that left it (ADR 0026)
+		try {
+			dataRepository.reconcileVerticalIndex(vertical.getId());
+		} catch (RuntimeException e) {
+			logger.error("Reconciliation of the index of vertical {} failed, retried at the next batch", vertical.getId(), e);
+		}
 		long end = System.nanoTime();
 		timings.info("Batch of vertical {} : end in {} s ({} products, {} completed) ; load and classification {} s, "
 				+ "completion {} s, aggregation {} s, scoring {} s, indexation queue {} s, rejected={}", vertical.getId(),
