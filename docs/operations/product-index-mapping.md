@@ -184,3 +184,39 @@ and `GET products-moustik/_mapping?filter_path=**.dynamic_templates` (lists
 production. `ProductRepositoryValueProvenanceIT` checks the template, the
 read-back of an older document and the additive update on a real
 Elasticsearch.
+
+## Vertical indexes (ADR 0026, lot 2a, GOU-4648)
+
+`VerticalIndexManager` (api, `ApplicationRunner`) creates and maintains one
+index per vertical listed in `product-index.vertical-indexes` (empty by
+default: nothing is created). Each vertical `v` has a concrete index
+`products-v-<v>-<epochMillis>` behind the alias `products-v-<v>` and the
+common alias `products-verticals`; 1 shard, 0 replica, `_source` without
+`embedding`.
+
+`VerticalIndexMappingFactory` generates the mapping: the global base mapping
+with `scores` and `attributes.indexed` declared key by key and
+`"dynamic": "false"` (an undeclared key stays in `_source`, no field, no
+rejection). Attributes: every key of the vertical matrix, `value` as `keyword`
+(`ignore_above: 256`) plus `numericValue` as `double` when numeric (matrix type
+when `governed`, else `filteringType`). Scores: `ECOSCORE`, the `asScore`
+keys, the composite scores, `DATA_QUALITY`, `BRAND_RELIABILITY` and the
+`BRAND_<provider>_SCORING` keys of the matrix, `value` as `double` and
+`ranking` as `integer`. On 2026-12-20: tv 271 fields, laptop 247.
+
+At every api startup, per listed vertical, the generated mapping is compared
+with the live one on `scores` and `attributes.indexed`:
+
+- no alias: index created, both aliases added (`action CREATED`);
+- every live field still generated identically: `PUT _mapping`, which adds the
+  new keys (`action MAPPING_UPDATED`, also on a plain restart);
+- otherwise (key removed, type changed): new index, copy, atomic switch of both
+  aliases, second copy of the products changed meanwhile (`action REBUILT`).
+  The previous index is kept for rollback and is never deleted by the api:
+  deleting it is an Ops card.
+
+The copy from the global index comes with `ProductIndexWriter` (lot 2b):
+until then nothing writes a vertical index and a rebuilt index starts empty
+(WARN `copy of <v> into <index> not implemented before lot 2b`). A failure on
+one vertical is logged at ERROR and the api keeps starting. Log line:
+`Vertical index: products-v-<v> -> <index>, action <A>, <n> fields, <n> score keys, <n> ms`.
