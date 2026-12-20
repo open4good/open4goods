@@ -104,6 +104,15 @@ l'api continue de démarrer. `Product` garde `createIndex = false` et `alwaysWri
 `true`, le constructeur du repository ferait de nouveau tomber `ui` et `api` sur une panne ES passagère. Doc :
 [products index mapping](../docs/operations/product-index-mapping.md).
 
+## Index de verticale (ADR 0026, lot 2a, GOU-4648)
+
+`VerticalIndexManager` (`ApplicationRunner`, `services/productindex`) crée au démarrage un index par verticale de
+`product-index.vertical-indexes` (vide par défaut : rien n'est créé) : `products-v-<id>-<epochMillis>`, alias
+`products-v-<id>` et `products-verticals`. Mapping généré par `VerticalIndexMappingFactory` depuis `VerticalConfig`
+(`scores` et `attributes.indexed` en `dynamic: false`). Clé ajoutée : `PUT _mapping` ; clé retirée ou type changé :
+reconstruction avec bascule atomique des alias, index précédent gardé. La copie depuis le global
+(`VerticalIndexCopier`) arrive avec le lot 2b. Doc : [products index mapping](../docs/operations/product-index-mapping.md#vertical-indexes-adr-0026-lot-2a-gou-4648).
+
 ## Groupes de fiches en double (GOU-2733)
 
 `BatchService.assignDuplicateGroups`, après le scoring de chaque verticale : groupes de fiches du même produit sous
