@@ -565,6 +565,27 @@ public class ProductRepository {
                                 verticalsSearchIndex(verticals), includeFields, pageSize, report);
         }
 
+        /**
+         * The complete products of a vertical, read from the global index ({@link #currentIndex()}) even when the
+         * vertical has its own index, with the adaptive read of
+         * {@link #exportAllAdaptive(String[], int, ExportReadReport)}: the source of the copy into a vertical index
+         * (ADR 0026, GOU-4724), whose 1,000 TV products per page were above the response buffer of the client.
+         *
+         * @param vertical     the vertical id
+         * @param changedAfter when not null, only the products whose {@code lastChange} is after it, epoch millis
+         * @param pageSize     the nominal page size
+         * @param report       filled while the stream is consumed
+         * @return stream of complete products, in the order of the shards
+         */
+        public Stream<Product> exportGlobalVerticalAdaptive(String vertical, Long changedAfter, int pageSize,
+                        ExportReadReport report) {
+                Criteria criteria = new Criteria("vertical").is(vertical);
+                if (changedAfter != null) {
+                        criteria = criteria.and(new Criteria("lastChange").greaterThan(changedAfter));
+                }
+                return adaptiveExport(new CriteriaQuery(criteria), null, null, pageSize, report);
+        }
+
         private Stream<Product> adaptiveExport(Query filter, String verticalIndex, String[] includeFields, int pageSize,
                         ExportReadReport report) {
                 FetchSourceFilter fields = includeFields != null && includeFields.length > 0

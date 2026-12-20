@@ -1,6 +1,7 @@
 package org.open4goods.services.productrepository.services;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -10,7 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.LongSupplier;
 
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.SourceFilters;
@@ -53,6 +56,9 @@ import co.elastic.clients.json.JsonData;
  * {@link IndexationRejections} and logged; it never fails the global write, the nightly batch rewrites the vertical.
  * A scripted update ({@link #update}) runs the same painless script on both targets, in the same bulk. After the batch
  * of a vertical, {@link #reconcile} removes from its index the products that left it.
+ * A listed vertical whose index is missing (its creation failed at the api startup) refuses every item with
+ * {@code require_alias}: those refusals are counted as the others, and logged once per vertical every
+ * {@link #MISSING_ALIAS_LOG_PERIOD} with their total, instead of one ERROR per bulk (GOU-4724).
  * With an empty list, every write is the request of the former {@code ProductRepository} writes.
  */
 public class ProductIndexWriter {
@@ -66,6 +72,9 @@ public class ProductIndexWriter {
 	/** Products per bulk of full writes, and ids per previous-vertical read */
 	static final int PAGE_SIZE = 200;
 
+	/** Minimum time between two logs of the items refused because the index of a vertical is missing */
+	static final Duration MISSING_ALIAS_LOG_PERIOD = Duration.ofMinutes(10);
+
 	private static final Logger logger = LoggerFactory.getLogger(ProductIndexWriter.class);
 
 	private final ElasticsearchOperations operations;
@@ -74,6 +83,12 @@ public class ProductIndexWriter {
 
 	private final IndexationRejections rejections;
 
+	/** Current time in milliseconds, for the period of the missing-alias logs */
+	private final LongSupplier clock;
+
+	/** Missing vertical indexes, by vertical: refused items not logged yet and time of the last log, guarded by itself */
+	private final Map<String, long[]> missingAliases = new HashMap<>();
+
 	/**
 	 * @param operations Elasticsearch access, an {@link ElasticsearchTemplate} when {@code verticals} is not empty
 	 * @param verticals ids of the verticals written to their own index
@@ -81,7 +96,13 @@ public class ProductIndexWriter {
 	 */
 	public ProductIndexWriter(ElasticsearchOperations operations, Collection<String> verticals,
 			IndexationRejections rejections) {
+		this(operations, verticals, rejections, System::currentTimeMillis);
+	}
+
+	ProductIndexWriter(ElasticsearchOperations operations, Collection<String> verticals,
+			IndexationRejections rejections, LongSupplier clock) {
 		this.operations = operations;
+		this.clock = clock;
 		this.verticals = Set.copyOf(verticals);
 		this.rejections = rejections;
 		if (!this.verticals.isEmpty()) {
@@ -353,6 +374,38 @@ public class ProductIndexWriter {
 		return template;
 	}
 
+	/**
+	 * @return true when the item was refused because the vertical index does not exist: {@code require_alias} found
+	 *         neither the alias nor an index
+	 */
+	static boolean missingAlias(BulkResponseItem item) {
+		return item.status() == 404 && "index_not_found_exception".equals(item.error().type())
+				&& item.error().reason() != null && item.error().reason().contains("require_alias");
+	}
+
+	/**
+	 * Adds refused items to the total of a missing vertical index, and logs that total at most once per
+	 * {@link #MISSING_ALIAS_LOG_PERIOD}.
+	 */
+	private void missingAliasRefused(String vertical, long refused) {
+		long now = clock.getAsLong();
+		long logged;
+		synchronized (missingAliases) {
+			// pending items, time of the last log (none yet: Long.MIN_VALUE)
+			long[] state = missingAliases.computeIfAbsent(vertical, v -> new long[] { 0, Long.MIN_VALUE });
+			state[0] += refused;
+			if (state[1] != Long.MIN_VALUE && now - state[1] < MISSING_ALIAS_LOG_PERIOD.toMillis()) {
+				return;
+			}
+			logged = state[0];
+			state[0] = 0;
+			state[1] = now;
+		}
+		logger.warn("Vertical index {} missing: {} items refused (require_alias) since the last log, global writes "
+				+ "kept; next log in {} at the earliest, the api creates the index at its startup", verticalIndex(vertical),
+				logged, MISSING_ALIAS_LOG_PERIOD);
+	}
+
 	private String listed(String vertical) {
 		return vertical != null && verticals.contains(vertical) ? vertical : null;
 	}
@@ -401,21 +454,30 @@ public class ProductIndexWriter {
 		List<BulkResponseItem> globalItems(BulkResponse response) {
 			List<BulkResponseItem> global = new ArrayList<>();
 			Map<String, FailureDetails> vertical = new LinkedHashMap<>();
+			Map<String, FailureDetails> logged = new LinkedHashMap<>();
+			Map<String, Long> missing = new TreeMap<>();
 			List<BulkResponseItem> responses = response.items();
 			for (int i = 0; i < responses.size(); i++) {
 				BulkResponseItem item = responses.get(i);
 				if (targets.get(i) == null) {
 					global.add(item);
 				} else if (item.error() != null && !"document_missing_exception".equals(item.error().type())) {
-					vertical.put(verticalIndex(targets.get(i)) + "/" + item.id(),
-							new FailureDetails(item.status(), item.error().reason()));
+					String key = verticalIndex(targets.get(i)) + "/" + item.id();
+					FailureDetails details = new FailureDetails(item.status(), item.error().reason());
+					vertical.put(key, details);
+					if (missingAlias(item)) {
+						missing.merge(targets.get(i), 1L, Long::sum);
+					} else {
+						logged.put(key, details);
+					}
 				}
 			}
-			if (!vertical.isEmpty()) {
-				rejections.record(vertical);
+			rejections.record(vertical);
+			if (!logged.isEmpty()) {
 				logger.error("{} of {} vertical index items refused by Elasticsearch, global writes kept: {}",
-						vertical.size(), targets.stream().filter(Objects::nonNull).count(), vertical);
+						logged.size(), targets.stream().filter(Objects::nonNull).count(), logged);
 			}
+			missing.forEach(ProductIndexWriter.this::missingAliasRefused);
 			return global;
 		}
 	}

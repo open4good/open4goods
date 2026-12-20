@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.StringReader;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -25,12 +27,17 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 
 /**
  * {@link ProductIndexWriter} on a real Elasticsearch (ADR 0026, section 2): the global index and the vertical aliases
  * {@code products-v-tv}, {@code products-v-smartphones} and {@code products-v-laptop}, the last one on a
  * write-blocked index: full writes, partial updates through {@link ProductRepository} and the reconciliation.
+ * {@code oven} is listed without an index, as a vertical whose creation failed at the api startup.
  */
 @Testcontainers
 class ProductIndexWriterIT {
@@ -190,6 +197,39 @@ class ProductIndexWriterIT {
 		assertThat(holds("products-v-tv", moved)).isFalse();
 		assertThat(holds("products-v-tv", deleted)).isFalse();
 		assertThat(writer.reconcile("washing-machine", GLOBAL)).as("no index").isNull();
+	}
+
+	@Test
+	void missingVerticalIndexIsCountedForEachItemAndLoggedOncePerPeriod() {
+		AtomicLong now = new AtomicLong(1_000_000);
+		ProductIndexWriter missing = new ProductIndexWriter(operations, List.of("tv", "oven"), rejections, now::get);
+		Logger logger = (Logger) LoggerFactory.getLogger(ProductIndexWriter.class);
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		logger.addAppender(appender);
+		try {
+			Product first = product("oven");
+			for (int bulk = 0; bulk < 3; bulk++) {
+				missing.index(List.of(bulk == 0 ? first : product("oven"), product("oven"), product("tv")), GLOBAL);
+				now.addAndGet(60_000);
+			}
+
+			assertThat(holds(Product.INDEX_ALIAS, first)).as("global write kept").isTrue();
+			IndexationRejections.Snapshot refused = rejections.snapshot();
+			assertThat(refused.total()).isEqualTo(6);
+			assertThat(refused.byCause().keySet()).singleElement().asString().startsWith("404 no such index [products-v-oven]");
+			assertThat(appender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
+			assertThat(appender.list.getFirst().getFormattedMessage()).contains("products-v-oven missing: 2 items refused");
+
+			now.addAndGet(ProductIndexWriter.MISSING_ALIAS_LOG_PERIOD.toMillis());
+			missing.index(List.of(product("oven")), GLOBAL);
+
+			assertThat(rejections.snapshot().total()).isEqualTo(7);
+			assertThat(appender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN, Level.WARN);
+			assertThat(appender.list.getLast().getFormattedMessage()).contains("products-v-oven missing: 5 items refused");
+		} finally {
+			logger.detachAppender(appender);
+		}
 	}
 
 	private static ProductPartialUpdateHolder offers(Product product, int offersCount) {
