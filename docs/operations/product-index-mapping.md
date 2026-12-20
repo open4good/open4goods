@@ -89,6 +89,27 @@ caller and was removed (GOU-4647).
 A new field of `product-mappings.json` therefore reaches the production index
 when the `api` restarts, not when `ui` restarts.
 
+### Lean global mapping (ADR 0026, lot 5, GOU-4654)
+
+When `product-index.vertical-indexes` holds every configured vertical, the
+searches on `scores` and `attributes.indexed` read the vertical indexes, and
+so do the counts of rated products (`products-verticals`, once each listed
+vertical index exists) and the score cleanup outside the batched verticals
+(global index on `impactScoreMeta`, `products-verticals` on `scores`). The
+`api` then creates or puts the global mapping with `dynamic: false` on
+`scores` and `attributes.indexed`: a new key stays in `_source` and adds no
+field; the keys mapped before stay searchable. Otherwise
+`product-mappings.json` is put as is (`dynamic: true`) and an INFO line names
+the verticals without index. Removing a vertical from the list puts
+`dynamic: true` back at the next startup.
+
+After each mapping the `api` counts the fields of each concrete index (objects,
+leaves and multi-fields, as Elasticsearch counts them against the limit). Above
+`api.product-index-mapping.max-fields` (default 1,800; 0 disables the check),
+it logs an ERROR and stops starting. Check on beta, read only, that a new key
+adds no field: the number of fields of `GET products/_mapping` before and
+after a batch that writes it.
+
 ### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`)
 
 The root of the mapping is `strict`: a document carrying a field the index
@@ -173,12 +194,14 @@ keeps this logger at `INFO` so the result line stays visible.
 
 | Level | Message | Meaning |
 | --- | --- | --- |
-| INFO | `action CREATED, attempt n/3, <d> ms` | Index created with settings and mapping. |
-| INFO | `action MAPPING_UPDATED, attempt n/3, <d> ms` | Mapping put on the existing index. |
+| INFO | `action CREATED, attempt n/3, <f> fields, scores and attributes.indexed <not dynamic\|dynamic>, <d> ms` | Index created with settings and mapping. |
+| INFO | `action MAPPING_UPDATED, attempt n/3, <f> fields, scores and attributes.indexed <not dynamic\|dynamic>, <d> ms` | Mapping put on the existing index. |
+| INFO | `scores and attributes.indexed stay dynamic, verticals [..] have no index of their own` | The global mapping is not lean: list these verticals in `product-index.vertical-indexes`. |
 | INFO | `index.mapping.total_fields.limit raised from <old> to <new>` | Field limit of `product-settings.json` set on the existing index (before the mapping). |
 | WARN | `attempt n/3 failed` | One attempt failed. The line carries the full stack trace, `Caused by` included: read the last `Caused by` for the root cause (timeout, 401/403, `cluster_block_exception`...). |
 | ERROR | `failed after 3 attempts, <d> ms, mapping not applied; the api keeps starting` | All attempts failed. The `api` runs with the mapping already in the index. |
 | ERROR | `interrupted after n attempt(s)` | The JVM was stopping during a retry wait. |
+| ERROR | `holds <f> fields, above api.product-index-mapping.max-fields <m>: the api stops starting` | The mapping grew past the budget: find the new keys in `GET products/_mapping` before raising the threshold. |
 
 ```bash
 grep -A60 'Products index mapping' /opt/open4goods/logs/nohup-api.log

@@ -22,6 +22,7 @@ import org.open4goods.api.services.ProductIndexMappingRunner.Action;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
@@ -296,6 +297,73 @@ class ProductIndexMappingRunnerIT {
 
     private static Environment aliasEnvironment() {
         return new MockEnvironment().withProperty(Product.INDEX_NAME_PROPERTY, Product.INDEX_ALIAS);
+    }
+
+    /**
+     * ADR 0026, lot 5: once every vertical has its index, the runner creates the global index with {@code dynamic:
+     * false} on {@code scores} and {@code attributes.indexed}: a key adds no field and stays in {@code _source}.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void c7_leanGlobalIndexIsCreatedWithoutDynamicScoresAndAttributes() throws IOException {
+        assertThat(leanRunner(0).applyMapping()).contains(Action.CREATED);
+        long fields = mappedFieldCount();
+
+        operations.save(scored(1L, "ECOSCORE", "WEIGHT"));
+
+        assertThat(dynamic("scores")).isEqualTo("false");
+        assertThat(dynamic("attributes", "indexed")).isEqualTo("false");
+        assertThat(mappedFieldCount()).isEqualTo(fields);
+        Map<String, Object> source = client.get(g -> g.index(Product.DEFAULT_REPO).id("1"), Map.class).source();
+        assertThat((Map<String, Object>) source.get("scores")).containsKey("ECOSCORE");
+    }
+
+    /**
+     * ADR 0026, lot 5: on the existing global index the runner puts {@code dynamic: false} at each startup; the keys
+     * mapped before stay, a new key adds no field. Above {@code max-fields}, an ERROR and the api stops starting.
+     */
+    @Test
+    void c8_leanMappingStopsTheFieldGrowthOfTheExistingIndexAndChecksItsFieldCount() throws IOException {
+        operations.indexOps(Product.class).createWithMapping();
+        operations.save(scored(1L, "ECOSCORE", "WEIGHT"));
+        long fields = mappedFieldCount();
+
+        assertThat(leanRunner(fields).applyMapping()).contains(Action.MAPPING_UPDATED);
+        operations.save(scored(2L, "NEW_SCORE", "NEW_ATTRIBUTE"));
+
+        assertThat(dynamic("scores")).isEqualTo("false");
+        assertThat(dynamic("attributes", "indexed")).isEqualTo("false");
+        assertThat(mappedFieldCount()).as("no field added").isEqualTo(fields);
+        assertThat(events(Level.INFO)).last().extracting(ILoggingEvent::getFormattedMessage).asString()
+                .contains("action MAPPING_UPDATED, attempt 1/3, " + fields + " fields, scores and attributes.indexed"
+                        + " not dynamic");
+
+        assertThatThrownBy(() -> leanRunner(fields - 1).applyMapping()).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("holds " + fields + " fields, above api.product-index-mapping.max-fields "
+                        + (fields - 1));
+        assertThat(events(Level.ERROR)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
+                .contains("the api stops starting");
+    }
+
+    private static ProductIndexMappingRunner leanRunner(long maxFields) {
+        return new ProductIndexMappingRunner(operations, Duration.ZERO, delay -> { },
+                ProductIndexMappingRunner.clientWriter(client), () -> true, maxFields);
+    }
+
+    private static Product scored(long id, String scoreKey, String attributeKey) {
+        Product product = new Product(id);
+        product.getScores().put(scoreKey, new Score(scoreKey, 4.5d));
+        product.getAttributes().getIndexed().put(attributeKey, new IndexedAttribute(attributeKey, "12.5"));
+        return product;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String dynamic(String... path) {
+        Map<String, Object> field = operations.indexOps(Product.class).getMapping();
+        for (String name : path) {
+            field = (Map<String, Object>) ((Map<String, Object>) field.get("properties")).get(name);
+        }
+        return String.valueOf(field.get("dynamic"));
     }
 
     private static void setTotalFieldsLimit(long limit) throws IOException {

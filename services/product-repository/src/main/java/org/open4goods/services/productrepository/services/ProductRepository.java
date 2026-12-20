@@ -1156,6 +1156,16 @@ public class ProductRepository {
 	}
 
 	/**
+	 * Counts scored products of every vertical (ADR 0026, section 4): in {@value ProductIndexWriter#VERTICALS_ALIAS}
+	 * when each vertical of {@code product-index.vertical-indexes} has its index, since every scored product has a
+	 * vertical and the list holds every vertical (lot 4); else in the global index, as before.
+	 */
+	private long countScored(Query query) {
+		String index = indexWriter.writesVerticals() ? verticalsSearchIndex(indexWriter.verticals()) : null;
+		return readVertical(index, coordinates -> elasticsearchOperations.count(query, coordinates));
+	}
+
+	/**
 	 * Runs a read on a vertical index, or on {@link #currentIndex()} when {@code verticalIndex} is null or not created
 	 * yet by the api (same rule as the category search of the front-api).
 	 */
@@ -1741,7 +1751,8 @@ public class ProductRepository {
         }
 
         /**
-         * Count recent products with offers, a registered impact score, and not excluded from the catalogue.
+         * Count recent products with offers, a registered impact score, and not excluded from the catalogue
+         * ({@link #countScored}).
          *
          * @return count of recent products with an ImpactScore
          */
@@ -1750,8 +1761,7 @@ public class ProductRepository {
                 Criteria criteria = getRecentPriceQuery()
                         .and(new Criteria("excluded").is(false))
                         .and(new Criteria("scores.ECOSCORE.value").exists());
-                CriteriaQuery query = new CriteriaQuery(criteria);
-                return elasticsearchOperations.count(query, currentIndex());
+                return countScored(new CriteriaQuery(criteria));
         }
 
         /**
@@ -1844,7 +1854,8 @@ public class ProductRepository {
         }
 
         /**
-         * Count recent products with offers, a valid ECOSCORE, and not excluded from the catalogue.
+         * Count recent products with offers, a valid ECOSCORE, and not excluded from the catalogue
+         * ({@link #countScored}).
          *
          * @return count of recent products with an ECOSCORE
          */
@@ -1853,7 +1864,7 @@ public class ProductRepository {
             CriteriaQuery query = new CriteriaQuery(getRecentPriceQuery()
                     .and(new Criteria("excluded").is(false))
                     .and(new Criteria("scores.ECOSCORE.value").exists()));
-            return elasticsearchOperations.count(query, currentIndex());
+            return countScored(query);
         }
 
         @Cacheable(keyGenerator = CacheConstants.KEY_GENERATOR, cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME)
@@ -2103,46 +2114,109 @@ public class ProductRepository {
 	 * @return the query
 	 */
 	static co.elastic.clients.elasticsearch._types.query_dsl.Query scoredOutsideVerticalsQuery(Collection<String> batchedVerticals) {
+		return outsideVerticalsQuery(batchedVerticals, b -> b
+				.should(s -> s.exists(e -> e.field("scores")))
+				.should(s -> s.exists(e -> e.field("impactScoreMeta")))
+				.minimumShouldMatch("1"));
+	}
+
+	/**
+	 * Part of {@link #scoredOutsideVerticalsQuery} read on the global index once verticals have their own index
+	 * (ADR 0026, section 4): the products holding an ImpactScore assessment, since {@code impactScoreMeta} stays
+	 * searchable there while new {@code scores} keys no longer are.
+	 */
+	static co.elastic.clients.elasticsearch._types.query_dsl.Query assessedOutsideVerticalsQuery(Collection<String> batchedVerticals) {
+		return outsideVerticalsQuery(batchedVerticals, b -> b.must(m -> m.exists(e -> e.field("impactScoreMeta"))));
+	}
+
+	/**
+	 * The other part, read on {@value ProductIndexWriter#VERTICALS_ALIAS}: the products holding scores without
+	 * assessment, which {@link #assessedOutsideVerticalsQuery} already finds on the global index.
+	 */
+	static co.elastic.clients.elasticsearch._types.query_dsl.Query scoredUnassessedOutsideVerticalsQuery(Collection<String> batchedVerticals) {
+		return outsideVerticalsQuery(batchedVerticals, b -> b
+				.must(m -> m.exists(e -> e.field("scores")))
+				.mustNot(m -> m.exists(e -> e.field("impactScoreMeta"))));
+	}
+
+	private static co.elastic.clients.elasticsearch._types.query_dsl.Query outsideVerticalsQuery(
+			Collection<String> batchedVerticals,
+			UnaryOperator<co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery.Builder> scored) {
 		List<co.elastic.clients.elasticsearch._types.FieldValue> verticals = batchedVerticals.stream()
 				.map(co.elastic.clients.elasticsearch._types.FieldValue::of)
 				.toList();
-		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> b
-				.should(s -> s.exists(e -> e.field("scores")))
-				.should(s -> s.exists(e -> e.field("impactScoreMeta")))
-				.minimumShouldMatch("1")
+		return co.elastic.clients.elasticsearch._types.query_dsl.Query.of(q -> q.bool(b -> scored.apply(b)
 				.mustNot(m -> m.terms(t -> t.field("vertical").terms(v -> v.value(verticals))))));
 	}
 
 	/**
-	 * Counts the products holding scores outside the batched verticals (GOU-2133).
+	 * Counts the products holding scores outside the batched verticals (GOU-2133). Once verticals have their own
+	 * index, the global index is searched on {@code impactScoreMeta} and the vertical indexes on {@code scores}
+	 * (ADR 0026, section 4): a product without vertical that holds scores but no assessment is no longer found, the
+	 * batch writing such a product unscored.
 	 *
 	 * @param batchedVerticals ids of the verticals the batch runs
 	 * @return the number of products whose scores the batch cannot clear
 	 */
 	public long countScoredOutsideVerticals(Collection<String> batchedVerticals) {
-		NativeQuery query = new NativeQueryBuilder().withQuery(scoredOutsideVerticalsQuery(batchedVerticals)).build();
-		return elasticsearchOperations.count(query, currentIndex());
+		if (!indexWriter.writesVerticals()) {
+			return elasticsearchOperations.count(nativeQuery(scoredOutsideVerticalsQuery(batchedVerticals)), currentIndex());
+		}
+		long assessed = elasticsearchOperations.count(nativeQuery(assessedOutsideVerticalsQuery(batchedVerticals)),
+				currentIndex());
+		return assessed + readVerticalIndexes(0L, index -> elasticsearchOperations.count(
+				nativeQuery(scoredUnassessedOutsideVerticalsQuery(batchedVerticals)), index));
 	}
 
 	/**
-	 * Streams the ids of the products holding scores outside the batched verticals (GOU-2133), without their source.
+	 * Streams the ids of the products holding scores outside the batched verticals (GOU-2133), without their source,
+	 * from the same indexes as {@link #countScoredOutsideVerticals}.
 	 *
 	 * @param batchedVerticals ids of the verticals the batch runs
 	 * @return streaming export of product ids, to be closed by the caller
 	 */
 	public Stream<Long> exportIdsScoredOutsideVerticals(Collection<String> batchedVerticals) {
-		NativeQuery query = new NativeQueryBuilder()
-				.withQuery(scoredOutsideVerticalsQuery(batchedVerticals))
+		if (!indexWriter.writesVerticals()) {
+			return exportIds(scoredOutsideVerticalsQuery(batchedVerticals), currentIndex());
+		}
+		Stream<Long> assessed = exportIds(assessedOutsideVerticalsQuery(batchedVerticals), currentIndex());
+		// Opened once the global part is read, closed by flatMap
+		return Stream.concat(assessed, Stream.of(batchedVerticals).flatMap(batched -> readVerticalIndexes(
+				Stream.<Long>empty(), index -> exportIds(scoredUnassessedOutsideVerticalsQuery(batched), index))));
+	}
+
+	private Stream<Long> exportIds(co.elastic.clients.elasticsearch._types.query_dsl.Query query, IndexCoordinates index) {
+		NativeQuery nativeQuery = new NativeQueryBuilder()
+				.withQuery(query)
 				.withSourceFilter(noSourceFilter())
 				.withPageable(PageRequest.of(0, FULL_PRODUCT_PAGE_SIZE))
 				.build();
-		var iterator = elasticsearchOperations.searchForStream(query, Product.class, currentIndex());
+		var iterator = elasticsearchOperations.searchForStream(nativeQuery, Product.class, index);
 		return iterator.stream().onClose(iterator::close).map(hit -> Long.valueOf(hit.getId()));
+	}
+
+	private static NativeQuery nativeQuery(co.elastic.clients.elasticsearch._types.query_dsl.Query query) {
+		return new NativeQueryBuilder().withQuery(query).build();
+	}
+
+	/**
+	 * Runs a read on {@value ProductIndexWriter#VERTICALS_ALIAS}, or gives {@code none} while no vertical index is
+	 * created yet.
+	 */
+	private <T> T readVerticalIndexes(T none, Function<IndexCoordinates, T> read) {
+		try {
+			return read.apply(IndexCoordinates.of(ProductIndexWriter.VERTICALS_ALIAS));
+		} catch (NoSuchIndexException e) {
+			logger.warn("{} missing, nothing read from the vertical indexes", ProductIndexWriter.VERTICALS_ALIAS);
+			return none;
+		}
 	}
 
 	/**
 	 * Clears, in one bulk, the scores, ranking and ImpactScore assessment metadata of the given products, unless they
-	 * belong to a batched vertical (see {@link #CLEAR_SCORES_SCRIPT}). Only those three fields are written.
+	 * belong to a batched vertical (see {@link #CLEAR_SCORES_SCRIPT}). Only those three fields are written. Once
+	 * verticals have their own index, the same script clears these products in the vertical indexes, where
+	 * {@link #exportIdsScoredOutsideVerticals} finds them too (ADR 0026).
 	 *
 	 * @param productIds       ids of the products to clear
 	 * @param batchedVerticals ids of the verticals the batch runs
@@ -2159,6 +2233,16 @@ public class ProductRepository {
 						.build())
 				.toList();
 		elasticsearchOperations.bulkUpdate(updateQueries, currentIndex());
+		if (indexWriter.writesVerticals() && !productIds.isEmpty()) {
+			List<String> ids = productIds.stream().map(String::valueOf).toList();
+			UpdateQuery byIds = UpdateQuery.builder(new NativeQueryBuilder().withIds(ids).build())
+					.withScript(CLEAR_SCORES_SCRIPT)
+					.withLang("painless")
+					.withParams(params)
+					.withAbortOnVersionConflict(false)
+					.build();
+			readVerticalIndexes(null, index -> elasticsearchOperations.updateByQuery(byIds, index));
+		}
 	}
 
 	/**

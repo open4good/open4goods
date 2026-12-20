@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -44,6 +45,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * {@code products-v-<id>} for a vertical of {@code product-index.vertical-indexes}, by {@code products-verticals} for
  * several, and by the global index otherwise or when the index is not created yet.
  * <p>
+ * Lot 5: the rated counts of every vertical read {@code products-verticals}, and the score cleanup reads it with the
+ * global index on {@code impactScoreMeta}.
+ * <p>
  * To see which index answered, each vertical index holds one rated product more than the global index (id 4 for tv,
  * 12 for oven); the vertical index mapping is the production {@code product-mappings.json} with {@code scores}
  * generated, as the api's manager does. Run by failsafe (profile {@code it}):
@@ -64,6 +68,8 @@ class ProductRepositoryVerticalIndexReadIT {
     static ProductRepository global;
     /** tv and oven have their index; laptop is listed but its index is missing */
     static ProductRepository routed;
+    /** Every listed vertical has its index; old is not batched */
+    static ProductRepository indexed;
 
     @BeforeAll
     static void setUp() throws IOException {
@@ -80,9 +86,15 @@ class ProductRepositoryVerticalIndexReadIT {
                 .flatMap(List::stream).toList());
         save(verticalIndex("tv"), Stream.concat(tv.stream(), Stream.of(rated(4, "tv", 5.0))).toList());
         save(verticalIndex("oven"), Stream.concat(oven.stream(), Stream.of(rated(12, "oven", 1.0))).toList());
+        // Scored outside the batched verticals, excluded so that no rated count sees them
+        List<Product> old = List.of(outside(30, "old", false), outside(31, "old", true));
+        save(IndexCoordinates.of(Product.DEFAULT_REPO), Stream.concat(old.stream(),
+                Stream.of(outside(32, null, true), outside(33, null, false))).toList());
+        save(verticalIndex("old"), old);
 
         global = new ProductRepository(operations);
         routed = new ProductRepository(operations, List.of("tv", "oven", "laptop"));
+        indexed = new ProductRepository(operations, List.of("tv", "oven", "old"));
     }
 
     @Test
@@ -132,6 +144,41 @@ class ProductRepositoryVerticalIndexReadIT {
         assertThat(export(routed, List.of("tv", "laptop"))).containsExactlyInAnyOrder(1L, 2L, 3L, 20L);
     }
 
+    @Test
+    void ratedCountsOfEveryVerticalReadTheCommonAliasWhenEveryListedIndexExists() {
+        assertThat(global.countMainIndexHavingImpactScore()).isEqualTo(4L);
+        assertThat(global.countMainIndexValidAndRated()).isEqualTo(4L);
+        assertThat(indexed.countMainIndexHavingImpactScore()).as("1, 2, 4, 10, 12").isEqualTo(5L);
+        assertThat(indexed.countMainIndexValidAndRated()).isEqualTo(5L);
+        // laptop has no index: the common alias would miss it
+        assertThat(routed.countMainIndexHavingImpactScore()).isEqualTo(4L);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void scoreCleanupReadsTheGlobalIndexOnTheAssessmentAndTheVerticalIndexesOnScores() {
+        Set<String> batched = Set.of("tv", "oven", "laptop");
+        assertThat(global.countScoredOutsideVerticals(batched)).isEqualTo(4L);
+        // 33, scored without assessment nor vertical, is no longer searched on the global index (ADR 0026, section 4)
+        assertThat(indexed.countScoredOutsideVerticals(batched)).isEqualTo(3L);
+        List<Long> ids;
+        try (Stream<Long> stream = indexed.exportIdsScoredOutsideVerticals(batched)) {
+            ids = stream.toList();
+        }
+        assertThat(ids).containsExactlyInAnyOrder(30L, 31L, 32L);
+
+        indexed.clearScores(ids, batched);
+        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(ProductIndexWriter.VERTICALS_ALIAS)).refresh();
+
+        assertThat(indexed.countScoredOutsideVerticals(batched)).isZero();
+        Map<String, Object> cleared = operations.get("30", Map.class, IndexCoordinates.of(ProductIndexWriter.verticalIndex("old")));
+        assertThat((Map<String, Object>) cleared.get("scores")).isEmpty();
+        Map<String, Object> batchedProduct = operations.get("1", Map.class,
+                IndexCoordinates.of(ProductIndexWriter.verticalIndex("tv")));
+        assertThat((Map<String, Object>) batchedProduct.get("scores")).containsKey("ECOSCORE");
+    }
+
     private static List<Long> sitemap(ProductRepository repository, String vertical) {
         try (Stream<Product> stream = repository.exportVerticalForSitemap(vertical, 1)) {
             return stream.map(Product::getId).collect(Collectors.toList());
@@ -162,6 +209,15 @@ class ProductRepositoryVerticalIndexReadIT {
         meta.setStatus(ImpactScoreMeta.Status.RATED.name());
         meta.setScoredAt(System.currentTimeMillis());
         p.setImpactScoreMeta(meta);
+        return p;
+    }
+
+    private static Product outside(long id, String vertical, boolean assessed) {
+        Product p = rated(id, vertical, 1.0);
+        p.setExcluded(true);
+        if (!assessed) {
+            p.setImpactScoreMeta(null);
+        }
         return p;
     }
 
