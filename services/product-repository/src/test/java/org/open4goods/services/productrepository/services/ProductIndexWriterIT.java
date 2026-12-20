@@ -30,7 +30,7 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 /**
  * {@link ProductIndexWriter} on a real Elasticsearch (ADR 0026, section 2): the global index and the vertical aliases
  * {@code products-v-tv}, {@code products-v-smartphones} and {@code products-v-laptop}, the last one on a
- * write-blocked index: full writes and partial updates through {@link ProductRepository}.
+ * write-blocked index: full writes, partial updates through {@link ProductRepository} and the reconciliation.
  */
 @Testcontainers
 class ProductIndexWriterIT {
@@ -168,6 +168,28 @@ class ProductIndexWriterIT {
 		assertThat(holds("products-v-tv", notYetInItsIndex)).as("added by the batch, not by a partial update").isFalse();
 		assertThat(offersCount(Product.DEFAULT_REPO, unclassified)).isEqualTo(5);
 		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+	}
+
+	@Test
+	void reconciliationDeletesTheProductsThatLeftTheVertical() {
+		Product kept = product("tv");
+		Product moved = product("tv");
+		Product deleted = product("tv");
+		writer.index(List.of(kept, moved, deleted), GLOBAL);
+		// Writes that bypassed the vertical index, as a failed delete would leave it
+		moved.setVertical("smartphones");
+		operations.save(moved, GLOBAL);
+		operations.delete(String.valueOf(deleted.getId()), GLOBAL);
+
+		ProductIndexWriter.Reconciliation result = writer.reconcile("tv", GLOBAL);
+
+		assertThat(result.deleted()).isEqualTo(2);
+		assertThat(result.verticalIndex()).isGreaterThanOrEqualTo(3);
+		assertThat(result.global()).isGreaterThanOrEqualTo(1);
+		assertThat(holds("products-v-tv", kept)).isTrue();
+		assertThat(holds("products-v-tv", moved)).isFalse();
+		assertThat(holds("products-v-tv", deleted)).isFalse();
+		assertThat(writer.reconcile("washing-machine", GLOBAL)).as("no index").isNull();
 	}
 
 	private static ProductPartialUpdateHolder offers(Product product, int offersCount) {

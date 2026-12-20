@@ -36,7 +36,12 @@ index. Not empty:
   comes with the product (`ProductPartialUpdateHolder`, or the `vertical` field
   read with it). A product missing from its vertical index is skipped there
   (`document_missing_exception`, not counted): the batch adds it. A backfill
-  restore writes the global index only (the backup holds no vertical).
+  restore writes the global index only (the backup holds no vertical);
+- after the batch of a listed vertical, the reconciliation deletes from its
+  alias the ids whose global document no longer has this vertical (checked by
+  a realtime `mget` before the delete), and logs `Reconciliation of
+  products-v-<v>: N products in the vertical index, M of the vertical in the
+  global index, K deleted from the vertical index`.
 
 Writers outside `ProductIndexWriter`: `NatureBackfillOperation` targets the
 products without vertical only (query and script); `clearScores` skips the
