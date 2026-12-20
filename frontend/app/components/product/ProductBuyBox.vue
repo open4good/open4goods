@@ -80,7 +80,9 @@
           class="product-buy-box__offer"
           @click="onOfferSelected(offer)"
         >
-          <span class="product-buy-box__offer-name">{{ offer.label }}</span>
+          <span class="product-buy-box__offer-name">{{
+            [offer.label, offer.conditionLabel].filter(Boolean).join(' · ')
+          }}</span>
           <span class="product-buy-box__offer-price">{{
             offer.priceLabel
           }}</span>
@@ -117,6 +119,8 @@ import {
 export interface BuyBoxOffer {
   id: string
   label: string
+  /** State of the offer, only when it is not the one of the box. */
+  conditionLabel?: string | null
   priceLabel: string
   url: string | null
 }
@@ -129,7 +133,7 @@ export interface BuyBoxOffer {
 const props = withDefaults(
   defineProps<{
     condition: 'new' | 'occasion'
-    /** "Neuf" / "Occasion": the buy box always says which offer it shows. */
+    /** "Neuf" / "Occasion" / "Reconditionné": the buy box always says which offer it shows. */
     conditionLabel?: string | null
     priceTitle: string
     priceLabel: string

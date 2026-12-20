@@ -4,6 +4,7 @@ import type { ProductDto } from '~~/shared/api-client'
 import { useAnalytics } from '~/composables/useAnalytics'
 import { useAffiliationContentPath } from '~/composables/useAffiliationContentPath'
 import { formatPrice, resolveOfferHref } from '~/utils/_product-pricing'
+import { isRefurbished } from '~~/shared/utils/offer-condition'
 
 /**
  * Best offer of the product for the section bar and the mobile buy bar
@@ -13,7 +14,7 @@ import { formatPrice, resolveOfferHref } from '~/utils/_product-pricing'
  * aggregated best price is the fallback.
  */
 export function useBestOfferLink(productRef: Ref<ProductDto | null | undefined>) {
-  const { n } = useI18n()
+  const { n, t } = useI18n()
   const affiliationContentPath = useAffiliationContentPath()
   const {
     trackAffiliateClick,
@@ -38,8 +39,15 @@ export function useBestOfferLink(productRef: Ref<ProductDto | null | undefined>)
     return typeof offers?.bestPrice?.price === 'number' ? offers.bestPrice : null
   })
 
-  /** True when the bars show a used or refurbished offer. */
-  const isUsed = computed(() => usedOffer.value != null)
+  /** State of a used or refurbished offer, as the buy box names it; null for a new offer. */
+  const conditionLabel = computed(() => {
+    if (!usedOffer.value) {
+      return null
+    }
+    return isRefurbished(usedOffer.value.condition)
+      ? t('product.price.condition.REFURBISHED')
+      : t('product.hero.offerConditions.occasion')
+  })
 
   const href = computed(() => {
     const current = offer.value
@@ -102,7 +110,7 @@ export function useBestOfferLink(productRef: Ref<ProductDto | null | undefined>)
     priceLabel,
     clientOnly,
     offersCount,
-    isUsed,
+    conditionLabel,
     track,
   }
 }

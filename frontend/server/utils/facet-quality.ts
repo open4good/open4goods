@@ -6,6 +6,10 @@ import {
   hasRenderableFacetLabel,
   normalizeFacetLabel,
 } from '~~/shared/utils/facet-normalization'
+import {
+  OFFER_CONDITION_FIELD,
+  resolveConditionFacetKey,
+} from '~~/shared/utils/offer-condition'
 
 type FacetIssueKind =
   'empty_label' | 'taxonomy_duplicate' | 'source_collision' | 'duplicate_bucket'
@@ -13,8 +17,23 @@ type FacetIssueKind =
 const TAXONOMY_FIELDS = new Set(['googleTaxonomyId'])
 const SOURCE_FIELDS = new Set(['datasource', 'offers.datasource'])
 
-const cloneBucket = (bucket: AggregationBucketDto): AggregationBucketDto => ({
-  key: bucket.key,
+/**
+ * Second-hand conditions are one facet on purpose (GOU-4579): they get one key, whichever is the most frequent,
+ * and are no duplicate to report.
+ */
+const resolveBucketKey = (
+  field: string | undefined,
+  bucket: AggregationBucketDto
+): string | undefined =>
+  field === OFFER_CONDITION_FIELD && bucket.key
+    ? resolveConditionFacetKey(bucket.key)
+    : bucket.key
+
+const cloneBucket = (
+  field: string | undefined,
+  bucket: AggregationBucketDto
+): AggregationBucketDto => ({
+  key: resolveBucketKey(field, bucket),
   to: bucket.to,
   count: bucket.count,
   missing: bucket.missing,
@@ -52,7 +71,7 @@ export const sanitizeFacetAggregations = (
       const normalizedKey = normalizeFacetLabel(rawKey)
       const current = deduplicated.get(normalizedKey)
       if (!current) {
-        deduplicated.set(normalizedKey, cloneBucket(bucket))
+        deduplicated.set(normalizedKey, cloneBucket(aggregation.field, bucket))
         return
       }
 
@@ -89,7 +108,7 @@ export const logFacetQualityIssues = (
         return
       }
 
-      const rawKey = String(bucket.key ?? '')
+      const rawKey = String(resolveBucketKey(field, bucket) ?? '')
       if (!hasRenderableFacetLabel(rawKey)) {
         console.warn('[facet-quality] Empty facet label removed', {
           field,

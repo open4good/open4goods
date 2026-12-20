@@ -110,6 +110,7 @@ const formatChipBoundary = (
 const CONDITION_LABEL_KEYS: Record<string, string> = {
   NEW: 'category.filters.condition.new',
   OCCASION: 'category.filters.condition.used',
+  REFURBISHED: 'category.filters.condition.used',
   USED: 'category.filters.condition.used',
 }
 

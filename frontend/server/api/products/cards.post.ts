@@ -8,6 +8,7 @@ import type {
 } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { widenSecondHandFilters } from '~~/shared/utils/offer-condition'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
@@ -63,7 +64,7 @@ export default defineEventHandler(
         query: payload.query,
         sort: payload.sort,
         aggs: payload.aggs,
-        filters: payload.filters,
+        filters: widenSecondHandFilters(payload.filters),
       })
       logFacetQualityIssues(response.aggregations)
       response.aggregations = sanitizeFacetAggregations(response.aggregations)

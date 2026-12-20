@@ -3190,6 +3190,7 @@
         "new": "Neuf",
         "OCCASION": "Occasion",
         "occasion": "Occasion",
+        "REFURBISHED": "Reconditionné",
         "refurbished": "Reconditionné",
         "unknown": "Inconnu",
         "used": "Occasion"
@@ -3838,7 +3839,7 @@
         "subtitle": "Préférer l'occasion ou le reconditionné.",
         "options": {
           "new": "Neuf",
-          "occasion": "Reconditionné",
+          "occasion": "Occasion ou reconditionné",
           "any": "Peu importe"
         }
       },

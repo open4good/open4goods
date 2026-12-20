@@ -170,6 +170,27 @@ describe('server/api/products/search.post', () => {
     })
   })
 
+  it('includes refurbished offers in the occasion filter of both searches (GOU-4579)', async () => {
+    const filterOn = (...terms: string[]) => ({
+      filters: [{ field: 'price.conditions', operator: 'term', terms }],
+    })
+    const search = (body: Record<string, unknown>) =>
+      handler({
+        node: { req: { headers: { host: 'nudger.fr' } } },
+        context: { body: { ...body, filters: filterOn('OCCASION') } },
+      } as unknown as Parameters<SearchHandler>[0])
+
+    await search({ verticalId: 'tv' })
+    await search({ query: 'television' })
+
+    expect(searchProductsMock.mock.calls[0]?.[0].body.filters).toEqual(
+      filterOn('OCCASION', 'REFURBISHED')
+    )
+    expect(searchGlobalProductsMock.mock.calls[0]?.[0].filters).toEqual(
+      filterOn('OCCASION', 'REFURBISHED')
+    )
+  })
+
   it('accepts legacy semantic flags but omits them from global search', async () => {
     const event = {
       node: { req: { headers: { host: 'nudger.fr' } } },

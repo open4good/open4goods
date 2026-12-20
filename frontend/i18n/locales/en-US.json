@@ -3289,6 +3289,7 @@
         "new": "New",
         "OCCASION": "Second-hand",
         "occasion": "Second-hand",
+        "REFURBISHED": "Refurbished",
         "refurbished": "Refurbished",
         "unknown": "Unknown",
         "used": "Second-hand"
@@ -3892,7 +3893,7 @@
         "subtitle": "Prefer new, refurbished, or both?",
         "options": {
           "new": "New",
-          "occasion": "Refurbished",
+          "occasion": "Used or refurbished",
           "any": "No preference"
         }
       },

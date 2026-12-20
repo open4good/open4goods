@@ -452,6 +452,12 @@
                       <span class="product-price__history-cta-merchant">
                         {{ bestOccasionOffer.datasourceName }}
                       </span>
+                      <span
+                        v-if="isRefurbished(bestOccasionOffer.condition)"
+                        class="product-price__history-cta-condition"
+                      >
+                        {{ $t('product.price.condition.REFURBISHED') }}
+                      </span>
                     </div>
                     <v-icon :icon="mdiOpenInNew" size="18" />
                   </a>
@@ -627,8 +633,12 @@ import type {
   ProductDto,
   CommercialEvent,
   ProductAggregatedPriceDto,
+  ProductAggregatedPriceDtoConditionEnum,
 } from '~~/shared/api-client'
-import { ProductAggregatedPriceDtoConditionEnum } from '~~/shared/api-client'
+import {
+  OFFER_CONDITIONS,
+  isRefurbished,
+} from '~~/shared/utils/offer-condition'
 import { ensureECharts } from '~/utils/echarts-loader'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
@@ -1115,13 +1125,12 @@ const productCategorySlug = computed(() => {
   return fullSlug.split('/').filter(Boolean)[0] ?? null
 })
 
-// The keys of `offersByCondition` are the back-end `ProductCondition` values.
+// The keys of `offersByCondition` are the back-end `ProductCondition` values. The
+// generated type lacks `REFURBISHED` until the production specification has it.
 const isOfferCondition = (
   value: string
 ): value is ProductAggregatedPriceDtoConditionEnum =>
-  (Object.values(ProductAggregatedPriceDtoConditionEnum) as string[]).includes(
-    value
-  )
+  OFFER_CONDITIONS.includes(value)
 
 const allOffers = computed(() => {
   const byCondition = props.offers?.offersByCondition ?? {}
@@ -2049,6 +2058,11 @@ onBeforeUnmount(() => {
   font-size: 1.2rem;
   font-weight: 700;
   color: rgb(var(--v-theme-action-secondary));
+}
+
+.product-price__history-cta-condition {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-text-secondary), 0.9);
 }
 
 .product-price__history-cta-merchant {

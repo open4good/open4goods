@@ -283,16 +283,18 @@ otherwise the cheapest fresh new offer. At equal price the order is
 `AggregatedPrice.DISPLAY_ORDER` (shipping cost, then merchant, then URL, then
 condition in `ProductCondition` declaration order), so the same offers always
 give the same headline offer. The hero opens its condition first, the frontend
-JSON-LD `AggregateOffer` summarises the offers of its condition (out of stock
-ones left out), and the Google CSS input sends it. None of them recomputes it,
-and no consumer falls back to another offer when it rejects the headline offer.
+JSON-LD `AggregateOffer` summarises the offers of its condition bucket (out of
+stock ones left out), and the Google CSS input sends it. None of them recomputes
+it, and no consumer falls back to another offer when it rejects the headline
+offer.
 
 The price range and the offer count next to the headline offer cover its
 condition bucket (`ProductCondition.bucket()`): `NEW`, or every second-hand
-condition, `OCCASION` and `REFURBISHED` together (GOU-4578). The frontend
-JSON-LD still selects offers by exact `itemCondition`: both give the same
-offers while no offer is `REFURBISHED`, and GOU-4579 moves the JSON-LD to the
-bucket before GOU-4580 produces the value.
+condition, `OCCASION` and `REFURBISHED` together (GOU-4578). The Google CSS
+input and the frontend JSON-LD `AggregateOffer` (GOU-4579) follow the same rule:
+offers of the bucket, in the currency of the headline offer, not known out of
+stock. Each JSON-LD `Offer` keeps its own `itemCondition`; the `AggregateOffer`
+has none, since a second-hand bucket may mix both.
 
 The `/contrib/` token of an offer is deterministic (no id nor date in it: the
 redirect sets them), so the same offer always gets the same link.
@@ -716,7 +718,7 @@ page read it.
   and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer"), the
   condition as `new`, `used` or `refurbished` (GOU-4578); `lowPrice`/`highPrice`/`numberOfOffers` describe the fresh
   offers of its condition bucket (new, or every second-hand condition) not known out of stock, the offers the JSON-LD
-  of the page summarises while none is `REFURBISHED` ("Headline offer"; amounts in micros, decimal arithmetic).
+  of the page summarises ("Headline offer"; amounts in micros, decimal arithmetic).
   `headlineOfferLink` is the `/contrib/` link of the
   offer's button on the page, on `front.css.site-base-url` (`https://nudger.fr/contrib/...`), never `cppLink`: Google
   opens it to check the offer at the merchant. It stays the same while the offer does not change, so the fingerprint
