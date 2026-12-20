@@ -216,3 +216,7 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
 - 2026-12-20 (GOU-4647): `ProductIndexDynamicMappingIT` proves on ES 9 that `PUT _mapping` sets `dynamic: false` on
   `scores` and `attributes.indexed` of an existing index. The api puts `product-mappings.json` again at each
   startup and that file says `dynamic: true`: lot 5 changes the file, not only the live index.
+- 2026-12-20 (GOU-4651, lot 3): the front-api routes the category search of a listed vertical to `products-v-<id>`.
+  Until lot 4b, a search with a `rankingPercentile` filter stays on the global index: its script reads
+  `scores.<KEY>.absolute.count`, which a vertical index does not map. A vertical index not created yet gives way to
+  the global index.

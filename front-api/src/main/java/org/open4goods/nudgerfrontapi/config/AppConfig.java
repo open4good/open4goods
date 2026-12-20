@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.config;
 
+import java.util.List;
+
 import org.open4goods.brand.config.BrandServiceProperties;
 import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
@@ -16,6 +18,7 @@ import org.open4goods.icecat.services.loader.FeatureLoader;
 import org.open4goods.nudgerfrontapi.config.properties.CacheProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GoogleTaxonomyProperties;
 import org.open4goods.services.productrepository.impactscore.ImpactScoreSnapshotRepository;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -53,8 +56,10 @@ public class AppConfig {
 
     @Bean
     @Profile("!local")
-    ProductRepository productRepository(ElasticsearchOperations elasticsearchOperations) {
-        return new ProductRepository(elasticsearchOperations);
+    ProductRepository productRepository(ElasticsearchOperations elasticsearchOperations,
+            @Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes) {
+        // Category searches of these verticals read products-v-<id> (ADR 0026, lot 3); empty by default
+        return new ProductRepository(elasticsearchOperations, verticalIndexes);
     }
 
     @Bean

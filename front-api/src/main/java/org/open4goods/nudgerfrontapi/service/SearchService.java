@@ -70,8 +70,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.elasticsearch.NoSuchIndexException;
 import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
+import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
@@ -773,6 +775,7 @@ public class SearchService {
 		Query adminAggregationQuery = requiresAdminExcludedAggregation
 				? buildProductSearchQuery(normalizedVerticalId, sanitizedQuery, normalizedFilters, false)
 				: null;
+		String index = verticalIndex(normalizedVerticalId, normalizedFilters);
 
 		List<AggregationDescriptor> descriptors = new ArrayList<>();
 		var nativeQueryBuilder = new org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder()
@@ -807,7 +810,7 @@ public class SearchService {
 
 		SearchHits<Product> hits;
 		try {
-			hits = repository.search(nativeQueryBuilder.build());
+			hits = searchIn(nativeQueryBuilder.build(), index);
 		} catch (Exception e) {
 			if (isResponseTooLarge(e)) {
 				LOGGER.warn(
@@ -824,10 +827,42 @@ public class SearchService {
 		List<AggregationResponseDto> aggregations = extractAggregationResults(hits, descriptors);
 		if (requiresAdminExcludedAggregation) {
 			List<AggregationResponseDto> overrides = computeExcludedAggregations(adminAggregationQuery,
-					excludedAggregations);
+					excludedAggregations, index);
 			aggregations = mergeAggregationOverrides(aggregations, overrides);
 		}
 		return new SearchResult(hits, List.copyOf(aggregations));
+	}
+
+	/**
+	 * Vertical index of a search (ADR 0026, lot 3): {@code products-v-<id>} when the vertical has its own index, else
+	 * null for the global index. A percentile filter reads {@code scores.<KEY>.absolute.count}, which a vertical index
+	 * does not map: such a search stays on the global index until the percentile becomes a {@code range} on
+	 * {@code ranking} (lot 4).
+	 */
+	private String verticalIndex(String verticalId, FilterRequestDto filters) {
+		Stream<FilterRequestDto.Filter> all = filters == null ? Stream.empty() : Stream.concat(
+				filters.filters() == null ? Stream.empty() : filters.filters().stream(),
+				filters.filterGroups() == null ? Stream.empty() : filters.filterGroups().stream()
+						.flatMap(g -> Stream.concat(g.must() == null ? Stream.empty() : g.must().stream(),
+								g.should() == null ? Stream.empty() : g.should().stream())));
+		boolean percentile = all.anyMatch(f -> f != null && f.operator() == FilterOperator.rankingPercentile);
+		return percentile ? null : repository.verticalSearchIndex(verticalId);
+	}
+
+	/**
+	 * Searches the vertical index, or the global index when {@code verticalIndex} is null or not created yet by the
+	 * api.
+	 */
+	private SearchHits<Product> searchIn(NativeQuery query, String verticalIndex) {
+		if (verticalIndex == null) {
+			return repository.search(query);
+		}
+		try {
+			return repository.search(query, verticalIndex);
+		} catch (NoSuchIndexException e) {
+			LOGGER.warn("Vertical index {} missing, search served by the global index", verticalIndex);
+			return repository.search(query);
+		}
 	}
 
 	/**
@@ -2493,7 +2528,8 @@ public class SearchService {
 				.filter(agg -> EXCLUDED_CAUSES_FIELD.equals(agg.field().trim())).toList();
 	}
 
-	private List<AggregationResponseDto> computeExcludedAggregations(Query query, List<Agg> aggregations) {
+	private List<AggregationResponseDto> computeExcludedAggregations(Query query, List<Agg> aggregations,
+			String index) {
 		if (query == null || aggregations == null || aggregations.isEmpty()) {
 			return List.of();
 		}
@@ -2508,7 +2544,7 @@ public class SearchService {
 
 		SearchHits<Product> hits;
 		try {
-			hits = repository.search(builder.build());
+			hits = searchIn(builder.build(), index);
 		} catch (Exception e) {
 			elasticLog(e);
 			throw e;
