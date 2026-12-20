@@ -29,8 +29,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.services.imagetext.ImageTextProperties.ModelFile;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** The detector never stops the ingestion (GOU-4567): disabled or without model, it gives no verdict. */
@@ -39,6 +44,25 @@ class AddedTextDetectorTest {
 
 	@TempDir
 	Path tmp;
+
+	/** The shipped settings: off, with both models pinned. */
+	@Test
+	void theApplicationSettingsAreBound() throws Exception {
+		MutablePropertySources sources = new MutablePropertySources();
+		new YamlPropertySourceLoader().load("application", new ClassPathResource("application.yml"))
+				.forEach(sources::addLast);
+
+		ImageTextProperties properties = new Binder(ConfigurationPropertySources.from(sources))
+				.bind("image-text", ImageTextProperties.class).get();
+
+		assertThat(properties.isEnabled()).isFalse();
+		assertThat(properties.getThreads()).isEqualTo(1);
+		assertThat(properties.getScreenVerticals()).containsExactly("tv", "smartphones");
+		assertThat(List.of(properties.getDetection(), properties.getRecognition())).allSatisfy(model -> {
+			assertThat(model.getUrl()).startsWith("https://").contains("/resolve/1cfba2e9");
+			assertThat(model.getSha256()).hasSize(64);
+		});
+	}
 
 	@Test
 	void disabledOrWithoutVerticalNothingIsLoaded() throws Exception {
@@ -118,11 +142,17 @@ class AddedTextDetectorTest {
 	}
 
 	private AddedTextDetector detector(boolean enabled, ModelFile model, Clock clock) {
-		return new AddedTextDetector(new ImageTextProperties(enabled, model, model, 1, List.of("tv")),
-				tmp.resolve("models"), mock(ImageMagickService.class), clock);
+		ImageTextProperties properties = new ImageTextProperties();
+		properties.setEnabled(enabled);
+		properties.setDetection(model);
+		properties.setRecognition(model);
+		return new AddedTextDetector(properties, tmp.resolve("models"), mock(ImageMagickService.class), clock);
 	}
 
 	private ModelFile model(String name, String sha256) {
-		return new ModelFile(tmp.resolve(name).toUri().toString(), sha256);
+		ModelFile model = new ModelFile();
+		model.setUrl(tmp.resolve(name).toUri().toString());
+		model.setSha256(sha256);
+		return model;
 	}
 }

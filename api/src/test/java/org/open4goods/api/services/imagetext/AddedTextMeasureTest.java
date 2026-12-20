@@ -13,7 +13,6 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.open4goods.api.services.imagetext.ImageTextProperties.ModelFile;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 
 /**
@@ -30,10 +29,10 @@ class AddedTextMeasureTest {
 	void errorStaysUnderTenPercentOnEachLabelledSet() throws Exception {
 		List<String> lines = Files.readAllLines(Path.of(System.getenv("IMAGE_TEXT_LABELS")));
 		Path models = Path.of(System.getenv("IMAGE_TEXT_MODELS"));
-		ImageTextProperties properties = new ImageTextProperties(true,
-				new ModelFile("file:unused", sha256(models.resolve("detection.onnx"))),
-				new ModelFile("file:unused", sha256(models.resolve("recognition.onnx"))), 1,
-				List.of("tv", "smartphones"));
+		ImageTextProperties properties = new ImageTextProperties();
+		properties.setEnabled(true);
+		properties.getDetection().setSha256(sha256(models.resolve("detection.onnx")));
+		properties.getRecognition().setSha256(sha256(models.resolve("recognition.onnx")));
 		List<String> errors = new ArrayList<>();
 		Map<String, int[]> counts = new TreeMap<>();
 		long start = System.nanoTime();

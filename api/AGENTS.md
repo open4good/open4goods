@@ -635,7 +635,8 @@ index, `POST /batch/backfill/image-text` :
 - analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image. Mémoire native mesurée
   en plus du tas : 0,8 Go à 2 images à la fois, 1,7 Go à 10 (maximum du batch) ;
 - garde `batchSize` petit (défaut 20) : une page doit finir dans les 30 minutes du point in time ;
-- échoue si les modèles manquent, et se reprend avec `resume=true` ;
+- échoue si les modèles manquent. Attendre 10 minutes (délai avant un nouvel essai de chargement), puis relancer, avec
+  `resume=true` si au moins une page était passée ;
 - n'a ni sauvegarde ni restauration : la valeur se recalcule.
 
 À lancer hors des fenêtres de 13 h et de 23 h : le batch réécrit les fiches entières et efface les valeurs écrites

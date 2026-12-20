@@ -59,7 +59,7 @@ public class AddedTextDetector implements AutoCloseable {
 
 	/** @return true when the detection is enabled by the configuration */
 	public boolean isEnabled() {
-		return properties.enabled();
+		return properties.isEnabled();
 	}
 
 	/**
@@ -72,7 +72,7 @@ public class AddedTextDetector implements AutoCloseable {
 	 * @throws IllegalStateException when the detector is closed, the api being shut down
 	 */
 	public Boolean detect(File file, String verticalId) throws IOException {
-		if (!properties.enabled() || verticalId == null) {
+		if (!properties.isEnabled() || verticalId == null) {
 			return null;
 		}
 		inUse.readLock().lock();
@@ -91,7 +91,7 @@ public class AddedTextDetector implements AutoCloseable {
 		BufferedImage image = Pixels.onWhite(read(file), MAX_SIDE);
 		try {
 			return AddedTextRule.hasAddedText(textReader.read(image), ProductShape.of(image),
-					properties.screenVerticals().contains(verticalId));
+					properties.getScreenVerticals().contains(verticalId));
 		} catch (OrtException e) {
 			throw new IOException("Text detection failed on " + file.getName(), e);
 		}
@@ -121,9 +121,9 @@ public class AddedTextDetector implements AutoCloseable {
 	private synchronized TextReader reader() {
 		if (reader == null && !clock.instant().isBefore(nextLoad)) {
 			try {
-				reader = new TextReader(ModelFiles.get(modelsFolder, "detection.onnx", properties.detection()),
-						ModelFiles.get(modelsFolder, "recognition.onnx", properties.recognition()),
-						properties.threads());
+				reader = new TextReader(ModelFiles.get(modelsFolder, "detection.onnx", properties.getDetection()),
+						ModelFiles.get(modelsFolder, "recognition.onnx", properties.getRecognition()),
+						properties.getThreads());
 				logger.info("Image text models loaded from {}", modelsFolder);
 			} catch (IOException | OrtException | RuntimeException | LinkageError e) {
 				nextLoad = clock.instant().plus(RETRY_AFTER);

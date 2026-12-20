@@ -31,21 +31,21 @@ final class ModelFiles {
 	 */
 	static Path get(Path folder, String name, ModelFile model) throws IOException {
 		Path file = folder.resolve(name);
-		if (Files.isRegularFile(file) && sha256(file).equals(model.sha256())) {
+		if (Files.isRegularFile(file) && sha256(file).equals(model.getSha256())) {
 			return file;
 		}
 		Files.createDirectories(folder);
 		Path download = Files.createTempFile(folder, name, ".part");
 		try {
-			URLConnection connection = URI.create(model.url()).toURL().openConnection();
+			URLConnection connection = URI.create(model.getUrl()).toURL().openConnection();
 			connection.setConnectTimeout(TIMEOUT_MS);
 			connection.setReadTimeout(TIMEOUT_MS);
 			try (InputStream in = connection.getInputStream()) {
 				Files.copy(in, download, StandardCopyOption.REPLACE_EXISTING);
 			}
 			String actual = sha256(download);
-			if (!actual.equals(model.sha256())) {
-				throw new IOException("Unexpected SHA-256 for " + model.url() + ": " + actual);
+			if (!actual.equals(model.getSha256())) {
+				throw new IOException("Unexpected SHA-256 for " + model.getUrl() + ": " + actual);
 			}
 			Files.move(download, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 			return file;
