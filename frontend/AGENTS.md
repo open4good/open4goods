@@ -368,6 +368,10 @@ Every downstream call should be wrapped in a thin service that:
   `config.public.editRoles` (defaults to `ROLE_SITEEDITOR,XWIKIADMINGROUP`).
 - Update the `EDITOR_ROLES` environment variable if new roles must be allowed;
   avoid hardcoding role names anywhere else.
+- `/metriks` (GOU-4575) reads its figures live from api through `server/api/metriks/live.get.ts`, which
+  sends `runtimeConfig.metriksApiKey` raw in `Authorization` to `metriksApiUrl` (server only); the page
+  fetches it client-side, computes the cards in `app/utils/_metriks-overview.ts` and keeps the period in
+  `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs).
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by

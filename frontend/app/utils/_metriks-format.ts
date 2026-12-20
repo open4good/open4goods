@@ -1,0 +1,83 @@
+import type { MetriksDeltaKind } from '~/utils/_metriks-overview'
+
+/**
+ * Number and date formats of /metriks (GOU-4575), in the locale of the page (French on nudger.fr): `220,96 €`,
+ * `+165 €`, `+8 %`, `1 078`, `12,3 k`. Days are `YYYY-MM-DD` read as calendar days (UTC): the server renders in
+ * UTC and the browser in its own zone, so an implicit zone would shift them and break hydration.
+ */
+
+/** Counts are written in full below this value, compact above (`12,3 k`). */
+const COMPACT_FROM = 10_000
+
+export const formatMoney = (value: number, locale: string): string =>
+  new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
+
+export const formatCount = (value: number, locale: string): string =>
+  Math.abs(value) >= COMPACT_FROM
+    ? new Intl.NumberFormat(locale, {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+      }).format(value)
+    : new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
+
+/** Share (0.019 → `1,9 %`). */
+export const formatShare = (value: number, locale: string): string =>
+  new Intl.NumberFormat(locale, {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value)
+
+/**
+ * Signed change: euros (`+165 €`, cents kept under 10 € so that a small change is not `+0 €`), units (`−1`)
+ * or percent (`+8 %`).
+ */
+export const formatDelta = (
+  value: number,
+  kind: MetriksDeltaKind,
+  locale: string
+): string => {
+  if (kind === 'money') {
+    const digits = Math.abs(value) >= 10 ? 0 : 2
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'EUR',
+      signDisplay: 'exceptZero',
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value)
+  }
+  if (kind === 'percent') {
+    return new Intl.NumberFormat(locale, {
+      style: 'percent',
+      signDisplay: 'exceptZero',
+      maximumFractionDigits: 0,
+    }).format(value)
+  }
+  return new Intl.NumberFormat(locale, {
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+const dayFormat = (locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+
+const asDate = (day: string): Date => new Date(`${day}T00:00:00Z`)
+
+/** `13 décembre`. */
+export const formatDay = (day: string, locale: string): string =>
+  dayFormat(locale, { day: 'numeric', month: 'long' }).format(asDate(day))
+
+/** `13 déc.`, for chart axes. */
+export const formatShortDay = (day: string, locale: string): string =>
+  dayFormat(locale, { day: 'numeric', month: 'short' }).format(asDate(day))
+
+/** Whole minutes elapsed since an instant, never negative. */
+export const minutesSince = (instant: string, now: number): number =>
+  Math.max(0, Math.floor((now - Date.parse(instant)) / 60_000))

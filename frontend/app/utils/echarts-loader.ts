@@ -58,6 +58,10 @@ const moduleLoaders = {
   CanvasRenderer: async () =>
     (await import(/* webpackChunkName: "vendor-echarts" */ 'echarts/renderers'))
       .CanvasRenderer,
+  // `labelLayout.hideOverlap` of bar value labels (/metriks, GOU-4575).
+  LabelLayout: async () =>
+    (await import(/* webpackChunkName: "vendor-echarts" */ 'echarts/features'))
+      .LabelLayout,
 } satisfies Record<string, ModuleLoader<unknown>>
 
 type EChartsModuleKey = keyof typeof moduleLoaders
