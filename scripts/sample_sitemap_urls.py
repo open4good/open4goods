@@ -10,9 +10,9 @@ by ``--delay`` seconds; a 403 or 429 stops the run instead of retrying.
 
 The protected beta is reached by exporting ``BETA_ACCESS_TOKEN`` (sent as the
 ``X-Nudger-Beta-Access`` header, GOU-3902) and/or
-``SITEMAP_SAMPLER_BASIC_AUTH=user:password`` (or ``BETA_BASIC_AUTH``, the
-shared beta secret, used when the first is unset); both are sent when both are
-set. The values are never printed.
+``SITEMAP_SAMPLER_BASIC_AUTH=user:password`` for another protected host (the
+beta no longer accepts Basic auth, GOU-3905); both are sent when both are set.
+The values are never printed.
 
 Example (product sitemap acceptance, GOU-1366)::
 
@@ -39,7 +39,6 @@ from pathlib import Path
 
 USER_AGENT = "open4goods-sitemap-sampler/1.1"
 BASIC_AUTH_ENV = "SITEMAP_SAMPLER_BASIC_AUTH"
-BETA_BASIC_AUTH_ENV = "BETA_BASIC_AUTH"
 ACCESS_TOKEN_ENV = "BETA_ACCESS_TOKEN"
 ACCESS_TOKEN_HEADER = "X-Nudger-Beta-Access"
 
@@ -51,7 +50,7 @@ def request_headers(accept: str | None = None) -> dict[str, str]:
     token = os.environ.get(ACCESS_TOKEN_ENV)
     if token:
         headers[ACCESS_TOKEN_HEADER] = token
-    credentials = os.environ.get(BASIC_AUTH_ENV) or os.environ.get(BETA_BASIC_AUTH_ENV)
+    credentials = os.environ.get(BASIC_AUTH_ENV)
     if credentials:
         headers["Authorization"] = "Basic " + base64.b64encode(credentials.encode("utf-8")).decode("ascii")
     return headers

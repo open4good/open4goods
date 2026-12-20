@@ -151,10 +151,9 @@ python3 scripts/sample_sitemap_urls.py \
 Beta is protected: export `BETA_ACCESS_TOKEN` (sent as the
 `X-Nudger-Beta-Access` header) and/or
 `SITEMAP_SAMPLER_BASIC_AUTH=user:password` before running the script (the
-values are sent on every request and never printed). `BETA_BASIC_AUTH` (the
-shared beta secret, same format) is used when `SITEMAP_SAMPLER_BASIC_AUTH`
-is unset; the CSS search check `scripts/diagnostics/css_search_check.py`
-reads `BETA_ACCESS_TOKEN` and `BETA_BASIC_AUTH` too. The URLs of a sitemap come
+values are sent on every request and never printed). The beta no longer
+accepts Basic auth (GOU-3905): use the token there. The CSS search check
+`scripts/diagnostics/css_search_check.py` reads `BETA_ACCESS_TOKEN` too. The URLs of a sitemap come
 from the ui `namings.base-urls`, so on beta they must start with
 `https://beta.nudger.fr/` for the check to test beta.
 

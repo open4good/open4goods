@@ -29,10 +29,9 @@ a price and a merchant.
         --base-url https://beta.nudger.fr --json-out /tmp/css-search.json
 
 The protected beta is reached by exporting ``BETA_ACCESS_TOKEN`` (every request
-then carries ``X-Nudger-Beta-Access``, GOU-3902) and/or
-``BETA_BASIC_AUTH=user:password`` (``Authorization: Basic ...``); both are sent
-when both are set. The values are read from the environment only (no
-command-line option) and are never printed or written to ``--json-out``.
+then carries ``X-Nudger-Beta-Access``, GOU-3902; the beta no longer accepts
+Basic auth, GOU-3905). The value is read from the environment only (no
+command-line option) and is never printed or written to ``--json-out``.
 
 Read-only: one GET of the search page and one POST to the public search API
 per query, as a browser does. Standard library only.
@@ -42,7 +41,6 @@ from __future__ import annotations
 
 import argparse
 import html
-import base64
 import http.cookiejar
 import json
 import os
@@ -63,7 +61,6 @@ API_PATH = "/api/products/search"
 CSRF_COOKIE = "csrf_token"
 CSRF_HEADER = "x-csrf-token"
 USER_AGENT = "Mozilla/5.0 (compatible; nudger-css-search-check/1.0)"
-BASIC_AUTH_ENV = "BETA_BASIC_AUTH"
 ACCESS_TOKEN_ENV = "BETA_ACCESS_TOKEN"
 ACCESS_TOKEN_HEADER = "X-Nudger-Beta-Access"
 VERTICAL_RESULTS_LIMIT = 4  # frontend/app/pages/search/index.vue
@@ -154,10 +151,6 @@ def build_opener() -> tuple[urllib.request.OpenerDirector, http.cookiejar.Cookie
     access_token = os.environ.get(ACCESS_TOKEN_ENV)
     if access_token:
         opener.addheaders.append((ACCESS_TOKEN_HEADER, access_token))
-    credentials = os.environ.get(BASIC_AUTH_ENV)
-    if credentials:
-        token = base64.b64encode(credentials.encode("utf-8")).decode("ascii")
-        opener.addheaders.append(("Authorization", f"Basic {token}"))
     return opener, jar
 
 
