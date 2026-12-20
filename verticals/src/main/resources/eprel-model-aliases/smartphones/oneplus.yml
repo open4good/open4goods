@@ -1,0 +1,47 @@
+# OnePlus: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# OnePlus registers in EPREL the regulatory code of the European version (CPH2653 for the OnePlus 13), that offers
+# rarely print: they give the commercial name. 127 OnePlus smartphones with offers were left without EPREL data in
+# prod on 2026-12-20 (GOU-4685, document `diagnostic`, cause A5). EprelCompletionService adds the resolved code to
+# the model candidates of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each OnePlus launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = OnePlus with
+#     deviceType = SMARTPHONE: every model there must be in this file (the TABLET ones, OPD codes, are out of the
+#     smartphones vertical). Some records are registered by a reseller under the commercial name ("OnePlus Nord 6").
+#  2. Read the name of the code on a public page that cites it (spec sheet, certification, manual); never from
+#     memory.
+#  3. A name that contains a registered one but is another phone gets an entry without eprelModel: its vote counts
+#     in the total and never wins. "OnePlus 13s" is not the OnePlus 13, and "Nord 5G" (the first Nord, 2020) reads
+#     "nord 5 g", which contains the Nord 5.
+brand: ONEPLUS
+source: >-
+  Public pages citing each code (URL in each comment), EPREL records read by registration number; EPREL index
+  eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  - eprelModel: CPH2653 # manualslib.de/manual/1381736/Oneplus-13.html?page=7 (OnePlus 13 manual, "Model: CPH2653")
+    names: ["OnePlus 13"]
+  - eprelModel: CPH2645 # deviceatlas.com/device-data/devices/oneplus/cph2645/82606907
+    names: ["OnePlus 13R"]
+  # sold outside Europe, no EPREL record: must not fall back to the OnePlus 13
+  - names: ["OnePlus 13s", "OnePlus 13T"]
+  - eprelModel: CPH2747 # notebookcheck.net/OnePlus-15-global-model-receives-certification.1119707.0.html
+    names: ["OnePlus 15"]
+  - eprelModel: CPH2769 # deviceatlas.com/device-data/devices/oneplus/cph2769/93608538 ("OnePlus 15R 5G")
+    names: ["OnePlus 15R"]
+  - eprelModel: CPH2709 # doc.e.foundation/devices/lexus ("OnePlus - Nord 5", CPH2707, CPH2709)
+    names: ["Nord 5"]
+  - eprelModel: CPH2719 # chooseyourmobile.com/?p=42761 ("Nord CE5 global variant (CPH2719)")
+    names: ["Nord CE5"]
+  - eprelModel: OnePlus Nord 6 # EPREL 2708774, registered under the commercial name
+    names: ["Nord 6"]
+  - eprelModel: OnePlus Nord CE 6 # EPREL 2789621, registered under the commercial name by a reseller
+    names: ["Nord CE 6"]
+  # the first Nord and Nord CE (2020, 2021), sold as "Nord 5G" and "Nord CE 5G", have no EPREL record: they must
+  # not fall back to the Nord 5 or the Nord CE5
+  - names: ["Nord 5G", "Nord CE 5G"]

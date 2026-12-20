@@ -27,8 +27,9 @@ import org.testcontainers.utility.DockerImageName;
  * GOU-3639: the search of a model followed by a product code on a real Elasticsearch; GOU-3640: the search with a dot
  * and parentheses as separators, or followed by a suffix, with the {@code eprel-products}
  * mapping and settings of {@link EprelProduct} (lowercase keyword {@code modelIdentifier}); GOU-4694: the exact search
- * of a candidate with more than two spaces, of a Google hardware model registered with a trailing space, and of an
- * HONOR regulatory code. Records
+ * of a candidate with more than two spaces, of a Google hardware model registered with a trailing space, of an
+ * HONOR regulatory code, of OPPO codes that differ by one digit and of a OnePlus record registered under its commercial
+ * name. Records
  * read from
  * {@code eprel-products} on 05/12/2026; the frozen tests of the rule emulate this search with the same expression.
  * Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -am -Dit.test=EprelProductCodeSearchIT
@@ -70,7 +71,9 @@ class EprelProductCodeSearchIT {
 				record("900801", "XG 24.5F"), smartphone("2264664", "edge 60 fusion (XT2503-4)"),
 				smartphone("2264838", "edge 60 (XT2505-1)"), smartphone("2348185", "g06 power   (XT2535-9)"),
 				smartphone("2445066", "g06 power (XT2535-13)"), smartphone("2191509", "GZC4K "),
-				smartphone("2191507", "GUR25"), smartphone("2337269", "BRP-NX1M")));
+				smartphone("2191507", "GUR25"), smartphone("2337269", "BRP-NX1M"),
+				smartphone("2239818", "CPH2689"), smartphone("2239819", "CPH2699"),
+				smartphone("2789621", "OnePlus Nord CE 6")));
 		index.refresh();
 		search = new EprelSearchService(operations, new EprelServiceProperties());
 	}
@@ -141,6 +144,20 @@ class EprelProductCodeSearchIT {
 				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2337269");
 		assertThat(search.search("6936520885817", List.of("BRPNX1M"), SMARTPHONES))
 				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2337269");
+	}
+
+	/**
+	 * GOU-4694: an OPPO code given by the alias table reaches its own record, not the one of a code that differs by one
+	 * digit; the OnePlus Nord CE 6, registered under its commercial name, is found by exact model.
+	 */
+	@Test
+	void searchFindsOppoCodesAndAOnePlusCommercialName() {
+		assertThat(search.search("6932169361235", List.of("CPH2689"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2239818");
+		assertThat(search.search("6932169361235", List.of("CPH2699"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2239819");
+		assertThat(search.search("6921815631361", List.of("OnePlus Nord CE 6"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2789621");
 	}
 
 	private static EprelProduct smartphone(String number, String model) {
