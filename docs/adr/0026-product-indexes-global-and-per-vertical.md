@@ -166,18 +166,20 @@ validated.
 3. **Copy** with `_reindex`, `op_type: create`, `conflicts: proceed`, sliced, throttled so that ingestion and
    search latency stay normal. A document already written by the double write is not overwritten by the older
    copy.
-4. **Replay.** An update or delete that targets an id not yet copied fails on the new index
-   (`document_missing`). The writer records those ids; after the copy, each is copied again from the old index,
-   or deleted.
+4. **Replay.** An update that targets an id not yet copied fails on the new index (`document_missing`); a
+   delete of such an id answers `not_found` (404) and leaves nothing to delete. The writer records the ids of both
+   cases; after the copy, each updated id is copied again from the old index, and each deleted id is deleted from
+   the new one, since the copy may have brought it back.
 5. **Check** counts, sample documents and the field count (`_mapping`), then **switch** the alias `products`
    atomically and stop the double write. The batch restarts.
 6. **Rollback window**: the old index is kept 7 days. Deleting it is irreversible and needs a board approval.
 
 ### 7. Order of vertical openings until lot 5
 
-The global index has ~450 fields left. Until `dynamic: false` is set (lot 5), any vertical whose new keys would
-cost more than 200 fields (25 new keys) waits, and every opening states its field cost. A field added to `Score`
-or `IndexedAttribute` costs one field per key and waits too.
+The global index has ~450 fields left. Until `dynamic: false` is set (lot 5), every opening states its field
+cost: new attribute keys x 5 to 6 fields, plus new score keys x ~18 fields (section Context). A vertical whose cost
+exceeds 200 fields waits. A field added to `Score` or `IndexedAttribute` costs one field per existing key and waits
+too.
 
 ## Migration lots
 
@@ -206,3 +208,11 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   is managed and is updated by the owner from text written in the lot 4 issue.
 - Out of scope, followed separately: the open data columns `source.*` of `ImpactDataset`, which nothing writes
   any more (goal 2.2).
+
+## Amendments
+
+- 2026-12-20 (GOU-4647, QA review of GOU-4590): section 6 step 4, a delete of an id not yet copied answers
+  `not_found` and is replayed after the copy; section 7, the field cost of an opening is counted per key.
+- 2026-12-20 (GOU-4647): `ProductIndexDynamicMappingIT` proves on ES 9 that `PUT _mapping` sets `dynamic: false` on
+  `scores` and `attributes.indexed` of an existing index. The api puts `product-mappings.json` again at each
+  startup and that file says `dynamic: true`: lot 5 changes the file, not only the live index.

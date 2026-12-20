@@ -21,8 +21,11 @@ public class Score implements Validable {
 
 	private Boolean virtual = false;
 
-	// Is equals to relativ.value
-	// TODO : Remove field ?
+	/**
+	 * The raw value of the score, on the scale of its source (for example repairability 0 to 10). Not
+	 * {@code relativ.value}: relativisation writes only {@link #relativ} (ADR 0026, section 5). Searched as
+	 * {@code scores.<KEY>.value}.
+	 */
 	private Double value;
 
 	/** The source cardinalities, absolute mode. **/
