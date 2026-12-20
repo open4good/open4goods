@@ -1065,8 +1065,11 @@ def apply_huggingface(plan: HuggingFacePlan, repo: str, fetch: Fetch, workdir: P
     (upload / HF_MARKER).write_text(json.dumps(plan.marker, indent=2) + "\n", encoding="utf-8")
     hub_call("create_repo", api.create_repo, repo_id=repo, repo_type="dataset", private=False, exist_ok=True)
     hub = hub or import_hf_modules()[1]
-    # one create_commit, not upload_folder: hf_xet may split a large folder into several commits
-    operations = [hub.CommitOperationDelete(path_in_repo="data/", is_folder=True)]
+    # one create_commit, not upload_folder: hf_xet may split a large folder into several commits.
+    # Deleting a missing folder fails the whole commit, so a new repository (no data/ yet) deletes nothing.
+    existing = hub_call("list_repo_files", api.list_repo_files, repo_id=repo, repo_type="dataset")
+    operations = [hub.CommitOperationDelete(path_in_repo="data/", is_folder=True)] \
+        if any(path.startswith("data/") for path in existing) else []
     operations += [hub.CommitOperationAdd(path_in_repo=path.relative_to(upload).as_posix(), path_or_fileobj=str(path))
                    for path in sorted(upload.rglob("*")) if path.is_file()]
     hub_call("create_commit", api.create_commit, repo_id=repo, repo_type="dataset", operations=operations,
@@ -1090,7 +1093,7 @@ def import_hf_modules() -> tuple[Any, Any]:
 def run_huggingface(args: argparse.Namespace, transport: Transport, fetch: Fetch) -> int:
     repo = (args.repo or "").strip()
     if not repo:
-        raise MirrorError("set the dataset repository with HF_DATASET_REPO or --repo (for example nudger/open-data)")
+        raise MirrorError("set the dataset repository with HF_DATASET_REPO or --repo (for example open4good/open-data)")
     token = os.environ.get("HF_TOKEN", "") if args.apply else ""
     if args.apply and not token:
         raise MirrorError("--apply needs the HF_TOKEN environment variable")

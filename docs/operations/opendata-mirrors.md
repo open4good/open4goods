@@ -80,7 +80,7 @@ Record "Products and books datasets" (version `14035436` du 04/11/2024, concept 
 
 ## Hugging Face
 
-Dépôt de dataset public nommé par la variable `HF_DATASET_REPO` (par exemple `nudger/open-data`, sans valeur par
+Dépôt de dataset public nommé par la variable `HF_DATASET_REPO` (`open4good/open-data` en service, sans valeur par
 défaut). Le script le crée s'il n'existe pas.
 
 - Contenu : tous les jeux du manifest sauf `impact-all`, qui regroupe les CSV par catégorie déjà publiés un par un.
@@ -97,8 +97,9 @@ défaut). Le script le crée s'il n'existe pas.
   remplissage du manifest).
 - Envoi : un seul commit (`create_commit` avec `CommitOperationAdd` et `CommitOperationDelete`, pas
   `upload_folder` qui peut découper en plusieurs commits) avec les Parquet, la fiche et `nudger-manifest.json`. Les
-  anciens Parquet (`data/`) sont supprimés dans ce même commit, puis `super_squash_history` ramène l'historique à
-  un commit : le stockage ne garde que la dernière version.
+  anciens Parquet (`data/`), s'il y en a, sont supprimés dans ce même commit (supprimer un dossier absent fait refuser
+  tout le commit), puis `super_squash_history` ramène l'historique à un commit : le stockage ne garde que la
+  dernière version.
 - Squash relancé : si le marqueur correspond mais que l'historique compte plus d'un commit (squash précédent en
   échec), le plan ne prévoit que `super_squash_history`, sans conversion ni commit.
 - Idempotence : `nudger-manifest.json` porte le sha256 de chaque jeu publié. Le plan le relit sur la route publique et
@@ -112,7 +113,7 @@ défaut). Le script le crée s'il n'existe pas.
 
 1. Créer l'organisation Hugging Face qui portera le dépôt, puis un jeton avec le droit d'écriture sur ses dépôts.
    Le déposer comme secret `HF_TOKEN` de l'environnement `opendata-mirrors` (voir la section Activation).
-2. Poser la variable de dépôt `HF_DATASET_REPO` (par exemple `nudger/open-data`).
+2. Poser la variable de dépôt `HF_DATASET_REPO` (`open4good/open-data` ; le nom `nudger` est pris par un compte tiers).
 3. Lancer le workflow avec `mirror: huggingface` et `mode: test`. Relire le plan.
 4. Poser la variable de dépôt `OPENDATA_MIRROR_HUGGINGFACE` = `enabled`, puis lancer `mode: apply`.
 5. Contrôler sur Hugging Face la visionneuse de chaque config, la fiche et l'historique (un seul commit), puis
@@ -147,7 +148,7 @@ Variables de dépôt :
 | Variable | Rôle |
 | --- | --- |
 | `OPENDATA_MIRROR_DATAGOUV`, `OPENDATA_MIRROR_ZENODO`, `OPENDATA_MIRROR_HUGGINGFACE` | `enabled` autorise l'écriture du miroir (planning et `mode: apply`) |
-| `HF_DATASET_REPO` | dépôt Hugging Face, par exemple `nudger/open-data`. Obligatoire pour le job `huggingface`, même en test. |
+| `HF_DATASET_REPO` | dépôt Hugging Face, `open4good/open-data` en service. Obligatoire pour le job `huggingface`, même en test. |
 | `ZENODO_API`, `ZENODO_RECORD` | facultatives, pour un essai sur `https://sandbox.zenodo.org/api` |
 
 ## Activation

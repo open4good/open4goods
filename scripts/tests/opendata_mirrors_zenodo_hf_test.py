@@ -408,14 +408,18 @@ FAKE_HUB_MODULE = types.SimpleNamespace(CommitOperationAdd=FakeAdd, CommitOperat
 
 
 class RecordingApi:
-    def __init__(self, fail_with: str | None = None) -> None:
+    def __init__(self, fail_with: str | None = None, files: list[str] | None = None) -> None:
         self.calls: list[tuple[str, dict]] = []
         self.fail_with = fail_with
+        self.files = [".gitattributes", "data/gtin/part-0.parquet"] if files is None else files
         self.readme = ""
         self.marker: dict = {}
 
     def create_repo(self, **kwargs):
         self.calls.append(("create_repo", kwargs))
+
+    def list_repo_files(self, **kwargs):
+        return self.files
 
     def create_commit(self, **kwargs):
         if self.fail_with:
@@ -520,6 +524,15 @@ class HuggingFaceApplyTest(unittest.TestCase):
         self.assertEqual(["README.md", "data/gtin/part-0.parquet", "data/impact-tv/part-0.parquet",
                           "data/isbn/part-0.parquet", mirrors.HF_MARKER], upload["files"])
         self.assertEqual(mirrors.marker_state(hf_marker()), mirrors.marker_state(api.marker))
+
+    def test_new_repository_deletes_nothing(self) -> None:
+        # deleting a missing data/ folder makes the Hub refuse the whole commit (404, GOU-2912)
+        api = RecordingApi(files=[".gitattributes"])
+        self.apply(FakeFetch(), api)
+        self.assertEqual(["create_repo", "create_commit", "super_squash_history"], [call[0] for call in api.calls])
+        upload = api.calls[1][1]
+        self.assertEqual([], [op for op in upload["operations"] if isinstance(op, FakeDelete)])
+        self.assertIn("data/gtin/part-0.parquet", upload["files"])
 
     def test_squash_only_plan_converts_and_commits_nothing(self) -> None:
         plan = mirrors.plan_huggingface(mirrors.Http(FakeHub(marker=hf_marker(), commits=2)), MANIFEST, REPO)
