@@ -37,10 +37,14 @@ Rules:
   never served (the route logs the error and renders no block).
 - A sub-category or guide link is rendered only if the target exists in the
   vertical; its label is the sub-category title, or `label` for a guide.
+  The same spec checks that each `subCategories` entry is the `fr` slug or the
+  id of a file of `verticals/src/main/resources/categories/<verticalId>/`.
 - The block also shows the Top 5 of the hub listing (default ImpactScore sort)
   with "Classement calculé le <date>": the date is the last ImpactScore
   calculation of the vertical (`lastScoredAt` of
-  `/api/categories/<id>/impact-score-stats`). Nothing to write for it.
+  `/api/categories/<id>/impact-score-stats`). It shows one line per model
+  (brand and model, whatever the colour or storage; GOU-4605). Nothing to
+  write for it.
 - Do not write the page `<title>` or meta description here: they stay in the
   vertical YAML (`verticalMetaTitle`, `verticalMetaDescription`).
 

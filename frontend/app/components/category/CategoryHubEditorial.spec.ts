@@ -1,4 +1,9 @@
-import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import {
+  mockNuxtImport,
+  mountSuspended,
+  registerEndpoint,
+} from '@nuxt/test-utils/runtime'
+import { readBody } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
@@ -7,14 +12,23 @@ import type { ProductDto } from '~~/shared/api-client'
 import type { CategoryHubDto } from '~~/shared/utils/category-hub'
 
 const asyncDataState = vi.hoisted(() => ({
-  value: null as { hub: CategoryHubDto; lastScoredAt: number | null } | null,
+  // Runs the real loader against the registered endpoints instead of `value`.
+  runLoader: false,
+  value: null as {
+    hub: CategoryHubDto
+    lastScoredAt: number | null
+    nextRankedProducts?: ProductDto[]
+  } | null,
 }))
 const headInputs = vi.hoisted(() => [] as unknown[])
 
-mockNuxtImport('useAsyncData', () => async () => ({
-  data: ref(asyncDataState.value),
-  error: ref(null),
-}))
+mockNuxtImport(
+  'useAsyncData',
+  () => async (_key: string, loader: () => Promise<unknown>) => ({
+    data: ref(asyncDataState.runLoader ? await loader() : asyncDataState.value),
+    error: ref(null),
+  })
+)
 mockNuxtImport('useHead', () => (input: unknown) => {
   headInputs.push(input)
 })
@@ -39,18 +53,27 @@ const hub = (overrides: Partial<CategoryHubDto> = {}): CategoryHubDto => ({
   ...overrides,
 })
 
-const product = (index: number, score: number | null): ProductDto =>
+const product = (
+  index: number,
+  score: number | null,
+  model: { brand: string; model: string } | null = null
+): ProductDto =>
   ({
     gtin: 1000 + index,
     fullSlug: `/televiseurs/${1000 + index}-tv-${index}`,
-    identity: { bestName: `TV ${index}` },
+    identity: { bestName: `TV ${index}`, ...model },
     base: { bestName: `TV ${index}` },
     scores: {
       scores: score == null ? {} : { ECOSCORE: { value: score } },
     },
   }) as unknown as ProductDto
 
-const mountHub = () =>
+const defaultRanked = () => [
+  ...[18, 17, 16, 15, 14, 13].map((score, index) => product(index + 1, score)),
+  product(9, null),
+]
+
+const mountHub = (rankedProducts: ProductDto[] = defaultRanked()) =>
   mountSuspended(CategoryHubEditorial, {
     props: {
       verticalId: 'tv',
@@ -69,16 +92,34 @@ const mountHub = () =>
         },
       ],
       guides: ['guide-existant'],
-      rankedProducts: [
-        ...[18, 17, 16, 15, 14, 13].map((score, index) =>
-          product(index + 1, score)
-        ),
-        product(9, null),
-      ],
+      rankedProducts,
+      rankedTotal: 40,
     },
   })
 
 // The last script list handed to useHead by the component.
+const nextPageRequests = vi.hoisted(() => [] as unknown[])
+registerEndpoint('/api/category-hubs/tv', () => ({ hub: hub() }))
+registerEndpoint('/api/categories/tv/impact-score-stats', () => ({
+  lastScoredAt: null,
+}))
+registerEndpoint('/api/products/cards', {
+  method: 'POST',
+  handler: async event => {
+    nextPageRequests.push(await readBody(event))
+    return {
+      products: {
+        data: [
+          product(30, 12, { brand: 'OnePlus', model: 'Nord 6' }),
+          product(31, 11, { brand: 'Fairphone', model: 'Gen. 6' }),
+          product(32, 10, { brand: 'Fairphone', model: 'Gen 6' }),
+          product(33, 9, { brand: 'Crosscall', model: 'Trekker-X5' }),
+        ],
+      },
+    }
+  },
+})
+
 const lastHeadScripts = () => {
   const input = headInputs.at(-1) as
     (() => { script: Array<{ type: string; innerHTML: string }> }) | undefined
@@ -88,6 +129,8 @@ const lastHeadScripts = () => {
 describe('CategoryHubEditorial', () => {
   beforeEach(() => {
     headInputs.length = 0
+    nextPageRequests.length = 0
+    asyncDataState.runLoader = false
     asyncDataState.value = null
   })
 
@@ -129,6 +172,72 @@ describe('CategoryHubEditorial', () => {
       '/televiseurs/guide-existant',
     ])
     expect(wrapper.find('.category-hub__preview').exists()).toBe(false)
+  })
+
+  it('shows one line per model, the best ranked variant, then the next page products', async () => {
+    const nord6 = (index: number, model: string) =>
+      product(index, 18, { brand: 'OnePlus', model })
+    asyncDataState.value = {
+      hub: hub(),
+      lastScoredAt: null,
+      nextRankedProducts: [product(20, 12), product(21, 11)],
+    }
+    const wrapper = await mountHub([
+      nord6(1, 'Nord 6'),
+      nord6(2, 'NORD-6'),
+      nord6(3, 'nord 6 '),
+      product(4, 17, { brand: 'Crosscall', model: 'Stellar-M6' }),
+      product(5, 16, { brand: 'Crosscall', model: 'Core-Z5' }),
+      product(6, null),
+    ])
+
+    const hrefs = wrapper
+      .findAll('.category-hub__top-item a')
+      .map(link => link.attributes('href'))
+    expect(hrefs).toEqual([
+      '/televiseurs/1001-tv-1',
+      '/televiseurs/1004-tv-4',
+      '/televiseurs/1005-tv-5',
+      '/televiseurs/1020-tv-20',
+      '/televiseurs/1021-tv-21',
+    ])
+  })
+
+  it('loads the next page of the ranking once when the first holds fewer than 5 models', async () => {
+    asyncDataState.runLoader = true
+    const wrapper = await mountHub([
+      product(1, 18, { brand: 'OnePlus', model: 'Nord 6' }),
+      product(2, 18, { brand: 'OnePlus', model: 'NORD-6' }),
+      product(3, 17, { brand: 'Crosscall', model: 'Stellar-M6' }),
+      product(4, 16, { brand: 'Crosscall', model: 'Core-Z5' }),
+    ])
+
+    expect(nextPageRequests).toEqual([
+      {
+        verticalId: 'tv',
+        pageNumber: 1,
+        pageSize: 24,
+        sort: { sorts: [{ field: expect.any(String), order: 'desc' }] },
+      },
+    ])
+    const hrefs = wrapper
+      .findAll('.category-hub__top-item a')
+      .map(link => link.attributes('href'))
+    expect(hrefs).toEqual([
+      '/televiseurs/1001-tv-1',
+      '/televiseurs/1003-tv-3',
+      '/televiseurs/1004-tv-4',
+      '/televiseurs/1031-tv-31',
+      '/televiseurs/1033-tv-33',
+    ])
+  })
+
+  it('does not load another page when the first holds 5 models', async () => {
+    asyncDataState.runLoader = true
+    const wrapper = await mountHub()
+
+    expect(nextPageRequests).toEqual([])
+    expect(wrapper.findAll('.category-hub__top-item')).toHaveLength(5)
   })
 
   it('declares a FAQPage JSON-LD built from the visible questions', async () => {
