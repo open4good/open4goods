@@ -1,0 +1,43 @@
+# Fairphone: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# Fairphone registers in EPREL a long identifier that holds the name ("The Fairphone (Gen.6) Model: FP6"), one record
+# per operating system: the /e/OS version (Murena) has its own record. 8 Fairphone smartphones with offers were left
+# without EPREL data in prod on 2026-12-20 (GOU-4685, document `diagnostic`, cause A5). EprelCompletionService adds
+# the resolved identifier to the model candidates of the product, and the EPREL search tries it by exact model
+# despite its spaces (GOU-4694).
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each Fairphone launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Fairphone: every
+#     modelIdentifier must be in this file, copied as is (the search is exact).
+#  2. A name without operating system is the Android record: retailers list Android units only, the /e/OS version is
+#     sold by Fairphone and Murena under titles that say "/e/OS" (fairphone.com/the-fairphone-gen-6-e-operating-system).
+#  3. A name of an /e/OS record repeats the whole Android name: the longest name found wins.
+#  4. The Gen. 6+ is another phone (Snapdragon 7s Gen 4, 12 GB, fairphone.com/the-fairphone-gen-6-plus), not a
+#     revision of the Gen. 6: "Gen. 6+" reads "gen 6 plus" and wins over "Gen. 6".
+brand: FAIRPHONE
+source: >-
+  EPREL API and index eprel-products (modelIdentifier of each record, read 2026-12-20); names on fairphone.com and
+  retailer pages (URL in comments)
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  # fairphone.com/fairphone-5-e-operating-system
+  - eprelModel: "Fairphone 5 5G - Model: FP5"
+    names: ["Fairphone 5"]
+  - eprelModel: "Fairphone 5 5G - Model: FP5 /e/OS"
+    names: ["Fairphone 5 /e/OS", "Fairphone 5 with /e/OS"]
+  # "Fairphone 6" in the press and at retailers (shop.post.ch, gsmarena: "Fairphone 6 aka the Fairphone (Gen. 6)")
+  - eprelModel: "The Fairphone (Gen.6) Model: FP6"
+    names: ["Fairphone (Gen. 6)", "Fairphone 6", "Gen. 6"]
+  - eprelModel: "The Fairphone (Gen.6) Model: FP6 /e/OS"
+    names: ["Fairphone (Gen. 6) /e/OS", "Fairphone (Gen. 6) with /e/OS"]
+  # "Fairphone 6 Plus" (notebookcheck.net), "Gen. 6+" (bechtle.com, fairphone.com)
+  - eprelModel: "The Fairphone (Gen.6+) Model: FP6"
+    names: ["Fairphone (Gen. 6+)", "Fairphone 6+", "Gen. 6+"]
+  - eprelModel: "The Fairphone (Gen.6+) Model: FP6 /e/OS"
+    names: ["Fairphone (Gen. 6+) /e/OS", "Fairphone (Gen. 6+) with /e/OS"]
+  # no EPREL record (before 2025-06-20): a merge of their offers with a registered phone resolves nothing
+  - names: ["Fairphone 3", "Fairphone 4"]

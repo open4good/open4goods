@@ -1,0 +1,123 @@
+# realme: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# realme registers in EPREL the regulatory code (RMX5120 for the realme 16 Pro 5G), that offers rarely print: they
+# give the commercial name. 143 realme smartphones with offers were left without EPREL data in prod on 2026-12-20
+# (GOU-4685, document `diagnostic`, cause A5). EprelCompletionService adds the resolved code to the model candidates
+# of the product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each realme launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = realme: every model
+#     there must be in this file, as eprelModel or in a comment (all RMX codes are smartphones).
+#  2. Read the name of the code on a public page that cites it (Google Play supported devices, realme security
+#     advisories, Global Certification Forum, DeviceAtlas); never from memory.
+#  3. Two codes under one name follow the rule of equivalent records of docs/operations/eprel-curated-matches.md:
+#     their attributes differ here (battery capacity), so the name gets an entry without eprelModel: its vote counts
+#     in the total and never wins. So does a name sold as 4G and 5G without network, and a name without record that
+#     contains a registered one.
+#  4. Never a number alone ("16" reads in "16 Go"): a name keeps its network or its suffix ("16 5G").
+#
+# Sources, shortened: Play = storage.googleapis.com/play_public/supported_devices.csv; ADV =
+# realme.com/global/legal/AndroidSecurityAdvisories ("Name（RMXxxxx）"); GCF = globalcertificationforum.org/pub_product/;
+# DA = deviceatlas.com/device-data/devices/realme/<code>; MM = khwang9883.github.io/MobileModels/brands/realme_global_en.html
+brand: REALME
+source: >-
+  Public pages citing each code (Google Play supported devices, realme security advisories, Global Certification
+  Forum, DeviceAtlas, read 2026-12-20, source in each comment); EPREL index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  # number series
+  - eprelModel: RMX3780 # Play, ADV, fo.gsmarena.com/realme_11-12444.php ("Models: RMX3780", 5G)
+    names: ["11 5G"]
+  - eprelModel: RMX3842 # Play, ADV, fo.gsmarena.com/realme_12_pro-12810.php
+    names: ["12 Pro", "12 Pro 5G"]
+  - eprelModel: RMX3840 # Play, ADV, fo.gsmarena.com/realme_12_pro+-12804.php
+    names: ["12 Pro+", "12 Pro Plus"]
+  - eprelModel: RMX3867 # Play, ADV, fo.gsmarena.com/realme_12+-12821.php
+    names: ["12+ 5G"]
+  # also "C65 5G" and "NARZO N65 5G" (ADV)
+  - eprelModel: RMX3997 # Play, ADV, fo.gsmarena.com/realme_12x-12890.php
+    names: ["12x", "C65 5G"]
+  # also "P3 5G" (MM); RMX5079 is a P3 5G too, with another battery: "P3 5G" resolves nothing
+  - eprelModel: RMX5070 # DA rmx5070/84306328 ("realme 14 5G")
+    names: ["14 5G"]
+  - names: ["P3 5G"]
+  # also "C75 5G" (Play); RMX3963 is a C75 5G too, with another battery: "C75 5G" resolves nothing
+  - eprelModel: RMX3943 # Play, ADV, GCF 12692
+    names: ["14x"]
+  - names: ["C75 5G"]
+  # 14 Pro 5G: RMX5056 and RMX5057 (Play, ADV); 14 Pro+ 5G: RMX5051 (GCF 12716) and RMX5054 (Play); 14T 5G: RMX5074
+  # and RMX5078 (DA). Each pair differs by the battery capacity: no record for the name
+  - names: ["14 Pro"]
+  - names: ["14 Pro+", "14 Pro Plus"]
+  - names: ["14T"]
+  - eprelModel: RMX5120 # DA rmx5120/93279087, MM
+    names: ["16 Pro", "16 Pro 5G"]
+  - eprelModel: RMX5131 # DA rmx5131/93279000, MM
+    names: ["16 Pro+", "16 Pro Plus"]
+  - eprelModel: RMX5171 # DA rmx5171/95687239, MM
+    names: ["16 5G"]
+  # GT series
+  # with its network: "GT 6Go" reads "gt 6 go"
+  - eprelModel: RMX3851 # Play, ADV, chooseyourmobile.com/realme-gt-6-5g-rmx3851
+    names: ["GT 6 5G"]
+  - eprelModel: RMX3853 # Play, ADV, chooseyourmobile.com/realme-gt-6t-5g-rmx3853
+    names: ["GT 6T"]
+  # the China GT 7 is another phone, not sold in the EU
+  - eprelModel: RMX5061 # fo.gsmarena.com/realme_gt_7_5g-13863.php ("Models: RMX5061")
+    names: ["GT 7"]
+  # same code, registered apart: ixbt.com/mobile/realme-gt-7-dream-edition-review.html ("модель RMX5061")
+  - eprelModel: RMX5061 Dream Edition
+    names: ["GT 7 Dream Edition"]
+  - eprelModel: RMX5011 # Play
+    names: ["GT 7 Pro"]
+  - eprelModel: RMX5085 # DA rmx5085/85977816, MM
+    names: ["GT 7T"]
+  # also "GT 8 Pro Dream Edition" (MM)
+  - eprelModel: RMX5210 # DA rmx5210/92916652, MM
+    names: ["GT 8 Pro"]
+  # Note series
+  - eprelModel: RMX3834 # Play, ADV, chooseyourmobile.com/realme-note-50-rmx3834
+    names: ["Note 50"]
+  - eprelModel: RMX3933 # Play, ADV
+    names: ["Note 60"]
+  # "Note 70T" read on MM only
+  - eprelModel: RMX5313 # DA rmx5313/87792823 ("Note 70"), MM
+    names: ["Note 70", "Note 70T"]
+  # C series
+  - eprelModel: RMX3910 # Play, ADV ("realme C65 4G"), GCF 12334 (LTE only)
+    names: ["C65 4G"]
+  # the C65 is sold as 4G (RMX3910) and 5G (RMX3997)
+  - names: ["C65"]
+  - eprelModel: RMX3939 # Play, ADV ("realme C63")
+    names: ["C63"]
+  - eprelModel: RMX3941 # Play, ADV, GCF 13105 (LTE only)
+    names: ["C75", "C75 4G"]
+  - eprelModel: RMX5303 # DA rmx5303/85978410 ("C71", global)
+    names: ["C71"]
+  # C85 5G: RMX5253 (DA rmx5253/89969776) has two records, 2470962 (6820 mAh, class A) and 2883187 (8000 mAh,
+  # class C): no record for the name
+  - names: ["C85", "C85 5G"]
+  - eprelModel: RMX5555 # chooseyourmobile.com/realme-c85-pro-4g-lte-rmx5555
+    names: ["C85 Pro"]
+  - eprelModel: RMX5258 # DA rmx5258/95454450 ("realme C100 5G"), MM
+    names: ["C100 5G"]
+  - eprelModel: RMX5363 # MM, techblogsafrica.com/2026/09/redmi-17-4g-vs-realme-c100d.html
+    names: ["C100d"]
+  - eprelModel: RMX5366 # MM ("realme C100x")
+    names: ["C100x"]
+  - eprelModel: RMX5399 # MM, gsmchoice.com/en/catalogue/realme/c01/ ("C100i")
+    names: ["C100i"]
+  # "C100" alone names four phones
+  - names: ["C100"]
+  # P series
+  - eprelModel: RMX5300 # DA rmx5300/90227924 ("P3 Lite"); the P3 Lite 5G is another phone
+    names: ["P3 Lite 4G"]
+  - names: ["P3 Lite"]
+  - eprelModel: RMX5378 # DA rmx5378/97319437 ("realme P4 Lite 4G")
+    names: ["P4 Lite"]
+  - eprelModel: RMX5107 # DA rmx5107/93684528 ("realme P4 Power 5G"), MM
+    names: ["P4 Power"]
