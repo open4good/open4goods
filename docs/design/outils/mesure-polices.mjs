@@ -22,6 +22,10 @@ const PASSAGES = Number(process.env.PASSAGES ?? 3)
 const PAGES = (process.env.PAGES ?? '/,/televiseurs,/blog/quelle-taille-de-tv-choisir-pour-son-salon').split(',')
 const RACINE_AMONT = new URL('/', amont)
 const RACINE_POLICES = resolve(dossierPolices) + sep
+// Segment de chemin réencodé : « / » et « \\ » restent échappés, les autres séparateurs permis
+// dans un chemin (RFC 3986) sont rendus tels quels.
+const SEPARATEURS_PERMIS = /%(24|26|2B|2C|3A|3B|3D|40)/g
+const segment = s => encodeURIComponent(decodeURIComponent(s)).replace(SEPARATEURS_PERMIS, decodeURIComponent)
 
 const face = (famille, fichier, graisse, style = 'normal', affichage = 'swap') =>
   `@font-face{font-family:${famille};font-style:${style};font-weight:${graisse};font-display:${affichage};` +
@@ -109,14 +113,17 @@ const mandataire = createServer(async (req, res) => {
     return
   }
   const { host, 'accept-encoding': encodage = '', ...entetes } = req.headers
-  // Chemin relatif seulement : une URL absolue ou « //hôte » remplacerait l'hôte amont (CodeQL
-  // js/request-forgery). Le préfixe « ./ » garde l'hôte amont, vérifié ensuite par l'origine.
-  if (!/^\/(?![/\\])/.test(req.url)) {
-    res.writeHead(400).end()
-    return
-  }
-  const cible = new URL(`./${req.url.slice(1)}`, RACINE_AMONT)
-  if (cible.origin !== RACINE_AMONT.origin) {
+  // Chemin relatif seulement : une URL absolue ou « //hôte » remplacerait l'hôte amont. L'URL
+  // relayée part de l'origine amont, suivie du chemin réencodé et de la requête (CodeQL
+  // js/request-forgery).
+  let cible
+  try {
+    if (!/^\/(?![/\\])/.test(req.url)) throw new Error('chemin non relatif')
+    const { pathname, search } = new URL(req.url, RACINE_AMONT)
+    const chemin = pathname.split('/').map(segment).join('/')
+    cible = new URL(RACINE_AMONT.origin + chemin + (search ? `?${search.slice(1)}` : ''))
+    if (cible.origin !== RACINE_AMONT.origin) throw new Error('origine différente')
+  } catch {
     res.writeHead(400).end()
     return
   }
