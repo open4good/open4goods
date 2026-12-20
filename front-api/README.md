@@ -714,7 +714,8 @@ page read it.
   ones from 31/01/2027). With `masterCanonical` active, a page whose canonical points to its master page
   (`ProductDuplicateGroupService`, the rule of the page) is not sent (`NON_MASTER_DUPLICATE`): its master GTIN is.
 - Mapping (`CssProductInputMapper`): `rawProvidedId` = GTIN, `contentLanguage`/`feedLabel` from the properties,
-  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`. `headlineOfferPrice`, `headlineOfferCondition`
+  `cppLink` = `ProductCanonicalUrl.fullSlug` on `front.css.site-base-url`, followed by
+  `front.css.cpp-link-tracking-params` ("CSS visits in Plausible" below). `headlineOfferPrice`, `headlineOfferCondition`
   and `headlineOfferShippingPrice` are those of the headline offer of the page (GOU-4562, "Headline offer"), the
   condition as `new`, `used` or `refurbished` (GOU-4578); `lowPrice`/`highPrice`/`numberOfOffers` describe the fresh
   offers of its condition bucket (new, or every second-hand condition) not known out of stock, the offers the JSON-LD
@@ -765,6 +766,15 @@ page read it.
   while a run is in progress (manual, startup or scheduled). `report.json` is replaced atomically.
   `CssDryRunService#persistedReport()` reads it back (aggregates and `generatedAt`, survives a restart) and never
   starts a run: missing or unreadable file = empty result and a `WARN` log.
+
+- CSS visits in Plausible (GOU-4733): `cppLink` ends with `front.css.cpp-link-tracking-params` (default
+  `utm_source=google&utm_medium=css`; blank: the bare canonical URL), added with `?` or `&` and never twice. Only
+  `cppLink` carries it: the canonical URL of the page (`<link rel="canonical">`), the eligibility and
+  `headlineOfferLink` stay unchanged. The value is fixed, never a date nor a run identifier: Google wants the same link
+  from one send to the next. Changing it changes the fingerprint, so the next run sends every held product again.
+  Read the visits in Plausible with the filter `utm_medium` = `css` (source `google`); compare with CSS Center,
+  "CSS performance", filter "free listings". The two counts can differ, as Google warns:
+  https://support.google.com/css-center/answer/15454387?hl=en
 
 ### Google CSS synchronisation (GOU-2081)
 

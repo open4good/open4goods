@@ -40,6 +40,13 @@ public class CssProperties {
     /** Public base URL of the site, used to build {@code cppLink}, the headline offer link and relative image URLs. */
     private String siteBaseUrl = "https://nudger.fr";
 
+    /**
+     * Query parameters appended to {@code cppLink} only (GOU-4733), so that Plausible tells a visit from a CSS product
+     * page apart from the Google search ({@code utm_medium=css}). Fixed value: Google wants the same link from one send
+     * to the next, so never a date nor a run identifier. Blank: {@code cppLink} is the canonical URL, unchanged.
+     */
+    private String cppLinkTrackingParams = "utm_source=google&utm_medium=css";
+
     /** Content language of the produced inputs ({@code contentLanguage}). */
     private String contentLanguage = "fr";
 
@@ -128,6 +135,14 @@ public class CssProperties {
 
     public void setSiteBaseUrl(String siteBaseUrl) {
         this.siteBaseUrl = siteBaseUrl;
+    }
+
+    public String getCppLinkTrackingParams() {
+        return cppLinkTrackingParams;
+    }
+
+    public void setCppLinkTrackingParams(String cppLinkTrackingParams) {
+        this.cppLinkTrackingParams = cppLinkTrackingParams;
     }
 
     public String getContentLanguage() {

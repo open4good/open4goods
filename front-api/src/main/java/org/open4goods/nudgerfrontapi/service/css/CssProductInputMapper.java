@@ -50,6 +50,11 @@ import com.google.shopping.type.Price;
  * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). No {@code item_group_id}
  * is sent: the batch groups no variants (GOU-4566).
  * </p>
+ * <p>
+ * The {@code cppLink} is the canonical URL of the page followed by {@code front.css.cpp-link-tracking-params}
+ * ({@link #withTrackingParams}, GOU-4733): Plausible reads it as {@code utm_medium=css}. The canonical URL itself is
+ * never changed: the page keeps its {@code <link rel="canonical">} without parameter.
+ * </p>
  */
 @Service
 @ConditionalOnProperty(prefix = "front.css", name = "enabled", havingValue = "true")
@@ -122,7 +127,7 @@ public class CssProductInputMapper {
         String title = seoMetaService.channelTitle(product, name, verticalConfig, DomainLanguage.fr);
 
         Attributes.Builder attributes = Attributes.newBuilder()
-                .setCppLink(canonicalUrl)
+                .setCppLink(withTrackingParams(canonicalUrl, properties.getCppLinkTrackingParams()))
                 .setTitle(StringUtils.hasText(title) ? title : name)
                 .setImageLink(eligibility.imageUrl(product))
                 .addAllAdditionalImageLinks(eligibility.additionalImageUrls(product))
@@ -252,6 +257,31 @@ public class CssProductInputMapper {
     static Price price(double amount, String currencyCode) {
         long micros = BigDecimal.valueOf(amount).movePointRight(6).setScale(0, RoundingMode.HALF_UP).longValueExact();
         return Price.newBuilder().setAmountMicros(micros).setCurrencyCode(currencyCode).build();
+    }
+
+    /**
+     * Appends fixed tracking parameters to a URL (GOU-4733): {@code ?} or {@code &} as the URL already has a query or
+     * not, before any fragment, and never twice.
+     *
+     * @param url    absolute URL
+     * @param params query parameters ({@code utm_source=google&utm_medium=css}), a leading {@code ?} or {@code &}
+     *               ignored; blank or null leaves the URL unchanged
+     * @return the URL with the parameters
+     */
+    static String withTrackingParams(String url, String params) {
+        String query = params == null ? "" : params.trim().replaceFirst("^[?&]+", "");
+        if (query.isEmpty()) {
+            return url;
+        }
+        int hash = url.indexOf('#');
+        String base = hash < 0 ? url : url.substring(0, hash);
+        String fragment = hash < 0 ? "" : url.substring(hash);
+        int mark = base.indexOf('?');
+        if (mark >= 0 && ("&" + base.substring(mark + 1) + "&").contains("&" + query + "&")) {
+            return url;
+        }
+        String separator = mark < 0 ? "?" : base.endsWith("?") || base.endsWith("&") ? "" : "&";
+        return base + separator + query + fragment;
     }
 
     private static String trimTrailingSlash(String url) {
