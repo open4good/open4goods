@@ -78,12 +78,13 @@ public class ProductConditionParser {
 	/**
 	 * Refurbished indicator in an offer name, where the words around are free text: whole adjective only (neither
 	 * "reconditionneur" nor "reconditionnement"), not denied ("non reconditionne"), not a noun ("le guide du
-	 * reconditionne") nor an open choice ("neuf ou reconditionne"). "Renewed" and "reconditioned" also are plain words
+	 * reconditionne") nor an open choice with new ("neuf ou reconditionne", "reconditionne / neuf"). "Renewed" and "reconditioned" also are plain words
 	 * of English titles: they only count between brackets, as Amazon writes them ("(Renewed)").
 	 */
 	private static final Pattern REFURBISHED_NAME = Pattern.compile("(?<!\\p{L})(?<!\\b(?:" + NEGATIONS + "|DU|LE|AU|OU) )"
+			+ "(?<!\\b(?:NEUFS?|NEUVES?|NEW) ?(?:/|ET|OR|AND) ?)"
 			+ "(?:RECONDITIONNE(?:E|S|ES)?|REFURBISHED|GENERALUBERHOLT(?:E[RNSM]?)?|RICONDIZIONAT[OAIE]|REACONDICIONAD[OA]S?)"
-			+ "(?!\\p{L})|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
+			+ "(?!\\p{L})(?! ?(?:/|OU|ET|OR|AND) ?(?:NEUF|NEUVE|NEW)S?(?!\\p{L}))|[(\\[] ?(?:RENEWED(?: PREMIUM)?|RECONDITIONED) ?[)\\]]");
 
 	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
 

@@ -31,9 +31,8 @@ The service is disabled by default. It becomes active only when
    - `Used` and `Collectible` become `ProductCondition.OCCASION`.
    - `Refurbished` becomes `ProductCondition.REFURBISHED`.
    - The cheapest listing of each condition gives an offer, so up to three per
-     item. A single second-hand offer would change condition from a pass to the
-     next with the prices, and leave the other one at its old price until it
-     expires.
+     item. A single offer for used and refurbished items would hide the
+     refurbished one whenever a used one is cheaper.
 5. Amazon images are added as product resources with Amazon hard tags.
 6. Item info fields such as title, brand, model, dimensions, energy class, and
    warranty are mapped into datafragment names, referential attributes, or raw

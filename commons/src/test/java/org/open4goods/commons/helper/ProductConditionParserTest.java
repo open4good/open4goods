@@ -129,7 +129,9 @@ class ProductConditionParserTest {
                 "Pièce pour reconditionnement de moteur", "Reconditionner sa batterie soi-même",
                 "iPhone 12 neuf non reconditionné", "iPhone 12 non-reconditionné", "iPhone 12 NON RECONDITIONNÉ",
                 "iPhone 12 neuf, pas reconditionné", "iPhone 12 jamais reconditionné", "iPhone 12 not refurbished",
-                "iPhone 12 neuf ou reconditionné", "Le guide du reconditionné", "Le reconditionné pour les nuls",
+                "iPhone 12 neuf ou reconditionné", "iPhone 12 reconditionné ou neuf",
+                "iPhone 12 neuf et reconditionné", "iPhone 12 - Neuf / Reconditionné", "iPhone 12 reconditionnés/neufs",
+                "iPhone 12 new or refurbished", "Le guide du reconditionné", "Le reconditionné pour les nuls",
                 "Vows Renewed", "Renewed: Finding Your Inner Happy", "A Renewed Hope (Book 2)",
                 "Reconditioned hearts", "Refurbishment manual", "Joy-Con refurb kit",
                 "Kit de remise à neuf pour cuir", "Phares remis à neuf : polish")) {

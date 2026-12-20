@@ -332,8 +332,8 @@ public class AmazonCompletionService extends AbstractCompletionService {
                 .map(AmazonCompletionService::nullToEmpty)
                 .orElseGet(List::of);
 
-        // The cheapest listing of each condition. One second-hand listing for both would change condition from a pass to
-        // the next with the prices, and leave the offer of the other condition at its old price until it expires
+        // The cheapest listing of each condition: used and refurbished items are two offers for the buyer, and a single
+        // listing for both would hide the refurbished one whenever a used one is cheaper
         return Stream.of(ProductCondition.values())
                 .flatMap(condition -> listings.stream()
                         .filter(this::hasMappablePrice)

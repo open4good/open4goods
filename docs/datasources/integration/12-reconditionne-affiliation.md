@@ -279,10 +279,10 @@ valeur de plus suffit.
   Certideal, Recommerce. Certideal et Underdog apparaissent déjà comme marchands occasion des
   verticales (mesure interne du 2026-10-03), donc un flux existe déjà pour eux (réseau
   **non vérifié**). Amazon Renewed passe déjà par `AmazonCompletionService` (état "Refurbished"
-  rangé en occasion).
+  rangé en `REFURBISHED` depuis GOU-4580).
 - Questions au propriétaire :
   1. Qui lance la mesure du flux Back Market (stock par GTIN) ? Elle décide si l'appariement par
      titre vaut M jours de travail.
-  2. Option A (nouvel état `REFURBISHED`, M) ou option B (grade sur l'offre, S) ?
+  2. Option A ou B : tranché, A est retenue (section 4).
   3. Accepte-t-on de rattacher une offre reconditionnée au GTIN neuf le plus fourni quand
      plusieurs variantes régionales existent, en l'indiquant à l'utilisateur ?
