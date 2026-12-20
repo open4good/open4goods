@@ -53,6 +53,24 @@ public final class OvenCavityEnergy {
 	}
 
 	/**
+	 * The cycle energy of a cavity expressed on the electric reference of its volume, {@code EC x SEC_electric / SEC}:
+	 * the energy an electric cavity of the same volume and the same EEI would use. An electric cavity keeps its EC.
+	 *
+	 * @param kwh          the cycle energy, in kWh
+	 * @param heatSource   {@link #ELECTRIC} or {@link #GAS}
+	 * @param volumeLitres the cavity volume, in litres
+	 * @return the electric equivalent in kWh, {@code null} when a reference cannot be computed
+	 */
+	public static Double electricEquivalentKwh(double kwh, String heatSource, double volumeLitres) {
+		Double reference = referenceKwh(heatSource, volumeLitres);
+		Double electric = referenceKwh(ELECTRIC, volumeLitres);
+		if (reference == null || electric == null) {
+			return null;
+		}
+		return kwh * electric / reference;
+	}
+
+	/**
 	 * The consumption kept from an EPREL cavity: the lower of {@code energyConsumptionCycle} and
 	 * {@code energyConsumptionCycleFanForced} (kWh), when it is within {@link #CONSISTENCY_TOLERANCE} of
 	 * {@code energyEfficiencyIndex x SEC / 100}. An inconsistent value is not replaced by the other mode.

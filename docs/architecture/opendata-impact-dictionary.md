@@ -95,6 +95,10 @@ Pour chaque critère : une colonne de valeur `{critere}` (suffixée de l'unité 
 | `weight_source` | - | Sources qui confirment la valeur publiée de Poids, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `WEIGHT` |
 | `classe_energy` | - | Classe énergétique | Attribut `CLASSE_ENERGY` (EPREL, Icecat, marchands) |
 | `classe_energy_source` | - | Sources qui confirment la valeur publiée de Classe énergétique, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `CLASSE_ENERGY` |
+| `oven_capacity_l` | L | Capacité du four | Attribut `OVEN_CAPACITY` (EPREL, Icecat, marchands), source du critère V2 `OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT` (GOU-4622) |
+| `oven_capacity_source` | - | Sources qui confirment la valeur publiée de Capacité du four, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `OVEN_CAPACITY` |
+| `oven_energy_type` | - | Énergie | Attribut `OVEN_ENERGY_TYPE` (EPREL, Icecat, marchands), source du critère V2 `OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT` (GOU-4622) |
+| `oven_energy_type_source` | - | Sources qui confirment la valeur publiée de Énergie, par ordre alphabétique, séparées par une barre verticale ; la fiche produit liste aussi les sources contraires | Sources de l'attribut `OVEN_ENERGY_TYPE` |
 
 ## refrigerator (`impact-refrigerator.zip`)
 

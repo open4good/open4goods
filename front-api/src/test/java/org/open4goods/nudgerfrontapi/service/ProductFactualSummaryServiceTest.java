@@ -531,7 +531,7 @@ class ProductFactualSummaryServiceTest {
     /** Add a criterion of the vertical matrix worse than its average (the weak point) and return its key. */
     private static String weakCriterion(Product product, String vertical) {
         return switch (vertical) {
-            case "oven" -> criterion(product, "OVEN_ENERGY_CONSUMPTION_CYCLE", 1.1, 1.3, 0.8);
+            case "oven" -> criterion(product, "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT", 1.1, 1.3, 0.8);
             case "air-conditioner" -> criterion(product, "POWER_CONSUMPTION_TYPICAL", 1100.0, 1.3, 850.0);
             case "smartphones" -> criterion(product, "EU_REPAIRABILITY_INDEX", 2.1, 1.3, 3.0);
             case "laptop" -> criterion(product, "WEIGHT", 2.4, 1.3, 1.8);

@@ -1,0 +1,49 @@
+# ============================================================================
+# OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT - derived ImpactScore V2 criterion, kWh per cycle
+# Created: GOU-4622 (gas and electric ovens, decision of 2026-12-19)
+# The cycle consumption of the oven (OVEN_ENERGY_CONSUMPTION_CYCLE) on the electric reference of
+# its volume: an electric oven keeps its consumption; a gas one gets EC x SEC_electric(V) / SEC_gas(V),
+# with the standard consumptions of Regulation (EU) No 65/2014 (0.0042 V + 0.55 kWh, 0.044 V + 3.53 MJ),
+# that is the consumption of an electric cavity of the same volume and the same efficiency index.
+# A gas oven is so no longer rated on kWh of gas against kWh of electricity. Another or a missing
+# energy type (OVEN_ENERGY_TYPE) gives no value. Never read from merchant data (no synonym), computed
+# only while a matrix weights it: the V2 matrix of oven, with the bounds of the consumption it replaces.
+# ============================================================================
+
+key: "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT"
+userBetterIs: "LOWER"
+impactBetterIs: "LOWER"
+faIcon: "mdi-flash"
+name:
+  default: "Energy consumption per cycle (electric equivalent)"
+  fr: "Consommation d'énergie par cycle (équivalent électrique)"
+suffix:
+  default: "kWh/cycle"
+  fr: "kWh/cycle"
+filteringType: "NUMERIC"
+asScore: true
+scoreSources:
+  - "OVEN_ENERGY_CONSUMPTION_CYCLE"
+  - "OVEN_CAPACITY"
+  - "OVEN_ENERGY_TYPE"
+scoreDerivation:
+  method: "OVEN_ELECTRIC_EQUIVALENT"
+scoring:
+  scale:
+    min: 0.0
+    max: 5.0
+  normalization:
+    method: "MINMAX_OBSERVED"
+  missingValuePolicy: "NEUTRAL"
+  degenerateDistributionPolicy: "FALLBACK"
+scoreTitle:
+  fr: "Consommation d'énergie par cycle (équivalent électrique)"
+  en: "Energy consumption per cycle (electric equivalent)"
+scoreDescription:
+  fr: "L'énergie d'un cycle de cuisson standard, dans le mode le plus efficace déclaré à l'EPREL. Pour un four au gaz, elle est ramenée à celle d'un four électrique de même volume et de même indice d'efficacité, selon les consommations de référence du règlement européen 65/2014."
+  en: "The energy of a standard cooking cycle, in the most efficient mode declared in EPREL. For a gas oven, it is converted into that of an electric oven of the same volume and the same efficiency index, with the reference consumptions of EU Regulation 65/2014."
+scoreUtility:
+  fr: "Compare la consommation des fours électriques et au gaz sur la même base : un four au gaz n'est plus noté sur ses kWh de gaz face aux kWh d'électricité des autres."
+  en: "Compares electric and gas ovens on the same basis: a gas oven is no longer rated on its gas kWh against the electric kWh of the others."
+participateInACV:
+  - USE
