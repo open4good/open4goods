@@ -14,8 +14,6 @@ import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
-import org.open4goods.model.product.ProductDuplicateGroup;
-import org.open4goods.model.product.ProductDuplicateGroups;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -49,8 +47,8 @@ import com.google.shopping.type.Price;
  * The title is the product type and the label of the page title, without capitals of emphasis
  * ({@link ProductSeoMetaService#channelTitle}). The product details are the governed attributes of the vertical under
  * their label ({@link ProductSeoMetaService#governedAttributeFacts}), never a raw attribute: no price, no promotion, no
- * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). The {@code item_group_id}
- * is sent only where the duplicate groups of the batch are true variants ({@link #itemGroupId}, GOU-4566).
+ * stock, no URL. The {@code mpn} is sent only when it is plausible ({@link #plausibleMpn}). No {@code item_group_id}
+ * is sent: the batch groups no variants (GOU-4566).
  * </p>
  */
 @Service
@@ -61,8 +59,6 @@ public class CssProductInputMapper {
     private static final String CERTIFICATION_NAME = "EPREL";
     private static final String CERTIFICATION_AUTHORITY = "European_Commission";
 
-    /** Longest {@code item_group_id} Google accepts. */
-    static final int MAX_ITEM_GROUP_ID_LENGTH = 50;
     /** Longest {@code mpn} sent: a longer one is a sentence or a concatenation. */
     static final int MAX_MPN_LENGTH = 40;
     /** A feed reference: an underscore followed by digits ({@code 406962_AABWP44299_6_MANOFR}). */
@@ -166,10 +162,6 @@ public class CssProductInputMapper {
         if (productType != null) {
             attributes.addProductTypes(productType);
         }
-        String itemGroupId = itemGroupId(product, verticalConfig);
-        if (itemGroupId != null) {
-            attributes.setItemGroupId(itemGroupId);
-        }
         details(product, verticalConfig).forEach(attributes::addProductDetails);
         String registrationNumber = eprelRegistrationNumber(product.getEprelDatas());
         if (registrationNumber != null) {
@@ -214,34 +206,6 @@ public class CssProductInputMapper {
                 .map(fact -> ProductDetail.newBuilder().setSectionName(DETAILS_SECTION)
                         .setAttributeName(fact.name()).setAttributeValue(fact.value()).build())
                 .toList();
-    }
-
-    /**
-     * Shared identifier of the variants of a model (a smartphone in 128 and 256 Go), required by Google in France. The
-     * batch groups the pages of a vertical by brand and base model ({@link ProductDuplicateGroups}); only in the
-     * verticals kept out of the canonical to the master page ({@link ProductDuplicateGroups#EXCLUDED_VERTICALS}) are
-     * these groups true variants (capacity, colour). Elsewhere a group is one product under several GTINs, never
-     * variants: nothing is sent.
-     *
-     * @param product        product to read
-     * @param verticalConfig its vertical, may be null
-     * @return the group key without its vertical ({@code SAMSUNG-SMA175F}), or null outside a group of variants
-     */
-    static String itemGroupId(Product product, VerticalConfig verticalConfig) {
-        if (verticalConfig == null || ProductDuplicateGroups.isConcerned(verticalConfig)) {
-            return null;
-        }
-        // Not activeGroup(): a group of variants needs no master page
-        ProductDuplicateGroup group = product.getDuplicateGroup();
-        if (group == null || !StringUtils.hasText(group.getKey()) || group.getGtins() == null
-                || group.getGtins().size() < 2 || !verticalConfig.getId().equals(group.getVertical())
-                || !verticalConfig.getId().equals(product.getVertical())) {
-            return null;
-        }
-        String key = group.getKey();
-        String prefix = verticalConfig.getId() + "|";
-        String id = (key.startsWith(prefix) ? key.substring(prefix.length()) : key).replace('|', '-');
-        return StringUtils.hasText(id) && id.length() <= MAX_ITEM_GROUP_ID_LENGTH ? id : null;
     }
 
     /**

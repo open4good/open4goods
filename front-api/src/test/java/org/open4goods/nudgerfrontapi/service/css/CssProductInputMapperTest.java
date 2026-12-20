@@ -26,7 +26,6 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
-import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -359,31 +358,5 @@ class CssProductInputMapperTest {
         p.getAttributes().getReferentielAttributes().put(org.open4goods.model.attribute.ReferentielKey.MODEL,
                 "406962_AABWP44299_6_MANOFR");
         assertThat(mapper.map(p, CssTestFixtures.vertical()).getAttributes().hasMpn()).isFalse();
-    }
-
-    /** GOU-4566: the variants of a smartphone share an item group; a duplicate group elsewhere is not variants. */
-    @Test
-    void itemGroupIdOnlyForTheGroupsOfVariants() {
-        VerticalConfig smartphones = CssTestFixtures.vertical();
-        smartphones.setId("smartphones");
-        Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
-        p.setVertical("smartphones");
-        ProductDuplicateGroup group = new ProductDuplicateGroup();
-        group.setKey("smartphones|SAMSUNG|SMA175F");
-        group.setVertical("smartphones");
-        group.setGtins(List.of(CssTestFixtures.GTIN, "8806095000000"));
-        p.setDuplicateGroup(group);
-
-        assertThat(mapper.map(p, smartphones).getAttributes().getItemGroupId()).isEqualTo("SAMSUNG-SMA175F");
-
-        group.setKey("tv|SAMSUNG|QE55Q60D");
-        group.setVertical("tv");
-        p.setVertical("tv");
-        assertThat(mapper.map(p, CssTestFixtures.vertical()).getAttributes().hasItemGroupId()).isFalse();
-        group.setGtins(List.of(CssTestFixtures.GTIN));
-        group.setKey("smartphones|SAMSUNG|SMA175F");
-        group.setVertical("smartphones");
-        p.setVertical("smartphones");
-        assertThat(CssProductInputMapper.itemGroupId(p, smartphones)).isNull();
     }
 }

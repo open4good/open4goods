@@ -735,9 +735,8 @@ page read it.
   - `mpn` (GOU-4566): the model cleaned of its trailing reference and leading brand, sent only when plausible: not the
     GTIN nor holding it, not GTIN-like, 40 characters at most, no feed reference (`_` followed by digits), at least
     one digit, not a sentence (several words, one without digit).
-  - `itemGroupId` (GOU-4566): only in the verticals kept out of the canonical to the master page (`smartphones`),
-    whose duplicate groups are true variants (capacity, colour): the group key without its vertical
-    (`SAMSUNG-SMA175F`). Elsewhere a group is one product under several GTINs: nothing is sent.
+  - `itemGroupId` (GOU-4566): not sent. The batch computes no group in `smartphones` (`ProductDuplicateGroups`,
+    vertical excluded), and elsewhere a group is one product under several GTINs, never variants.
   - Images: the cover is left out of `additionalImageLinks` by its resource (path, cache key or content), never by its
     URL: it is served as `.webp`, the other images with their extension.
   - `certifications`: the code is the EPREL **registration number**, from which Google finds the energy class. Without a
