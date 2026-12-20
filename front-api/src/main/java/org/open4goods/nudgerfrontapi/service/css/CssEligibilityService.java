@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
@@ -321,20 +322,48 @@ public class CssEligibilityService {
      * @param product product to read
      * @return the absolute URLs of the other processed images, without the cover: compared on the resource (cache key
      *         or content), never on the URL, since the cover is served as {@code .webp} and the others with their
-     *         extension (GOU-4566)
+     *         extension (GOU-4566), and without the images that carry added text (GOU-4567); an image not analysed yet
+     *         is kept
      */
     public List<String> additionalImageUrls(Product product) {
         String root = apiProperties.getResourceRootPath();
-        Resource cover = coverResource(product);
-        String coverPath = product.getCoverImagePath();
-        return product.images().stream()
-                .filter(r -> StringUtils.hasText(r.getFileName()) && StringUtils.hasText(r.getCacheKey())
-                        && StringUtils.hasText(r.getExtension()) && StringUtils.hasText(root))
-                .filter(r -> !isCover(r, cover, coverPath))
+        return otherImages(product)
+                .filter(r -> !hasAddedText(r))
                 .map(r -> root + IMAGES_PATH + r.getFileName() + "_" + r.getCacheKey() + "." + r.getExtension())
                 .distinct()
                 .limit(10)
                 .toList();
+    }
+
+    /**
+     * Counts what the added text flag of the images (GOU-4567) does to a product: its cover is sent as it is even when
+     * flagged, its other flagged images are left out of {@link #additionalImageUrls(Product)}.
+     *
+     * @param product product to read
+     * @return the counts of this product
+     */
+    public CssDryRunReport.ImageReport addedText(Product product) {
+        List<Resource> others = otherImages(product).toList();
+        Resource cover = coverResource(product);
+        long notAnalysed = Stream.concat(Stream.ofNullable(cover), others.stream())
+                .filter(r -> r.getImageInfo() == null || r.getImageInfo().getAddedText() == null)
+                .count();
+        return new CssDryRunReport.ImageReport(cover != null && hasAddedText(cover) ? 1 : 0,
+                others.stream().filter(CssEligibilityService::hasAddedText).count(), notAnalysed);
+    }
+
+    private Stream<Resource> otherImages(Product product) {
+        Resource cover = coverResource(product);
+        String coverPath = product.getCoverImagePath();
+        return product.images().stream()
+                .filter(r -> StringUtils.hasText(r.getFileName()) && StringUtils.hasText(r.getCacheKey())
+                        && StringUtils.hasText(r.getExtension())
+                        && StringUtils.hasText(apiProperties.getResourceRootPath()))
+                .filter(r -> !isCover(r, cover, coverPath));
+    }
+
+    private static boolean hasAddedText(Resource image) {
+        return image.getImageInfo() != null && Boolean.TRUE.equals(image.getImageInfo().getAddedText());
     }
 
     private static boolean isCover(Resource image, Resource cover, String coverPath) {

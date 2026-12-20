@@ -606,6 +606,47 @@ curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/ba
 - le seuil 0,5 ;
 - les gardes du script (verticale reçue, catégories changées).
 
+### Texte ajouté sur les images (GOU-4567)
+
+`resources.imageInfo.addedText` dit si un texte a été ajouté autour du produit (accroche, pastille, étiquette énergie).
+Seul le flux Google CSS de front-api le lit, pour retirer l'image de `additionalImageLinks`. La couverture, les groupes
+d'images et le site ne changent pas.
+
+**Valeurs.** `true`, `false`, ou absent tant que l'image n'est pas analysée. Un échec (modèle absent, image illisible)
+laisse la valeur absente et n'évince jamais l'image.
+
+**Calcul.** `AddedTextDetector` (paquet `services/imagetext`) lit le texte avec les modèles PP-OCRv4 exportés en ONNX par
+RapidOCR (licence Apache-2.0), dans la JVM, sans appel externe. `AddedTextRule` décide ensuite :
+- un caractère de plus de 28 % de la hauteur est un pictogramme (classe énergie, indice de réparabilité) ;
+- pour les verticales de `image-text.screen-verticals`, ce que l'écran affiche ne compte pas : seul un texte hors du
+  produit compte. Un visuel plein cadre suit la règle générale ;
+- sinon, il faut deux lignes d'au moins 3 % de la hauteur, ou une d'au moins 5 %. Le marquage du produit est plus petit.
+
+**Configuration** (`image-text`, `enabled: false` par défaut). Les deux modèles (15 Mo) sont téléchargés une fois dans
+`.models/image-text` sous le dossier racine, depuis une révision fixe, et refusés si leur SHA-256 diffère. Un échec de
+chargement est retenté au bout de 10 minutes.
+
+**Quand.** À l'ingestion d'une nouvelle image, dans `ResourceCompletionService.processImage`. Pour les images déjà en
+index, `POST /batch/backfill/image-text` :
+- lit les produits avec offres des verticales activées (ou de `verticals`) et analyse le fichier en cache de chaque
+  image sans valeur ;
+- n'écrit que `addedText`, image par image, retrouvée par sa clé de cache : ni agrégation, ni nouvelle couverture ;
+- compte en dry-run (défaut) les images à analyser (`toAnalyse`) sans lancer les modèles ;
+- analyse `parallelism` images à la fois (défaut 2, un coeur chacune), environ 0,6 s par image. Mémoire native mesurée
+  en plus du tas : 0,8 Go à 2 images à la fois, 1,7 Go à 10 (maximum du batch) ;
+- garde `batchSize` petit (défaut 20) : une page doit finir dans les 30 minutes du point in time ;
+- échoue si les modèles manquent. Attendre 10 minutes (délai avant un nouvel essai de chargement), puis relancer, avec
+  `resume=true` si au moins une page était passée ;
+- n'a ni sauvegarde ni restauration : la valeur se recalcule.
+
+À lancer hors des fenêtres de 13 h et de 23 h : le batch réécrit les fiches entières et efface les valeurs écrites
+pendant qu'il tourne. Relancer tant que `toAnalyse` baisse.
+
+**Mesure.** `AddedTextMeasureTest` compare le détecteur à des images étiquetées à la main. Il ne tourne que si
+`IMAGE_TEXT_LABELS` et `IMAGE_TEXT_MODELS` sont définis ; ni les images ni les modèles ne sont dans le dépôt. Mesure du
+20/12/2026 : 5,7 % d'erreurs sur 176 couvertures, 7,6 % sur 341 autres images. Les seuils ont été réglés sur ces mêmes
+images. Relancer la mesure avant de changer un seuil. `AddedTextBackfillIT` couvre l'écriture sur un vrai Elasticsearch.
+
 ## Génération open data
 
 GOU-2248. `api` est le seul module qui génère les jeux GTIN et ISBN (`services/opendata`) : `ui` et `front-api` gardent

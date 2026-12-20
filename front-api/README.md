@@ -739,6 +739,9 @@ page read it.
     vertical excluded), and elsewhere a group is one product under several GTINs, never variants.
   - Images: the cover is left out of `additionalImageLinks` by its resource (path, cache key or content), never by its
     URL: it is served as `.webp`, the other images with their extension.
+  - Added text (GOU-4567): an image whose `imageInfo.addedText` is `true` (marketing line, badge, energy label, computed
+    by the api module) is left out of `additionalImageLinks`. A cover with added text is sent as it is: neither replaced
+    nor removed, and the product stays eligible. An image not analysed yet is sent.
   - `certifications`: the code is the EPREL **registration number**, from which Google finds the energy class. Without a
     number, no certification is sent.
 - Images: Google reads them on `static.nudger.fr`, served by the `ui` module (`ui/src/main/resources/static/robots.txt`).
@@ -747,7 +750,8 @@ page read it.
   a background run (409 if one is running); `GET /admin/css/dry-run` returns the last report. Files written in
   `front.css.output-directory`: one `<vertical>.ndjson` per vertical (one `CssProductInput` per line) and
   `report.json` / `report.md` (per vertical: examined, eligible, count by exclusion reason; a product failing several
-  rules counts once per reason).
+  rules counts once per reason; for the eligible products, covers with added text, images removed and images not
+  analysed yet: the first two are partial until the third reaches 0).
 - Dry run at startup (GOU-4484): with `front.css.enabled=true` and `front.css.dry-run-on-startup=true` (default
   `false`, `FRONT_CSS_DRY_RUN_ON_STARTUP`), front-api starts **one** run in the background once the application is
   ready (`CssDryRunStartupRunner`, same path as `POST /admin/css/dry-run`, same files, no Google client). It needs no

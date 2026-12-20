@@ -2,6 +2,7 @@ package org.open4goods.api.services.completion;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
 import org.open4goods.api.config.yml.ResourceCompletionUrlTemplate;
@@ -44,6 +46,7 @@ class ResourceCompletionServiceTest {
     private ImageMagickService imageService;
     private ResourceCompletionService service;
     private VerticalConfig vertical;
+    private final AddedTextDetector addedTextDetector = mock(AddedTextDetector.class);
 
     @BeforeEach
     void setUp() {
@@ -57,7 +60,7 @@ class ResourceCompletionServiceTest {
         when(apiProperties.aggLogLevel()).thenReturn(Level.INFO);
 
         service = new ResourceCompletionService(imageService, mock(VerticalsConfigService.class),
-                resourceService, mock(ProductRepository.class), apiProperties, null);
+                resourceService, mock(ProductRepository.class), apiProperties, null, addedTextDetector);
         vertical = new VerticalConfig();
     }
 
@@ -243,6 +246,42 @@ class ResourceCompletionServiceTest {
         product.setCoverImagePath(cover.path());
 
         assertThat(service.shouldProcess(vertical, product)).isFalse();
+    }
+
+    /** GOU-4567: the verdict is kept on the image and changes nothing else, the cover included. */
+    @Test
+    void aFlaggedImageKeepsItsPlaceAsCover() throws Exception {
+        vertical.setId("tv");
+        Product product = newImageProduct("https://example.test/flagged.png");
+        when(addedTextDetector.detect(any(File.class), eq("tv"))).thenReturn(true);
+
+        service.processProduct(vertical, product);
+
+        Resource image = product.getResources().iterator().next();
+        assertThat(image.getImageInfo().getAddedText()).isTrue();
+        assertThat(product.getCoverImagePath()).isEqualTo(image.path());
+    }
+
+    @Test
+    void aFailedDetectionLeavesTheImageUsableWithoutVerdict() throws Exception {
+        vertical.setId("tv");
+        Product product = newImageProduct("https://example.test/unreadable.png");
+        when(addedTextDetector.detect(any(File.class), eq("tv"))).thenThrow(new java.io.IOException("broken"));
+
+        service.processProduct(vertical, product);
+
+        Resource image = product.getResources().iterator().next();
+        assertThat(image.getImageInfo().getAddedText()).isNull();
+        assertThat(image.isEvicted()).isFalse();
+        assertThat(product.getCoverImagePath()).isEqualTo(image.path());
+    }
+
+    private Product newImageProduct(String url) throws Exception {
+        Product product = new Product(3666178010109L);
+        product.getResources().add(new Resource(url));
+        writePngToCache(url, 100, 100);
+        when(imageService.buildImageInfo(any(File.class))).thenReturn(imageInfo(100, 100, null));
+        return product;
     }
 
     private Resource processedImage(String url, String md5, int width, int height) throws Exception {

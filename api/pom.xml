@@ -82,6 +82,13 @@
             <version>0.40.0</version>
         </dependency>
 
+        <!-- Text added to the product images (GOU-4567) -->
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>1.30.0</version>
+        </dependency>
+
         <!-- web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

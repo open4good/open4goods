@@ -30,6 +30,7 @@ import org.apache.tika.language.detect.LanguageResult;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
 import org.open4goods.api.config.yml.ResourceCompletionUrlTemplate;
+import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.embedding.service.image.DjlImageEmbeddingService;
@@ -75,6 +76,7 @@ public class ResourceCompletionService extends AbstractCompletionService
     private final ImageMagickService imageService;
     private final ResourceService resourceService;
     private final DjlImageEmbeddingService embeddingService;
+    private final AddedTextDetector addedTextDetector;
     private final HashingAlgorithm hasher;
 
     private volatile LanguageDetector pdfLanguageDetector;
@@ -88,13 +90,15 @@ public class ResourceCompletionService extends AbstractCompletionService
      * @param dataRepository product repository
      * @param apiProperties API configuration properties
      * @param embeddingService optional image embedding service
+     * @param addedTextDetector detector of the text added to the images (GOU-4567)
      */
     public ResourceCompletionService(ImageMagickService imageService,
                                      VerticalsConfigService verticalConfigService,
                                      ResourceService resourceService,
                                      ProductRepository dataRepository,
                                      ApiProperties apiProperties,
-                                     DjlImageEmbeddingService embeddingService)
+                                     DjlImageEmbeddingService embeddingService,
+                                     AddedTextDetector addedTextDetector)
     {
         super(dataRepository, verticalConfigService, apiProperties.logsFolder(), apiProperties.aggLogLevel());
         this.config = Optional.ofNullable(apiProperties.getResourceCompletionConfig())
@@ -102,6 +106,7 @@ public class ResourceCompletionService extends AbstractCompletionService
         this.imageService = imageService;
         this.resourceService = resourceService;
         this.embeddingService = embeddingService;
+        this.addedTextDetector = addedTextDetector;
         this.hasher = new PerceptiveHash(config.getPerceptiveHashSize());
         this.hasher.setOpaqueHandling(Color.WHITE, config.getPerceptiveHashAlphaThreshold());
     }
@@ -313,7 +318,7 @@ public class ResourceCompletionService extends AbstractCompletionService
             {
                 if (target.length() <= config.getMaxImageSizeToProcessBytes())
                 {
-                    processImage(resource, target);
+                    processImage(resource, target, vertical);
                 }
                 else
                 {
@@ -903,12 +908,13 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
-     * Extracts image dimensions, perceptive hash and optional embedding.
+     * Extracts image dimensions, perceptive hash, optional embedding and presence of added text.
      *
      * @param resource resource to update
      * @param src local image file
+     * @param vertical vertical of the product, may be null
      */
-    private void processImage(Resource resource, File src)
+    private void processImage(Resource resource, File src, VerticalConfig vertical)
     {
         resource.setResourceType(ResourceType.IMAGE);
         ImageInfo imageInfo = imageService.buildImageInfo(src);
@@ -955,6 +961,7 @@ public class ResourceCompletionService extends AbstractCompletionService
 
         try
         {
+            detectAddedText(resource, imageInfo, normalizedImage == null ? src : normalizedImage, vertical);
             if (embeddingService != null)
             {
                 try
@@ -997,6 +1004,22 @@ public class ResourceCompletionService extends AbstractCompletionService
         }
 
         resource.setImageInfo(imageInfo);
+    }
+
+    /**
+     * Tells whether the image carries text added around the product (GOU-4567). A failure leaves the image without
+     * verdict and never changes its status: only the Google CSS input reads it.
+     */
+    private void detectAddedText(Resource resource, ImageInfo imageInfo, File image, VerticalConfig vertical)
+    {
+        try
+        {
+            imageInfo.setAddedText(addedTextDetector.detect(image, vertical == null ? null : vertical.getId()));
+        }
+        catch (Exception e)
+        {
+            logger.warn("Cannot look for added text ({}) : {}", e.getMessage(), safeLogUrl(resource.getUrl()));
+        }
     }
 
     /**
