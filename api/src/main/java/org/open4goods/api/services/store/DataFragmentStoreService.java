@@ -265,7 +265,7 @@ public class DataFragmentStoreService {
 					// Updating lastChange
 					data.setLastChange(System.currentTimeMillis());
 					
-					ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(data.getId());
+					ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(data.getId(), data.getVertical());
 					partial.addChange(ProductPartialUpdateField.LAST_CHANGE, data.getLastChange());
 					partial.addChange(ProductPartialUpdateField.PRICE, data.getPrice());
 					partial.addChange(ProductPartialUpdateField.OFFERS_COUNT, data.getOffersCount());

@@ -33,6 +33,7 @@ import org.open4goods.model.vertical.ScoreRange;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.SubsetCriteriaOperator;
 import org.open4goods.services.productrepository.config.IndexationConfig;
+import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.workers.FullProductIndexationWorker;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.services.productrepository.workers.PartialProductIndexationWorker;
@@ -42,8 +43,11 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.elasticsearch.BulkFailureException;
+import org.springframework.data.elasticsearch.BulkFailureException.FailureDetails;
 import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -72,6 +76,8 @@ import co.elastic.clients.elasticsearch._types.aggregations.ExtendedStatsAggrega
 import co.elastic.clients.elasticsearch._types.aggregations.LongTermsAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
 import co.elastic.clients.elasticsearch._types.mapping.FieldType;
+import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
+import co.elastic.clients.json.JsonData;
 import co.elastic.clients.elasticsearch._types.ScriptSortType;
 
 
@@ -2072,10 +2078,30 @@ public class ProductRepository {
 
 	/**
 	 * Bulk partial update: replaces the changed top-level fields of each product, such
-	 * as {@code price}, as a full indexation would (GOU-1784).
+	 * as {@code price}, as a full indexation would (GOU-1784). A product whose holder carries a vertical with its own
+	 * index is updated there too, by the same script in the same bulk (ADR 0026).
 	 * @param partialItemsResults
+	 * @throws BulkFailureException holding the products the global index refused; the others are written
 	 */
 	public void bulkUpdateDocument(Collection<ProductPartialUpdateHolder> partialItemsResults) {
+	    if (indexWriter.writesVerticals()) {
+	        List<ScriptedUpdate> updates = mergePartialUpdates(partialItemsResults).stream()
+	                .map(p -> new ScriptedUpdate(String.valueOf(p.getProductId()), p.getVertical(), PARTIAL_UPDATE_SCRIPT,
+	                        Map.of("changes", JsonData.of(p.getChanges()))))
+	                .toList();
+	        Map<String, FailureDetails> failed = new LinkedHashMap<>();
+	        ElasticsearchTemplate template = (ElasticsearchTemplate) elasticsearchOperations;
+	        for (BulkResponseItem item : template.execute(client -> indexWriter.update(client,
+	                currentIndex().getIndexName(), updates, updateRetryOnConflict, ProductIndexWriter.refresh(template)))) {
+	            if (item.error() != null) {
+	                failed.put(item.id(), new FailureDetails(item.status(), item.error().reason()));
+	            }
+	        }
+	        if (!failed.isEmpty()) {
+	            throw new BulkFailureException("Bulk operation has failures [" + failed + "]", failed);
+	        }
+	        return;
+	    }
 	    List<UpdateQuery> updateQueries = mergePartialUpdates(partialItemsResults).stream()
 	        .map(product -> UpdateQuery.builder(String.valueOf(product.getProductId()))
 	                .withScript(PARTIAL_UPDATE_SCRIPT)
@@ -2100,6 +2126,9 @@ public class ProductRepository {
                                         partial.getProductId(),
                                         ProductPartialUpdateHolder::new);
                         merged.getChanges().putAll(partial.getChanges());
+                        if (partial.getVertical() != null) {
+                                merged.setVertical(partial.getVertical());
+                        }
                 }
                 return mergedByProductId.values();
         }

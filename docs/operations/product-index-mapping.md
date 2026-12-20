@@ -29,7 +29,19 @@ index. Not empty:
 - an item refused by a vertical index is counted with the full indexation
   rejections and logged at ERROR (`vertical index items refused by
   Elasticsearch, global writes kept`); the global write is kept and the nightly
-  batch rewrites the vertical.
+  batch rewrites the vertical;
+- scripted updates (realtime partial updates, datasource purge OFFERS, expired
+  price sweep, backfill engine) run the same painless script on the global
+  index and on the vertical alias, in the same bulk (GOU-4650). The vertical
+  comes with the product (`ProductPartialUpdateHolder`, or the `vertical` field
+  read with it). A product missing from its vertical index is skipped there
+  (`document_missing_exception`, not counted): the batch adds it. A backfill
+  restore writes the global index only (the backup holds no vertical).
+
+Writers outside `ProductIndexWriter`: `NatureBackfillOperation` targets the
+products without vertical only (query and script); `clearScores` skips the
+products of the batched verticals, which include every listed vertical;
+`BackupService` copies to a new physical index, not to the live aliases.
 
 ## Who writes it
 

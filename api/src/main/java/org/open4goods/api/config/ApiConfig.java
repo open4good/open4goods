@@ -301,8 +301,9 @@ public class ApiConfig {
 	 */
 	@Bean
 	BackfillService backfillService(ElasticsearchClient elasticsearchClient,
-			@Value(Product.INDEX_NAME) String productIndex) {
-		return new BackfillService(new BackfillEngine(elasticsearchClient, productIndex, BACKFILL_KEEP_ALIVE),
+			@Value(Product.INDEX_NAME) String productIndex, ProductRepository productRepository) {
+		return new BackfillService(new BackfillEngine(elasticsearchClient, productIndex, BACKFILL_KEEP_ALIVE,
+				productRepository.getIndexWriter()),
 				Path.of(apiProperties.getBackfillStatusFile()), Path.of(apiProperties.getBackfillBackupFolder()));
 	}
 

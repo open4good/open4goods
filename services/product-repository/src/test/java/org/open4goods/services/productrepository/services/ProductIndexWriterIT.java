@@ -9,6 +9,9 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductPartialUpdateField;
+import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
@@ -27,7 +30,7 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 /**
  * {@link ProductIndexWriter} on a real Elasticsearch (ADR 0026, section 2): the global index and the vertical aliases
  * {@code products-v-tv}, {@code products-v-smartphones} and {@code products-v-laptop}, the last one on a
- * write-blocked index.
+ * write-blocked index: full writes and partial updates through {@link ProductRepository}.
  */
 @Testcontainers
 class ProductIndexWriterIT {
@@ -143,5 +146,37 @@ class ProductIndexWriterIT {
 
 		assertThat(holds(Product.DEFAULT_REPO, product)).isFalse();
 		assertThat(holds("products-v-tv", product)).isFalse();
+	}
+
+	@Test
+	void partialUpdateOfAVerticalProductUpdatesBothIndexes() {
+		IndexationConfig config = new IndexationConfig();
+		config.setProductWorkers(0);
+		config.setPartialProductWorkers(0);
+		ProductRepository repository = new ProductRepository(config, operations, List.of("tv"));
+		Product tv = product("tv");
+		Product notYetInItsIndex = product("tv");
+		Product unclassified = product(null);
+		repository.getIndexWriter().index(List.of(tv, unclassified), GLOBAL);
+		operations.save(notYetInItsIndex, GLOBAL);
+
+		repository.bulkUpdateDocument(List.of(offers(tv, 3), offers(notYetInItsIndex, 4), offers(unclassified, 5)));
+
+		assertThat(offersCount(Product.DEFAULT_REPO, tv)).isEqualTo(3);
+		assertThat(offersCount("products-v-tv", tv)).isEqualTo(3);
+		assertThat(offersCount(Product.DEFAULT_REPO, notYetInItsIndex)).isEqualTo(4);
+		assertThat(holds("products-v-tv", notYetInItsIndex)).as("added by the batch, not by a partial update").isFalse();
+		assertThat(offersCount(Product.DEFAULT_REPO, unclassified)).isEqualTo(5);
+		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+	}
+
+	private static ProductPartialUpdateHolder offers(Product product, int offersCount) {
+		ProductPartialUpdateHolder update = new ProductPartialUpdateHolder(product.getId(), product.getVertical());
+		update.addChange(ProductPartialUpdateField.OFFERS_COUNT, offersCount);
+		return update;
+	}
+
+	private static Object offersCount(String index, Product product) {
+		return operations.get(String.valueOf(product.getId()), Map.class, IndexCoordinates.of(index)).get("offersCount");
 	}
 }

@@ -1,5 +1,6 @@
 package org.open4goods.services.productrepository.services;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -27,11 +28,13 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.query.IndexQuery;
 import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
+import co.elastic.clients.json.JsonData;
 
 /**
  * The single writer of product documents (ADR 0026, section 2). A full write indexes the global products index and,
@@ -42,6 +45,7 @@ import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
  * the global index for the ids of the page ({@code mget}, at most {@value #PAGE_SIZE} ids) and deletes the id from the
  * previous vertical index when it differs. An item refused by a vertical index is counted in the
  * {@link IndexationRejections} and logged; it never fails the global write, the nightly batch rewrites the vertical.
+ * A scripted update ({@link #update}) runs the same painless script on both targets, in the same bulk.
  * With an empty list, every write is the request of the former {@code ProductRepository} writes.
  */
 public class ProductIndexWriter {
@@ -73,6 +77,30 @@ public class ProductIndexWriter {
 		if (!this.verticals.isEmpty()) {
 			logger.info("Products of verticals {} are also written to their vertical index", new TreeSet<>(this.verticals));
 		}
+	}
+
+	/**
+	 * A painless update of a few fields of one product.
+	 *
+	 * @param id the product id
+	 * @param vertical the product's vertical, as read with it; null when it has none
+	 * @param script painless source, run on the global index and on the index of {@code vertical}
+	 * @param params script parameters
+	 */
+	public record ScriptedUpdate(String id, String vertical, String script, Map<String, JsonData> params) {
+
+		BulkOperation operation(String index, int retryOnConflict, boolean requireAlias) {
+			return BulkOperation.of(o -> o.update(u -> u.index(index).id(id).retryOnConflict(retryOnConflict)
+					.requireAlias(requireAlias ? Boolean.TRUE : null)
+					.action(a -> a.script(sc -> sc.source(src -> src.scriptString(script)).lang("painless").params(params)))));
+		}
+	}
+
+	/**
+	 * @return true when some vertical is written to its own index
+	 */
+	public boolean writesVerticals() {
+		return !verticals.isEmpty();
 	}
 
 	/**
@@ -146,6 +174,33 @@ public class ProductIndexWriter {
 		}
 	}
 
+	/**
+	 * Sends scripted updates in one bulk: each one on the global index and, when its vertical is listed, on the index
+	 * of its vertical. A product missing from its vertical index is skipped there (the batch adds it); another item
+	 * refused by a vertical index is counted in the {@link IndexationRejections} and logged. With no vertical item,
+	 * the request is {@code client.bulk(index, refresh, operations)} of the global updates.
+	 *
+	 * @param client the client that sends the bulk
+	 * @param global the global products index or alias
+	 * @param updates the updates, one per product
+	 * @param retryOnConflict retries on a version conflict
+	 * @param refresh refresh of the request, null for the default
+	 * @return the items of the global updates, in the order of {@code updates}
+	 * @throws IOException when the bulk cannot be sent
+	 */
+	public List<BulkResponseItem> update(ElasticsearchClient client, String global, List<ScriptedUpdate> updates,
+			int retryOnConflict, Refresh refresh) throws IOException {
+		Bulk bulk = new Bulk();
+		for (ScriptedUpdate update : updates) {
+			bulk.add(null, update.operation(global, retryOnConflict, false));
+			String vertical = listed(update.vertical());
+			if (vertical != null) {
+				bulk.add(vertical, update.operation(verticalIndex(vertical), retryOnConflict, true));
+			}
+		}
+		return bulk.globalItems(client.bulk(b -> bulk.request(b, global, refresh)));
+	}
+
 	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {
 		// The vertical held by the global index, updated as the page writes it: an id twice in a page moves once
 		Map<Long, String> stored = storedVerticals(page, global);
@@ -188,6 +243,26 @@ public class ProductIndexWriter {
 		return stored;
 	}
 
+	/**
+	 * @param template a template
+	 * @return the refresh of a bulk sent with its refresh policy, null for the default
+	 */
+	static Refresh refresh(ElasticsearchTemplate template) {
+		RefreshPolicy policy = template.getRefreshPolicy();
+		return policy == null ? null : switch (policy) {
+		case IMMEDIATE -> Refresh.True;
+		case WAIT_UNTIL -> Refresh.WaitFor;
+		case NONE -> Refresh.False;
+		};
+	}
+
+	private ElasticsearchTemplate template() {
+		if (!(operations instanceof ElasticsearchTemplate template)) {
+			throw new IllegalStateException("Vertical indexes need an ElasticsearchTemplate, not " + operations);
+		}
+		return template;
+	}
+
 	private String listed(String vertical) {
 		return vertical != null && verticals.contains(vertical) ? vertical : null;
 	}
@@ -204,33 +279,46 @@ public class ProductIndexWriter {
 			targets.add(vertical);
 		}
 
-		/** @return the global items refused, by id; the vertical ones are counted and logged */
+		/** Sends through the template, with its refresh policy. @return the global items refused, by id */
 		Map<String, FailureDetails> execute() {
-			if (!(operations instanceof ElasticsearchTemplate template)) {
-				throw new IllegalStateException("Vertical indexes need an ElasticsearchTemplate, not " + operations);
-			}
-			BulkRequest.Builder request = new BulkRequest.Builder().operations(items);
-			RefreshPolicy refresh = template.getRefreshPolicy();
-			if (refresh != null) {
-				request.refresh(switch (refresh) {
-				case IMMEDIATE -> Refresh.True;
-				case WAIT_UNTIL -> Refresh.WaitFor;
-				case NONE -> Refresh.False;
-				});
-			}
-			BulkResponse response = template.execute(client -> client.bulk(request.build()));
+			ElasticsearchTemplate template = template();
+			BulkResponse response = template.execute(client -> client.bulk(b -> request(b, null, refresh(template))));
 			Map<String, FailureDetails> global = new LinkedHashMap<>();
+			for (BulkResponseItem item : globalItems(response)) {
+				if (item.error() != null) {
+					global.put(item.id(), new FailureDetails(item.status(), item.error().reason()));
+				}
+			}
+			return global;
+		}
+
+		BulkRequest.Builder request(BulkRequest.Builder request, String index, Refresh refresh) {
+			request.operations(items);
+			if (index != null) {
+				request.index(index);
+			}
+			if (refresh != null) {
+				request.refresh(refresh);
+			}
+			return request;
+		}
+
+		/**
+		 * Counts and logs the refused vertical items, a document missing from a vertical index excepted.
+		 *
+		 * @return the global items, in order
+		 */
+		List<BulkResponseItem> globalItems(BulkResponse response) {
+			List<BulkResponseItem> global = new ArrayList<>();
 			Map<String, FailureDetails> vertical = new LinkedHashMap<>();
 			List<BulkResponseItem> responses = response.items();
 			for (int i = 0; i < responses.size(); i++) {
 				BulkResponseItem item = responses.get(i);
-				if (item.error() != null) {
-					FailureDetails details = new FailureDetails(item.status(), item.error().reason());
-					if (targets.get(i) == null) {
-						global.put(item.id(), details);
-					} else {
-						vertical.put(verticalIndex(targets.get(i)) + "/" + item.id(), details);
-					}
+				if (targets.get(i) == null) {
+					global.add(item);
+				} else if (item.error() != null && !"document_missing_exception".equals(item.error().type())) {
+					vertical.put(verticalIndex(targets.get(i)) + "/" + item.id(),
+							new FailureDetails(item.status(), item.error().reason()));
 				}
 			}
 			if (!vertical.isEmpty()) {
