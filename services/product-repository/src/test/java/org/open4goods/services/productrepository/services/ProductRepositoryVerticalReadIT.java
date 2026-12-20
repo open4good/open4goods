@@ -64,8 +64,8 @@ class ProductRepositoryVerticalReadIT {
             p.setOffersCount(i % 3 == 0 ? 1 : 0);
             p.getOfferNames().add("Glacière électrique 32 l " + i);
             return p;
-        }).toList(), IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        }).toList(), IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     private static VerticalConfig vertical(String id) {

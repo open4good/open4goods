@@ -67,9 +67,9 @@ class ProductRepositoryAdaptiveExportIT {
             p.setVertical(id % 3 == 0 ? "tv" : "washing-machine");
             p.getOfferNames().add("Product " + id);
             return p;
-        }).toList(), IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.save(laptop(), IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        }).toList(), IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.save(laptop(), IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @Test

@@ -41,7 +41,7 @@ class ProductIndexWriterIT {
 			.withEnv("xpack.security.enabled", "false")
 			.withEnv("discovery.type", "single-node");
 
-	private static final IndexCoordinates GLOBAL = IndexCoordinates.of(Product.DEFAULT_REPO);
+	private static final IndexCoordinates GLOBAL = IndexCoordinates.of(Product.INDEX_ALIAS);
 
 	/** The writer does not depend on the generated vertical mapping */
 	private static final String VERTICAL_MAPPING = "{\"dynamic\": false, \"properties\": {\"vertical\": {\"type\": \"keyword\"}}}";
@@ -114,9 +114,9 @@ class ProductIndexWriterIT {
 		leaving.setVertical(null);
 		writer.index(List.of(unclassified, leaving, unlisted), GLOBAL);
 
-		assertThat(holds(Product.DEFAULT_REPO, unclassified)).isTrue();
-		assertThat(holds(Product.DEFAULT_REPO, leaving)).isTrue();
-		assertThat(holds(Product.DEFAULT_REPO, unlisted)).isTrue();
+		assertThat(holds(Product.INDEX_ALIAS, unclassified)).isTrue();
+		assertThat(holds(Product.INDEX_ALIAS, leaving)).isTrue();
+		assertThat(holds(Product.INDEX_ALIAS, unlisted)).isTrue();
 		assertThat(holds("products-v-tv", leaving)).isFalse();
 		assertThat(operations.indexOps(IndexCoordinates.of("products-v-washing-machine")).exists()).isFalse();
 		assertThat(rejections.snapshot().total()).isZero();
@@ -129,8 +129,8 @@ class ProductIndexWriterIT {
 
 		writer.index(List.of(laptop, tv), GLOBAL);
 
-		assertThat(holds(Product.DEFAULT_REPO, laptop)).isTrue();
-		assertThat(holds(Product.DEFAULT_REPO, tv)).isTrue();
+		assertThat(holds(Product.INDEX_ALIAS, laptop)).isTrue();
+		assertThat(holds(Product.INDEX_ALIAS, tv)).isTrue();
 		assertThat(holds("products-v-tv", tv)).isTrue();
 		IndexationRejections.Snapshot refused = rejections.snapshot();
 		assertThat(refused.total()).isEqualTo(1);
@@ -144,7 +144,7 @@ class ProductIndexWriterIT {
 
 		writer.delete(product, GLOBAL);
 
-		assertThat(holds(Product.DEFAULT_REPO, product)).isFalse();
+		assertThat(holds(Product.INDEX_ALIAS, product)).isFalse();
 		assertThat(holds("products-v-tv", product)).isFalse();
 	}
 
@@ -162,11 +162,11 @@ class ProductIndexWriterIT {
 
 		repository.bulkUpdateDocument(List.of(offers(tv, 3), offers(notYetInItsIndex, 4), offers(unclassified, 5)));
 
-		assertThat(offersCount(Product.DEFAULT_REPO, tv)).isEqualTo(3);
+		assertThat(offersCount(Product.INDEX_ALIAS, tv)).isEqualTo(3);
 		assertThat(offersCount("products-v-tv", tv)).isEqualTo(3);
-		assertThat(offersCount(Product.DEFAULT_REPO, notYetInItsIndex)).isEqualTo(4);
+		assertThat(offersCount(Product.INDEX_ALIAS, notYetInItsIndex)).isEqualTo(4);
 		assertThat(holds("products-v-tv", notYetInItsIndex)).as("added by the batch, not by a partial update").isFalse();
-		assertThat(offersCount(Product.DEFAULT_REPO, unclassified)).isEqualTo(5);
+		assertThat(offersCount(Product.INDEX_ALIAS, unclassified)).isEqualTo(5);
 		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
 	}
 

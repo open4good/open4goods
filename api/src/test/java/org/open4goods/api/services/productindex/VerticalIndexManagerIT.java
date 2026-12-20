@@ -191,7 +191,7 @@ class VerticalIndexManagerIT {
 
 	@Test
 	void createdIndexHoldsTheWholeVerticalBeforeItsAliasExists() throws IOException {
-		IndexCoordinates global = IndexCoordinates.of(Product.DEFAULT_REPO);
+		IndexCoordinates global = IndexCoordinates.of(Product.INDEX_ALIAS);
 		operations.indexOps(Product.class).createWithMapping();
 		operations.save(List.of(product(1, "it-e", false), product(2, "it-e", true), product(3, "laptop", false)),
 				global);

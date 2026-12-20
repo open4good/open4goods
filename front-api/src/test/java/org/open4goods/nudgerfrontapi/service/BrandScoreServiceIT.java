@@ -135,8 +135,8 @@ class BrandScoreServiceIT {
         products.add(methodology(product(id++, "fridge", "LIEBHERR", 14, now), 1));
         products.add(methodology(product(id++, "fridge", "LIEBHERR", 20, now), 2));
 
-        operations.save(products, IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.save(products, IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @BeforeEach

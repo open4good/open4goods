@@ -1081,7 +1081,7 @@ public class ProductRepository {
 
 	/**
 	 * Products index or alias this repository reads and writes: {@code product-index.name}, else
-	 * {@value Product#DEFAULT_REPO} (GOU-4647).
+	 * the alias {@value Product#INDEX_ALIAS} (GOU-4647, GOU-4677).
 	 *
 	 * @return the coordinates resolved from {@link Product}'s {@code @Document}
 	 */

@@ -92,7 +92,7 @@ class ProductRepositorySourceAttributionsIT {
     @Test
     void storesAndReadsBackTheAttributions() throws Exception {
         repository.forceIndex(attributedProduct(ID));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         Product read = repository.getById(ID);
 
@@ -106,9 +106,9 @@ class ProductRepositorySourceAttributionsIT {
     @SuppressWarnings("unchecked")
     void doesNotIndexTheAttributionContent() {
         repository.forceIndex(attributedProduct(ID + 1));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
-        Map<String, Object> properties = (Map<String, Object>) operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO))
+        Map<String, Object> properties = (Map<String, Object>) operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS))
                 .getMapping().get("properties");
         Map<String, Object> mapping = (Map<String, Object>) properties.get("sourceAttributions");
         assertThat(String.valueOf(mapping.get("dynamic"))).isEqualTo("false");
@@ -118,7 +118,7 @@ class ProductRepositorySourceAttributionsIT {
                 .withQuery(q -> q.match(m -> m.field("sourceAttributions." + SOURCE + ".recordUrl")
                         .query(ATTRIBUTION.recordUrl())))
                 .build();
-        assertThat(operations.count(byUrl, Product.class, IndexCoordinates.of(Product.DEFAULT_REPO))).isZero();
+        assertThat(operations.count(byUrl, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS))).isZero();
     }
 
     @Test
@@ -155,8 +155,8 @@ class ProductRepositorySourceAttributionsIT {
                 .forEach(attribution -> ((Map<String, Object>) attribution).remove("scope"));
         assertThat(source.toJson()).doesNotContain("\"scope\"");
         operations.index(new IndexQueryBuilder().withId(String.valueOf(ID + 3)).withSource(source.toJson()).build(),
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         Product read = repository.getById(ID + 3);
 
@@ -172,7 +172,7 @@ class ProductRepositorySourceAttributionsIT {
         Product product = attributedProduct(ID + 4);
         product.getSourceAttributions().put("epeat", family);
         repository.forceIndex(product);
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         Product read = repository.getById(ID + 4);
 

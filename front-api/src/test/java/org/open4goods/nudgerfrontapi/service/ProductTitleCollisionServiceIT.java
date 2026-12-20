@@ -90,8 +90,8 @@ class ProductTitleCollisionServiceIT {
                 blueGalaxy,
                 iPhone(LARGER, "smartphones", "NOIR", 256.0),
                 iPhone(OTHER_VERTICAL, "tablets", "NOIR", 128.0)),
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     @Test

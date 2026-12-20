@@ -84,8 +84,8 @@ class DatasourcePurgeServiceIT {
         index.create(settings, index.createMapping());
 
         operations.save(List.of(product(OFFERS_PURGED, "fnac.com"), product(ALL_PURGED, "boulanger.com")),
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     /** A product with the vectors, attributes and resources the purge must keep, and offers of two datasources. */
@@ -139,11 +139,11 @@ class DatasourcePurgeServiceIT {
         DatasourcePurgeService service = new DatasourcePurgeService(repository,
                 statusFolder.resolve(scope + "-status.json"), 1);
         service.purge(datasource, scope, false);
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     private static void assertKeptAfterPurge(long id) {
-        Product product = operations.get(String.valueOf(id), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+        Product product = operations.get(String.valueOf(id), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 
         assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
                 .containsExactly("darty.com");

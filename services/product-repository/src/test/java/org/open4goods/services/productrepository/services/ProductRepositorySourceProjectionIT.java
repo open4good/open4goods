@@ -86,8 +86,8 @@ class ProductRepositorySourceProjectionIT {
         settings.put("index.mapping.exclude_source_vectors", false);
         index.create(settings, index.createMapping());
 
-        operations.save(List.of(completeProduct(ID), completeProduct(ID + 1)), IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+        operations.save(List.of(completeProduct(ID), completeProduct(ID + 1)), IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
     }
 
     /** A product holding the dense vectors, offers, attributes and resources that a partial read must not drop. */
@@ -161,7 +161,7 @@ class ProductRepositorySourceProjectionIT {
                 .withSourceFilter(ProductRepository.customSourceFilter(CANDIDATE_FIELDS, null))
                 .build();
 
-        List<Product> products = repository.search(query, Product.DEFAULT_REPO).getSearchHits().stream()
+        List<Product> products = repository.search(query, Product.INDEX_ALIAS).getSearchHits().stream()
                 .map(SearchHit::getContent).toList();
 
         assertThat(products).hasSize(2).allSatisfy(product -> {
@@ -179,7 +179,7 @@ class ProductRepositorySourceProjectionIT {
 
     @Test
     void fullProjectionStillReadsTheVectors() {
-        Product product = operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+        Product product = operations.get(String.valueOf(ID), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 
         assertThat(product.getEmbedding()).hasSize(512);
         assertThat(product.getResources()).singleElement()

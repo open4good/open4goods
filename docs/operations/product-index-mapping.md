@@ -1,16 +1,19 @@
 # Products index mapping at startup (GOU-1835)
 
 This note says which application writes the settings and mapping of the
-products index `products-moustik`, when, and which log lines to look for when
+products index (alias `products` over `products-moustik`), when, and which log lines to look for when
 it fails.
 
 ## Which index
 
-The index is the Spring property `product-index.name`, default
-`products-moustik`; it becomes the alias `products` by the steps of
-[product-index-alias.md](product-index-alias.md) (ADR 0026, GOU-4647). Under
-the alias, the `api` never creates the index, and the field limit below is
-read and raised on each concrete index behind it.
+The index is the Spring property `product-index.name`, default the alias
+`products` over the concrete index `products-moustik`
+([product-index-alias.md](product-index-alias.md), ADR 0026, GOU-4647,
+GOU-4677). The `api` creates the index only when the property names
+`products-moustik`; under the alias it never creates it (an absent alias is a
+failed attempt), and the field limit below is read and raised on each concrete
+index behind it. The `GET products-moustik/...` commands below answer the same
+through `products`.
 
 ## Vertical indexes (ADR 0026, lot 2)
 
@@ -188,7 +191,8 @@ last successful startup are missing from the mapping until the next restart.
 ## Log lines
 
 All lines come from `org.open4goods.api.services.ProductIndexMappingRunner` in
-the `api` log and start with `Products index mapping: index products-moustik`.
+the `api` log and start with `Products index mapping: index products` (the
+alias; `index products-moustik` before GOU-4677).
 Beta and prod set `org.open4goods` to `warn`; `api/src/main/resources/application.yml`
 keeps this logger at `INFO` so the result line stays visible.
 

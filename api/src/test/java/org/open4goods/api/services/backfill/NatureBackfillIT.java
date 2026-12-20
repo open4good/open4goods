@@ -54,7 +54,7 @@ class NatureBackfillIT {
 			.withEnv("xpack.security.enabled", "false")
 			.withEnv("discovery.type", "single-node");
 
-	private static final String INDEX = Product.DEFAULT_REPO;
+	private static final String INDEX = Product.INDEX_ALIAS;
 	private static final String SPARE = "PIECES DETACHEES LAVE-LINGE > JOINT HUBLOT";
 	private static final long NOW = Instant.now().toEpochMilli();
 	private static final long TEN_DAYS_AGO = Instant.now().minus(Duration.ofDays(10)).toEpochMilli();

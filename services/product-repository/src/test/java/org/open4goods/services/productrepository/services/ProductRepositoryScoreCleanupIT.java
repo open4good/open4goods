@@ -80,7 +80,7 @@ class ProductRepositoryScoreCleanupIT {
 
 	@SuppressWarnings("unchecked")
 	private static Map<String, Object> source(long id) {
-		return operations.get(String.valueOf(id), Map.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+		return operations.get(String.valueOf(id), Map.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 	}
 
 	@Test
@@ -93,8 +93,8 @@ class ProductRepositoryScoreCleanupIT {
 		Product excludedOfABatchedVertical = scored(105, "washing-machine", true);
 		Product neverScored = new Product(106L);
 		operations.save(List.of(excludedWithoutVertical, withoutVertical, ofAnUnbatchedVertical, rated,
-				excludedOfABatchedVertical, neverScored), IndexCoordinates.of(Product.DEFAULT_REPO));
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+				excludedOfABatchedVertical, neverScored), IndexCoordinates.of(Product.INDEX_ALIAS));
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
 		assertThat(repository.countScoredOutsideVerticals(BATCHED)).isEqualTo(3);
 		List<Long> ids;
@@ -104,14 +104,14 @@ class ProductRepositoryScoreCleanupIT {
 		assertThat(ids).containsExactlyInAnyOrder(101L, 102L, 103L);
 
 		repository.clearScores(ids, BATCHED);
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
 		for (long id : ids) {
 			Map<String, Object> source = source(id);
 			assertThat((Map<String, Object>) source.get("scores")).as("scores of %s", id).isEmpty();
 			assertThat((Map<String, Object>) source.get("ranking")).as("ranking of %s", id).isEmpty();
 			assertThat(source).as("product %s", id).doesNotContainKey("impactScoreMeta").containsKey("offersCount");
-			Product read = operations.get(String.valueOf(id), Product.class, IndexCoordinates.of(Product.DEFAULT_REPO));
+			Product read = operations.get(String.valueOf(id), Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
 			assertThat(read.ecoscore()).isNull();
 			assertThat(read.getRanking().getGlobalPosition()).isZero();
 			assertThat(read.getImpactScoreMeta()).isNull();
@@ -129,10 +129,10 @@ class ProductRepositoryScoreCleanupIT {
 	@SuppressWarnings("unchecked")
 	void leavesAProductThatJoinedABatchedVerticalSinceItWasRead() {
 		Product joined = scored(201, "tv", false);
-		operations.save(joined, IndexCoordinates.of(Product.DEFAULT_REPO));
+		operations.save(joined, IndexCoordinates.of(Product.INDEX_ALIAS));
 
 		repository.clearScores(List.of(201L), BATCHED);
-		operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
 		assertThat((Map<String, Object>) source(201).get("scores")).containsKey("ECOSCORE");
 	}

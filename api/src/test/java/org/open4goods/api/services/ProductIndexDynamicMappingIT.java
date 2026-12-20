@@ -75,7 +75,7 @@ class ProductIndexDynamicMappingIT {
 
     @AfterEach
     void cleanUp() throws IOException {
-        client.indices().delete(r -> r.index(Product.DEFAULT_REPO).ignoreUnavailable(true));
+        client.indices().delete(r -> r.index(Product.INDEX_ALIAS).ignoreUnavailable(true));
     }
 
     @Test
@@ -86,7 +86,7 @@ class ProductIndexDynamicMappingIT {
         assertThat(mappedPaths()).contains("scores.ECOSCORE.value", "attributes.indexed.WEIGHT.numericValue");
         long fieldsBefore = fieldCount();
 
-        assertThat(client.indices().putMapping(r -> r.index(Product.DEFAULT_REPO)
+        assertThat(client.indices().putMapping(r -> r.index(Product.INDEX_ALIAS)
                 .withJson(new StringReader(DYNAMIC_FALSE))).acknowledged()).isTrue();
 
         assertThat(productOperations.getMapping()).extractingByKey("properties").asInstanceOf(MAP)
@@ -121,11 +121,11 @@ class ProductIndexDynamicMappingIT {
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> source(long id) throws IOException {
-        return client.get(g -> g.index(Product.DEFAULT_REPO).id(String.valueOf(id)), Map.class).source();
+        return client.get(g -> g.index(Product.INDEX_ALIAS).id(String.valueOf(id)), Map.class).source();
     }
 
     private static long hits(String field) throws IOException {
-        return client.search(s -> s.index(Product.DEFAULT_REPO).query(q -> q.exists(e -> e.field(field))), Void.class)
+        return client.search(s -> s.index(Product.INDEX_ALIAS).query(q -> q.exists(e -> e.field(field))), Void.class)
                 .hits().total().value();
     }
 

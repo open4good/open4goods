@@ -97,8 +97,8 @@ class ProductRepositorySitemapExportIT {
                 scoredWith(product(9, "oven", false, 3.0, false), 2), // no offer, V2 score
                 product(10, "oven", false, 2.0, false),               // no offer, legacy score (no version)
                 scoredWith(product(11, "oven", true, 1.0, false), 2)), // offer, V2 score
-                IndexCoordinates.of(Product.DEFAULT_REPO));
-        operations.indexOps(IndexCoordinates.of(Product.DEFAULT_REPO)).refresh();
+                IndexCoordinates.of(Product.INDEX_ALIAS));
+        operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
 
         List<Long> ids;
         try (var stream = repository.exportVerticalForSitemap("tv", 1)) {

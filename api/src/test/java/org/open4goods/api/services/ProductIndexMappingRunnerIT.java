@@ -101,7 +101,7 @@ class ProductIndexMappingRunnerIT {
                 .connectedTo(ELASTICSEARCH.getHttpHostAddress())
                 .build();
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
-        operations = operations(new StandardEnvironment());
+        operations = operations(concreteEnvironment());
     }
 
     /** The template as Spring Boot builds it, its mapping context reading {@code environment}. */
@@ -250,8 +250,8 @@ class ProductIndexMappingRunnerIT {
     }
 
     /**
-     * GOU-4647: with {@code product-index.name: products} over {@code products-moustik}, the repository and the
-     * mapping step address the alias; the limit is read and raised through it, never lowered.
+     * GOU-4647, GOU-4677: without {@code product-index.name}, the default is the alias {@code products} over
+     * {@code products-moustik}; the repository and the mapping step address the alias; the limit is read and raised through it, never lowered.
      */
     @Test
     void c7_aliasNamedByThePropertyIsReadAndWritten() throws Exception {
@@ -280,7 +280,7 @@ class ProductIndexMappingRunnerIT {
         assertThat(repository.getById(8422248097048L)).isNotNull();
     }
 
-    /** GOU-4647: the property set before the alias exists never creates an empty index named products. */
+    /** GOU-4647, GOU-4677: the default name before the alias exists never creates an empty index named products. */
     @Test
     void c8_absentAliasIsNotCreatedAsAnIndex() throws IOException {
         ProductIndexMappingRunner runner = new ProductIndexMappingRunner(operations(aliasEnvironment()), client,
@@ -295,8 +295,14 @@ class ProductIndexMappingRunnerIT {
                 .contains("index products, failed after 3 attempts");
     }
 
+    /** No {@code product-index.name}: the default of {@link Product}, the alias (GOU-4677). */
     private static Environment aliasEnvironment() {
-        return new MockEnvironment().withProperty(Product.INDEX_NAME_PROPERTY, Product.INDEX_ALIAS);
+        return new StandardEnvironment();
+    }
+
+    /** {@code product-index.name: products-moustik}, the only name under which the step creates the index. */
+    private static Environment concreteEnvironment() {
+        return new MockEnvironment().withProperty(Product.INDEX_NAME_PROPERTY, Product.DEFAULT_REPO);
     }
 
     /**
