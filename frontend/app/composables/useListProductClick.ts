@@ -14,6 +14,11 @@ export type ListProductClickContext = {
   vertical?: string | null
   /** Rank of the first card of the list minus one (page offset). */
   offset?: number
+  /**
+   * Block of the page holding the list, when the page has several lists of the
+   * same type: `top-rated-inset` for the inset after the standfirst (GOU-4641).
+   */
+  placement?: string
 }
 
 /**
@@ -36,7 +41,7 @@ export const useListProductClick = () => {
   /** Sends the event when `event` comes from a card link; no personal identifier. */
   const trackListProductClick = (
     event: Event,
-    { pageType, vertical, offset = 0 }: ListProductClickContext
+    { pageType, vertical, offset = 0, placement }: ListProductClickContext
   ) => {
     const position = resolveListProductPosition(event)
     if (!position) {
@@ -48,6 +53,7 @@ export const useListProductClick = () => {
         pageType,
         position: offset + position,
         ...(vertical ? { vertical } : {}),
+        ...(placement ? { placement } : {}),
       },
     })
   }

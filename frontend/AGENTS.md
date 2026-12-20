@@ -336,6 +336,15 @@ paragraph, ancestors included).
   in `styles-on-demand`, a sheet linked in the server HTML, they were a second blocking request on an article,
   `tests/ci/blocking-stylesheets.spec.ts`). `CategoryProductCardGrid` remains for `ProductAlternatives` and
   `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
+- "Top rated" inset of DA lot 3 (GOU-4526 variant B, GOU-4641): after the standfirst (first top-level paragraph) of
+  articles and guides, the top of the Impact Score ranking of the page's category, behind
+  `runtimeConfig.public.topRatedInsetEnabled` (`NUXT_PUBLIC_TOP_RATED_INSET_ENABLED`, off by default; removed once the
+  lab check after its release is clean). `shared/utils/top-rated-inset.ts` gives the insertion point and the category:
+  the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a
+  guide; no category, no inset. It reuses `GuideProductGrid` with `trackingPlacement="top-rated-inset"`, sent as
+  `placement` with `product-widget-click` and `list-product-click` so its clicks are not mixed with the widgets of the
+  body, and `ratedOnly` (stopgap while the Impact Score sort of front-api ranks products not rated in V2 among the
+  first ones). The grid gives its `header` and `footer` slots the `total` of the search.
 
 ## DomainLanguage injection
 
