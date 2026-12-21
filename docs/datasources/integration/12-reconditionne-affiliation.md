@@ -156,7 +156,8 @@ Aucun attribut : la source apporte des offres.
 
 - Fait (GOU-4578, GOU-4580) : `ProductCondition.REFURBISHED` existe. `ProductConditionParser` y range
   "RECONDITIONNE", "REFURBISHED", "PRODUIT RECONDITIONNE" et "REFURBUSHED", Amazon "Refurbished", et un
-  nom d'offre qui annonce un reconditionné quand la ligne n'a pas d'état. Les historiques et les
+  nom d'offre qui annonce un reconditionné quand la ligne n'a pas d'état, ou que son état est "neuf"
+  (GOU-4804 : fnac.com, darty.com). Les historiques et les
   tendances restent à deux : neuf, et occasion avec reconditionné (`ProductCondition.bucket()`).
 - Le front sépare neuf et occasion ; le reconditionné compte dans l'occasion, sous son propre libellé
   (GOU-4579).
