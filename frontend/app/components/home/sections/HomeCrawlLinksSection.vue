@@ -5,22 +5,24 @@
     aria-labelledby="home-crawl-links-title"
     data-testid="home-crawl-links"
   >
-    <v-container fluid class="page-column py-8">
-      <h2 id="home-crawl-links-title" class="text-headline-small mt-0 mb-4">
-        {{ t('home.crawlLinks.title') }}
-      </h2>
+    <v-container fluid class="home-section__container py-8">
+      <div class="home-section__inner">
+        <h2 id="home-crawl-links-title" class="text-headline-small mt-0 mb-4">
+          {{ t('home.crawlLinks.title') }}
+        </h2>
 
-      <div class="home-crawl-links__groups">
-        <div v-for="group in groups" :key="group.id">
-          <h3 class="home-crawl-links__header text-title-large">
-            <v-icon :icon="group.icon" size="24" aria-hidden="true" />
-            {{ group.title }}
-          </h3>
-          <ul class="home-crawl-links__list">
-            <li v-for="guide in group.guides" :key="guide.href">
-              <NuxtLink :to="guide.href">{{ guide.label }}</NuxtLink>
-            </li>
-          </ul>
+        <div class="home-crawl-links__groups">
+          <div v-for="group in groups" :key="group.id">
+            <h3 class="home-crawl-links__header text-title-large">
+              <v-icon :icon="group.icon" size="24" aria-hidden="true" />
+              {{ group.title }}
+            </h3>
+            <ul class="home-crawl-links__list">
+              <li v-for="guide in group.guides" :key="guide.href">
+                <NuxtLink :to="guide.href">{{ guide.label }}</NuxtLink>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </v-container>
@@ -51,6 +53,14 @@ const groups = computed(() =>
 </script>
 
 <style scoped lang="sass">
+// Same edges as the other sections of the home page.
+.home-section__container
+  padding-inline: clamp(1.5rem, 5vw, 4rem)
+
+.home-section__inner
+  max-width: 1180px
+  margin: 0 auto
+
 .home-crawl-links
   color: rgb(var(--v-theme-text-primary))
 
