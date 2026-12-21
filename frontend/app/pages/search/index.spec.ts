@@ -356,7 +356,7 @@ describe('search page', () => {
       expect(wrapper.find('.search-page__no-results').exists()).toBe(false)
       const empty = wrapper.get('[data-test="search-empty-state"]')
       expect(empty.text()).toContain(
-        'Vérifiez l\'orthographe, essayez une marque ou une référence, ou partez d\'une catégorie notée.'
+        "Vérifiez l'orthographe, essayez une marque ou une référence, ou partez d'une catégorie notée."
       )
       // One link per rated category, in their order; the disabled one is left out.
       expect(
@@ -417,9 +417,9 @@ describe('search page', () => {
       expect(block.get('.search-result-group__bar').text()).toContain(
         'Accessoires et pièces détachées'
       )
-      expect(block.find('[data-test="search-result-group-link"]').exists()).toBe(
-        false
-      )
+      expect(
+        block.find('[data-test="search-result-group-link"]').exists()
+      ).toBe(false)
     })
 
     const noQuery: MountOptions = {
@@ -451,7 +451,16 @@ describe('search page', () => {
       )
       const column = wrapper.get('.search-page__column')
       expect(column.get('h2').text()).toBe('Produits les plus proposés')
-      expect(column.text()).toContain('Classés par nombre d\'offres, notés ou non.')
+      expect(column.text()).toContain(
+        "Classés par nombre d'offres, notés ou non."
+      )
+    })
+
+    it('allumé, sans requête ni produit du catalogue, montre les catégories sans le conseil de recherche', async () => {
+      const wrapper = await mountV2('', [], [], [])
+      const empty = wrapper.get('[data-test="search-empty-state"]')
+      expect(empty.text()).not.toContain("Vérifiez l'orthographe")
+      expect(empty.findAll('.category-illustrated-grid a')).toHaveLength(1)
     })
   })
 })

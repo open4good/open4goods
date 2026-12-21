@@ -267,13 +267,6 @@ export const aggregationsOnlySearchResponse = (
   return { ...response, products: { ...response.products, data: [] } }
 }
 
-/**
- * Vertical fields the search page reads: group title and link, card chips
- * (`popularAttributes`), category suggestion link.
- *
- * @param vertical vertical config of `/api/categories`
- * @returns the vertical restricted to those fields
- */
 const SEARCH_VERTICAL_KEYS = [
   'id',
   'verticalHomeTitle',
@@ -281,6 +274,13 @@ const SEARCH_VERTICAL_KEYS = [
   'popularAttributes',
 ] as const satisfies readonly (keyof VerticalConfigDto)[]
 
+/**
+ * Vertical fields the search page reads: group title and link, card chips
+ * (`popularAttributes`), category suggestion link.
+ *
+ * @param vertical vertical config of `/api/categories`
+ * @returns the vertical restricted to those fields
+ */
 export const pickSearchVerticalFields = (
   vertical: VerticalConfigDto
 ): VerticalConfigDto =>

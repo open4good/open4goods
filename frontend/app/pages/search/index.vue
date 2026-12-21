@@ -154,7 +154,7 @@
           class="search-page__empty-state"
           data-test="search-empty-state"
         >
-          <p class="text-body-large mb-4">
+          <p v-if="normalizedQuery" class="text-body-large mb-4">
             {{ t('search.states.empty.tip') }}
           </p>
           <CategoryIllustratedGrid :verticals="verticals" />
