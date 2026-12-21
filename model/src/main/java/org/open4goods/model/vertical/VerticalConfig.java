@@ -432,6 +432,13 @@ public class VerticalConfig {
 	@JsonMerge
 	private MasterCanonicalConfig masterCanonical = new MasterCanonicalConfig();
 
+	/**
+	 * Thresholds of the aberrant offers (facade, high and low prices) dropped from the prices of a product of the
+	 * vertical (GOU-4683), set in {@code _default.yml}. Every step is off by default.
+	 */
+	@JsonMerge
+	private PriceOutliersConfig priceOutliers = new PriceOutliersConfig();
+
 	////////////////////
 	// The subsets for this vertical
 	////////////////////
@@ -947,6 +954,14 @@ public class VerticalConfig {
 
 	public void setMasterCanonical(MasterCanonicalConfig masterCanonical) {
 		this.masterCanonical = masterCanonical;
+	}
+
+	public PriceOutliersConfig getPriceOutliers() {
+		return priceOutliers;
+	}
+
+	public void setPriceOutliers(PriceOutliersConfig priceOutliers) {
+		this.priceOutliers = priceOutliers;
 	}
 
 

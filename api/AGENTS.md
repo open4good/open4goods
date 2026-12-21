@@ -851,6 +851,19 @@ retire de `newPricehistory`, `occasionPricehistory`, `newMerchantPricehistory` e
 points de même datasource et de même prix : l'historique se répare à l'agrégation suivante, sans purge manuelle. Un
 point sans datasource (antérieur à GOU-3000) reste.
 
+Sur une fiche de verticale, après la réduction à une offre par (marchand, condition), `refreshPrices` écarte aussi les
+offres **aberrantes** par rapport à la médiane des **autres** offres de la même condition (neuf, ou occasion et
+reconditionné ensemble) (`PriceAggregationService.dropOutlierOffers`, GOU-4683), seuils `priceOutliers` de
+`_default.yml`, surchargeables par verticale (`PriceOutliersConfig`, tout éteint par défaut en Java) : d'abord un prix de
+façade (valeur exacte de `facadePrices`, 9 999 €, au-dessus de `highRatio` fois la médiane d'au moins une autre offre),
+puis un prix haut (> `highRatio` fois la médiane d'au moins `highMinOtherOffers` autres), puis, sur les offres
+restantes, un prix bas (< `lowRatio` fois la médiane d'au moins `lowMinOtherOffers` autres). L'offre sort des offres (donc
+du meilleur prix, de l'offre mise en avant, de la fourchette et du JSON-LD), ses points d'historique sont purgés
+(`purgeHistory`), une ligne INFO donne la raison ; elle revient avec sa prochaine ligne de flux et repasse la règle. Entre
+deux offres seules, le prix ne dit pas laquelle est fausse : les deux restent (le miroir à 59,99 € sur le mini-frigo
+`09331194927325`). Le balayage des prix périmés (sans verticale) n'écarte rien. Mesure et choix des seuils : commentaire
+de `priceOutliers` dans `_default.yml`.
+
 Un attribut qu'aucune source ne donne, ni ses titres (`titleExtraction`), peut prendre une valeur fixe dérivée d'autres
 signaux si son YAML a un bloc `valueDerivation` (GOU-3349, `AttributeValueDerivation`) : `value` (la valeur donnée,
 le code `YES`), `attributes` (clés de configuration ou noms bruts) lus avec `attributePatterns` sur la valeur brute de chaque
