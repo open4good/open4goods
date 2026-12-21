@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - frontend/pnpm-lock.yaml
+      # packageManager (pnpm version) sets the store path, part of the cache version, without touching the lockfile.
+      - frontend/package.json
       - .github/workflows/frontend-caches.yml
   schedule:
     - cron: "17 3 * * 1"
