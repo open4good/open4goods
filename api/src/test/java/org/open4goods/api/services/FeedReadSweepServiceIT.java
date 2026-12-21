@@ -24,6 +24,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -40,6 +41,10 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
@@ -114,8 +119,23 @@ class FeedReadSweepServiceIT {
 	void aDryRunCountsThenOnExpiresTheOffersOfTheFeedAndKeepsConcurrentChanges() throws Exception {
 		FeedReadJournalService journal = journal();
 
-		// Dry run: the counts, nothing written
-		List<FeedSweep> dryRun = service(new ProductRepository(operations), journal, Mode.DRY_RUN).sweepSettledReads(NOW);
+		// Dry run: the counts, nothing written, one INFO line without the feed URL
+		Logger sweepLogger = (Logger) LoggerFactory.getLogger(FeedReadSweepService.class);
+		ListAppender<ILoggingEvent> logs = new ListAppender<>();
+		logs.start();
+		sweepLogger.addAppender(logs);
+		sweepLogger.setLevel(Level.INFO);
+		List<FeedSweep> dryRun;
+		try {
+			dryRun = service(new ProductRepository(operations), journal, Mode.DRY_RUN).sweepSettledReads(NOW);
+		} finally {
+			sweepLogger.detachAppender(logs);
+			sweepLogger.setLevel(null);
+		}
+		assertThat(logs.list).extracting(ILoggingEvent::getFormattedMessage)
+				.filteredOn(line -> line.startsWith("Sweep of feed "))
+				.singleElement().asString()
+				.contains(FEED_A, "4 products, 4 offers, 3 expired (2 shown)").doesNotContain("secret");
 
 		assertThat(dryRun).singleElement().satisfies(sweep -> {
 			assertThat(sweep.feedKey()).isEqualTo(FEED_A);

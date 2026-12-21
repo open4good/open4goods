@@ -64,10 +64,12 @@ the URL), never by its URL, which can carry an API key.
 
 ## Deciding on `on`
 
-Leave `dry-run` on for at least two read cycles of every feed, so that
-`cameBack` has a previous sweep to compare with. Then, per feed, compare
-`cameBack / previousExpired` with the ERROR lines of the aggregation over the
-same window:
+The measure lives in the api process only: a restart (each release) empties
+`GET /feeds/expiry` and the products remembered for `cameBack`. A feed gets a
+`cameBack` only after two sweeps with no restart in between, so count only
+those cycles. `previousExpired = 0` means no previous sweep to compare with,
+not a safe feed. Then, per feed, compare `cameBack / previousExpired` with the
+ERROR lines of the aggregation over the same window:
 
 - When `cameBack` stays low and does not follow aggregation errors, the
   expiries are real and `on` removes them a full cycle earlier than the 48-hour

@@ -898,7 +898,9 @@ products, offers, expired, expiredShown, updated, noop, failed, previousExpired,
 liste vide en `off`. `expiredShown` compte les expirées de `price.offers` (affichées). `cameBack` compte les fiches dont
 l'offre du flux était expirée au balayage d'avant du flux (au plus 10 000 fiches gardées par flux) et que la lecture a
 redonnée : une borne haute des expirations à tort, toutes causes confondues (lot en échec, mise à jour perdue, offre
-retirée puis remise par le marchand). Lecture et décision : [runbook](../docs/operations/offer-expiry-by-feed-read.md).
+retirée puis remise par le marchand). Mesure en mémoire seulement : un redémarrage la vide, `cameBack` demande deux
+balayages du flux sans redémarrage entre eux. Lecture et décision :
+[runbook](../docs/operations/offer-expiry-by-feed-read.md).
 
 Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService` : le balayage d'un gros flux occupe un
 des 5 fils du `TaskScheduler` de `ApiConfig` le temps de lire toutes ses fiches.
