@@ -25,10 +25,6 @@ on:
 
 permissions:
   contents: write
-  # Release notes PR to main (GOU-3341).
-  pull-requests: write
-  # Dispatch of "PR gate" on the release notes branch (GOU-3449).
-  actions: write
 
 jobs:
   release:
@@ -195,23 +191,27 @@ jobs:
       - name: 📝 Build Release Notes (tag)
         # French notes from the squash commits since the previous vX.Y.Z tag by version, with front matter
         # (version, date of the tag, previous) read by frontend/server/utils/releases.ts (GOU-3477). Node builtins only;
-        # the generator comes from this workflow's commit, git runs on the checked out ref.
+        # the generator comes from this workflow's commit, git runs on the checked out ref. `--all` writes the note of
+        # every tag from v1.0.54 on that the deployed ref contains, for /versions (GOU-4821); older notes are committed.
+        # The same note without front matter is the body of the GitHub Release.
         if: steps.meta.outputs.is_tag == 'true'
         shell: bash
         env:
           VERSION: ${{ steps.meta.outputs.version }}
-          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
         run: |
           set -euo pipefail
-          node deploy-tools/frontend/scripts/release-notes.mjs --to "${VERSION}" \
-            --output "frontend/app/public/reports/releases/${SAFE_VERSION}.md" \
-            --body-output RELEASE-NOTES.md
+          node deploy-tools/frontend/scripts/release-notes.mjs --all --since v1.0.54 \
+            --output-dir frontend/app/public/reports/releases
+          node deploy-tools/frontend/scripts/release-notes.mjs --to "${VERSION}" --body-output RELEASE-NOTES.md
 
       - name: 📝 Build Release Notes (fallback, non-tag)
         if: steps.meta.outputs.is_tag != 'true'
         shell: bash
         run: |
           set -euo pipefail
+          # Notes of every tag of the deployed ref, as for a tag (GOU-4821).
+          node deploy-tools/frontend/scripts/release-notes.mjs --all --since v1.0.54 \
+            --output-dir frontend/app/public/reports/releases
           LAST_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
           {
             echo "## Release notes for \`${{ steps.meta.outputs.version }}\`"
@@ -756,62 +756,3 @@ jobs:
             ui/target/ui-0.0.1-SNAPSHOT.jar
             target/site/taglist/taglist.xml
             reports-${{ steps.meta.outputs.safe_version }}.tgz
-
-      ############################################
-      # 📝 Release notes to main, through a PR (GOU-3341)
-      ############################################
-      - name: 📝 Open the release notes PR to the default branch
-        # main only takes changes through the merge queue (ruleset GOU-3132): the notes go to release-notes/<version>
-        # and a PR. Last step and continue-on-error: the deployment above never waits for it. The frontend lists the
-        # notes committed on main (frontend/server/utils/releases.ts), so the PR is merged before the next release.
-        if: env.MODE != 'test'
-        continue-on-error: true
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
-          VERSION_DISPLAY: ${{ steps.meta.outputs.version }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin --prune
-
-          NOTES_BRANCH="release-notes/${SAFE_VERSION}"
-          NOTES_DIR="$(mktemp -d)"
-          git worktree add -B "${NOTES_BRANCH}" "${NOTES_DIR}" "origin/${DEFAULT_BRANCH}"
-
-          RELEASES="frontend/app/public/reports/releases"
-          mkdir -p "${NOTES_DIR}/${RELEASES}"
-          cp "${RELEASES}/${SAFE_VERSION}.md" "${NOTES_DIR}/${RELEASES}/"
-
-          git -C "${NOTES_DIR}" add -f "${RELEASES}/${SAFE_VERSION}.md"
-          if git -C "${NOTES_DIR}" diff --cached --quiet; then
-            echo "Release notes already up to date on ${DEFAULT_BRANCH}."
-            git worktree remove "${NOTES_DIR}" --force
-            exit 0
-          fi
-
-          git -C "${NOTES_DIR}" commit -m "chore: add release notes for ${VERSION_DISPLAY}"
-          # Branch owned by this step: a rerun rebuilds it on the current main.
-          git -C "${NOTES_DIR}" push --force origin "HEAD:refs/heads/${NOTES_BRANCH}"
-          git worktree remove "${NOTES_DIR}" --force
-
-          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          PR_URL="$(gh pr list --head "${NOTES_BRANCH}" --base "${DEFAULT_BRANCH}" --state open --json url --jq '.[0].url // empty')"
-          if [ -z "${PR_URL}" ]; then
-            PR_URL="$(gh pr create --base "${DEFAULT_BRANCH}" --head "${NOTES_BRANCH}" \
-              --title "chore: add release notes for ${VERSION_DISPLAY}" \
-              --body "Release notes of ${VERSION_DISPLAY}, generated by the release run ${RUN_URL} (GOU-3341).
-
-          \`PR gate\` is dispatched on this branch by the same run (GOU-3449) and posts its result as a commit status on the head. Once it is green, the PR is merged by the release routine or by a reviewer.")"
-          fi
-          echo "Release notes PR: ${PR_URL}"
-          echo "📝 Release notes PR: ${PR_URL}" >> "${GITHUB_STEP_SUMMARY}"
-
-          # A push or PR made with GITHUB_TOKEN starts no pull_request run: dispatch the required "PR gate" check on
-          # the branch head (GOU-3449); its report-status job posts the "PR gate" commit status the PR picks up.
-          # No auto-merge: it is off for the repository, the routine or a reviewer merges the PR.
-          gh workflow run pr-gate.yml --ref "${NOTES_BRANCH}"
-          echo "PR gate dispatched on ${NOTES_BRANCH}." | tee -a "${GITHUB_STEP_SUMMARY}"

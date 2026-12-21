@@ -18,11 +18,12 @@ export const STYLE_CHUNKS = {
   listing: 'styles-listing',
   content: 'styles-content',
   reading: 'styles-reading',
+  admin: 'styles-admin',
   codeHighlight: 'styles-code-highlight',
   onDemand: 'styles-on-demand',
 } as const
 
-type Area = 'core' | 'product' | 'category' | 'content' | 'reading'
+type Area = 'core' | 'product' | 'category' | 'content' | 'reading' | 'admin'
 
 const STYLE_MODULE = /\.(css|sass|scss)(\?|$)|[?&]type=style/
 // `?inline` imports return the CSS as a string (PDF reader): not a stylesheet.
@@ -35,6 +36,8 @@ const PAGE_MODULE = /[\\/]app[\\/]pages[\\/].+\.vue$/
 // Reading pages: their body is an article, a guide, a docs or CMS page, rendered from Markdown or the CMS (GOU-4320).
 const READING_PAGE_MODULE =
   /[\\/]app[\\/]pages[\\/](blog[\\/]\[slug\]|guides[\\/]\[\.\.\.slug\]|docs[\\/]\[\.\.\.slug\]|docs-browser|cms-fullpage|\[\.\.\.slug\]|\[categorySlug\][\\/]\[\.\.\.guideSlug\])\.vue$/
+// Internal dashboard pages (/metriks): no visitor needs their styles, and they have no sheet budget (GOU-4792).
+const ADMIN_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]metriks[\\/].+\.vue$/
 const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
   {
     pattern: /[\\/]app[\\/]components[\\/]pages[\\/]ProductPage\.vue$/,
@@ -104,7 +107,13 @@ const collectAreas = (
       } else if (root) {
         areas.add(root.area)
       } else if (PAGE_MODULE.test(importer) && !LIBRARY_MODULE.test(importer)) {
-        areas.add(READING_PAGE_MODULE.test(importer) ? 'reading' : 'content')
+        areas.add(
+          ADMIN_PAGE_MODULE.test(importer)
+            ? 'admin'
+            : READING_PAGE_MODULE.test(importer)
+              ? 'reading'
+              : 'content'
+        )
       } else {
         queue.push(importer)
       }
@@ -114,6 +123,10 @@ const collectAreas = (
 }
 
 const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
+  // Shared by /metriks and another page: that page's rule applies, /metriks links one more sheet.
+  if (areas.size > 1) {
+    areas.delete('admin')
+  }
   if (areas.has('core')) {
     return STYLE_CHUNKS.core
   }
@@ -148,6 +161,8 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  * - `styles-reading`: styles of the reading pages only (blog article, guide,
  *   docs and CMS pages); a style they share with another page is in core, so
  *   that they link two sheets (GOU-4320);
+ * - `styles-admin`: styles of the /metriks pages only; a style they share with
+ *   another page follows that page's rule (GOU-4792);
  * - `styles-content`: styles of the other pages only.
  * A product page links core, catalog and product; a category page core,
  * catalog, category and listing; a reading page core and reading; any other

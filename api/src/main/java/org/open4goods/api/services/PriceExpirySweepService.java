@@ -79,7 +79,7 @@ public class PriceExpirySweepService {
 	 * The per-offer "price too old" lines of the aggregation would be one log line per product: not logged here,
 	 * the pass logs its counters only.
 	 */
-	private final PriceAggregationService priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER);
+	private final PriceAggregationService priceAggregation;
 
 	/**
 	 * @param productRepository  reads the products
@@ -90,6 +90,17 @@ public class PriceExpirySweepService {
 	 */
 	public PriceExpirySweepService(ProductRepository productRepository, ElasticsearchClient client, String index,
 			int pageSize, int maxProductsPerPass) {
+		this(productRepository, client, index, pageSize, maxProductsPerPass, OfferExpiryByFeedRead.OFF);
+	}
+
+	/**
+	 * Same, with the expiry of offers by feed read of the realtime aggregation (GOU-4803).
+	 *
+	 * @param offerExpiry expiry of offers by feed read, {@code null} read as {@link OfferExpiryByFeedRead#OFF}
+	 */
+	public PriceExpirySweepService(ProductRepository productRepository, ElasticsearchClient client, String index,
+			int pageSize, int maxProductsPerPass, OfferExpiryByFeedRead offerExpiry) {
+		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry);
 		if (pageSize < 1 || maxProductsPerPass < 1) {
 			throw new IllegalArgumentException("pageSize and maxProductsPerPass must be at least 1");
 		}

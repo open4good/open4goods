@@ -117,7 +117,7 @@
       fluid
     >
       <v-alert
-        v-if="error || productsError || baselineError || aggsError"
+        v-if="hasLoadError"
         type="error"
         variant="tonal"
         border="start"
@@ -1387,13 +1387,21 @@ const hasAccessoryResults = computed(() => accessoryProducts.value.length > 0)
 
 const hasVerticalResults = computed(() => limitedGroups.value.length > 0)
 const hasGlobalResults = computed(() => rightColumnProducts.value.length > 0)
+// A failed search shows the error alert: the page then does not say that nothing was found, and the v2 h1 keeps the
+// title with the query (GOU-4820).
+const hasLoadError = computed(() =>
+  Boolean(
+    error.value || productsError.value || baselineError.value || aggsError.value
+  )
+)
 const showNoResultsHero = computed(
   () =>
     !hasVerticalResults.value &&
     !hasGlobalResults.value &&
     !hasAccessoryResults.value &&
     !pending.value &&
-    !rightColumnPending.value
+    !rightColumnPending.value &&
+    !hasLoadError.value
 )
 
 /**

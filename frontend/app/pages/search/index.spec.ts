@@ -33,6 +33,8 @@ interface MountOptions {
   latest?: unknown[]
   stats?: object
   verticals?: object[]
+  /** The searches answer 500. */
+  failing?: boolean
 }
 
 const mountWith = async (
@@ -40,15 +42,23 @@ const mountWith = async (
   accessories: unknown[],
   verticalGroups: unknown[] = [],
   missing: unknown[] = NOT_RATED,
-  { latest, stats = {}, verticals = [WASHING_MACHINE] }: MountOptions = {}
+  {
+    latest,
+    stats = {},
+    verticals = [WASHING_MACHINE],
+    failing = false,
+  }: MountOptions = {}
 ) => {
   const calls: unknown[] = []
   registerEndpoint('/api/products/search', {
     method: 'POST',
     handler: async event => {
-      const { readBody } = await import('h3')
+      const { createError, readBody } = await import('h3')
       const body = await readBody(event)
       calls.push(body)
+      if (failing) {
+        throw createError({ statusCode: 500 })
+      }
       if (latest && !(body as { query?: string }).query) {
         return {
           products: {
@@ -249,21 +259,54 @@ describe('search page', () => {
     }
   })
 
-  // GOU-4709: search results of the DA phase 4, lot 5a, behind searchPageV2Enabled.
+  // GOU-4709: search results of the DA phase 4, lot 5a, behind searchPageV2Enabled, on by default since GOU-4820.
   describe('searchPageV2Enabled', () => {
-    const mountV2 = async (...args: Parameters<typeof mountWith>) => {
-      const config = useRuntimeConfig().public
-      config.searchPageV2Enabled = true
-      try {
-        return (await mountWith(...args)).wrapper
-      } finally {
-        config.searchPageV2Enabled = false
+    /** Mounts the page with the flag set, then puts back the value of the configuration. */
+    const mountFlagged =
+      (enabled: boolean) =>
+      async (...args: Parameters<typeof mountWith>) => {
+        const config = useRuntimeConfig().public
+        const configured = config.searchPageV2Enabled
+        config.searchPageV2Enabled = enabled
+        try {
+          return (await mountWith(...args)).wrapper
+        } finally {
+          config.searchPageV2Enabled = configured
+        }
       }
-    }
+    const mountV1 = mountFlagged(false)
+    const mountV2 = mountFlagged(true)
     const notes = '[data-testid="results-note-ranking-link"]'
 
+    // GOU-4820: the default configuration renders the v2, without NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED.
+    it('allumé par défaut', async () => {
+      expect(useRuntimeConfig().public.searchPageV2Enabled).toBe(true)
+      const { wrapper } = await mountWith('zzqxwvk', [], [], [])
+      expect(wrapper.get('h1').text()).toBe(
+        'Aucun résultat pour \u00AB\u00A0zzqxwvk\u00A0\u00BB'
+      )
+      expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
+        true
+      )
+    })
+
+    // GOU-4820: a failed search shows the error alert, never « Aucun résultat » above it.
+    it('allumé, la recherche en erreur ne dit pas « aucun résultat »', async () => {
+      const wrapper = await mountV2('zzqxwvk', [], [], [], { failing: true })
+      expect(wrapper.get('.search-page__alert-title').text()).toBe(
+        'Impossible de charger les résultats'
+      )
+      expect(wrapper.get('h1').text()).toBe(
+        'Résultats pour \u00AB\u00A0zzqxwvk\u00A0\u00BB'
+      )
+      expect(wrapper.text()).not.toContain('Aucun résultat')
+      expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
+        false
+      )
+    })
+
     it('éteint, garde le bandeau, les panneaux et la barre de la DA v1', async () => {
-      const { wrapper } = await mountWith('lave-linge', [], [group(2)])
+      const wrapper = await mountV1('lave-linge', [], [group(2)])
       expect(wrapper.get('h1').text()).toBe('Résultats pour "lave-linge"')
       expect(wrapper.find('.search-page--v2').exists()).toBe(false)
       expect(wrapper.find('.search-page__panels').exists()).toBe(true)
@@ -373,7 +416,7 @@ describe('search page', () => {
     })
 
     it('éteint, garde l’état vide de la DA v1', async () => {
-      const { wrapper } = await mountWith('zzqxwvk', [], [], [])
+      const wrapper = await mountV1('zzqxwvk', [], [], [])
       expect(wrapper.get('h1').text()).toBe('Résultats pour "zzqxwvk"')
       expect(wrapper.find('.search-page__no-results').exists()).toBe(true)
       expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
@@ -431,7 +474,7 @@ describe('search page', () => {
     }
 
     it('éteint, sans requête, garde les textes de la DA v1', async () => {
-      const { wrapper } = await mountWith('', [], [], [], noQuery)
+      const wrapper = await mountV1('', [], [], [], noQuery)
       expect(wrapper.get('h1').text()).toBe(
         'Recherchez un produit, comparez les prix des marchands partenaires'
       )

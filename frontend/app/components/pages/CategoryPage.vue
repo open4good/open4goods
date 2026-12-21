@@ -402,11 +402,6 @@
                 @update:sort-order="onTableSortOrderUpdate"
               />
             </v-fade-transition>
-            <!-- The compact bar drops the ranking criteria link (art. D111-6 C. conso): under the list. -->
-            <CategoryResultsNote
-              v-if="categoryPagesV2Enabled && currentProducts.length"
-              :show-not-rated-notice="showNotRatedAfterRatedNotice"
-            />
 
             <div
               v-if="!currentProducts.length"
@@ -446,6 +441,14 @@
               :current="pageNumber + 1"
               :build-to="buildPageLocation"
               class="category-page__pagination"
+            />
+            <!--
+              The compact bar drops the ranking criteria link (art. D111-6 C. conso): under the list and its
+              pagination, as on the search page v2 (GOU-4817).
+            -->
+            <CategoryResultsNote
+              v-if="categoryPagesV2Enabled && currentProducts.length"
+              :show-not-rated-notice="showNotRatedAfterRatedNotice"
             />
           </template>
 
@@ -2761,8 +2764,8 @@ const clearAllFilters = () => {
     max-width: none
     padding-inline: var(--category-page-gutter)
 
-  // DA v1 (GOU-4020): the page column of the search results, so the content edge meets the one of the page
-  // banner, 136 px at 1440 px. Under it, the fluid gutter still sets the edge, as before.
+  // DA v1 (GOU-4020): the page column (`--layout-content-max-width`), so the content edge meets the one of the
+  // page banner, 136 px at 1440 px. Under it, the fluid gutter still sets the edge, as before.
   &__container--column
     max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16) + 2 * var(--category-page-gutter))
 
@@ -3121,6 +3124,26 @@ const clearAllFilters = () => {
     min-height: 24px
     color: rgb(var(--v-theme-text-link))
     text-underline-offset: 2px
+
+  // GOU-4817. Full width, the running text of the hub keeps a reading measure of about 80 characters (72ch, the "0"
+  // of the font, gives 96); its grid stays full width.
+  :deep(.category-hub__intro),
+  :deep(.category-hub__faq-answer)
+    max-width: 60ch
+
+  // 24 px targets (WCAG 2.5.8): the Top 5 links (22 px), the offer links of the price rows (23 px under 600 px, over
+  // the card link) and their offers menu (20 px, `size="20"` inline: min-width and min-height win over it).
+  :deep(.category-hub__top-name)
+    display: inline-flex
+    align-items: center
+    min-height: 24px
+
+  :deep(.product-price-rows__content)
+    min-height: 24px
+
+  :deep(.product-price-rows__more-btn)
+    min-width: 24px
+    min-height: 24px
 
 @media (min-width: 960px)
   .category-page--v2 .category-page__container

@@ -326,7 +326,6 @@ const guideContext = computed(() => ({
   categorySlug: categorySlug.value,
   categoryPath: categoryPath.value ?? `/${categorySlug.value}`,
   categoryTitle: categoryName.value,
-  heroImage: categoryImage.value,
 }))
 
 const markdownCanonicalPath = computed(() =>

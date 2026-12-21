@@ -1,8 +1,8 @@
 name: Frontend PR Check
 
-# Called by pr-gate.yml when a PR changes frontend/**, verticals/src/main/resources/guides/**,
-# this file or frontend-ci.yml. No concurrency group here: a called workflow inherits the
-# caller's github.workflow, the same group would cancel the gate itself; pr-gate.yml cancels.
+# Called by pr-gate.yml when a PR changes frontend/**, docs/**, scripts/deploy/**,
+# verticals/src/main/resources/guides/**, this file or frontend-ci.yml. No concurrency group here: a called workflow
+# inherits the caller's github.workflow, the same group would cancel the gate itself; pr-gate.yml cancels.
 on:
   workflow_call:
 
@@ -43,7 +43,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # History and tags, without file contents (blobs) beyond the checked out tree: the release notes are generated
+      # from `git log` between tags, as in frontend-ci.yml (GOU-4821).
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          fetch-tags: true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           # Same major as the beta frontend-ssr container (node:24, ABI 137):
@@ -63,6 +69,11 @@ jobs:
         working-directory: frontend
       # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
       - run: pnpm typecheck
+        working-directory: frontend
+      # Same notes as the beta and prod builds: every tag from v1.0.54 on that the PR merge commit (or the merge
+      # queue head) contains, read by tests/ci/releases-page.spec.ts (GOU-4821).
+      - name: Generate the release notes from the git tags
+        run: node scripts/release-notes.mjs --all --since v1.0.54 --output-dir app/public/reports/releases
         working-directory: frontend
       - run: pnpm generate
         working-directory: frontend

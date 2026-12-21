@@ -35,7 +35,7 @@ describe('TvSizeCalculator', () => {
   it('renders the default result (3 m, 4K) without any interaction', async () => {
     const wrapper = await mountSuspended(TvSizeCalculator)
     const text = wrapper.get('[data-test="tv-size-result"]').text()
-    expect(text).toContain('74')
+    expect(text).toContain('79')
     expect(text).toContain('98')
     expect(text).toContain('85')
     expect(

@@ -1,8 +1,10 @@
 name: Frontend CI & Deploy
 # Beta deployment runs on every merge on `main` that touches the Nuxt frontend or its content (GOU-1036).
-# PR checks live in frontend-pr.yml. Set the repository variable BETA_DEPLOY_FREEZE=true to freeze beta during
-# acceptance: a push still lints, tests and builds, but the deploy job is skipped. A manual dispatch on `main`
-# still deploys, to ship a blocking fix.
+# Build only (GOU-4807): lint, typecheck, generate and the unit tests ran in frontend-pr.yml, in the PR gate of the PR
+# and again in the merge queue on the same commit. The build keeps the budgets, the ABI and bundle checks and the SSR
+# smoke. The release notes step stays: the build embeds the notes (GOU-4821).
+# Set the repository variable BETA_DEPLOY_FREEZE=true to freeze beta during acceptance: a push still builds,
+# but the deploy job is skipped. A manual dispatch on `main` still deploys, to ship a blocking fix.
 on:
   push:
     branches: [main]
@@ -33,13 +35,19 @@ jobs:
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             message="BETA_DEPLOY_FREEZE=true: beta is frozen, but this manual dispatch deploys anyway."
           else
-            message="BETA_DEPLOY_FREEZE=true: beta is frozen for acceptance. Lint, tests and build run; the deploy job is skipped."
+            message="BETA_DEPLOY_FREEZE=true: beta is frozen for acceptance. The build runs; the deploy job is skipped."
             message="${message} Dispatch the workflow on main to ship a blocking fix."
           fi
           echo "::notice title=Beta deploy freeze::${message}"
           echo "### Beta deploy freeze" >> "${GITHUB_STEP_SUMMARY}"
           echo "${message}" >> "${GITHUB_STEP_SUMMARY}"
+      # History and tags, without file contents (blobs) beyond the checked out tree: the release notes are generated
+      # from `git log` between tags (GOU-4821).
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          fetch-tags: true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           # Same major as the beta frontend-ssr container (node:24, ABI 137):
@@ -50,14 +58,10 @@ jobs:
           version: 10.34.9
       - run: pnpm install --frozen-lockfile
         working-directory: frontend
-      - run: pnpm lint
-        working-directory: frontend
-      # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
-      - run: pnpm typecheck
-        working-directory: frontend
-      - run: pnpm generate
-        working-directory: frontend
-      - run: pnpm test --run
+      # Notes of every tag from v1.0.54 on that this commit contains, for /versions (GOU-4821); older notes are
+      # committed. The same command runs in releaseDeployProd.yml. Before `pnpm build`, which copies app/public.
+      - name: Generate the release notes from the git tags
+        run: node scripts/release-notes.mjs --all --since v1.0.54 --output-dir app/public/reports/releases
         working-directory: frontend
       - name: Verify production build
         run: pnpm build
