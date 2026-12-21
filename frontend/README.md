@@ -168,7 +168,7 @@ project/
 - `nuxt.config.ts` - Nuxt modules and runtime configuration
 - `tsconfig.json` - TypeScript compiler options and path aliases
 - `eslint.config.mjs` and `.prettierrc` - linting and formatting rules
-- `vitest.config.ts` - test runner configuration
+- `vitest.config.mts` - test runner configuration (projects `node`, `happy-dom` and `nuxt`, see `AGENTS.md`)
 - `tokens.config.json` - design tokens pulled from Figma
 - `.releaserc.json` - Semantic Release setup
 - `renovate.json` - Renovate bot configuration

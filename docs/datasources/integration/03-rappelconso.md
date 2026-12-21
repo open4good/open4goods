@@ -374,7 +374,7 @@ hash mémorisé sur le produit.
   `ProductRepositoryPartialUpdateIT`) : un document portant `recalls` est accepté sous
   `strict` ; import, projection sur trois produits, date de fin dépassée (`active = false`),
   fiche disparue (entrée supprimée).
-- Front : nouveau cas dans `useProductVigilance.spec.ts` (rappel actif, rappel terminé, `endsAt`
+- Front : nouveau cas dans `useProductVigilance.dom.spec.ts` (rappel actif, rappel terminé, `endsAt`
   dépassé alors que `active` vaut encore vrai).
 - Critères en beta : rapport de rattachement publié (trouvés, avec offre, par verticale, actifs),
   zéro rattachement sur un code de diffusion restreinte, aucun bandeau sur un rappel dont la fin

@@ -1,4 +1,3 @@
-// @vitest-environment node
 // End-to-end CSRF flow over a real H3 app (GOU-2700): page GETs issue no
 // cookie, while contact/feedback POSTs keep working from the browser and from
 // the SSR render.

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 

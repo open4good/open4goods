@@ -512,7 +512,7 @@ internals, no empty-state noise. Mostly mechanical; keep each step reviewable.
   (sessionStorage flag), delay until `requestIdleCallback`/2s after mount,
   render as a standard `v-snackbar` bottom-left with a short timeout, and make
   sure it never captures clicks outside itself. Update
-  `PwaOfflineNotice.spec.ts`.
+  `PwaOfflineNotice.dom.spec.ts`.
 - [ ] **8.2 [verify]** `pnpm test`; manual check on the Midea URL: toast no
   longer overlaps the offers card (screenshot).
 
