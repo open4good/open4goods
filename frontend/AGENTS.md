@@ -25,7 +25,6 @@
 - `pnpm install`
 - `pnpm dev` - Run the dev server (http://localhost:3000)
 - `pnpm build`
-- `pnpm generate`
 - `pnpm lint`, `pnpm lint:fix`
 - `pnpm test`
 - `pnpm typecheck` - `vue-tsc -b` over the Nuxt 4 project references of `tsconfig.json`: `app`, `server`, `shared` and `node` (`nuxt.config.ts`), all generated in `.nuxt/` by `nuxt prepare`. Extra compiler options and the ambient declarations of `types/` are set in `nuxt.config.ts` (`typescript.tsConfig`, `nodeTsConfig`), not in `tsconfig.json`. **Blocking**: 0 error since GOU-3178, checked by `frontend-pr.yml` (PR gate and merge queue). Fix the types instead of hiding them: no `any` nor `@ts-expect-error` without a comment that gives the reason. `typescript.typeCheck` stays `false`: the CI step already runs vue-tsc, `nuxt build` does not repeat it.
@@ -176,7 +175,8 @@ Every code that is produced MUST me validated using :
 
 - `pnpm lint`
 - `pnpm test` -> Can run partial tests if no shared components are updated
-- `pnpm generate`
+- `pnpm typecheck`
+- `pnpm build`
 
 ### Browser check of the guides (CI)
 
@@ -333,7 +333,7 @@ paragraph, ancestors included).
 - Rule of `docs/design/lint.md` (GOU-3880): colours, font sizes and spacings written by hand instead of theme tokens.
   Config: `stylelint.config.mjs` and `config/lint/` (syntaxes, ESLint block merged in `eslint.config.mjs`).
 - `pnpm lint` shows the `[design/...]` ESLint warnings; `pnpm lint:style` lists the stylelint ones; `pnpm lint:design`
-  prints the counter per family, label and directory (step summary of the `build` job of `frontend-pr.yml`).
+  prints the counter per family, label and directory (step summary of the `checks` job of `frontend-pr.yml`).
 - Warnings only: they never fail lint or CI. Do not add new ones; prefer `var(--...)` or theme colours.
 - Never run stylelint with `--fix`, even if it says "fixable": it would rewrite indented Sass as SCSS.
 

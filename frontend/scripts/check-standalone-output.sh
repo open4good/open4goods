@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Boots the built .output bundle from a directory outside frontend/ (no content/ next to it, as in
 # the frontend-ssr container) and checks the blog server routes that depend on Nuxt Content.
-# It also smoke-tests the SSR of / and /blog (no 5xx without API), which catches render-time errors before merge.
+# It also smoke-tests the SSR of / and /blog (no 5xx without API), which catches render-time errors before merge,
+# and the sitemap index and main pages sitemap (200 with at least one <loc>, without API).
 # Usage: scripts/check-standalone-output.sh [port]   (run from frontend/ after `pnpm build`)
 set -euo pipefail
 
@@ -61,6 +62,16 @@ locs=$(grep -o '<loc>[^<]*/blog/[^<]*</loc>' "$WORK_DIR/body" | wc -l)
 [ "$locs" -gt 0 ] || fail "/sitemap/blog-posts.xml lists no blog article for nudger.fr"
 grep -q "/blog/$SLUG</loc>" "$WORK_DIR/body" || fail "/sitemap/blog-posts.xml misses /blog/$SLUG"
 echo "/sitemap/blog-posts.xml: 200, $locs blog URLs"
+
+# The sitemap index and the main pages sitemap render on this production bundle without front-api (GOU-4810):
+# `pnpm generate`, gone from CI, used to be the only step that rendered them.
+for path in /sitemap_index.xml /sitemap/main-pages.xml; do
+  code=$(fetch "$path")
+  [ "$code" = 200 ] || fail "$path returned $code"
+  locs=$({ grep -o '<loc>[^<]*</loc>' "$WORK_DIR/body" || true; } | wc -l)
+  [ "$locs" -gt 0 ] || fail "$path lists no <loc>"
+  echo "$path: 200, $locs URLs"
+done
 
 # SSR smoke: a page that throws at render time (e.g. a composable that is not auto-imported) answers 500.
 # Without API the pages still render (200); anything >= 500 fails, with the server log (error message).
