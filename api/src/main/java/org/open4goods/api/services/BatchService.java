@@ -1174,8 +1174,14 @@ public class BatchService {
         logger.info("Initiating full feed fetching process.");
         Set<DataSourceProperties> datasources = feedService.getFeedsUrl(providerName);
 
-        List<DataSourceProperties> datasourceList = feedReadJournal == null ? new ArrayList<>(datasources)
-                : feedReadJournal.readOrder(datasources);
+        List<DataSourceProperties> datasourceList;
+        try {
+            datasourceList = feedReadJournal == null ? new ArrayList<>(datasources) : feedReadJournal.readOrder(datasources);
+        } catch (RuntimeException e) {
+            // The pass must run whatever the journal holds
+            logger.error("Cannot order the feeds by their last read, they are queued unordered", e);
+            datasourceList = new ArrayList<>(datasources);
+        }
 
         logger.info("Total feeds to fetch: {}", datasourceList.size());
         int queued = 0;

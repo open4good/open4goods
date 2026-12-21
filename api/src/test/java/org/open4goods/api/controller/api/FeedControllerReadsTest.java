@@ -44,6 +44,8 @@ class FeedControllerReadsTest {
 
 	private static final long HOUR = 3_600_000L;
 
+	private static final Instant NOW = Instant.parse("2026-12-21T08:00:00Z");
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -65,7 +67,7 @@ class FeedControllerReadsTest {
 		@Bean
 		FeedReadJournalService feedReadJournalService() throws IOException {
 			Path file = Files.createTempDirectory("feed-read-journal").resolve("journal.json");
-			return new FeedReadJournalService(file, Clock.fixed(Instant.parse("2026-12-21T08:00:00Z"), ZoneOffset.UTC));
+			return new FeedReadJournalService(file, Clock.fixed(NOW, ZoneOffset.UTC));
 		}
 	}
 
@@ -91,6 +93,10 @@ class FeedControllerReadsTest {
 				.andExpect(jsonPath("$.feeds[0].okReads[0].outcome").value("OK"))
 				.andExpect(jsonPath("$.feeds[0].okReads[0].offersIndexed").value(11))
 				.andExpect(jsonPath("$.feeds[0].okGapMs").value(26 * HOUR))
+				.andExpect(jsonPath("$.feeds[0].maxOkGapMs").value(26 * HOUR))
+				.andExpect(jsonPath("$.feeds[0].lastOkAgeMs").value(NOW.toEpochMilli() - 27 * HOUR))
+				.andExpect(jsonPath("$.maxLastOkAgeMs").value(NOW.toEpochMilli() - 27 * HOUR))
+				.andExpect(jsonPath("$.maxLastOkAgeFeedKey").value(key))
 				.andReturn().getResponse().getContentAsString();
 
 		assertThat(body).contains("https://api.effinity.fr/<redacted> #").doesNotContain(SECRET).doesNotContain("apiv3");

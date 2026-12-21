@@ -73,9 +73,11 @@ public class FeedController {
             summary = "Read the feed read journal",
             description = "Returns, per feed URL, its last read (start, end, outcome OK / FAILED / INTERRUPTED, lines read, "
                     + "offers indexed; outcome null while it runs) and its last OK reads, newest first, with the time "
-                    + "between the starts of its two last OK reads (okGapMs), and the largest of them over the journal "
-                    + "(maxOkGapMs). Dates are epoch milliseconds. A feed is identified by its key: datasource "
-                    + "configuration, then scheme, host and a hash of the URL, never the URL itself.")
+                    + "between the starts of its two last OK reads (okGapMs), the largest such time over its kept OK "
+                    + "reads (maxOkGapMs) and the time since the start of its last OK read (lastOkAgeMs); the journal "
+                    + "gives the largest maxOkGapMs and lastOkAgeMs with their feed. Dates and durations are in "
+                    + "milliseconds. A feed is identified by its key: datasource configuration, then scheme, host and a "
+                    + "hash of the URL, never the URL itself.")
     @ApiResponse(responseCode = "200", description = "Feed read journal, sorted by feed key")
     public FeedReadJournalReport feedReads() {
         return feedReadJournalService.report();

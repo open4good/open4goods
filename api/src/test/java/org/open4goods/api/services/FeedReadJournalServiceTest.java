@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 
@@ -50,11 +52,30 @@ class FeedReadJournalServiceTest {
 		read(journal, KEY, 4 * HOUR, FeedReadOutcome.OK, 120);
 		read(journal, KEY, 5 * HOUR, FeedReadOutcome.OK, 130);
 		read(journal, KEY, 6 * HOUR, FeedReadOutcome.OK, 140);
+		read(journal, KEY, 7 * HOUR, FeedReadOutcome.OK, 150);
 
-		assertThat(journal.lastRead(KEY)).contains(new FeedRead(6 * HOUR, NOW.toEpochMilli(), FeedReadOutcome.OK, 140, 140));
-		// The journal keeps 4 OK reads: the last one and the 3 before it, whose median judges its volume (GOU-4803)
-		assertThat(journal.okReads(KEY)).extracting(FeedRead::startedAt).containsExactly(6 * HOUR, 5 * HOUR, 4 * HOUR, 3 * HOUR);
-		assertThat(journal.previousOkReads(KEY)).extracting(FeedRead::startedAt).containsExactly(5 * HOUR, 4 * HOUR, 3 * HOUR);
+		assertThat(journal.lastRead(KEY)).contains(new FeedRead(7 * HOUR, NOW.toEpochMilli(), FeedReadOutcome.OK, 150, 150));
+		// The journal keeps 5 OK reads: the last two and the 3 before each, whose median judges its volume (GOU-4803)
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::startedAt)
+				.containsExactly(7 * HOUR, 6 * HOUR, 5 * HOUR, 4 * HOUR, 3 * HOUR);
+		assertThat(journal.previousOkReads(KEY)).extracting(FeedRead::startedAt).containsExactly(6 * HOUR, 5 * HOUR, 4 * HOUR);
+	}
+
+	/**
+	 * A read judged later (deferred sweep), when a newer read already ended OK, is judged against the OK reads before
+	 * it, never against itself.
+	 */
+	@Test
+	void okReadsBeforeAReadExcludeThatRead() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		for (long hour = 1; hour <= 5; hour++) {
+			read(journal, KEY, hour * HOUR, FeedReadOutcome.OK, 100 + hour);
+		}
+
+		assertThat(journal.okReadsBefore(KEY, 4 * HOUR)).extracting(FeedRead::startedAt).containsExactly(3 * HOUR, 2 * HOUR, 1 * HOUR);
+		assertThat(journal.okReadsBefore(KEY, 5 * HOUR)).extracting(FeedRead::startedAt).containsExactly(4 * HOUR, 3 * HOUR, 2 * HOUR);
+		assertThat(journal.okReadsBefore(KEY, 2 * HOUR)).extracting(FeedRead::startedAt).containsExactly(1 * HOUR);
+		assertThat(journal.okReadsBefore("unknown", 5 * HOUR)).isEmpty();
 	}
 
 	@Test
@@ -155,13 +176,25 @@ class FeedReadJournalServiceTest {
 		read(journal, fnac, 37 * HOUR, FeedReadOutcome.OK, 10);
 		read(journal, once, 3 * HOUR, FeedReadOutcome.OK, 10);
 
+		read(journal, fnac, 50 * HOUR, FeedReadOutcome.OK, 10);
+		String failing = FeedKeys.of("failing.yml", "https://failing.example/feed.csv");
+		read(journal, failing, 4 * HOUR, FeedReadOutcome.FAILED, 0);
+
 		FeedReadJournalReport report = journal.report();
 
-		assertThat(report.generatedAt()).isEqualTo(NOW.toEpochMilli());
-		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::feedKey).containsExactly(KEY, fnac, once);
-		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::okGapMs).containsExactly(24 * HOUR, 35 * HOUR, null);
+		long now = NOW.toEpochMilli();
+		assertThat(report.generatedAt()).isEqualTo(now);
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::feedKey).containsExactly(KEY, failing, fnac, once);
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::okGapMs).containsExactly(24 * HOUR, null, 13 * HOUR, null);
+		// The largest gap over the kept OK reads, not only the last one
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::maxOkGapMs).containsExactly(24 * HOUR, null, 35 * HOUR, null);
+		// A feed no longer read OK shows by the age of its last OK read
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::lastOkAgeMs)
+				.containsExactly(now - 25 * HOUR, null, now - 50 * HOUR, now - 3 * HOUR);
 		assertThat(report.maxOkGapMs()).isEqualTo(35 * HOUR);
 		assertThat(report.maxOkGapFeedKey()).isEqualTo(fnac);
+		assertThat(report.maxLastOkAgeMs()).isEqualTo(now - 3 * HOUR);
+		assertThat(report.maxLastOkAgeFeedKey()).isEqualTo(once);
 	}
 
 	@Test
@@ -176,14 +209,42 @@ class FeedReadJournalServiceTest {
 		assertThat(journal.report().toString()).doesNotContain(SECRET);
 	}
 
+	/**
+	 * An unreadable file is moved aside, kept for analysis, and the journal starts empty without overwriting it.
+	 */
 	@Test
-	void anUnreadableFileStartsAnEmptyJournal() throws Exception {
+	void anUnreadableFileIsMovedAsideAndTheJournalStartsEmpty() throws Exception {
 		Path file = folder.resolve("journal.json");
 		Files.writeString(file, "not json", StandardCharsets.UTF_8);
 
 		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
 
 		assertThat(journal.histories()).isEmpty();
+		assertThat(file).doesNotExist();
+		assertThat(folder.resolve("journal.json.corrupt-" + NOW.toEpochMilli())).hasContent("not json");
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		assertThat(file).exists();
+	}
+
+	/**
+	 * A null URL (Awin line without the URL column) or no URL set never stops the ordering: such datasources rank as
+	 * never read.
+	 */
+	@Test
+	void readOrderToleratesNullUrlsAndNoUrlSet() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties nullUrl = datasource("a-null.yml");
+		nullUrl.getCsvDatasource().setDatasourceUrls(new HashSet<>(Arrays.asList((String) null)));
+		DataSourceProperties noUrlSet = datasource("b-no-set.yml");
+		noUrlSet.getCsvDatasource().setDatasourceUrls(null);
+		DataSourceProperties noCsv = datasource("c-no-csv.yml");
+		noCsv.setCsvDatasource(null);
+		DataSourceProperties never = datasource("d-never.yml", "https://never.example/feed.csv");
+		DataSourceProperties read = datasource("e-read.yml", "https://read.example/feed.csv");
+		read(journal, key(read), 1 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(read, never, noCsv, noUrlSet, nullUrl)))
+				.containsExactly(nullUrl, noUrlSet, noCsv, never, read);
 	}
 
 	/**

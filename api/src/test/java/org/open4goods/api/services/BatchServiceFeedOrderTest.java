@@ -4,12 +4,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -68,6 +70,57 @@ class BatchServiceFeedOrderTest {
 				order.verify(feedIndexingService).start(ds, ds.getDatasourceConfigName());
 			}
 		}
+	}
+
+	/**
+	 * Datasources with a null URL or no URL set, among feeds never read, are all queued.
+	 */
+	@Test
+	void datasourcesWithoutUsableUrlAreQueuedWithTheOthers() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"),
+				Clock.fixed(Instant.parse("2026-12-21T08:00:00Z"), ZoneOffset.UTC));
+		DataSourceProperties nullUrl = datasource("a-null.yml");
+		nullUrl.getCsvDatasource().setDatasourceUrls(new HashSet<>(Arrays.asList((String) null)));
+		DataSourceProperties noUrlSet = datasource("b-no-set.yml");
+		noUrlSet.getCsvDatasource().setDatasourceUrls(null);
+		DataSourceProperties never = datasource("c-never.yml");
+		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
+		BatchService batchService = batchService(feedIndexingService, Set.of(never, noUrlSet, nullUrl));
+		batchService.setFeedReadJournal(journal);
+
+		batchService.fetchFeeds(null);
+
+		InOrder order = inOrder(feedIndexingService);
+		for (DataSourceProperties ds : List.of(nullUrl, noUrlSet, never)) {
+			order.verify(feedIndexingService).start(ds, ds.getDatasourceConfigName());
+		}
+	}
+
+	/**
+	 * A journal that cannot order the feeds never stops the nightly pass: the feeds are queued unordered.
+	 */
+	@Test
+	void aJournalFailureStillQueuesEveryFeed() {
+		FeedReadJournalService journal = mock(FeedReadJournalService.class);
+		when(journal.readOrder(any())).thenThrow(new IllegalStateException("journal down"));
+		DataSourceProperties a = datasource("a.yml");
+		DataSourceProperties b = datasource("b.yml");
+		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
+		BatchService batchService = batchService(feedIndexingService, Set.of(a, b));
+		batchService.setFeedReadJournal(journal);
+
+		batchService.fetchFeeds(null);
+
+		verify(feedIndexingService).start(a, "a.yml");
+		verify(feedIndexingService).start(b, "b.yml");
+	}
+
+	private static BatchService batchService(FeedIndexingService feedIndexingService, Set<DataSourceProperties> datasources) {
+		FeedService feedService = mock(FeedService.class);
+		when(feedService.getFeedsUrl(null)).thenReturn(new HashSet<>(datasources));
+		return new BatchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
+				mock(VerticalsConfigService.class), mock(ProductRepository.class), feedIndexingService, feedService,
+				mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
 	}
 
 	private static void ok(FeedReadJournalService journal, DataSourceProperties ds, long startedAt) {
