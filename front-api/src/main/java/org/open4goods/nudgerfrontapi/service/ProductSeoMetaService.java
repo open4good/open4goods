@@ -50,7 +50,8 @@ import org.springframework.util.StringUtils;
  * (e.g. {@code E62LB200S 911572124}) is removed, and a feature the label already
  * shows ({@code 128 Go}) is not repeated. When the title is too long, it drops in
  * this order: the colour of the label, the features from the last, the long suffix
- * for the short one ({@code – prix et impact}), the suffix (GOU-4775).</li>
+ * for the short one ({@code – prix et impact}), the suffix (GOU-4775). Without
+ * suffix, the colour comes back when it fits.</li>
  * <li>Description (at most {@value #MAX_DESCRIPTION_LENGTH} characters): impact
  * score out of 20 ({@code 13,8/20} in French), key features and the price range of
  * the offers of the JSON-LD {@code AggregateOffer}
@@ -98,6 +99,9 @@ public class ProductSeoMetaService {
 
     /** Smallest storage capacity, in gigabytes, shown in a commercial label. */
     private static final int MIN_LABEL_STORAGE_GB = 16;
+
+    /** A space between a number and its unit, non-breaking ones included (U+00A0, U+202F). */
+    private static final String SPACES = "[\\s\\u00A0\\u202F]";
 
     /** A single colour value ({@code NOIR}, {@code BLEU NUIT}), not a list ({@code NOIR/BLANC}). */
     private static final Pattern SINGLE_COLOUR = Pattern.compile("\\p{L}+(?:[ -]\\p{L}+)*");
@@ -172,7 +176,8 @@ public class ProductSeoMetaService {
                 .toList();
 
         // Whole title first, then dropped in this order: colour, features from the last, long suffix for the short
-        // one, suffix (GOU-4775). The type is only left out when even "<label> : <type>" is too long.
+        // one, suffix (GOU-4775). Without suffix the colour comes back when it fits: dropping it gains nothing then,
+        // and it tells apart the colour variants. The type is only left out when even "<label> : <type>" is too long.
         List<String> candidates = new ArrayList<>();
         if (StringUtils.hasText(type)) {
             addCandidate(candidates, withFeatures(coloured + separator + type, features), longSuffix);
@@ -181,12 +186,14 @@ public class ProductSeoMetaService {
                 addCandidate(candidates, withFeatures(typed, features.subList(0, count)), longSuffix);
             }
             addCandidate(candidates, typed, shortSuffix);
+            addCandidate(candidates, coloured + separator + type, "");
             addCandidate(candidates, typed, "");
         } else {
             addCandidate(candidates, coloured, longSuffix);
         }
         addCandidate(candidates, label, longSuffix);
         addCandidate(candidates, label, shortSuffix);
+        addCandidate(candidates, coloured, "");
         addCandidate(candidates, label, "");
 
         return candidates.stream()
@@ -983,14 +990,16 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * Whether a label already shows a feature, whatever the case and the space between number and unit: {@code 128 Go}
-     * is in {@code Samsung Galaxy A57 128 Go}, {@code 28 Go} is not.
+     * Whether a label already shows a feature, whatever the case and the space between number and unit, non-breaking
+     * ones included (U+00A0, U+202F): {@code 128 Go} is in {@code Samsung Galaxy A57 128 Go}, {@code 28 Go} is not,
+     * nor {@code 5 kg} in {@code 7,5 kg} or {@code 8 Go} in {@code 0.8 Go}.
      */
     private static boolean containsTerm(String label, String feature) {
-        String pattern = Arrays.stream(feature.trim().split("\\s+"))
+        String pattern = Arrays.stream(feature.trim().split(SPACES + "+"))
+                .filter(StringUtils::hasText)
                 .map(Pattern::quote)
-                .collect(Collectors.joining("\\s*"));
-        return Pattern.compile("(?<![\\p{L}\\d])" + pattern + "(?![\\p{L}\\d])",
+                .collect(Collectors.joining(SPACES + "*"));
+        return Pattern.compile("(?<![\\p{L}\\d])(?<!\\d[.,])" + pattern + "(?![\\p{L}\\d])",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(label).find();
     }
 

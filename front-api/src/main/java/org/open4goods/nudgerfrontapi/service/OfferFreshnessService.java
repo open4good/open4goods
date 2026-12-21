@@ -212,7 +212,7 @@ public class OfferFreshnessService {
 
     /**
      * Offers summarised by the price range of the product page (GOU-4775): the {@code AggregateOffer} of its JSON-LD
-     * ({@code aggregatedOffers} of {@code frontend/app/utils/product-jsonld.ts}) and its meta description give the
+     * ({@code selectAggregatedOffers} of {@code frontend/app/utils/product-jsonld.ts}) and its meta description give the
      * same range. They are the offers of the headline offer's condition bucket ({@link #headlineConditionOffers}) that
      * the page lists ({@link #isListed}), in the currency of the headline offer when it has one. Offers known to be out
      * of stock are left out, unless every offer of the bucket is: the range then holds them all. When the page lists no

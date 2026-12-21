@@ -363,6 +363,49 @@ class ProductSeoMetaServiceTest {
                 .isEqualTo("Xiaomi 15 Noir : smartphone – avis, prix et impact");
     }
 
+    /** GOU-4775 review: when no suffix fits, the colour comes back and still tells the variants apart. */
+    @Test
+    void titleWithoutSuffixKeepsTheColourOfTheVariant() {
+        VerticalConfig smartphones = smartphoneConfig();
+        Product black = coloured(product("XIAOMI", null), "NOIR", smartphones);
+        number(black, "STORAGE_CAPACITY", 256);
+        Product blue = coloured(product("XIAOMI", null), "BLEU", smartphones);
+        number(blue, "STORAGE_CAPACITY", 256);
+        String name = "Xiaomi Redmi Note 15 Pro 5G 256 Go";
+
+        String blackTitle = smartphoneService.buildMetaTitle(black, name, smartphones, DomainLanguage.fr);
+        String blueTitle = smartphoneService.buildMetaTitle(blue, name, smartphones, DomainLanguage.fr);
+
+        // "… 256 Go : smartphone – prix et impact" would need 65 characters
+        assertThat(blackTitle).isEqualTo("Xiaomi Redmi Note 15 Pro 5G 256 Go Noir : smartphone")
+                .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH);
+        assertThat(blueTitle).isEqualTo("Xiaomi Redmi Note 15 Pro 5G 256 Go Bleu : smartphone")
+                .isNotEqualTo(blackTitle);
+    }
+
+    /** GOU-4775 review: non-breaking spaces between number and unit, never the end of a decimal number. */
+    @Test
+    void featureInTheLabelIsFoundAcrossNonBreakingSpacesButNotInADecimalNumber() {
+        for (String space : List.of("\u00A0", "\u202F")) {
+            Product product = product("FAIRPHONE", null);
+            number(product, "STORAGE_CAPACITY", 128);
+            number(product, "RAM_CAPACITY", 8);
+            String name = "Fairphone 5 128" + space + "Go";
+
+            assertThat(service.buildMetaTitle(product, name, smartphoneConfig(), DomainLanguage.fr))
+                    .isEqualTo(name + " : smartphone 8 Go – avis, prix et impact");
+        }
+
+        Product washer = product("BEKO", null);
+        number(washer, "WASHING_CAPACITY", 5);
+        assertThat(service.buildMetaTitle(washer, "Beko B3WFU 7,5 kg", washingMachineConfig(), DomainLanguage.fr))
+                .isEqualTo("Beko B3WFU 7,5 kg : lave-linge 5 kg – avis, prix et impact");
+        Product phone = product("ACME", null);
+        number(phone, "RAM_CAPACITY", 8);
+        assertThat(service.buildMetaTitle(phone, "Acme Phone 0.8 Go", smartphoneConfig(), DomainLanguage.fr))
+                .isEqualTo("Acme Phone 0.8 Go : smartphone 8 Go – avis, prix et impact");
+    }
+
     /**
      * GOU-4775: at most 60 characters whatever the length of the name, never « avis et prix », and a suffix whenever
      * « <label> : <type> – prix et impact » fits.

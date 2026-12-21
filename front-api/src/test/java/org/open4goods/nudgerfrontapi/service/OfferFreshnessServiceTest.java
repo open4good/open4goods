@@ -160,7 +160,7 @@ class OfferFreshnessServiceTest {
     }
 
     /**
-     * GOU-4775: the offers of the JSON-LD AggregateOffer ({@code aggregatedOffers} of {@code product-jsonld.ts}). The
+     * GOU-4775: the offers of the JSON-LD AggregateOffer ({@code selectAggregatedOffers} of {@code product-jsonld.ts}). The
      * headline offer is the cheapest second-hand offer even out of stock; its bucket holds occasion and refurbished
      * offers, never new ones, and only the offers the page lists in the headline currency.
      */

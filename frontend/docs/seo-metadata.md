@@ -34,8 +34,10 @@ product `<title>` and meta description; the page renders them as-is.
   are kept). A feature the label already shows is not repeated: `Samsung Galaxy
   A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
   (GOU-4775): colour of the label, features from the last, long suffix for the
-  short one (`- prix et impact`, EN `- prices and impact`), suffix last. The type
-  is only left out when even `<label> : <type>` is too long. Examples:
+  short one (`- prix et impact`, EN `- prices and impact`), suffix last. Without
+  suffix the colour comes back when it fits, to tell the variants apart
+  (`Xiaomi Redmi Note 15 Pro 5G 256 Go Noir : smartphone`). The type is only
+  left out when even `<label> : <type>` is too long. Examples:
   `Electrolux E62LB200S : lave-vaisselle - avis, prix et impact`,
   `Thomson CTH337NFWH : réfrigérateur - avis, prix et impact`,
   `Motorola Edge 50 Neo 5G 256 Go : smartphone - prix et impact`.
@@ -43,7 +45,7 @@ product `<title>` and meta description; the page renders them as-is.
   in French, `13.8/20` in English), key features and the price range of the
   offers summarised by the JSON-LD `AggregateOffer`: the offers of the headline
   offer's condition bucket (`OfferFreshnessService.priceRangeOffers`, mirror of
-  `aggregatedOffers` in `app/utils/product-jsonld.ts`, GOU-4562 and GOU-4775), so
+  `selectAggregatedOffers` in `app/utils/product-jsonld.ts`, GOU-4562 and GOU-4775), so
   the meta and `lowPrice`/`highPrice` agree
   (`prix de 412,99 à 479 €`). A missing score, feature or offer is omitted,
   never invented; facts are dropped from the end when too long. It closes on

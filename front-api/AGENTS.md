@@ -138,8 +138,10 @@ title and meta title. Never store it, never change a URL; any product label goes
 `5G`) is kept only when they agree on it (GOU-3024). For the brands of
 `front.commercial-name.reference-suffix-brands` (`samsung`), the page title and meta title end with the reference
 (`... 128 Go SM-A576B/DS`, `ProductSeoMetaService.pageTitleLabel`, GOU-3792); display and card names stay short.
-The H1 and meta title of colour variants sharing their title end with the `COLOR` attribute
-(`ProductSeoMetaService.withColorSuffix`, GOU-4033), never the display or card name, only in the verticals of
+The H1 of colour variants sharing their title ends with the `COLOR` attribute
+(`ProductSeoMetaService.withColorSuffix`, GOU-4033), never the display or card name; their meta title too, unless it is
+too long: the colour is the first thing it drops, before the features and the suffix, and comes back when no suffix fits
+anyway (GOU-4775). Only in the verticals of
 `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, empty by default; rollback: empty list).
 `ProductTitleCollisionService` keeps the shared labels in memory; it never throws and reports nothing until computed.
 A value indexed as a code (ADR 0025, section 10) is shown through `AttributeConfig.valueLabel(code, language)`: the

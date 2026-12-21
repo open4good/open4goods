@@ -554,6 +554,9 @@ const OUT_OF_STOCK = 'https://schema.org/OutOfStock'
  * The set is never empty when offers exist, because Google requires lowPrice
  * on every AggregateOffer: it falls back to any offer not known to be out of
  * stock, then to every listed offer.
+ * `OfferFreshnessService.priceRangeOffers` of front-api is its copy for the
+ * price range of the meta description (GOU-4775), so the meta and
+ * lowPrice/highPrice agree: change both together.
  */
 const selectAggregatedOffers = (
   offers: Array<Record<string, JsonLdValue>>,
