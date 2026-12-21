@@ -138,6 +138,9 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    is put before the first batch writes the field.
 2. Check the `api` log: `action MAPPING_UPDATED` (or `CREATED`), not
    `failed after 3 attempts`.
+   These INFO lines (`VerticalIndexManager`, `GlobalVerticalIndexCopier`, `ProductIndexWriter`) show in
+   beta and prod through the `logging.level` keys of the api `application.yml` (GOU-4723), although
+   `org.open4goods` is at WARN there.
 3. Check the mapping, read only, with the Ops account:
    `GET products-moustik/_mapping/field/impactScoreMeta.*` must list the new
    properties (`GET products-moustik/_mapping/field/nature` for the

@@ -29,6 +29,10 @@ logging:
     org.open4goods.api.services.PriceExpirySweepService: INFO
     # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
     org.open4goods.api.services.EprelMatchMetrics: INFO
+    # GOU-4723: one line per vertical index (action CREATED, MAPPING_UPDATED or REBUILT), per copy and per reconciliation,
+    # never per product; without them only the failures show in nohup-api.log.
+    org.open4goods.api.services.productindex: INFO
+    org.open4goods.services.productrepository.services.ProductIndexWriter: INFO
   file:
     max-history: 5
     max-size: 200MB
