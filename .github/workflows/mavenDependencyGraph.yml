@@ -2,7 +2,7 @@ name: 🧬 Maven dependency graph
 
 # Sends the resolved Maven dependency tree of `main` to the GitHub dependency graph, which feeds the Dependabot alerts
 # (and, through them, the security PRs of Renovate). Without it GitHub kept the last tree sent by the old `deploy` job
-# of testAndPublishBeta.yml (Spring Boot 3.5.9) and raised 372 alerts on versions no longer in use (21/12/2026).
+# of testAndPublishBeta.yml (Spring Boot 3.5.9) and raised alerts on versions no longer in use (21/12/2026).
 
 on:
   push:
@@ -15,16 +15,16 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: maven-dependency-graph
-  cancel-in-progress: true
-
 jobs:
   submit:
     name: Submit the Maven dependency tree
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # On the job: a dispatch from another branch is skipped before it can cancel a run of `main`.
+    concurrency:
+      group: maven-dependency-graph
+      cancel-in-progress: true
     permissions:
       contents: write # required by the dependency submission API
     steps:
@@ -40,11 +40,12 @@ jobs:
           java-version: "21"
 
       # Read only: the latest cache of `main` saved by testAndPublishBeta.yml. Only the artifacts of the pom change and
-      # the graph plugin come from Maven Central.
+      # the graph plugin come from Maven Central. Absolute path on purpose: a cache is matched on the literal path string,
+      # and setup-java saves it under this one (`~/.m2/repository` never hits).
       - name: Restore the Maven cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ~/.m2/repository
+          path: /home/runner/.m2/repository
           key: setup-java-Linux-x64-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: setup-java-Linux-x64-maven-
 
