@@ -4,6 +4,7 @@ run-name: 🪞 Open data → miroirs (${{ inputs.mirror || 'planifié' }}, ${{ i
 
 # Aligns the open data mirrors with the public manifest of data.nudger.fr (GOU-2241, open data lot 4).
 # A mirror writes nothing until its repository variable is set to "enabled".
+# The freshness job always runs: it fails when the manifest is stale or lost a dataset, and alerts Ops (GOU-4789).
 # Procedure: docs/operations/opendata-mirrors.md
 
 on:
@@ -18,13 +19,21 @@ on:
         required: true
         default: datagouv
         type: choice
-        options: [datagouv, zenodo, huggingface, all]
+        options: [datagouv, zenodo, huggingface, freshness, all]
       mode:
         description: "test = affiche le plan, rien n'est écrit ; apply = écrit (le miroir doit être activé)"
         required: true
         default: test
         type: choice
         options: [test, apply]
+      test_manifest_url:
+        description: "freshness, test seulement : manifeste à contrôler à la place de data.nudger.fr (https:// ou file://)"
+        required: false
+        default: ""
+      test_now:
+        description: "freshness, test seulement : instant ISO 8601 du contrôle (ex. 2030-01-01T00:00:00Z pour un manifeste périmé)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +43,71 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  freshness:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mirror == 'freshness' || inputs.mirror == 'all'))
+    runs-on: ubuntu-latest
+    # The alert webhook secrets live in this environment, with the mirror credentials. A test gets no environment, so
+    # no secret, and may run from a branch (the environment only accepts main).
+    environment: ${{ (github.event_name == 'schedule' || inputs.mode == 'apply') && 'opendata-mirrors' || '' }}
+    timeout-minutes: 5
+    env:
+      MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
+      TEST_MANIFEST_URL: ${{ inputs.mode == 'test' && inputs.test_manifest_url || '' }}
+      TEST_NOW: ${{ inputs.mode == 'test' && inputs.test_now || '' }}
+      IDS_FILE: .opendata-state/manifest-ids.json
+    steps:
+      - name: 📥 Checkout the mirror script (this workflow's commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/opendata
+          persist-credentials: false
+
+      - name: 🗂️ Dataset ids of the last successful check
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .opendata-state
+          key: opendata-manifest-ids-${{ github.run_id }}
+          restore-keys: opendata-manifest-ids-
+
+      - name: 🩺 Manifest freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--previous "${IDS_FILE}" --problems-output "${RUNNER_TEMP}/freshness-problems.txt")
+          if [ "${MODE}" = "apply" ]; then
+            args+=(--write-ids "${IDS_FILE}")
+          fi
+          if [ -n "${TEST_NOW}" ]; then
+            args+=(--now "${TEST_NOW}")
+          fi
+          if [ -n "${TEST_MANIFEST_URL}" ]; then
+            export OPENDATA_MANIFEST_URL="${TEST_MANIFEST_URL}"
+          fi
+          python3 scripts/opendata/mirrors.py check "${args[@]}"
+
+      - name: 💾 Save the dataset ids
+        if: env.MODE == 'apply'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .opendata-state
+          key: opendata-manifest-ids-${{ github.run_id }}
+
+      - name: 🚨 Alert Ops
+        if: failure() && env.MODE == 'apply'
+        shell: bash
+        env:
+          # The webhook secrets only reach this step.
+          OPENDATA_ALERT_WEBHOOK_URL: ${{ secrets.OPENDATA_ALERT_WEBHOOK_URL }}
+          OPENDATA_ALERT_WEBHOOK_SECRET: ${{ secrets.OPENDATA_ALERT_WEBHOOK_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python3 scripts/opendata/mirrors.py alert --message-file "${RUNNER_TEMP}/freshness-problems.txt" \
+            --run-url "${RUN_URL}"
+
   datagouv:
     if: >-
       (github.event_name == 'schedule' && vars.OPENDATA_MIRROR_DATAGOUV == 'enabled') ||

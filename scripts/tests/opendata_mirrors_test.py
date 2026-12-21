@@ -1,12 +1,15 @@
-"""Tests for scripts/opendata/mirrors.py: data.gouv.fr mirror of the open data manifest (GOU-2241)."""
+"""Tests for scripts/opendata/mirrors.py: data.gouv.fr mirror (GOU-2241) and freshness check (GOU-4789)."""
 
 from __future__ import annotations
 
 import copy
+import hashlib
+import hmac
 import importlib.util
 import io
 import json
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
@@ -241,6 +244,141 @@ class MainTest(unittest.TestCase):
         code, _, err = run(["datagouv"], failing)
         self.assertEqual(1, code)
         self.assertIn("503", err)
+
+
+class CheckTest(unittest.TestCase):
+    """Freshness check of the manifest: criteria C1 to C4 of GOU-4786."""
+
+    FRESH_NOW = "2026-12-01T06:17:00Z"
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.dir = Path(directory.name)
+        self.previous = self.dir / "ids.json"
+        self.written = self.dir / "out" / "ids.json"
+        self.summary = self.dir / "summary.md"
+
+    def check(self, manifest=MANIFEST, now=FRESH_NOW, previous=None, extra=()):
+        if previous is not None:
+            self.previous.write_text(json.dumps(previous))
+        argv = ["check", "--now", now, "--previous", str(self.previous), "--write-ids", str(self.written),
+                "--problems-output", str(self.dir / "problems.txt"), *extra]
+        return run(argv, FakeTransport(DATASET_2025, manifest), {"GITHUB_STEP_SUMMARY": str(self.summary)})
+
+    def test_c1_manifest_older_than_eight_days_fails_and_cites_the_age(self) -> None:
+        code, out, _ = self.check(now="2026-12-08T09:00:01Z")
+        self.assertEqual(1, code)
+        self.assertIn("::error::open data freshness: manifest: generatedAt 2026-11-29T09:00:00Z is 9.0 days old "
+                      "(limit 8 days)", out)
+        self.assertFalse(self.written.exists())
+        self.assertIn("is 9.0 days old", (self.dir / "problems.txt").read_text())
+        self.assertIn("❌ manifest", self.summary.read_text())
+
+    def test_c1_stale_dataset_fails_even_with_a_fresh_manifest(self) -> None:
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["datasets"][2]["generatedAt"] = "2026-11-20T08:00:00Z"
+        code, out, _ = self.check(manifest)
+        self.assertEqual(1, code)
+        self.assertIn("::error::open data freshness: dataset impact-washing-machine: generatedAt", out)
+        self.assertNotIn("dataset gtin", out)
+
+    def test_dataset_without_date_fails(self) -> None:
+        manifest = copy.deepcopy(MANIFEST)
+        del manifest["datasets"][1]["generatedAt"]
+        code, out, _ = self.check(manifest)
+        self.assertEqual(1, code)
+        self.assertIn("dataset isbn: no valid generatedAt", out)
+
+    def test_max_age_days_moves_the_threshold(self) -> None:
+        code, _, _ = self.check(extra=["--max-age-days", "1"])
+        self.assertEqual(1, code)
+
+    def test_c2_dataset_of_the_previous_pass_that_disappeared_fails_and_is_named(self) -> None:
+        code, out, _ = self.check(previous=["gtin", "isbn", "impact-tv", "impact-washing-machine"])
+        self.assertEqual(1, code)
+        self.assertIn("::error::open data freshness: dataset impact-tv has disappeared from the manifest", out)
+        self.assertFalse(self.written.exists())
+
+    def test_c3_fresh_manifest_with_the_same_datasets_passes_silently(self) -> None:
+        code, out, _ = self.check(previous=["gtin", "isbn", "impact-washing-machine"])
+        self.assertEqual(0, code)
+        self.assertNotIn("::warning::", out)
+        self.assertNotIn("::error::", out)
+        self.assertEqual(["gtin", "isbn", "impact-washing-machine"], json.loads(self.written.read_text()))
+        self.assertIn("✅ fresh", self.summary.read_text())
+
+    def test_c3_new_dataset_is_an_info_line(self) -> None:
+        code, out, _ = self.check(previous=["gtin", "isbn"])
+        self.assertEqual(0, code)
+        self.assertIn("new dataset impact-washing-machine\n", out)
+        self.assertNotIn("::", out)
+
+    def test_c4_first_pass_without_previous_list_passes_with_a_note(self) -> None:
+        code, out, _ = self.check()
+        self.assertEqual(0, code)
+        self.assertIn("no previous pass", out)
+        self.assertNotIn("::", out)
+        self.assertTrue(self.written.exists())
+
+    def test_unreadable_manifest_is_one_problem(self) -> None:
+        code, out, _ = self.check(manifest={"schemaVersion": 2}, previous=["gtin"])
+        self.assertEqual(1, code)
+        self.assertEqual(1, out.count("::error::"))
+        self.assertIn("manifest unreadable", out)
+
+    def test_file_url_is_read_as_a_test_manifest(self) -> None:
+        manifest = self.dir / "manifest.json"
+        manifest.write_text(json.dumps(MANIFEST))
+        code, out, _ = run(["--manifest-url", manifest.as_uri(), "check", "--now", self.FRESH_NOW],
+                           mirrors.urllib_transport)
+        self.assertEqual(0, code, out)
+
+
+class AlertTest(unittest.TestCase):
+    ENV = {"OPENDATA_ALERT_WEBHOOK_URL": "https://paperclip.example/api/routine-triggers/public/abc/fire",
+           "OPENDATA_ALERT_WEBHOOK_SECRET": "s3cret-value"}
+
+    def test_post_is_signed_like_a_paperclip_routine_webhook(self) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as problems:
+            problems.write("manifest: generatedAt 2026-11-29T09:00:00Z is 9.0 days old (limit 8 days)\n")
+        self.addCleanup(Path(problems.name).unlink)
+        sent = []
+
+        def transport(method, url, headers, data):
+            sent.append((method, url, headers, data))
+            return mirrors.Response(202, {"status": "received"})
+
+        with unittest.mock.patch.object(mirrors.time, "time", return_value=1767000000.5):
+            code, out, _ = run(["alert", "--message-file", problems.name, "--run-url", "https://github.com/run/1"],
+                               transport, self.ENV)
+        self.assertEqual(0, code)
+        method, url, headers, body = sent[0]
+        self.assertEqual(("POST", self.ENV["OPENDATA_ALERT_WEBHOOK_URL"]), (method, url))
+        self.assertEqual({"message": "manifest: generatedAt 2026-11-29T09:00:00Z is 9.0 days old (limit 8 days)",
+                          "runUrl": "https://github.com/run/1"}, json.loads(body))
+        self.assertEqual("1767000000", headers["X-Paperclip-Timestamp"])
+        expected = hmac.new(b"s3cret-value", b"1767000000." + body, hashlib.sha256).hexdigest()
+        self.assertEqual(f"sha256={expected}", headers["X-Paperclip-Signature"])
+        self.assertEqual("application/json", headers["Content-Type"])
+        self.assertNotIn("s3cret-value", out)
+
+    def test_missing_secret_is_a_warning_and_sends_nothing(self) -> None:
+        sent = []
+        code, out, _ = run(["alert", "--run-url", "https://github.com/run/1"],
+                           lambda *call: sent.append(call), {"OPENDATA_ALERT_WEBHOOK_URL": "https://x"})
+        self.assertEqual(0, code)
+        self.assertEqual([], sent)
+        self.assertIn("::warning::open data alert not sent", out)
+
+    def test_rejected_post_fails_without_leaking_the_url(self) -> None:
+        def transport(method, url, headers, data):
+            raise mirrors.MirrorError(f"{method} {url} answered 401: unauthorized", 401)
+
+        code, _, err = run(["alert"], transport, self.ENV)
+        self.assertEqual(1, code)
+        self.assertIn("401", err)
+        self.assertNotIn("routine-triggers", err)
 
 
 if __name__ == "__main__":
