@@ -139,6 +139,11 @@ describe('changes of the totals (GOU-4828)', () => {
     locale: 'fr-FR',
     messages: { 'fr-FR': frFR, 'en-US': enUS },
   })
+  const textIn = (locale: 'fr-FR' | 'en-US') => {
+    // createI18n types the locale as the one it was created with.
+    i18n.global.locale.value = locale as 'fr-FR'
+    return i18n.global.t
+  }
   const position = (difference: number) => ({
     key: 'position' as const,
     value: difference,
@@ -148,10 +153,10 @@ describe('changes of the totals (GOU-4828)', () => {
   const placesText = (difference: number, locale: 'fr-FR' | 'en-US') => {
     const delta = gscDelta(position(difference), locale)!
     return String(
-      i18n.global.t(
+      textIn(locale)(
         'metriks.searchConsole.delta.position',
         { value: delta.value },
-        { plural: delta.choice, locale }
+        delta.choice
       )
     ).replace('−', '-')
   }
@@ -176,10 +181,10 @@ describe('changes of the totals (GOU-4828)', () => {
     [3, '3 jours de retard', '3 days late'],
   ])('writes a delay of %s day in both languages', (days, fr, en) => {
     const lag = (locale: 'fr-FR' | 'en-US') =>
-      i18n.global.t(
+      textIn(locale)(
         'metriks.searchConsole.lag',
         { days },
-        { plural: pluralChoice(days, locale), locale }
+        pluralChoice(days, locale)
       )
     expect(lag('fr-FR')).toContain(fr)
     expect(lag('en-US')).toContain(en)
