@@ -283,10 +283,9 @@ missing`), the writes to `products` are kept.
 Do not restart the api between steps 7 and 8 with the property still set: the
 startup puts `products-next` back on `<new>`, which `products` now points to
 as well, and every write goes twice to the same index. On beta, any backend
-merge on `main` deploys and restarts the api: run step 8 right after step 7,
-or freeze beta deployments (`BETA_DEPLOY_FREEZE`,
-[ci-workflows-status.md](ci-workflows-status.md)) until it is done. If it
-happens (crash, deployment), remove that alias at once, then do step 8:
+merge on `main` deploys and restarts the api, and merges are not held for a
+reindex: run step 8 right after step 7. If it happens (crash, deployment),
+remove that alias at once, then do step 8:
 
 ```bash
 curl -s -K /etc/open4goods/ops-es-index-admin.curlrc -H 'Content-Type: application/json' \
