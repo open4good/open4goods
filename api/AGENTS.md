@@ -761,7 +761,7 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   attendre dans la file mémoire de `DataFragmentStoreService` ; un redémarrage à ce moment les perd, la lecture restant
   `OK`. D'où `settledAt` (GOU-4803) : posé par `settleReads()` une fois agrégés tous les fragments mis en file avant la
   fin de la lecture (`FragmentProgress`, compteurs de `DataFragmentStoreService`), jamais après un redémarrage qui les
-  a perdus (l'attente n'est pas écrite dans le fichier). « Agrégé » veut dire remis aux files d'indexation de
+  a perdus (l'attente n'est pas écrite dans le fichier). Ici, agrégé veut dire remis aux files d'indexation de
   `ProductRepository`, pas écrit dans l'index, et un lot dont `aggregateAndstore` attrape l'exception fait aussi avancer
   la position : une lecture réglée ne prouve pas que ses offres sont dans l'index. `offersIndexed` compte les fragments passés à `queueDataFragment`, qui écarte ensuite sans bruit les GTIN non
   numériques et les fragments de marque : c'est un indicateur d'une nuit à l'autre, pas le compte exact des offres
