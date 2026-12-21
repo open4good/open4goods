@@ -6,7 +6,6 @@
       :title="t('partners.hero.title')"
       :subtitle="t('partners.hero.subtitle')"
       background="image"
-      background-image-asset-key="partnersBackground"
       surface-variant="halo"
       layout="2-columns"
       container="lg"

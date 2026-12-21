@@ -69,7 +69,6 @@ const guideContext = {
   categorySlug: 'guides',
   categoryPath: '/guides',
   categoryTitle: '',
-  heroImage: null,
 }
 </script>
 

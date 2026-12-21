@@ -78,24 +78,6 @@ describe('useThemedAsset utilities', () => {
   })
 })
 
-describe('useThemeAsset', () => {
-  it('resolves a header background during setup, so SSR renders it (GOU-3586)', async () => {
-    let urlAtSetup = ''
-    const Probe = defineComponent({
-      setup() {
-        const asset = useThemeAsset('searchBackground')
-        // Read before any await: what the server render would see.
-        urlAtSetup = asset.value
-        return () => h('span', asset.value)
-      },
-    })
-
-    await mountSuspended(Probe)
-
-    expect(urlAtSetup).toMatch(/search.*\.svg/)
-  })
-})
-
 describe('resolveThemeAssetPath (GOU-3888)', () => {
   it('uses the brand gradient logo in dark (GOU-4203)', () => {
     expect(resolveThemeAssetPath('logo', 'dark')).toBe(

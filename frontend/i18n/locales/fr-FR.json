@@ -1035,7 +1035,6 @@
           "fair": "En dessous de la médiane",
           "poor": "Parmi les moins bien classés"
         },
-        "positionUnavailable": "Position dans la catégorie non disponible",
         "betterThan": "Mieux classé que {percent} % des produits notés par Nudger dans la catégorie {items}",
         "productsFallback": "produits",
         "onlyRated": "Seul produit noté de sa catégorie",
@@ -1464,7 +1463,6 @@
     },
     "title": "Historique des versions de la méthode",
     "intro": "L'Impact Score évolue. Chaque version de la méthode est datée ; une note n'est comparée qu'à des notes de la même version.",
-    "backLink": "← L'Impact Score",
     "noDate": "Depuis l'origine",
     "partial": "En vigueur par catégorie ; la version 1 reste en vigueur pour les autres",
     "scopeLabel": "Catégories concernées :",
