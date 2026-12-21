@@ -1130,6 +1130,9 @@
     }
   },
   "components": {
+    "categoryIllustratedGrid": {
+      "ariaLabel": "Rated categories"
+    },
     "impactScore": {
       "tooltip": "Impact quality rated at {value} out of {max}",
       "tooltipBadge": "Impact quality rated at {value} out of 20",
