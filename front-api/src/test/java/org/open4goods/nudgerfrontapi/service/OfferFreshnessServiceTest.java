@@ -159,6 +159,96 @@ class OfferFreshnessServiceTest {
         assertThat(service.offersCount(product)).isZero();
     }
 
+    /**
+     * GOU-4775: the offers of the JSON-LD AggregateOffer ({@code selectAggregatedOffers} of {@code product-jsonld.ts}). The
+     * headline offer is the cheapest second-hand offer even out of stock; its bucket holds occasion and refurbished
+     * offers, never new ones, and only the offers the page lists in the headline currency.
+     */
+    @Test
+    void priceRangeOffersAreTheListedOffersOfTheHeadlineBucketInStock() {
+        long now = NOW.toEpochMilli() - ONE_HOUR;
+        AggregatedPrice outOfStock = offer("backmarket", 399.0, ProductCondition.OCCASION, now);
+        outOfStock.setQuantityInStock(0);
+        AggregatedPrice occasion = offer("rakuten", 412.99, ProductCondition.OCCASION, now);
+        occasion.setQuantityInStock(3);
+        AggregatedPrice refurbished = offer("cdiscount", 479.0, ProductCondition.REFURBISHED, now);
+        AggregatedPrice withoutUrl = offer("ebay", 430.0, ProductCondition.OCCASION, now);
+        withoutUrl.setUrl(" ");
+        AggregatedPrice otherCurrency = offer("amazon-us", 420.0, ProductCondition.OCCASION, now);
+        otherCurrency.setCurrency(Currency.USD);
+        AggregatedPrice stale = offer("old-shop", 300.0, ProductCondition.OCCASION, NOW.toEpochMilli() - THREE_DAYS);
+        AggregatedPrice cheapNew = offer("fnac", 454.99, ProductCondition.NEW, now);
+        AggregatedPrice expensiveNew = offer("darty", 723.69, ProductCondition.NEW, now);
+        AggregatedPrices fresh = service.freshPrices(product(outOfStock, occasion, refurbished, withoutUrl,
+                otherCurrency, stale, cheapNew, expensiveNew));
+
+        assertThat(OfferFreshnessService.headlineOffer(fresh)).isSameAs(outOfStock);
+        assertThat(OfferFreshnessService.priceRangeOffers(fresh)).containsExactly(occasion, refurbished);
+    }
+
+    @Test
+    void priceRangeOffersOfANewHeadlineAreTheNewOffers() {
+        long now = NOW.toEpochMilli() - ONE_HOUR;
+        AggregatedPrice cheapNew = offer("fnac", 454.99, ProductCondition.NEW, now);
+        AggregatedPrice expensiveNew = offer("darty", 723.69, ProductCondition.NEW, now);
+
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(product(expensiveNew, cheapNew))))
+                .containsExactly(cheapNew, expensiveNew);
+    }
+
+    /** As the JSON-LD: Google requires lowPrice, so a bucket whose offers are all out of stock still gives its range. */
+    @Test
+    void priceRangeOffersKeepTheOutOfStockOffersWhenTheyAreAllOutOfStock() {
+        long now = NOW.toEpochMilli() - ONE_HOUR;
+        AggregatedPrice first = offer("backmarket", 399.0, ProductCondition.OCCASION, now);
+        first.setQuantityInStock(0);
+        AggregatedPrice second = offer("rakuten", 450.0, ProductCondition.REFURBISHED, now);
+        second.setQuantityInStock(-1);
+        AggregatedPrice newOffer = offer("fnac", 454.99, ProductCondition.NEW, now);
+
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(product(first, second, newOffer))))
+                .containsExactly(first, second);
+    }
+
+    /**
+     * As the JSON-LD: when the page lists no offer of the headline bucket (no URL), the listed new offers not known to
+     * be out of stock, then any listed offer.
+     */
+    @Test
+    void priceRangeOffersFallBackAsTheJsonLdWhenTheHeadlineBucketIsNotListed() {
+        long now = NOW.toEpochMilli() - ONE_HOUR;
+        AggregatedPrice unlisted = offer("backmarket", 399.0, ProductCondition.OCCASION, now);
+        unlisted.setUrl(null);
+        AggregatedPrice cheapNew = offer("fnac", 454.99, ProductCondition.NEW, now);
+        AggregatedPrice expensiveNew = offer("darty", 723.69, ProductCondition.NEW, now);
+        AggregatedPrice outOfStockNew = offer("boulanger", 499.0, ProductCondition.NEW, now);
+        outOfStockNew.setQuantityInStock(0);
+
+        AggregatedPrices fresh = service.freshPrices(product(unlisted, cheapNew, expensiveNew, outOfStockNew));
+        assertThat(OfferFreshnessService.headlineOffer(fresh)).isSameAs(unlisted);
+        assertThat(OfferFreshnessService.priceRangeOffers(fresh)).containsExactly(cheapNew, expensiveNew);
+
+        AggregatedPrice outOfStockUsed = offer("rakuten", 450.0, ProductCondition.REFURBISHED, now);
+        outOfStockUsed.setQuantityInStock(0);
+        outOfStockUsed.setUrl("");
+        AggregatedPrice listedOutOfStockNew = offer("ldlc", 520.0, ProductCondition.NEW, now);
+        listedOutOfStockNew.setQuantityInStock(0);
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
+                product(unlisted, outOfStockUsed, listedOutOfStockNew)))).containsExactly(listedOutOfStockNew);
+    }
+
+    /** The page lists no offer without condition: no AggregateOffer, no range. */
+    @Test
+    void priceRangeOffersAreEmptyWithoutHeadlineOrWithAHeadlineWithoutCondition() {
+        long now = NOW.toEpochMilli() - ONE_HOUR;
+
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
+                product(offer("shop", 99.0, null, now))))).isEmpty();
+        assertThat(OfferFreshnessService.priceRangeOffers(null)).isEmpty();
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
+                product(offer("old-shop", 99.0, ProductCondition.NEW, NOW.toEpochMilli() - THREE_DAYS))))).isEmpty();
+    }
+
     static AggregatedPrice offer(String datasource, double price, ProductCondition condition, Long timeStamp) {
         AggregatedPrice offer = new AggregatedPrice();
         offer.setDatasourceName(datasource);
@@ -177,7 +267,9 @@ class OfferFreshnessServiceTest {
         prices.setOffers(Set.of(offers));
         EnumSet<ProductCondition> conditions = EnumSet.noneOf(ProductCondition.class);
         for (AggregatedPrice offer : offers) {
-            conditions.add(offer.getProductState());
+            if (offer.getProductState() != null) {
+                conditions.add(offer.getProductState());
+            }
         }
         prices.setConditions(conditions);
         prices.setNewPricehistory(new ArrayList<>());

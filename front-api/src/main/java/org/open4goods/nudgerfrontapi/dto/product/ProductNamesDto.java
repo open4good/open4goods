@@ -18,13 +18,15 @@ public record ProductNamesDto(
         @Schema(description = "Backend-computed SEO title (at most 60 characters, never ellipsed): brand, model "
                 + "without manufacturer reference, product type, key features and a suffix, degraded when too long. "
                 + "Single source of truth for the product page <title>.",
-                example = "Hisense WD3I8043BBF2 : lave-linge 8 kg – avis et prix")
+                example = "Thomson CTH337NFWH : réfrigérateur – avis, prix et impact")
         String metaTitle,
-        @Schema(description = "Backend-computed meta description (at most 160 characters): impact score out of 20, "
-                + "two key features and the price range of the current offers, each omitted when missing. Falls back "
-                + "to the stored product meta description when no product name is available.",
-                example = "Electrolux E62LB200S, lave-vaisselle : score impact 13/20, 14 couverts, 44 dB, "
-                        + "prix de 454,99 à 699,99 €. Comparez les offres sur Nudger.")
+        @Schema(description = "Backend-computed meta description (at most 160 characters): impact score out of 20 "
+                + "with the decimal separator of the language, key features (the last ones dropped first when too "
+                + "long) and the price range of the offers summarised by the JSON-LD AggregateOffer (the fresh offers "
+                + "of the headline offer's condition bucket), each omitted when missing. Falls back to the stored "
+                + "product meta description when no product name is available.",
+                example = "Electrolux E62LB200S, lave-vaisselle : score impact 13,8/20, 14 couverts, 44 dB, "
+                        + "prix de 412,99 à 479 €. Comparez les offres sur Nudger.")
         String metaDescription,
         @Schema(description = "OpenGraph title for social sharing")
         String ogTitle,

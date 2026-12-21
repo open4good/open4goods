@@ -471,8 +471,8 @@ an alias table name, not an Apple regulatory number), and only in the enabled
 verticals; no reference when the model is empty or the label already holds it.
 `names.displayName`, `names.cardName` and the meta description keep the short
 form. The meta title keeps its 60-character limit: the reference makes the
-`- avis, prix et impact` suffix give way to `- avis et prix` or to no suffix
-(`Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS`, 46 characters).
+`- avis, prix et impact` suffix give way to `- prix et impact` or to no suffix
+(`Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS`, 46 characters, GOU-4775).
 
 **Rollback**: empty both lists (`application.yml`, or
 `FRONT_COMMERCIAL_NAME_ENABLED_VERTICALS=` and
@@ -492,9 +492,11 @@ three times). `ProductTitleCollisionService` finds them for the verticals of
 `front.title-color-suffix.enabled-verticals` (`TitleColorSuffixProperties`, env
 `FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS`; **`smartphones`** in
 `application.yml` since GOU-4070, an empty list means no request and no
-effect). For these products, `names.pageTitle` (H1) and the
-label of `names.metaTitle` end with the colour:
+effect). For these products, `names.pageTitle` (H1) ends with the colour:
 `Xiaomi Redmi Note 17 5G 128 Go Noir` (`ProductSeoMetaService.withColorSuffix`).
+The label of `names.metaTitle` ends with it too, unless the title is too long:
+the colour is the first thing dropped, before the features and the suffix, and
+comes back when no suffix fits anyway (GOU-4775).
 Display name, card name, meta description, URLs and canonicals never change.
 
 - It reads the products of each enabled vertical (source limited to `id`,
@@ -520,7 +522,8 @@ Display name, card name, meta description, URLs and canonicals never change.
 - The colour is the label of the `COLOR` code in sentence case (`BLACK`, labelled `NOIR`, gives `Noir`),
   only when it holds a single colour (`NOIR/BLANC` adds nothing), never
   invented when missing, and not added when the label already names it. The
-  meta title keeps its 60-character limit.
+  meta title keeps its 60-character limit: its colour goes first when it is too
+  long (GOU-4775).
 
 **Rollback**: empty `enabled-verticals` (`application.yml`, or
 `FRONT_TITLE_COLOR_SUFFIX_ENABLED_VERTICALS=` in the environment); the previous

@@ -22,7 +22,6 @@ import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
-import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductIndexability;
@@ -48,11 +47,15 @@ import org.springframework.util.StringUtils;
  * <li>Title (at most {@value #MAX_TITLE_LENGTH} characters, never cut by an
  * ellipsis): {@code <Brand> <Model> : <type> <key features> – avis, prix et impact}.
  * The manufacturer reference number that some sources append to the model
- * (e.g. {@code E62LB200S 911572124}) is removed. When the title is too long,
- * the variants degrade: second feature, then long suffix, then first feature,
- * then type are dropped.</li>
+ * (e.g. {@code E62LB200S 911572124}) is removed, and a feature the label already
+ * shows ({@code 128 Go}) is not repeated. When the title is too long, it drops in
+ * this order: the colour of the label, the features from the last, the long suffix
+ * for the short one ({@code – prix et impact}), the suffix (GOU-4775). Without
+ * suffix, the colour comes back when it fits.</li>
  * <li>Description (at most {@value #MAX_DESCRIPTION_LENGTH} characters): impact
- * score out of 20, two key features and the price range of the current offers.
+ * score out of 20 ({@code 13,8/20} in French), key features and the price range of
+ * the offers of the JSON-LD {@code AggregateOffer}
+ * ({@link OfferFreshnessService#priceRangeOffers}, GOU-4775).
  * Missing data is omitted, never invented. It closes on "compare offers" only
  * when the product has a fresh offer, otherwise on its price history and
  * ImpactScore.</li>
@@ -96,6 +99,9 @@ public class ProductSeoMetaService {
 
     /** Smallest storage capacity, in gigabytes, shown in a commercial label. */
     private static final int MIN_LABEL_STORAGE_GB = 16;
+
+    /** A space between a number and its unit, non-breaking ones included (U+00A0, U+202F). */
+    private static final String SPACES = "[\\s\\u00A0\\u202F]";
 
     /** A single colour value ({@code NOIR}, {@code BLEU NUIT}), not a list ({@code NOIR/BLANC}). */
     private static final Pattern SINGLE_COLOUR = Pattern.compile("\\p{L}+(?:[ -]\\p{L}+)*");
@@ -152,34 +158,42 @@ public class ProductSeoMetaService {
      */
     public String buildMetaTitle(Product product, String fallbackName, VerticalConfig vConfig,
             DomainLanguage domainLanguage) {
-        String label = withColorSuffix(product, vConfig, domainLanguage,
-                resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true));
+        String label = resolveProductLabel(product, fallbackName, vConfig, domainLanguage, true);
         if (!StringUtils.hasText(label)) {
             return null;
         }
+        String coloured = withColorSuffix(product, vConfig, domainLanguage, label);
         boolean fr = isFrench(domainLanguage);
         String separator = fr ? " : " : ": ";
         String longSuffix = fr ? " – avis, prix et impact" : " – reviews, prices and impact";
-        String shortSuffix = fr ? " – avis et prix" : " – reviews and prices";
+        String shortSuffix = fr ? " – prix et impact" : " – prices and impact";
 
         String type = resolveProductType(vConfig, domainLanguage);
-        List<String> features = resolveFeatures(product, vConfig, domainLanguage, true, MAX_TITLE_FEATURES);
+        // "Samsung Galaxy A57 128 Go : smartphone", never "… smartphone 128 Go" (GOU-4775)
+        List<String> features = resolveFeatures(product, vConfig, domainLanguage, true, Integer.MAX_VALUE).stream()
+                .filter(feature -> !containsTerm(coloured, feature))
+                .limit(MAX_TITLE_FEATURES)
+                .toList();
 
+        // Whole title first, then dropped in this order: colour, features from the last, long suffix for the short
+        // one, suffix (GOU-4775). Without suffix the colour comes back when it fits: dropping it gains nothing then,
+        // and it tells apart the colour variants. The type is only left out when even "<label> : <type>" is too long.
         List<String> candidates = new ArrayList<>();
         if (StringUtils.hasText(type)) {
+            addCandidate(candidates, withFeatures(coloured + separator + type, features), longSuffix);
             String typed = label + separator + type;
-            String twoFeatures = features.isEmpty() ? null : typed + " " + String.join(", ", features);
-            String oneFeature = features.isEmpty() ? null : typed + " " + features.get(0);
-            addCandidate(candidates, twoFeatures, longSuffix);
-            addCandidate(candidates, oneFeature, longSuffix);
-            addCandidate(candidates, twoFeatures, shortSuffix);
-            addCandidate(candidates, oneFeature, shortSuffix);
-            addCandidate(candidates, typed, longSuffix);
+            for (int count = features.size(); count >= 0; count--) {
+                addCandidate(candidates, withFeatures(typed, features.subList(0, count)), longSuffix);
+            }
             addCandidate(candidates, typed, shortSuffix);
+            addCandidate(candidates, coloured + separator + type, "");
             addCandidate(candidates, typed, "");
+        } else {
+            addCandidate(candidates, coloured, longSuffix);
         }
         addCandidate(candidates, label, longSuffix);
         addCandidate(candidates, label, shortSuffix);
+        addCandidate(candidates, coloured, "");
         addCandidate(candidates, label, "");
 
         return candidates.stream()
@@ -214,7 +228,7 @@ public class ProductSeoMetaService {
                 ProductMappingService.methodologyVertical(product, vConfig));
         String score = Optional.ofNullable(shownScore)
                 .map(Score::getValue)
-                .map(value -> (fr ? "score impact " : "impact score ") + formatScore(value) + "/20")
+                .map(value -> (fr ? "score impact " : "impact score ") + formatScore(value, fr) + "/20")
                 .orElse(null);
         String closing = closing(offerFreshnessService.offersCount(product) > 0, score != null, fr);
         List<String> features = resolveFeatures(product, vConfig, domainLanguage, false, MAX_DESCRIPTION_FEATURES);
@@ -908,21 +922,18 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * Format the price range of the current offers. Stale offers are ignored (see
-     * {@link OfferFreshnessService}).
+     * Format the price range of the offers summarised by the {@code AggregateOffer} of the page JSON-LD
+     * ({@link OfferFreshnessService#priceRangeOffers}): the fresh offers of the headline offer's condition bucket, so
+     * the meta description and {@code lowPrice}/{@code highPrice} give the same range (GOU-4775).
      *
      * @param product product being mapped
      * @param fr      French copy when {@code true}
-     * @return price fact, or {@code null} when the product has no fresh priced offer
+     * @return price fact, or {@code null} when the range holds no positive price
      */
     String formatPriceRange(Product product, boolean fr) {
-        AggregatedPrices prices = offerFreshnessService.freshPrices(product);
-        if (prices == null) {
-            return null;
-        }
-        List<AggregatedPrice> offers = prices.getOffers().stream()
-                .filter(Objects::nonNull)
-                .filter(offer -> offer.getPrice() != null && offer.getPrice() > 0 && Double.isFinite(offer.getPrice()))
+        List<AggregatedPrice> offers = OfferFreshnessService
+                .priceRangeOffers(offerFreshnessService.freshPrices(product)).stream()
+                .filter(offer -> offer.getPrice() > 0 && Double.isFinite(offer.getPrice()))
                 .toList();
         if (offers.isEmpty()) {
             return null;
@@ -974,6 +985,24 @@ public class ProductSeoMetaService {
         return ordered;
     }
 
+    private static String withFeatures(String base, List<String> features) {
+        return features.isEmpty() ? base : base + " " + String.join(", ", features);
+    }
+
+    /**
+     * Whether a label already shows a feature, whatever the case and the space between number and unit, non-breaking
+     * ones included (U+00A0, U+202F): {@code 128 Go} is in {@code Samsung Galaxy A57 128 Go}, {@code 28 Go} is not,
+     * nor {@code 5 kg} in {@code 7,5 kg} or {@code 8 Go} in {@code 0.8 Go}.
+     */
+    private static boolean containsTerm(String label, String feature) {
+        String pattern = Arrays.stream(feature.trim().split(SPACES + "+"))
+                .filter(StringUtils::hasText)
+                .map(Pattern::quote)
+                .collect(Collectors.joining(SPACES + "*"));
+        return Pattern.compile("(?<![\\p{L}\\d])(?<!\\d[.,])" + pattern + "(?![\\p{L}\\d])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(label).find();
+    }
+
     private static void addCandidate(List<String> candidates, String base, String suffix) {
         if (base != null) {
             candidates.add(normalizeSpaces(base + suffix));
@@ -1020,8 +1049,9 @@ public class ProductSeoMetaService {
         return format.format(BigDecimal.valueOf(value));
     }
 
-    private static String formatScore(double score) {
-        return formatNumber(score, Locale.ROOT);
+    /** "13,8" in French, "13.8" in English (GOU-4775). */
+    private static String formatScore(double score, boolean fr) {
+        return formatNumber(score, fr ? Locale.FRANCE : Locale.UK);
     }
 
     private static String formatMoney(BigDecimal amount, Currency currency, boolean fr) {
