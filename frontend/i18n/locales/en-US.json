@@ -645,6 +645,10 @@
         "breadcrumbAriaLabel": "Category navigation breadcrumb trail",
         "childDescription": "Explore the subcategories and curated selections inside {category}.",
         "description": "Discover every product family we analyse and jump directly to the most relevant section.",
+        "ratedSummary": {
+          "one": "{count} rated category",
+          "other": "{count} rated categories"
+        },
         "resultsSummary": {
           "one": "{count} result visible",
           "other": "{count} results visible"
@@ -656,6 +660,9 @@
         "title": "All product categories"
       },
       "loading": "Loading category navigation",
+      "rated": {
+        "title": "Rated categories"
+      },
       "verticals": {
         "eyebrow": "Highlighted guides",
         "openVertical": "Open the {category} guide",

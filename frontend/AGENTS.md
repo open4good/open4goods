@@ -25,7 +25,6 @@
 - `pnpm install`
 - `pnpm dev` - Run the dev server (http://localhost:3000)
 - `pnpm build`
-- `pnpm generate`
 - `pnpm lint`, `pnpm lint:fix`
 - `pnpm test`
 - `pnpm typecheck` - `vue-tsc -b` over the Nuxt 4 project references of `tsconfig.json`: `app`, `server`, `shared` and `node` (`nuxt.config.ts`), all generated in `.nuxt/` by `nuxt prepare`. Extra compiler options and the ambient declarations of `types/` are set in `nuxt.config.ts` (`typescript.tsConfig`, `nodeTsConfig`), not in `tsconfig.json`. **Blocking**: 0 error since GOU-3178, checked by `frontend-pr.yml` (PR gate and merge queue). Fix the types instead of hiding them: no `any` nor `@ts-expect-error` without a comment that gives the reason. `typescript.typeCheck` stays `false`: the CI step already runs vue-tsc, `nuxt build` does not repeat it.
@@ -106,7 +105,7 @@
   category title; whether it wraps depends on the length of the title, not on a width ("Ordinateurs portables" wraps
   at 390 px, not at 1440 px).
 - Category and sub-category pages v2 (DA phase 4, lot 4b, GOU-4714), behind `categoryPagesV2Enabled`
-  (`NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED`, beta only, also read by 4a, removed by 4d): compact `CategoryResultsToolbar`
+  (`NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED`, on by default since GOU-4715, `false` to go back; removed by 4d): compact `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
   `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
   Full width as the search page v2 (root class `category-page--v2`, edge 16 then 24 px); the intro and FAQ answers of
@@ -116,8 +115,13 @@
   JSON-LD whole, `CategoryPage.v2.spec.ts`) and folds the sub-category card to 2 lines (3 above). At every width, a
   button of its heading row opens the card when its text is cut, measured in the browser; otherwise the button keeps
   its room but stays hidden, out of the tab order (GOU-4817).
+- `/categories` v2 (DA phase 4, lot 4a, GOU-4715), same flag: `PageBanner` `plain` instead of `CategoryNavigationHero`
+  (trail and JSON-LD unchanged, "N catégories notées" as meta, `metaLive` so that the search announces it, the intro,
+  the category search as the action), then `CategoryIllustratedGrid` of the rated categories the search keeps
+  (enabled, with a home page, counted as the meta), over "Parcourir les catégories", unchanged. `index.spec.ts` checks
+  both states of the flag.
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
-- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search v2 since GOU-4820, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
+- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search v2 since GOU-4820 and the category pages v2 since GOU-4715, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
 ### Design token glossary
 
@@ -171,7 +175,8 @@ Every code that is produced MUST me validated using :
 
 - `pnpm lint`
 - `pnpm test` -> Can run partial tests if no shared components are updated
-- `pnpm generate`
+- `pnpm typecheck`
+- `pnpm build`
 
 ### Browser check of the guides (CI)
 
@@ -213,6 +218,12 @@ paragraph, ancestors included).
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
   narrower than 200 px (130 px at 390 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+- `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, where
+  `categoryPagesV2Enabled` is on by default, at 390 and 1440 px. It fails when the white banner, its h1 or the count
+  of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
+  when the category search stops filtering the grid and its count, on a target under 24 px, a CLS of 0.1 or more, an
+  LCP element at 1440 px other than a text of the banner, and on a text of the banner or the grid, or the placeholder
+  of the focused search, under AA, light and dark.
 - `tests/ci/font-loading.spec.ts` (GOU-3881) opens `/televiseurs` and fails unless the only font
   requested is the preloaded variable Hanken Grotesk (`HankenGrotesk-var-400-700.woff2`, 28 KiB at
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
@@ -322,7 +333,7 @@ paragraph, ancestors included).
 - Rule of `docs/design/lint.md` (GOU-3880): colours, font sizes and spacings written by hand instead of theme tokens.
   Config: `stylelint.config.mjs` and `config/lint/` (syntaxes, ESLint block merged in `eslint.config.mjs`).
 - `pnpm lint` shows the `[design/...]` ESLint warnings; `pnpm lint:style` lists the stylelint ones; `pnpm lint:design`
-  prints the counter per family, label and directory (step summary of the `build` job of `frontend-pr.yml`).
+  prints the counter per family, label and directory (step summary of the `checks` job of `frontend-pr.yml`).
 - Warnings only: they never fail lint or CI. Do not add new ones; prefer `var(--...)` or theme colours.
 - Never run stylelint with `--fix`, even if it says "fixable": it would rewrite indented Sass as SCSS.
 

@@ -13,7 +13,7 @@ This project uses `pnpm` as the package manager. All commands should be run with
 - `pnpm dev` - Start development server (http://localhost:3000)
 - `pnpm build` - Production build
 - `pnpm build:ssr` - Production build with increased memory (NODE_OPTIONS='--max-old-space-size=8192')
-- `pnpm generate` - Static site generation
+- `pnpm typecheck` - Type check (vue-tsc), blocking in CI
 - `pnpm preview` - Serve production build locally
 - `pnpm lint` - Run ESLint
 - `pnpm lint:fix` - Run ESLint and fix issues + Prettier formatting

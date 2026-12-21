@@ -21,6 +21,18 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.34.9
+      # Store and browsers written on main only by frontend-caches.yml (GOU-4810), restored here: a cache saved by a
+      # PR or a merge-queue group stays on that ref alone (30 copies of 292 MB of Chromium, Maven cache evicted).
+      - name: Locate the pnpm store
+        id: pnpm-store
+        working-directory: frontend
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store written on main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile --ignore-scripts
         working-directory: frontend
       - name: Readability report (step summary and JSON artifact)
@@ -40,6 +52,45 @@ jobs:
           name: content-readability
           path: ${{ runner.temp }}/content-readability.json
 
+  # Lint, types and unit tests, in parallel with `build` (GOU-4810). The PR gate job `frontend` fails as soon as one
+  # job of this workflow fails.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.34.9
+      - name: Locate the pnpm store
+        id: pnpm-store
+        working-directory: frontend
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store written on main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: pnpm lint
+        working-directory: frontend
+      # Hard-coded design values (GOU-3880): counts per family, label and directory in the step summary.
+      # Warnings never fail this step; a crash of stylelint or ESLint does (docs/design/outils/lint/README.md).
+      - name: Design lint counter (warnings only, step summary)
+        run: pnpm lint:design
+        working-directory: frontend
+      # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
+      - run: pnpm typecheck
+        working-directory: frontend
+      - run: pnpm test --run
+        working-directory: frontend
+
+  # Production build, its budgets and checks, SSR smoke and browser checks. No `pnpm generate` (GOU-4810): `pnpm build`
+  # empties .output, so nothing that generate prerenders (sitemaps, 200.html, 404.html) reached a later step.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -58,26 +109,22 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.34.9
+      - name: Locate the pnpm store
+        id: pnpm-store
+        working-directory: frontend
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store written on main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
-        working-directory: frontend
-      - run: pnpm lint
-        working-directory: frontend
-      # Hard-coded design values (GOU-3880): counts per family, label and directory in the step summary.
-      # Warnings never fail this step; a crash of stylelint or ESLint does (docs/design/outils/lint/README.md).
-      - name: Design lint counter (warnings only, step summary)
-        run: pnpm lint:design
-        working-directory: frontend
-      # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
-      - run: pnpm typecheck
         working-directory: frontend
       # Same notes as the beta and prod builds: every tag from v1.0.54 on that the PR merge commit (or the merge
       # queue head) contains, read by tests/ci/releases-page.spec.ts (GOU-4821).
       - name: Generate the release notes from the git tags
         run: node scripts/release-notes.mjs --all --since v1.0.54 --output-dir app/public/reports/releases
-        working-directory: frontend
-      - run: pnpm generate
-        working-directory: frontend
-      - run: pnpm test --run
         working-directory: frontend
       - name: Verify production build
         run: pnpm build
@@ -97,7 +144,7 @@ jobs:
           nm -D --defined-only "$addon" | grep node_register_module_v137 >/dev/null || { echo "::error::$addon was not built for ABI 137 (Node 24)"; exit 1; }
           node -e "require(require('node:path').resolve(process.argv[1]))" "$addon"
           echo "better-sqlite3 native addon built for ABI 137 (Node 24)"
-      - name: Check the standalone .output bundle serves the blog and renders / and /blog (SSR smoke)
+      - name: Check the standalone .output bundle serves the blog and the sitemaps, renders / and /blog (SSR smoke)
         working-directory: frontend
         run: scripts/check-standalone-output.sh 4105
 
@@ -107,11 +154,16 @@ jobs:
 
       # Opens buying guides in Chromium on this build, front-api replaced by recorded fixtures
       # (GOU-3078): 404 at hydration, hydration errors, body hidden without JavaScript.
-      - name: Cache the Playwright browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      # The browsers depend on the Playwright version only, not on the rest of the lockfile.
+      - name: Read the Playwright version
+        id: playwright
+        working-directory: frontend
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Restore the Playwright browsers written on main
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install --with-deps chromium
         working-directory: frontend
