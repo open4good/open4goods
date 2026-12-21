@@ -1150,7 +1150,6 @@
           "fair": "Below the median",
           "poor": "Among the lowest ranked"
         },
-        "positionUnavailable": "Position in the category not available",
         "betterThan": "Ranked better than {percent}% of the products rated by Nudger in the {items} category",
         "productsFallback": "products",
         "onlyRated": "Only rated product in its category",

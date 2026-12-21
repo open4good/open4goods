@@ -35,7 +35,6 @@ const i18n = createI18n({
           v2: {
             productsFallback: 'produits',
             positionLevels: { fair: 'En dessous de la médiane' },
-            positionUnavailable: 'Position dans la catégorie non disponible',
           },
         },
       },
@@ -292,7 +291,7 @@ describe('ProductHeroVerdict', () => {
       'Prix dans la moyenne.'
     )
     expect(wrapper.text()).not.toMatch(/pas encore/i)
-    expect(wrapper.text()).not.toContain('non disponible')
+    expect(wrapper.text()).not.toContain('positionUnavailable')
     await wrapper.unmount()
   })
 })
