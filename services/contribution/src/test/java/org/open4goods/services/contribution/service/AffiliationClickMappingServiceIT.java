@@ -10,6 +10,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.service.AffiliationClickMappingService.Outcome;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -18,10 +20,6 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -30,7 +28,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * before GOU-1828 gets {@code contentPath} as a {@code keyword}, its documents untouched; the update is idempotent,
  * creates a missing index, and fails on a {@code contentPath} already mapped dynamically.
  */
-@Testcontainers
+@SharedElasticsearch
 class AffiliationClickMappingServiceIT {
 
     /** Mapping of {@code affiliation-clicks} as created before GOU-1828 (no {@code contentPath}). */
@@ -46,18 +44,12 @@ class AffiliationClickMappingServiceIT {
               "targetHost": {"type": "keyword"}
             }}""";
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
 
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         operations = new ElasticsearchTemplate(client);

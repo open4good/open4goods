@@ -20,6 +20,8 @@ import org.open4goods.services.contribution.model.AffiliationClickStats.DayBreak
 import org.open4goods.services.contribution.model.AffiliationClickStats.DayClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.MerchantClicks;
 import org.open4goods.services.contribution.model.AffiliationClickStats.OriginClicks;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -28,10 +30,6 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -40,14 +38,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * {@link AffiliationClick} mapping (keyword fields, epoch-millis date), window bounds, per-network counts, top
  * merchants, top origins, and failure on a missing index (never zero).
  */
-@Testcontainers
+@SharedElasticsearch
 class AffiliationClickStatsServiceIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     static ElasticsearchOperations operations;
 
@@ -58,10 +50,12 @@ class AffiliationClickStatsServiceIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         operations = new ElasticsearchTemplate(client);
+        // Index shared with AffiliationClickMappingServiceIT: the cluster is emptied before the class (GOU-4811)
+        assertThat(operations.indexOps(AffiliationClick.class).exists()).isFalse();
     }
 
     @AfterEach

@@ -17,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.services.contribution.model.ContributionVote;
 import org.open4goods.services.contribution.service.ContributionVoteIpUaPurgeService.Report;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -25,10 +27,6 @@ import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -44,14 +42,8 @@ import co.elastic.clients.elasticsearch.core.UpdateByQueryRequest;
  * finds them through doc values, only these two keys leave {@code _source}, untouched documents keep their version,
  * nothing is deleted, a second run does nothing, and no log line quotes an IP or a User-Agent.
  */
-@Testcontainers
+@SharedElasticsearch
 class ContributionVoteIpUaPurgeServiceIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     private static final String INDEX = ContributionVote.INDEX_NAME;
     private static final List<String> PERSONAL_VALUES = List.of("203.0.113.7", "2001:db8::1", "198.51.100.23",
@@ -82,7 +74,7 @@ class ContributionVoteIpUaPurgeServiceIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         operations = new ElasticsearchTemplate(client);
