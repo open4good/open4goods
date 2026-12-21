@@ -18,36 +18,12 @@ import {
   CategoriesStatsDtoFromJSON,
   CategoriesStatsDtoToJSON,
 } from '../models/CategoriesStatsDto'
-import {
-  type ProductDto,
-  ProductDtoFromJSON,
-  ProductDtoToJSON,
-} from '../models/ProductDto'
 
 export interface CategoriesRequest {
   /**
    * Language driving localisation of textual fields (future use).
    */
   domainLanguage: CategoriesDomainLanguageEnum
-}
-
-export interface RandomRequest {
-  /**
-   * Language driving localisation of textual fields.
-   */
-  domainLanguage: RandomDomainLanguageEnum
-  /**
-   * Number of products to return (max 10).
-   */
-  num?: number
-  /**
-   * Minimum number of offers required for a product to be included.
-   */
-  minOffersCount?: number
-  /**
-   * Optional vertical filter.
-   */
-  verticalId?: string
 }
 
 /**
@@ -134,99 +110,6 @@ export class StatsApi extends runtime.BaseAPI {
     const response = await this.categoriesRaw(requestParameters, initOverrides)
     return await response.value()
   }
-
-  /**
-   * Creates request options for random without sending the request
-   */
-  async randomRequestOpts(
-    requestParameters: RandomRequest
-  ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling random().'
-      )
-    }
-
-    const queryParameters: any = {}
-
-    if (requestParameters['num'] != null) {
-      queryParameters['num'] = requestParameters['num']
-    }
-
-    if (requestParameters['minOffersCount'] != null) {
-      queryParameters['minOffersCount'] = requestParameters['minOffersCount']
-    }
-
-    if (requestParameters['verticalId'] != null) {
-      queryParameters['verticalId'] = requestParameters['verticalId']
-    }
-
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {}
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters['Authorization'] =
-        'Basic ' +
-        btoa(
-          (this.configuration.username || '') +
-            ':' +
-            (this.configuration.password || '')
-        )
-    }
-    if (this.configuration && this.configuration.accessToken) {
-      const token = this.configuration.accessToken
-      const tokenString = await token('bearerAuth', [])
-
-      if (tokenString) {
-        headerParameters['Authorization'] = `Bearer ${tokenString}`
-      }
-    }
-
-    let urlPath = `/stats/random`
-
-    return {
-      path: urlPath,
-      method: 'GET',
-      headers: headerParameters,
-      query: queryParameters,
-    }
-  }
-
-  /**
-   * Return a list of random products.
-   * Get random products
-   */
-  async randomRaw(
-    requestParameters: RandomRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<runtime.ApiResponse<ProductDto>> {
-    const requestOptions = await this.randomRequestOpts(requestParameters)
-    const response = await this.request(requestOptions, initOverrides)
-
-    return new runtime.JSONApiResponse(response, jsonValue =>
-      ProductDtoFromJSON(jsonValue)
-    )
-  }
-
-  /**
-   * Return a list of random products.
-   * Get random products
-   */
-  async random(
-    requestParameters: RandomRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction
-  ): Promise<ProductDto> {
-    const response = await this.randomRaw(requestParameters, initOverrides)
-    return await response.value()
-  }
 }
 
 /**
@@ -238,12 +121,3 @@ export const CategoriesDomainLanguageEnum = {
 } as const
 export type CategoriesDomainLanguageEnum =
   (typeof CategoriesDomainLanguageEnum)[keyof typeof CategoriesDomainLanguageEnum]
-/**
- * @export
- */
-export const RandomDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type RandomDomainLanguageEnum =
-  (typeof RandomDomainLanguageEnum)[keyof typeof RandomDomainLanguageEnum]

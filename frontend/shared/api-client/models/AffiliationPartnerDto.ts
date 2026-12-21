@@ -40,7 +40,7 @@ export interface AffiliationPartnerDto {
    */
   logoUrl?: string
   /**
-   * Computed favicon URL served by the front API.
+   * Favicon proxy URL built from the partner portal domain; null when no valid domain is known.
    */
   faviconUrl?: string
   /**

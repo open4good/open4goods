@@ -36,6 +36,10 @@ export interface RedirectGetRequest {
    * Path of the article or guide the offer was reached from, or MCP agent channel '/mcp/<client>' (same rules as X-Affiliation-Origin, and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is ignored; it never blocks the redirect.
    */
   xAffiliationContent?: string
+  /**
+   * Token of the robot verified by the frontend (e.g. 'Storebot-Google'). Honoured only for a call authenticated by the frontend machine token (X-Shared-Token); on any other authentication (editor session, bearer token) it is ignored and the click is counted. When honoured, the redirect is not counted as a click: no click, no vote, no click reference. Letters, digits, '.', '_' and '-', at most 64 characters; an empty value is ignored and a malformed one is ignored with a warning (the click is then counted).
+   */
+  xAffiliationCrawler?: string
 }
 
 export interface RedirectPostRequest {
@@ -55,6 +59,10 @@ export interface RedirectPostRequest {
    * Path of the article or guide the offer was reached from, or MCP agent channel '/mcp/<client>' (same rules as X-Affiliation-Origin, and starts with '/blog/', '/guides/' or '/mcp/'). Any other value is ignored; it never blocks the redirect.
    */
   xAffiliationContent?: string
+  /**
+   * Token of the robot verified by the frontend (e.g. 'Storebot-Google'). Honoured only for a call authenticated by the frontend machine token (X-Shared-Token); on any other authentication (editor session, bearer token) it is ignored and the click is counted. When honoured, the redirect is not counted as a click: no click, no vote, no click reference. Letters, digits, '.', '_' and '-', at most 64 characters; an empty value is ignored and a malformed one is ignored with a warning (the click is then counted).
+   */
+  xAffiliationCrawler?: string
 }
 
 /**
@@ -102,6 +110,12 @@ export class AffiliationApi extends runtime.BaseAPI {
     if (requestParameters['xAffiliationContent'] != null) {
       headerParameters['X-Affiliation-Content'] = String(
         requestParameters['xAffiliationContent']
+      )
+    }
+
+    if (requestParameters['xAffiliationCrawler'] != null) {
+      headerParameters['X-Affiliation-Crawler'] = String(
+        requestParameters['xAffiliationCrawler']
       )
     }
 
@@ -203,6 +217,12 @@ export class AffiliationApi extends runtime.BaseAPI {
     if (requestParameters['xAffiliationContent'] != null) {
       headerParameters['X-Affiliation-Content'] = String(
         requestParameters['xAffiliationContent']
+      )
+    }
+
+    if (requestParameters['xAffiliationCrawler'] != null) {
+      headerParameters['X-Affiliation-Crawler'] = String(
+        requestParameters['xAffiliationCrawler']
       )
     }
 

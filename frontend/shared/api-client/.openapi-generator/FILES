@@ -37,10 +37,17 @@ models/AttributeReferentials.ts
 models/AttributesConfigDto.ts
 models/AuthTokensDto.ts
 models/BarcodeAggregationProperties.ts
+models/BrandCommitmentDto.ts
 models/BrandCompanyDto.ts
 models/BrandDto.ts
+models/BrandManufacturingSiteDto.ts
+models/BrandNewsDto.ts
 models/BrandRankingDto.ts
 models/BrandRankingEntryDto.ts
+models/BrandRecallDto.ts
+models/BrandServiceBarometerDto.ts
+models/BrandSlugDto.ts
+models/BrandSourceDto.ts
 models/BrandVerticalDto.ts
 models/BrandVerticalScoreDto.ts
 models/CategoriesStatsDto.ts
@@ -50,6 +57,7 @@ models/CommercialEvent.ts
 models/ContactDetails.ts
 models/ContactRequestDto.ts
 models/ContactResponseDto.ts
+models/CssDryRunReport.ts
 models/DescriptionsAggregationConfig.ts
 models/EprelFeatureReferential.ts
 models/EtimFeatureReferential.ts
@@ -74,9 +82,11 @@ models/GrillAnswerDto.ts
 models/GrillAnswersRequestDto.ts
 models/GrillQuestionDto.ts
 models/IcecatFeatureReferential.ts
+models/ImageReport.ts
 models/ImpactScoreAuditCriterionDto.ts
 models/ImpactScoreAuditDto.ts
 models/ImpactScoreAuditSourceDto.ts
+models/ImpactScoreBrandSourceDto.ts
 models/ImpactScoreConfigDto.ts
 models/ImpactScorePositionLabelDto.ts
 models/ImpactScoreSnapshot.ts
@@ -131,6 +141,7 @@ models/ProductFieldOptionsResponse.ts
 models/ProductGtinInfoDto.ts
 models/ProductIdentityDto.ts
 models/ProductImageDto.ts
+models/ProductImpactScoreBrandCriterionDto.ts
 models/ProductImpactScoreStatusDto.ts
 models/ProductIndexedAttributeDto.ts
 models/ProductNamesDto.ts
@@ -152,6 +163,7 @@ models/ProductTimelineDto.ts
 models/ProductTimelineEventDto.ts
 models/ProductTimelineEventSource.ts
 models/ProductTimelineEventType.ts
+models/ProductValueProvenanceDto.ts
 models/ProductVideoDto.ts
 models/QuestionEditorDetailDto.ts
 models/QuestionEditorSummaryDto.ts
@@ -186,6 +198,7 @@ models/TeamProperties.ts
 models/UploadedLabel.ts
 models/VerticalConfigDto.ts
 models/VerticalConfigFullDto.ts
+models/VerticalReport.ts
 models/VerticalStatsDto.ts
 models/VerticalSubCategoryDto.ts
 models/VerticalSubCategoryHeroBlockDto.ts
