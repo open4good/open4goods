@@ -43,3 +43,8 @@ impactscore:
 # vertical. The front-api and ui application-beta.yml list the same verticals.
 product-index:
   vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+
+# GOU-4718: image text detection (GOU-4567), beta only. Off in application.yml and in prod until the beta check, then the
+# image-text backfill.
+image-text:
+  enabled: true
