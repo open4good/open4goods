@@ -3,14 +3,17 @@ package org.open4goods.services.feedservice.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
@@ -19,9 +22,13 @@ import org.open4goods.services.remotefilecaching.service.RemoteFileCachingServic
 
 /**
  * Tests the feed queue of {@link FeedIndexingService} (GOU-4801): a datasource already queued or being read is not
- * queued again, and the read listener never stops an import.
+ * queued again, and the read listener never stops an import. The queue is served and the stats are kept by feed key,
+ * never by URL nor by configuration name alone (GOU-4819).
  */
 class FeedIndexingServiceTest {
+
+    @TempDir
+    Path logs;
 
     private FeedIndexingService service;
 
@@ -85,6 +92,55 @@ class FeedIndexingServiceTest {
         assertThat(service.start(second, "Darty")).isTrue();
 
         assertThat(service.getQueue()).containsExactly(first, second);
+    }
+
+    /**
+     * The queue is served by configuration name, feed keys and queue date (GOU-4819), never by the datasource, whose
+     * URLs can carry API keys in their path or query.
+     */
+    @Test
+    void queuedFeedsGiveTheFeedKeysAndTheQueueDateButNeverTheUrls() {
+        String url = "https://api.effinity.fr/apiv3/secret-key/feed.csv?key=secret-query";
+        String otherUrl = "https://shop.example/second.csv";
+        DataSourceProperties shop = datasource("shop.yml", url);
+        shop.getCsvDatasource().getDatasourceUrls().add(otherUrl);
+        long before = System.currentTimeMillis();
+        service.start(shop, "shop.yml");
+        long after = System.currentTimeMillis();
+
+        assertThat(service.queuedFeeds()).singleElement().satisfies(entry -> {
+            assertThat(entry.datasourceConfigName()).isEqualTo("shop.yml");
+            assertThat(entry.feedKeys()).containsExactlyElementsOf(
+                    Stream.of(FeedKeys.of("shop.yml", url), FeedKeys.of("shop.yml", otherUrl)).sorted().toList());
+            assertThat(entry.queuedAt()).isBetween(before, after);
+            assertThat(entry.toString()).doesNotContain("secret").doesNotContain("apiv3").doesNotContain("second.csv");
+        });
+    }
+
+    /**
+     * Networks give one datasource per feed of a merchant under the same configuration name: the stats of each feed
+     * URL keep their own entry, by feed key, and stopping one leaves the other (GOU-4819).
+     */
+    @Test
+    void datasourcesSharingAConfigurationNameKeepOneStatEntryPerFeedUrl() {
+        String firstUrl = "https://productdata.awin.com/datafeed/secret-key/fid/1/feed.csv";
+        String secondUrl = "https://productdata.awin.com/datafeed/secret-key/fid/2/feed.csv";
+        // No file downloaded: each read still ends with its stats
+        FeedIndexingWorker worker = new FeedIndexingWorker(service, mock(DataFragmentCompletionService.class),
+                mock(DataFragmentIndexer.class), 10, logs.toString(), mock(RemoteFileCachingService.class));
+
+        worker.fetch(datasource("Darty", firstUrl));
+        worker.fetch(datasource("Darty", secondUrl));
+
+        String firstKey = FeedKeys.of("Darty", firstUrl);
+        String secondKey = FeedKeys.of("Darty", secondUrl);
+        assertThat(firstKey).isNotEqualTo(secondKey);
+        assertThat(service.stats()).containsOnlyKeys(firstKey, secondKey);
+        assertThat(service.stats().get(firstKey).getUrl()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(firstUrl));
+        assertThat(service.stats().get(secondKey).getUrl()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(secondUrl));
+
+        service.stop(firstKey);
+        assertThat(service.stats()).containsOnlyKeys(secondKey);
     }
 
     @Test
