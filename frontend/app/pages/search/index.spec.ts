@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { useNuxtApp, useRuntimeConfig } from '#imports'
+import { clearNuxtData, useNuxtApp, useRuntimeConfig } from '#imports'
 import { describe, it, expect, vi } from 'vitest'
 import SearchPage from './index.vue'
 import SearchResultGroup from '~/components/search/SearchResultGroup.vue'
@@ -22,29 +22,48 @@ const respond = (
   accessoryResults: accessories,
 })
 
+const WASHING_MACHINE = {
+  id: 'washing-machine',
+  verticalHomeTitle: 'Lave-linge',
+  verticalHomeUrl: 'lave-linge',
+}
+
+interface MountOptions {
+  /** Answer of the searches without a query (latest products), when the page lists them. */
+  latest?: unknown[]
+  stats?: object
+  verticals?: object[]
+}
+
 const mountWith = async (
   query: string,
   accessories: unknown[],
   verticalGroups: unknown[] = [],
-  missing: unknown[] = NOT_RATED
+  missing: unknown[] = NOT_RATED,
+  { latest, stats = {}, verticals = [WASHING_MACHINE] }: MountOptions = {}
 ) => {
   const calls: unknown[] = []
   registerEndpoint('/api/products/search', {
     method: 'POST',
     handler: async event => {
       const { readBody } = await import('h3')
-      calls.push(await readBody(event))
+      const body = await readBody(event)
+      calls.push(body)
+      if (latest && !(body as { query?: string }).query) {
+        return {
+          products: {
+            data: latest,
+            page: { totalElements: latest.length, totalPages: 1 },
+          },
+        }
+      }
       return respond(accessories, verticalGroups, missing)
     },
   })
-  registerEndpoint('/api/stats/categories', () => ({}))
-  registerEndpoint('/api/categories', () => [
-    {
-      id: 'washing-machine',
-      verticalHomeTitle: 'Lave-linge',
-      verticalHomeUrl: 'lave-linge',
-    },
-  ])
+  registerEndpoint('/api/stats/categories', () => stats)
+  registerEndpoint('/api/categories', () => verticals)
+  // The verticals are fetched once per key: a test that changes them must not read the previous ones.
+  clearNuxtData(['search-verticals', 'search-verticals-v2'])
   const wrapper = await mountSuspended(SearchPage, {
     route: { path: '/rechercher', query: { q: query } },
     global: {
@@ -308,10 +327,131 @@ describe('search page', () => {
       expect(wrapper.findAll(`.search-page__column ${notes}`)).toHaveLength(1)
     })
 
-    it('allumé, sans résultat, n’affiche pas de compte dans le bandeau', async () => {
-      const wrapper = await mountV2('zzqxwvk', [], [], [])
+    // GOU-4710: the empty state names the query in the h1, gives one tip, then the grid of the rated categories.
+    it('allumé, sans résultat, dit « aucun résultat » dans le h1 et montre les catégories notées', async () => {
+      const wrapper = await mountV2('zzqxwvk', [], [], [], {
+        verticals: [
+          { ...WASHING_MACHINE, enabled: true, order: 5, mdiIcon: 'mdi-x' },
+          {
+            id: 'tv',
+            verticalHomeTitle: 'Téléviseurs',
+            verticalHomeUrl: 'televiseurs',
+            enabled: true,
+            order: 1,
+            imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
+          },
+          {
+            id: 'freezer',
+            verticalHomeTitle: 'Congélateurs',
+            verticalHomeUrl: 'congelateurs',
+            enabled: false,
+            order: 2,
+          },
+        ],
+      })
+      expect(wrapper.get('h1').text()).toBe(
+        'Aucun résultat pour \u00AB\u00A0zzqxwvk\u00A0\u00BB'
+      )
       expect(wrapper.find('.page-banner__meta').exists()).toBe(false)
+      expect(wrapper.find('.search-page__no-results').exists()).toBe(false)
+      const empty = wrapper.get('[data-test="search-empty-state"]')
+      expect(empty.text()).toContain(
+        'Vérifiez l\'orthographe, essayez une marque ou une référence, ou partez d\'une catégorie notée.'
+      )
+      // One link per rated category, in their order; the disabled one is left out.
+      expect(
+        empty
+          .findAll('.category-illustrated-grid a')
+          .map(link => [link.attributes('href'), link.text()])
+      ).toEqual([
+        ['/televiseurs', 'Téléviseurs'],
+        ['/lave-linge', 'Lave-linge'],
+      ])
+      expect(empty.find('img').attributes('src')).toBe(
+        'https://static.nudger.fr/images/verticals/tv-100.webp'
+      )
+    })
+
+    it('éteint, garde l’état vide de la DA v1', async () => {
+      const { wrapper } = await mountWith('zzqxwvk', [], [], [])
+      expect(wrapper.get('h1').text()).toBe('Résultats pour "zzqxwvk"')
       expect(wrapper.find('.search-page__no-results').exists()).toBe(true)
+      expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
+        false
+      )
+      expect(wrapper.find('.category-illustrated-grid').exists()).toBe(false)
+    })
+
+    // GOU-4710: front-api returns GLOBAL_SEARCH_RATED_LIMIT (20) rated products at most.
+    it.each([
+      [19, '19 produits notés · 1 non noté', NOT_RATED],
+      [20, 'plus de 20 produits notés · 1 non noté', NOT_RATED],
+      [0, '1 produit non noté', NOT_RATED],
+      [0, '3 produits non notés', [...NOT_RATED, ...NOT_RATED, ...NOT_RATED]],
+    ])(
+      'allumé, %i produits notés : « %s » en méta',
+      async (rated, meta, missing) => {
+        const wrapper = await mountV2(
+          'lave-linge',
+          [],
+          rated ? [group(rated)] : [],
+          missing
+        )
+        expect(wrapper.get('.page-banner__meta').text()).toBe(meta)
+      }
+    )
+
+    it('allumé, le nombre d’un groupe compte ses produits affichés, sous la limite', async () => {
+      const wrapper = await mountV2('lave-linge', [], [group(20)])
+      expect(
+        wrapper.findAllComponents(SearchResultGroup)[0]!.props('countLabel')
+      ).toBe('8 produits')
+    })
+
+    it('allumé, met les accessoires en en-tête d’une ligne', async () => {
+      const wrapper = await mountV2('lg oled55c3', [
+        { product: product(2, 'Support mural LG'), score: 1 },
+      ])
+      const block = wrapper.get('[data-test="search-accessories"]')
+      expect(block.classes()).toContain('search-result-group--compact')
+      expect(block.get('.search-result-group__bar').text()).toContain(
+        'Accessoires et pièces détachées'
+      )
+      expect(block.find('[data-test="search-result-group-link"]').exists()).toBe(
+        false
+      )
+    })
+
+    const noQuery: MountOptions = {
+      latest: [product(7, 'Lave-linge Bosch')],
+      stats: {
+        impactScoreProductsCount: 11876,
+        productsWithoutVerticalCount: 37018941,
+      },
+    }
+
+    it('éteint, sans requête, garde les textes de la DA v1', async () => {
+      const { wrapper } = await mountWith('', [], [], [], noQuery)
+      expect(wrapper.get('h1').text()).toBe(
+        'Recherchez un produit, comparez les prix des marchands partenaires'
+      )
+      expect(wrapper.get('.page-banner__meta').text()).toBe(
+        'Recherchez parmi 11\u202F876 produits évalués... et 37\u202F018\u202F941 autres !'
+      )
+      expect(wrapper.get('.search-page__column h2').text()).toBe(
+        'Produits non évalués (1)'
+      )
+    })
+
+    it('allumé, sans requête, titre court, comptes du catalogue et produits les plus proposés', async () => {
+      const wrapper = await mountV2('', [], [], [], noQuery)
+      expect(wrapper.get('h1').text()).toBe('Rechercher un produit')
+      expect(wrapper.get('.page-banner__meta').text()).toBe(
+        '11\u202F876 produits notés · 37\u202F018\u202F941 non notés'
+      )
+      const column = wrapper.get('.search-page__column')
+      expect(column.get('h2').text()).toBe('Produits les plus proposés')
+      expect(column.text()).toContain('Classés par nombre d\'offres, notés ou non.')
     })
   })
 })

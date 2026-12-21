@@ -274,12 +274,32 @@ export const aggregationsOnlySearchResponse = (
  * @param vertical vertical config of `/api/categories`
  * @returns the vertical restricted to those fields
  */
+const SEARCH_VERTICAL_KEYS = [
+  'id',
+  'verticalHomeTitle',
+  'verticalHomeUrl',
+  'popularAttributes',
+] as const satisfies readonly (keyof VerticalConfigDto)[]
+
 export const pickSearchVerticalFields = (
   vertical: VerticalConfigDto
 ): VerticalConfigDto =>
+  pickDefined(vertical, SEARCH_VERTICAL_KEYS) as VerticalConfigDto
+
+/**
+ * Vertical fields of the search page with the illustrated grid of its empty state (search v2, GOU-4710): those of
+ * {@link pickSearchVerticalFields}, plus what `CategoryIllustratedGrid` reads (state, order, image, icon).
+ *
+ * @param vertical vertical config of `/api/categories`
+ * @returns the vertical restricted to those fields
+ */
+export const pickSearchGridVerticalFields = (
+  vertical: VerticalConfigDto
+): VerticalConfigDto =>
   pickDefined(vertical, [
-    'id',
-    'verticalHomeTitle',
-    'verticalHomeUrl',
-    'popularAttributes',
+    ...SEARCH_VERTICAL_KEYS,
+    'enabled',
+    'order',
+    'imageSmall',
+    'mdiIcon',
   ] as const) as VerticalConfigDto

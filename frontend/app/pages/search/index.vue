@@ -148,7 +148,27 @@
       </v-alert>
 
       <template v-else>
-        <div v-if="showNoResultsHero" class="search-page__no-results">
+        <!-- v2 (GOU-4710): the h1 says there is no result, then one tip and the rated categories. -->
+        <div
+          v-if="showNoResultsHero && searchPageV2Enabled"
+          class="search-page__empty-state"
+          data-test="search-empty-state"
+        >
+          <p class="text-body-large mb-4">
+            {{ t('search.states.empty.tip') }}
+          </p>
+          <CategoryIllustratedGrid :verticals="verticals" />
+          <v-btn
+            v-if="isFiltered"
+            variant="outlined"
+            color="action-secondary"
+            class="mt-6"
+            @click="clearFilters"
+          >
+            {{ t('category.filters.reset') }}
+          </v-btn>
+        </div>
+        <div v-else-if="showNoResultsHero" class="search-page__no-results">
           <v-icon
             icon="mdi-magnify-close"
             size="80"
@@ -318,15 +338,11 @@
                       aria-hidden="true"
                     />
                     <h2 class="text-title-large font-weight-bold mb-0">
-                      {{
-                        t('search.columns.products.title', {
-                          count: rightColumnResultsCount,
-                        })
-                      }}
+                      {{ globalColumnTitle }}
                     </h2>
                   </div>
                   <p class="search-page__column-subtitle">
-                    {{ t('search.columns.products.subtitle') }}
+                    {{ globalColumnSubtitle }}
                   </p>
                 </div>
               </div>
@@ -414,6 +430,7 @@
             <SearchResultGroup
               class="search-page__accessories"
               data-test="search-accessories"
+              :compact="searchPageV2Enabled"
               :title="t('search.accessories.title')"
               :products="accessoryProducts"
               :count-label="
@@ -460,6 +477,7 @@ import type {
   ProductSuggestionItem,
 } from '~/types/search-suggest'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
+import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
 import CategoryResultsNote from '~/components/category/CategoryResultsNote.vue'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
@@ -469,6 +487,7 @@ import {
   CATEGORY_DEFAULT_VIEW_MODE,
   CATEGORY_PAGE_SIZES,
 } from '~/constants/category'
+import { GLOBAL_SEARCH_RATED_LIMIT } from '~/constants/search'
 import { usePluralizedTranslation } from '~/composables/usePluralizedTranslation'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type { CategoryViewMode } from '~/utils/_category-filter-state'
@@ -479,6 +498,7 @@ import {
 } from '~/utils/_field-localization'
 import {
   aggregationsOnlySearchResponse,
+  pickSearchGridVerticalFields,
   pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
@@ -533,50 +553,73 @@ const searchPageV2Enabled =
   useRuntimeConfig().public.searchPageV2Enabled === true
 
 // DA v1 banner (docs/design/bandeau-en-tete.md): the h1 names the query, the counts are on the meta
-// line without count-up.
-const heroTitle = computed(() =>
-  routeQuery.value.trim()
-    ? t(
-        searchPageV2Enabled
-          ? 'search.hero.resultsHeading'
-          : 'search.hero.resultsTitle',
-        { query: routeQuery.value.trim() }
-      )
-    : t('search.hero.title')
-)
-// v2: the counts of the results (rated, then not rated) instead of the catalogue sentence; none without results.
-const resultsMeta = computed(() => {
-  const rated = evaluatedProductsCount.value
-  const notRated = rightColumnResultsCount.value
-  if (!rated && !notRated) {
-    return undefined
+// line without count-up. v2 (GOU-4710): the h1 says when nothing is found, a short title without a query.
+const heroTitle = computed(() => {
+  const query = routeQuery.value.trim()
+  if (!searchPageV2Enabled) {
+    return query
+      ? t('search.hero.resultsTitle', { query })
+      : t('search.hero.title')
   }
-  const format = new Intl.NumberFormat(locale.value)
-  const parts = [
-    translatePlural('search.hero.ratedCount', rated, {
-      count: format.format(rated),
-    }),
-  ]
-  if (notRated) {
+  if (!query) {
+    return t('search.hero.noQueryTitle')
+  }
+  return t(
+    showNoResultsHero.value
+      ? 'search.hero.noResultsHeading'
+      : 'search.hero.resultsHeading',
+    { query }
+  )
+})
+const formatCount = (count: number) =>
+  new Intl.NumberFormat(locale.value).format(count)
+// v2: rated, then not rated, in one line; the rated part goes when nothing is rated, the line when nothing is
+// counted. front-api returns GLOBAL_SEARCH_RATED_LIMIT rated products at most: at that count the search says
+// "plus de 20" (GOU-4710); the catalogue counts are totals.
+const countsMeta = (rated: number, notRated: number, ratedCapped: boolean) => {
+  const parts: string[] = []
+  if (ratedCapped && rated >= GLOBAL_SEARCH_RATED_LIMIT) {
     parts.push(
-      translatePlural('search.hero.notRatedCount', notRated, {
-        count: format.format(notRated),
+      translatePlural('search.hero.ratedCountOver', GLOBAL_SEARCH_RATED_LIMIT, {
+        count: formatCount(GLOBAL_SEARCH_RATED_LIMIT),
+      })
+    )
+  } else if (rated) {
+    parts.push(
+      translatePlural('search.hero.ratedCount', rated, {
+        count: formatCount(rated),
       })
     )
   }
-  return parts.join(' · ')
-})
+  if (notRated) {
+    parts.push(
+      translatePlural(
+        parts.length
+          ? 'search.hero.notRatedCount'
+          : 'search.hero.notRatedOnlyCount',
+        notRated,
+        { count: formatCount(notRated) }
+      )
+    )
+  }
+  return parts.length ? parts.join(' · ') : undefined
+}
 const heroMeta = computed(() => {
-  if (searchPageV2Enabled && routeQuery.value.trim()) {
-    return resultsMeta.value
+  if (searchPageV2Enabled) {
+    return routeQuery.value.trim()
+      ? countsMeta(
+          evaluatedProductsCount.value,
+          rightColumnResultsCount.value,
+          true
+        )
+      : countsMeta(countEvaluated.value, countOthers.value, false)
   }
   if (!countEvaluated.value) {
     return undefined
   }
-  const format = new Intl.NumberFormat(locale.value)
   return t('search.hero.subtitle', {
-    reviewed: format.format(countEvaluated.value),
-    others: format.format(countOthers.value),
+    reviewed: formatCount(countEvaluated.value),
+    others: formatCount(countOthers.value),
   })
 })
 const heroBreadcrumbs = [
@@ -1057,15 +1100,24 @@ const clearFilters = () => {
 }
 
 const { data: verticalsData } = await useAsyncData<VerticalConfigDto[]>(
-  'search-verticals',
+  // Its own key in v2: the fields differ (GOU-4710).
+  searchPageV2Enabled ? 'search-verticals-v2' : 'search-verticals',
   () =>
     $fetch<VerticalConfigDto[]>('/api/categories', {
       headers: requestHeaders,
       params: { onlyEnabled: true },
     }),
   // Fields read by the result groups and the category suggestions: the full
-  // configs (sub-categories, nudge tool) weigh about 100 kB in the payload.
-  { transform: verticals => (verticals ?? []).map(pickSearchVerticalFields) }
+  // configs (sub-categories, nudge tool) weigh about 100 kB in the payload. v2
+  // adds those of the illustrated grid of the empty state (GOU-4710).
+  {
+    transform: verticals =>
+      (verticals ?? []).map(
+        searchPageV2Enabled
+          ? pickSearchGridVerticalFields
+          : pickSearchVerticalFields
+      ),
+  }
 )
 
 const verticals = computed(() => verticalsData.value ?? [])
@@ -1294,6 +1346,22 @@ const rightColumnResultsCount = computed(() => {
   )
 })
 
+// v2 without a query (GOU-4710): the list is the most offered products of the catalogue, rated or not.
+const globalColumnTitle = computed(() =>
+  searchPageV2Enabled && showLatestProducts.value
+    ? t('search.columns.products.mostOfferedTitle')
+    : t('search.columns.products.title', {
+        count: rightColumnResultsCount.value,
+      })
+)
+const globalColumnSubtitle = computed(() =>
+  t(
+    searchPageV2Enabled && showLatestProducts.value
+      ? 'search.columns.products.mostOfferedSubtitle'
+      : 'search.columns.products.subtitle'
+  )
+)
+
 const pageCount = computed(() => {
   if (isFiltered.value) {
     return productSearchData.value?.products?.page?.totalPages ?? 1
@@ -1506,6 +1574,12 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     color: rgb(var(--v-theme-text-secondary))
     opacity: 0.5
 
+  // v2 (GOU-4710): tip and grid in the page column. The height keeps the footer out of the first screen: its text
+  // was the LCP element of the empty state at 1440 px, larger than the h1 of the banner.
+  &__empty-state
+    min-height: 60vh
+    padding-top: var(--space-16)
+
   &__empty
     text-align: center
     padding: 3rem 1rem
@@ -1611,19 +1685,13 @@ function formatFallbackVerticalTitle(verticalId: string): string {
   &__submit-icon
     border-radius: 50% !important
 
+  // DA v1: the helper sits on the white banner (surface.card), no longer on the hero image. The warning keeps this
+  // colour too: the two themes are the only ones since GOU-4552, so the old hero colours were dead (GOU-4710).
   &__helper
     margin: 0
     margin-top: 0.75rem
     font-size: 0.95rem
-    color: rgba(var(--v-theme-hero-overlay-soft), 0.82)
-
-    &--warning
-      color: rgba(var(--v-theme-hero-overlay-soft), 0.95)
-
-// DA v1: the helper sits on the white banner (surface.card), no longer on the hero image.
-.v-theme--nudger-v1 .search-hero__helper,
-.v-theme--dark-v1 .search-hero__helper
-  color: rgb(var(--v-theme-text-secondary))
+    color: rgb(var(--v-theme-text-secondary))
 
 // DA phase 4, lot 5a (GOU-4709). Full width (choice B of GOU-4593): the page sets the column width read by its
 // banner and its results (`--layout-content-max-width`, 1 200 px otherwise) to the window; their content keeps the
