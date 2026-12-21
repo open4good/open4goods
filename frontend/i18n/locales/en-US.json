@@ -859,6 +859,14 @@
           "title": "Independence",
           "body": "The Impact Score calculation does not use affiliate commissions: no merchant can influence a score."
         }
+      },
+      "brands": {
+        "title": "Brands rated in this category",
+        "navigation": "Rated brands",
+        "intro": "A brand's score is the mean ImpactScore of its rated products in the category. Brands are listed from the best score to the lowest; two brands with the same score share the same rank. No commission or merchant takes part in this ranking.",
+        "threshold": "A brand is ranked from {min} rated products.",
+        "score": "{score}/20",
+        "listLabel": "Brands ranked by score"
       }
     },
     "fastFilters": {

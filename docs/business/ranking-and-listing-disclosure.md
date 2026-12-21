@@ -45,6 +45,22 @@ holds fewer than 5 rated models, the next page of the same listing completes
 the Top 5, once. No commission, programme or merchant takes part. The public page describes
 this Top 5 in its default sort section (`rankingPolicy.sections.defaultSort.hubTop`).
 
+## Brands rated in a category
+
+The ImpactScore page of a category (`/<category>/ecoscore`, section "Marques
+notees dans cette categorie", `CategoryBrandRanking.vue`, GOU-4664) lists the
+brands of the category from front-api `GET /brands?verticalId=`, in its order.
+A brand's score is the mean ImpactScore of its rated products in the category,
+rounded to two decimals; only brands with at least `minRatedProducts` rated
+products (5) are listed. Brands are ordered by that score, descending, then by
+name; equal scores share the rank and the next rank is skipped (1, 2, 2, 4).
+No commission, programme or merchant takes part. Each brand links to its page
+only through the slug front-api gives.
+
+The block is behind `brandPagesEnabled` (beta only). The public page does not
+describe it yet: the pull request that turns the flag on in production adds
+it to the page texts and updates `RANKING_POLICY_UPDATED_AT`.
+
 ## The text describes the code
 
 The page is a public statement: it must stay true to the code. Update its
@@ -56,6 +72,7 @@ to one of these behaviours:
 | Default listing sort (ImpactScore, descending) | `frontend/app/utils/_category-initial-sort.ts`, `CategoryPage.vue` (`PRIMARY_SORT_STRATEGY`) |
 | Unrated products last, GTIN tie-break | `ProductController.sanitizeSort`, `SearchService.withStableTieBreak` (front-api) |
 | Top 5 of the category hubs: rated products of the default order, one line per model (brand and model normalized, capacity does not split), best ranked variant shown, order unchanged | `frontend/app/components/category/CategoryHubEditorial.vue`, `frontend/app/utils/_distinct-models.ts` |
+| Brands rated in a category (beta, `brandPagesEnabled`): mean ImpactScore of the brand's rated products, at least `minRatedProducts` of them, descending, then name, equal scores share the rank, no commission input | `BrandScoreService`, `BrandPageService.ranking` (front-api), `frontend/app/components/category/CategoryBrandRanking.vue` |
 | Other sorts | `ProductDto.ProductDtoSortableFields`, `SearchService.resolveVerticalFields` |
 | Price used for sorting (lowest, new and used) | `PriceAggregationService.computeMinPrice` (api) |
 | Search relevance and suggestions | `SearchService.globalSearch`, `OFFER_NAMES_DENSITY_SCRIPT` |

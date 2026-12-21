@@ -736,6 +736,14 @@
           "title": "Indépendance",
           "body": "Le calcul de l'Impact Score n'utilise pas les commissions d'affiliation : aucun marchand ne peut influencer une note."
         }
+      },
+      "brands": {
+        "title": "Marques notées dans cette catégorie",
+        "navigation": "Marques notées",
+        "intro": "Le score d'une marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Les marques sont classées du meilleur score au moins bon ; deux marques au même score partagent le même rang. Aucune commission ni aucun marchand n'intervient dans ce classement.",
+        "threshold": "Une marque est classée à partir de {min} produits notés.",
+        "score": "{score}/20",
+        "listLabel": "Marques classées par score"
       }
     },
     "fastFilters": {
