@@ -219,10 +219,17 @@ node frontend/scripts/release-notes.mjs --all --since v1.0.54 \
   contenu des fichiers hors de l'arbre extrait), puis `--all` avant
   `pnpm generate` et `pnpm build`. Aucun autre chemin ne construit le frontend
   de la bêta : `testAndPublishBeta.yml` exclut `frontend/**`, et aucun
-  Dockerfile ne construit le frontend.
-- **PR** (`frontend-pr.yml`) : checkout superficiel, pas de génération. Le
-  build et `tests/ci/releases-page.spec.ts` lisent le même dossier, où la
-  dernière note committée (v1.0.53) est alors la plus haute.
+  Dockerfile ne construit le frontend. Un push de tag ne lance pas
+  `frontend-ci.yml` : la bêta affiche un nouveau tag au déploiement frontend
+  suivant.
+- **PR** (`frontend-pr.yml`, job `build`) : même checkout et même étape que la
+  bêta, avant `pnpm generate`. En `pull_request`, `HEAD` est le commit de merge
+  de la PR et en `merge_group` la tête du groupe : tous deux contiennent `main`,
+  donc ses tags. `tests/ci/releases-page.spec.ts` lit le même dossier que le
+  build et attend la plus haute version générée.
+- Les notes générées (v1.0.54 et après) sont ignorées par
+  `frontend/.gitignore` : un `--all` local ne les remet pas sur `main`. Les
+  notes plus anciennes restent suivies.
 
 Les notes de v1.0.54 et après ne sont plus committées : régénérées depuis les
 tags, elles sortaient identiques à l'octet. Les plus anciennes (v1.0.0 à

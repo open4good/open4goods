@@ -186,8 +186,22 @@ describe('release-notes', () => {
 describe('release-notes --all', () => {
   const script = fileURLToPath(new URL('./release-notes.mjs', import.meta.url))
   // No user nor system git config (signing, hooks): the same repository on every machine.
+  // Nor the repository of a calling git hook (GIT_DIR, GIT_INDEX_FILE...): git must find the temporary one.
+  const inherited = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) =>
+        ![
+          'GIT_DIR',
+          'GIT_INDEX_FILE',
+          'GIT_WORK_TREE',
+          'GIT_OBJECT_DIRECTORY',
+          'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+          'GIT_COMMON_DIR',
+        ].includes(name)
+    )
+  )
   const env = {
-    ...process.env,
+    ...inherited,
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_AUTHOR_NAME: 'Test',
