@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -24,10 +26,6 @@ import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -38,17 +36,11 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * proven before any production change.
  * <p>
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl api -Dit.test=ProductIndexDynamicMappingIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl api -am -Dit.test=ProductIndexDynamicMappingIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductIndexDynamicMappingIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     private static final String DYNAMIC_FALSE = """
             {"properties": {"scores": {"type": "object", "dynamic": false},
@@ -60,7 +52,7 @@ class ProductIndexDynamicMappingIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         // The converter as Spring Boot builds it: BigDecimal and the other store types are simple types.

@@ -24,6 +24,8 @@ import org.open4goods.api.services.backfill.BackfillReport;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.Resource;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -33,10 +35,6 @@ import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -44,17 +42,12 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * GOU-4567 against a real Elasticsearch, on the real products mapping: the backfill writes the verdict of each image and
  * nothing else, the reader gets it back, and a second run writes nothing.
  *
- * <p>Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -Dit.test=AddedTextBackfillIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (Docker required).
+ * <p>Run by failsafe (profile {@code it}):
+ * {@code mvn -Pit verify -pl api -am -Dit.test=AddedTextBackfillIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class AddedTextBackfillIT {
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	private static final String INDEX = Product.INDEX_ALIAS;
 
@@ -69,7 +62,7 @@ class AddedTextBackfillIT {
 	@BeforeAll
 	static void connect() {
 		ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress())
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress())
 				.build();
 		client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
 		ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

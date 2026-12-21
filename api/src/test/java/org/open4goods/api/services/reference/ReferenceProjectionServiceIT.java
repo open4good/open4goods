@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +54,8 @@ import org.open4goods.services.referencedatasets.provider.EnergyStarComputersPro
 import org.open4goods.services.referencedatasets.provider.TcoCertifiedProvider;
 import org.open4goods.services.referencedatasets.service.ReferenceSnapshotService;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -65,10 +68,6 @@ import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -78,10 +77,10 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * with the production {@code product-mappings.json}, through the indexation queue, then retraction of a record that
  * disappeared from the source; GOU-3419: the enrichment survives the batch rewrite of the vertical, with the full
  * standard chain. Run by failsafe (profile {@code it}):
- * {@code mvn -Pit verify -pl api -Dit.test=ReferenceProjectionServiceIT -Dtest=NONE
- * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl api -am -Dit.test=ReferenceProjectionServiceIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ReferenceProjectionServiceIT {
 
 	private static final String SOURCE = TestReferenceProvider.ID;
@@ -89,12 +88,6 @@ class ReferenceProjectionServiceIT {
 	private static final String REMOVED = "3760123456791";
 	private static final String WITH_OFFER = "3760123456807";
 	private static final String UNKNOWN = "3760123456814";
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	private static final String BATCHED = "3760123456821";
 
@@ -110,7 +103,7 @@ class ReferenceProjectionServiceIT {
 	@BeforeAll
 	static void connect() {
 		ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress())
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress())
 				.build();
 		ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
 		// The converter as Spring Boot builds it.
@@ -121,8 +114,10 @@ class ReferenceProjectionServiceIT {
 		converter.setConversions(conversions);
 		converter.afterPropertiesSet();
 		operations = new ElasticsearchTemplate(client, converter);
+		// No worker: its threads would outlive the class on the cluster shared by the JVM; indexed() writes the queue
 		IndexationConfig indexation = new IndexationConfig();
-		indexation.setPauseDuration(100);
+		indexation.setProductWorkers(0);
+		indexation.setPartialProductWorkers(0);
 		repository = new ProductRepository(indexation, operations);
 		IndexOperations index = operations.indexOps(Product.class);
 		index.create(index.createSettings(), index.createMapping());
@@ -199,7 +194,7 @@ class ReferenceProjectionServiceIT {
 
 		assertThat(first.getOutcomes()).containsEntry(Outcome.MATCHED_GTIN, 3L).containsEntry(Outcome.PENDING, 1L);
 		assertThat(first.getModifiedProducts()).isEqualTo(3);
-		Product kept = awaitIndexed(KEPT, p -> p.getSourceAttributions().containsKey(SOURCE));
+		Product kept = indexed(KEPT, p -> p.getSourceAttributions().containsKey(SOURCE));
 		assertThat(kept.getSourceAttributions().get(SOURCE).sourceRecordId()).isEqualTo("kept");
 		assertThat(kept.getSourceAttributions().get(SOURCE).recordUrl()).isEqualTo("https://example.org/kept");
 		assertThat(kept.getAttributes().getAll().get("DURABILITY_INDEX").getSource())
@@ -208,14 +203,14 @@ class ReferenceProjectionServiceIT {
 		assertThat(kept.getSources()).contains(SOURCE);
 
 		// P0-10: a reference source never writes a price nor a category.
-		Product withOffer = awaitIndexed(WITH_OFFER, p -> p.getSourceAttributions().containsKey(SOURCE));
+		Product withOffer = indexed(WITH_OFFER, p -> p.getSourceAttributions().containsKey(SOURCE));
 		assertThat(withOffer.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
 				.containsExactly("darty.com");
 		assertThat(withOffer.getOffersCount()).isEqualTo(1);
 		assertThat(withOffer.getDatasourceCategories()).containsExactly("LAVE-LINGE");
 		assertThat(withOffer.getCategoriesByDatasources()).containsOnlyKeys("darty.com");
 		assertThat(withOffer.getVertical()).isEqualTo("washing-machine");
-		awaitIndexed(REMOVED, p -> p.getSourceAttributions().containsKey(SOURCE));
+		indexed(REMOVED, p -> p.getSourceAttributions().containsKey(SOURCE));
 
 		provider.records = List.of(TestReferenceProvider.record("kept", KEPT, "washing-machine", "7.4"),
 				TestReferenceProvider.record("offer", WITH_OFFER, "washing-machine", "8.0"),
@@ -226,7 +221,7 @@ class ReferenceProjectionServiceIT {
 		assertThat(second.getImport().getRemoved()).isEqualTo(1);
 		assertThat(second.getRetractedProducts()).isEqualTo(1);
 		assertThat(second.getOutcomes()).containsExactly(Map.entry(Outcome.PENDING, 1L));
-		Product removed = awaitIndexed(REMOVED, p -> !p.getSourceAttributions().containsKey(SOURCE));
+		Product removed = indexed(REMOVED, p -> !p.getSourceAttributions().containsKey(SOURCE));
 		assertThat(removed.getSources()).doesNotContain(SOURCE);
 		assertThat(removed.getDatasourceCodes()).doesNotContainKey(SOURCE);
 		removed.getAttributes().getAll().values().forEach(attribute -> assertThat(attribute.getSource())
@@ -263,7 +258,7 @@ class ReferenceProjectionServiceIT {
 				folder.resolve("batch-work"));
 
 		assertThat(service.project(SOURCE, false).getModifiedProducts()).isEqualTo(1);
-		awaitIndexed(BATCHED, p -> p.getSourceAttributions().containsKey(SOURCE));
+		indexed(BATCHED, p -> p.getSourceAttributions().containsKey(SOURCE));
 
 		// The batch of the vertical, hours later: read back from the index by a search (the projection write is
 		// visible to it once refreshed), aggregated by the standard chain, rewritten in full.
@@ -332,7 +327,7 @@ class ReferenceProjectionServiceIT {
 
 		assertThat(report.getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_FAMILY, 1L),
 				Map.entry(Outcome.OUTRANKED, 1L));
-		Product projected = awaitIndexed(gtin, p -> p.getSourceAttributions().containsKey(provider.id()));
+		Product projected = indexed(gtin, p -> p.getSourceAttributions().containsKey(provider.id()));
 		SourceAttribution attribution = projected.getSourceAttributions().get(provider.id());
 		assertThat(attribution.sourceRecordId()).isEqualTo("N1026020221");
 		assertThat(attribution.scope()).isEqualTo(SourceAttribution.Scope.FAMILY);
@@ -379,7 +374,7 @@ class ReferenceProjectionServiceIT {
 		assertThat(report.getOutcomes()).containsOnly(Map.entry(Outcome.MATCHED_FAMILY, 1L),
 				Map.entry(Outcome.OUTRANKED, 1L));
 		assertThat(report.getFamilyConflicts()).isEqualTo(2);
-		Product vap = awaitIndexed(String.valueOf(laptops.get(0).getId()),
+		Product vap = indexed(String.valueOf(laptops.get(0).getId()),
 				p -> p.getSourceAttributions().containsKey(provider.id()));
 		SourceAttribution attribution = vap.getSourceAttributions().get(provider.id());
 		assertThat(attribution.sourceRecordId()).isEqualTo("4517949");
@@ -395,17 +390,18 @@ class ReferenceProjectionServiceIT {
 		}
 	}
 
-	/** Reads the product until the indexation queue wrote the expected state (30 s at most). */
-	private static Product awaitIndexed(String gtin, Predicate<Product> condition) throws InterruptedException {
-		Product product = null;
-		for (int i = 0; i < 150; i++) {
-			operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
-			product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
-			if (product != null && condition.test(product)) {
-				return product;
-			}
-			Thread.sleep(200);
+	/** Writes the indexation queue as its worker does, in order, then reads the product in the expected state. */
+	private static Product indexed(String gtin, Predicate<Product> condition) {
+		List<Product> queued = new ArrayList<>();
+		repository.getFullProductQueue().drainTo(queued);
+		if (!queued.isEmpty()) {
+			repository.store(queued);
 		}
-		throw new AssertionError("Product " + gtin + " not indexed as expected: " + product);
+		operations.indexOps(IndexCoordinates.of(Product.INDEX_ALIAS)).refresh();
+		Product product = operations.get(gtin, Product.class, IndexCoordinates.of(Product.INDEX_ALIAS));
+		if (product == null || !condition.test(product)) {
+			throw new AssertionError("Product " + gtin + " not indexed as expected: " + product);
+		}
+		return product;
 	}
 }

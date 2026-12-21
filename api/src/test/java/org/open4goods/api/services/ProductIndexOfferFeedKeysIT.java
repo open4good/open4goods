@@ -33,6 +33,8 @@ import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -46,10 +48,6 @@ import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.mock.env.MockEnvironment;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.mapping.KeywordProperty;
@@ -74,18 +72,12 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * without being indexed, their feed keys found through {@code price.offerFeedKeys}; an index made before gets the
  * field at the next api startup.</li>
  * </ul>
- * Run by failsafe (profile {@code it}, PR job "Integration tests"): {@code mvn -Pit verify -pl api
- * -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
- * required).
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -am -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductIndexOfferFeedKeysIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     private static final String VERTICAL = "it-tv";
 
@@ -113,7 +105,7 @@ class ProductIndexOfferFeedKeysIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration configuration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress()).build();
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress()).build();
         // Jackson writes the partial updates (JsonData), as the Spring Boot client does
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(configuration), null,
                 new Jackson3JsonpMapper());
