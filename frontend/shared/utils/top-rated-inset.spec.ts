@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { BlogMinimarkNode } from './blog-document'
 import {
   TOP_RATED_INSET_TAG,
+  formatTopRatedInsetDay,
   insertAfterStandfirst,
   resolveTopRatedInsetVertical,
   topRatedInsetNode,
@@ -111,5 +112,25 @@ describe('top-rated-inset', () => {
         other: '',
       })
     ).toEqual([TOP_RATED_INSET_TAG, { vertical: 'tv', pageType: 'guide' }])
+  })
+})
+
+describe('formatTopRatedInsetDay', () => {
+  it('reads the day in Paris and writes "1er" on the first of the month (E5)', () => {
+    const firstInParis = new Date('2026-11-30T23:30:00Z')
+    expect(formatTopRatedInsetDay(firstInParis, 'fr-FR')).toBe(
+      '1er décembre 2026'
+    )
+    expect(formatTopRatedInsetDay(firstInParis, 'en-US')).toBe(
+      'December 1, 2026'
+    )
+  })
+
+  it('keeps the other days as Intl writes them', () => {
+    const day = new Date('2026-12-11T10:00:00Z')
+    expect(formatTopRatedInsetDay(day, 'fr-FR')).toBe('11 décembre 2026')
+    expect(
+      formatTopRatedInsetDay(new Date('2026-12-21T10:00:00Z'), 'fr-FR')
+    ).toBe('21 décembre 2026')
   })
 })

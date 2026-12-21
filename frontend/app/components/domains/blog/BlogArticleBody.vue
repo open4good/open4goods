@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, h } from 'vue'
+import { computed, defineAsyncComponent, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BlogArticleDocument } from '~~/shared/utils/blog-document'
 import {
@@ -8,6 +8,11 @@ import {
 } from '~~/shared/utils/blog-product-widget'
 import { createContentComponents } from '~/components/docs/content-components'
 import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+import {
+  insertAfterStandfirst,
+  resolveTopRatedInsetVertical,
+  topRatedInsetNode,
+} from '~~/shared/utils/top-rated-inset'
 
 // The widgets sit in the text, under the first screen: kept in the server HTML, hydrated on scroll.
 // Hydrating their cards with the page delayed the rendering of the text (GOU-4321). The names
@@ -17,6 +22,10 @@ const ProductGridOnScroll = defineLazyHydratedComponent(
 )
 const TvSizeCalculatorOnScroll = defineLazyHydratedComponent(
   () => import('~/components/content/TvSizeCalculator.vue')
+)
+// Behind `topRatedInsetEnabled`: never prefetched (`config/manifest-preload.ts`).
+const TopRatedInsetOnScroll = defineLazyHydratedComponent(
+  () => import('~/components/product/TopRatedInset.vue')
 )
 const AssistantWizardAsync = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolAssistantWizard.vue')
@@ -34,6 +43,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const runtimeConfig = useRuntimeConfig()
 
 type DirectiveAttrs = Record<string, unknown>
 
@@ -87,8 +97,36 @@ const BlogAssistant = () =>
       ])
     : null
 
+// `top-rated-inset` node inserted by `renderedDocument`.
+const BlogTopRatedInset = (attrs: DirectiveAttrs) => {
+  const vertical = text(attrs.vertical)
+  return vertical
+    ? h(TopRatedInsetOnScroll, { vertical, pageType: 'article' })
+    : null
+}
+
+// "Top rated" inset of DA lot 3 (GOU-4642): after the standfirst, for the vertical of the first
+// product widget of the article; none, no inset.
+const renderedDocument = computed(() => {
+  const nodes = props.document.body?.value ?? []
+  const vertical = runtimeConfig.public.topRatedInsetEnabled
+    ? resolveTopRatedInsetVertical({ pageType: 'article', body: nodes })
+    : null
+  if (!vertical) {
+    return props.document
+  }
+  return {
+    ...props.document,
+    body: {
+      ...props.document.body,
+      value: insertAfterStandfirst(nodes, topRatedInsetNode({ vertical })),
+    },
+  }
+})
+
 const components = {
   ...createContentComponents(),
+  TopRatedInset: BlogTopRatedInset,
   GuideProductGrid: BlogProductWidget,
   TvSizeCalculator: BlogTvSizeCalculator,
   NudgerAssistant: BlogAssistant,
@@ -96,5 +134,5 @@ const components = {
 </script>
 
 <template>
-  <ContentRenderer :value="document" :components="components" />
+  <ContentRenderer :value="renderedDocument" :components="components" />
 </template>

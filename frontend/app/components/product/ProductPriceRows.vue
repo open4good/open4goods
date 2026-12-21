@@ -157,6 +157,7 @@ import { computed, useSlots } from 'vue'
 import { mdiTagOutline, mdiRecycle, mdiChevronDown, mdiStore } from '@mdi/js'
 import { useProductPriceTrend } from '~/composables/useProductPriceTrend'
 import { useAnalytics } from '~/composables/useAnalytics'
+import { useOfferPlacement } from '~/composables/useOfferPlacement'
 import type {
   ProductCardDto,
   ProductDto,
@@ -198,6 +199,7 @@ const {
 } = useAnalytics()
 
 const affiliationContentPath = useAffiliationContentPath()
+const blockPlacement = useOfferPlacement()
 
 // Listing cards carry `ProductCardOfferDto`, the product page `ProductAggregatedPriceDto`.
 type PriceOffer = ProductAggregatedPriceDto | ProductCardOfferDto
@@ -429,10 +431,11 @@ const trackOfferClick = (
 
   const token = extractTokenFromLink(link)
   const merchantName = offer?.datasourceName ?? null
+  const eventPlacement = blockPlacement ?? placement
 
   trackProductRedirect({
     token,
-    placement,
+    placement: eventPlacement,
     source: merchantName,
     url: link,
   })
@@ -440,7 +443,7 @@ const trackOfferClick = (
     token,
     url: link,
     merchantName,
-    placement,
+    placement: eventPlacement,
     productId: productGtin.value,
     gtin: productGtin.value,
     vertical: props.product.base?.vertical ?? null,

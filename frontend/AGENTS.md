@@ -346,6 +346,14 @@ paragraph, ancestors included).
   `placement` with `product-widget-click` and `list-product-click` so its clicks are not mixed with the widgets of the
   body, and `ratedOnly` (stopgap while the Impact Score sort of front-api ranks products not rated in V2 among the
   first ones). The grid gives its `header` and `footer` slots the `total` of the search.
+  `components/product/TopRatedInset.vue` (GOU-4642) renders it: `GuideProductGrid` with `tag="aside"` is the inset
+  itself, named by its h2 (`aria-labelledby`), and with `hideWhenEmpty` renders no element at all without product.
+  2 list cards B unchanged, the lead dated at render in `Europe/Paris` ("1er" on the first of the month,
+  `formatTopRatedInsetDay`), the affiliate sentence (rule I1) and "Voir le classement complet". `BlogArticleBody` and
+  `BuyingGuideRenderer` insert its node when the flag is on, rendered on the server and hydrated on scroll; the
+  component is in `FLAGGED_DYNAMIC_IMPORTS` (`config/manifest-preload.ts`): flag off, no `<head>` link. A grid with
+  `trackingPlacement` provides it to its offer lines (`useOfferPlacement`): `product-redirect` and `affiliate-click`
+  carry `placement = top-rated-inset` instead of `price-row`.
 
 ## DomainLanguage injection
 
