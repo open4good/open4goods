@@ -120,15 +120,17 @@ const hasAside = computed(() => Boolean(slots.aside))
   &__copy
     min-width: 0
 
-  // The breadcrumb root carries both classes: doubled to outrank its own scoped style.
+  // The breadcrumb root carries both classes: doubled to outrank its own scoped style. Its links are 24 px high
+  // (WCAG 2.5.8, GOU-4713): the 4 px come out of the gap under it, so the title does not move.
   &__breadcrumbs.category-navigation-breadcrumbs
     justify-content: flex-start
-    margin-bottom: var(--space-8)
+    margin-bottom: var(--space-4)
     color: inherit
 
   &__breadcrumbs
 
     :deep(.category-navigation-breadcrumbs__link)
+      min-height: 24px
       color: inherit
       text-decoration: underline
       text-underline-offset: 2px
