@@ -488,6 +488,15 @@ Every downstream call should be wrapped in a thin service that:
   `GET /brands/slugs` (`useBrandsService().getBrandSlugs()`), the same path as the canonical. Flag off: neither served
   (404) nor listed in the sitemap index. front-api down: 503, never an empty `<urlset>`; the module's SWR cache keeps
   serving the last good sitemap after a failed refresh.
+- Incoming links (GOU-4664): the ImpactScore page of a category (`/<category>/ecoscore`) has a section "Marques
+  notées dans cette catégorie" (`CategoryBrandRanking`, anchor `category-impact-brands`, with its navigation entry
+  after the "Part marque" one), fed by `GET /api/brands?verticalId=`, which proxies front-api
+  `GET /brands?verticalId=` (`useBrandsService().getBrandRanking()`, same flag, 404 off without calling front-api,
+  400 without `verticalId`, `public, max-age=3600`). The brands keep the api order (rank, then name; equal scores
+  share the rank), each with its mean ImpactScore on 20; a brand links to `/marques/<slug>` only with the slug the api
+  gives, never one built from its name, and stays plain text without it. Flag off, the page fetches nothing; a failed
+  or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
+  `docs/business/ranking-and-listing-disclosure.md`.
 - Indexability (GOU-4662, CTO rule): a page served (200) is a brand rated in at least one enabled vertical, hence
   indexable; front-api answers 404 for any other brand. No intermediate `noindex` state: the page sets no `robots`
   meta. The canonical is absolute, `useCanonicalUrl('/marques/<slug>')` with the slug **returned by front-api**
