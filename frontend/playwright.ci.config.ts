@@ -22,10 +22,12 @@ export default defineConfig({
     headless: true,
     trace: 'retain-on-failure',
     launchOptions: {
-      // The browser reaches the app server only (GOU-4809): `load` and `networkidle` waited forever for the barcode
-      // image of the product page when bwipjs-api.metafloor.com did not answer. The images of static.nudger.fr go
-      // through `/_ipx/` on the app server, which still fetches them.
-      args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+      // No third-party host for the browser (GOU-4809): `load` and `networkidle` waited forever for the barcode image
+      // of the product page when bwipjs-api.metafloor.com did not answer. Merchant images fail at once too. Our own
+      // static.nudger.fr stays reachable (category images); `/_ipx/` images are fetched by the app server.
+      args: [
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
+      ],
     },
   },
   webServer: [

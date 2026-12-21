@@ -306,8 +306,8 @@ paragraph, ancestors included).
   `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
   when an icon of the server HTML changes its path, or on a hydration message.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for
-  all of them). The browser resolves no host but `127.0.0.1` (GOU-4809): a page that needs a third-party resource shows
-  its fallback.
+  all of them). The browser resolves no host but `127.0.0.1` and `static.nudger.fr` (GOU-4809): a page that needs a
+  third-party resource (barcode, merchant image) shows its fallback.
 - front-api is replaced by `tests/ci/stub-front-api.mjs` (port 4107), which serves the fixtures of
   `tests/ci/fixtures/`, keyed by method and path (`method` of the fixture, GET by default; the product
   rows of `/televiseurs` come from the POST `/products/cards`, GOU-4073); any other route answers 404
