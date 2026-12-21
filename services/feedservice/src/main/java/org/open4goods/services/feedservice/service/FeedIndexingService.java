@@ -20,6 +20,7 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +46,7 @@ public class FeedIndexingService implements HealthIndicator {
     private final Set<String> brokenCsvFiles = Collections.synchronizedSet(new HashSet<>());
     private final List<FeedIndexingWorker> feedWorkers = new ArrayList<>();
     private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
+    private volatile FeedReadListener readListener = FeedReadListener.NONE;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
@@ -68,6 +70,37 @@ public class FeedIndexingService implements HealthIndicator {
      */
     public void setActivityListener(FeedIndexingActivityListener activityListener) {
         this.activityListener = activityListener == null ? FeedIndexingActivityListener.NONE : activityListener;
+    }
+
+    /**
+     * Registers the listener told when the read of each feed URL starts and ends (GOU-4801).
+     *
+     * @param readListener the listener, {@code null} to remove it
+     */
+    public void setReadListener(FeedReadListener readListener) {
+        this.readListener = readListener == null ? FeedReadListener.NONE : readListener;
+    }
+
+    /**
+     * Tells the read listener that the read of a feed URL starts. The listener never stops an import.
+     */
+    void feedReadStarted(String feedKey, String datasourceConfigName, long startedAt) {
+        try {
+            readListener.readStarted(feedKey, datasourceConfigName, startedAt);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed read listener failed at the start of {}", feedKey, e);
+        }
+    }
+
+    /**
+     * Tells the read listener that the read of a feed URL ended. The listener never stops an import.
+     */
+    void feedReadEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+        try {
+            readListener.readEnded(feedKey, startedAt, outcome, linesRead, offersIndexed);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed read listener failed at the end of {}", feedKey, e);
+        }
     }
 
     public void start(final DataSourceProperties config, final String datasourceConfName) {
@@ -150,7 +183,8 @@ public class FeedIndexingService implements HealthIndicator {
 
     /**
      * Logs, in the main log and in the feed log, the imports cut by the api shutdown and the feeds left in the
-     * queue: a stopped JVM never reaches the end of the import (GOU-3118).
+     * queue: a stopped JVM never reaches the end of the import (GOU-3118). The read listener records the reads in
+     * progress as {@link FeedReadOutcome#INTERRUPTED} (GOU-4801).
      */
     @PreDestroy
     public void destroy() {

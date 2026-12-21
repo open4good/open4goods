@@ -1,6 +1,8 @@
 package org.open4goods.api.controller.api;
 
+import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.services.BatchService;
+import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.commons.model.dto.api.IndexationResponse;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.model.RolesConstants;
@@ -30,11 +32,14 @@ public class FeedController {
     private final FeedIndexingService feedIndexingService;
     private final BatchService batchService;
     private final FeedService feedService;
+    private final FeedReadJournalService feedReadJournalService;
 
-    public FeedController(BatchService batchService, FeedIndexingService feedIndexingService, FeedService feedService) {
+    public FeedController(BatchService batchService, FeedIndexingService feedIndexingService, FeedService feedService,
+            FeedReadJournalService feedReadJournalService) {
         this.batchService = batchService;
         this.feedIndexingService = feedIndexingService;
         this.feedService = feedService;
+        this.feedReadJournalService = feedReadJournalService;
     }
 
     @PostMapping("/feeds")
@@ -61,6 +66,19 @@ public class FeedController {
     @ApiResponse(responseCode = "200", description = "Array of items currently in the indexation queue")
     public Object[] getQueue() {
         return feedIndexingService.getQueue().toArray();
+    }
+
+    @GetMapping("/feeds/reads")
+    @Operation(
+            summary = "Read the feed read journal",
+            description = "Returns, per feed URL, its last read (start, end, outcome OK / FAILED / INTERRUPTED, lines read, "
+                    + "offers indexed; outcome null while it runs) and its last OK reads, newest first, with the time "
+                    + "between the starts of its two last OK reads (okGapMs), and the largest of them over the journal "
+                    + "(maxOkGapMs). Dates are epoch milliseconds. A feed is identified by its key: datasource "
+                    + "configuration, then scheme, host and a hash of the URL, never the URL itself.")
+    @ApiResponse(responseCode = "200", description = "Feed read journal, sorted by feed key")
+    public FeedReadJournalReport feedReads() {
+        return feedReadJournalService.report();
     }
 
     @PostMapping("/feeds/by-key")

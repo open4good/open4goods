@@ -85,6 +85,20 @@ log, and the number of queued feeds left. An `Error` (`OutOfMemoryError`...)
 during an import is logged as a `Critical exception` in the feed log, the run
 ends with its `Done` line and the worker keeps importing the next feeds.
 
+## Feed read journal (GOU-4801)
+
+`FeedIndexingService.setReadListener` registers a `FeedReadListener`, told by the worker when the read of each feed
+URL starts and ends. A feed is identified by its `FeedKeys` key (datasource configuration and URL label), never by its
+URL. The outcome (`FeedReadOutcome`) is:
+
+- `OK`: the file was downloaded and read to its end, with at least one line;
+- `FAILED`: download failure, missing or empty file (no line read, a header alone included), or an exception or
+  `Error` that stopped the read; errors on single lines do not fail the read;
+- `INTERRUPTED`: reported by `FeedIndexingService.destroy()` for the read in progress at the api shutdown; the end of
+  that read, if the JVM still reaches it, is not reported.
+
+The api keeps the journal in a file (`FeedReadJournalService`, see `api/AGENTS.md`).
+
 ## Build & Test
 
 ```bash

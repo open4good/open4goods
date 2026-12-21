@@ -45,12 +45,14 @@ import org.open4goods.model.rating.Rating;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.util.ManufacturerPartNumbers;
 import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import tools.jackson.databind.MappingIterator;
 import tools.jackson.databind.ObjectReader;
@@ -317,6 +319,9 @@ public class FeedIndexingWorker implements Runnable {
 	/** Datasource and feed label of the import in progress, {@code null} between imports. */
 	private volatile String currentFeed;
 
+	/** Read of the feed URL in progress, {@code null} between reads and once its end is reported (GOU-4801). */
+	private final AtomicReference<CurrentRead> currentRead = new AtomicReference<>();
+
 	/** Number of SHA-256 hexadecimal characters identifying a feed URL in logs. */
 	private static final int FEED_URL_HASH_LENGTH = 12;
 
@@ -544,6 +549,11 @@ public class FeedIndexingWorker implements Runnable {
 			boolean xmlColumnsLogged = false;
 			currentFeedLogger = dedicatedLogger;
 			currentFeed = dsConfName + " - " + feedLabel;
+			// Read journal (GOU-4801): FAILED unless the file is read to its end
+			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), stats.getStartDate());
+			currentRead.set(read);
+			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt());
+			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
 			try {
 				try {
 					destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
@@ -631,6 +641,8 @@ public class FeedIndexingWorker implements Runnable {
 					}
 				}
 
+				// A file without any line (a header alone) gives no picture of the feed
+				outcome = stats.getProcessed() > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
 				dedicatedLogger.info("Removing fetched feed file at {}", destFile);
 
 			} catch (Exception | Error e) {
@@ -645,6 +657,10 @@ public class FeedIndexingWorker implements Runnable {
 				// Saving the feed state specifically
 				stats.terminate();
 				csvService.finished(stats, dsProperties);
+				// Not reported when the api shutdown already reported this read as INTERRUPTED
+				if (currentRead.compareAndSet(read, null)) {
+					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, stats.getProcessed(), stats.getIndexed());
+				}
 				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
 				currentFeed = null;
@@ -687,13 +703,19 @@ public class FeedIndexingWorker implements Runnable {
 
 	/**
 	 * Logs, in the main log and in the feed log, the import this worker runs when the api shuts down. The JVM stops
-	 * before the import ends: without this line the feed log stops with no error (GOU-3118). Does nothing between
-	 * imports.
+	 * before the import ends: without this line the feed log stops with no error (GOU-3118). The read in progress is
+	 * reported {@link FeedReadOutcome#INTERRUPTED} to the read listener, and its own end, if the JVM still reaches it,
+	 * is no longer reported (GOU-4801). Does nothing between imports.
 	 */
 	void logImportInterruptedByShutdown() {
 		Logger feedLogger = currentFeedLogger;
 		String feed = currentFeed;
 		FeedIndexingJobStat current = stats();
+		CurrentRead read = currentRead.getAndSet(null);
+		if (read != null) {
+			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED,
+					current == null ? 0 : current.getProcessed(), current == null ? 0 : current.getIndexed());
+		}
 		if (feedLogger == null || feed == null) {
 			return;
 		}
@@ -1973,4 +1995,10 @@ public class FeedIndexingWorker implements Runnable {
 		return stats;
 	}
 
+
+	/**
+	 * Read of a feed URL in progress: its {@link FeedKeys} key and its start (epoch ms), which identifies it.
+	 */
+	private record CurrentRead(String feedKey, long startedAt) {
+	}
 }

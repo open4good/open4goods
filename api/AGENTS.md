@@ -720,6 +720,39 @@ chemins (mise à jour partielle et agrégation complète ; rien si l'agrégation
   datasourceName, lastOfferSeen }] }`. front-api le lit toutes les heures pour compter les domaines marchands actifs
   (`MerchantDomainsService`, voir `front-api/README.md`). Ne pas renommer ce chemin sans mettre à jour ce client.
 
+## Journal des lectures de flux (GOU-4801)
+
+Lot 1 de GOU-4800. `FeedReadJournalService` garde, par flux, la dernière lecture et les dernières lectures `OK`. Les
+workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedIndexingService` dans `ApiConfig`).
+
+- **Clé de flux** : `FeedKeys` (feedservice), soit `datasourceConfigName`, ` | `, puis le libellé de l'URL
+  (`loggableFeedUrl` : schéma, hôte, port et 12 caractères du SHA-256 de l'URL). Jamais l'URL, qui peut porter une
+  clé d'API, ni le nom affiché (`darty.com` peut venir de plusieurs flux). Une `DataSourceProperties` lit ses URL à la
+  suite : une entrée par URL. Ne pas confondre avec `DataSourceProperties.getFeedKey()` (clé catalogue d'un réseau).
+- **Par flux** : `lastRead` (début, fin, issue, lignes lues, offres indexées ; issue `null` pendant la lecture) et
+  `okReads`, les 4 dernières lectures `OK`, la plus récente d'abord : la dernière et les 3 d'avant, dont la médiane
+  juge son volume (GOU-4803).
+- **Issues** (`FeedReadOutcome`) :
+  - `OK` : fichier téléchargé et lu jusqu'au bout, avec au moins une ligne. Le nombre d'offres indexées n'entre pas
+    en compte : la garde de volume est celle de GOU-4803.
+  - `FAILED` : téléchargement en échec, fichier absent ou vide (aucune ligne lue, en-tête seul compris), ou exception
+    ou `Error` qui arrête la lecture (décompression, ouverture, flux XML). Une erreur sur une ligne n'en fait pas un
+    échec.
+  - `INTERRUPTED` : l'api s'arrête pendant la lecture (`FeedIndexingService.destroy`). La fin que le worker atteint
+    ensuite est ignorée : une lecture se termine une fois. Une lecture encore en cours dans le fichier relu au
+    démarrage (JVM tuée sans arrêt propre) est relue `INTERRUPTED`.
+- **Fichier** : `feed-read-journal-file` (défaut `<root-folder>/batch-reports/feed-read-journal.json`), écrit à
+  chaque début et fin de lecture par un `.tmp` renommé, relu au démarrage. Pas de purge : une clé qui n'est plus lue
+  reste dans le fichier.
+- **Lecture par GOU-4803** : `lastRead(clé)`, `okReads(clé)` et `previousOkReads(clé)` (au plus 3 lectures `OK`
+  commencées avant la dernière lecture).
+- `GET /feeds/reads` (rôle admin, comme les autres routes de `FeedController`) renvoie `{ generatedAt, maxOkGapMs,
+  maxOkGapFeedKey, feeds: [{ feedKey, datasourceConfigName, lastRead, okReads, okGapMs }] }`, dates en epoch ms.
+  `okGapMs` est l'écart entre les débuts des deux dernières lectures `OK` du flux, `maxOkGapMs` le plus grand du
+  journal : c'est la mesure de GOU-4800 (avant : environ 35 h ; cible : 26 h au plus).
+- **Limite** : la clé change avec l'URL ou le nom de configuration. Une rotation de la clé Awin ou Effinity (portée
+  par l'URL) ou un programme renommé par le réseau ouvrent une nouvelle entrée, lue comme jamais lue.
+
 ## Marchands avec offre par verticale (GOU-4686)
 
 `price.datasources` (`keyword`) porte les noms des datasources des offres courantes de la fiche. Recalculé avec
