@@ -24,7 +24,6 @@ describe('useGuideContext', () => {
           categorySlug: 'televiseurs',
           categoryPath: '/televiseurs',
           categoryTitle: 'Téléviseurs',
-          heroImage: '/tv.jpg',
         })
 
         return () => h(Child)

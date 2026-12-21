@@ -86,8 +86,5 @@ describe('/impact-score/versions page banner (GOU-4006)', () => {
       "L'Impact Score",
       lookup(frFR as MessageTree, 'impactScoreVersionsPage.title'),
     ])
-    expect(wrapper.text()).not.toContain(
-      lookup(frFR as MessageTree, 'impactScoreVersionsPage.backLink')
-    )
   })
 })

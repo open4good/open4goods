@@ -1582,7 +1582,6 @@
     },
     "title": "Method version history",
     "intro": "The Impact Score evolves. Each method version is dated; a score is only compared with scores of the same version.",
-    "backLink": "← The Impact Score",
     "noDate": "Since the beginning",
     "partial": "In force by category; version 1 remains in force for the others",
     "scopeLabel": "Categories concerned:",
