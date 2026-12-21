@@ -295,6 +295,15 @@ release. Pour renvoyer une liste à la main, ou la voir sans l'envoyer (sans
 node frontend/scripts/indexnow.mjs --from v1.0.107 --to v1.0.108 --submit
 ```
 
+## Graphe de dépendances Maven
+
+`mavenDependencyGraph.yml` envoie à GitHub l'arbre Maven résolu de `main`, à
+chaque changement d'un `pom.xml` ou à la main (dispatch). Ce graphe alimente
+les alertes Dependabot, donc les PR de sécurité de Renovate. Garder
+`correlator: deploy` : c'est la clé de l'ancien envoi, que GitHub garderait
+sinon à côté du nouveau. Le workflow lit le cache Maven de `main` sans jamais
+l'écrire.
+
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
