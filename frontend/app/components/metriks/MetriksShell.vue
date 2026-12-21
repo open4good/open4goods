@@ -18,10 +18,15 @@ import {
   useMetriksPeriod,
 } from '~/composables/useMetriksLive'
 
-const props = defineProps<{
-  /** Live response, for the dates and the age of the figures; `null` while it loads. */
-  live: MetriksLiveResponse | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Live response, for the dates and the age of the figures; `null` while it loads. */
+    live: MetriksLiveResponse | null
+    /** Hidden on the sub-pages whose figures have their own window (Search Console, Google CSS, …). */
+    periodSelector?: boolean
+  }>(),
+  { periodSelector: true }
+)
 
 const { t, locale } = useI18n()
 const isAdmin = useMetriksAccess()
@@ -103,7 +108,7 @@ const updatedLine = computed(() => {
             {{ t('metriks.pageSubtitle') }}
           </p>
         </div>
-        <div class="metriks-shell__period">
+        <div v-if="periodSelector" class="metriks-shell__period">
           <v-btn-toggle
             v-model="selectedPeriod"
             mandatory
@@ -150,7 +155,6 @@ const updatedLine = computed(() => {
           v-for="tab in tabs"
           :key="tab.key"
           :to="tab.to"
-          exact
           class="metriks-shell__tab"
         >
           {{ tab.label }}

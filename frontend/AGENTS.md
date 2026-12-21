@@ -381,7 +381,15 @@ Every downstream call should be wrapped in a thin service that:
 - `/metriks` (GOU-4575) reads its figures live from api through `server/api/metriks/live.get.ts`, which
   sends `runtimeConfig.metriksApiKey` raw in `Authorization` to `metriksApiUrl` (server only); the page
   fetches it client-side, computes the cards in `app/utils/_metriks-overview.ts` and keeps the period in
-  `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs).
+  `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs;
+  `:period-selector="false"` on a sub-page whose figures have their own window). The tabs are not `exact`:
+  Vuetify then compares the query too, and a URL without `?periode=` selected no tab (GOU-4577).
+- The other `/metriks` sub-pages (GOU-4577) read the Metriks schema 2.0 events through
+  `server/utils/metriks-events.ts`: `/api/metriks/{seo,seo-templates,functional,system,psi}` from api
+  (`metriksApiUrl`, `metriksApiKey`) and `/api/metriks/css` from front-api (`apiUrl`, `metriksFrontApiKey`),
+  key raw in `Authorization`. A success stays one hour in the Nitro cache (`defineCachedFunction`, no SWR); a
+  missing key (503) or an upstream failure (502) throws, so it is never cached, and the page writes
+  "Indisponible" with the name of the source (`components/metriks/MetriksSourceFrame.vue`), never 0.
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by

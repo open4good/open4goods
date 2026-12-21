@@ -1,4 +1,8 @@
 import type { MetriksLiveResponse } from '~~/shared/types/metriks-live'
+import type {
+  MetriksEventSource,
+  MetriksEventsResponse,
+} from '~~/shared/types/metriks-events'
 import {
   METRIKS_PERIOD_QUERY,
   parseMetriksPeriod,
@@ -33,14 +37,17 @@ export const useMetriksPeriod = () => {
 }
 
 /**
- * Live figures of `/api/metriks/live`, fetched by the browser once per page: the first computation can wait
- * on slow networks (TimeOne), so it never holds the server render. All three periods come from the same
- * response (56 days): changing the period does not call the server again. The call starts once mounted and
- * admin access is known (the roles are read from the cookie by the client).
+ * One `/api/metriks/**` route, fetched by the browser once per page and only once admin access is known (the roles
+ * are read from the cookie by the client): the first read of a source can be slow, so it never holds the server
+ * render.
  */
-export const useMetriksLive = (enabled: Ref<boolean>) => {
-  const live = useFetch<MetriksLiveResponse>('/api/metriks/live', {
-    key: 'metriks-live',
+const useMetriksFetch = <T>(
+  url: string,
+  key: string,
+  enabled: Ref<boolean>
+) => {
+  const response = useFetch<T>(url, {
+    key,
     server: false,
     lazy: true,
     immediate: false,
@@ -50,10 +57,40 @@ export const useMetriksLive = (enabled: Ref<boolean>) => {
     watch(
       enabled,
       value => {
-        if (value && live.status.value === 'idle') void live.execute()
+        if (value && response.status.value === 'idle') void response.execute()
       },
       { immediate: true }
     )
   })
-  return live
+  return response
 }
+
+/**
+ * Live figures of `/api/metriks/live`: the first computation can wait on slow networks (TimeOne). All three periods
+ * come from the same response (56 days): changing the period does not call the server again.
+ */
+export const useMetriksLive = (enabled: Ref<boolean>) =>
+  useMetriksFetch<MetriksLiveResponse>(
+    '/api/metriks/live',
+    'metriks-live',
+    enabled
+  )
+
+/** Metriks events of one source of the sub-pages (GOU-4577), cached one hour by the Nuxt server. */
+export const useMetriksEvents = (
+  source: MetriksEventSource,
+  enabled: Ref<boolean>
+) =>
+  useMetriksFetch<MetriksEventsResponse>(
+    `/api/metriks/${source}`,
+    `metriks-events-${source}`,
+    enabled
+  )
+
+/** Latest weekly report (`/api/metriks/weekly/latest`), rendered to sanitised HTML by the server; `null` if none. */
+export const useMetriksWeekly = (enabled: Ref<boolean>) =>
+  useMetriksFetch<{ name: string; contentHtml: string } | null>(
+    '/api/metriks/weekly/latest',
+    'metriks-weekly',
+    enabled
+  )

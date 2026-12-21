@@ -4097,6 +4097,14 @@
         "clicks": "Clics sortants"
       },
       "note": "Commissions générées = en attente + validées, à la date de vente, refusées exclues. Le dernier jour reste provisoire. Lu en direct, mis en cache une heure."
+    },
+    "sourceUnavailable": "Indisponible : {source} ne répond pas pour le moment.",
+    "sourceError": "{source} : {message}",
+    "missingMeasure": "mesure absente de la réponse",
+    "weekly": {
+      "title": "Metriks - Rapports hebdo {'|'} Nudger",
+      "source": "Rapport hebdo",
+      "empty": "Aucun rapport hebdo n'est encore publié."
     }
   },
   "rankingPolicy": {

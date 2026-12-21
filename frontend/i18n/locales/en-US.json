@@ -4141,6 +4141,14 @@
         "clicks": "Outbound clicks"
       },
       "note": "Generated commissions = pending + validated, at the sale date, refused excluded. The last day is still provisional. Read live, cached one hour."
+    },
+    "sourceUnavailable": "Unavailable: {source} does not answer for now.",
+    "sourceError": "{source}: {message}",
+    "missingMeasure": "measure missing from the response",
+    "weekly": {
+      "title": "Metriks - Weekly reports {'|'} Nudger",
+      "source": "Weekly report",
+      "empty": "No weekly report is published yet."
     }
   },
   "rankingPolicy": {
