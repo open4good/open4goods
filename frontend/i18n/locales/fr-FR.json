@@ -2329,7 +2329,16 @@
       "title": "Recherchez un produit, comparez les prix des marchands partenaires",
       "subtitle": "Recherchez parmi {reviewed} produits évalués... et {others} autres !",
       "breadcrumb": "Recherche",
-      "resultsTitle": "Résultats pour \"{query}\""
+      "resultsTitle": "Résultats pour \"{query}\"",
+      "resultsHeading": "Résultats pour {'\\u00AB\\u00A0'}{query}{'\\u00A0\\u00BB'}",
+      "ratedCount": {
+        "one": "{count} produit noté",
+        "other": "{count} produits notés"
+      },
+      "notRatedCount": {
+        "one": "{count} non noté",
+        "other": "{count} non notés"
+      }
     },
     "form": {
       "label": "Rechercher dans le catalogue",
@@ -2404,7 +2413,9 @@
         "other": "{count} produits"
       },
       "viewCategory": "Accéder à la catégorie",
-      "viewCategoryAria": "Accéder à la catégorie {title}"
+      "viewCategoryAria": "Accéder à la catégorie {title}",
+      "seeCategory": "Voir la catégorie",
+      "seeCategoryAria": "Voir la catégorie {title}"
     },
     "seo": {
       "title": "Recherche de produits",
