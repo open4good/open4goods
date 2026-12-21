@@ -1,4 +1,3 @@
-// @vitest-environment node
 // The product route over a real H3 app (GOU-3824): the Sets of the generated
 // client reach the JSON body, and so the JSON-LD, as arrays.
 import { createApp, createRouter, toWebHandler } from 'h3'

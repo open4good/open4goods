@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Route /api/metriks/live (GOU-4575), mounted on a real H3 app and called over HTTP: the Metriks key goes
 // to api, never back to the browser.
 import { once } from 'node:events'

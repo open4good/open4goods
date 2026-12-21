@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { BETA_ACCESS_HEADER, betaAccess, isBetaUrl } from './beta-access'
 
