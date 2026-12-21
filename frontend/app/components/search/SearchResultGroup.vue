@@ -162,6 +162,7 @@ const listTracking = computed<ListProductClickContext>(() =>
 
 .search-result-group__bar
   display: flex
+  flex-wrap: wrap
   align-items: baseline
   gap: var(--space-8)
   padding-block: var(--space-8)
