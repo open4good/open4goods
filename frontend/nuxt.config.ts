@@ -820,6 +820,9 @@ export default defineNuxtConfig({
       // "Top rated" inset after the standfirst of articles and guides (DA lot 3, GOU-4641). Off by default;
       // NUXT_PUBLIC_TOP_RATED_INSET_ENABLED=true at the train after the merge, removed once the lab check is clean.
       topRatedInsetEnabled: false,
+      // Search results of the DA phase 4, lot 5a (GOU-4709): reduced banner, one-line group headers, compact list bar,
+      // full width. Off by default (current page); NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=true on beta only, removed by 5c.
+      searchPageV2Enabled: false,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.

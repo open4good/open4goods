@@ -2455,7 +2455,16 @@
       "title": "Search for a product, compare partner merchants' prices",
       "subtitle": "Find products, brands and references curated by Nudger across every vertical.",
       "breadcrumb": "Search",
-      "resultsTitle": "Results for \"{query}\""
+      "resultsTitle": "Results for \"{query}\"",
+      "resultsHeading": "Results for “{query}”",
+      "ratedCount": {
+        "one": "{count} rated product",
+        "other": "{count} rated products"
+      },
+      "notRatedCount": {
+        "one": "{count} not rated",
+        "other": "{count} not rated"
+      }
     },
     "form": {
       "label": "Search the catalogue",
@@ -2530,7 +2539,9 @@
         "other": "{count} products"
       },
       "viewCategory": "Browse this category",
-      "viewCategoryAria": "Browse the {title} category"
+      "viewCategoryAria": "Browse the {title} category",
+      "seeCategory": "View category",
+      "seeCategoryAria": "View category {title}"
     },
     "seo": {
       "title": "Product search",

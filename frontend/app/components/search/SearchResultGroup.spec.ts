@@ -121,4 +121,32 @@ describe('SearchResultGroup', () => {
 
     expect(wrapper.find('.search-result-group__count').exists()).toBe(false)
   })
+
+  // GOU-4709: one-line header of the search results v2, with the category sent by list-product-click.
+  it('renders the compact header on one line and tracks the category', () => {
+    const wrapper = mountGroup({
+      title: 'Lave-linge',
+      products: emptyProducts,
+      countLabel: '8 produits',
+      verticalHomeUrl: '/lave-linge',
+      categoryLinkLabel: 'Voir la catégorie',
+      categoryLinkAria: 'Voir la catégorie Lave-linge',
+      vertical: 'washing-machine',
+      compact: true,
+    })
+
+    expect(wrapper.classes()).toContain('search-result-group--compact')
+    expect(wrapper.find('.search-result-group__header').exists()).toBe(false)
+    const bar = wrapper.get('header.search-result-group__bar')
+    expect(bar.element.children).toHaveLength(3)
+    expect(bar.get('h2').text()).toBe('Lave-linge')
+    expect(bar.get('.search-result-group__bar-count').text()).toBe('8 produits')
+    const link = bar.get('[data-test="search-result-group-link"]')
+    expect(link.text()).toBe('Voir la catégorie')
+    expect(link.attributes('href')).toBe('/lave-linge')
+    expect(link.attributes('aria-label')).toBe('Voir la catégorie Lave-linge')
+    expect(
+      wrapper.findComponent(ListProductGridStub).vm.$attrs['list-tracking']
+    ).toEqual({ pageType: 'search', vertical: 'washing-machine' })
+  })
 })
