@@ -14,13 +14,13 @@ import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.index.Settings;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.stereotype.Service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
@@ -38,7 +38,9 @@ import co.elastic.clients.elasticsearch.core.search.Hit;
  * <li>At api startup, with {@value ProductIndexWriter#REINDEX_TARGET_PROPERTY} set, creates the new global index with
  * {@code product-settings.json} and the lean mapping, the alias {@value ProductIndexWriter#NEXT_GLOBAL_ALIAS} over it,
  * which the {@link ProductIndexWriter} writes too, and {@value ProductIndexWriter#REPLAY_INDEX}, where it records the
- * ids to replay after the copy.</li>
+ * ids to replay after the copy. A new index created by an earlier startup is given the lean mapping again, so that a
+ * field added by a release since (GOU-4802, {@code price.offerFeedKeys}) does not make its {@code strict} mapping
+ * refuse every double write and stop the copy.</li>
  * <li>After the copy, {@link #replay()} copies each recorded id again from the global index, or deletes it from the
  * new one when the global index no longer holds it.</li>
  * </ul>
@@ -46,7 +48,7 @@ import co.elastic.clients.elasticsearch.core.search.Hit;
  * {@code attributes.indexed} and the legacy root objects of the production index are {@code enabled: false}.
  */
 @Service
-public class GlobalReindexService implements ApplicationRunner {
+public class GlobalReindexService implements SmartInitializingSingleton {
 
 	/** Ids replayed per page */
 	static final int PAGE_SIZE = 200;
@@ -84,8 +86,14 @@ public class GlobalReindexService implements ApplicationRunner {
 		this.codec = codec;
 	}
 
+	/**
+	 * Runs {@link #createTarget()} once every singleton is created, before the web server starts and before the
+	 * {@code @Scheduled} tasks are registered (on {@code ContextRefreshedEvent}): no product is written before the new
+	 * index has its mapping and its alias (GOU-4802). An {@code ApplicationRunner} runs after the web server has
+	 * started, when a pushed fragment or a batch triggered by hand can already write.
+	 */
 	@Override
-	public void run(ApplicationArguments args) {
+	public void afterSingletonsInstantiated() {
 		if (!target.isBlank()) {
 			createTarget();
 		}
@@ -126,11 +134,16 @@ public class GlobalReindexService implements ApplicationRunner {
 				&& properties.get("scores") instanceof Map<?, ?> scores && Boolean.FALSE.equals(scores.get("enabled"));
 	}
 
-	/** Creates the new global index, its alias and the replay index, each when absent; a failure is logged. */
+	/**
+	 * Creates the new global index, its alias and the replay index, each when absent; a failure is logged. A new index
+	 * that exists already is given the lean mapping again ({@link #putLeanMapping}).
+	 */
 	public void createTarget() {
 		IndexOperations products = operations.indexOps(Product.class);
 		try {
-			if (!client.indices().exists(r -> r.index(target)).value()) {
+			if (client.indices().exists(r -> r.index(target)).value()) {
+				putLeanMapping(products);
+			} else {
 				Settings settings = products.createSettings();
 				if (!codec.isBlank()) {
 					settings.put("index.codec", codec);
@@ -156,6 +169,30 @@ public class GlobalReindexService implements ApplicationRunner {
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Clean reindex: index {} or alias {} not created, writes to it are refused (require_alias)",
 					target, ProductIndexWriter.NEXT_GLOBAL_ALIAS, e);
+		}
+	}
+
+	/**
+	 * Puts the lean mapping on the new index that exists already, as {@code ProductIndexMappingRunner} does on a lean
+	 * global index: a field added to {@code product-mappings.json} since its creation is added, the others are
+	 * unchanged. A new index that is not lean is left as is. A failure is logged and the alias is still put.
+	 */
+	private void putLeanMapping(IndexOperations products) {
+		try {
+			IndexOperations existing = operations.indexOps(IndexCoordinates.of(target));
+			if (!isLean(existing.getMapping())) {
+				LOGGER.warn("Clean reindex: index {} exists but is not lean, its mapping is left as is: add the new"
+						+ " fields of this release by hand", target);
+				return;
+			}
+			if (!existing.putMapping(leanMapping(products.createMapping()))) {
+				throw new IllegalStateException("put mapping not acknowledged");
+			}
+			LOGGER.info("Clean reindex: lean mapping put on the existing index {}", target);
+		} catch (RuntimeException e) {
+			LOGGER.error("Clean reindex: lean mapping not put on the existing index {}: products carrying a field it"
+					+ " does not map are refused there; put it by hand (docs/operations/product-index-reindex.md)",
+					target, e);
 		}
 	}
 

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.ProductIndexMappingRunner.Action;
+import org.open4goods.api.services.productindex.GlobalReindexService;
 import org.open4goods.api.services.productindex.VerticalIndexCopier;
 import org.open4goods.api.services.productindex.VerticalIndexManager;
 import org.open4goods.api.services.productindex.VerticalIndexMappingFactory;
@@ -29,7 +30,9 @@ import org.open4goods.model.product.ProductPartialUpdateField;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -63,7 +66,10 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * the {@code strict} mapping, even one without feed key (its empty list is written), then the next api startup adds
  * them by {@code PUT _mapping}, without reindexing nor rebuilding the vertical index;</li>
  * <li>a product written by a full save (Spring Data converter) and one given its offers by the partial price update
- * of the aggregation (Jackson) are found by a {@code term} query on the key of their feed, in both indexes.</li>
+ * of the aggregation (Jackson) are found by a {@code term} query on the key of their feed, in both indexes;</li>
+ * <li>during a clean reindex, the new global index created by an earlier startup refuses the double writes until the
+ * api restarts, whose {@link GlobalReindexService} puts the lean mapping on it; a refused put does not prevent the
+ * alias {@value ProductIndexWriter#NEXT_GLOBAL_ALIAS}.</li>
  * </ul>
  * Run by failsafe (profile {@code it}, PR job "Integration tests"): {@code mvn -Pit verify -pl api
  * -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
@@ -79,6 +85,9 @@ class ProductIndexOfferFeedKeysIT {
             .withEnv("discovery.type", "single-node");
 
     private static final String VERTICAL = "it-tv";
+
+    /** New global index of a clean reindex */
+    private static final String NEW = "products-it-next";
 
     private static final String SECRET = "0123456789abcdef";
 
@@ -117,7 +126,8 @@ class ProductIndexOfferFeedKeysIT {
     @AfterEach
     void deleteIndexes() throws IOException {
         List<String> indexes = new ArrayList<>(client.indices()
-                .get(g -> g.index(Product.DEFAULT_REPO, VerticalIndexManager.ALIAS_PREFIX + "*")
+                .get(g -> g.index(Product.DEFAULT_REPO, VerticalIndexManager.ALIAS_PREFIX + "*", NEW,
+                        ProductIndexWriter.REPLAY_INDEX)
                         .allowNoIndices(true).ignoreUnavailable(true))
                 .indices().keySet());
         if (!indexes.isEmpty()) {
@@ -199,6 +209,51 @@ class ProductIndexOfferFeedKeysIT {
         assertThat(List.of(FEED_A, FEED_B, FEED_C)).allSatisfy(key -> assertThat(key).doesNotContain(SECRET));
     }
 
+    @Test
+    void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
+        // The global index of this release, and the new index made by a startup before it (lean, without the fields)
+        assertThat(runner().applyMapping()).contains(Action.CREATED);
+        createNewIndex(withoutFeedKeys(leanMapping()));
+        client.indices().putAlias(a -> a.index(NEW).name(ProductIndexWriter.NEXT_GLOBAL_ALIAS));
+        IndexationRejections rejections = new IndexationRejections();
+        ProductIndexWriter writer = new ProductIndexWriter(operations, List.of(), rejections, true);
+        IndexCoordinates global = IndexCoordinates.of(Product.DEFAULT_REPO);
+
+        // Until the restart, the new index refuses the double write, the global index keeps it
+        writer.index(product(1L, prices(offer("darty.com", 499.0, FEED_A))), global);
+        assertThat(rejections.snapshot().total()).isEqualTo(1);
+        assertThat(exists(Product.DEFAULT_REPO, 1L)).isTrue();
+        assertThat(exists(NEW, 1L)).isFalse();
+
+        // Restart: the lean mapping is put on the new index, which stays lean
+        new GlobalReindexService(operations, client, NEW, "").createTarget();
+        assertThat(GlobalReindexService.isLean(operations.indexOps(IndexCoordinates.of(NEW)).getMapping())).isTrue();
+        assertSearchableKeyword(NEW);
+
+        writer.index(product(2L, prices(offer("darty.com", 489.0, FEED_B), offer("boulanger.com", 509.0, null))),
+                global);
+        assertThat(rejections.snapshot().total()).as("no new refusal").isEqualTo(1);
+        client.indices().refresh(r -> r.index(NEW));
+        assertThat(idsWithFeed(NEW, FEED_B)).containsExactly("2");
+        assertThat(idsWithFeed(ProductIndexWriter.NEXT_GLOBAL_ALIAS, FEED_B)).containsExactly("2");
+    }
+
+    @Test
+    void aMappingRefusedByTheNewIndexStillLetsTheRestartPutItsAlias() throws IOException {
+        // A new index whose price.offerFeedKeys is a long: the lean mapping, a keyword there, is refused
+        Document mapping = withoutFeedKeys(leanMapping());
+        priceProperties(mapping).put("offerFeedKeys", Map.of("type", "long"));
+        createNewIndex(mapping);
+
+        new GlobalReindexService(operations, client, NEW, "").createTarget();
+
+        assertThat(client.indices().getAlias(a -> a.name(ProductIndexWriter.NEXT_GLOBAL_ALIAS)).aliases())
+                .containsOnlyKeys(NEW);
+        assertThat(client.indices().exists(e -> e.index(ProductIndexWriter.REPLAY_INDEX)).value()).isTrue();
+        assertThat(client.indices().getMapping(m -> m.index(NEW)).get(NEW).mappings().properties().get("price")
+                .object().properties().get("offerFeedKeys").isLong()).as("left as it was").isTrue();
+    }
+
     private ProductIndexMappingRunner runner() {
         return new ProductIndexMappingRunner(operations, client, Duration.ZERO);
     }
@@ -217,12 +272,33 @@ class ProductIndexOfferFeedKeysIT {
     /** The mapping without {@code price.offerFeedKeys} and {@code price.minPrice.feedKey}, as before GOU-4802. */
     @SuppressWarnings("unchecked")
     private static Document withoutFeedKeys(Document mapping) {
-        Map<String, Object> price = (Map<String, Object>) ((Map<String, Object>) mapping.get("properties")).get("price");
-        Map<String, Object> priceProperties = (Map<String, Object>) price.get("properties");
+        Map<String, Object> priceProperties = priceProperties(mapping);
         assertThat(priceProperties.remove("offerFeedKeys")).isNotNull();
         Map<String, Object> minPrice = (Map<String, Object>) priceProperties.get("minPrice");
         assertThat(((Map<String, Object>) minPrice.get("properties")).remove("feedKey")).isNotNull();
         return mapping;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> priceProperties(Document mapping) {
+        Map<String, Object> price = (Map<String, Object>) ((Map<String, Object>) mapping.get("properties")).get("price");
+        return (Map<String, Object>) price.get("properties");
+    }
+
+    /** The lean mapping of a new global index (ADR 0026, section 6) */
+    private static Document leanMapping() {
+        return GlobalReindexService.leanMapping(operations.indexOps(Product.class).createMapping());
+    }
+
+    /** Creates {@link #NEW} as an earlier api startup did, with the given mapping */
+    private static void createNewIndex(Document mapping) throws IOException {
+        String settings = operations.indexOps(Product.class).createSettings().toJson();
+        client.indices().create(r -> r.index(NEW).settings(s -> s.withJson(new StringReader(settings)))
+                .mappings(m -> m.withJson(new StringReader(mapping.toJson()))));
+    }
+
+    private static boolean exists(String index, long id) throws IOException {
+        return client.exists(e -> e.index(index).id(String.valueOf(id))).value();
     }
 
     /** @param index a concrete index */
