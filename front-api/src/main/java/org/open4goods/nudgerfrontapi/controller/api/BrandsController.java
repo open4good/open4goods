@@ -114,7 +114,9 @@ public class BrandsController {
                     + "12 months, the 5 most recent: information only, never a controversy; empty list when none.",
             parameters = {
                     @Parameter(name = "slug", in = ParameterIn.PATH, required = true,
-                            description = "Stable slug derived from the canonical brand name",
+                            description = "Stable slug derived from the canonical brand name; the requested value is "
+                                    + "normalized the same way (case, accents, separators) and the response carries the "
+                                    + "canonical slug",
                             schema = @Schema(type = "string", example = "samsung")),
                     @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
                             description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))

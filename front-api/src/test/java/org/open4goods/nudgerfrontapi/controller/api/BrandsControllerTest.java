@@ -306,8 +306,24 @@ class BrandsControllerTest {
     }
 
     @Test
-    void slugIsExact_canonicalNameOrUpperCaseIs404() throws Exception {
-        mockMvc.perform(get("/brands/PHILIPS").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+    void slugIsCaseInsensitive_canonicalSlugIsReturned() throws Exception {
+        // GOU-4747: the requested slug is normalized; the response always carries the canonical slug.
+        for (String requested : List.of("PHILIPS", "Philips", " philips ", "philips")) {
+            mockMvc.perform(get("/brands/" + requested).param("domainLanguage", "fr"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.slug").value("philips"))
+                    .andExpect(jsonPath("$.name").value("PHILIPS"));
+        }
+        mockMvc.perform(get("/brands/Continental Edison").param("domainLanguage", "fr"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("continental-edison"));
+    }
+
+    @Test
+    void unknownBrandInAnyCase_orEmptyNormalizedSlug_is404() throws Exception {
+        for (String requested : List.of("ZZZ", "zzz", "---", "…")) {
+            mockMvc.perform(get("/brands/" + requested).param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        }
     }
 
     @Test

@@ -10,13 +10,19 @@ import type { BrandDto } from '~~/shared/api-client'
 // Brand page of GOU-3433 lot 1 (GOU-3475): behind brandPagesEnabled, indexable
 // since GOU-4662, one block per vertical with the score or "Données insuffisantes".
 const brandFetch = vi.hoisted(() => vi.fn())
-
-mockNuxtImport('useRoute', () => () => ({
-  params: { slug: 'samsung' },
+const routeMock = vi.hoisted(() => ({
+  params: { slug: 'samsung' } as Record<string, string>,
   path: '/marques/samsung',
+  query: {} as Record<string, string>,
 }))
+const navigateToMock = vi.hoisted(() => vi.fn())
 
+mockNuxtImport('useRoute', () => () => routeMock)
+mockNuxtImport('navigateTo', () => navigateToMock)
+
+// front-api normalizes the slug since GOU-4747 and answers with the canonical one.
 registerEndpoint('/api/brands/samsung', () => brandFetch())
+registerEndpoint('/api/brands/SAMSUNG', () => brandFetch())
 
 const SAMSUNG: BrandDto = {
   slug: 'samsung',
@@ -68,6 +74,7 @@ describe('/marques/[slug] page', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
+    navigateToMock.mockReset()
     brandFetch.mockReturnValue(SAMSUNG)
   })
   afterEach(async () => {
@@ -187,23 +194,41 @@ describe('/marques/[slug] page', () => {
     expect(robots ?? '').not.toContain('nofollow')
   })
 
-  it('declares the canonical URL from the slug returned by front-api', async () => {
-    // The URL says "samsung"; front-api answers with the canonical slug.
-    brandFetch.mockReturnValue({ ...SAMSUNG, slug: 'samsung-electronics' })
+  it('declares the canonical URL from the slug, without redirect', async () => {
     await mountBrandPage()
 
+    expect(navigateToMock).not.toHaveBeenCalled()
     const tags = await injectHead().resolveTags()
     const canonicals = tags.filter(
       tag => tag.tag === 'link' && tag.props.rel === 'canonical'
     )
     expect(canonicals).toHaveLength(1)
     const href = new URL(String(canonicals[0]!.props.href))
-    expect(href.pathname).toBe('/marques/samsung-electronics')
+    expect(href.pathname).toBe('/marques/samsung')
     expect(href.search).toBe('')
     expect(
       tags.find(tag => tag.tag === 'meta' && tag.props.property === 'og:url')
         ?.props.content
     ).toBe(href.toString())
+  })
+
+  it('redirects (301) a slug in another case to the canonical slug, query kept', async () => {
+    // GOU-4747: /marques/SAMSUNG?ref=x, front-api answers with slug "samsung".
+    routeMock.params = { slug: 'SAMSUNG' }
+    routeMock.path = '/marques/SAMSUNG'
+    routeMock.query = { ref: 'x' }
+    try {
+      await mountBrandPage()
+
+      expect(navigateToMock).toHaveBeenCalledWith(
+        { path: '/marques/samsung', query: { ref: 'x' } },
+        { redirectCode: 301, replace: true }
+      )
+    } finally {
+      routeMock.params = { slug: 'samsung' }
+      routeMock.path = '/marques/samsung'
+      routeMock.query = {}
+    }
   })
 
   it('renders a Brand JSON-LD limited to the name and the canonical URL', async () => {
@@ -291,6 +316,7 @@ describe('/marques/[slug] page, commitments and recalls', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
+    navigateToMock.mockReset()
   })
   afterEach(async () => {
     useRuntimeConfig().public.brandPagesEnabled = false
@@ -539,6 +565,7 @@ describe('/marques/[slug] page, in the press', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
+    navigateToMock.mockReset()
   })
   afterEach(async () => {
     useRuntimeConfig().public.brandPagesEnabled = false
@@ -678,6 +705,7 @@ describe('/marques/[slug] page, Baromètre SAV Fnac Darty', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
+    navigateToMock.mockReset()
   })
   afterEach(async () => {
     useRuntimeConfig().public.brandPagesEnabled = false
@@ -879,6 +907,26 @@ describe('/marques/[slug] page, unknown brand', () => {
     expect(useError().value).toMatchObject({ statusCode: 404 })
     expect(wrapper.find('h1').exists()).toBe(false)
   })
+
+  it('answers 404 without redirect for an unknown brand in another case', async () => {
+    useRuntimeConfig().public.brandPagesEnabled = true
+    routeMock.params = { slug: 'SAMSUNG' }
+    routeMock.path = '/marques/SAMSUNG'
+    navigateToMock.mockReset()
+    brandFetch.mockImplementation(() => {
+      throw createError({ statusCode: 404, statusMessage: 'Not Found' })
+    })
+    try {
+      const wrapper = await mountBrandPage()
+
+      expect(useError().value).toMatchObject({ statusCode: 404 })
+      expect(wrapper.find('h1').exists()).toBe(false)
+      expect(navigateToMock).not.toHaveBeenCalled()
+    } finally {
+      routeMock.params = { slug: 'samsung' }
+      routeMock.path = '/marques/samsung'
+    }
+  })
 })
 
 // Lot 3 (GOU-4413): manufacturing sites per vertical, apart from the score.
@@ -944,6 +992,7 @@ describe('/marques/[slug] page, manufacturing', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
+    navigateToMock.mockReset()
     brandFetch.mockReturnValue(SAMSUNG_WITH_SITES)
   })
   afterEach(async () => {
@@ -1119,6 +1168,7 @@ describe('/marques/[slug] page, brand part of the ImpactScore', () => {
   beforeEach(() => {
     useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
+    navigateToMock.mockReset()
   })
   afterEach(async () => {
     useRuntimeConfig().public.brandPagesEnabled = false

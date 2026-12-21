@@ -620,7 +620,10 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   when no vertical has a rated product.
 - **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
   only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
-  It never depends on a `company-id`. Only this exact slug is served.
+  It never depends on a `company-id`. The requested slug goes through the same function before the lookup
+  (GOU-4747): `LG`, `Lg` and `lg` serve the same brand, and the response always carries the canonical slug
+  (`"slug": "lg"`), to which the frontend page redirects (301). No alias: a slug that normalizes to no served
+  brand answers 404.
 - **Known brand**: a brand with at least one rated product in an enabled vertical, inside the referential or not
   (the ranking links every ranked brand). Any other slug answers 404, a referential brand without rated product
   included. Two names giving the same slug: the first in alphabetical order is served and the collision is logged.
