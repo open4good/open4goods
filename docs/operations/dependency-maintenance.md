@@ -38,7 +38,10 @@ maintenance.
 - Vulnerability fixes are urgent, ungrouped, and manually reviewed. They bypass
   the normal schedule and ordinary PR/branch limits. They need the repository's
   Dependabot alerts to stay enabled; `osvVulnerabilityAlerts` completes them for
-  direct dependencies.
+  direct dependencies. Do not set a root `branchConcurrentLimit`: it would also
+  cap the security branches. Security PRs skip the dashboard approval of the Nuxt
+  toolchain, but the vuetify `allowedVersions` hold can filter a fix that only
+  exists in 4.3 or later.
 
 ## Review and release procedure
 
