@@ -267,11 +267,14 @@ pas seulement les smartphones.
    sécurité realme, Global Certification Forum, DeviceAtlas, fiches Rakuten Mobile), source en commentaire. Les paires
    de codes realme d'un même nom ont des batteries différentes (14 Pro, 14 Pro+, 14T, P3 5G, C75 5G), et `RMX5253`
    (C85 5G) a deux fiches aux classes différentes : ces noms ont une entrée sans `eprelModel`, comme "C65" et "C100"
-   sans réseau ni suffixe. Fairphone enregistre un identifiant qui contient le nom, une fiche par système
+   sans réseau ni suffixe, et les téléphones sans fiche dont le nom en contient un enregistré (Note 60x, C63 5G, C75x,
+   CMF by Nothing Phone 3 Pro). Un nom realme fait d'un nombre et du réseau garde la marque (`realme 14 5G`) : les
+   titres Icecat portent "Android 14 5G". Fairphone enregistre un identifiant qui contient le nom, une fiche par système
    d'exploitation (`The Fairphone (Gen.6) Model: FP6`, `... FP6 /e/OS`) : recopié tel quel, cherché par modèle exact ;
    un titre sans "/e/OS" désigne la fiche Android, la seule vendue par les revendeurs généralistes. Le Gen. 6+ est un
    autre téléphone : un `+` collé à un nombre et non suivi d'un chiffre se lit aussi "Plus" (`Fairphone 6+`,
-   `(Gen. 6+)`, `realme 12+`), un `+` entre capacités (`12+256`) reste un séparateur. Livrées `enabled: false`. Gain
+   `(Gen. 6+)`, `realme 12+`), un `+` entre capacités (`12+256`) reste un séparateur. Cette lecture vaut aussi pour
+   les tables actives Apple et Samsung (`iPhone 15+` = A3094, `Galaxy S 24+` = SM-S926B/DS). Livrées `enabled: false`. Gain
    mesuré sur l'export prod du 2026-12-20 (143 realme, 38 Nothing et 8 Fairphone avec offres et sans classe EPREL) :
    84 realme (simulation hors ligne des règles), 30 Nothing et 7 Fairphone (titres relus un à un) ; le reste est
    ambigu ou d'avant le 2025-06-20.

@@ -33,13 +33,23 @@ models:
   - eprelModel: "The Fairphone (Gen.6) Model: FP6"
     names: ["Fairphone (Gen. 6)", "Fairphone 6", "Gen. 6"]
   - eprelModel: "The Fairphone (Gen.6) Model: FP6 /e/OS"
-    names: ["Fairphone (Gen. 6) /e/OS", "Fairphone (Gen. 6) with /e/OS", "Fairphone (Gen. 6) avec /e/OS",
-      "Fairphone 6 /e/OS", "Fairphone 6 with /e/OS", "Fairphone 6 avec /e/OS"]
+    names:
+      - "Fairphone (Gen. 6) /e/OS"
+      - "Fairphone (Gen. 6) with /e/OS"
+      - "Fairphone (Gen. 6) avec /e/OS"
+      - "Fairphone 6 /e/OS"
+      - "Fairphone 6 with /e/OS"
+      - "Fairphone 6 avec /e/OS"
   # "Fairphone 6 Plus" (notebookcheck.net), "Gen. 6+" (bechtle.com, fairphone.com)
   - eprelModel: "The Fairphone (Gen.6+) Model: FP6"
     names: ["Fairphone (Gen. 6+)", "Fairphone 6+", "Gen. 6+"]
   - eprelModel: "The Fairphone (Gen.6+) Model: FP6 /e/OS"
-    names: ["Fairphone (Gen. 6+) /e/OS", "Fairphone (Gen. 6+) with /e/OS", "Fairphone (Gen. 6+) avec /e/OS",
-      "Fairphone 6+ /e/OS", "Fairphone 6+ with /e/OS", "Fairphone 6+ avec /e/OS"]
+    names:
+      - "Fairphone (Gen. 6+) /e/OS"
+      - "Fairphone (Gen. 6+) with /e/OS"
+      - "Fairphone (Gen. 6+) avec /e/OS"
+      - "Fairphone 6+ /e/OS"
+      - "Fairphone 6+ with /e/OS"
+      - "Fairphone 6+ avec /e/OS"
   # no EPREL record (before 2025-06-20): a merge of their offers with a registered phone resolves nothing
   - names: ["Fairphone 3", "Fairphone 4"]

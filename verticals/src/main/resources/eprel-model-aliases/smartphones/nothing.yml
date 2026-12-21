@@ -41,5 +41,10 @@ models:
   # offers with a registered phone resolves nothing
   - names: ["Phone (1)", "Phone (2)", "Phone (2a)", "Phone (2a) Plus"]
   # "by Nothing" splits "CMF Phone 3 Pro", so "Phone 3" would win: the CMF names are listed with it too
-  - names: ["CMF Phone 1", "CMF Phone 2 Pro", "CMF Phone 3 Pro", "CMF by Nothing Phone 1",
-      "CMF by Nothing Phone 2 Pro", "CMF by Nothing Phone 3 Pro"]
+  - names:
+      - "CMF Phone 1"
+      - "CMF Phone 2 Pro"
+      - "CMF Phone 3 Pro"
+      - "CMF by Nothing Phone 1"
+      - "CMF by Nothing Phone 2 Pro"
+      - "CMF by Nothing Phone 3 Pro"
