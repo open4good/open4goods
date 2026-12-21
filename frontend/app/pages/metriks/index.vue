@@ -1,18 +1,20 @@
 <script setup lang="ts">
 /**
- * /metriks — Dashboard page showing all collected metrics
- * with interactive chart, filterable table, and URL-driven state.
- *
- * Query params: period, metrics, groups, tags, providers, chart
+ * /metriks — overview (GOU-4575, maquette of GOU-4553): commissions générées, sales, outbound clicks and
+ * visitors over yesterday, 7 or 28 days, read live from api (`/api/metriks/live`, cached one hour there).
+ * The detail lives in the sub-pages of the tabs.
  */
-import type { MetrikWithTrend } from '~/types/metriks'
-import type {
-  MetrikPeriodPreset,
-  MetrikChartType,
-} from '~/composables/useMetriks'
-import { useAuth } from '~/composables/useAuth'
-import { isTopRowsMetrik } from '~/composables/useMetriks'
-import { hasAdminAccess } from '~~/shared/utils/_roles'
+import {
+  buildOverviewCards,
+  dailySeries,
+  failedSourcesOfMeasure,
+  type MetriksDailyMeasure,
+} from '~/utils/_metriks-overview'
+import {
+  useMetriksAccess,
+  useMetriksLive,
+  useMetriksPeriod,
+} from '~/composables/useMetriksLive'
 
 definePageMeta({
   // Per-visitor page: kept out of shared caches (GOU-2700).
@@ -20,326 +22,172 @@ definePageMeta({
 })
 
 const { t } = useI18n()
-const route = useRoute()
-const { isLoggedIn, roles } = useAuth()
-const { editRoles } = useRuntimeConfig().public
-const isAdmin = computed(
-  () =>
-    isLoggedIn.value && hasAdminAccess(roles.value, { allowedRoles: editRoles })
-)
 
-// SEO metadata
 useHead({
   title: t('metriks.seo.title'),
-  meta: [
-    { name: 'description', content: t('metriks.seo.description') },
-    { property: 'og:title', content: t('metriks.seo.title') },
-    { property: 'og:description', content: t('metriks.seo.description') },
-  ],
+  meta: [{ name: 'description', content: t('metriks.seo.description') }],
 })
 
-const {
-  allMetriks,
-  allGroups,
-  allTags,
-  allProviderNames,
-  loading,
-  error,
-  comparePeriod,
-  loadAll,
-} = useMetriks()
+const isAdmin = useMetriksAccess()
+const { period } = useMetriksPeriod()
+const { data: live, error, status, refresh } = useMetriksLive(isAdmin)
 
-// ---------- URL-driven state ----------
-
-const validPeriods: MetrikPeriodPreset[] = ['latest', '7d', '3w', '3m']
-const validChartTypes: MetrikChartType[] = ['bar', 'line']
-
-function parseQueryArray(param: string | string[] | undefined): string[] {
-  if (!param) return []
-  const raw = Array.isArray(param) ? param[0] : param
-  if (!raw) return []
-  return raw.split(',').filter(Boolean)
+/** Proper names of the sources; the outbound clicks and « other » are translated. */
+const SOURCE_NAMES: Record<string, string> = {
+  plausible: 'Plausible',
+  awin: 'Awin',
+  effiliation: 'Effiliation',
+  kwanko: 'Kwanko',
+  tradetracker: 'TradeTracker',
+  timeone: 'TimeOne',
+  materielnet: 'Materiel.net',
+  amazon: 'Amazon',
 }
 
-/** Initialise state from query params. */
-const initialPeriod = validPeriods.includes(
-  route.query.period as MetrikPeriodPreset
-)
-  ? (route.query.period as MetrikPeriodPreset)
-  : 'latest'
+const sourceNames = (ids: string[]): string =>
+  ids
+    .map(id =>
+      id === 'clicks' || id === 'other'
+        ? t(`metriks.sources.${id}`)
+        : (SOURCE_NAMES[id] ?? id)
+    )
+    .join(', ')
 
-const chartType = ref<MetrikChartType>(
-  validChartTypes.includes(route.query.chart as MetrikChartType)
-    ? (route.query.chart as MetrikChartType)
-    : 'bar'
-)
-
-const selectedIds = ref(
-  new Set<string>(parseQueryArray(route.query.metrics as string | undefined))
+const cards = computed(() =>
+  live.value ? buildOverviewCards(live.value, period.value) : []
 )
 
-const selectedProviders = ref<string[]>(
-  parseQueryArray(route.query.providers as string | undefined)
-)
-const selectedGroups = ref<string[]>(
-  parseQueryArray(route.query.groups as string | undefined)
-)
-const selectedTags = ref<string[]>(
-  parseQueryArray(route.query.tags as string | undefined)
-)
+const CHARTS: Array<{ measure: MetriksDailyMeasure; kind: 'money' | 'count' }> =
+  [
+    { measure: 'visitors', kind: 'count' },
+    { measure: 'commissions', kind: 'money' },
+    { measure: 'clicks', kind: 'count' },
+  ]
 
-// Sync composable period
-comparePeriod.value = initialPeriod
-
-// ---------- Weekly digest ----------
-const weeklyDigest = ref<{ name: string; contentHtml: string } | null>(null)
-
-async function loadWeeklyDigest(): Promise<void> {
-  weeklyDigest.value = await $fetch<{
-    name: string
-    contentHtml: string
-  } | null>('/api/metriks/weekly/latest').catch(() => null)
-}
-
-/** Ordered list of selected metrics (for the chart). */
-const selectedMetriks = computed(() =>
-  allMetriks.value.filter(m => selectedIds.value.has(m.id))
-)
-
-/** Search Console top lists (queries / pages), rendered as tables. */
-const topRowsMetriks = computed(() =>
-  allMetriks.value.filter(
-    m =>
-      isTopRowsMetrik(m.id) &&
-      (selectedProviders.value.length === 0 ||
-        selectedProviders.value.includes(m.provider))
-  )
-)
-
-/** Top KPI metrics for the hero section (first 4 global analytics metrics). */
-const heroMetriks = computed(() => {
-  let pool = allMetriks.value.filter(
-    m => m.status === 'ok' && m.tags.includes('global')
-  )
-
-  if (selectedProviders.value.length > 0) {
-    pool = pool.filter(m => selectedProviders.value.includes(m.provider))
-  }
-
-  return pool.slice(0, 4)
+const charts = computed(() => {
+  const response = live.value
+  if (!response) return []
+  return CHARTS.map(chart => ({
+    ...chart,
+    title: t(`metriks.overview.charts.${chart.measure}`),
+    points: dailySeries(response, period.value, chart.measure),
+    failedSourceNames: sourceNames(
+      failedSourcesOfMeasure(response, chart.measure)
+    ),
+  }))
 })
 
-// ---------- Event handlers ----------
-
-function onPeriodChange(val: MetrikPeriodPreset): void {
-  comparePeriod.value = val
-  syncUrl()
-}
-
-function onChartTypeChange(val: MetrikChartType): void {
-  chartType.value = val
-  syncUrl()
-}
-
-function onProvidersChange(val: string[]): void {
-  selectedProviders.value = val
-  syncUrl()
-}
-
-function onGroupsChange(val: string[]): void {
-  selectedGroups.value = val
-  syncUrl()
-}
-
-function onTagsChange(val: string[]): void {
-  selectedTags.value = val
-  syncUrl()
-}
-
-function onMetrikSelect(metrik: MetrikWithTrend): void {
-  const ids = new Set(selectedIds.value)
-  if (ids.has(metrik.id)) {
-    ids.delete(metrik.id)
-  } else {
-    ids.add(metrik.id)
-  }
-  selectedIds.value = ids
-  syncUrl()
-}
-
-// ---------- URL sync ----------
-
-function syncUrl(): void {
-  if (!isAdmin.value) return
-
-  const query: Record<string, string> = {}
-
-  if (comparePeriod.value !== 'latest') query.period = comparePeriod.value
-  if (chartType.value !== 'bar') query.chart = chartType.value
-  if (selectedIds.value.size > 0)
-    query.metrics = Array.from(selectedIds.value).join(',')
-  if (selectedProviders.value.length > 0)
-    query.providers = selectedProviders.value.join(',')
-  if (selectedGroups.value.length > 0)
-    query.groups = selectedGroups.value.join(',')
-  if (selectedTags.value.length > 0) query.tags = selectedTags.value.join(',')
-
-  navigateTo({ path: '/metriks', query }, { replace: true })
-}
-
-onMounted(() => {
-  if (isAdmin.value) {
-    loadAll()
-    loadWeeklyDigest()
-  }
-})
+const mainChart = computed(() => charts.value[0] ?? null)
+const sideCharts = computed(() => charts.value.slice(1))
 </script>
 
 <template>
-  <v-container fluid class="pa-4 pa-md-6">
-    <div v-if="!isAdmin">
-      <v-empty-state
-        icon="mdi-lock"
-        :headline="t('metriks.accessDenied')"
-        :title="t('metriks.pageSubtitle')"
-      >
-        <template #actions>
-          <v-btn color="primary" to="/auth/login">{{
-            t('metriks.loginCta')
-          }}</v-btn>
-        </template>
-      </v-empty-state>
+  <MetriksShell :live="live ?? null">
+    <div
+      v-if="status === 'pending' || (status === 'idle' && !live)"
+      class="metriks-overview__loading"
+    >
+      <v-progress-circular
+        indeterminate
+        size="40"
+        color="primary"
+        :aria-label="t('metriks.loading')"
+      />
     </div>
 
-    <template v-else>
-      <!-- Page header -->
-      <v-row class="mb-4">
-        <v-col>
-          <h1
-            class="text-headline-small font-weight-bold d-flex align-center ga-2"
-          >
-            <v-icon
-              icon="mdi-chart-box-multiple-outline"
-              color="primary"
-              size="36"
-            />
-            {{ t('metriks.pageTitle') }}
-          </h1>
-          <p class="text-body-large text-medium-emphasis mt-1">
-            {{ t('metriks.pageSubtitle') }}
-          </p>
-        </v-col>
-      </v-row>
-
-      <!-- Loading state -->
-      <v-row v-if="loading" justify="center" class="py-12">
-        <v-progress-circular indeterminate size="48" color="primary" />
-      </v-row>
-
-      <!-- Error state -->
-      <v-alert v-else-if="error" type="error" variant="tonal" class="mb-4">
-        {{ error }}
-      </v-alert>
-
-      <template v-else>
-        <!-- Toolbar -->
-        <MetriksToolbar
-          :period="comparePeriod"
-          :chart-type="chartType"
-          :available-providers="allProviderNames"
-          :available-groups="allGroups"
-          :available-tags="allTags"
-          :selected-providers="selectedProviders"
-          :selected-groups="selectedGroups"
-          :selected-tags="selectedTags"
-          @update:period="onPeriodChange"
-          @update:chart-type="onChartTypeChange"
-          @update:selected-providers="onProvidersChange"
-          @update:selected-groups="onGroupsChange"
-          @update:selected-tags="onTagsChange"
-        />
-
-        <!-- Hero KPI cards -->
-        <v-row v-if="heroMetriks.length > 0" class="mb-6">
-          <v-col v-for="m in heroMetriks" :key="m.id" cols="12" sm="6" md="3">
-            <MetrikCard :metrik="m" variant="xl" />
-          </v-col>
-        </v-row>
-
-        <!-- Weekly digest -->
-        <v-row v-if="weeklyDigest" class="mb-6">
-          <v-col cols="12">
-            <v-card variant="tonal" color="primary">
-              <v-card-title class="d-flex align-center ga-2">
-                <v-icon icon="mdi-calendar-week" />
-                {{ t('metriks.weekly.title') }}
-              </v-card-title>
-              <v-card-text>
-                <!-- eslint-disable-next-line vue/no-v-html -- sanitized server-side via DOMPurify -->
-                <div class="metriks-digest" v-html="weeklyDigest.contentHtml" />
-              </v-card-text>
-            </v-card>
-          </v-col>
-        </v-row>
-
-        <!-- Chart section -->
-        <v-row class="mb-6">
-          <v-col cols="12">
-            <MetriksChart
-              :selected-metriks="selectedMetriks"
-              :chart-type="chartType"
-            />
-
-            <!-- Selected metrics chips -->
-            <div
-              v-if="selectedMetriks.length > 0"
-              class="d-flex flex-wrap ga-2 mt-3"
-            >
-              <v-chip
-                v-for="m in selectedMetriks"
-                :key="m.id"
-                closable
-                class="metriks-selected__chip"
-                color="primary"
-                variant="tonal"
-                size="small"
-                @click:close="onMetrikSelect(m)"
-              >
-                {{ m.name }}
-              </v-chip>
-            </div>
-          </v-col>
-        </v-row>
-
-        <!-- Search Console tops -->
-        <v-row v-if="topRowsMetriks.length > 0" class="mb-6">
-          <v-col v-for="m in topRowsMetriks" :key="m.id" cols="12" lg="6">
-            <MetriksTopRows :metrik="m" />
-          </v-col>
-        </v-row>
-
-        <!-- Table section -->
-        <v-row>
-          <v-col cols="12">
-            <MetriksTable
-              :metriks="allMetriks"
-              :filter-providers="selectedProviders"
-              :filter-groups="selectedGroups"
-              :filter-tags="selectedTags"
-              :selected-ids="selectedIds"
-              @select="onMetrikSelect"
-            />
-          </v-col>
-        </v-row>
+    <v-alert
+      v-else-if="error || !live"
+      color="state-error-bg"
+      variant="flat"
+      class="mb-4"
+      data-testid="metriks-load-error"
+    >
+      {{ t('metriks.loadError') }}
+      <template #append>
+        <v-btn variant="text" @click="refresh()">{{
+          t('metriks.retry')
+        }}</v-btn>
       </template>
+    </v-alert>
+
+    <template v-else>
+      <section
+        class="metriks-overview__cards"
+        :aria-label="t('metriks.overview.cardsLabel')"
+      >
+        <MetriksOverviewCard
+          v-for="card in cards"
+          :key="card.id"
+          :card="card"
+          :failed-source-names="sourceNames(card.failedSources)"
+        />
+      </section>
+
+      <section class="metriks-overview__charts">
+        <MetriksDailyChart
+          v-if="mainChart"
+          :key="`${mainChart.measure}-${period}`"
+          :title="mainChart.title"
+          :points="mainChart.points"
+          :kind="mainChart.kind"
+          :failed-source-names="mainChart.failedSourceNames"
+          :height="256"
+        />
+        <div class="metriks-overview__side-charts">
+          <MetriksDailyChart
+            v-for="chart in sideCharts"
+            :key="`${chart.measure}-${period}`"
+            :title="chart.title"
+            :points="chart.points"
+            :kind="chart.kind"
+            :failed-source-names="chart.failedSourceNames"
+            :height="88"
+            compact
+          />
+        </div>
+      </section>
+
+      <p class="metriks-overview__note text-body-small">
+        {{ t('metriks.overview.note') }}
+      </p>
     </template>
-  </v-container>
+  </MetriksShell>
 </template>
 
-<style scoped>
-/* DA v1 (GOU-4210, same rule as the docs tags of GOU-4211): `primary` is a fill (#00DE9F), never text. */
-.v-theme--nudger-v1 .metriks-selected__chip,
-.v-theme--dark-v1 .metriks-selected__chip {
-  color: rgb(var(--v-theme-text-neutral-secondary)) !important;
-}
+<style scoped lang="sass">
+.metriks-overview__loading
+  display: flex
+  justify-content: center
+  padding: var(--space-48, 48px) 0
+
+.metriks-overview__cards
+  display: grid
+  grid-template-columns: minmax(0, 1fr)
+  gap: var(--space-16, 16px)
+  margin-bottom: var(--space-16, 16px)
+
+.metriks-overview__charts
+  display: grid
+  grid-template-columns: minmax(0, 1fr)
+  gap: var(--space-16, 16px)
+
+.metriks-overview__side-charts
+  display: grid
+  gap: var(--space-16, 16px)
+
+.metriks-overview__note
+  color: rgb(var(--v-theme-text-tertiary))
+  margin-top: var(--space-16, 16px)
+
+@media (min-width: 600px)
+  .metriks-overview__cards
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+@media (min-width: 960px)
+  // Four cards on one line, the first one twice as wide (maquette).
+  .metriks-overview__cards
+    grid-template-columns: 2fr repeat(3, minmax(0, 1fr))
+
+  .metriks-overview__charts
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)
 </style>

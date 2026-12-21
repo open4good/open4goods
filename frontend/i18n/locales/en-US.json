@@ -194,7 +194,9 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": ["Search a product (e.g. television, smartphone...)"]
+        "placeholders": [
+          "Search a product (e.g. television, smartphone...)"
+        ]
       },
       "highlights": [
         {
@@ -4072,74 +4074,70 @@
     }
   },
   "metriks": {
-    "pageTitle": "Metriks Dashboard",
-    "pageSubtitle": "Tracking key indicators collected automatically from multiple sources.",
-    "period": "Period: {from} → {to}",
+    "pageTitle": "Metriks",
+    "pageSubtitle": "Revenue, traffic and outbound clicks of nudger.fr",
     "seo": {
       "title": "Metriks - Dashboard {'|'} Nudger",
-      "description": "Visualise performance indicators gathered automatically: analytics, products, infrastructure."
+      "description": "Revenue, traffic and outbound clicks of nudger.fr, read live."
     },
-    "accessDenied": "Access Denied",
-    "loginCta": "Login",
-    "weekly": {
-      "title": "Weekly report"
+    "accessDenied": "Access denied",
+    "loginCta": "Sign in",
+    "loading": "Loading the figures",
+    "loadError": "The Metriks figures cannot be read right now.",
+    "retry": "Retry",
+    "periodLabel": "Period",
+    "periods": {
+      "1j": "Yesterday",
+      "7j": "7 days",
+      "28j": "28 days"
     },
-    "chart": {
-      "title": "Evolution over time",
-      "empty": "No data to display for the selection.",
-      "selected": "selected",
-      "type": "Chart type"
+    "range": {
+      "1j": "Yesterday, {day} · compared with {previousDay}",
+      "7j": "7 days, {start} to {end} · compared with {previousStart} to {previousEnd}",
+      "28j": "28 days, {start} to {end} · compared with {previousStart} to {previousEnd}"
     },
-    "table": {
-      "title": "Metrics Detail",
-      "search": "Search...",
-      "filterGroups": "Groups",
-      "filterTags": "Tags",
-      "filterProviders": "Providers",
-      "provider": "Source",
-      "name": "Metric",
-      "value": "Value",
-      "trend": "Trend",
-      "unit": "Unit",
-      "status": "Status",
-      "historyTooltipTitle": "History (last 10 points)",
-      "noData": "No data available",
-      "itemsPerPage": "Items per page:",
-      "itemsAll": "All",
-      "paginationInfo": "{0}-{1} of {2}"
+    "updated": "updated {minutes} min ago",
+    "updatedNow": "updated just now",
+    "tabs": {
+      "label": "Metriks sections",
+      "overview": "Overview",
+      "revenue": "Revenue",
+      "traffic": "Traffic",
+      "searchConsole": "Search Console",
+      "googleCss": "Google CSS",
+      "catalog": "Catalog",
+      "technical": "Technical",
+      "weekly": "Weekly reports"
     },
-    "toolbar": {
-      "period": "Period",
-      "compareTo": "Compare to",
-      "periods": {
-        "latest": "Latest",
-        "7d": "7 days",
-        "3w": "3 weeks",
-        "3m": "3 months"
+    "sources": {
+      "clicks": "outbound clicks",
+      "other": "other networks"
+    },
+    "unavailable": "Unavailable",
+    "unavailableSources": "Source in error: {sources}",
+    "overview": {
+      "cardsLabel": "Figures of the period",
+      "cards": {
+        "commissions": "Generated commissions",
+        "sales": "Sales",
+        "clicks": "Outbound clicks",
+        "visitors": "Visitors"
       },
-      "chartType": "Chart type",
-      "chartTypes": {
-        "bar": "Bar",
-        "line": "Line"
+      "provisional": "Provisional",
+      "comparedTo": "compared with {value}",
+      "noComparison": "previous period unavailable ({sources})",
+      "details": {
+        "commissions": "validated: {validated} · pending: {pending}",
+        "sales": "Click to sale conversion: {conversion}",
+        "clicks": "Revenue per click: {revenuePerClick}",
+        "visitors": "{pageviews} pageviews · clicks per visitor: {clicksPerVisitor}"
       },
-      "providers": "Providers",
-      "drilldown": "See details"
-    },
-    "previousWindow": "Previous 28 d: {value}",
-    "error": {
-      "label": "Error",
-      "unknown": "Measure unavailable (error without message)"
-    },
-    "top": {
-      "rank": "#",
-      "query": "Query",
-      "page": "Page",
-      "clicks": "Clicks",
-      "impressions": "Impressions",
-      "ctr": "CTR",
-      "position": "Position",
-      "evolution": "Clicks vs previous window",
-      "new": "new"
+      "charts": {
+        "visitors": "Visitors per day",
+        "commissions": "Generated commissions",
+        "clicks": "Outbound clicks"
+      },
+      "note": "Generated commissions = pending + validated, at the sale date, refused excluded. The last day is still provisional. Read live, cached one hour."
     }
   },
   "rankingPolicy": {

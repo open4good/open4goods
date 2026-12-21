@@ -701,6 +701,10 @@ export default defineNuxtConfig({
     // render-service-secrets.sh as NUXT_METRIKS_API_KEY and NUXT_METRIKS_FRONT_API_KEY, GOU-4574).
     metriksApiKey: '',
     metriksFrontApiKey: '',
+    // api as seen from the Nuxt server (`/metriks` reads `GET /api/metriks/live`, GOU-4575): on beta and prod
+    // the frontend runs with `network_mode: host` and api listens on 8081. Not a secret, overridable with
+    // NUXT_METRIKS_API_URL (docs/operations/prod-service-secrets.md).
+    metriksApiUrl: 'http://localhost:8081',
     // Content drafts (`draft: true` blog posts and guides) are served at their URL for review,
     // with a banner, noindex and no-store, but stay out of the listings, sitemap and RSS. Read at
     // runtime: NUXT_BLOG_SHOW_DRAFTS=true in open4goods-config's configs/beta/frontend/.env only,
