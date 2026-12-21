@@ -21,6 +21,7 @@ import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.backfill.BackfillEngine;
 import org.open4goods.api.services.backfill.BackfillService;
@@ -497,10 +498,10 @@ public class ApiConfig {
 			Gs1PrefixService gs1prefixService, VerticalsConfigService configService, BarcodeValidationService barcodeValidationService,
 			BrandService brandservice, BlablaService blablaService, IcecatFeatureResolver icecatFeatureResolver,
 			BarcodeForensicsService barcodeForensicsService, SourceClassResolver sourceClassResolver,
-			BrandReliabilityFlag brandReliabilityFlag) {
+			BrandReliabilityFlag brandReliabilityFlag, OfferExpiryByFeedRead offerExpiryByFeedRead) {
 		return new AggregationFacadeService(aggregatedDataRepository, apiProperties, gs1prefixService, configService,
 				barcodeValidationService, brandservice, blablaService, icecatFeatureResolver, barcodeForensicsService,
-				sourceClassResolver, brandReliabilityFlag);
+				sourceClassResolver, brandReliabilityFlag, offerExpiryByFeedRead);
 	}
 
 	/**
@@ -645,8 +646,12 @@ public class ApiConfig {
 	}
 
 	@Bean
-	DataFragmentStoreService dataFragmentStoreService(final ApiProperties config, @Autowired StandardiserService standardiserService, @Autowired AggregationFacadeService generationService, @Autowired ProductRepository aggregatedDataRepository, @Autowired BarcodeValidationService barcodeValidationService, DatasourceOfferActivityService datasourceOfferActivityService) {
-		return new DataFragmentStoreService(standardiserService, generationService, aggregatedDataRepository, barcodeValidationService, config.getIndexationConfig(), datasourceOfferActivityService);
+	DataFragmentStoreService dataFragmentStoreService(final ApiProperties config, @Autowired StandardiserService standardiserService, @Autowired AggregationFacadeService generationService, @Autowired ProductRepository aggregatedDataRepository, @Autowired BarcodeValidationService barcodeValidationService, DatasourceOfferActivityService datasourceOfferActivityService,
+			FeedReadJournalService feedReadJournalService) {
+		DataFragmentStoreService store = new DataFragmentStoreService(standardiserService, generationService, aggregatedDataRepository, barcodeValidationService, config.getIndexationConfig(), datasourceOfferActivityService);
+		// A feed read is settled once its queued fragments are aggregated (GOU-4803)
+		feedReadJournalService.setFragmentProgress(store);
+		return store;
 	}
 
 	/**

@@ -736,6 +736,14 @@
           "title": "Indépendance",
           "body": "Le calcul de l'Impact Score n'utilise pas les commissions d'affiliation : aucun marchand ne peut influencer une note."
         }
+      },
+      "brands": {
+        "title": "Marques notées dans cette catégorie",
+        "navigation": "Marques notées",
+        "intro": "Le score d'une marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Les marques sont classées du meilleur score au moins bon ; deux marques au même score partagent le même rang. Aucune commission ni aucun marchand n'intervient dans ce classement.",
+        "threshold": "Une marque est classée à partir de {min} produits notés.",
+        "score": "{score}/20",
+        "listLabel": "Marques classées par score"
       }
     },
     "fastFilters": {
@@ -1027,7 +1035,6 @@
           "fair": "En dessous de la médiane",
           "poor": "Parmi les moins bien classés"
         },
-        "positionUnavailable": "Position dans la catégorie non disponible",
         "betterThan": "Mieux classé que {percent} % des produits notés par Nudger dans la catégorie {items}",
         "productsFallback": "produits",
         "onlyRated": "Seul produit noté de sa catégorie",
@@ -1456,7 +1463,6 @@
     },
     "title": "Historique des versions de la méthode",
     "intro": "L'Impact Score évolue. Chaque version de la méthode est datée ; une note n'est comparée qu'à des notes de la même version.",
-    "backLink": "← L'Impact Score",
     "noDate": "Depuis l'origine",
     "partial": "En vigueur par catégorie ; la version 1 reste en vigueur pour les autres",
     "scopeLabel": "Catégories concernées :",
@@ -3314,31 +3320,6 @@
           "withoutImpactVertical": "Comparez {productName} ({brandModel}) dans la catégorie {verticalTitle} : meilleurs prix, manuels et caractéristiques sur Nudger.",
           "withoutImpactVerticalNoBrand": "Comparez {productName} dans la catégorie {verticalTitle} : meilleurs prix, manuels et caractéristiques sur Nudger."
         }
-      },
-      "social": {
-        "title": {
-          "withImpact": {
-            "full": "{productName} noté {score}/20 : prix, infos clés et alternatives",
-            "compact": "{productName} : noté {score}/20 sur Nudger",
-            "minimal": "{productName} : {score}/20"
-          },
-          "withoutImpact": {
-            "full": "{productName} : prix, infos clés et alternatives sur Nudger",
-            "compact": "{productName} : comparez prix et infos clés",
-            "minimal": "{productName}"
-          },
-          "noCategory": {
-            "full": "{productName} : Meilleurs prix et historique",
-            "compact": "{productName} : Meilleurs prix et historique",
-            "minimal": "{productName} : Meilleurs prix et historique"
-          }
-        },
-        "description": {
-          "withImpact": "Voyez en un coup d'œil le score d'impact ({score}/20), les meilleurs prix et les infos clés de {productName}.",
-          "withImpactVertical": "Découvrez {productName} en {verticalTitle} : score d'impact ({score}/20), prix et informations utiles.",
-          "withoutImpact": "Découvrez {productName} : meilleurs prix, informations utiles et alternatives pour mieux choisir.",
-          "withoutImpactVertical": "Découvrez {productName} dans {verticalTitle} : meilleurs prix, informations utiles et alternatives."
-        }
       }
     },
     "schema": {
@@ -4218,6 +4199,64 @@
       "title": "Metriks - Rapports hebdo {'|'} Nudger",
       "source": "Rapport hebdo",
       "empty": "Aucun rapport hebdo n'est encore publié."
+    },
+    "searchConsole": {
+      "title": "Metriks - Search Console {'|'} Nudger",
+      "source": "Search Console",
+      "noRows": "Aucune ligne sur la période.",
+      "percent": "{value} %",
+      "comparedTo": "comparé à {value}",
+      "delta": {
+        "ctr": "{value} pt",
+        "position": "{value} place | {value} places"
+      },
+      "totals": {
+        "clicks": "Clics",
+        "impressions": "Impressions",
+        "ctr": "CTR",
+        "position": "Position moyenne",
+        "pages": "Pages avec impressions"
+      },
+      "window": "28 jours, du {start} au {end} · comparé à la période du {previousStart} au {previousEnd}",
+      "lag": "Search Console publie ses chiffres avec {days} jour de retard | Search Console publie ses chiffres avec {days} jours de retard",
+      "daily": {
+        "clicks": "Clics par jour",
+        "impressions": "Impressions par jour"
+      },
+      "tops": {
+        "queries": "Requêtes en tête",
+        "pages": "Pages en tête",
+        "losingQueries": "Requêtes en recul",
+        "losingPages": "Pages en recul"
+      },
+      "columns": {
+        "query": "Requête",
+        "page": "Page",
+        "clicks": "Clics",
+        "delta": "Écart",
+        "impressions": "Impressions",
+        "position": "Position"
+      },
+      "templates": {
+        "title": "Gabarits de pages, 7 derniers jours",
+        "window": "Série du {start} au {end} ; référence : moyenne des 28 jours précédents, ramenée à 7 jours",
+        "template": "Gabarit",
+        "impressions": "Impressions",
+        "clicks": "Clics",
+        "baseline": "Référence",
+        "alert": "Alerte",
+        "loss": "{share} d'impressions",
+        "names": {
+          "fiche": "Fiches produits",
+          "categorie": "Catégories",
+          "sous-categorie": "Sous-catégories",
+          "blog": "Blog",
+          "guide": "Guides",
+          "opendata": "Données ouvertes",
+          "pdf": "PDF",
+          "autre": "Autres pages"
+        }
+      }
     },
     "googleCss": {
       "title": "Metriks - Google CSS {'|'} Nudger",

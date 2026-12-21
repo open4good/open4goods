@@ -1,11 +1,14 @@
 package org.open4goods.api.controller.api;
 
+import java.util.List;
+
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.commons.model.dto.api.IndexationResponse;
-import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.model.RolesConstants;
+import org.open4goods.services.feedservice.model.QueuedFeedSummary;
+import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -60,12 +63,13 @@ public class FeedController {
     @GetMapping("/feed/queue")
     @Operation(
             summary = "Inspect the feed indexation queue",
-            description = "Returns the current contents of the in-memory indexation queue — i.e. the feeds that "
-                    + "have been fetched and are awaiting processing. Each entry is a pending DataFragment or feed item. "
-                    + "Use this to diagnose queue build-up or verify that a fetch completed.")
-    @ApiResponse(responseCode = "200", description = "Array of items currently in the indexation queue")
-    public Object[] getQueue() {
-        return feedIndexingService.getQueue().toArray();
+            description = "Returns the datasources waiting in the feed indexation queue, in queue order (the feeds being "
+                    + "read are no longer queued): datasource configuration name, key of each feed URL (datasource "
+                    + "configuration, then scheme, host and a hash of the URL, as in /feeds/reads) and date queued in "
+                    + "milliseconds. Never a feed URL, which can carry an API key.")
+    @ApiResponse(responseCode = "200", description = "Datasources waiting in the feed indexation queue")
+    public List<QueuedFeedSummary> getQueue() {
+        return feedIndexingService.queuedFeeds();
     }
 
     @GetMapping("/feeds/reads")

@@ -127,8 +127,10 @@ public class BatchService {
 		this.apiProperties = apiProperties;
 		this.impactScoreGuard = new ImpactScoreBatchGuard(apiProperties == null ? null : apiProperties.getImpactScoreGuard(), null, null);
 		this.batchRunningMarker = new BatchRunningMarker(apiProperties == null ? null : apiProperties.getBatchRunningMarker());
-		this.offerMerger = new BatchOfferMerger(dataRepository,
-				new PriceAggregationService(LoggerFactory.getLogger(BatchOfferMerger.class)));
+		// Same expiry of offers by feed read as the realtime aggregation (GOU-4803)
+		this.offerMerger = new BatchOfferMerger(dataRepository, new PriceAggregationService(
+				LoggerFactory.getLogger(BatchOfferMerger.class), null,
+				aggregationFacadeService == null ? null : aggregationFacadeService.getOfferExpiry()));
 	}
 
 	/**

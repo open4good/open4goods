@@ -1,31 +1,22 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import type { Ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import ProductHeroVerdict from './ProductHeroVerdict.vue'
 
 const verdictState = {
-  impact: ref<{ level: string } | null>(null),
   price: ref<{
     level: string
     deviationPercent: number | null
     medianPrice: number | null
   } | null>(null),
-  /** Take the impact verdict from the real composable, fed by the product. */
-  realImpact: false,
 }
 
-vi.mock('~/composables/useProductVerdict', async importOriginal => {
-  const actual =
-    await importOriginal<typeof import('~/composables/useProductVerdict')>()
+vi.mock('~/composables/useProductVerdict', () => {
   return {
-    useProductVerdict: (product: Ref<ProductDto>) => ({
-      impactVerdict: verdictState.realImpact
-        ? actual.useProductVerdict(product).impactVerdict
-        : computed(() => verdictState.impact.value),
+    useProductVerdict: () => ({
       priceVerdict: computed(() => verdictState.price.value),
       reliabilityVerdict: computed(() => null),
       hasVerdict: computed(() => true),
@@ -44,7 +35,6 @@ const i18n = createI18n({
           v2: {
             productsFallback: 'produits',
             positionLevels: { fair: 'En dessous de la médiane' },
-            positionUnavailable: 'Position dans la catégorie non disponible',
           },
         },
       },
@@ -124,12 +114,7 @@ const v2Unranked = (position: {
   }) as unknown as ProductDto
 
 describe('ProductHeroVerdict', () => {
-  afterEach(() => {
-    verdictState.realImpact = false
-  })
-
   it('sums up price and impact in one sentence, then shows each fact once', async () => {
-    verdictState.impact.value = { level: 'fair' }
     verdictState.price.value = {
       level: 'fair',
       deviationPercent: 1,
@@ -149,7 +134,6 @@ describe('ProductHeroVerdict', () => {
   })
 
   it('speaks of the impact alone when the price has no usual reference', async () => {
-    verdictState.impact.value = { level: 'fair' }
     verdictState.price.value = {
       level: 'insufficient',
       deviationPercent: null,
@@ -166,7 +150,6 @@ describe('ProductHeroVerdict', () => {
   })
 
   it('never shows a score for a product that is not rated', async () => {
-    verdictState.impact.value = { level: 'insufficient' }
     verdictState.price.value = null
     const notRated = {
       scores: {
@@ -184,7 +167,6 @@ describe('ProductHeroVerdict', () => {
   })
 
   it('keeps the score of a V2 product rated without a position', async () => {
-    verdictState.realImpact = true
     verdictState.price.value = null
 
     const wrapper = await mountVerdict(
@@ -265,7 +247,6 @@ describe('ProductHeroVerdict', () => {
     })
 
     it('leaves the fixed-threshold V1 impact out of the sentence', async () => {
-      verdictState.impact.value = { level: 'good' }
       verdictState.price.value = {
         level: 'fair',
         deviationPercent: 1,
@@ -294,7 +275,6 @@ describe('ProductHeroVerdict', () => {
   })
 
   it('leaves the impact out of the sentence for a V2 product ranked without a position label', async () => {
-    verdictState.realImpact = true
     verdictState.price.value = {
       level: 'fair',
       deviationPercent: 1,
@@ -311,7 +291,7 @@ describe('ProductHeroVerdict', () => {
       'Prix dans la moyenne.'
     )
     expect(wrapper.text()).not.toMatch(/pas encore/i)
-    expect(wrapper.text()).not.toContain('non disponible')
+    expect(wrapper.text()).not.toContain('positionUnavailable')
     await wrapper.unmount()
   })
 })

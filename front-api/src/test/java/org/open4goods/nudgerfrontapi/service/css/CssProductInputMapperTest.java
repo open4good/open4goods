@@ -387,6 +387,8 @@ class CssProductInputMapperTest {
             "REF-4006381333931, Acme, null",
             "3700000000002, Acme, null",
             "406962_AABWP44299_6_MANOFR, Acme, null",
+            // GOU-4753: no longer the range code EU01 shared by six Cecotec wine coolers
+            "EU01_109604, CECOTEC, null",
             "Thomson Smart TV 32HG2S15W, Thomson, null",
             "BRAVIA, Sony, null",
             "AB12-CD34-EF56-GH78-IJ90-KL12-MN34-OP56-Q, Acme, null",

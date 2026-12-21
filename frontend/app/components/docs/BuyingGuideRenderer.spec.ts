@@ -165,7 +165,6 @@ const mountRenderer = async (doc: DocsDoc = baseDoc) => {
         categorySlug: 'dishwashers',
         categoryPath: '/dishwashers',
         categoryTitle: 'Dishwashers',
-        heroImage: '/guide.jpg',
       },
       breadcrumbs: [{ title: 'Home', to: '/' }],
     },

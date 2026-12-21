@@ -1,10 +1,31 @@
-import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  mountSuspended,
+  mockNuxtImport,
+  registerEndpoint,
+} from '@nuxt/test-utils/runtime'
+import { createError as createH3Error, getQuery, type H3Event } from 'h3'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import { flushPromises } from '@vue/test-utils'
-import type { VerticalConfigFullDto } from '~~/shared/api-client'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import type {
+  BrandRankingDto,
+  VerticalConfigFullDto,
+} from '~~/shared/api-client'
 
 const selectCategoryBySlugMock = vi.fn()
+// Brands rated in the category (GOU-4664), through the Nuxt route /api/brands.
+const brandRankingFetch = vi.hoisted(() => vi.fn())
+registerEndpoint('/api/brands', (event: H3Event) =>
+  brandRankingFetch(getQuery(event))
+)
 const impactScoreStatsMock = vi.fn()
 const useSeoMetaMock = vi.hoisted(() => vi.fn())
 const mdAndDown = ref(false)
@@ -25,6 +46,8 @@ const messages: Record<string, string> = {
   'category.ecoscorePage.navigation.aiAudit': 'AI audit',
   'components.impactScore.brandPart.title': 'Brand part of the ImpactScore',
   'components.impactScore.brandPart.method.navigation': 'Brand part',
+  'category.ecoscorePage.brands.title': 'Brands rated in this category',
+  'category.ecoscorePage.brands.navigation': 'Rated brands',
   'category.ecoscorePage.sections.availableCriteria.title':
     'Available criteria for {category}',
   'category.ecoscorePage.sections.availableCriteria.subtitle':
@@ -362,14 +385,24 @@ const vuetifyStubs = {
   'v-skeleton-loader': { template: '<div class="v-skeleton-loader-stub" />' },
 }
 
+// Unmounted after each test: a page left mounted keeps its useAsyncData
+// entry, which the next mount would reuse instead of fetching again.
+const mountedPages: Array<{ unmount: () => void }> = []
+
 const mountPage = async () => {
   const component = (await import('./ecoscore.vue')).default
-  return mountSuspended(component, {
+  const wrapper = await mountSuspended(component, {
     global: {
       stubs: vuetifyStubs,
     },
   })
+  mountedPages.push(wrapper)
+  return wrapper
 }
+
+afterEach(() => {
+  mountedPages.splice(0).forEach(wrapper => wrapper.unmount())
+})
 
 beforeAll(() => {
   class MockIntersectionObserver {
@@ -406,6 +439,8 @@ beforeEach(() => {
   })
   selectCategoryBySlugMock.mockClear()
   selectCategoryBySlugMock.mockImplementation(async () => categoryFixture)
+  brandRankingFetch.mockReset()
+  clearNuxtData('category-brand-ranking-tv')
   useSeoMetaMock.mockClear()
   window.scrollTo = vi.fn()
 })
@@ -635,5 +670,113 @@ describe('Category ecosystem Impact Score page', () => {
     expect(
       section.find('[data-test="category-brand-part-source"]').exists()
     ).toBe(true)
+  })
+
+  describe('brands rated in the category (GOU-4664)', () => {
+    const RANKING: BrandRankingDto = {
+      verticalId: 'tv',
+      verticalName: 'Televisions',
+      verticalHomeUrl: 'televisions',
+      ratedProductCount: 4349,
+      verticalAverage: 11.02,
+      minRatedProducts: 5,
+      brands: [
+        {
+          slug: 'samsung',
+          name: 'SAMSUNG',
+          average: 12.4,
+          productCount: 412,
+          rank: 1,
+        },
+        { slug: 'lg', name: 'LG', average: 12.1, productCount: 120, rank: 2 },
+        // Empty slug from front-api: the brand stays as text, without link.
+        { slug: '', name: '+++', average: 11.1, productCount: 6, rank: 3 },
+      ],
+    }
+
+    afterEach(() => {
+      useRuntimeConfig().public.brandPagesEnabled = false
+    })
+
+    const linkTargets = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
+      wrapper
+        .get('#category-impact-brands')
+        .findAllComponents({ name: 'NuxtLinkStub' })
+        .map((link: VueWrapper) => (link.props() as { to?: unknown }).to)
+
+    it('neither fetches nor shows the brands while brandPagesEnabled is off', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = false
+      brandRankingFetch.mockReturnValue(RANKING)
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      expect(brandRankingFetch).not.toHaveBeenCalled()
+      expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
+      expect(
+        wrapper.find('[data-test="category-brand-ranking"]').exists()
+      ).toBe(false)
+      expect(
+        wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
+      ).not.toContain('Rated brands')
+    })
+
+    it('links each brand to its page through the slug of the API only', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      brandRankingFetch.mockReturnValue(RANKING)
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      expect(brandRankingFetch).toHaveBeenCalledWith({ verticalId: 'tv' })
+      expect(
+        wrapper.findAll('.sticky-nav-stub__item').map(item => item.text())
+      ).toEqual([
+        'Available criteria',
+        'Method',
+        'Rated brands',
+        'Transparency',
+        'AI audit',
+      ])
+      const section = wrapper.get('#category-impact-brands')
+      expect(section.get('h2').text()).toBe('Brands rated in this category')
+      expect(
+        section.findAll('[data-test="category-brand-ranking-item"]')
+      ).toHaveLength(3)
+
+      const targets = linkTargets(wrapper)
+      expect(targets).toEqual(['/marques/samsung', '/marques/lg'])
+      const apiSlugs = RANKING.brands!.map(entry => entry.slug).filter(Boolean)
+      for (const target of targets) {
+        expect(apiSlugs.map(slug => `/marques/${slug}`)).toContain(target)
+      }
+    })
+
+    it('hides the block when front-api has no ranking for the category', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      brandRankingFetch.mockImplementation(() => {
+        throw createH3Error({ statusCode: 404, statusMessage: 'Not Found' })
+      })
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      expect(brandRankingFetch).toHaveBeenCalled()
+      expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
+      expect(wrapper.findAll('.sticky-nav-stub__item')).toHaveLength(4)
+    })
+
+    it('hides the block when no ranked brand has a page', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      brandRankingFetch.mockReturnValue({
+        ...RANKING,
+        brands: [{ slug: '', name: '+++', average: 11.1, rank: 1 }],
+      })
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
+    })
   })
 })

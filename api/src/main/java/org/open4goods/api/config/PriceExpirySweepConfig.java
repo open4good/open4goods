@@ -1,9 +1,11 @@
 package org.open4goods.api.config;
 
 import org.open4goods.api.config.yml.PriceExpirySweepProperties;
+import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.PriceExpirySweepService;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -24,8 +26,9 @@ public class PriceExpirySweepConfig {
 	@Bean
 	PriceExpirySweepService priceExpirySweepService(ProductRepository productRepository,
 			ElasticsearchClient elasticsearchClient, PriceExpirySweepProperties properties,
-			@Value(Product.INDEX_NAME) String productIndex) {
+			@Value(Product.INDEX_NAME) String productIndex, ObjectProvider<OfferExpiryByFeedRead> offerExpiry) {
+		// Same expiry of offers by feed read as the realtime aggregation (GOU-4803)
 		return new PriceExpirySweepService(productRepository, elasticsearchClient, productIndex,
-				properties.getPageSize(), properties.getMaxProductsPerPass());
+				properties.getPageSize(), properties.getMaxProductsPerPass(), offerExpiry.getIfAvailable());
 	}
 }

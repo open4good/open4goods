@@ -21,7 +21,7 @@ En 4K, comptez 1,2 à 1,5 fois la diagonale : 55 pouces (140 cm) pour 1,7 à 2,1
 - Mesurez la place réelle : meuble, mur, fenêtres.
 ::
 
-::tv-size-calculator{default-distance="3" default-resolution="4k"}
+::tv-size-calculator{default-distance="2" default-resolution="4k"}
 ::
 
 

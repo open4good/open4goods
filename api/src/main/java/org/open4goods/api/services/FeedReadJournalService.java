@@ -20,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.FeedReadHistory;
+import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
@@ -51,7 +52,8 @@ import tools.jackson.databind.json.JsonMapper;
  * </p>
  * <ul>
  * <li>{@code OK} is set at the end of the parsing, while fragments of the read can still wait in the memory queue of
- * {@code DataFragmentStoreService}: an api restart at that moment loses them, the read staying {@code OK}.</li>
+ * {@code DataFragmentStoreService}: an api restart at that moment loses them, the read staying {@code OK}. Such a read
+ * is never settled ({@link #settleReads()}, GOU-4803), so it makes no offer expire.</li>
  * <li>{@code offersIndexed} counts the fragments given to {@code DataFragmentStoreService.queueDataFragment}, which
  * then drops silently the fragments without a numeric GTIN and the brand fragments. It compares a feed from one night
  * to the next; it is not the exact count of offers written to the index.</li>
@@ -82,6 +84,15 @@ public class FeedReadJournalService implements FeedReadListener {
 
 	/** Reads per feed key, guarded by {@code this}. */
 	private final Map<String, FeedReadHistory> histories = new HashMap<>();
+
+	/** Aggregation progress of the queued fragments; without it, no read is ever settled. */
+	private volatile FragmentProgress fragmentProgress;
+
+	/**
+	 * {@code OK} reads not settled yet, per feed key, guarded by {@code this}. Not persisted: a restart loses the queued
+	 * fragments, so these reads never settle.
+	 */
+	private final Map<String, List<PendingRead>> pendingReads = new HashMap<>();
 
 	/**
 	 * Creates the journal and reads back its file. A missing file starts an empty journal; an unreadable one is
@@ -128,6 +139,16 @@ public class FeedReadJournalService implements FeedReadListener {
 		FeedRead ended = new FeedRead(startedAt, clock.millis(), ending, linesRead, offersIndexed);
 		List<FeedRead> okReads = history.okReads();
 		if (ending == FeedReadOutcome.OK) {
+			// Its fragments may still wait in the aggregation queue: settled once they are aggregated (GOU-4803)
+			FragmentProgress progress = fragmentProgress;
+			if (progress != null) {
+				List<PendingRead> pending = pendingReads.computeIfAbsent(feedKey, key -> new ArrayList<>());
+				pending.add(new PendingRead(startedAt, progress.queuedFragments()));
+				// A read no longer among the kept OK reads has nothing left to settle
+				if (pending.size() > KEPT_OK_READS) {
+					pending.remove(0);
+				}
+			}
 			List<FeedRead> kept = new ArrayList<>(KEPT_OK_READS);
 			kept.add(ended);
 			okReads.stream().limit(KEPT_OK_READS - 1L).forEach(kept::add);
@@ -136,6 +157,67 @@ public class FeedReadJournalService implements FeedReadListener {
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(), ended, okReads));
 		logger.info("Feed read of {} ended {}: {} lines read, {} offers indexed", feedKey, ending, linesRead, offersIndexed);
 		persist();
+	}
+
+	/**
+	 * Registers the aggregation progress of the queued fragments (GOU-4803): an {@code OK} read ending afterwards is
+	 * settled by {@link #settleReads()} once the fragments queued before its end are aggregated. Without it, no read
+	 * is ever settled, so none makes offers expire.
+	 *
+	 * @param fragmentProgress progress of the fragment queue
+	 */
+	public void setFragmentProgress(FragmentProgress fragmentProgress) {
+		this.fragmentProgress = fragmentProgress;
+	}
+
+	/**
+	 * Settles the {@code OK} reads whose fragments, queued before their end, are all aggregated (GOU-4803): they get
+	 * {@link FeedRead#settledAt()}, written to the journal file. Only a settled read can make offers expire.
+	 */
+	public synchronized void settleReads() {
+		FragmentProgress progress = fragmentProgress;
+		if (pendingReads.isEmpty() || progress == null) {
+			return;
+		}
+		long aggregatedThrough = progress.aggregatedThrough();
+		long now = clock.millis();
+		boolean settled = false;
+		for (var pending = pendingReads.entrySet().iterator(); pending.hasNext();) {
+			Map.Entry<String, List<PendingRead>> entry = pending.next();
+			for (var reads = entry.getValue().iterator(); reads.hasNext();) {
+				PendingRead read = reads.next();
+				if (read.queuedThrough() <= aggregatedThrough) {
+					reads.remove();
+					settled |= settle(entry.getKey(), read.startedAt(), now);
+				}
+			}
+			if (entry.getValue().isEmpty()) {
+				pending.remove();
+			}
+		}
+		if (settled) {
+			persist();
+		}
+	}
+
+	/**
+	 * Marks the {@code OK} read of a feed started at {@code startedAt} settled, in its last read and its {@code OK}
+	 * reads.
+	 *
+	 * @return true when the read is still in the journal
+	 */
+	private boolean settle(String feedKey, long startedAt, long now) {
+		FeedReadHistory history = histories.get(feedKey);
+		if (history == null) {
+			return false;
+		}
+		FeedRead last = history.lastRead();
+		List<FeedRead> okReads = history.okReads().stream()
+				.map(read -> read.startedAt() == startedAt ? read.settled(now) : read).toList();
+		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(),
+				last.startedAt() == startedAt && !last.running() ? last.settled(now) : last, okReads));
+		logger.info("Feed read of {} started at {} settled: its fragments are aggregated", feedKey, startedAt);
+		return true;
 	}
 
 	/**
@@ -330,6 +412,15 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		logger.info("Read back the reads of {} feeds from {}, {} running reads recorded as INTERRUPTED", histories.size(),
 				journalFile, interrupted);
+	}
+
+	/**
+	 * An {@code OK} read waiting for its fragments to be aggregated.
+	 *
+	 * @param startedAt     start of the read
+	 * @param queuedThrough fragments queued at its end ({@link FragmentProgress#queuedFragments()})
+	 */
+	private record PendingRead(long startedAt, long queuedThrough) {
 	}
 
 	/**

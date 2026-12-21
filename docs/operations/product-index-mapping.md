@@ -130,7 +130,7 @@ it logs an ERROR and stops starting. Check on beta, read only, that a new key
 adds no field: the number of fields of `GET products/_mapping` before and
 after a batch that writes it.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`; GOU-4803, `price.feedOffers`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -150,7 +150,9 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    `.../_mapping/field/sourceAttributions` for the `sourceAttributions`
    object, `.../_mapping/field/price.datasources` for the `price.datasources`
    keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
-   for the two feed key keywords). The vertical indexes get the same
+   for the two feed key keywords, `.../_mapping/field/price.feedOffers` for
+   the offers of the other feeds of a merchant, an object with
+   `enabled: false`). The vertical indexes get the same
    additive fields at the same startup (`VerticalIndexManager`, action
    `MAPPING_UPDATED`): check one with
    `GET products-v-tv/_mapping/field/price.offerFeedKeys`.
@@ -169,8 +171,8 @@ reindex" in [product-index-reindex.md](product-index-reindex.md).
 
 If step 2 fails, the batch rejects every product it scores until the next
 successful `api` restart: restart the `api` (see "After an ERROR") before the
-next batch. For `price.datasources` (GOU-4686) and `price.offerFeedKeys`
-(GOU-4802) it is worse: every product write carries them, an empty list
+next batch. For `price.datasources` (GOU-4686), `price.offerFeedKeys`
+(GOU-4802) and `price.feedOffers` (GOU-4803) it is worse: every product write carries them, an empty list
 included, so the realtime ingestion and the price sweep have every write
 refused too, not only the batch. Restart the `api` at once.
 

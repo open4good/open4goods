@@ -70,6 +70,9 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * <li>during a clean reindex, the new global index created by an earlier startup refuses the double writes until the
  * api restarts, whose {@link GlobalReindexService} puts the lean mapping on it; a refused put does not prevent the
  * alias {@value ProductIndexWriter#NEXT_GLOBAL_ALIAS}.</li>
+ * <li>GOU-4803: the offers kept apart for another feed of their datasource name ({@code price.feedOffers}) are stored
+ * without being indexed, their feed keys found through {@code price.offerFeedKeys}; an index made before gets the
+ * field at the next api startup.</li>
  * </ul>
  * Run by failsafe (profile {@code it}, PR job "Integration tests"): {@code mvn -Pit verify -pl api
  * -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
@@ -97,6 +100,9 @@ class ProductIndexOfferFeedKeysIT {
     private static final String FEED_B = FeedKeys.of("darty.com.yml",
             "https://productdata.awin.com/datafeed/download/apikey/" + SECRET + "/fid/2/format/csv");
     private static final String FEED_C = FeedKeys.of("fnac.com.yml", "https://feeds.example.org/fnac.csv?token=" + SECRET);
+    /** Another feed giving fnac.com, through a network. */
+    private static final String FEED_D = FeedKeys.of("fnac-awin.yml",
+            "https://productdata.awin.com/datafeed/download/apikey/" + SECRET + "/fid/3/format/csv");
 
     static ElasticsearchClient client;
     static ElasticsearchOperations operations;
@@ -210,6 +216,61 @@ class ProductIndexOfferFeedKeysIT {
     }
 
     @Test
+    void theOffersOfTheOtherFeedsOfANameAreStoredWithoutBeingIndexed() throws IOException {
+        // Indexes as before GOU-4803: the production mappings without price.feedOffers
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutFeedOffers(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutFeedOffers(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
+        // darty.com given by two feeds: the cheapest offer shown, the other one kept apart
+        AggregatedPrices darty = prices(offer("darty.com", 489.0, FEED_B));
+        darty.getFeedOffers().add(offer("darty.com", 499.0, FEED_A));
+        darty.refreshDatasources();
+        assertThatThrownBy(() -> operations.save(product(1L, darty)))
+                .hasMessageContaining("dynamic introduction of [feedOffers] within [price]");
+
+        // Next api startup: the field is added to both live indexes
+        assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+
+        // Full write, then the partial price update of the aggregation
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+        repository.store(List.of(product(1L, darty), product(2L, prices())));
+        AggregatedPrices fnac = prices(offer("fnac.com", 519.0, FEED_C));
+        fnac.getFeedOffers().add(offer("fnac.com", 529.0, FEED_D));
+        fnac.refreshDatasources();
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(2L, VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partial.addChange(ProductPartialUpdateField.PRICE, fnac);
+        repository.bulkUpdateDocument(List.of(partial));
+        client.indices().refresh(r -> r.index(Product.DEFAULT_REPO, verticalIndex));
+
+        for (String index : List.of(Product.DEFAULT_REPO, VerticalIndexManager.alias(VERTICAL))) {
+            assertThat(idsWithFeed(index, FEED_A)).as(index).containsExactly("1");
+            assertThat(idsWithFeed(index, FEED_D)).as(index).containsExactly("2");
+            assertThat(client.search(s -> s.index(index).query(q -> q.term(t -> t.field("price.feedOffers.feedKey")
+                    .value(FEED_A))), Map.class).hits().hits()).as(index + ": not indexed").isEmpty();
+        }
+        for (String index : List.of(Product.DEFAULT_REPO, verticalIndex)) {
+            Property feedOffers = client.indices().getMapping(m -> m.index(index)).get(index).mappings().properties()
+                    .get("price").object().properties().get("feedOffers");
+            assertThat(feedOffers.object().enabled()).as(index).isFalse();
+        }
+        Product read = operations.get("1", Product.class);
+        assertThat(read.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_B);
+        assertThat(read.getPrice().getFeedOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_A);
+        assertThat(operations.get("2", Product.class).getPrice().getFeedOffers()).extracting(AggregatedPrice::getFeedKey)
+                .containsExactly(FEED_D);
+    }
+
+    @Test
     void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
         // The global index of this release, and the new index made by a startup before it (lean, without the fields)
         assertThat(runner().applyMapping()).contains(Action.CREATED);
@@ -284,6 +345,12 @@ class ProductIndexOfferFeedKeysIT {
         assertThat(priceProperties.remove("offerFeedKeys")).isNotNull();
         Map<String, Object> minPrice = (Map<String, Object>) priceProperties.get("minPrice");
         assertThat(((Map<String, Object>) minPrice.get("properties")).remove("feedKey")).isNotNull();
+        return mapping;
+    }
+
+    /** The mapping without {@code price.feedOffers}, as before GOU-4803. */
+    private static Document withoutFeedOffers(Document mapping) {
+        assertThat(priceProperties(mapping).remove("feedOffers")).isNotNull();
         return mapping;
     }
 
