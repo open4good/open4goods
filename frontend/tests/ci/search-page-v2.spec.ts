@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Search page of the DA phase 4 (lots 5a and 5b, GOU-4709, GOU-4710) on the CI server started with
- * `NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=true`, front-api answered by the recorded searches of " lave-linge "
- * (20 rated products, the cap of front-api, 910 not rated, 8 accessories) and " zzqxwvk " (nothing).
+ * Search page of the DA phase 4 (lots 5a and 5b, GOU-4709, GOU-4710) on the default CI server, without
+ * `NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`: the flag is on by default since GOU-4820. front-api is answered by the
+ * recorded searches of " lave-linge " (20 rated products, the cap of front-api, 910 not rated, 8 accessories)
+ * and " zzqxwvk " (nothing).
  * Fails when the first product moves below the targets of GOU-4560, when the ranking criteria link leaves the
- * place under the list, when the accessories lose their one-line header, when the empty state does not show
- * the rated categories in the first screen at 390 px or loses the h1 as LCP element at 1440 px, on a CLS of
- * 0.1 or more, and on a text of the results or of the empty state under WCAG AA, light and dark.
+ * place under the list, when the accessories lose their one-line header, when the empty state does not give its
+ * tip and the rated categories in the first screen at 390 px or loses the h1 as LCP element at 1440 px, on a CLS
+ * of 0.1 or more, and on a text of the results or of the empty state under WCAG AA, light and dark.
  */
-const SEARCH_V2_URL = `http://127.0.0.1:${process.env.CI_APP_SEARCH_V2_PORT ?? 4106}`
+const APP_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
 const RESULTS_PATH = '/rechercher?q=lave-linge'
 const EMPTY_PATH = '/rechercher?q=zzqxwvk'
 const VIEWPORTS = [
@@ -29,7 +30,7 @@ const RATED_CATEGORIES = [
   '/climatiseurs',
 ]
 
-test.use({ baseURL: SEARCH_V2_URL })
+test.use({ baseURL: APP_URL })
 
 /** Records the layout shifts and the LCP candidates from the start of the navigation. */
 const observe = (page: Page) =>
@@ -121,9 +122,12 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator('h1')).toHaveText(
       'Aucun résultat pour « zzqxwvk »'
     )
-    const grid = page.locator(
-      '[data-test="search-empty-state"] .category-illustrated-grid'
+    const empty = page.locator('[data-test="search-empty-state"]')
+    // One tip, then the grid (GOU-4710).
+    await expect(empty.locator(':scope > p')).toHaveText(
+      "Vérifiez l'orthographe, essayez une marque ou une référence, ou partez d'une catégorie notée."
     )
+    const grid = empty.locator('.category-illustrated-grid')
     const links = grid.locator('a')
     await expect(links).toHaveCount(RATED_CATEGORIES.length)
     expect(
@@ -236,7 +240,7 @@ for (const theme of ['light', 'dark'] as const) {
         {
           name: 'open4goods-preferred-theme',
           value: theme,
-          url: SEARCH_V2_URL,
+          url: APP_URL,
         },
       ])
       await page.emulateMedia({ colorScheme: theme })
