@@ -253,9 +253,8 @@ et dans `offersCount` jusqu'à la prochaine agrégation : il n'y a pas de `price
 non retenue). `get_category_stats` n'est pas modifié.
 
 `PriceExpirySweepServiceIT` (Testcontainers, job de PR « Integration tests ») se lance avec la commande de sa Javadoc.
-Il couvre la meilleure offre périmée
-remplacée par une offre fraîche plus chère, la fiche dont toutes les offres ont expiré, le `noop` d'une fiche agrégée
-entre la lecture et l'écriture, et les fiches saines ou mortes non sélectionnées.
+Il couvre la meilleure offre périmée remplacée par une offre fraîche plus chère, la fiche dont toutes les offres ont
+expiré, le `noop` d'une fiche agrégée entre la lecture et l'écriture, et les fiches saines ou mortes non sélectionnées.
 
 ## Nettoyage des ressources orphelines
 
@@ -575,8 +574,8 @@ curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/ba
 ```
 
 Le test d'intégration `BackfillEngineIT` (Testcontainers, job de PR « Integration tests ») se lance avec la commande de
-sa Javadoc. Il couvre le dry-run, l'écriture (le reste du
-`_source` est identique), la restauration, l'arrêt suivi de la reprise et le PIT expiré.
+sa Javadoc. Il couvre le dry-run, l'écriture (le reste du `_source` est identique), la restauration,
+l'arrêt suivi de la reprise et le PIT expiré.
 
 ### Reprise de `nature` (GOU-2234)
 

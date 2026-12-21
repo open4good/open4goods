@@ -572,7 +572,7 @@ in beta.
   an index created without it, idempotence, conflict) in
   `services/contribution`. failsafe runs these ITs (profile `it`, PR job
   "Integration tests"); run them with
-  `mvn -Pit verify -pl services/contribution -Dit.test='AffiliationClick*IT' -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`.
+  `mvn -Pit verify -pl services/contribution -am -Dit.test='AffiliationClick*IT' -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false`.
 - `AffiliationServiceTest`, `AffiliationControllerTest`,
   `AffiliationCrawlerHeaderTest` (GOU-4599, real security chain),
   `AffiliationClicksMappingRunnerTest` and `AmazonSearchLinkServiceTest` in

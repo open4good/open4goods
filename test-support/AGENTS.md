@@ -17,7 +17,8 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
   not start with a dot (aliases go with them) before the class, before its
   `@BeforeAll` methods: each class starts on an empty cluster, as it did with
   its own container. Index templates, data streams and cluster settings are
-  kept.
+  kept: a class that creates any removes it in `@AfterAll`, as
+  `IcecatIndexVersionManagerIT` does with `action.destructive_requires_name`.
 - Failsafe keeps its defaults (`forkCount=1`, `reuseForks=true`): one JVM,
   hence one container, per module. With more forks, each fork starts its own.
   Classes must not run in parallel inside a JVM: the annotation holds a JUnit
@@ -25,9 +26,13 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
 - A `@TestInstance(PER_CLASS)` class is instantiated before the emptying
   (JUnit creates the instance before the `BeforeAllCallback`): create indices
   in `@BeforeAll`, never in fields or the constructor.
-- The emptying deletes the indices by explicit names in one request. With many
-  indices (the ~100 `products-v-*` of `api`), split it in batches to stay under
-  the 4 KB request line of Elasticsearch (`http.max_initial_line_length`).
+- The emptying deletes the indices by explicit names, in batches that stay
+  under the 4 KB request line of Elasticsearch
+  (`http.max_initial_line_length`).
+- A background thread outlives its class and can write to the emptied cluster
+  of the next one. Build a `ProductRepository` that has indexation queues with
+  `setProductWorkers(0)` and `setPartialProductWorkers(0)`; a test that needs
+  the queue written drains it itself (`ReferenceProjectionServiceIT.indexed`).
 
 ### Adopt it in a module
 
@@ -54,8 +59,9 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
    cluster. Drop the direct `org.testcontainers` dependencies the module no
    longer uses.
 
-Modules migrated: `services/product-repository`. Still on a container per
-class: `api`, `front-api`, `services/contribution`, `services/icecat`.
+Modules migrated: every module with `*IT` classes on Elasticsearch, namely
+`services/product-repository`, `services/contribution`, `services/icecat`,
+`api` and `front-api`.
 
 ## Build and test
 
@@ -68,7 +74,14 @@ mvn -Pit verify -pl test-support -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=f
 
 It runs in the `services` leg of `integration-tests.yml`.
 
-The single-class commands of the migrated `*IT` Javadocs (`-pl <module>`
-without `-am`) resolve `test-support` from `~/.m2`: install it once with
-`mvn install -pl test-support -DskipTests`. Adding `-am` instead fails with
-`-Dit.test=<class>`, since no test of `test-support` matches.
+A single class of another module, with `test-support` built from the checkout:
+
+```bash
+mvn -Pit verify -pl <module> -am -Dit.test=<class> -Dtest=NONE \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false
+```
+
+The last property is required with `-am`: no `*IT` of the upstream modules
+matches `<class>`. The Javadocs of `services/product-repository` still give the
+command without `-am`, which resolves `test-support` from `~/.m2`: use the one
+above.
