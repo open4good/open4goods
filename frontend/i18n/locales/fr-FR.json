@@ -2332,13 +2332,23 @@
       "breadcrumb": "Recherche",
       "resultsTitle": "Résultats pour \"{query}\"",
       "resultsHeading": "Résultats pour {'\\u00AB\\u00A0'}{query}{'\\u00A0\\u00BB'}",
+      "noResultsHeading": "Aucun résultat pour {'\\u00AB\\u00A0'}{query}{'\\u00A0\\u00BB'}",
+      "noQueryTitle": "Rechercher un produit",
       "ratedCount": {
         "one": "{count} produit noté",
         "other": "{count} produits notés"
       },
+      "ratedCountOver": {
+        "one": "plus de {count} produit noté",
+        "other": "plus de {count} produits notés"
+      },
       "notRatedCount": {
         "one": "{count} non noté",
         "other": "{count} non notés"
+      },
+      "notRatedOnlyCount": {
+        "one": "{count} produit non noté",
+        "other": "{count} produits non notés"
       }
     },
     "form": {
@@ -2357,7 +2367,8 @@
       },
       "empty": {
         "title": "Aucun résultat pour : {query}",
-        "description": "Essayez un autre mot-clé ou explorez le catalogue depuis la page des catégories."
+        "description": "Essayez un autre mot-clé ou explorez le catalogue depuis la page des catégories.",
+        "tip": "Vérifiez l'orthographe, essayez une marque ou une référence, ou partez d'une catégorie notée."
       }
     },
     "columns": {
@@ -2371,7 +2382,9 @@
         "title": "Produits non évalués ({count})",
         "subtitle": "Produits trouvés sans catégorie associée.",
         "emptyTitle": "Aucun produit pour : {query}",
-        "emptyDescription": "Essayez un autre mot-clé ou ajustez vos filtres."
+        "emptyDescription": "Essayez un autre mot-clé ou ajustez vos filtres.",
+        "mostOfferedTitle": "Produits les plus proposés",
+        "mostOfferedSubtitle": "Classés par nombre d'offres, notés ou non."
       }
     },
     "suggestions": {

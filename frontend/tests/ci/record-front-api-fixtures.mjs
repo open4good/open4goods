@@ -9,6 +9,11 @@
 // tests/ci/front-api-fixtures.spec.ts checks each fixture against the generated OpenAPI types.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+// The search page's own payload transforms (Node strips the types of this file).
+import {
+  aggregationsOnlySearchResponse,
+  slimGlobalSearchResponse,
+} from '../../app/utils/_search-result-payload.ts'
 
 const FIXTURES_DIR = join(import.meta.dirname, 'fixtures')
 const SITE_URL = process.env.SITE_URL ?? 'https://nudger.fr'
@@ -86,11 +91,64 @@ const ROUTES = [
     route: '/opendata/isbn',
     siteRoute: '/api/opendata/isbn',
   },
+  // Search page of tests/ci/search-page-v2.spec.ts (GOU-4710): `match` tells the stub which request of the route
+  // each fixture answers. The products are cut to the card fields the page keeps (`slimGlobalSearchResponse`),
+  // 1.6 MB to about 300 KB.
+  {
+    file: 'search-global-lave-linge.json',
+    route: '/products/search',
+    siteRoute: '/api/products/search',
+    method: 'POST',
+    body: { query: 'lave-linge' },
+    match: { body: { query: 'lave-linge' } },
+    transform: slimGlobalSearchResponse,
+  },
+  {
+    // Empty state of the search.
+    file: 'search-global-zzqxwvk.json',
+    route: '/products/search',
+    siteRoute: '/api/products/search',
+    method: 'POST',
+    body: { query: 'zzqxwvk' },
+    match: { body: { query: 'zzqxwvk' } },
+  },
+  {
+    // Filter counts of a search with a query (`search-baseline` of pages/search/index.vue), without products,
+    // as the page keeps them. The site relays it to POST /products, the query in the query string.
+    file: 'search-products-aggregations.json',
+    route: '/products',
+    siteRoute: '/api/products/search',
+    method: 'POST',
+    body: {
+      query: 'lave-linge',
+      pageNumber: 0,
+      pageSize: 1,
+      include: ['base'],
+      aggs: {
+        aggs: [
+          { name: 'price.minPrice.price', field: 'price.minPrice.price', type: 'range', buckets: 10 },
+          { name: 'offersCount', field: 'offersCount', type: 'range', buckets: 10 },
+          { name: 'gtinInfos.country', field: 'gtinInfos.country', type: 'terms' },
+          { name: 'price.conditions', field: 'price.conditions', type: 'terms' },
+        ],
+      },
+    },
+    match: { params: { include: 'base' } },
+    transform: aggregationsOnlySearchResponse,
+  },
 ]
 
 const only = process.argv.slice(2)
 
-for (const { file, route, siteRoute, method = 'GET', body } of ROUTES.filter(
+for (const {
+  file,
+  route,
+  siteRoute,
+  method = 'GET',
+  body,
+  match,
+  transform = json => json,
+} of ROUTES.filter(
   ({ file }) => only.length === 0 || only.includes(file)
 )) {
   const url = FRONT_API_URL
@@ -124,10 +182,11 @@ for (const { file, route, siteRoute, method = 'GET', body } of ROUTES.filter(
       'Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.',
     route,
     ...(method === 'GET' ? {} : { method }),
+    ...(match ? { match } : {}),
     source: FRONT_API_URL
       ? `${FRONT_API_URL}${route}`
       : `${SITE_URL}${siteRoute}`,
-    body: await response.json(),
+    body: transform(await response.json()),
   }
   writeFileSync(
     join(FIXTURES_DIR, file),

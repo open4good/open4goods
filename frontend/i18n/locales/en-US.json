@@ -2458,13 +2458,23 @@
       "breadcrumb": "Search",
       "resultsTitle": "Results for \"{query}\"",
       "resultsHeading": "Results for “{query}”",
+      "noResultsHeading": "No results for “{query}”",
+      "noQueryTitle": "Search for a product",
       "ratedCount": {
         "one": "{count} rated product",
         "other": "{count} rated products"
       },
+      "ratedCountOver": {
+        "one": "more than {count} rated product",
+        "other": "more than {count} rated products"
+      },
       "notRatedCount": {
         "one": "{count} not rated",
         "other": "{count} not rated"
+      },
+      "notRatedOnlyCount": {
+        "one": "{count} product not rated",
+        "other": "{count} products not rated"
       }
     },
     "form": {
@@ -2483,7 +2493,8 @@
       },
       "empty": {
         "title": "No results for “{query}”",
-        "description": "Try another keyword or explore the catalogue from the categories page."
+        "description": "Try another keyword or explore the catalogue from the categories page.",
+        "tip": "Check the spelling, try a brand or a reference, or start from a rated category."
       }
     },
     "columns": {
@@ -2497,7 +2508,9 @@
         "title": "Uncategorised products ({count})",
         "subtitle": "Products matched without an assigned category.",
         "emptyTitle": "No uncategorised products for “{query}”",
-        "emptyDescription": "Try another keyword or adjust your filters."
+        "emptyDescription": "Try another keyword or adjust your filters.",
+        "mostOfferedTitle": "Most offered products",
+        "mostOfferedSubtitle": "Ranked by number of offers, rated or not."
       }
     },
     "suggestions": {

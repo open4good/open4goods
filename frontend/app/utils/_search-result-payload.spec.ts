@@ -9,6 +9,7 @@ import type {
 
 import {
   aggregationsOnlySearchResponse,
+  pickSearchGridVerticalFields,
   pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
@@ -236,6 +237,31 @@ describe('pickSearchVerticalFields', () => {
       verticalHomeTitle: 'Téléviseurs',
       verticalHomeUrl: 'televiseurs',
       popularAttributes,
+    })
+  })
+})
+
+describe('pickSearchGridVerticalFields', () => {
+  it('adds what the illustrated grid of the empty state reads (GOU-4710)', () => {
+    expect(
+      pickSearchGridVerticalFields({
+        id: 'tv',
+        verticalHomeTitle: 'Téléviseurs',
+        verticalHomeUrl: 'televiseurs',
+        enabled: true,
+        order: 1,
+        imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
+        mdiIcon: 'mdi-television',
+        subCategories: [{ id: 'oled' }],
+      } as VerticalConfigDto)
+    ).toEqual({
+      id: 'tv',
+      verticalHomeTitle: 'Téléviseurs',
+      verticalHomeUrl: 'televiseurs',
+      enabled: true,
+      order: 1,
+      imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
+      mdiIcon: 'mdi-television',
     })
   })
 })

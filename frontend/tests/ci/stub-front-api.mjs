@@ -11,17 +11,29 @@ const FIXTURES_DIR = join(import.meta.dirname, 'fixtures')
 const PORT = Number(process.argv[2] ?? process.env.STUB_FRONT_API_PORT ?? 4107)
 
 /**
- * Fixture files carry `{ route, method?, body }`; `route` is the front-api path without query string,
- * `method` defaults to GET. Keys are `METHOD route`.
+ * Fixture files carry `{ route, method?, match?, body }`; `route` is the front-api path without query string,
+ * `method` defaults to GET. Keys are `METHOD route`, each with its fixtures in file order. `match` (GOU-4710)
+ * narrows a fixture to the requests whose JSON body (`match.body`) or query string (`match.params`) holds
+ * those top-level values: the search page sends several searches to the same route.
  */
-export const loadFixtures = (dir = FIXTURES_DIR) =>
-  new Map(
-    readdirSync(dir)
-      .filter(file => file.endsWith('.json'))
-      .map(file => {
-        const fixture = JSON.parse(readFileSync(join(dir, file), 'utf8'))
-        return [`${fixture.method ?? 'GET'} ${fixture.route}`, fixture.body]
-      })
+export const loadFixtures = (dir = FIXTURES_DIR) => {
+  const fixtures = new Map()
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.json'))) {
+    const fixture = JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const key = `${fixture.method ?? 'GET'} ${fixture.route}`
+    fixtures.set(key, [...(fixtures.get(key) ?? []), fixture])
+  }
+  return fixtures
+}
+
+const holds = (expected = {}, actual = {}) =>
+  Object.entries(expected).every(([name, value]) => actual[name] === value)
+
+/** First fixture of the key whose `match` the request satisfies; a fixture without `match` takes any. */
+const findFixture = (candidates, { body, params }) =>
+  candidates?.find(
+    ({ match }) =>
+      !match || (holds(match.body, body) && holds(match.params, params))
   )
 
 const fixtures = loadFixtures()
@@ -31,16 +43,33 @@ const send = (res, status, body) => {
   res.end(JSON.stringify(body))
 }
 
-createServer((req, res) => {
-  const { pathname } = new URL(req.url ?? '/', 'http://stub')
-  const key = `${req.method} ${pathname}`
-  if (fixtures.has(key)) {
+const readJson = async req => {
+  const chunks = []
+  for await (const chunk of req) {
+    chunks.push(chunk)
+  }
+  try {
+    const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://stub')
+  const key = `${req.method} ${url.pathname}`
+  const fixture = findFixture(fixtures.get(key), {
+    body: req.method === 'GET' ? {} : await readJson(req),
+    params: Object.fromEntries(url.searchParams),
+  })
+  if (fixture) {
     console.log(`[stub-front-api] 200 ${req.method} ${req.url}`)
-    send(res, 200, fixtures.get(key))
+    send(res, 200, fixture.body)
     return
   }
   console.log(`[stub-front-api] unstubbed ${req.method} ${req.url}`)
-  send(res, 404, { status: 404, error: 'Not stubbed', path: pathname })
+  send(res, 404, { status: 404, error: 'Not stubbed', path: url.pathname })
 }).listen(PORT, '127.0.0.1', () => {
   console.log(
     `[stub-front-api] listening on 127.0.0.1:${PORT}, routes: ${[...fixtures.keys()].join(', ')}`

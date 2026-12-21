@@ -1,0 +1,23 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/products/search",
+  "method": "POST",
+  "match": {
+    "body": {
+      "query": "zzqxwvk"
+    }
+  },
+  "source": "https://nudger.fr/api/products/search",
+  "body": {
+    "verticalGroups": [],
+    "missingVerticalResults": [],
+    "missingVerticalPage": {
+      "number": 0,
+      "size": 20,
+      "totalElements": 0,
+      "totalPages": 0
+    },
+    "verticalCta": null,
+    "accessoryResults": []
+  }
+}
