@@ -9,7 +9,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -30,6 +29,12 @@ public final class SharedElasticsearchContainer {
 
 	/** The longest startup timeout of the former per-class containers */
 	static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(4);
+
+	/**
+	 * Longest list of index names in one DELETE: Elasticsearch refuses a request line over 4 KB
+	 * ({@code http.max_initial_line_length}).
+	 */
+	private static final int MAX_NAMES_LENGTH = 3_000;
 
 	private static final Duration REQUEST_TIMEOUT = Duration.ofMinutes(1);
 
@@ -65,17 +70,22 @@ public final class SharedElasticsearchContainer {
 	/**
 	 * Deletes every index except those whose name starts with a dot (system and internal indices); their aliases go
 	 * with them. A test class then finds the cluster as a fresh container left it. Index templates, data streams and
-	 * cluster settings are kept: no migrated test creates any.
+	 * cluster settings are kept: a class that creates any removes it in {@code @AfterAll}.
 	 */
 	public static void deleteIndices() {
-		List<String> indices = userIndices();
-		if (indices.isEmpty()) {
-			return;
-		}
 		// Explicit names: a wildcard delete is refused by default (action.destructive_requires_name)
-		String names = indices.stream().map(name -> URLEncoder.encode(name, StandardCharsets.UTF_8))
-				.collect(Collectors.joining(","));
-		send(HttpRequest.newBuilder(uri("/" + names)).DELETE());
+		StringBuilder names = new StringBuilder();
+		for (String index : userIndices()) {
+			String name = URLEncoder.encode(index, StandardCharsets.UTF_8);
+			if (!names.isEmpty() && names.length() + 1 + name.length() > MAX_NAMES_LENGTH) {
+				send(HttpRequest.newBuilder(uri("/" + names)).DELETE());
+				names.setLength(0);
+			}
+			names.append(names.isEmpty() ? "" : ",").append(name);
+		}
+		if (!names.isEmpty()) {
+			send(HttpRequest.newBuilder(uri("/" + names)).DELETE());
+		}
 	}
 
 	/**

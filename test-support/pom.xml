@@ -14,9 +14,8 @@
     <name>test-support</name>
 
     <properties>
-        <!-- org.testcontainers:elasticsearch, same version as the per-class containers of the
-             other modules; the core org.testcontainers:testcontainers comes from the Spring Boot
-             BOM (2.0.5) -->
+        <!-- org.testcontainers:elasticsearch; the core org.testcontainers:testcontainers comes from
+             the Spring Boot BOM (2.0.5) -->
         <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
