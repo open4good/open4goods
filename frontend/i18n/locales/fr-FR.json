@@ -1007,6 +1007,9 @@
     }
   },
   "components": {
+    "categoryIllustratedGrid": {
+      "ariaLabel": "Catégories notées"
+    },
     "impactScore": {
       "tooltip": "Qualité de l'impact évalué à {value} sur {max}",
       "tooltipBadge": "Qualité de l'impact évalué à {value} sur 20",
