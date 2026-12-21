@@ -1,0 +1,226 @@
+import { describe, expect, it } from 'vitest'
+import type { MetriksEvent } from '~~/shared/types/metriks-events'
+import { buildCssView } from './_metriks-css'
+
+// Shapes of front-api CssMetriksService (GOU-4498, GOU-4497, GOU-4496): French names starting with `CSS : `.
+const event = (
+  id: string,
+  name: string,
+  value: number | null,
+  params: Record<string, unknown> = {},
+  status: 'ok' | 'error' = 'ok',
+  errorMessage: string | null = null
+): MetriksEvent => ({
+  id,
+  name: `CSS : ${name}`,
+  value,
+  unit: 'count',
+  status,
+  errorMessage,
+  params,
+  groups: ['css'],
+})
+
+const response = (events: MetriksEvent[]) => ({
+  schemaVersion: '2.0',
+  period: { dateFrom: '2026-12-21', dateTo: '2026-12-21' },
+  events,
+})
+
+const VERDICT_IDS = [
+  'products',
+  'approved',
+  'pending',
+  'disapproved',
+  'no_status',
+  'approved_per_100',
+  'with_issues',
+  'quota_usage_max',
+]
+
+const eligibility = [
+  event('css.eligibility.eligible', 'fiches éligibles', 900, {
+    state: 'ok',
+    generatedAt: '2026-12-21T03:00:00Z',
+    rows: [
+      { vertical: 'tv', examined: 1000, eligible: 700, exclusions: {} },
+      { vertical: 'oven', examined: 400, eligible: 200, exclusions: {} },
+    ],
+  }),
+  event('css.eligibility.examined', 'fiches examinées', 1400, {
+    state: 'ok',
+  }),
+  event('css.eligibility.excluded.no_image', 'fiches exclues, sans image', 50),
+  event(
+    'css.eligibility.excluded.invalid_gtin',
+    'fiches exclues, GTIN invalide',
+    0
+  ),
+  event(
+    'css.eligibility.excluded.no_fresh_offer',
+    'fiches exclues, aucune offre fraîche',
+    300
+  ),
+]
+
+const sync = [
+  event('css.sync.held', 'fiches détenues par Google', 850, {
+    state: 'ok',
+    rows: [
+      { vertical: 'tv', held: 650 },
+      { vertical: 'oven', held: 200 },
+    ],
+  }),
+  event('css.sync.runs_24h', 'passages de synchro (24 h)', 4, {
+    state: 'ok',
+    lastRunAt: '2026-12-21T06:00:00Z',
+  }),
+  event('css.sync.aborted_24h', 'passages interrompus ou en échec (24 h)', 1),
+  event('css.sync.capped_24h', 'passages plafonnés (24 h)', 0),
+]
+
+describe('buildCssView', () => {
+  it('joins eligibility and held products per vertical, and sorts the exclusion reasons', () => {
+    const view = buildCssView(response([...eligibility, ...sync]))
+
+    expect(view.eligibility.verticals).toEqual([
+      { vertical: 'tv', examined: 1000, eligible: 700, held: 650 },
+      { vertical: 'oven', examined: 400, eligible: 200, held: 200 },
+    ])
+    expect(view.eligibility.reasons).toEqual([
+      {
+        id: 'css.eligibility.excluded.no_fresh_offer',
+        label: 'aucune offre fraîche',
+        count: 300,
+      },
+      {
+        id: 'css.eligibility.excluded.no_image',
+        label: 'sans image',
+        count: 50,
+      },
+    ])
+    expect(view.eligibility.generatedAt).toBe('2026-12-21T03:00:00Z')
+  })
+
+  it('lists the 24 h runs, aborted ones as a warning', () => {
+    const view = buildCssView(response(sync))
+
+    expect(view.sync.lastRunAt).toBe('2026-12-21T06:00:00Z')
+    expect(view.sync.error).toBeNull()
+    expect(
+      view.sync.lines.map(line => [line.label, line.value, line.warning])
+    ).toEqual([
+      ['fiches détenues par Google', 850, false],
+      ['passages de synchro (24 h)', 4, false],
+      ['passages interrompus ou en échec (24 h)', 1, true],
+      ['passages plafonnés (24 h)', 0, false],
+    ])
+  })
+
+  it('reads the verdict of Google with its top issues', () => {
+    const values: Record<string, number> = {
+      products: 850,
+      approved: 600,
+      pending: 150,
+      disapproved: 100,
+      no_status: 0,
+      approved_per_100: 70.6,
+      with_issues: 120,
+      quota_usage_max: 3.2,
+    }
+    const issues = [
+      { code: 'image_too_small', attribute: 'image_link', count: 80 },
+    ]
+    const view = buildCssView(
+      response(
+        VERDICT_IDS.map(id =>
+          event(`css.verdict.${id}`, id, values[id] ?? null, {
+            state: 'ok',
+            readAt: '2026-12-21T05:00:00Z',
+            country: 'FR',
+            ...(id === 'with_issues' ? { rows: issues } : {}),
+          })
+        )
+      )
+    )
+
+    expect(view.verdict).toMatchObject({
+      state: 'ok',
+      country: 'FR',
+      approved: 600,
+      pending: 150,
+      disapproved: 100,
+      approvedPer100: 70.6,
+      quotaMax: 3.2,
+      issues,
+      error: null,
+    })
+  })
+
+  it('tells a verdict never read from a verdict that cannot be read, never 0', () => {
+    const notRead = buildCssView(
+      response(
+        VERDICT_IDS.map(id =>
+          event(`css.verdict.${id}`, `${id} (aucune lecture)`, null, {
+            state: 'no_verdict',
+          })
+        )
+      )
+    )
+    expect(notRead.verdict).toMatchObject({
+      state: 'no_verdict',
+      approved: null,
+      error: null,
+    })
+
+    const failed = buildCssView(
+      response(
+        VERDICT_IDS.map(id =>
+          event(
+            `css.verdict.${id}`,
+            id,
+            null,
+            { state: 'failed' },
+            'error',
+            'Dernière lecture du verdict Google CSS en échec'
+          )
+        )
+      )
+    )
+    expect(failed.verdict).toMatchObject({
+      state: 'failed',
+      approved: null,
+      error: 'Dernière lecture du verdict Google CSS en échec',
+    })
+
+    // front-api before GOU-4496: no verdict event at all.
+    expect(buildCssView(response(eligibility)).verdict.state).toBe('absent')
+  })
+
+  it('marks eligibility and sync unavailable when their files cannot be read', () => {
+    const view = buildCssView(
+      response([
+        event(
+          'css.eligibility.eligible',
+          'fiches éligibles',
+          null,
+          { state: 'unreadable' },
+          'error',
+          "Rapport d'éligibilité CSS illisible"
+        ),
+        event(
+          'css.sync.runs_24h',
+          'passages de synchro (24 h)',
+          null,
+          { state: 'unreadable' },
+          'error',
+          'Historique de la synchro CSS illisible'
+        ),
+      ])
+    )
+
+    expect(view.eligibility.error).toBe("Rapport d'éligibilité CSS illisible")
+    expect(view.eligibility.eligible).toBeNull()
+    expect(view.sync.error).toBe('Historique de la synchro CSS illisible')
+  })
+})
