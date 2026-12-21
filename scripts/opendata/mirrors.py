@@ -11,6 +11,9 @@ The weekly generation of the api publishes the zips and ``manifest.json`` on the
   10.5281/zenodo.14035435), with the zips downloaded from ``data.nudger.fr`` and checked before any upload.
 * ``huggingface``: a Hugging Face dataset repository holding every manifest dataset as Parquet, with a dataset card,
   one viewer configuration per dataset and no git history.
+* ``check``: freshness of the manifest itself (GOU-4789). It fails when the manifest or a dataset is older than
+  ``--max-age-days``, or when a dataset of the last successful check has disappeared; ``alert`` then posts the
+  problems to the signed webhook of a Paperclip routine assigned to Ops.
 
 The default mode only prints the plan and needs no credential. ``--apply`` writes, with the credential read from the
 ``DATAGOUV_API_KEY``, ``ZENODO_TOKEN`` or ``HF_TOKEN`` environment variable. Procedure:
@@ -26,6 +29,7 @@ import argparse
 import csv
 import datetime
 import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -33,6 +37,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -59,7 +64,8 @@ UPLOAD_TIMEOUT_SECONDS = 1800
 # Statuses that mean "absent" on a public read: Hugging Face answers 401 for a repository that does not exist.
 MISSING_STATUSES = (401, 404)
 # Environment variables that hold a credential; their values are masked in every error message.
-SECRET_VARIABLES = ("DATAGOUV_API_KEY", "ZENODO_TOKEN", "HF_TOKEN")
+SECRET_VARIABLES = ("DATAGOUV_API_KEY", "ZENODO_TOKEN", "HF_TOKEN", "OPENDATA_ALERT_WEBHOOK_URL",
+                    "OPENDATA_ALERT_WEBHOOK_SECRET")
 USER_AGENT = "open4goods-opendata-mirrors/1.0 (+https://nudger.fr/opendata)"
 
 # French labels of the impact verticals, for the resource titles; an unknown vertical keeps its id.
@@ -119,7 +125,8 @@ def urllib_transport(method: str, url: str, headers: dict[str, str], data: bytes
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read()
-            return Response(response.status, json.loads(raw) if raw else None)
+            # A file:// URL (test manifest) has no status.
+            return Response(response.status or 200, json.loads(raw) if raw else None)
     except urllib.error.HTTPError as error:
         excerpt = error.read(500).decode("utf-8", "replace")
         raise MirrorError(f"{method} {url} answered {error.code}: {excerpt}", error.code) from None
@@ -1109,6 +1116,127 @@ def run_huggingface(args: argparse.Namespace, transport: Transport, fetch: Fetch
                       lambda local, target, temp: convert_to_parquet(duckdb, local, target, temp), hub)
     return 0
 
+# Same threshold as front.opendata.max-age of front-api: the weekly generation leaves one day of margin.
+MAX_AGE_DAYS = 8
+# Longest message posted to the alert webhook; the run link gives the rest.
+ALERT_MESSAGE_LIMIT = 1000
+
+
+def parse_instant(value: Any) -> datetime.datetime | None:
+    """Reads an ISO 8601 instant (``Z`` accepted); ``None`` when absent or invalid, UTC when without offset."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        instant = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return instant if instant.tzinfo else instant.replace(tzinfo=datetime.timezone.utc)
+
+
+def age_problem(label: str, generated_at: Any, now: datetime.datetime, max_age: datetime.timedelta) -> str | None:
+    instant = parse_instant(generated_at)
+    if instant is None:
+        return f"{label}: no valid generatedAt ({generated_at!r})"
+    age = now - instant
+    if age > max_age:
+        return (f"{label}: generatedAt {generated_at} is {age.total_seconds() / 86400:.1f} days old "
+                f"(limit {max_age.days} days)")
+    return None
+
+
+def freshness_problems(manifest: dict[str, Any], now: datetime.datetime, max_age_days: int) -> list[str]:
+    """Problems of age: the manifest or a dataset generated more than ``max_age_days`` ago, or without a date."""
+    max_age = datetime.timedelta(days=max_age_days)
+    problems = [age_problem("manifest", manifest.get("generatedAt"), now, max_age)]
+    problems += [age_problem(f"dataset {entry['id']}", entry.get("generatedAt"), now, max_age)
+                 for entry in manifest["datasets"]]
+    return [problem for problem in problems if problem]
+
+
+def read_previous_ids(path: Path) -> list[str] | None:
+    """Dataset ids of the last successful check; ``None`` when no check has passed yet."""
+    if not path.is_file():
+        return None
+    try:
+        ids = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        raise MirrorError(f"{path}: not a JSON list of dataset ids") from None
+    if not isinstance(ids, list) or not all(isinstance(value, str) for value in ids):
+        raise MirrorError(f"{path}: not a JSON list of dataset ids")
+    return ids
+
+
+def write_summary(problems: list[str], notes: list[str]) -> None:
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary:
+        return
+    lines = ["## Open data manifest freshness", ""]
+    lines += [f"- ❌ {problem}" for problem in problems] or ["- ✅ fresh, no dataset missing"]
+    lines += [f"- {note}" for note in notes]
+    with open(summary, "a", encoding="utf-8") as output:
+        output.write("\n".join(lines) + "\n")
+
+
+def run_check(args: argparse.Namespace, transport: Transport) -> int:
+    now = parse_instant(args.now) if args.now else datetime.datetime.now(datetime.timezone.utc)
+    if now is None:
+        raise MirrorError(f"--now {args.now!r} is not an ISO 8601 instant")
+    problems: list[str] = []
+    notes: list[str] = []
+    ids: list[str] = []
+    try:
+        manifest = load_manifest(Http(transport), args.manifest_url)
+        ids = [entry["id"] for entry in manifest["datasets"]]
+        problems += freshness_problems(manifest, now, args.max_age_days)
+        print(f"manifest {args.manifest_url}: generatedAt {manifest.get('generatedAt')}, {len(ids)} datasets")
+    except MirrorError as error:
+        problems.append(f"manifest unreadable: {redact(str(error))}")
+    if ids:  # an unreadable manifest is one problem, not one disappearance per dataset
+        previous = read_previous_ids(Path(args.previous)) if args.previous else None
+        if previous is None:
+            notes.append("no previous pass: the dataset list is not compared")
+        else:
+            problems += [f"dataset {dataset_id} has disappeared from the manifest"
+                         for dataset_id in previous if dataset_id not in ids]
+            notes += [f"new dataset {dataset_id}" for dataset_id in ids if dataset_id not in previous]
+    for note in notes:
+        print(note)
+    for problem in problems:
+        print(f"::error::open data freshness: {problem}")
+    write_summary(problems, notes)
+    if args.problems_output and problems:
+        Path(args.problems_output).write_text("; ".join(problems), encoding="utf-8")
+    if problems:
+        return 1
+    if args.write_ids:
+        Path(args.write_ids).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.write_ids).write_text(json.dumps(ids) + "\n", encoding="utf-8")
+    print("open data manifest is fresh")
+    return 0
+
+
+def signed_alert(secret: str, message: str, run_url: str, timestamp: int) -> tuple[bytes, dict[str, str]]:
+    """Body and headers of a Paperclip routine webhook in HMAC mode: ``sha256=`` HMAC of ``<timestamp>.<body>``."""
+    body = json.dumps({"message": message[:ALERT_MESSAGE_LIMIT], "runUrl": run_url}).encode("utf-8")
+    signature = hmac.new(secret.encode("utf-8"), f"{timestamp}.".encode("ascii") + body, hashlib.sha256).hexdigest()
+    return body, {"Content-Type": "application/json", "X-Paperclip-Timestamp": str(timestamp),
+                  "X-Paperclip-Signature": f"sha256={signature}"}
+
+
+def run_alert(args: argparse.Namespace, transport: Transport) -> int:
+    url = os.environ.get("OPENDATA_ALERT_WEBHOOK_URL", "")
+    secret = os.environ.get("OPENDATA_ALERT_WEBHOOK_SECRET", "")
+    if not url or not secret:
+        print("::warning::open data alert not sent: OPENDATA_ALERT_WEBHOOK_URL or OPENDATA_ALERT_WEBHOOK_SECRET "
+              "is not set")
+        return 0
+    path = Path(args.message_file) if args.message_file else None
+    message = path.read_text(encoding="utf-8").strip() if path and path.is_file() else ""
+    body, headers = signed_alert(secret, message or "freshness check failed", args.run_url, int(time.time()))
+    Http(transport)._send("POST", url, {"Accept": "application/json", **headers}, body, False)
+    print("open data alert sent to the Ops routine")
+    return 0
+
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
@@ -1128,6 +1256,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     huggingface = commands.add_parser("huggingface", help="Hugging Face dataset repository in Parquet")
     huggingface.add_argument("--repo", default=os.environ.get("HF_DATASET_REPO", ""))
     huggingface.add_argument("--hf-endpoint", default=os.environ.get("HF_ENDPOINT") or HF_ENDPOINT)
+    check = commands.add_parser("check", help="age of the manifest and datasets that disappeared (no write)")
+    check.add_argument("--max-age-days", type=int, default=MAX_AGE_DAYS)
+    check.add_argument("--previous", help="JSON list of the dataset ids of the last successful check")
+    check.add_argument("--write-ids", help="file that receives the current dataset ids when the check passes")
+    check.add_argument("--now", help="ISO 8601 instant used instead of the clock (tests)")
+    check.add_argument("--problems-output", help="file that receives the problems, for the alert")
+    alert = commands.add_parser("alert", help="post a failure to the Paperclip routine webhook of Ops")
+    alert.add_argument("--message-file", help="file holding the problems (written by check --problems-output)")
+    alert.add_argument("--run-url", default="")
     return parser.parse_args(argv)
 
 
@@ -1139,6 +1276,10 @@ def main(argv: list[str] | None = None, transport: Transport = urllib_transport,
             return run_zenodo(args, transport, fetch, today or datetime.datetime.now(datetime.timezone.utc).date())
         if args.mirror == "huggingface":
             return run_huggingface(args, transport, fetch)
+        if args.mirror == "check":
+            return run_check(args, transport)
+        if args.mirror == "alert":
+            return run_alert(args, transport)
         return run_datagouv(args, transport)
     except MirrorError as error:
         print(f"error: {redact(str(error))}", file=sys.stderr)

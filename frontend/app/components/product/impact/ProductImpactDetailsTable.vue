@@ -209,6 +209,7 @@ import type { DataTableHeader } from 'vuetify'
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import ProductImpactSubscoreCard from './ProductImpactSubscoreCard.vue'
 import type { ScoreView } from './impact-types'
+import { resolveBrandCriterionScore } from '~/utils/_impact-score-brand-part'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
@@ -323,10 +324,9 @@ const displayScores = computed<DetailedScore[]>(() =>
       ...score,
       displayValue: resolveScoreValue(score),
       coefficient: resolveCoefficientValue(score.coefficient ?? null),
-      scoreOn20:
-        score.on20 != null && Number.isFinite(Number(score.on20))
-          ? Number(score.on20)
-          : null,
+      // A brand criterion reads the value of its card (14,6), not the on20 rounded
+      // by the api (15), GOU-4675. The DIVERS mean below averages these values.
+      scoreOn20: resolveBrandCriterionScore(score).on20,
       virtual: score.virtual,
     }))
 )

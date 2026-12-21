@@ -856,6 +856,7 @@
       "breadcrumbDivider": "/",
       "allSubcategories": "Tous",
       "missingBreadcrumbTitle": "Catégorie",
+      "infoCardToggle": "Afficher le texte complet",
       "nudge": {
         "cta": "Assistant",
         "subtitle": "Passe directement aux meilleures pistes de cette catégorie avec un accompagnement guidé.",
@@ -4208,6 +4209,14 @@
           "pageviews": "Pages vues"
         }
       }
+    },
+    "sourceUnavailable": "Indisponible : {source} ne répond pas pour le moment.",
+    "sourceError": "{source} : {message}",
+    "missingMeasure": "mesure absente de la réponse",
+    "weekly": {
+      "title": "Metriks - Rapports hebdo {'|'} Nudger",
+      "source": "Rapport hebdo",
+      "empty": "Aucun rapport hebdo n'est encore publié."
     }
   },
   "rankingPolicy": {

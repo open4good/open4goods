@@ -485,8 +485,19 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     gap: var(--space-8)
     min-width: 0
 
+  // The paragraph margin of the count pushed it off the centre of the row.
   :deep(.category-page__results-count)
+    margin: 0
     white-space: nowrap
+
+// Under the desktop breakpoint, the scoped `display: flex` outranked `d-none`: an empty row (GOU-4714).
+@media (max-width: 839.98px)
+  .category-results-toolbar--compact .category-results-toolbar__section--right.d-md-flex
+    display: none
+
+@media (max-width: 1144.98px)
+  .category-results-toolbar--compact .category-results-toolbar__section--right.d-lg-flex
+    display: none
 
 @media (min-width: 960px)
   .category-results-toolbar--compact

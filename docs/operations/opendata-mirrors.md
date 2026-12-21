@@ -15,8 +15,40 @@ manifest. Il ne tourne pas dans `api` et n'ajoute donc aucune charge au passage 
 - Un miroir n'écrit rien tant que sa variable de dépôt ne vaut pas `enabled`. Le planning l'ignore, et `mode: apply`
   échoue.
 - Le secret d'un miroir n'atteint que l'étape qui écrit, et seulement en mode `apply` ou planifié. Le script masque la
-  valeur des variables `DATAGOUV_API_KEY`, `ZENODO_TOKEN` et `HF_TOKEN` dans ses messages d'erreur.
-- `mirror: all` lance les trois miroirs, chacun dans son job, avec ses propres garde-fous.
+  valeur des variables `DATAGOUV_API_KEY`, `ZENODO_TOKEN`, `HF_TOKEN` et des deux secrets d'alerte dans ses messages
+  d'erreur.
+- `mirror: all` lance les trois miroirs et le contrôle de fraîcheur, chacun dans son job, avec ses propres
+  garde-fous.
+
+## Contrôle de fraîcheur du manifest (GOU-4789)
+
+Le job `freshness` tourne à chaque passage planifié, sans variable d'activation, et au dispatch (`mirror: freshness`
+ou `all`). Il n'écrit sur aucun miroir et ne les bloque pas. `mirrors.py check` lit `manifest.json` et échoue (un
+`::error::` par problème, résumé du job) si :
+
+- le `generatedAt` du manifest ou d'un jeu a plus de 8 jours (`--max-age-days`, même seuil que
+  `front.opendata.max-age`), ou manque ;
+- un jeu présent au dernier contrôle réussi a disparu (il est nommé) ; un jeu ajouté n'est qu'une ligne d'info ;
+- le manifest est illisible.
+
+La liste des `id` du dernier contrôle réussi est gardée dans le cache GitHub Actions (`opendata-manifest-ids-*`,
+dernière entrée restaurée). Elle n'est enregistrée qu'après un succès en planifié ou en `mode: apply`. Sans cache
+(premier passage, cache expiré après 7 jours sans run), le contrôle note `no previous pass` et passe.
+
+En échec planifié ou `apply`, l'étape `🚨 Alert Ops` envoie `{"message": "<problèmes>", "runUrl": "<run>"}` au webhook
+d'une routine Paperclip assignée à Ops, signé comme l'attend son déclencheur en mode HMAC : en-têtes
+`X-Paperclip-Timestamp` (secondes Unix) et `X-Paperclip-Signature: sha256=<HMAC-SHA256 de "<timestamp>.<corps>">`.
+Sans les secrets `OPENDATA_ALERT_WEBHOOK_URL` et `OPENDATA_ALERT_WEBHOOK_SECRET`, l'étape écrit un `::warning::` et
+n'envoie rien. Elle seule reçoit ces secrets.
+
+Essai sans alerte (`mode: test` : ni alerte ni enregistrement de la liste) :
+
+- manifest périmé : `mirror: freshness`, `mode: test`, `test_now: 2030-01-01T00:00:00Z`, ou `test_manifest_url` vers
+  un manifest daté de plus de 8 jours → job rouge ;
+- manifest réel : `mirror: freshness`, `mode: test`, sans autre entrée → job vert.
+
+En local : `python3 scripts/opendata/mirrors.py --manifest-url file:///chemin/manifest.json check --now
+2026-12-30T00:00:00Z --previous ids.json`.
 
 ## data.gouv.fr
 
@@ -142,6 +174,8 @@ Secrets de l'environnement GitHub `opendata-mirrors` :
 | `DATAGOUV_API_KEY` | data.gouv.fr | clé API d'un compte membre de l'organisation open4good |
 | `ZENODO_TOKEN` | Zenodo | jeton personnel du compte propriétaire du record, portées `deposit:write` et `deposit:actions` |
 | `HF_TOKEN` | Hugging Face | jeton avec le droit d'écriture sur les dépôts de l'organisation |
+| `OPENDATA_ALERT_WEBHOOK_URL` | contrôle de fraîcheur | URL du déclencheur webhook de la routine Ops |
+| `OPENDATA_ALERT_WEBHOOK_SECRET` | contrôle de fraîcheur | secret de signature HMAC de ce déclencheur |
 
 Variables de dépôt :
 

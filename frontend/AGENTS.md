@@ -100,10 +100,17 @@
   `compact` (one-line header: category, count, "Voir la catégorie") instead of an expansion panel; the products
   without category take the `compact` `CategoryResultsToolbar`, and `CategoryResultsNote` follows the last list.
   Full width (choice B of GOU-4593): the root class `search-page--v2` sets `--layout-content-max-width` to `100vw`,
-  read by the banner and `search-page__results` (1 200 px otherwise); the full-width category pages are to set the
-  same variable on their root (GOU-4714, not done yet). The compact group header wraps its link to
-  a second line rather than overflowing the category title; whether it wraps depends on the length of the title, not
-  on a width ("Ordinateurs portables" wraps at 390 px, not at 1440 px).
+  read by the banner and `search-page__results` (1 200 px otherwise); the category pages v2 set the same variable on
+  their root (GOU-4714, below). The compact group header wraps its link to a second line rather than overflowing the
+  category title; whether it wraps depends on the length of the title, not on a width ("Ordinateurs portables" wraps
+  at 390 px, not at 1440 px).
+- Category and sub-category pages v2 (DA phase 4, lot 4b, GOU-4714), behind `categoryPagesV2Enabled`
+  (`NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED`, beta only, also read by 4a, removed by 4d): compact `CategoryResultsToolbar`
+  and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
+  `CategoryResultsNote` under the list, with the "not rated" notice that stood above it. Full width as the search page
+  v2 (root class `category-page--v2`, edge 16 then 24 px). Under 600 px `CategoryHero` `compact` hides the current page
+  of the trail in CSS only (HTML and `BreadcrumbList` JSON-LD whole, `CategoryPage.v2.spec.ts`) and folds the
+  sub-category card to 2 lines, opened by a button of its heading row.
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
 - Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column with a 16 px gutter, the content edge of `search-page__results`, 136 px at 1440 px; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
@@ -414,11 +421,20 @@ Every downstream call should be wrapped in a thin service that:
   sends `runtimeConfig.metriksApiKey` raw in `Authorization` to `metriksApiUrl` (server only); the page
   fetches it client-side, computes the cards in `app/utils/_metriks-overview.ts` and keeps the period in
   `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs,
-  loader and load error). `/metriks/revenus` and `/metriks/trafic` (GOU-4576) read the same response through
+  loader and load error of `/live` through `components/metriks/MetriksSourceFrame.vue`). A sub-page that does
+  not read `/live` passes neither `live` nor `status` and `:period-selector="false"` when its figures have their
+  own window. The tabs are not `exact`: Vuetify then compares the query too, and a URL without `?periode=`
+  selected no tab (GOU-4577). `/metriks/revenus` and `/metriks/trafic` (GOU-4576) read the same response through
   `app/utils/_metriks-revenue.ts` and `_metriks-traffic.ts`: the total of the network table comes from
   `buildOverviewCards`, so it equals the overview card; a network in error reads "Indisponible" and is left out
   of the total with a mention. Their tables render through `components/metriks/MetriksTable.vue` (scrolls inside
-  its card at 390 px).
+  its card at 390 px); the other sub-pages reuse it.
+- The other `/metriks` sub-pages (GOU-4577) read the Metriks schema 2.0 events through
+  `server/utils/metriks-events.ts`: `/api/metriks/{seo,seo-templates,functional,system,psi}` from api
+  (`metriksApiUrl`, `metriksApiKey`) and `/api/metriks/css` from front-api (`apiUrl`, `metriksFrontApiKey`),
+  key raw in `Authorization`. A success stays one hour in the Nitro cache (`defineCachedFunction`, no SWR); a
+  missing key (503) or an upstream failure, non-JSON body included (502), throws, so it is never cached, and the
+  page writes "Indisponible" with the name of the source (`components/metriks/MetriksSourceFrame.vue`), never 0.
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by
@@ -512,7 +528,9 @@ Every downstream call should be wrapped in a thin service that:
   A brand criterion has no attribute config: its row in the details table, its card and its radar axis take their
   label from `components.impactScore.brandPart.criteria.<id>` (`resolveImpactCriterionLabel`, by criterion id), never
   its key; a new brand criterion adds its label in every locale. Without value, its row reads "Pas de donnée de
-  marque" (`components.impactScore.brandPart.noValue`), not "Non renseigné" (GOU-4469).
+  marque" (`components.impactScore.brandPart.noValue`), not "Non renseigné" (GOU-4469). Its row and its card show
+  the same score on 20, `brandCriterion.valueOn20` (14,6), never the `on20` the api rounds (15), through
+  `resolveBrandCriterionScore`; the mean of the DIVERS group averages that value (GOU-4675).
   Brand page: one line per criterion under the method sentence of `BrandVerticalCard` (source, edition, weight, link
   to the "Part marque" section), apart from `BrandServiceBarometerSection`; the method sentence then no longer says
   that no brand criterion enters the score. A brand of `barometerPublisherBrand`, or without reliability note of the

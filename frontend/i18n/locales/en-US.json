@@ -978,6 +978,7 @@
       "breadcrumbDivider": "/",
       "allSubcategories": "All",
       "missingBreadcrumbTitle": "Category",
+      "infoCardToggle": "Show the full text",
       "nudge": {
         "cta": "Get tailored picks",
         "subtitle": "Skip straight to the best matches for this category with a guided setup.",
@@ -4252,6 +4253,14 @@
           "pageviews": "Page views"
         }
       }
+    },
+    "sourceUnavailable": "Unavailable: {source} does not answer for now.",
+    "sourceError": "{source}: {message}",
+    "missingMeasure": "measure missing from the response",
+    "weekly": {
+      "title": "Metriks - Weekly reports {'|'} Nudger",
+      "source": "Weekly report",
+      "empty": "No weekly report is published yet."
     }
   },
   "rankingPolicy": {

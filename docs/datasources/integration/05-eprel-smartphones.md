@@ -261,6 +261,23 @@ pas seulement les smartphones.
    `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (160 smartphones OPPO et 127 OnePlus avec offres et
    sans classe EPREL) : les tables donnent un code EPREL à 32 OPPO et 42 OnePlus (simulation hors ligne des règles) ;
    le reste est surtout d'avant le 2025-06-20, sans fiche.
+   **Tables realme, Nothing et Fairphone (GOU-4694)** : `eprel-model-aliases/smartphones/realme.yml`,
+   `nothing.yml` et `fairphone.yml` (lues le 2026-12-20). realme enregistre le code `RMX` et Nothing son numéro de
+   modèle (`A059`) : nom lu sur une page publique qui cite le code (liste des appareils Google Play, bulletins de
+   sécurité realme, Global Certification Forum, DeviceAtlas, fiches Rakuten Mobile), source en commentaire. Les paires
+   de codes realme d'un même nom ont des batteries différentes (14 Pro, 14 Pro+, 14T, P3 5G, C75 5G), et `RMX5253`
+   (C85 5G) a deux fiches aux classes différentes : ces noms ont une entrée sans `eprelModel`, comme "C65" et "C100"
+   sans réseau ni suffixe, et les téléphones sans fiche dont le nom en contient un enregistré (Note 60x, C63 5G, C75x,
+   CMF by Nothing Phone 3 Pro). Un nom realme fait d'un nombre et du réseau garde la marque (`realme 14 5G`) : les
+   titres Icecat portent "Android 14 5G". Fairphone enregistre un identifiant qui contient le nom, une fiche par système
+   d'exploitation (`The Fairphone (Gen.6) Model: FP6`, `... FP6 /e/OS`) : recopié tel quel, cherché par modèle exact ;
+   un titre sans "/e/OS" désigne la fiche Android, la seule vendue par les revendeurs généralistes. Le Gen. 6+ est un
+   autre téléphone : un `+` collé à un nombre et non suivi d'un chiffre se lit aussi "Plus" (`Fairphone 6+`,
+   `(Gen. 6+)`, `realme 12+`), un `+` entre capacités (`12+256`) reste un séparateur. Cette lecture vaut aussi pour
+   les tables actives Apple et Samsung (`iPhone 15+` = A3094, `Galaxy S 24+` = SM-S926B/DS). Livrées `enabled: false`. Gain
+   mesuré sur l'export prod du 2026-12-20 (143 realme, 38 Nothing et 8 Fairphone avec offres et sans classe EPREL) :
+   84 realme (simulation hors ligne des règles), 30 Nothing et 7 Fairphone (titres relus un à un) ; le reste est
+   ambigu ou d'avant le 2025-06-20.
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 

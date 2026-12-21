@@ -160,24 +160,86 @@ class FeedIndexingWorkerConditionTest {
     }
 
     /**
-     * GOU-4580: a condition given by the line, in a column or a key:value attribute, wins over the name, and a condition
+     * GOU-4580: a used condition given by the line, in a column or a key:value attribute, wins over the name (a NEW one
+     * does not: see {@link #refurbishedNameWinsOverANewConditionOfTheLine}), and a condition
      * present but unknown still skips the offer.
      */
     @Test
     void conditionOfTheLineWinsOverTheName() throws Exception {
         String name = "TV Tcl 65P635 165 cm Reconditionné";
-        assertThat(parse(config(ProductCondition.NEW), nameRow(name, "condition", "neuf")).getProductState())
-                .isEqualTo(ProductCondition.NEW);
         assertThat(parse(config(ProductCondition.NEW), nameRow(name, "condition", "occasion")).getProductState())
                 .isEqualTo(ProductCondition.OCCASION);
         DataSourceProperties withAttributes = config(ProductCondition.NEW);
         withAttributes.getCsvDatasource().setAttrs("additional");
         withAttributes.getCsvDatasource().setAttributesSplitChar("\\|");
         withAttributes.getCsvDatasource().setAttributesKeyValSplitChar(":");
-        assertThat(parse(withAttributes, nameRow(name, "additional", "Color:Black|Condition:New")).getProductState())
-                .isEqualTo(ProductCondition.NEW);
+        assertThat(parse(withAttributes, nameRow(name, "additional", "Color:Black|Condition:Used")).getProductState())
+                .isEqualTo(ProductCondition.OCCASION);
         assertThatThrownBy(() -> parse(config(ProductCondition.NEW), nameRow(name, "condition", "ZORGLUB")))
                 .isInstanceOf(FeedIndexingWorker.UnknownConditionException.class);
+    }
+
+    /**
+     * GOU-4804: a name that announces a refurbished item wins over a NEW condition read on the line (fnac.com, darty.com),
+     * unless it says "neuf ou reconditionné" or denies it; an OCCASION or REFURBISHED condition is left as it is.
+     */
+    @Test
+    void refurbishedNameWinsOverANewConditionOfTheLine() throws Exception {
+        for (String name : List.of("TV LED Tcl 55C636 139 cm 4K UHD Reconditionné",
+                "Réfrigérateur combiné Beko B5RCNE405LXP Inox Reconditionné")) {
+            for (ProductCondition defaultCondition : List.of(ProductCondition.NEW, ProductCondition.OCCASION)) {
+                assertThat(parse(config(defaultCondition), nameRow(name, "condition", "neuf")).getProductState()).as(name)
+                        .isEqualTo(ProductCondition.REFURBISHED);
+            }
+        }
+        // the name does not choose, or is denied: the line stays NEW
+        for (String name : List.of("Smartphone Samsung Galaxy S21 Neuf ou reconditionné", "iPhone 12 non reconditionné")) {
+            assertThat(parse(config(ProductCondition.NEW), nameRow(name, "condition", "neuf")).getProductState()).as(name)
+                    .isEqualTo(ProductCondition.NEW);
+        }
+        // a used condition on the line does not change
+        assertThat(parse(config(ProductCondition.NEW), nameRow("TV LED Tcl 55C636 Reconditionné", "condition", "occasion"))
+                .getProductState()).isEqualTo(ProductCondition.OCCASION);
+        assertThat(parse(config(ProductCondition.NEW), nameRow("TV LED Tcl 55C636 Reconditionné", "condition", "reconditionné"))
+                .getProductState()).isEqualTo(ProductCondition.REFURBISHED);
+        // no indicator in the name
+        assertThat(parse(config(ProductCondition.NEW), nameRow("TV LED Tcl 55C636 139 cm 4K UHD", "condition", "neuf"))
+                .getProductState()).isEqualTo(ProductCondition.NEW);
+        // a NEW read from a key:value attribute is a NEW read too
+        DataSourceProperties withAttributes = config(ProductCondition.NEW);
+        withAttributes.getCsvDatasource().setAttrs("additional");
+        withAttributes.getCsvDatasource().setAttributesSplitChar("\\|");
+        withAttributes.getCsvDatasource().setAttributesKeyValSplitChar(":");
+        assertThat(parse(withAttributes, nameRow("TV LED Tcl 55C636 Reconditionné", "additional", "Condition:New"))
+                .getProductState()).isEqualTo(ProductCondition.REFURBISHED);
+    }
+
+    /**
+     * GOU-4804: the refurbished_over_new_state counter is distinct from refurbished_from_name, counts valid offers only,
+     * and ignores a line that keeps its NEW condition.
+     */
+    @Test
+    void overNewStateCounterIsDistinctAndCountsValidOffersOnly() throws Exception {
+        FeedIndexingWorker worker = worker();
+        String name = "TV LED Tcl 55C636 139 cm 4K UHD Reconditionné";
+        worker.parseCsvLine(config(ProductCondition.NEW), nameRow(name, "condition", "neuf"), "shop.fr", LOGGER, "feed");
+        assertThat(counter(worker, "refurbishedOverNewStateItems")).isEqualTo(1);
+        assertThat(nameCount(worker)).isZero();
+
+        worker.parseCsvLine(config(ProductCondition.NEW), nameRow("TV LED Tcl 55C636", "condition", "neuf"), "shop.fr", LOGGER, "feed");
+        worker.parseCsvLine(config(ProductCondition.NEW), nameRow(name, "condition", "occasion"), "shop.fr", LOGGER, "feed");
+        assertThat(counter(worker, "refurbishedOverNewStateItems")).isEqualTo(1);
+
+        // no condition on the line: the name counter, not this one
+        worker.parseCsvLine(config(ProductCondition.NEW), nameRow(name), "shop.fr", LOGGER, "feed");
+        assertThat(counter(worker, "refurbishedOverNewStateItems")).isEqualTo(1);
+        assertThat(nameCount(worker)).isEqualTo(1);
+
+        DataSourceProperties strict = config(ProductCondition.NEW);
+        strict.setValidationFields(new java.util.HashSet<>());
+        assertThatThrownBy(() -> worker.parseCsvLine(strict, nameRow(name, "condition", "neuf"), "shop.fr", LOGGER, "feed"))
+                .isInstanceOf(ValidationException.class);
+        assertThat(counter(worker, "refurbishedOverNewStateItems")).isEqualTo(1);
     }
 
     /**

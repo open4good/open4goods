@@ -354,6 +354,9 @@ public class FeedIndexingWorker implements Runnable {
 	/** Offers of the current feed url given REFURBISHED from their name. */
 	private int refurbishedFromNameItems;
 
+	/** Offers of the current feed url whose line says NEW but whose name announces a refurbished item: REFURBISHED. */
+	private int refurbishedOverNewStateItems;
+
 	/** Currency columns of the feeds that carry one. */
 	private static final List<String> DEFAULT_CURRENCY_COLUMNS = List.of("currency", "currency_code", "devise");
 
@@ -527,6 +530,7 @@ public class FeedIndexingWorker implements Runnable {
 			foreignCurrencyItems = 0;
 			occasionFromUtmItems = 0;
 			refurbishedFromNameItems = 0;
+			refurbishedOverNewStateItems = 0;
 			untrackedRejectedItems = 0;
 			// Feed URLs can carry API keys (Awin, Effinity): logs, stats and health details only use this label
 			String feedLabel = loggableFeedUrl(url);
@@ -651,8 +655,8 @@ public class FeedIndexingWorker implements Runnable {
 				currentFeedLogger = null;
 			}
 
-			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, refurbished_from_name: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
-					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, refurbishedFromNameItems, occasionFromUtmItems,
+			dedicatedLogger.warn("Done: {} (imported: {}, errors: {}, not_validable: {}, skipped_unknown_condition: {}, skipped_foreign_currency: {}, refurbished_from_name: {}, refurbished_over_new_state: {}, occasion_from_utm_campaign: {}, tracking_rewritten: {}, untracked_rejected: {}) - {}",
+					dsConfName, okItems, errorItems, validationFailedItems, unknownConditionItems, foreignCurrencyItems, refurbishedFromNameItems, refurbishedOverNewStateItems, occasionFromUtmItems,
 					trackingRewrittenItems, untrackedRejectedItems, feedLabel);
 			if (unknownConditionItems > 0) {
 				logger.warn("{} offers skipped in {} ({}): condition present but not recognised, e.g. {}", unknownConditionItems, dsConfName,
@@ -675,6 +679,10 @@ public class FeedIndexingWorker implements Runnable {
 			}
 			if (refurbishedFromNameItems > 0) {
 				dedicatedLogger.warn("{} offers marked REFURBISHED from their name - {}", refurbishedFromNameItems, feedLabel);
+			}
+			if (refurbishedOverNewStateItems > 0) {
+				dedicatedLogger.warn("{} offers marked REFURBISHED from their name over a NEW condition on the line - {}",
+						refurbishedOverNewStateItems, feedLabel);
 			}
 			if (occasionFromUtmItems > 0) {
 				dedicatedLogger.warn("{} offers marked OCCASION from the utm_campaign of their url - {}", occasionFromUtmItems, feedLabel);
@@ -918,6 +926,7 @@ public class FeedIndexingWorker implements Runnable {
 	    setShippingDetails(dataFragment, item, config, dedicatedLogger, explicitStockAvailability);
 	    boolean refurbishedFromName = false;
 	    boolean occasionFromUtm = false;
+	    boolean refurbishedOverNewState = false;
 	    if (!setProductState(dataFragment, item, config)) {
 	        // No condition on the line: its name, then its utm_campaign, are more precise than the datasource default
 	        if (config.getDefaultItemCondition() != ProductCondition.REFURBISHED
@@ -929,6 +938,11 @@ public class FeedIndexingWorker implements Runnable {
 	            dataFragment.setProductState(ProductCondition.OCCASION);
 	            occasionFromUtm = true;
 	        }
+	    } else if (ProductCondition.NEW.equals(dataFragment.getProductState())
+	            && dataFragment.getNames().stream().anyMatch(ProductConditionParser::announcesRefurbished)) {
+	        // A NEW read on the line does not hold against a name that announces a refurbished item (fnac, darty)
+	        dataFragment.setProductState(ProductCondition.REFURBISHED);
+	        refurbishedOverNewState = true;
 	    }
 	    addReferentielAttributes(dataFragment, item, config, dedicatedLogger);
 	    addExternalIds(dataFragment, item, config);
@@ -941,6 +955,9 @@ public class FeedIndexingWorker implements Runnable {
 	    // Counted once the offer is valid, so that skipped lines do not inflate it
 	    if (refurbishedFromName) {
 	        refurbishedFromNameItems++;
+	    }
+	    if (refurbishedOverNewState) {
+	        refurbishedOverNewStateItems++;
 	    }
 	    if (occasionFromUtm) {
 	        occasionFromUtmItems++;

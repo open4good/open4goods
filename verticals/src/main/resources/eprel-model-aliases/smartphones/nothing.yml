@@ -1,0 +1,50 @@
+# Nothing: commercial name -> model registered in EPREL (Reg. (EU) 2023/1669).
+#
+# Nothing registers in EPREL its model number (A059 for the Phone (3a)), that offers rarely print: they give the
+# commercial name. 38 Nothing smartphones with offers were left without EPREL data in prod on 2026-12-20 (GOU-4685,
+# document `diagnostic`, cause A5). EprelCompletionService adds the resolved code to the model candidates of the
+# product.
+# Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
+#
+# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+#
+# Maintenance (after each Nothing launch):
+#  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = NOTHING: every model
+#     there must be in this file.
+#  2. Read the name of the code on a public page that cites it (Rakuten Mobile spec page, Global Certification
+#     Forum); never from memory.
+#  3. A phone without EPREL record whose name contains a registered one gets an entry without eprelModel: its vote
+#     counts in the total and never wins ("CMF Phone 3 Pro" is not the Phone (3)).
+brand: NOTHING
+source: >-
+  Public pages citing each code (Rakuten Mobile spec pages, Global Certification Forum, read 2026-12-20, URL in each
+  comment); EPREL index eprel-products
+checkedOn: "2026-12-20"
+enabled: false
+models:
+  - eprelModel: A024 # network.mobile.rakuten.co.jp/product/smartphone/phone-3/spec/
+    names: ["Phone (3)"]
+  - eprelModel: A059 # network.mobile.rakuten.co.jp/product/smartphone/phone-3a/spec/
+    names: ["Phone (3a)"]
+  - eprelModel: A059P # globalcertificationforum.org/pub_product/12697.html
+    names: ["Phone (3a) Pro"]
+  - eprelModel: A001T # network.mobile.rakuten.co.jp/product/smartphone/phone-3a-lite/spec/
+    names: ["Phone (3a) Lite"]
+  # gsmarena.com news 71249 (TDRA listing), pricehistoryapp.com/product/nothing-phone-4a-white-128-gb-9cd364
+  - eprelModel: A069
+    names: ["Phone (4a)"]
+  - eprelModel: A069P # network.mobile.rakuten.co.jp/product/smartphone/phone-4a-pro/spec/
+    names: ["Phone (4a) Pro", "Nothing (4a) Pro"]
+  - eprelModel: A009P # network.mobile.rakuten.co.jp/product/smartphone/phone-4b/spec/
+    names: ["Phone (4b)"]
+  # no EPREL record (before 2025-06-20, or CMF): they must not fall back to a registered name, and a merge of their
+  # offers with a registered phone resolves nothing
+  - names: ["Phone (1)", "Phone (2)", "Phone (2a)", "Phone (2a) Plus"]
+  # "by Nothing" splits "CMF Phone 3 Pro", so "Phone 3" would win: the CMF names are listed with it too
+  - names:
+      - "CMF Phone 1"
+      - "CMF Phone 2 Pro"
+      - "CMF Phone 3 Pro"
+      - "CMF by Nothing Phone 1"
+      - "CMF by Nothing Phone 2 Pro"
+      - "CMF by Nothing Phone 3 Pro"

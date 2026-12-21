@@ -28,6 +28,34 @@ export const resolveBrandCriterion = (
   )
 }
 
+/** Brand criterion of a criterion row and the score on 20 it shows. */
+export type BrandCriterionScore = {
+  /** Brand criterion of the score, null for a product criterion or a V1 matrix. */
+  criterion: ProductImpactScoreBrandCriterionDto | null
+  /** Score on 20 to show, null when there is none. */
+  on20: number | null
+}
+
+/**
+ * Brand criterion of an ImpactScore criterion and the score on 20 that its table row and
+ * its card both show (GOU-4675). For a brand criterion of a V2 matrix (`BRAND_RELIABILITY`,
+ * `BRAND_SUSTAINABILITY`, set by `resolveBrandCriterion`), that is its `valueOn20` (14,6),
+ * since the `on20` of the score is rounded by the api (15). Falls back on `on20` for any
+ * other criterion, a V1 matrix or a brand criterion without value.
+ */
+export const resolveBrandCriterionScore = (score: {
+  on20?: number | null
+  brandCriterion?: ProductImpactScoreBrandCriterionDto | null
+}): BrandCriterionScore => {
+  const criterion = score.brandCriterion ?? null
+  const value = criterion?.valueOn20 ?? score.on20
+  return {
+    criterion,
+    on20:
+      value != null && Number.isFinite(Number(value)) ? Number(value) : null,
+  }
+}
+
 /**
  * Label of an ImpactScore criterion (GOU-4469). A brand criterion has no attribute
  * config, so front-api names its score after its key and the matrix lists it under

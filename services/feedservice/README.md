@@ -56,6 +56,11 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   tools: the whole adjective ("reconditionné", "refurbished"), not "reconditionneur" nor "reconditionnement", not
   denied ("non reconditionné"), not a noun ("le guide du reconditionné"); "renewed" and "reconditioned" only between
   brackets ("(Renewed)"). "Comme neuf", "occasion" and "remis à neuf" in a name change nothing.
+- **Name over a NEW condition (GOU-4804).** A condition read on the line as `NEW` (column or `key:value` attribute) does
+  not hold against a name that announces a refurbished item (same `announcesRefurbished`, so "Neuf ou reconditionné" and
+  "non reconditionné" stay `NEW`): fnac.com and darty.com give "neuf" on lines named "... Reconditionné". The offer becomes
+  `REFURBISHED`, counted in `refurbished_over_new_state` in the `Done:` line (valid offers only, distinct from
+  `refurbished_from_name`). A line read `OCCASION` or `REFURBISHED` is left as it is.
 - **Condition from the campaign.** Without any condition nor such a name, and with a NEW default,
   on TradeTracker feeds only, the `utm_campaign` of the offer url (every occurrence; for a tracking link, its `u` / `url` target decoded up to twice) is matched against the used-goods keywords (`occasion_from_utm_campaign`, counted only for valid offers).
 - **Currency.** A row whose `currency` / `currency_code` / `devise` column holds a valid ISO 4217 code other than the

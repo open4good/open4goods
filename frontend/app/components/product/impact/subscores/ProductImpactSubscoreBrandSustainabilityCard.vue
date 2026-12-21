@@ -89,6 +89,7 @@ import {
   barometerEditionYear,
   barometerFamilyLabel,
   formatBrandPartShare,
+  resolveBrandCriterionScore,
 } from '~/utils/_impact-score-brand-part'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
@@ -103,16 +104,14 @@ const props = defineProps<{
 
 const { t, te, n, locale } = useI18n()
 
-const criterion = computed(() => props.score.brandCriterion ?? null)
+// Same criterion and score on 20 as the row of the details table (GOU-4675).
+const brandScore = computed(() => resolveBrandCriterionScore(props.score))
+const criterion = computed(() => brandScore.value.criterion)
 const valued = computed(() => criterion.value?.status === 'VALUED')
+const on20 = computed(() => brandScore.value.on20)
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
-
-const on20 = computed(() => {
-  const value = criterion.value?.valueOn20 ?? props.score.on20
-  return isNumber(value) ? value : null
-})
 
 const noteValue = computed(() => {
   const value = criterion.value?.value

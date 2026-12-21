@@ -176,7 +176,8 @@ public class DataSourceProperties {
 
 	/**
 	 * The condition of the items whose feed line gives none: {@code NEW}, {@code OCCASION} or {@code REFURBISHED}. A
-	 * name that announces a refurbished item wins over it ({@code ProductConditionParser.announcesRefurbished}).
+	 * name that announces a refurbished item wins over it ({@code ProductConditionParser.announcesRefurbished}), and
+	 * over a {@code NEW} condition read on the line.
 	 */
 	private ProductCondition defaultItemCondition = ProductCondition.NEW;
 

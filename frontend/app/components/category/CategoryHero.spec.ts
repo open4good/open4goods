@@ -26,6 +26,7 @@ interface MountProps {
   subcategories?: Array<{ id?: string; slug?: string; h1Title?: string }>
   parentUrl?: string | null
   banner?: 'plain' | 'gradient'
+  compact?: boolean
 }
 
 describe('CategoryHero', () => {
@@ -184,6 +185,43 @@ describe('CategoryHero', () => {
         'screens'
       )
       expect(wrapper.find('.page-banner__chips').exists()).toBe(false)
+    })
+  })
+
+  // GOU-4714: under 600 px, the compact banner folds the card to 2 lines, opened by its toggle.
+  describe('compact', () => {
+    const card = { title: 'The all-rounder', body: 'Fits most living rooms.' }
+    const toggle = '[data-testid="category-hero-info-toggle"]'
+    const mountCard = (
+      rightInfoCard: typeof card | { title: string },
+      compact = true
+    ) => mountComponent({ title: '55 inch TVs', rightInfoCard, compact })
+
+    it('shows no toggle unless compact, nor on a card without body', async () => {
+      const plain = await mountCard(card, false)
+      const bodyless = await mountCard({ title: card.title })
+
+      expect(plain.classes()).not.toContain('category-hero--compact')
+      expect(plain.find(toggle).exists()).toBe(false)
+      expect(bodyless.find(toggle).exists()).toBe(false)
+    })
+
+    it('opens the card with a button that names the folded text', async () => {
+      const wrapper = await mountCard(card)
+
+      expect(wrapper.classes()).toContain('category-hero--compact')
+      const button = wrapper.get(toggle)
+      const body = wrapper.get('.category-hero__info-body')
+      expect(button.element.tagName).toBe('BUTTON')
+      expect(button.attributes('aria-label')).toBe(
+        'category.hero.infoCardToggle'
+      )
+      expect(button.attributes('aria-controls')).toBe(body.attributes('id'))
+      expect(button.attributes('aria-expanded')).toBe('false')
+
+      await button.trigger('click')
+      expect(button.attributes('aria-expanded')).toBe('true')
+      expect(body.classes()).toContain('category-hero__info-body--expanded')
     })
   })
 })

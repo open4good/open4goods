@@ -139,7 +139,9 @@ test.describe('metriks overview — live figures', () => {
     await expect(page.getByTestId('metriks-range')).toContainText(
       'du 7 décembre au 13 décembre'
     )
-    await expect(page.getByTestId('metriks-updated')).toContainText('il y a 30 min')
+    await expect(page.getByTestId('metriks-updated')).toContainText(
+      'il y a 30 min'
+    )
     await expect(page.getByTestId('metriks-provisional')).toHaveCount(0)
   })
 
@@ -175,6 +177,22 @@ test.describe('metriks overview — live figures', () => {
       page.getByTestId('metriks-card-clicks').getByTestId('metriks-value')
     ).toHaveText('560')
   })
+
+  for (const path of ['/metriks/revenus', '/metriks/trafic']) {
+    test(`${path} keeps the common load error when /live fails`, async ({
+      page,
+    }) => {
+      await page.route('**/api/metriks/live', route =>
+        route.fulfill({ status: 502, json: { statusCode: 502 } })
+      )
+      await page.goto(path)
+
+      await expect(page.getByTestId('metriks-load-error')).toBeVisible({
+        timeout: 30_000,
+      })
+      await expect(page.getByTestId('metriks-period')).toBeVisible()
+    })
+  }
 
   test('never downloads the weekly event files', async ({ page }) => {
     const requested: string[] = []
