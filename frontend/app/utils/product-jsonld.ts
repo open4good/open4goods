@@ -137,6 +137,7 @@ export interface ProductJsonLdInput {
   site: ProductJsonLdSiteInfo
   category?: string | null
   imageUrls?: string[]
+  /** Fallback of the Product description, used only without meta or Open Graph description. */
   punchline?: string | null
   impactScore?: number | null
   labels?: ProductJsonLdLabels
@@ -903,14 +904,13 @@ export const buildProductJsonLdGraph = (
     '@id': productId,
     url: input.canonicalUrl,
     name: productTitle,
+    // One text only (GOU-4776): the meta description, else the Open Graph
+    // description, else the generated punchline. Joining two of them gave a
+    // redundant « … - Comparez … » description.
     description:
-      [
-        normalizeString(product.names?.metaDescription) ??
-          normalizeString(product.names?.ogDescription),
-        normalizeString(input.punchline),
-      ]
-        .filter(isNonEmptyString)
-        .join(' - ') || undefined,
+      normalizeString(product.names?.metaDescription) ??
+      normalizeString(product.names?.ogDescription) ??
+      normalizeString(input.punchline),
     image: images,
     category:
       normalizeString(input.category) ??

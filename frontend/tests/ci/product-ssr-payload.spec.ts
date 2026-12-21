@@ -76,3 +76,25 @@ test('the product page payload keeps the vertical config and the release body ou
   // The vertical config fields never reach the payload (`attributesConfig` is its largest part).
   expect(rawPayload).not.toContain('"attributesConfig"')
 })
+
+test('the Product JSON-LD description is the meta description alone (GOU-4776)', async ({
+  page,
+}) => {
+  const response = await page.goto(PRODUCT_PATH)
+  expect(response?.status()).toBe(200)
+
+  const blocks = await page
+    .locator('script[type="application/ld+json"]')
+    .allTextContents()
+  const nodes = blocks.flatMap(block => {
+    const parsed = JSON.parse(block) as {
+      '@graph'?: Array<Record<string, unknown>>
+    }
+    return parsed['@graph'] ?? [parsed as Record<string, unknown>]
+  })
+  const product = nodes.find(node => node['@type'] === 'Product')
+  // names.metaDescription of tests/ci/fixtures/product-tv.json, with no generated sentence joined by « - ».
+  expect(product?.description).toBe(
+    'Philips 40PFS6009/12, TV : score impact 14.8/20, 40", LED, prix : 329,98 €. Comparez les offres sur Nudger.'
+  )
+})

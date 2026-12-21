@@ -230,15 +230,53 @@ describe('product-jsonld', () => {
     expect(breadcrumbNode!.itemListElement[1]?.position).toBe(2)
   })
 
-  it('appends punchline to description', () => {
-    const graph = buildProductJsonLdGraph(
-      mockInput as unknown as ProductJsonLdInput
-    )
-    const productNode = (
-      graph?.['@graph'] as unknown as TestProductNode[]
-    )?.find(n => n['@type'] === 'Product')
+  describe('description is one text, never two joined (GOU-4776)', () => {
+    const descriptionOf = (names: Record<string, unknown>) => {
+      const graph = buildProductJsonLdGraph({
+        ...mockInput,
+        product: {
+          ...mockProduct,
+          names: { seoName: 'Test Product', ...names },
+        },
+      } as unknown as ProductJsonLdInput)
+      return (graph?.['@graph'] as unknown as TestProductNode[])?.find(
+        n => n['@type'] === 'Product'
+      )?.description
+    }
 
-    expect(productNode?.description).toContain('Best product ever')
+    it('uses the meta description alone when there is one', () => {
+      expect(
+        descriptionOf({
+          metaDescription:
+            'Electrolux E62LB200S, lave-vaisselle : score impact 13,8/20.',
+          ogDescription: 'Open Graph text',
+        })
+      ).toBe('Electrolux E62LB200S, lave-vaisselle : score impact 13,8/20.')
+    })
+
+    it('falls back to the Open Graph description', () => {
+      expect(
+        descriptionOf({
+          metaDescription: '   ',
+          ogDescription: 'Open Graph text',
+        })
+      ).toBe('Open Graph text')
+    })
+
+    it('falls back to the punchline last', () => {
+      expect(descriptionOf({})).toBe('Best product ever')
+    })
+
+    it('is absent when no text exists', () => {
+      const graph = buildProductJsonLdGraph({
+        ...mockInput,
+        punchline: null,
+      } as unknown as ProductJsonLdInput)
+      const productNode = (
+        graph?.['@graph'] as unknown as TestProductNode[]
+      )?.find(n => n['@type'] === 'Product')
+      expect(productNode?.description).toBeUndefined()
+    })
   })
 
   it('includes impactScore in additionalProperty', () => {

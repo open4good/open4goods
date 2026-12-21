@@ -2295,9 +2295,9 @@ const productJsonLdGraph = computed(() => {
     category: verticalTitle.value,
     imageUrls: jsonLdImageUrls.value,
     impactScore: impactScoreOutOf20.value,
-    // Nudger's own generated summary, not `product.names.metaDescription` -
-    // productEntry.description below already includes that CMS field, and
-    // reusing it here would duplicate it (`"X - X"`).
+    // Nudger's own generated summary: the Product description falls back to
+    // it only when the product has no meta or Open Graph description
+    // (one text, never both joined, GOU-4776).
     punchline: fallbackSeoMetaDescription.value,
     labels: {
       impactScore: String(t('product.schema.properties.impactScore')),
