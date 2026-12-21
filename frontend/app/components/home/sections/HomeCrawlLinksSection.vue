@@ -5,7 +5,7 @@
     aria-labelledby="home-crawl-links-title"
     data-testid="home-crawl-links"
   >
-    <v-container class="page-column py-8">
+    <v-container fluid class="page-column py-8">
       <h2 id="home-crawl-links-title" class="text-headline-small mt-0 mb-4">
         {{ t('home.crawlLinks.title') }}
       </h2>

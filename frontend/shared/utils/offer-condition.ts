@@ -4,8 +4,8 @@ import type { Filter, FilterRequestDto } from '~~/shared/api-client'
  * Offer conditions of front-api (`ProductCondition`). Readers know two buckets: new, and second-hand, which is
  * every condition other than `NEW`, refurbished included (GOU-4578, GOU-4579).
  *
- * Conditions are read as plain strings: the generated client has no `REFURBISHED` until the production
- * specification does.
+ * Conditions are read as plain strings: each generated DTO has its own condition enum, and the search filters
+ * and facets carry no enum at all.
  */
 export const OFFER_CONDITIONS: readonly string[] = [
   'NEW',
