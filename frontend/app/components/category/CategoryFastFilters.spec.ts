@@ -269,6 +269,7 @@ const mountComponent = async (
   overrides: Partial<{
     subsets: VerticalSubsetDto[]
     activeSubsetIds: string[]
+    compact: boolean
   }> = {}
 ) => {
   const module = await import('./CategoryFastFilters.vue')
@@ -413,5 +414,43 @@ describe('CategoryFastFilters', () => {
       '[data-testid="category-fast-filters-prev"]'
     )
     expect(prevButton.exists()).toBe(true)
+  })
+
+  it('renders the default row unchanged: column groups, uppercase titles, lg chips', async () => {
+    const wrapper = await mountComponent()
+
+    expect(wrapper.classes()).not.toContain('category-fast-filters--compact')
+    const group = wrapper.find('.category-fast-filters__group')
+    expect(group.classes()).toContain('category-fast-filters__group--column')
+    expect(group.find('span').classes()).toContain('text-uppercase')
+    expect(wrapper.find('.v-chip-stub').attributes('rounded')).toBe('lg')
+  })
+
+  it('renders one compact row: title left of pill chips, no arrows (GOU-4708)', async () => {
+    const wrapper = await mountComponent({ compact: true })
+    const element = wrapper.find('.category-fast-filters__scroller')
+      .element as HTMLElement
+    Object.defineProperty(element, 'clientWidth', { value: 200 })
+    Object.defineProperty(element, 'scrollWidth', { value: 500 })
+    window.dispatchEvent(new Event('resize'))
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.classes()).toContain('category-fast-filters--compact')
+    const group = wrapper.find('.category-fast-filters__group')
+    expect(group.classes()).not.toContain(
+      'category-fast-filters__group--column'
+    )
+    const title = group.find('span')
+    expect(title.classes()).toEqual([
+      'category-fast-filters__group-label',
+      'text-body-medium',
+    ])
+    expect(title.text()).toBe('Price')
+    expect(
+      wrapper.findAll('.v-chip-stub').map(chip => chip.attributes('rounded'))
+    ).toEqual(['pill', 'pill', 'pill'])
+    expect(
+      wrapper.find('[data-testid="category-fast-filters-next"]').exists()
+    ).toBe(false)
   })
 })
