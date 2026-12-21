@@ -1,0 +1,76 @@
+name: Frontend caches (main)
+
+# Writes, from main only, the two caches that frontend-pr.yml restores (GOU-4810): the pnpm store and the Playwright
+# browsers. A cache saved by a PR or a merge-queue group is visible to that ref alone: each PR used to save its own
+# 292 MB copy of Chromium, and those copies pushed the Maven cache to eviction. Keys and paths must stay those of
+# frontend-pr.yml. The weekly run writes them again after an eviction (7 days without a read).
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/pnpm-lock.yaml
+      - .github/workflows/frontend-caches.yml
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-caches
+  cancel-in-progress: false
+
+jobs:
+  write:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.34.9
+      - name: Locate the pnpm store
+        id: pnpm-store
+        working-directory: frontend
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Look up the pnpm store
+        id: store-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          lookup-only: true
+      # Fills the store; the Playwright CLI needs no install script.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: frontend
+      - name: Save the pnpm store
+        if: steps.store-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ steps.store-cache.outputs.cache-primary-key }}
+      - name: Read the Playwright version
+        id: playwright
+        working-directory: frontend
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Look up the Playwright browsers
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          lookup-only: true
+      - name: Download Chromium for Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+        working-directory: frontend
+      - name: Save the Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}

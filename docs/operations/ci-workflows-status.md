@@ -223,7 +223,7 @@ node frontend/scripts/release-notes.mjs --all --since v1.0.54 \
   `frontend-ci.yml` : la bêta affiche un nouveau tag au déploiement frontend
   suivant.
 - **PR** (`frontend-pr.yml`, job `build`) : même checkout et même étape que la
-  bêta, avant `pnpm generate`. En `pull_request`, `HEAD` est le commit de merge
+  bêta, avant `pnpm build`. En `pull_request`, `HEAD` est le commit de merge
   de la PR et en `merge_group` la tête du groupe : tous deux contiennent `main`,
   donc ses tags. `tests/ci/releases-page.spec.ts` lit le même dossier que le
   build et attend la plus haute version générée.
@@ -395,13 +395,22 @@ Notes :
   dépôt, mais ne se déclenche que sur `frontend/**`, `docs/design/outils/**`
   (outils Node locaux de la DA, GOU-4684) et son propre fichier, plus le passage
   du dimanche.
-- `frontend-pr.yml` : `pnpm install --frozen-lockfile`, `pnpm lint`,
-  `pnpm generate`, `pnpm test --run` et `pnpm build` dans `frontend/`, avec
+- `frontend-pr.yml` : deux jobs parallèles dans `frontend/` (GOU-4810), avec
   les mêmes versions pnpm/Node que `frontend-ci.yml`. **Aucune étape de
-  déploiement, aucun secret de déploiement.** Après `pnpm lint`,
-  `pnpm lint:design` écrit le compteur de la règle de lint de la DA dans le
-  résumé du job ; ses avertissements ne bloquent pas (GOU-3880,
-  `docs/design/outils/lint/README.md`).
+  déploiement, aucun secret de déploiement.** Le job `frontend` du `PR gate`
+  échoue dès que l'un des deux échoue.
+  - `checks` : `pnpm lint`, `pnpm lint:design` (compteur de la règle de lint
+    de la DA dans le résumé du job, avertissements non bloquants, GOU-3880,
+    `docs/design/outils/lint/README.md`), `pnpm typecheck`, `pnpm test --run`.
+  - `build` : notes de version, `pnpm build`, budgets, ABI, bundle `.output`,
+    smoke SSR et Playwright.
+  - Plus de `pnpm generate` : il prérendait aussi `200.html`, `404.html` et les
+    sitemaps, mais `pnpm build` vide `.output` avant d'écrire, et aucune
+    étape ne lisait ces fichiers.
+  - Caches : le store pnpm et Chromium (clé : version de `@playwright/test`)
+    ne sont écrits que sur `main`, par `frontend-caches.yml` (push du
+    lockfile, lundi, dispatch). Les PR et la merge queue les restaurent
+    seulement : un cache écrit par une PR reste sur sa ref.
 - Node 24 (GOU-394) : `frontend-ci.yml` et `frontend-pr.yml` fixent
   `actions/setup-node` en `node-version: "24"`, la version du conteneur
   `frontend-ssr` (`node:24`, ABI 137). `pnpm install` compile `better-sqlite3`

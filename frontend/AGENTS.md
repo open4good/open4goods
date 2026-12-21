@@ -315,7 +315,7 @@ paragraph, ancestors included).
 - Rule of `docs/design/lint.md` (GOU-3880): colours, font sizes and spacings written by hand instead of theme tokens.
   Config: `stylelint.config.mjs` and `config/lint/` (syntaxes, ESLint block merged in `eslint.config.mjs`).
 - `pnpm lint` shows the `[design/...]` ESLint warnings; `pnpm lint:style` lists the stylelint ones; `pnpm lint:design`
-  prints the counter per family, label and directory (step summary of the `build` job of `frontend-pr.yml`).
+  prints the counter per family, label and directory (step summary of the `checks` job of `frontend-pr.yml`).
 - Warnings only: they never fail lint or CI. Do not add new ones; prefer `var(--...)` or theme colours.
 - Never run stylelint with `--fix`, even if it says "fixable": it would rewrite indented Sass as SCSS.
 
