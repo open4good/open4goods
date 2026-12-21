@@ -62,7 +62,8 @@ jobs:
             esac
             # The paths of frontend-ci.yml, whose build after merge no longer lints nor tests (GOU-4807): docs/* (Nuxt
             # renders docs/**, docs collection of frontend/content.config.ts) and scripts/deploy/* (the vitest
-            # rendered-secrets-env.spec.ts checks the frontend env lines of render-service-secrets.sh).
+            # rendered-secrets-env.spec.ts checks the frontend NUXT_* env lines of the secrets render script; the
+            # script's own file name stays out of this run block, push-remote-file.test.sh reads it as a render step).
             case "$f" in
               frontend/* | verticals/src/main/resources/guides/* | docs/* | scripts/deploy/* \
                 | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
