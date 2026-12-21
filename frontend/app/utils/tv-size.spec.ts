@@ -9,11 +9,11 @@ import {
 describe('computeTvSize', () => {
   it.each([
     // distance, resolution, minCm, maxCm, minIn, maxIn, recommended
-    [1, '4k', 62.5, 83.3, 25, 33, 32],
-    [2, '4k', 125, 166.7, 49, 66, 55],
-    [3, '4k', 187.5, 250, 74, 98, 85],
-    [4, '4k', 250, 333.3, 98, 131, 85],
-    [6, '4k', 375, 500, 148, 197, 85],
+    [1, '4k', 66.7, 83.3, 26, 33, 32],
+    [2, '4k', 133.3, 166.7, 52, 66, 55],
+    [3, '4k', 200, 250, 79, 98, 85],
+    [4, '4k', 266.7, 333.3, 105, 131, 85],
+    [6, '4k', 400, 500, 157, 197, 85],
     [1, 'full-hd', 50, 62.5, 20, 25, 32],
     [2, 'full-hd', 100, 125, 39, 49, 43],
     [3, 'full-hd', 150, 187.5, 59, 74, 65],
@@ -25,6 +25,22 @@ describe('computeTvSize', () => {
       const r = computeTvSize(d, res)
       expect(r.minCm).toBe(minCm)
       expect(r.maxCm).toBe(maxCm)
+      expect(r.minInches).toBe(minIn)
+      expect(r.maxInches).toBe(maxIn)
+      expect(r.recommendedInches).toBe(rec)
+    }
+  )
+
+  // GOU-4617: the 4K rule is the article's one, viewing distance = diagonal × 1.2 to 1.5
+  // (the "recul" table of quelle-taille-de-tv-choisir-pour-son-salon).
+  it.each([
+    // distance (m), minIn, maxIn, recommended
+    [1.7, 45, 56, 50],
+    [2.1, 55, 69, 65],
+  ] as const)(
+    'follows the article rule in 4K at %s m → %s–%s", recommended %s"',
+    (d, minIn, maxIn, rec) => {
+      const r = computeTvSize(d, '4k')
       expect(r.minInches).toBe(minIn)
       expect(r.maxInches).toBe(maxIn)
       expect(r.recommendedInches).toBe(rec)
