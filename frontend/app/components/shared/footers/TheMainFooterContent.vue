@@ -2,6 +2,7 @@
 import {
   mdiAccountGroupOutline,
   mdiArrowRight,
+  mdiBullhornOutline,
   mdiDatabaseOutline,
   mdiEmailOutline,
   mdiGithub,
@@ -82,6 +83,11 @@ const resourceLinks = computed<FooterLink[]>(() => [
     label: t('siteIdentity.footer.comparator.links.openData'),
     to: '/opendata',
     icon: mdiDatabaseOutline,
+  },
+  {
+    label: t('siteIdentity.footer.comparator.links.relay'),
+    to: resolveLocalizedRoutePath('relay-nudger', currentLocale.value),
+    icon: mdiBullhornOutline,
   },
   {
     label: t('siteIdentity.footer.comparator.links.openSource'),

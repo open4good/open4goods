@@ -8,6 +8,7 @@ export type LocalizedRouteName =
   | 'compare'
   | 'partners'
   | 'ranking-and-listing'
+  | 'relay-nudger'
   | 'releases'
   | 'team'
   | 'search'
@@ -81,6 +82,9 @@ export const LOCALIZED_ROUTE_PATHS: LocalizedRoutePaths = {
   },
   'ai-assistant': {
     'fr-FR': '/assistant-ia',
+  },
+  'relay-nudger': {
+    'fr-FR': '/relayer-nudger',
   },
   releases: {
     'fr-FR': '/versions',
