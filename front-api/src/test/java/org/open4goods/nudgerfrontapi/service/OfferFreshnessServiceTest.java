@@ -210,6 +210,33 @@ class OfferFreshnessServiceTest {
                 .containsExactly(first, second);
     }
 
+    /**
+     * As the JSON-LD: when the page lists no offer of the headline bucket (no URL), the listed new offers not known to
+     * be out of stock, then any listed offer.
+     */
+    @Test
+    void priceRangeOffersFallBackAsTheJsonLdWhenTheHeadlineBucketIsNotListed() {
+        long now = NOW.toEpochMilli() - ONE_HOUR;
+        AggregatedPrice unlisted = offer("backmarket", 399.0, ProductCondition.OCCASION, now);
+        unlisted.setUrl(null);
+        AggregatedPrice cheapNew = offer("fnac", 454.99, ProductCondition.NEW, now);
+        AggregatedPrice expensiveNew = offer("darty", 723.69, ProductCondition.NEW, now);
+        AggregatedPrice outOfStockNew = offer("boulanger", 499.0, ProductCondition.NEW, now);
+        outOfStockNew.setQuantityInStock(0);
+
+        AggregatedPrices fresh = service.freshPrices(product(unlisted, cheapNew, expensiveNew, outOfStockNew));
+        assertThat(OfferFreshnessService.headlineOffer(fresh)).isSameAs(unlisted);
+        assertThat(OfferFreshnessService.priceRangeOffers(fresh)).containsExactly(cheapNew, expensiveNew);
+
+        AggregatedPrice outOfStockUsed = offer("rakuten", 450.0, ProductCondition.REFURBISHED, now);
+        outOfStockUsed.setQuantityInStock(0);
+        outOfStockUsed.setUrl("");
+        AggregatedPrice listedOutOfStockNew = offer("ldlc", 520.0, ProductCondition.NEW, now);
+        listedOutOfStockNew.setQuantityInStock(0);
+        assertThat(OfferFreshnessService.priceRangeOffers(service.freshPrices(
+                product(unlisted, outOfStockUsed, listedOutOfStockNew)))).containsExactly(listedOutOfStockNew);
+    }
+
     /** The page lists no offer without condition: no AggregateOffer, no range. */
     @Test
     void priceRangeOffersAreEmptyWithoutHeadlineOrWithAHeadlineWithoutCondition() {
