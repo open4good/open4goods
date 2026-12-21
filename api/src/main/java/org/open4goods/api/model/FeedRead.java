@@ -11,9 +11,10 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
  * @param outcome       outcome of the read, {@code null} while it runs
  * @param linesRead     lines read from the file
  * @param offersIndexed offers sent to indexation
- * @param settledAt     date (epoch ms) the fragments of an {@code OK} read were all seen aggregated, so that its offers
- *                      are in the products (GOU-4803); {@code null} before, and forever when the api stopped first (its
- *                      queued fragments were lost)
+ * @param settledAt     date (epoch ms) the fragments queued before the end of an {@code OK} read were all seen
+ *                      aggregated (GOU-4803): handed to the indexation queues, not yet written to the index, a failed
+ *                      batch counting as well; {@code null} before, and forever when the api stopped first (its queued
+ *                      fragments were lost)
  */
 public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
 		Long settledAt) {
@@ -33,7 +34,7 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	}
 
 	/**
-	 * @param at date the fragments of the read were all seen aggregated
+	 * @param at date the fragments queued before the end of the read were all seen aggregated
 	 * @return this read, settled
 	 */
 	public FeedRead settled(long at) {

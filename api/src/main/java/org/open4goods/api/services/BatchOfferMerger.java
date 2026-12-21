@@ -1,7 +1,6 @@
 package org.open4goods.api.services;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -72,11 +71,13 @@ final class BatchOfferMerger {
 			if (state == null) {
 				continue;
 			}
-			List<AggregatedPrice> batchOffers = offersAddedSince(product, loadedVersion(product, loadedVersions));
-			if (batchOffers.isEmpty()) {
+			long loaded = loadedVersion(product, loadedVersions);
+			List<AggregatedPrice> batchOffers = offersAddedSince(product, loaded);
+			List<AggregatedPrice> batchFeedOffers = feedOffersAddedSince(product, loaded);
+			if (batchOffers.isEmpty() && batchFeedOffers.isEmpty()) {
 				product.setPrice(state.price());
 				product.setOffersCount(state.offersCount());
-			} else if (mergeOffers(product, state, batchOffers)) {
+			} else if (mergeOffers(product, state, batchOffers, batchFeedOffers)) {
 				merged++;
 			}
 			product.setLastChange(Math.max(product.getLastChange(), state.lastChange()));
@@ -91,9 +92,12 @@ final class BatchOfferMerger {
 	 *
 	 * @return {@code true} when the offers were merged
 	 */
-	private boolean mergeOffers(Product product, OfferState state, List<AggregatedPrice> batchOffers) {
+	private boolean mergeOffers(Product product, OfferState state, List<AggregatedPrice> batchOffers,
+			List<AggregatedPrice> batchFeedOffers) {
 		AggregatedPrices prices = copyOf(state.price());
 		prices.getOffers().addAll(batchOffers);
+		// Kept apart as the batch kept them: candidates to the display in mode on only (GOU-4803)
+		prices.getFeedOffers().addAll(batchFeedOffers);
 		product.setPrice(prices);
 		try {
 			priceAggregation.onProduct(product, null);
@@ -120,22 +124,30 @@ final class BatchOfferMerger {
 	/**
 	 * @param product a batch product
 	 * @param loaded  its {@code lastChange} at load time
-	 * @return its offers dated after its load, those kept for another feed of their name included (GOU-4803): the
-	 *         offers the batch added
+	 * @return its offers dated after its load: the offers the batch added
 	 */
 	static List<AggregatedPrice> offersAddedSince(Product product, long loaded) {
+		return product.getPrice() == null ? new ArrayList<>() : addedSince(product.getPrice().getOffers(), loaded);
+	}
+
+	/**
+	 * @param product a batch product
+	 * @param loaded  its {@code lastChange} at load time
+	 * @return its offers kept for the other feeds of their name ({@code price.feedOffers}, GOU-4803) dated after its
+	 *         load
+	 */
+	static List<AggregatedPrice> feedOffersAddedSince(Product product, long loaded) {
+		return product.getPrice() == null ? new ArrayList<>() : addedSince(product.getPrice().getFeedOffers(), loaded);
+	}
+
+	private static List<AggregatedPrice> addedSince(Set<AggregatedPrice> offers, long loaded) {
 		List<AggregatedPrice> added = new ArrayList<>();
-		if (product.getPrice() == null) {
+		if (offers == null) {
 			return added;
 		}
-		for (Set<AggregatedPrice> offers : Arrays.asList(product.getPrice().getOffers(), product.getPrice().getFeedOffers())) {
-			if (offers == null) {
-				continue;
-			}
-			for (AggregatedPrice offer : offers) {
-				if (offer != null && offer.getTimeStamp() != null && offer.getTimeStamp() > loaded) {
-					added.add(offer);
-				}
+		for (AggregatedPrice offer : offers) {
+			if (offer != null && offer.getTimeStamp() != null && offer.getTimeStamp() > loaded) {
+				added.add(offer);
 			}
 		}
 		return added;

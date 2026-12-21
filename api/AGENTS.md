@@ -170,7 +170,8 @@ le manifest et le `.sha256` ne sont jamais touchés. Pas de reprise d'une sauveg
 `PriceAggregationService` : un fragment `InStock.OUTOFSTOCK` n'ajoute pas d'offre (#3468) ; une offre expire
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
 flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Par couple (datasource, état),
-on garde une offre (par flux hors `off`, les autres dans `price.feedOffers`), prise dans le dernier passage de flux du couple : les offres vues à moins de
+on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
+autre flux du couple va dans `price.feedOffers`, jamais affichée) : les offres vues à moins de
 `PriceAggregationService.FEED_RUN_WINDOW` (12 h) de la plus récente. Parmi elles, le prix le plus bas (plusieurs
 lignes d'un même flux, vendeurs), et à prix égal l'offre la plus récente : une offre renvoyée au même prix rafraîchit
 sa date (GOU-1699). Une offre d'un passage antérieur est écartée même moins chère : une hausse de prix s'affiche au
@@ -760,12 +761,16 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   attendre dans la file mémoire de `DataFragmentStoreService` ; un redémarrage à ce moment les perd, la lecture restant
   `OK`. D'où `settledAt` (GOU-4803) : posé par `settleReads()` une fois agrégés tous les fragments mis en file avant la
   fin de la lecture (`FragmentProgress`, compteurs de `DataFragmentStoreService`), jamais après un redémarrage qui les
-  a perdus (l'attente n'est pas écrite dans le fichier). `offersIndexed` compte les fragments passés à `queueDataFragment`, qui écarte ensuite sans bruit les GTIN non
+  a perdus (l'attente n'est pas écrite dans le fichier). « Agrégé » veut dire remis aux files d'indexation de
+  `ProductRepository`, pas écrit dans l'index, et un lot dont `aggregateAndstore` attrape l'exception fait aussi avancer
+  la position : une lecture réglée ne prouve pas que ses offres sont dans l'index. `offersIndexed` compte les fragments passés à `queueDataFragment`, qui écarte ensuite sans bruit les GTIN non
   numériques et les fragments de marque : c'est un indicateur d'une nuit à l'autre, pas le compte exact des offres
   écrites dans l'index.
 - `GET /feeds/reads` (rôle admin, comme les autres routes de `FeedController`) renvoie `{ generatedAt, maxOkGapMs,
   maxOkGapFeedKey, maxLastOkAgeMs, maxLastOkAgeFeedKey, feeds: [{ feedKey, datasourceConfigName, lastRead, okReads,
-  okGapMs, maxOkGapMs, lastOkAgeMs }] }`, dates et durées en ms. Par flux : `okGapMs`, l'écart entre les débuts des
+  okGapMs, maxOkGapMs, lastOkAgeMs }] }`, dates et durées en ms. Chaque lecture (`lastRead`, `okReads`) porte
+  `startedAt`, `endedAt`, `outcome`, `linesRead`, `offersIndexed` et `settledAt` (GOU-4803, `null` tant qu'elle n'est
+  pas réglée). Par flux : `okGapMs`, l'écart entre les débuts des
   deux dernières lectures `OK` ; `maxOkGapMs`, le plus grand écart entre deux lectures `OK` gardées successives ;
   `lastOkAgeMs`, le temps depuis le début de la dernière lecture `OK` (un flux qui n'est plus lu `OK` s'y voit). Au
   niveau du journal, le plus grand de chacun. `maxOkGapMs` est la mesure de GOU-4800 (avant : environ 35 h ; cible :
@@ -836,20 +841,27 @@ périmés (`PriceExpirySweepService`).
   `FAILED`, `INTERRUPTED`, non réglée ou en chute de volume ne fait rien expirer ; la lecture valide d'avant, s'il y en
   a une, s'applique toujours. Un `WARN` par lecture écartée (`makes no offer expire`). Un flux sans lecture valide, ou
   une offre sans `feedKey` (crawl, microdata), garde la règle des 2 jours.
-- **Une offre par flux** : hors `off`, la clé de regroupement de l'agrégation devient (nom de datasource, état, clé de
-  flux). Par (nom, état), une seule offre reste dans `price.offers`, choisie comme avant (dernier passage, prix le
-  plus bas) parmi celles des flux : l'affichage, `minPrice`, `offersCount`, les états, les historiques et l'écart des
-  prix aberrants ne changent pas de forme. Les offres des autres flux du même nom vont dans `price.feedOffers`
-  (`enabled: false`, jamais servi par front-api), d'où elles reviennent parmi les candidates à chaque agrégation : quand
-  la lecture d'un flux expire son offre, celle d'un autre flux du même nom prend sa place. `price.offerFeedKeys`
-  compte aussi leurs clés. Repasser en `off` remet ces offres parmi les candidates, une par (nom, état) gardée.
+- **Affichage** : `price.offers` garde une offre par (nom de datasource, état), par la règle d'avant (`currentOffer` :
+  ancre sur l'offre la plus récente, fenêtre de 12 h, prix le plus bas).
+  - `off` et `dry-run` : calculée depuis `price.offers` seul, exactement comme avant GOU-4803 ; `minPrice`,
+    `offersCount` et les historiques aussi.
+  - `on` : un seul `currentOffer` sur toutes les offres valides du couple, celles de `price.feedOffers` comprises.
+    Quand la lecture d'un flux expire son offre, celle d'un autre flux du même nom peut prendre sa place.
+- **Offres des autres flux** (`price.feedOffers`, `enabled: false`, jamais servi par front-api) : en `dry-run` et
+  `on`, par (nom, état), l'offre courante de chaque flux autre que celui de l'offre affichée, parmi les offres
+  valides (2 jours ; plus l'expiration par lecture en `on`). En `dry-run`, simple stockage pour la mesure de la PR 2,
+  jamais candidat à l'affichage ; en `on`, candidates à l'agrégation suivante. `price.offerFeedKeys` compte aussi
+  leurs clés (dans les deux modes). En `off`, rien n'y est gardé : celles d'un ancien `dry-run` sont ignorées et le
+  champ est vidé à la prochaine agrégation, pour que leurs clés ne restent pas dans `offerFeedKeys`.
+- **Écart de catégorie** : une offre d'une ligne d'une autre nature (GOU-4682) est aussi retirée de
+  `price.feedOffers`, sans toucher l'historique.
 - **Purge** : `DatasourcePurgeService` retire aussi de `price.feedOffers` les offres de la datasource purgée.
 
 Propriétés `api.offer-expiry.*` (`OfferExpiryProperties`) :
 
 | Propriété | Défaut | Rôle |
 |---|---|---|
-| `by-feed-read` | `off` | `off` : comportement d'avant (une offre par nom et état, 2 jours) ; `dry-run` : une offre par flux stockée, rien n'expire par lecture ; `on` : une offre par flux et expiration par lecture |
+| `by-feed-read` | `off` | `off` : comportement d'avant (une offre par nom et état, 2 jours) ; `dry-run` : affichage d'avant, offres des autres flux stockées à part, rien n'expire par lecture ; `on` : offres de tous les flux candidates et expiration par lecture |
 | `min-volume-ratio` | `0.7` | part de la médiane des lectures `OK` d'avant qu'une lecture valide atteint |
 
 Pas encore fait (PR 2) : le balayage qui retire les offres d'un flux dès qu'une lecture est réglée, sans attendre
@@ -865,6 +877,8 @@ Avant de passer en `on` :
   Deux agrégations d'une fiche avant l'écriture de la première laissent une offre avec sa date d'avant. Aujourd'hui elle
   reste 48 h ; en `on`, la lecture valide de son flux la fait expirer jusqu'à la lecture suivante. La mesure du
   `dry-run` doit dire combien.
+- Lot en échec : un lot dont `aggregateAndstore` attrape l'exception fait avancer la position de `FragmentProgress`
+  comme un lot réussi, donc règle quand même la lecture alors que ses offres n'ont pas été rafraîchies.
 
 ## Agrégation temps réel des fragments
 

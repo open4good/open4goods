@@ -26,8 +26,10 @@ import org.slf4j.LoggerFactory;
  * read, if any, still applies. A feed without valid read, or an offer without feed key, keeps the 48 h rule.
  *
  * <p>The mode decides what {@code PriceAggregationService} does: {@link Mode#OFF} nothing (one offer per datasource
- * name and condition, 48 h rule), {@link Mode#DRY_RUN} one offer per feed stored but nothing expires by feed read,
- * {@link Mode#ON} both.
+ * name and condition, 48 h rule). {@link Mode#DRY_RUN}: the shown offers are computed as in off, from
+ * {@code price.offers} alone; the offer of each other feed is only stored, in {@code price.feedOffers}, and nothing
+ * expires by feed read. {@link Mode#ON}: the offers of every feed are candidates to the display, and expire by feed
+ * read.
  */
 public class OfferExpiryByFeedRead {
 
@@ -64,10 +66,19 @@ public class OfferExpiryByFeedRead {
 	}
 
 	/**
-	 * @return true when the aggregation stores one offer per feed ({@link Mode#DRY_RUN} and {@link Mode#ON})
+	 * @return true when the aggregation stores the offer of each other feed of a datasource name
+	 *         ({@link Mode#DRY_RUN} and {@link Mode#ON})
 	 */
 	public boolean storesOfferPerFeed() {
 		return mode != Mode.OFF;
+	}
+
+	/**
+	 * @return true in {@link Mode#ON}: offers expire by feed read, and those of the other feeds are candidates to the
+	 *         display
+	 */
+	public boolean expiresOffers() {
+		return mode == Mode.ON;
 	}
 
 	/**

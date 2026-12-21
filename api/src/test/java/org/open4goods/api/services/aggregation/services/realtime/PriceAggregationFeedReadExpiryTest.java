@@ -21,6 +21,7 @@ import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.price.PriceHistory;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
@@ -172,7 +173,7 @@ class PriceAggregationFeedReadExpiryTest {
 
 	/**
 	 * Off by default: a valid read expires nothing and one offer per datasource name and condition is kept, as with
-	 * the price aggregation built without the rule. Offers kept apart by a former dry run come back among the offers.
+	 * the price aggregation built without the rule. Offers kept apart by a former dry run are ignored and dropped.
 	 */
 	@Test
 	void offChangesNothing() {
@@ -192,11 +193,72 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(before.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_A);
 		assertThat(before.getPrice().getOfferFeedKeys()).containsExactly(FEED_A);
 
+		// The offers kept by a former dry run are never candidates in off, and are dropped
 		Product formerDryRun = product(offer("darty.com", ProductCondition.NEW, 479, NOW - 30 * HOUR, FEED_A));
 		formerDryRun.getPrice().getFeedOffers().add(offer("darty.com", ProductCondition.NEW, 469, NOW - 30 * HOUR, FEED_B));
 		aggregation(Mode.OFF).refreshPrices(formerDryRun, NOW);
-		assertThat(formerDryRun.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_B);
+		assertThat(formerDryRun.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_A);
+		assertThat(formerDryRun.getPrice().getMinPrice().getPrice()).isEqualTo(479);
 		assertThat(formerDryRun.getPrice().getFeedOffers()).isEmpty();
+		assertThat(formerDryRun.getPrice().getOfferFeedKeys()).containsExactly(FEED_A);
+	}
+
+	/**
+	 * Review of #4556: darty.com given by two feeds. Feed B read at 20:30 gives b1 at 90 EUR; feed A, a long read,
+	 * gives two rows of the product, a1 at 100 EUR (23:30) then a2 at 120 EUR (09:00). Off shows a2: b1 is out of the
+	 * 12 h window of a2, and a1 lost to b1 at 23:30. A dry run shows exactly the same, and only stores b1 apart.
+	 */
+	@Test
+	void aDryRunShowsTheSameOfferPriceAndCountAsOff() {
+		Product off = longReadOfFeedA(Mode.OFF);
+		Product dryRun = longReadOfFeedA(Mode.DRY_RUN);
+		Product before = longReadOfFeedA(null);
+
+		assertThat(off.getPrice().getOffers()).extracting(AggregatedPrice::getPrice).containsExactly(120.0);
+		for (Product product : List.of(off, before)) {
+			assertThat(dryRun.getPrice().getOffers()).usingRecursiveFieldByFieldElementComparator()
+					.containsExactlyInAnyOrderElementsOf(product.getPrice().getOffers());
+			assertThat(dryRun.getPrice().getMinPrice().getPrice()).isEqualTo(product.getPrice().getMinPrice().getPrice());
+			assertThat(dryRun.getOffersCount()).isEqualTo(product.getOffersCount()).isEqualTo(1);
+			assertThat(dryRun.getPrice().getNewPricehistory()).extracting(PriceHistory::getPrice)
+					.containsExactlyElementsOf(product.getPrice().getNewPricehistory().stream().map(PriceHistory::getPrice).toList());
+		}
+		assertThat(dryRun.getPrice().getFeedOffers()).extracting(AggregatedPrice::getPrice).containsExactly(90.0);
+		assertThat(dryRun.getPrice().getOfferFeedKeys()).containsExactlyInAnyOrder(FEED_A, FEED_B);
+		assertThat(off.getPrice().getFeedOffers()).isEmpty();
+	}
+
+	/**
+	 * Same feeds in mode on: one {@code currentOffer} over the valid offers of every feed, the rule of off. Anchored on
+	 * a2 (09:00), b1 (20:30) is out of the window and a1 (23:30), kept for feed A, is the lowest in it.
+	 */
+	@Test
+	void onShowsTheRuleOfOffOverTheValidOffersOfEveryFeed() {
+		Product on = longReadOfFeedA(Mode.ON);
+
+		assertThat(on.getPrice().getOffers()).extracting(AggregatedPrice::getPrice).containsExactly(100.0);
+		assertThat(on.getPrice().getMinPrice().getPrice()).isEqualTo(100.0);
+		assertThat(on.getOffersCount()).isEqualTo(1);
+		assertThat(on.getPrice().getFeedOffers()).extracting(AggregatedPrice::getPrice).containsExactly(90.0);
+	}
+
+	/**
+	 * Replays the feeds of the review scenario, each offer aggregated when it is read.
+	 *
+	 * @param mode mode of the expiry, {@code null} for the price aggregation built without it
+	 */
+	private Product longReadOfFeedA(Mode mode) {
+		PriceAggregationService aggregation = mode == null ? new PriceAggregationService(LoggerFactory.getLogger(getClass()))
+				: aggregation(mode);
+		long evening = NOW - 24 * HOUR;
+		Product product = new Product(123L);
+		for (AggregatedPrice offer : List.of(offer("darty.com", ProductCondition.NEW, 90, evening, FEED_B),
+				offer("darty.com", ProductCondition.NEW, 100, evening + 3 * HOUR, FEED_A),
+				offer("darty.com", ProductCondition.NEW, 120, evening + 12 * HOUR + HOUR / 2, FEED_A))) {
+			product.getPrice().getOffers().add(offer);
+			aggregation.refreshPrices(product, offer.getTimeStamp());
+		}
+		return product;
 	}
 
 	/**

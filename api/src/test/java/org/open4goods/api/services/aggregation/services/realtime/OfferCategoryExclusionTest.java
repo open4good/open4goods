@@ -2,13 +2,19 @@ package org.open4goods.api.services.aggregation.services.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
@@ -88,6 +94,30 @@ class OfferCategoryExclusionTest {
 				.doesNotContain(44.99).contains(399.0, 389.0);
 		assertThat(iphone15.getPrice().getOccasionMerchantPricehistory()).extracting(PriceHistory::getPrice)
 				.doesNotContain(44.99).contains(399.0, 389.0);
+	}
+
+	/**
+	 * GOU-4803: the copy of the row kept for another feed of Certideal ({@code price.feedOffers}) goes too, or the dry
+	 * run and the mode on would keep it.
+	 */
+	@Test
+	void theCopyOfTheRowKeptForAnotherFeedIsDroppedToo(@TempDir Path folder) throws Exception {
+		PriceAggregationService dryRun = new PriceAggregationService(LoggerFactory.getLogger(OfferCategoryExclusionTest.class),
+				null, new OfferExpiryByFeedRead(Mode.DRY_RUN, 0.7,
+						new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC())));
+		Product iphone15 = new Product(195949036781L);
+		iphone15.setVertical("smartphones");
+		AggregatedPrice keptCopy = new AggregatedPrice(
+				fragment(CERTIDEAL, BATTERY_URL, "Batterie neuve", BATTERY_CATEGORY, 44.99));
+		keptCopy.setTimeStamp(System.currentTimeMillis() - Duration.ofHours(20).toMillis());
+		keptCopy.setFeedKey("certideal-awin.yml | https://productdata.awin.com #0123456789ab");
+		iphone15.getPrice().getFeedOffers().add(keptCopy);
+
+		dryRun.onDataFragment(fragment(CERTIDEAL, BATTERY_URL, "Batterie neuve", BATTERY_CATEGORY, 44.99), iphone15,
+				smartphones);
+
+		assertThat(iphone15.getPrice().getFeedOffers()).isEmpty();
+		assertThat(iphone15.getPrice().getOffers()).isEmpty();
 	}
 
 	/** Criterion 2: a phone sold with a new battery, in a phone category, stays an offer. */

@@ -454,6 +454,13 @@ public class AggregationFacadeService {
 	}
 
 	/**
+	 * @return the expiry of offers by feed read of the price aggregation (GOU-4803)
+	 */
+	public OfferExpiryByFeedRead getOfferExpiry() {
+		return offerExpiry;
+	}
+
+	/**
 	 * Adds the offer of an unchanged fragment to its product and recomputes its prices, without the other services:
 	 * the partial update of {@code DataFragmentStoreService}. The price service is the one of the standard chain, with
 	 * the configuration of the vertical of the product, so that an offer of another model is dropped there as well
@@ -463,13 +470,6 @@ public class AggregationFacadeService {
 	 * @param data existing product; its {@code price} and {@code offersCount} are updated in place
 	 * @throws AggregationSkipException never thrown by the price service, declared by its contract
 	 */
-	/**
-	 * @return the expiry of offers by feed read of the price aggregation (GOU-4803)
-	 */
-	public OfferExpiryByFeedRead getOfferExpiry() {
-		return offerExpiry;
-	}
-
 	public void updatePrices(final DataFragment df, final Product data) throws AggregationSkipException {
 		priceAggregation.onDataFragment(df, data, verticalConfigService.getConfigByIdOrDefault(data.getVertical()));
 	}
