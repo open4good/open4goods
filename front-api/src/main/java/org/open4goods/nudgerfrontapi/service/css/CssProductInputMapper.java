@@ -120,8 +120,8 @@ public class CssProductInputMapper {
         String currency = headline.getCurrency().name();
         // Price range and count of the headline offer's condition bucket only, in its currency: never a second-hand
         // offer next to a new headline offer, as on the page; occasion and refurbished offers count together.
-        List<AggregatedPrice> sameCurrency = offers.stream().filter(o -> o.getCurrency() == headline.getCurrency())
-                .toList();
+        // Same offers as the eligibility rule on their count (GOU-4732).
+        List<AggregatedPrice> sameCurrency = eligibility.sentOffers(product, headline);
         AggregatedPrice highest = sameCurrency.getLast();
         String name = eligibility.title(product);
         String title = seoMetaService.channelTitle(product, name, verticalConfig, DomainLanguage.fr);

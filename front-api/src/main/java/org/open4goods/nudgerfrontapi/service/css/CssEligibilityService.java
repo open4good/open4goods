@@ -38,7 +38,8 @@ import org.springframework.util.StringUtils;
  * {@link org.open4goods.nudgerfrontapi.service.MerchantDomainsService#domainResolver()}, so the registrable domain
  * and the affiliation networks exclusion are the rules of the merchant domains count), an image, a real title, a
  * valid GTIN and a canonical URL. Its headline offer, the one the top of the product page puts forward, must have a
- * merchant link and have been seen less than {@code front.css.headline-max-age} ago (GOU-4562). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
+ * merchant link and have been seen less than {@code front.css.headline-max-age} ago (GOU-4562), and its condition
+ * bucket must hold at least {@value #MIN_SENT_OFFERS} offers in its currency ({@link #sentOffers}, GOU-4732). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
  * not proven, so Google would receive a projector as a television.
  * </p>
  * <p>
@@ -57,6 +58,9 @@ public class CssEligibilityService {
 
     /** Smallest side of a cover, in pixels: Google refuses smaller images from 31/01/2027. */
     static final int MIN_COVER_SIDE = 500;
+
+    /** Smallest {@code number_of_offers}: Google refuses 1 ({@code integer_out_of_range}, GOU-4732). */
+    static final int MIN_SENT_OFFERS = 2;
 
     private final OfferFreshnessService offerFreshnessService;
     private final ProductDuplicateGroupService duplicateGroupService;
@@ -207,9 +211,26 @@ public class CssEligibilityService {
     }
 
     /**
+     * Offers sent to Google: those of the headline offer's condition bucket ({@link #headlineConditionOffers}) in the
+     * currency of the headline offer. They give {@code lowPrice}, {@code highPrice} and {@code numberOfOffers}
+     * ({@link CssProductInputMapper}) and the {@link CssExclusionReason#SINGLE_OFFER_IN_HEADLINE_CONDITION} rule, so
+     * both always count the same offers (GOU-4732).
+     *
+     * @param product  product to read
+     * @param headline its headline offer ({@link #headlineOffer(Product)}), with a currency
+     * @return the offers of the bucket in the headline currency, cheapest first
+     */
+    public List<AggregatedPrice> sentOffers(Product product, AggregatedPrice headline) {
+        return headlineConditionOffers(product, headline).stream()
+                .filter(offer -> offer.getCurrency() == headline.getCurrency())
+                .toList();
+    }
+
+    /**
      * Tells whether the headline offer can be sent: a price, a currency, a merchant and a URL (its {@code /contrib/}
-     * link), not known to be out of stock, seen less than {@code front.css.headline-max-age} ago. Checked only when the product has a usable
-     * offer: otherwise {@link CssExclusionReason#NO_FRESH_OFFER} says it.
+     * link), not known to be out of stock, seen less than {@code front.css.headline-max-age} ago, with at least
+     * {@value #MIN_SENT_OFFERS} {@link #sentOffers} (GOU-4732). Checked only when the product has a usable offer:
+     * otherwise {@link CssExclusionReason#NO_FRESH_OFFER} says it.
      */
     private void headlineReason(Product product, Set<CssExclusionReason> reasons) {
         if (usableOffers(product).isEmpty()) {
@@ -219,9 +240,14 @@ public class CssEligibilityService {
         if (headline == null || !isUsable(headline) || !StringUtils.hasText(headline.getDatasourceName())
                 || !StringUtils.hasText(headline.getUrl()) || isOutOfStock(headline)) {
             reasons.add(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
-        } else if (headline.getTimeStamp() == null
+            return;
+        }
+        if (headline.getTimeStamp() == null
                 || headline.getTimeStamp() < clock.millis() - properties.getHeadlineMaxAge().toMillis()) {
             reasons.add(CssExclusionReason.STALE_HEADLINE_OFFER);
+        }
+        if (sentOffers(product, headline).size() < MIN_SENT_OFFERS) {
+            reasons.add(CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION);
         }
     }
 

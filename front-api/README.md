@@ -715,7 +715,11 @@ page read it.
   GTIN, not a generic title), a valid GTIN, a canonical URL, not excluded from the catalogue (`Product#isExcluded()`,
   GOU-4536). The headline offer (GOU-4562) needs a price, a merchant and a URL, must not be known out of stock
   (`UNUSABLE_HEADLINE_OFFER`) and must have been seen less than `front.css.headline-max-age` (24 h) ago
-  (`STALE_HEADLINE_OFFER`): Google checks the merchant's current price. No other offer replaces it. Offers are read
+  (`STALE_HEADLINE_OFFER`): Google checks the merchant's current price. No other offer replaces it. Its condition
+  bucket must hold at least 2 offers in its currency (`SINGLE_OFFER_IN_HEADLINE_CONDITION`, GOU-4732): Google refuses
+  `number_of_offers` = 1 (`integer_out_of_range`), for instance a lone occasion offer at the top of a page with new
+  offers. `CssEligibilityService#sentOffers` gives both this count and the `numberOfOffers` of the mapping, so they
+  never diverge; the headline offer and the count stay those of the page. Offers are read
   through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
   The cover (GOU-4566) must not be the "no image" icon of the batch (`PLACEHOLDER_IMAGE`), its resource must carry
