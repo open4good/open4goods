@@ -66,6 +66,21 @@ class SmartphoneTitleExclusionTest {
         assertThat(vertical("Téléphone Filiaire Grand Bouton Olympia 2292 4500 Noir", "OLYMPIA 2292 4500")).isNull();
     }
 
+    /** 5292409391116, 3615616892191, 6914237956006, 3760041139615: a screen under 3 inches or a 2G network alone. */
+    @Test
+    void smallScreenAndTwoGPhonesLeave() {
+        assertThat(vertical("Téléphone à fonctions noir - eSTAR - Écran TFT 177 - Résolution 128 x 160 - Batterie 600"
+                + " mAh - Mémoire intégré")).isNull();
+        assertThat(vertical("Téléphone Portable Ultra Mince Léger Batterie 1000mah Écran 1.44 Pouces Dual Sim - Bleu -"
+                + " Yonis")).isNull();
+        assertThat(vertical("Pro Téléphone à fonction rabattable à double carte SIM 2G - Bleu")).isNull();
+        // 3760041139615: a senior phone whose band list (4G/3G/2G) no longer counts, named by its range.
+        assertThat(vertical("CLASSIC INITIAL Noir 4G/3G/2G. Le seul qui réunit les solutions : Audition, vision,"
+                + " préhension, dextérité, fausses manip.", "Mobiho Essentiel Le Classic Initial Noir", "Le Classic"
+                + " Initial Noir", "Classic Initial - Noir", "Téléphone portable CLASSIC INITIAL Noir -"
+                + " Mobiho-Essentiel - 2,4 po - Couleur principale: Noir")).isNull();
+    }
+
     /** 3666339171643, 5903396204395, 3667075053521, 727198757676, 3619998787823. */
     @Test
     void accessoriesSparePartsAndTabletsLeave() {
@@ -114,6 +129,12 @@ class SmartphoneTitleExclusionTest {
                 .isEqualTo("smartphones");
         assertThat(vertical("Apple iPhone 15 128 Go 6,1'' Noir", "Motorola razr 60 écran externe 3,6\" 256 Go"))
                 .isEqualTo("smartphones");
+        // Review of PR #4511: a decimal size is not read as 24 inches, a band list is not a 2G phone, a screen
+        // named first with a phone size is the phone.
+        assertThat(vertical("Google Pixel 9 128 Go 6,24 pouces Obsidienne")).isEqualTo("smartphones");
+        assertThat(vertical("Xiaomi Redmi A3 64Go Noir 2G/3G/4G", "Xiaomi Redmi A3 64Go Noir 4G/3G/2G"))
+                .isEqualTo("smartphones");
+        assertThat(vertical("Ecran 6.21 pouces Ulefone Note 16")).isEqualTo("smartphones");
     }
 
     /**
