@@ -358,19 +358,21 @@ class VerticalYamlValidationTest {
      * PR of laptop; until then, a change of one of these files updates its fingerprint here, citing its decision.
      */
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
-        // GOU-4773: every ImpactScore file below gains v2.criteriaChecks, read by the post-batch guard only (no score,
-        // no methodologyRevision change)
-        // GOU-4406: v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12)
+        // Last change of every ImpactScore file below: GOU-4773, v2.criteriaChecks read by the post-batch guard only (no
+        // score, no methodologyRevision change). Earlier changes are noted on their file.
+        // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
         Map.entry("verticals/impactscores/air-conditioner.yml", "5823ca5c16b3969c5204ddebe831df04537b51c86c27f045653745b07cce5b50"),
-        // GOU-4668: comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12)
-        Map.entry("verticals/impactscores/dishwasher.yml", "07db11cb07b57a7e8c09ec6b74a7db3431c1365e9a2f9a7468e3098daebd1031"),
+        // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
+        // GOU-4773
+        Map.entry("verticals/impactscores/dishwasher.yml", "a4704e96ee113f738e106c839cbe699a48a2fcc9b5ab70f9af22b82c6abe23ed"),
         Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
-        // GOU-4622: OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12)
+        // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
+        // GOU-4773
         Map.entry("verticals/impactscores/oven.yml", "a7566b59b3d0448b767edbbaf59d3e34a119881088e2f59c7162a0425f834c6c"),
         Map.entry("verticals/impactscores/refrigerator.yml", "39e2518ba85d8fcc444d05905560438e76432b8009dabd6262b1fae394d934b3"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
         Map.entry("verticals/impactscores/tv.yml", "bbdba2edeb9181c1bd88409781eb55909d1446905868d70014071c11ee98593e"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "a7379b557e327d622aeb0cc4b17bab5617395002162894301532b666ecc7a694"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "fce834f625e3c5d321ece0adb37a949ae48671f899a482b4657d3ff82564fbe0"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
         // GOU-4402: German synonym GEWICHT
         Map.entry("attributes/WEIGHT.yml", "bf9193d52c30475ddcc71d581c151f56d0835b8a887c8502270ecccd5277f787"),
@@ -977,7 +979,8 @@ class VerticalYamlValidationTest {
 
     /**
      * GOU-4773: a post-batch check names a weighted criterion, checks something and has min up to max. Its errors are
-     * never blocking: the checks feed the guard only, and a wrong one must not stop the api.
+     * never blocking: the checks feed the guard only, and a wrong one must not stop the api. They are not errors of a
+     * dormant v2 block either, so the start-up log does not call an active V2 "not active".
      */
     @Test
     void invalidCriteriaChecksAreReportedWithoutBlocking() {
@@ -998,6 +1001,9 @@ class VerticalYamlValidationTest {
             "v2.criteriaChecks POWER_CONSUMPTION_OFF checks nothing",
             "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation");
         assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+        assertThat(ImpactScoreMethodology.dormantV2Errors(config, tv)).isEmpty();
+        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config.getV2()))
+            .containsExactlyInAnyOrderElementsOf(ImpactScoreMethodology.validate(config, tv));
     }
 
     @Test

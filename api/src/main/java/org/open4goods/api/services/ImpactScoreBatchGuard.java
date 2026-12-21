@@ -33,6 +33,7 @@ import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.matrix.SourceClass;
 import org.open4goods.model.vertical.matrix.SourceKind;
+import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,7 +60,8 @@ import io.micrometer.core.instrument.Tags;
  * rated or scored count, drop of the EPREL-matched count.</li>
  * <li>Warning, per criterion of {@code v2.criteriaChecks} (GOU-4773): rated products whose raw value is outside the
  * plausible range, or whose criterion expected from EPREL or a registry was scored from another source while an
- * official value exists. These checks only read the products: no score changes.</li>
+ * official value exists (on the attribute read, or on another source of a first-available derived criterion). These
+ * checks only read the products: no score changes. Unlike the trend warnings, they hold as long as the data does.</li>
  * </ul>
  *
  * <p>Alert channels: structured {@code ERROR} log (one line per violation), Micrometer gauges
@@ -321,8 +323,10 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 				if (check.isOutOfRange(raw)) {
 					implausible.add(p.gtin() + "=" + raw);
 				}
-				if (check.isOfficialSource() && officialValueSkipped(p, criterion, score, vertical, config)) {
-					overridden.add(p.gtin());
+				String skipped = check.isOfficialSource() ? overriddenOfficialValue(p, criterion, score, vertical, config)
+						: null;
+				if (skipped != null) {
+					overridden.add(p.gtin() + " (" + skipped + ")");
 				}
 			}
 			if (!implausible.isEmpty()) {
@@ -331,80 +335,98 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 			}
 			if (!overridden.isEmpty()) {
 				out.add(warning("OFFICIAL_OVERRIDDEN", criterion + ": " + overridden.size() + " rated products scored "
-						+ "from a non-official source while an EPREL or registry value exists, e.g. " + examples(overridden)));
+						+ "from a non-official source over an EPREL or registry value, e.g. " + examples(overridden)));
 			}
 		});
 		return out;
 	}
 
 	/**
-	 * Whether the score of a criterion was read from a value no official source gave, while the product holds an
-	 * official value for it: on the attribute read, or, for a derived criterion, on a source attribute it did not
-	 * read (a merchant durability index over the official repairability index, GOU-4614). The attributes read are the
-	 * criterion itself, the source of its value table, or, for a derived criterion, the keys of its {@code source}
-	 * metadata among its {@code scoreSources}. An attribute whose provenance cannot be read is never reported.
+	 * The score of a criterion read from a value no official source gave, while the product holds an official value
+	 * for it: on the attribute read, or, for a {@link ScoreDerivationMethod#FIRST_AVAILABLE} derived criterion, on
+	 * another of its sources it did not read (a merchant durability index over the official repairability index,
+	 * GOU-4614). The sources of another derivation are inputs, not other values of the criterion (the volume and the
+	 * energy type of an oven). The attributes read are the criterion itself, the source of its value table, or, for a
+	 * derived criterion, the keys of its {@code source} metadata among its {@code scoreSources}. An attribute whose
+	 * provenance cannot be read is never reported.
+	 *
+	 * @return {@code KEY=CLASS over [KEY=]CLASS}, the attribute read and its source class over the official one;
+	 *         {@code null} when no official value was skipped
 	 */
-	private boolean officialValueSkipped(Product p, String criterion, Score score, VerticalConfig vertical,
+	private String overriddenOfficialValue(Product p, String criterion, Score score, VerticalConfig vertical,
 			ImpactScoreConfig config) {
 		AttributeConfig attribute = vertical.getAttributesConfig() == null ? null
 				: vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
-		List<String> candidates;
 		List<String> read;
+		List<String> alternatives = List.of();
 		if (attribute != null && attribute.isDerivedScore()) {
-			candidates = attribute.getScoreSources();
 			String source = score.getMetadatas().get(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA);
 			Set<String> keys = source == null ? Set.of()
 					: Arrays.stream(source.split(",")).map(String::trim).collect(Collectors.toSet());
-			read = candidates.stream().filter(keys::contains).toList();
+			read = attribute.getScoreSources().stream().filter(keys::contains).toList();
+			if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.FIRST_AVAILABLE) {
+				alternatives = attribute.getScoreSources().stream().filter(key -> !read.contains(key)).toList();
+			}
 		} else {
 			ImpactScoreCriterionValueTable table = config.criterionValueTable(criterion);
 			read = List.of(table != null && table.getSource() != null ? table.getSource() : criterion);
-			candidates = read;
 		}
 		Map<String, IndexedAttribute> indexed = p.getAttributes().getIndexed();
 		for (String key : read) {
 			IndexedAttribute value = indexed.get(key);
-			if (value == null || !Boolean.FALSE.equals(officialRetained(value))) {
+			SourceClass retained = value == null ? null : retainedClass(value);
+			if (retained == null || isOfficial(retained)) {
 				continue;
 			}
-			if (hasOfficialValue(value) || candidates.stream().filter(c -> !read.contains(c))
-					.anyMatch(c -> hasOfficialValue(indexed.get(c)))) {
-				return true;
+			SourceClass official = officialClass(value);
+			if (official != null) {
+				return key + "=" + retained + " over " + official;
+			}
+			for (String alternative : alternatives) {
+				official = officialClass(indexed.get(alternative));
+				if (official != null) {
+					return key + "=" + retained + " over " + alternative + "=" + official;
+				}
 			}
 		}
-		return false;
+		return null;
 	}
 
 	/**
-	 * @return whether the retained value of the attribute comes from an official source, from its provenance, else
-	 *         from the datasources holding it; {@code null} when neither tells
+	 * @return the source class of the retained value of the attribute, from its provenance, else from the datasources
+	 *         holding it (an official one first); {@code null} when neither tells
 	 */
-	private Boolean officialRetained(IndexedAttribute attribute) {
+	private SourceClass retainedClass(IndexedAttribute attribute) {
 		ValueProvenance provenance = attribute.getProvenance();
 		if (provenance != null && provenance.sourceClass() != null) {
 			try {
-				return isOfficial(SourceClass.parse(provenance.sourceClass()));
+				return SourceClass.parse(provenance.sourceClass());
 			} catch (IllegalArgumentException e) {
 				// Unreadable class: the datasources holding the value tell
 			}
 		}
-		List<String> datasources = attribute.sourcesOfValue(attribute.getValue());
-		return datasources.isEmpty() ? null
-				: datasources.stream().anyMatch(datasource -> isOfficial(sourceClasses.resolve(datasource)));
+		List<SourceClass> classes = attribute.sourcesOfValue(attribute.getValue()).stream().map(sourceClasses::resolve)
+				.toList();
+		return classes.stream().filter(ImpactScoreBatchGuard::isOfficial).findFirst()
+				.orElse(classes.isEmpty() ? null : classes.get(0));
 	}
 
-	/** @return whether an official source gave the attribute a value that parsed (a rejected one is blank) */
-	private boolean hasOfficialValue(IndexedAttribute attribute) {
+	/**
+	 * @return the class of an official source that gave the attribute a value that parsed (a rejected one is blank),
+	 *         {@code null} when none did
+	 */
+	private SourceClass officialClass(IndexedAttribute attribute) {
 		if (attribute == null || attribute.getSource() == null) {
-			return false;
+			return null;
 		}
 		for (SourcedAttribute source : attribute.getSource()) {
 			String value = source.getCleanedValue() != null ? source.getCleanedValue() : source.getValue();
-			if (StringUtils.isNotBlank(value) && isOfficial(sourceClasses.resolve(source.getDataSourcename()))) {
-				return true;
+			SourceClass sourceClass = sourceClasses.resolve(source.getDataSourcename());
+			if (StringUtils.isNotBlank(value) && isOfficial(sourceClass)) {
+				return sourceClass;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	private static boolean isOfficial(SourceClass sourceClass) {

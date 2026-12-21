@@ -79,7 +79,8 @@ v2:
   # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
   # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
   criteriaChecks:
-    # Index of Regulation 2019/2017 (A up to 32, G from 62), the 2010 label on the same scale.
+    # Index of Regulation 2019/2017 (A up to 32, G from 62); the index of the 2010 label, on its own scale, falls in
+    # the same range.
     ENERGY_EFFICIENCY_INDEX: {min: 15.0, max: 120.0, officialSource: true}
     # L/cycle: 4.5 to 12.9 on 13/11/2026.
     WATER_CONSUMPTION: {min: 3.0, max: 25.0, officialSource: true}

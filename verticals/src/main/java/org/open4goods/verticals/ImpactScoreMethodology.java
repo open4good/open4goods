@@ -126,22 +126,23 @@ public final class ImpactScoreMethodology {
 	 */
 	public static List<String> validate(ImpactScoreConfig config, VerticalConfig vertical) {
 		List<String> errors = new ArrayList<>(blockingErrors(config, vertical));
-		if (!config.isV2Active() && config.getV2() != null) {
-			errors.addAll(v2Errors(config.getV2(), vertical));
-		}
-		if (config.getV2() != null) {
-			errors.addAll(criteriaCheckErrors(config.getV2()));
-		}
+		errors.addAll(dormantV2Errors(config, vertical));
+		errors.addAll(criteriaCheckErrors(config.getV2()));
 		return errors;
+	}
+
+	/** Errors of a {@code v2} block not yet active, empty when the block is active or missing. */
+	static List<String> dormantV2Errors(ImpactScoreConfig config, VerticalConfig vertical) {
+		return !config.isV2Active() && config.getV2() != null ? v2Errors(config.getV2(), vertical) : List.of();
 	}
 
 	/**
 	 * Errors of the post-batch checks (GOU-4773): each check belongs to a criterion weighted by the V2 matrix, checks
 	 * something, and its {@code min} is not above its {@code max}. Never blocking: the checks feed the guard only.
 	 */
-	private static List<String> criteriaCheckErrors(ImpactScoreV2Config v2) {
+	static List<String> criteriaCheckErrors(ImpactScoreV2Config v2) {
 		List<String> errors = new ArrayList<>();
-		if (v2.getCriteriaChecks() == null) {
+		if (v2 == null || v2.getCriteriaChecks() == null) {
 			return errors;
 		}
 		Map<String, Double> weights = v2.getCriteriasPonderation() == null ? Map.of() : v2.getCriteriasPonderation();

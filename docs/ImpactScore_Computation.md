@@ -226,11 +226,21 @@ real criterion scores (`absolute.value`, the raw value). The official source che
 attribute the score was read from (the criterion itself, the source of its value table, or, for a derived
 criterion, the attribute named by the `source` metadata among its `scoreSources`): `provenance.sourceClass`, else
 the datasources holding the retained value, classed by `SourceClassResolver`. It reports the product when that value
-is not official while an official source gave a value, on that attribute or on another `scoreSources` attribute
-(a merchant durability index over the official repairability index, GOU-4614). An attribute whose provenance cannot
-be read is never reported. One violation per criterion and rule, with the product count and at most 5 GTINs
-(`IMPLAUSIBLE_VALUE` gives each value). Invalid checks (criterion not weighted, nothing checked, `min` above `max`)
-are reported by `ImpactScoreMethodology.validate` and `VerticalYamlValidationTest`, never at start-up.
+is not official while an official source gave a value, on that attribute or, for a first-available derived
+criterion (`FIRST_AVAILABLE`), on another of its `scoreSources` (a merchant durability index over the official
+repairability index, GOU-4614). The sources of another derivation are inputs, not other values of the criterion: an
+electric oven scored on an Icecat kWh beside an EPREL volume and energy type is not reported. An attribute whose
+provenance cannot be read is never reported. One violation per criterion and rule, with the product count and at
+most 5 GTINs (`IMPLAUSIBLE_VALUE` gives each value, `OFFICIAL_OVERRIDDEN` the attribute read and its source class
+over the official one, e.g. `DURABILITY_INDEX=MERCHANT over REPAIRABILITY_INDEX=REGISTRY:fr-indice-reparabilite`).
+
+By design, a tv or washing-machine product rated on a merchant durability index while the registry gives its
+repairability index is reported at every batch: the matrix still lets a merchant durability index in (source `ANY`
+of `DURABILITY_INDEX`), the case GOU-4614 asks to watch. These warnings, like `IMPLAUSIBLE_VALUE`, hold as long as
+the data does, unlike the trend warnings that compare two batches, so `impactScoreGuard` may stay `WARN` on a
+vertical: read its details, not its status. Invalid checks (criterion not weighted, nothing checked, `min` above
+`max`) are reported by `ImpactScoreMethodology.validate` and `VerticalYamlValidationTest`, and logged as `WARN` at
+start-up, never blocking.
 
 Alert: one structured `ERROR` log line per violation (`impactscore_guard vertical=... severity=... rule=... message=...
 action=indexation_blocked|none`), Micrometer gauge `impactscore.guard.violations{vertical,severity}`, and the
