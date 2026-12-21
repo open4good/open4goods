@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
-// Highest `vX.Y.Z.md` written by scripts/release-notes.mjs: the page must serve it in its HTML.
+// Highest `vX.Y.Z.md` of the folder the build copies: the committed notes, plus those `scripts/release-notes.mjs --all`
+// writes before every build, PR included (frontend-pr.yml, GOU-4821). The page must serve it in its HTML.
 const latestVersion = readdirSync('app/public/reports/releases')
   .map(fileName => /^v(\d+)\.(\d+)\.(\d+)\.md$/.exec(fileName))
   .filter((match): match is RegExpExecArray => match !== null)

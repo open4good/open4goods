@@ -10,13 +10,19 @@ metadata. The `ProductNamesDto` contract exposes:
 
 - `metaTitle`: backend-computed SERP title.
 - `metaDescription`: backend-computed meta description.
-- `ogTitle`: backend-computed Open Graph title.
-- `ogDescription`: backend-computed Open Graph description.
+- `ogTitle`: stored Open Graph title (still in the contract, not read by the
+  product page).
+- `ogDescription`: stored Open Graph description (still in the contract, not
+  read by the product page).
+
+The product page does not read `ogTitle` or `ogDescription`: `og:title` and
+`og:description` repeat the served `<title>` and meta description, fallbacks
+included (GOU-4818). Stored Open Graph texts were stale and sometimes corrupted.
 
 The frontend keeps local product templates only as resilience fallbacks when a
-legacy API response or partially populated product does not contain these
-fields. New product title improvements should be implemented in `front-api`, not
-in `ProductPage.vue`.
+legacy API response or partially populated product does not contain `metaTitle`
+or `metaDescription`. New product title improvements should be implemented in
+`front-api`, not in `ProductPage.vue`.
 
 ### Title, description and H1 (GOU-1181)
 

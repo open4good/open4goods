@@ -11,7 +11,6 @@
       layout="single-column"
       container="lg"
       background="image"
-      background-image-asset-key="feedbackBackground"
     >
       <template v-if="heroStats" #media>
         <!-- Custom stats card implementation if needed, or check if PageHeader supports it directly -->

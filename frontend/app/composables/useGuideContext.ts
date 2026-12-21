@@ -6,7 +6,6 @@ export type GuideContext = {
   categorySlug: string
   categoryPath: string
   categoryTitle: string
-  heroImage: string | null
 }
 
 const guideContextKey: InjectionKey<GuideContext> = Symbol('guide-context')

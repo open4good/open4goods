@@ -31,8 +31,9 @@ class EprelCuratedMatchTableTest {
 		// GOU-4025 §6: 36 verified proposals (verdict GOU-4042), the 4 abstentions left out. Campaign lot 1 (GOU-4067):
 		// the 136 GTINs of the 14 proposals judged right (verdict GOU-4050), the 2 abstentions left out. Models 11 to 20
 		// (GOU-4076): the 73 GTINs of the 11 proposals judged right (verdict GOU-4066), POCO C81 Pro (#20) left out.
-		// Models 21 to 30 (GOU-4196): the 82 GTINs of the 9 proposals judged right (verdict GOU-4096).
-		assertThat(table.entries()).hasSize(36 + 136 + 73 + 82).allSatisfy(entry -> {
+		// Models 21 to 30 (GOU-4196): the 82 GTINs of the 9 proposals judged right (verdict GOU-4096). Models 31 to 40
+		// (GOU-4624): the 53 GTINs of the 12 proposals judged right (verdict GOU-4198), the 3 abstentions left out.
+		assertThat(table.entries()).hasSize(36 + 136 + 73 + 82 + 53).allSatisfy(entry -> {
 			assertThat(entry.gtin()).isNotNull();
 			assertThat(entry.productGroup()).isEqualTo(GROUP);
 			assertThat(entry.proofUrl()).startsWith("http");
@@ -41,20 +42,26 @@ class EprelCuratedMatchTableTest {
 				case "Dev (GOU-4049)" -> "QA (GOU-4050)";
 				case "Dev (GOU-4065)" -> "QA (GOU-4066)";
 				case "Dev (GOU-4095)" -> "QA (GOU-4096)";
+				case "Dev (GOU-4197)" -> "QA (GOU-4198)";
 				default -> "unexpected proposer " + entry.proposer();
 			});
 		});
 		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4049)"))).hasSize(136);
 		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4065)"))).hasSize(73);
 		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4095)"))).hasSize(82);
+		assertThat(table.entries().stream().filter(entry -> entry.proposer().equals("Dev (GOU-4197)"))).hasSize(53);
 		// 30 numbers of the trial, 13 new ones: the g06 power of lot 1 takes the trial's 2348185; 11 for models 11 to 20;
-		// 10 for models 21 to 30 (realme C100x and C100 5G share model 27, the C100 5G is left out).
-		assertThat(table.entries().stream().map(Entry::eprelRegistrationNumber).distinct()).hasSize(43 + 11 + 10);
+		// 10 for models 21 to 30 (realme C100x and C100 5G share model 27, the C100 5G is left out); 12 for models 31
+		// to 40 (Oppo A6x and A6 split by GTIN into 4G and 5G).
+		assertThat(table.entries().stream().map(Entry::eprelRegistrationNumber).distinct())
+				.hasSize(43 + 11 + 10 + 12);
 		// Abstentions, and POCO C81 Pro (25128PC17Y, suffix not attested, GOU-4066) left out.
 		for (String abstention : List.of("6934663607549", "6932169393508", "6932169393515", "4894461869049",
 				"5025813559533", "3662515087227", "6932204539328", "6932204539311", "6932554435646",
 				// Models 21 to 30: Honor 400 Smart with titles saying 5G (GOU-4096), realme C100 5G (two equal records).
-				"6936520876358", "6936520876365", "6941764486218")) {
+				"6936520876358", "6936520876365", "6941764486218",
+				// Models 31 to 40: Redmi Note 17 without network in the titles, 4G and 5G records alike (GOU-4198).
+				"6932554420321", "6932554420307", "6939093003756")) {
 			assertThat(table.find(abstention, null, List.of())).isEmpty();
 		}
 		// moto g06 power, two equivalent records: the one the verifier's proof names (XT2535-9, no NFC).
@@ -85,6 +92,18 @@ class EprelCuratedMatchTableTest {
 		// realme C100x within the C100 group: RMX5366.
 		assertThat(table.find("6941764489844", null, List.of())).map(Entry::eprelRegistrationNumber)
 				.contains("2644061");
+		// Oppo A6x and A6, groups split by the network of the titles: CPH2819 and CPH2783, CPH2817 and CPH2831.
+		assertThat(table.find("6932169386845", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2511896");
+		assertThat(table.find("6932169392501", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2522993");
+		assertThat(table.find("6932169390187", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2529641");
+		assertThat(table.find("6932169382571", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2552365");
+		// Redmi Note 17 titled 4G: 26012RN62Y, not the 5G record of models 11 to 20 (26081RA18G, 2759229).
+		assertThat(table.find("6939093006566", null, List.of())).map(Entry::eprelRegistrationNumber)
+				.contains("2735085");
 	}
 
 	@Test

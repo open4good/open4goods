@@ -6,7 +6,6 @@
       layout="single-column"
       container="lg"
       background="image"
-      background-image-asset-key="compareBackground"
       :meta="productCount ? compareSummary : undefined"
       class="mb-8"
     >

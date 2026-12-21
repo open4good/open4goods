@@ -69,10 +69,6 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string, params: Record<string, unknown> = {}) => {
       switch (key) {
-        case 'blog.article.readingTime':
-          return `Approx. ${params.minutes} min read`
-        case 'blog.article.updated':
-          return `Updated ${params.date}`
         case 'blog.article.featuredImageAlt':
           return `Featured image for ${params.title}`
         case 'blog.article.empty':

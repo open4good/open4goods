@@ -12,9 +12,9 @@ export const TV_DEFAULT_RESOLUTION: TvResolution = '4k'
 /** Screen sizes (inches) sold on the market, the recommendation is one of them. */
 export const TV_STANDARD_SIZES = [32, 40, 43, 50, 55, 65, 75, 85] as const
 
-/** Divisors of the viewing distance (cm) giving the largest then the smallest comfortable diagonal. */
+/** Divisors of the viewing distance (cm), 4K = the article rule (recul = diagonale × 1,2 à 1,5), giving the largest then the smallest comfortable diagonal. */
 const DISTANCE_DIVISORS: Record<TvResolution, { min: number; max: number }> = {
-  '4k': { min: 1.6, max: 1.2 },
+  '4k': { min: 1.5, max: 1.2 },
   'full-hd': { min: 2.0, max: 1.6 },
 }
 
