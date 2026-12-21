@@ -41,6 +41,14 @@ v2:
         params:
           quantileLow: 0.02
           quantileHigh: 0.98
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: neither the scoring nor methodologyRevision
+  # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
+  # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
+  criteriaChecks:
+    # kWh/cycle: the bounds of parsers.bounds.OVEN_ENERGY_CONSUMPTION_CYCLE (GOU-4589); the 0.01 of two cookers
+    # rated 20/20 on 19/12/2026 is outside.
+    OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT: {min: 0.2, max: 3.0, officialSource: true}
+    CLASSE_ENERGY: {officialSource: true}
 yamlPrompt: "---\nkey: \"impactscore-generation\"\naiService: \"GEMINI\"\nsystemPrompt: \"Tu es un agent expert en évaluation\
   \ environnementale des produits électriques et electroniques.\\nAdopte une démarche d'expert en analyse du cycle de vie\
   \ des produits.\\nNous allons travailler sur des Fours\\nNe fournir en réponse que du JSON, conformément à la structure\

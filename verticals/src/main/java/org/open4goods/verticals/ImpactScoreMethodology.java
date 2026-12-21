@@ -118,7 +118,7 @@ public final class ImpactScoreMethodology {
 
 	/**
 	 * Every rule of the design, section 1.2: {@link #blockingErrors} plus the validity of a {@code v2} block not yet
-	 * active, so that a block merged dark is valid before the switch.
+	 * active, so that a block merged dark is valid before the switch, and of the post-batch checks of the criteria.
 	 *
 	 * @param config   the ImpactScore configuration
 	 * @param vertical the vertical, for the criteria check
@@ -129,6 +129,32 @@ public final class ImpactScoreMethodology {
 		if (!config.isV2Active() && config.getV2() != null) {
 			errors.addAll(v2Errors(config.getV2(), vertical));
 		}
+		if (config.getV2() != null) {
+			errors.addAll(criteriaCheckErrors(config.getV2()));
+		}
+		return errors;
+	}
+
+	/**
+	 * Errors of the post-batch checks (GOU-4773): each check belongs to a criterion weighted by the V2 matrix, checks
+	 * something, and its {@code min} is not above its {@code max}. Never blocking: the checks feed the guard only.
+	 */
+	private static List<String> criteriaCheckErrors(ImpactScoreV2Config v2) {
+		List<String> errors = new ArrayList<>();
+		if (v2.getCriteriaChecks() == null) {
+			return errors;
+		}
+		Map<String, Double> weights = v2.getCriteriasPonderation() == null ? Map.of() : v2.getCriteriasPonderation();
+		v2.getCriteriaChecks().forEach((criterion, check) -> {
+			if (!weights.containsKey(criterion)) {
+				errors.add("v2.criteriaChecks " + criterion + " is not weighted by v2.criteriasPonderation");
+			}
+			if (check == null || (check.getMin() == null && check.getMax() == null && !check.isOfficialSource())) {
+				errors.add("v2.criteriaChecks " + criterion + " checks nothing");
+			} else if (check.getMin() != null && check.getMax() != null && check.getMin() > check.getMax()) {
+				errors.add("v2.criteriaChecks " + criterion + ": min " + check.getMin() + " is above max " + check.getMax());
+			}
+		});
 		return errors;
 	}
 

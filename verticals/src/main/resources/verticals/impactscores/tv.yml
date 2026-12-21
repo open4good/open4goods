@@ -85,6 +85,23 @@ v2:
         params:
           fixedMin: 0.0
           fixedMax: 2.0
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: neither the scoring nor methodologyRevision
+  # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
+  # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
+  criteriaChecks:
+    # W: 7.4 to 360 on 13/11/2026 (p98 173).
+    POWER_CONSUMPTION_SDR: {min: 3.0, max: 600.0, officialSource: true}
+    # W/dm2: SDR power over the screen area, about 0.5 to 2 (69.8 W on 83 dm2 at the median).
+    POWER_DENSITY_SDR: {min: 0.1, max: 5.0}
+    # W: p98 0.5 (off) and 2 (networked standby, 5.7 at most) on 13/11/2026; the 110 W off measured then is outside.
+    POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
+    POWER_CONSUMPTION_STANDBY_NETWORKD: {min: 0.0, max: 10.0, officialSource: true}
+    REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0, officialSource: true}
+    CLASSE_ENERGY_SDR: {officialSource: true}
+    CLASSE_ENERGY_HDR: {officialSource: true}
+    MINAVAILABILITYSPAREPARTSYEARS: {officialSource: true}
+    MINAVAILABILITYSOFTWAREUPDATESYEARS: {officialSource: true}
+    MINGUARANTEEDSUPPORTYEARS: {officialSource: true}
 yamlPrompt: "---\nkey: \"impactscore-generation\"\naiService: \"GEMINI\"\nsystemPrompt: \"Tu es un agent expert en évaluation\
   \ environnementale des produits électriques et electroniques.\\nAdopte une démarche d'expert en analyse du cycle de vie\
   \ des produits.\\nNous allons travailler sur des Téléviseurs\\nNe fournir en réponse que du JSON, conformément à la structure\

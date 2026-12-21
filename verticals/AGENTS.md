@@ -159,6 +159,11 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - In a governed matrix, `range` of the attribute is the plausible range. When `parsers.bounds.{KEY}` is also set,
   both must be equal (`min` and `max`), else the loader refuses the vertical (GOU-3910): remove the bound or align
   it, never keep two different ranges.
+- `v2.criteriaChecks.{CRITERION}` of `impactscores/{vertical-id}.yml` (`min`, `max`, `officialSource`, GOU-4773) is
+  passive: only the api post-batch guard reads it and warns on the rated products outside the range, or scored from
+  a non-official source while EPREL or a registry gave a value. Unlike `parsers.bounds`, nothing is dropped and no
+  score changes, and `methodologyRevision` does not hash it.
+  Rules: `docs/ImpactScore_Computation.md`, section 6.
 - `parsers.warranty.eprelOnlyWhenPresent: true` (smartphones only, GOU-3097) makes a readable EPREL warranty the
   only source of WARRANTY: every GTIN of a model gets the warranty of the model. Without one, and in the other
   verticals, the longest warranty of the sources wins.

@@ -36,3 +36,11 @@ v2:
     - level: poor
       minBetterThan: 0.0
   criteriaScoring: {}
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: neither the scoring nor methodologyRevision
+  # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
+  # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
+  criteriaChecks:
+    # kWh/year: orders of magnitude around the EPREL values (about 100 to 450), not measured in prod.
+    ENERGY_CONSUMPTION_ANNUAL: {min: 30.0, max: 1000.0, officialSource: true}
+    NOISE_LEVEL: {officialSource: true}
+    CLASSE_ENERGY: {officialSource: true}

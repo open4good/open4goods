@@ -1039,7 +1039,7 @@ public class BatchService {
 			logger.error("EPREL match metrics could not be recorded for vertical {}", vertical.getId(), e);
 		}
 		try {
-			ImpactScoreBatchGuard.Report report = impactScoreGuard.verify(vertical.getId(), scorable);
+			ImpactScoreBatchGuard.Report report = impactScoreGuard.verify(vertical, scorable);
 			if (report.blocking()) {
 				logger.error("ImpactScore checks failed for vertical {} : nothing is indexed for this run", vertical.getId());
 				return false;

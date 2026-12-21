@@ -103,6 +103,25 @@ class ImpactScoreConfigTest {
         assertThat(config.isEprelRequired()).isTrue();
     }
 
+    /** GOU-4773: the post-batch checks feed the guard only, the revision of the scores does not move with them. */
+    @Test
+    void criteriaChecksLeaveTheRevisionUnchanged() {
+        ImpactScoreConfig config = config();
+        config.setMethodologyVersion(2);
+        String before = config.getMethodologyRevision();
+        ImpactScoreCriterionCheck check = new ImpactScoreCriterionCheck();
+        check.setMin(0.2);
+        check.setMax(3.0);
+        check.setOfficialSource(true);
+        config.getV2().getCriteriaChecks().put("A", check);
+        config.refreshMethodologyRevision();
+        assertThat(config.getMethodologyRevision()).isEqualTo(before);
+        assertThat(config.criteriaChecks()).containsEntry("A", check);
+        assertThat(check.isOutOfRange(0.01)).isTrue();
+        assertThat(check.isOutOfRange(0.2)).isFalse();
+        assertThat(check.isOutOfRange(3.1)).isTrue();
+    }
+
     @Test
     void revisionIsStableAndFollowsTheActiveMatrix() {
         ImpactScoreConfig config = config();
