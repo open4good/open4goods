@@ -103,7 +103,9 @@ const bannerBreadcrumbs = computed(() =>
     ? props.breadcrumbs.map(item => ({ title: item.label, link: item.href }))
     : [{ title: t('navigation.home'), link: '/' }, { title: props.title }]
 )
-const hasBannerIntro = computed(() =>
+// Read at render, not in a `computed`: `useSlots()` is not reactive, so a computed would keep the slots of the
+// first render and drop a slot the page adds later (`/comparer` back link once the products load, GOU-4690).
+const hasBannerIntro = () =>
   Boolean(
     slots.subtitle ||
     slots.description ||
@@ -111,18 +113,14 @@ const hasBannerIntro = computed(() =>
     props.descriptionBlocId ||
     props.descriptionHtml
   )
-)
-const hasBannerAction = computed(() =>
+const hasBannerAction = () =>
   Boolean(slots.actions || slots.default || props.primaryCta)
-)
 // Shown in a 2 or 3 columns layout only.
-const hasBannerMedia = computed(
-  () =>
-    props.showMedia &&
-    hasMediaColumn.value &&
-    (Boolean(slots.media) ||
-      (props.mediaType === 'card' && Boolean(props.heroCard)))
-)
+const hasBannerMedia = () =>
+  props.showMedia &&
+  hasMediaColumn.value &&
+  (Boolean(slots.media) ||
+    (props.mediaType === 'card' && Boolean(props.heroCard)))
 
 // === Event Handlers ===
 const handlePrimaryCta = () => {
@@ -141,7 +139,7 @@ const handlePrimaryCta = () => {
       :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
       :meta="meta"
     >
-      <template v-if="hasBannerIntro" #intro>
+      <template v-if="hasBannerIntro()" #intro>
         <slot name="subtitle">
           <p v-if="subtitle">{{ subtitle }}</p>
         </slot>
@@ -151,7 +149,7 @@ const handlePrimaryCta = () => {
           <div v-else-if="descriptionHtml" v-html="descriptionHtml" />
         </slot>
       </template>
-      <template v-if="hasBannerAction" #action>
+      <template v-if="hasBannerAction()" #action>
         <!-- One action only: actions slot, then default slot, then primaryCta. -->
         <slot v-if="$slots.actions" name="actions" />
         <slot v-else-if="$slots.default" />
@@ -169,7 +167,7 @@ const handlePrimaryCta = () => {
         </v-btn>
       </template>
     </PageBanner>
-    <v-container v-if="hasBannerMedia" class="page-header__v1-media">
+    <v-container v-if="hasBannerMedia()" class="page-header__v1-media">
       <slot name="media">
         <HeroEducationCard v-if="heroCard" v-bind="heroCard" />
       </slot>
