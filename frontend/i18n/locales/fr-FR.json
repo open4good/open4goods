@@ -4218,6 +4218,50 @@
       "title": "Metriks - Rapports hebdo {'|'} Nudger",
       "source": "Rapport hebdo",
       "empty": "Aucun rapport hebdo n'est encore publié."
+    },
+    "googleCss": {
+      "title": "Metriks - Google CSS {'|'} Nudger",
+      "source": "front-api (Google CSS)",
+      "percent": "{value} %",
+      "notRead": "Pas encore lu",
+      "states": {
+        "no_report": "aucun mode à blanc terminé",
+        "css_disabled": "module CSS désactivé dans cet environnement",
+        "sync_disabled": "synchro désactivée : derniers chiffres connus",
+        "no_verdict": "aucune lecture du verdict terminée",
+        "verdict_disabled": "lecture du verdict désactivée",
+        "absent": "front-api n'expose pas encore le verdict"
+      },
+      "verdict": {
+        "title": "Verdict de Google",
+        "approved": "Fiches approuvées",
+        "pending": "En attente",
+        "disapproved": "Refusées",
+        "approvedPer100": "Approuvées pour 100 détenues",
+        "quota": "Quota Google consommé",
+        "readAt": "Lu le {date} pour le pays {country} · {products} fiches détenues selon Google, dont {noStatus} sans statut pour le pays",
+        "issues": "Anomalies les plus fréquentes"
+      },
+      "eligibility": {
+        "title": "Éligibilité par verticale",
+        "summary": "{eligible} fiches éligibles sur {examined} examinées",
+        "generatedAt": "dernier mode à blanc du {date}",
+        "reasons": "Motifs d'exclusion"
+      },
+      "columns": {
+        "code": "Anomalie",
+        "attribute": "Attribut",
+        "products": "Fiches",
+        "vertical": "Verticale",
+        "examined": "Examinées",
+        "eligible": "Éligibles",
+        "held": "Détenues par Google"
+      },
+      "sync": {
+        "title": "Synchro des dernières 24 h",
+        "lastRunAt": "Dernier passage le {date}",
+        "noRun": "Aucun passage terminé"
+      }
     }
   },
   "relayNudger": {

@@ -4262,6 +4262,50 @@
       "title": "Metriks - Weekly reports {'|'} Nudger",
       "source": "Weekly report",
       "empty": "No weekly report is published yet."
+    },
+    "googleCss": {
+      "title": "Metriks - Google CSS {'|'} Nudger",
+      "source": "front-api (Google CSS)",
+      "percent": "{value} %",
+      "notRead": "Not read yet",
+      "states": {
+        "no_report": "no dry run finished",
+        "css_disabled": "CSS module disabled in this environment",
+        "sync_disabled": "synchronisation disabled: last known figures",
+        "no_verdict": "no read of the verdict finished",
+        "verdict_disabled": "verdict read disabled",
+        "absent": "front-api does not expose the verdict yet"
+      },
+      "verdict": {
+        "title": "Verdict of Google",
+        "approved": "Approved products",
+        "pending": "Pending",
+        "disapproved": "Disapproved",
+        "approvedPer100": "Approved per 100 held",
+        "quota": "Google quota used",
+        "readAt": "Read on {date} for country {country} · {products} products held according to Google, {noStatus} without status for the country",
+        "issues": "Most frequent issues"
+      },
+      "eligibility": {
+        "title": "Eligibility per vertical",
+        "summary": "{eligible} eligible products of {examined} examined",
+        "generatedAt": "last dry run on {date}",
+        "reasons": "Exclusion reasons"
+      },
+      "columns": {
+        "code": "Issue",
+        "attribute": "Attribute",
+        "products": "Products",
+        "vertical": "Vertical",
+        "examined": "Examined",
+        "eligible": "Eligible",
+        "held": "Held by Google"
+      },
+      "sync": {
+        "title": "Synchronisation of the last 24 h",
+        "lastRunAt": "Last run on {date}",
+        "noRun": "No finished run"
+      }
     }
   },
   "relayNudger": {
