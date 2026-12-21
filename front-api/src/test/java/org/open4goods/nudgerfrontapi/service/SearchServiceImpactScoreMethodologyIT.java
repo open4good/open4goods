@@ -30,6 +30,8 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -42,10 +44,6 @@ import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -55,10 +53,10 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * rated) goes after all the rated products in every ImpactScore sort, and enters no ImpactScore filter nor
  * aggregation, against a real Elasticsearch with the production product mapping. A vertical still in version 1 keeps
  * its legacy scores (no version) and its version 1 scores. Run by failsafe (profile {@code it}):
- * {@code mvn -Pit verify -pl front-api -Dit.test=SearchServiceImpactScoreMethodologyIT -Dtest=NONE
- * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl front-api -am -Dit.test=SearchServiceImpactScoreMethodologyIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class SearchServiceImpactScoreMethodologyIT {
 
     private static final String SCORE_FIELD = "scores.ECOSCORE.value";
@@ -78,12 +76,6 @@ class SearchServiceImpactScoreMethodologyIT {
     private static final long F3 = 3_000_000_200_013L;
     private static final long F0 = 3_000_000_200_014L;
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
 
     private SearchService searchService;
@@ -91,7 +83,7 @@ class SearchServiceImpactScoreMethodologyIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

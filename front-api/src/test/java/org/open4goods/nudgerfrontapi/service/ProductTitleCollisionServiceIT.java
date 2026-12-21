@@ -18,6 +18,8 @@ import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.config.properties.TitleColorSuffixProperties;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
@@ -28,10 +30,6 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -42,10 +40,11 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * model, offer names, capacity, colour), against a real Elasticsearch with the production {@code product-mappings.json}.
  * Three colour variants of an iPhone named by its offers share their label; another capacity and another vertical do
  * not. Two Galaxy A17 named by their offers (commercial name), one with {@code "akaModels": [null]} as in production, share their
- * label too (GOU-4054). Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl front-api -Dit.test=ProductTitleCollisionServiceIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * label too (GOU-4054). Run by failsafe (profile {@code it}):
+ * {@code mvn -Pit verify -pl front-api -am -Dit.test=ProductTitleCollisionServiceIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductTitleCollisionServiceIT {
 
     private static final long BLACK = 3_000_000_004_001L;
@@ -56,18 +55,12 @@ class ProductTitleCollisionServiceIT {
     private static final long GALAXY_BLACK = 3_000_000_004_006L;
     private static final long GALAXY_BLUE = 3_000_000_004_007L;
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
 
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

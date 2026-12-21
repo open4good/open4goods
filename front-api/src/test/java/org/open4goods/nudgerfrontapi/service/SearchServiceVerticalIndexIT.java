@@ -35,6 +35,8 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -54,10 +56,6 @@ import org.springframework.data.elasticsearch.core.index.AliasActions;
 import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -67,10 +65,10 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * verticals served by {@code products-verticals}, against a real Elasticsearch. The vertical index uses the
  * production {@code product-mappings.json} with {@code scores} and {@code attributes.indexed} generated as the api's
  * {@code VerticalIndexMappingFactory} does ({@code dynamic: false}, declared keys only). Run by failsafe:
- * {@code mvn -Pit verify -pl front-api -Dit.test=SearchServiceVerticalIndexIT -Dtest=NONE
- * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl front-api -am -Dit.test=SearchServiceVerticalIndexIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class SearchServiceVerticalIndexIT {
 
     private static final long BASE = 3_000_000_400_000L;
@@ -80,12 +78,6 @@ class SearchServiceVerticalIndexIT {
     /** ImpactScore ranking written by the batch: 0 for the worst rated TV, 3 for the best, of 4 rated TVs. */
     private static final Map<Long, Integer> RANKINGS = Map.of(5L, 0, 2L, 1, 1L, 2, 3L, 3);
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
 
     private SearchService global;
@@ -94,7 +86,7 @@ class SearchServiceVerticalIndexIT {
     @BeforeAll
     static void connect() throws IOException {
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(
-                ClientConfiguration.builder().connectedTo(ELASTICSEARCH.getHttpHostAddress()).build()));
+                ClientConfiguration.builder().connectedTo(SharedElasticsearchContainer.httpHostAddress()).build()));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
         SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();
         mappingContext.setSimpleTypeHolder(conversions.getSimpleTypeHolder());

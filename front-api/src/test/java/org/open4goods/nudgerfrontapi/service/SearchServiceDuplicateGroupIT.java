@@ -27,6 +27,8 @@ import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -40,10 +42,6 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -54,10 +52,11 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * Elasticsearch with the production {@code product-mappings.json} ({@code dynamic: strict}, so the
  * {@code duplicateGroup.canonicalised} field must be mapped). The master page stays, a vertical without the flag keeps
  * every page, a stale group of another vertical is ignored and a GTIN typed as the query still finds its page. Run by
- * failsafe (profile {@code it}): {@code mvn -Pit verify -pl front-api -Dit.test=SearchServiceDuplicateGroupIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * failsafe (profile {@code it}):
+ * {@code mvn -Pit verify -pl front-api -am -Dit.test=SearchServiceDuplicateGroupIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class SearchServiceDuplicateGroupIT {
 
     /** The QLK-T18 table-top dishwasher of the issue, master page and duplicate page. */
@@ -69,12 +68,6 @@ class SearchServiceDuplicateGroupIT {
     private static final long OVEN_MASTER = 3_000_000_000_301L;
     private static final long OVEN_DUPLICATE = 3_000_000_000_302L;
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
 
     private SearchService searchService;
@@ -82,7 +75,7 @@ class SearchServiceDuplicateGroupIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
