@@ -93,9 +93,21 @@ if (error.value || !data.value) {
   })
 }
 
+// front-api normalizes the requested slug and answers with the canonical one
+// (GOU-4747): /marques/LG answers 301 to /marques/lg, query kept. An unknown
+// brand, whatever its case, already answered 404 above.
+if (data.value.slug && data.value.slug !== slug) {
+  await navigateTo(
+    {
+      path: `/marques/${encodeURIComponent(data.value.slug)}`,
+      query: route.query,
+    },
+    { redirectCode: 301, replace: true }
+  )
+}
+
 const brandName = computed(() => data.value?.name ?? slug)
-// The slug returned by front-api, not the URL one: an upper-case or alternative
-// slug points to the canonical page.
+// The slug returned by front-api, not the URL one.
 const canonicalSlug = computed(() => data.value?.slug || slug)
 const canonicalUrl = useCanonicalUrl(
   () => `/marques/${encodeURIComponent(canonicalSlug.value)}`

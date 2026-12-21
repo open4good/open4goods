@@ -194,13 +194,18 @@ public class BrandPageService {
      * <p>The enabled verticals are read in their display order. When two canonical names give the same slug (never
      * seen in the referential), the first one in alphabetical order wins and the collision is logged.</p>
      *
-     * @param slug           brand slug, as given by {@link #slug(String)}
+     * <p>The requested slug is normalized by {@link #slug(String)} before the lookup, so the case, accents and
+     * separators of the URL do not matter ({@code LG}, {@code Lg} and {@code lg} give the same page, GOU-4747); the
+     * returned {@link BrandDto#slug()} is always the canonical slug, which the frontend redirects to.</p>
+     *
+     * @param requestedSlug  brand slug as requested, normalized by {@link #slug(String)}
      * @param domainLanguage language of the vertical names and paths
      * @return the brand and its verticals, empty when no brand with a rated product in an enabled vertical has this
      *         slug
      */
-    public Optional<BrandDto> brand(String slug, DomainLanguage domainLanguage) {
-        if (StringUtils.isBlank(slug)) {
+    public Optional<BrandDto> brand(String requestedSlug, DomainLanguage domainLanguage) {
+        String slug = slug(requestedSlug);
+        if (slug.isEmpty()) {
             return Optional.empty();
         }
         ServedBrands served = servedBrands();
