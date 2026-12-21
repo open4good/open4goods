@@ -857,6 +857,7 @@
       "allSubcategories": "Tous",
       "missingBreadcrumbTitle": "Catégorie",
       "infoCardToggle": "Afficher le texte complet",
+      "infoCardCollapse": "Réduire le texte",
       "nudge": {
         "cta": "Assistant",
         "subtitle": "Passe directement aux meilleures pistes de cette catégorie avec un accompagnement guidé.",
