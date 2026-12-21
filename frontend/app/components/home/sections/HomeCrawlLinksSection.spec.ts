@@ -1,61 +1,98 @@
-import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import type { VerticalLink } from '~/composables/categories/useVerticalsLinks'
 import HomeCrawlLinksSection from './HomeCrawlLinksSection.vue'
 
-const vertical = (id: string, guides: string[]): VerticalLink => ({
+const vertical = (
+  id: string,
+  guides: Array<[slug: string, title?: string]>
+): VerticalLink => ({
   id,
-  title: id,
+  title: `Catégorie ${id}`,
   href: `/${id}`,
+  icon: 'mdi-television',
   subCategories: [],
-  guides: guides.map(slug => ({ slug, href: `/${id}/${slug}` })),
+  guides: guides.map(([slug, title]) => ({
+    slug,
+    title,
+    href: `/${id}/${slug}`,
+  })),
 })
 
+const numbered = (prefix: string, count: number): Array<[string, string]> =>
+  Array.from({ length: count }, (_, index) => [
+    `${prefix}-${index + 1}`,
+    `Quel ${prefix} choisir, cas ${index + 1} ?`,
+  ])
+
+const verticals = ref<VerticalLink[]>([])
+
 vi.mock('~/composables/categories/useVerticalsLinks', () => ({
-  useVerticalsLinks: async () =>
-    computed(() => [
-      vertical('televiseurs', ['tv-1', 'tv-2', 'tv-3', 'tv-4']),
-      vertical('smartphones', ['phone-1', 'phone-2', 'phone-3']),
-      vertical('lave-vaisselle', ['dish-1', 'dish-2']),
-      vertical('frigos', [
-        'combien-consomme-un-frigo',
-        'quel-volume-de-frigo-selon-le-nombre-de-personnes',
-      ]),
-    ]),
+  useVerticalsLinks: async () => verticals,
 }))
 
-// GOU-4454: with more than 8 guides, the last guide of a vertical dropped out of the home page.
+const mountSection = async () => {
+  const wrapper = await mountSuspended(HomeCrawlLinksSection)
+  await flushPromises()
+  return wrapper
+}
+
 describe('HomeCrawlLinksSection guides', () => {
-  it('links every guide, the last one of each vertical included', async () => {
-    const wrapper = await mountSuspended(HomeCrawlLinksSection)
-    await flushPromises()
-
-    const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
-
-    expect(hrefs).toHaveLength(11)
-    expect(hrefs).toContain(
-      '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes'
-    )
-    expect(hrefs).toContain('/televiseurs/tv-4')
+  beforeEach(() => {
+    verticals.value = [
+      vertical('televiseurs', numbered('tv', 12)),
+      vertical('fours', []),
+      vertical('frigos', [
+        ...numbered('frigo', 7),
+        ['combien-consomme-un-frigo'],
+      ]),
+    ]
   })
 
-  // GOU-4601: the block lists buying guides only, no random products.
-  it('links guides only, never a product', async () => {
-    const randomProducts = vi.fn(() => [
-      { fullSlug: '/6930265331875-hce200e', slug: 'hce200e', offersCount: 5 },
+  // GOU-4454: a capped list dropped the last guide of a vertical from the home page.
+  it('links every guide, however many, under its real title', async () => {
+    const wrapper = await mountSection()
+
+    const links = wrapper
+      .findAll('a')
+      .map(link => [link.attributes('href'), link.text()])
+
+    expect(links).toEqual([
+      ...numbered('tv', 12).map(([slug, title]) => [
+        `/televiseurs/${slug}`,
+        title,
+      ]),
+      ...numbered('frigo', 7).map(([slug, title]) => [
+        `/frigos/${slug}`,
+        title,
+      ]),
+      ['/frigos/combien-consomme-un-frigo', 'Combien Consomme Un Frigo'],
     ])
-    registerEndpoint('/api/stats/random', randomProducts)
+  })
 
-    const wrapper = await mountSuspended(HomeCrawlLinksSection)
-    await flushPromises()
+  it('heads each list with its category, none for a category without guides', async () => {
+    const wrapper = await mountSection()
 
-    const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
+    expect(
+      wrapper.findAll('h2, h3').map(({ element }) => element.tagName)
+    ).toEqual(['H2', 'H3', 'H3'])
+    const headers = wrapper.findAll('h3')
+    expect(headers.map(header => header.text())).toEqual([
+      'Catégorie televiseurs',
+      'Catégorie frigos',
+    ])
+    expect(headers.every(header => header.find('.v-icon').exists())).toBe(true)
+    expect(wrapper.findAll('ul')).toHaveLength(2)
+  })
 
-    expect(randomProducts).not.toHaveBeenCalled()
-    expect(hrefs).toHaveLength(11)
-    expect(hrefs).not.toContain('/6930265331875-hce200e')
-    expect(wrapper.findAll('h3')).toHaveLength(0)
+  it('renders nothing without any guide', async () => {
+    verticals.value = [vertical('fours', [])]
+    const wrapper = await mountSection()
+
+    expect(wrapper.find('[data-testid="home-crawl-links"]').exists()).toBe(
+      false
+    )
   })
 })

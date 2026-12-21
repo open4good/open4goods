@@ -19,6 +19,10 @@ registerEndpoint('/api/categories', () => [
       },
     ],
     guides: ['quel-volume-de-frigo-selon-le-nombre-de-personnes'],
+    guideTitles: {
+      'quel-volume-de-frigo-selon-le-nombre-de-personnes':
+        'Quel volume de frigo choisir selon le nombre de personnes ?',
+    },
   },
 ])
 
@@ -56,6 +60,49 @@ describe('buildVerticalLinks', () => {
 
     expect(links.map(link => link.href)).toEqual(['/televiseurs'])
   })
+
+  it('carries the title of each guide and the icon of the vertical (GOU-4729)', () => {
+    const vertical = {
+      id: 'tv',
+      verticalHomeUrl: 'televiseurs',
+      mdiIcon: 'mdi-television',
+      guides: ['guide-hdmi', 'guide-blank', 'guide-untitled'],
+      guideTitles: {
+        'guide-hdmi': 'Combien de ports HDMI faut-il sur une TV ?',
+        'guide-blank': ' ',
+      },
+    }
+    const expected = [
+      {
+        slug: 'guide-hdmi',
+        title: 'Combien de ports HDMI faut-il sur une TV ?',
+        href: '/televiseurs/guide-hdmi',
+      },
+      { slug: 'guide-blank', href: '/televiseurs/guide-blank' },
+      { slug: 'guide-untitled', href: '/televiseurs/guide-untitled' },
+    ]
+
+    const [fromVertical] = buildVerticalLinks([vertical])
+    expect(fromVertical?.icon).toBe('mdi-television')
+    expect(fromVertical?.guides).toEqual(expected)
+
+    // The list state has no guides: they come from the extras, as `[slug, title?]`.
+    const { guides: _guides, guideTitles: _titles, ...listEntry } = vertical
+    const [fromExtras] = buildVerticalLinks(
+      [listEntry],
+      [
+        {
+          id: 'tv',
+          guides: [
+            ['guide-hdmi', 'Combien de ports HDMI faut-il sur une TV ?'],
+            ['guide-blank', ' '],
+            ['guide-untitled'],
+          ],
+        },
+      ]
+    )
+    expect(fromExtras?.guides).toEqual(expected)
+  })
 })
 
 // GOU-4454: the list state drops sub-categories and guides (GOU-2801); the links must not.
@@ -86,6 +133,8 @@ describe('useVerticalsLinks', () => {
         guides: [
           {
             slug: 'quel-volume-de-frigo-selon-le-nombre-de-personnes',
+            title:
+              'Quel volume de frigo choisir selon le nombre de personnes ?',
             href: '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes',
           },
         ],

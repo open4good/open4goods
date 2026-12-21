@@ -6,8 +6,10 @@ export interface VerticalLink {
   id: string
   title: string
   href: string
+  icon?: string
   subCategories: Array<{ id: string; title: string; href: string }>
-  guides: Array<{ slug: string; href: string }>
+  /** `title`: front-matter title of the guide, absent when the API sends none. */
+  guides: Array<{ slug: string; title?: string; href: string }>
 }
 
 const joinPath = (base: string, slug: string) =>
@@ -48,12 +50,19 @@ export const buildVerticalLinks = (
       const subCategories: Array<[slug?: string, h1Title?: string]> =
         extra?.subCategories ??
         (vertical.subCategories ?? []).map(sub => [sub.slug, sub.h1Title])
+      const guides: Array<[slug: string, title?: string]> =
+        extra?.guides ??
+        (vertical.guides ?? []).map(slug => [
+          slug,
+          vertical.guideTitles?.[slug],
+        ])
 
       return [
         {
           id: vertical.id,
           title: vertical.verticalHomeTitle?.trim() || vertical.id,
           href: base,
+          icon: vertical.mdiIcon,
           subCategories: subCategories.flatMap(([slug, h1Title]) => {
             const trimmed = slug?.trim()
             return trimmed
@@ -66,12 +75,18 @@ export const buildVerticalLinks = (
                 ]
               : []
           }),
-          guides: (extra?.guides ?? vertical.guides ?? [])
-            .filter(guide => guide?.trim())
-            .map(guide => ({
-              slug: guide.trim(),
-              href: joinPath(base, guide.trim()),
-            })),
+          guides: guides.flatMap(([slug, title]) => {
+            const trimmed = slug?.trim()
+            return trimmed
+              ? [
+                  {
+                    slug: trimmed,
+                    title: title?.trim() || undefined,
+                    href: joinPath(base, trimmed),
+                  },
+                ]
+              : []
+          }),
         },
       ]
     })

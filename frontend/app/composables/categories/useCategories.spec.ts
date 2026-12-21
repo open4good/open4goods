@@ -56,6 +56,7 @@ describe('useCategories composable', () => {
         nudgeToolConfig: { mdiIcon: 'mdi-x' },
         subCategories: [{ id: 's' }],
         guides: ['g'],
+        guideTitles: { g: 'Guide' },
         verticalHomeDescription: 'A long home description',
       },
     ])
@@ -70,7 +71,7 @@ describe('useCategories composable', () => {
     expect(categories.value[0]).not.toHaveProperty('verticalHomeDescription')
   })
 
-  it('serves sub-category and guide slugs apart from the list state (GOU-4454)', async () => {
+  it('serves sub-category and guide links apart from the list state (GOU-4454, GOU-4729)', async () => {
     fetchMock.mockResolvedValueOnce([
       {
         id: 'category-1',
@@ -85,7 +86,8 @@ describe('useCategories composable', () => {
             description: 'x',
           },
         ],
-        guides: ['g'],
+        guides: ['g', 'untitled'],
+        guideTitles: { g: 'Quel guide choisir ?', draft: 'Unlisted guide' },
       },
       { id: 'off', enabled: false, guides: ['hidden'] },
       { id: 'bare', verticalHomeUrl: '/bare' },
@@ -99,11 +101,12 @@ describe('useCategories composable', () => {
       {
         id: 'category-1',
         subCategories: [['silencieux', 'Silencieux']],
-        guides: ['g'],
+        guides: [['g', 'Quel guide choisir ?'], ['untitled']],
       },
     ])
     expect(categories.value[0]).not.toHaveProperty('subCategories')
     expect(categories.value[0]).not.toHaveProperty('guides')
+    expect(categories.value[0]).not.toHaveProperty('guideTitles')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 

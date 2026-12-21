@@ -1,17 +1,28 @@
 <template>
   <section
-    v-if="guides.length"
+    v-if="groups.length"
     class="home-crawl-links"
+    aria-labelledby="home-crawl-links-title"
     data-testid="home-crawl-links"
   >
-    <v-container fluid class="max_large mx-auto px-4 py-8">
-      <h2 class="text-title-large mb-4">{{ t('home.crawlLinks.title') }}</h2>
+    <v-container class="page-column py-8">
+      <h2 id="home-crawl-links-title" class="text-headline-small mt-0 mb-4">
+        {{ t('home.crawlLinks.title') }}
+      </h2>
 
-      <ul class="home-crawl-links__list">
-        <li v-for="guide in guides" :key="guide.href">
-          <NuxtLink :to="guide.href">{{ guide.label }}</NuxtLink>
-        </li>
-      </ul>
+      <div class="home-crawl-links__groups">
+        <div v-for="group in groups" :key="group.id">
+          <h3 class="home-crawl-links__header text-title-large">
+            <v-icon :icon="group.icon" size="24" aria-hidden="true" />
+            {{ group.title }}
+          </h3>
+          <ul class="home-crawl-links__list">
+            <li v-for="guide in group.guides" :key="guide.href">
+              <NuxtLink :to="guide.href">{{ guide.label }}</NuxtLink>
+            </li>
+          </ul>
+        </div>
+      </div>
     </v-container>
   </section>
 </template>
@@ -20,35 +31,59 @@
 import { humanizeSlug } from '~/utils/_product-title'
 import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
-// Enough for every published guide (11 in Dec. 2026): a new guide must not drop out (GOU-4454).
-const MAX_GUIDES = 16
-
 const { t, locale } = useI18n()
 const verticals = await useVerticalsLinks()
 
-// One guide per vertical in turn, so the first verticals do not take every slot (GOU-4454).
-const guides = computed(() => {
-  const perVertical = verticals.value.map(vertical =>
-    vertical.guides.map(guide => ({
-      href: guide.href,
-      label: `${vertical.title} : ${humanizeSlug(guide.slug, locale.value) || guide.slug}`,
+// Every published guide, without a cap: one list per category that has guides (GOU-4454, GOU-4729).
+const groups = computed(() =>
+  verticals.value
+    .filter(vertical => vertical.guides.length)
+    .map(vertical => ({
+      id: vertical.id,
+      title: vertical.title,
+      icon: vertical.icon || 'mdi-shape-outline',
+      guides: vertical.guides.map(({ slug, title, href }) => ({
+        href,
+        label: title || humanizeSlug(slug, locale.value) || slug,
+      })),
     }))
-  )
-  const rounds = Math.max(0, ...perVertical.map(list => list.length))
-  return Array.from({ length: rounds }, (_, round) =>
-    perVertical.flatMap(list => list.slice(round, round + 1))
-  )
-    .flat()
-    .slice(0, MAX_GUIDES)
-})
+)
 </script>
 
 <style scoped lang="sass">
-.home-crawl-links__list
-  list-style: none
-  margin: 0
-  padding: 0
+.home-crawl-links
+  color: rgb(var(--v-theme-text-primary))
 
-  li
-    padding-block: var(--space-4)
+  &__groups
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr))
+    gap: var(--space-24)
+
+  // Section header of the category lists: icon, title, rule under them.
+  &__header
+    display: flex
+    align-items: center
+    gap: var(--space-8)
+    margin: 0
+    padding-block: var(--space-8)
+    border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
+
+    .v-icon
+      color: rgb(var(--v-theme-text-accent))
+
+  &__list
+    margin: 0
+    padding: var(--space-8) 0 0
+    list-style: none
+
+    a
+      display: inline-block
+      padding-block: var(--space-4)
+      color: rgb(var(--v-theme-text-link))
+      text-underline-offset: 2px
+      text-wrap: pretty
+
+      &:focus-visible
+        outline: 2px solid rgb(var(--v-theme-focus-ring))
+        outline-offset: 2px
 </style>
