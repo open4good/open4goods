@@ -8,7 +8,9 @@
 # REGISTRY:fr-indice-durabilite first (ADR 0024).
 # Not weighted by any matrix itself: the V2 matrices of tv and washing-machine
 # read it through REPAIRABILITY_OR_DURABILITY_INDEX, before REPAIRABILITY_INDEX
-# (CTO decision, GOU-2041).
+# (CTO decision, GOU-2041). Listed by the attribute matrices of tv and
+# washing-machine only, the two categories where it is legal: on a dishwasher a
+# merchant value would replace the official repairability index (GOU-4668).
 # Coverage snapshot (GOU-1875 annex): no merchant key found yet in products-moustik.
 # ============================================================================
 

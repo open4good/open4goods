@@ -359,7 +359,8 @@ class VerticalYamlValidationTest {
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
         // GOU-4406: v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12)
         Map.entry("verticals/impactscores/air-conditioner.yml", "b3c5b48ad1f598d8b8a473cc89067ad81169672c5a9928fcd5d3a49175fd60de"),
-        Map.entry("verticals/impactscores/dishwasher.yml", "9aa5f1dca0c48c4f766ca8832e8acd9d4d262e7e8553ef11cee9c7492ce6fc09"),
+        // GOU-4668: comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12)
+        Map.entry("verticals/impactscores/dishwasher.yml", "ccb210efa9e8f4f9685fe23c003f426a177a9673adae43cb254114af1c0d7deb"),
         Map.entry("verticals/impactscores/freezer.yml", "560d41318734bab4497bf46c81a7f4c80e6cb12d79bd7d93236098c6ec0776d0"),
         // GOU-4622: OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12)
         Map.entry("verticals/impactscores/oven.yml", "5170bf8e35919442f68255bac46fdb460a960dab2d97697206112a6ec5b21712"),
@@ -1038,7 +1039,8 @@ class VerticalYamlValidationTest {
 
     /**
      * GOU-2041: the derived criterion reads the durability index first, never from merchant data itself; GOU-3309
-     * extends it to the dishwasher V2.
+     * extends it to the dishwasher V2, where the durability index is not legal: the dishwasher matrix does not list
+     * it, so its criterion reads the repairability index only (GOU-4668).
      */
     @Test
     void repairabilityOrDurabilityCriterionReadsDurabilityFirst() {
@@ -1048,7 +1050,12 @@ class VerticalYamlValidationTest {
                 .getAttributeConfigByKey("REPAIRABILITY_OR_DURABILITY_INDEX");
             assertThat(derived).as("derived criterion of %s", id).isNotNull();
             assertThat(derived.isAsScore()).isTrue();
-            assertThat(derived.getScoreSources()).containsExactly("DURABILITY_INDEX", "REPAIRABILITY_INDEX");
+            if ("dishwasher".equals(id)) {
+                assertThat(vertical.getAttributesConfig().getAttributeConfigByKey("DURABILITY_INDEX")).isNull();
+                assertThat(derived.getScoreSources()).containsExactly("REPAIRABILITY_INDEX");
+            } else {
+                assertThat(derived.getScoreSources()).containsExactly("DURABILITY_INDEX", "REPAIRABILITY_INDEX");
+            }
             assertThat(derived.getSynonyms()).as("never read from merchant data").isEmpty();
             assertThat(derived.getScoring().getNormalization().getMethod().name()).isEqualTo("MINMAX_FIXED");
             assertThat(derived.getScoring().getNormalization().getParams().getFixedMin()).isEqualTo(0.0);

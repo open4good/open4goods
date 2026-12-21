@@ -1486,63 +1486,6 @@
       "asScore" : true,
       "attributeValuesOrdering" : "MAPPED",
       "attributeValuesReverseOrder" : false,
-      "faIcon" : "mdi-shield-check",
-      "filteringType" : "NUMERIC",
-      "impactBetterIs" : "GREATER",
-      "key" : "DURABILITY_INDEX",
-      "name" : {
-        "default" : "Durability index",
-        "fr" : "Indice de durabilité"
-      },
-      "parser" : {
-        "deleteTokens" : [ "/10", "/ 10", "SUR 10" ],
-        "lowerCase" : false,
-        "normalize" : true,
-        "removeParenthesis" : false,
-        "trim" : true,
-        "upperCase" : true
-      },
-      "preferredSources" : [ "fr-indice-durabilite" ],
-      "referentials" : {
-        "empty" : true
-      },
-      "scoreDescription" : {
-        "fr" : "L'indice de durabilité de l'objet, note officielle sur 10"
-      },
-      "scoreTitle" : {
-        "en" : "Durability index",
-        "fr" : "Indice de durabilité"
-      },
-      "scoreUtility" : {
-        "en" : "A higher index means a more durable product: fewer replacements, so lower manufacturing and end-of-life impacts.",
-        "fr" : "Un indice élevé indique un produit plus durable : moins de remplacements, donc moins d'impacts de fabrication et de fin de vie."
-      },
-      "scoring" : {
-        "degenerateDistributionPolicy" : "FALLBACK",
-        "missingValuePolicy" : "NEUTRAL",
-        "normalization" : {
-          "method" : "MINMAX_FIXED",
-          "params" : {
-            "fixedMax" : 10.0,
-            "fixedMin" : 0.0,
-            "greaterIsPass" : true,
-            "sigmaK" : 2.0
-          }
-        },
-        "scale" : {
-          "max" : 5.0,
-          "min" : 0.0
-        },
-        "transform" : "NONE"
-      },
-      "synonyms" : {
-        "all" : [ "DURABILITY INDEX", "INDICE DE DURABILITE", "FRENCH DURABILITY INDEX", "L’INDICE DE DURABILITÉ", "DURABILITY_INDEX", "INDICE DE DURABILITÉ", "INDICE DE DURABILITÉ (NOTE SUR 10)", "INDICE DURABILITÉ" ]
-      },
-      "userBetterIs" : "GREATER"
-    }, {
-      "asScore" : true,
-      "attributeValuesOrdering" : "MAPPED",
-      "attributeValuesReverseOrder" : false,
       "faIcon" : "mdi-tools",
       "filteringType" : "NUMERIC",
       "impactBetterIs" : "GREATER",
@@ -1567,7 +1510,7 @@
         "en" : "The durability index of the product when known, else its repairability index, official score out of 10",
         "fr" : "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10"
       },
-      "scoreSources" : [ "DURABILITY_INDEX", "REPAIRABILITY_INDEX" ],
+      "scoreSources" : [ "REPAIRABILITY_INDEX" ],
       "scoreTitle" : {
         "en" : "Repairability or durability index (official score out of 10)",
         "fr" : "Indice de réparabilité ou de durabilité (note officielle sur 10)"

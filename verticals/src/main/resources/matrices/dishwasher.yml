@@ -4,7 +4,7 @@
 # then icecat.biz), then ANY. The featuredValues and exclusions of matrices/_default.yml apply before the
 # ones of this file. Increment matrixVersion on every change of this file.
 vertical: "dishwasher"
-matrixVersion: 1
+matrixVersion: 2
 status: legacy
 icecatCategoryId: -1
 attributes:
@@ -160,10 +160,6 @@ attributes:
         icecatFeatureId: 33219
       - source: "ICECAT"
         icecatFeatureId: 5486
-      - source: "ANY"
-  - key: "DURABILITY_INDEX"
-    sources:
-      - source: "REGISTRY:fr-indice-durabilite"
       - source: "ANY"
   - key: "REPAIRABILITY_OR_DURABILITY_INDEX"
     sources:

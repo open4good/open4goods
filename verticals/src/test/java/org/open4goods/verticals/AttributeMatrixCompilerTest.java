@@ -71,6 +71,45 @@ class AttributeMatrixCompilerTest {
 		assertThat(preferredSources(MatrixStatus.LEGACY, "MERCHANT", "ICECAT", "ANY")).isNull();
 	}
 
+	/**
+	 * GOU-4668: a derived attribute reads only the sources its matrix lists, so a dishwasher never reads a durability
+	 * index; a source missing from the catalogue is kept for the validation to refuse.
+	 */
+	@Test
+	void aDerivedAttributeReadsOnlyTheSourcesItsMatrixLists() {
+		AttributeConfig derived = new AttributeConfig();
+		derived.setKey("DERIVED");
+		derived.setScoreSources(List.of("DURABILITY", "REPAIRABILITY", "TYPO"));
+		AttributeMatrixCompiler catalogue = new AttributeMatrixCompiler(Map.of("DERIVED", derived,
+				"DURABILITY", attribute("DURABILITY"), "REPAIRABILITY", attribute("REPAIRABILITY")),
+				new SerialisationService().getYamlMapper());
+
+		assertThat(scoreSources(catalogue, "DERIVED", "DURABILITY", "REPAIRABILITY"))
+				.containsExactly("DURABILITY", "REPAIRABILITY", "TYPO");
+		assertThat(scoreSources(catalogue, "DERIVED", "REPAIRABILITY")).containsExactly("REPAIRABILITY", "TYPO");
+		assertThat(scoreSources(catalogue, "DERIVED")).as("none listed: left for the validation to refuse")
+				.containsExactly("DURABILITY", "REPAIRABILITY", "TYPO");
+		assertThat(derived.getScoreSources()).as("catalogue entry unchanged")
+				.containsExactly("DURABILITY", "REPAIRABILITY", "TYPO");
+	}
+
+	private static List<String> scoreSources(AttributeMatrixCompiler catalogue, String... keys) {
+		List<MatrixAttribute> attributes = new ArrayList<>();
+		for (String key : keys) {
+			MatrixAttribute attribute = new MatrixAttribute();
+			attribute.setKey(key);
+			MatrixSource source = new MatrixSource();
+			source.setSource("ANY");
+			attribute.setSources(List.of(source));
+			attributes.add(attribute);
+		}
+		AttributeMatrix matrix = new AttributeMatrix();
+		matrix.setVertical("dishwasher");
+		matrix.setStatus(MatrixStatus.LEGACY);
+		matrix.setAttributes(attributes);
+		return catalogue.compile(matrix, null).getAttributeConfigByKey("DERIVED").getScoreSources();
+	}
+
 	private List<String> preferredSources(MatrixStatus status, String... sources) {
 		MatrixAttribute attribute = new MatrixAttribute();
 		attribute.setKey("WEIGHT");
@@ -89,8 +128,12 @@ class AttributeMatrixCompilerTest {
 	}
 
 	private static AttributeConfig weight() {
-		AttributeConfig weight = new AttributeConfig();
-		weight.setKey("WEIGHT");
-		return weight;
+		return attribute("WEIGHT");
+	}
+
+	private static AttributeConfig attribute(String key) {
+		AttributeConfig attribute = new AttributeConfig();
+		attribute.setKey(key);
+		return attribute;
 	}
 }
