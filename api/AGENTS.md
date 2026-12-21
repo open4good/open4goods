@@ -741,8 +741,9 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
     mapping) n'en fait pas un échec. Le log du flux dit pourquoi (`Read FAILED in the feed read journal: ...`).
   - `INTERRUPTED` : l'api s'arrête pendant la lecture (`FeedIndexingService.destroy`). La fin que le worker atteint
     ensuite est ignorée : une lecture se termine une fois. Une lecture qui se termine une fois l'arrêt lancé est aussi
-    `INTERRUPTED`, et les workers ne prennent plus de nouveau flux. Une lecture encore en cours dans le fichier relu
-    au démarrage (JVM tuée sans arrêt propre) est relue `INTERRUPTED`.
+    `INTERRUPTED`. Les workers ne prennent plus de flux : ceux encore en file sont retirés et terminés sans lecture
+    (ils relâchent le marqueur de déploiement, GOU-3118), et aucun flux n'est plus mis en file. Une lecture encore en
+    cours dans le fichier relu au démarrage (JVM tuée sans arrêt propre) est relue `INTERRUPTED`.
 - **Fichier** : `feed-read-journal-file` (défaut `<root-folder>/batch-reports/feed-read-journal.json`), écrit à
   chaque début et fin de lecture par un `.tmp` renommé, relu au démarrage. Un fichier illisible est renommé
   `<nom>.corrupt-<epoch ms>` (log `ERROR`) et le journal repart vide. Pas de purge : une clé qui n'est plus lue reste

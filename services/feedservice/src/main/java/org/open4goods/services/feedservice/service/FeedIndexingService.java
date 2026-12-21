@@ -125,9 +125,13 @@ public class FeedIndexingService implements HealthIndicator {
      *
      * @param config             the datasource
      * @param datasourceConfName its configuration name, used when the datasource has none
-     * @return true when queued, false when already queued or being read, or when interrupted
+     * @return true when queued, false when already queued or being read, when the api stops, or when interrupted
      */
     public boolean start(final DataSourceProperties config, final String datasourceConfName) {
+        if (stopping) {
+            LOGGER.info("Api shutdown: feed {} not queued", datasourceConfName);
+            return false;
+        }
         String queueKey = queueKey(config, datasourceConfName);
         if (!queuedOrRead.add(queueKey)) {
             LOGGER.info("Feed {} is already queued or being read, not queued again", datasourceConfName);
@@ -238,7 +242,7 @@ public class FeedIndexingService implements HealthIndicator {
      * Logs, in the main log and in the feed log, the imports cut by the api shutdown and the feeds left in the
      * queue: a stopped JVM never reaches the end of the import (GOU-3118). The read listener records the reads in
      * progress as {@link FeedReadOutcome#INTERRUPTED}, and so is any read ending afterwards; workers take no new feed
-     * (GOU-4801).
+     * and the queued feeds are removed from the queue and ended (GOU-4801).
      */
     @PreDestroy
     public void destroy() {
@@ -250,6 +254,10 @@ public class FeedIndexingService implements HealthIndicator {
         if (queued > 0) {
             LOGGER.error("Api shutdown: {} queued feeds will not be imported before the next feed indexation", queued);
         }
+        // No worker takes them any more: they end now, releasing the deployment marker (GOU-3118) and their queue key
+        List<QueuedFeed> left = new ArrayList<>();
+        queue.drainTo(left);
+        left.forEach(this::ended);
         for (final String provider : runningJobs.keySet().stream().collect(Collectors.toSet())) {
             stop(provider);
         }

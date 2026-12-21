@@ -163,22 +163,34 @@ class FeedIndexingServiceTest {
     }
 
     /**
-     * Once the api stops, a worker takes no new feed and ends: the queued feeds wait for the next pass.
+     * Once the api stops, the queued feeds end without being read (they release the deployment marker), and a worker
+     * takes no new feed and ends.
      */
     @Test
-    void workersTakeNoNewFeedOnceTheApiStops() throws Exception {
+    void noFeedIsReadOnceTheApiStops() throws Exception {
         DataSourceProperties darty = datasource("darty.yml", "https://darty.example/feed.csv");
+        DataSourceProperties fnac = datasource("fnac.yml", "https://fnac.example/feed.csv");
         service.start(darty, "darty.yml");
-        service.destroy();
-        FeedIndexingWorker worker = new FeedIndexingWorker(service, mock(DataFragmentCompletionService.class),
-                mock(DataFragmentIndexer.class), 10, "logs", mock(RemoteFileCachingService.class));
+        service.start(fnac, "fnac.yml");
 
+        service.destroy();
+
+        assertThat(service.getQueue()).isEmpty();
+        assertThat(queuedNotifications).hasValue(2);
+        assertThat(endedNotifications).hasValue(2);
+        RemoteFileCachingService downloads = mock(RemoteFileCachingService.class);
+        FeedIndexingWorker worker = new FeedIndexingWorker(service, mock(DataFragmentCompletionService.class),
+                mock(DataFragmentIndexer.class), 10, "logs", downloads);
+        // No feed is queued during the shutdown
+        assertThat(service.start(darty, "darty.yml")).isFalse();
+        assertThat(service.getQueue()).isEmpty();
+        assertThat(queuedNotifications).hasValue(2);
         Thread thread = new Thread(worker);
         thread.start();
         thread.join(5_000);
 
         assertThat(thread.isAlive()).isFalse();
-        assertThat(service.getQueue()).containsExactly(darty);
+        org.mockito.Mockito.verifyNoInteractions(downloads);
     }
 
     private static DataSourceProperties datasource(String configName, String url) {

@@ -97,8 +97,9 @@ URL. The outcome (`FeedReadOutcome`) is:
   alone, an error page served with HTTP 200); errors on single lines do not fail the read, the feed log says why
   (`Read FAILED in the feed read journal: ...`);
 - `INTERRUPTED`: reported by `FeedIndexingService.destroy()` for the read in progress at the api shutdown; the end of
-  that read, if the JVM still reaches it, is not reported. Once `destroy()` ran, any read that ends is `INTERRUPTED`
-  and the workers take no new feed.
+  that read, if the JVM still reaches it, is not reported. Once `destroy()` ran, any read that ends is `INTERRUPTED`,
+  the feeds left in the queue are removed and ended without being read (they release the deployment marker), no feed
+  is queued any more and the workers stop.
 
 The api keeps the journal in a file (`FeedReadJournalService`, see `api/AGENTS.md`) and queues the feeds of each
 pass from the oldest last `OK` read to the most recent.
