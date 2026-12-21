@@ -121,3 +121,34 @@ test.describe('1366 px screen, desktop User-Agent', () => {
     expect(resultsBox!.x).toBeGreaterThan(sidebarBox!.x + sidebarBox!.width)
   })
 })
+
+// The sort select kept no floor on desktop: the grid gave the free room to the search and the
+// select shrank to 47 px, label and value hidden (GOU-4706).
+for (const [width, height, userAgent, minWidth] of [
+  [1024, 768, DESKTOP_UA, 200],
+  [1400, 1000, DESKTOP_UA, 200],
+  [1920, 1100, DESKTOP_UA, 200],
+  [390, 844, MOBILE_UA, 130],
+] as const) {
+  test.describe(`${width} px screen, sort select`, () => {
+    test.use({ viewport: { width, height }, userAgent })
+
+    test(`${PATH} shows the sort label and value`, async ({ page }) => {
+      const response = await page.goto(PATH)
+      expect(response?.status()).toBe(200)
+      await page.waitForLoadState('networkidle')
+
+      const select = page.getByTestId('results-toolbar-sort-select')
+      await expect(select).toBeVisible()
+      const box = await select.boundingBox()
+      expect(box?.width).toBeGreaterThanOrEqual(minWidth)
+
+      const toolbar = await page
+        .locator('.category-results-toolbar')
+        .boundingBox()
+      expect(box!.x + box!.width).toBeLessThanOrEqual(
+        toolbar!.x + toolbar!.width
+      )
+    })
+  })
+}

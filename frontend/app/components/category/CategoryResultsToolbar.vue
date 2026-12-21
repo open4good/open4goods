@@ -354,9 +354,11 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     align-items: center
     gap: var(--space-8)
 
+  // A floor: the grid column of the desktop toolbar gives its free room to the search, and a
+  // select without one shrank to 47 px, label and value hidden (GOU-4706).
   &__sort-select
     flex: 0 1 220px
-    min-width: 0
+    min-width: 200px
 
   &__sort-order
     flex-shrink: 0
