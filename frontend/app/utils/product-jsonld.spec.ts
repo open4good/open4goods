@@ -254,16 +254,16 @@ describe('product-jsonld', () => {
       ).toBe('Electrolux E62LB200S, lave-vaisselle : score impact 13,8/20.')
     })
 
-    it('falls back to the Open Graph description', () => {
+    it('falls back to the punchline, never to the Open Graph description', () => {
       expect(
         descriptionOf({
           metaDescription: '   ',
-          ogDescription: 'Open Graph text',
+          ogDescription: 'productMetaOpenGraphDescription',
         })
-      ).toBe('Open Graph text')
+      ).toBe('Best product ever')
     })
 
-    it('falls back to the punchline last', () => {
+    it('falls back to the punchline without any meta description', () => {
       expect(descriptionOf({})).toBe('Best product ever')
     })
 

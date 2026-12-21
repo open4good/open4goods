@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 /**
@@ -80,6 +81,9 @@ test('the product page payload keeps the vertical config and the release body ou
 test('the Product JSON-LD description is the meta description alone (GOU-4776)', async ({
   page,
 }) => {
+  const fixture = JSON.parse(
+    readFileSync(new URL('./fixtures/product-tv.json', import.meta.url), 'utf8')
+  ) as { body: { names: { metaDescription: string } } }
   const response = await page.goto(PRODUCT_PATH)
   expect(response?.status()).toBe(200)
 
@@ -89,12 +93,13 @@ test('the Product JSON-LD description is the meta description alone (GOU-4776)',
   const nodes = blocks.flatMap(block => {
     const parsed = JSON.parse(block) as {
       '@graph'?: Array<Record<string, unknown>>
-    }
-    return parsed['@graph'] ?? [parsed as Record<string, unknown>]
+    } | null
+    return (
+      parsed?.['@graph'] ?? (parsed ? [parsed as Record<string, unknown>] : [])
+    )
   })
   const product = nodes.find(node => node['@type'] === 'Product')
-  // names.metaDescription of tests/ci/fixtures/product-tv.json, with no generated sentence joined by « - ».
-  expect(product?.description).toBe(
-    'Philips 40PFS6009/12, TV : score impact 14.8/20, 40", LED, prix : 329,98 €. Comparez les offres sur Nudger.'
-  )
+  // The meta description of the fixture, with no generated sentence joined by « - ».
+  expect(product?.description).toBe(fixture.body.names.metaDescription)
+  expect(product?.description).not.toContain(' - Comparez')
 })

@@ -2296,8 +2296,8 @@ const productJsonLdGraph = computed(() => {
     imageUrls: jsonLdImageUrls.value,
     impactScore: impactScoreOutOf20.value,
     // Nudger's own generated summary: the Product description falls back to
-    // it only when the product has no meta or Open Graph description
-    // (one text, never both joined, GOU-4776).
+    // it only when the product has no meta description, as
+    // productMetaDescription does (one text, never both joined, GOU-4776).
     punchline: fallbackSeoMetaDescription.value,
     labels: {
       impactScore: String(t('product.schema.properties.impactScore')),
