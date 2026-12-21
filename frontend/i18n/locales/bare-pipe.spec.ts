@@ -20,6 +20,8 @@ const PLURAL_KEYS = new Set([
   'metriks.revenue.merchants.withoutSale',
   'metriks.revenue.networks.totalExcluding',
   'metriks.revenue.origins.withoutSale',
+  'metriks.searchConsole.delta.position',
+  'metriks.searchConsole.lag',
   'product.docs.pageCount',
   'product.hero.buyBox.compareOffers',
   'product.hero.offersCountLabel',

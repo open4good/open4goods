@@ -6,7 +6,6 @@
       :subtitle="t('team.hero.subtitle')"
       :description-bloc-id="HERO_CORE_BLOC_ID"
       background="image"
-      background-image-asset-key="teamBackground"
       layout="single-column"
       container="xl"
       content-align="center"

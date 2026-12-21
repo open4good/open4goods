@@ -9,9 +9,14 @@
  *   --from         previous tag; defaults to the previous `vX.Y.Z` tag by version, not by date
  *   --output       Markdown with front matter (frontend/app/public/reports/releases/<version>.md); stdout if absent
  *   --body-output  same Markdown without front matter (body of the GitHub Release)
+ *
+ * Usage: node scripts/release-notes.mjs --all --since v1.0.54 --output-dir <directory>
+ *   Writes `<tag>.md` with front matter for every `vX.Y.Z` tag from `--since` on that HEAD contains
+ *   (`git tag --merged HEAD`), overwriting without deleting. Run by every frontend build, beta and prod (GOU-4821).
  */
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const PULL_REQUEST_URL = 'https://github.com/open4good/open4goods/pull/'
@@ -200,6 +205,31 @@ export function previousVersionTag(tags, to) {
   return best?.tag ?? null
 }
 
+/**
+ * `vX.Y.Z` tags (any case) from `since` on, sorted by version; a lowercase tag wins over its `V` twin, as in
+ * frontend/server/utils/releases.ts. `tags` is the output of `git tag --merged HEAD`.
+ */
+export function versionsToGenerate(tags, since) {
+  const floor = parseVersion(since)
+  if (!floor) {
+    throw new Error(`--since ${since} is not a vX.Y.Z tag`)
+  }
+  const byVersion = new Map()
+  for (const tag of tags.map(name => name.trim())) {
+    const version = parseVersion(tag)
+    if (!version || compareVersions(version, floor) < 0) {
+      continue
+    }
+    const key = version.join('.')
+    if (!byVersion.has(key) || tag.startsWith('v')) {
+      byVersion.set(key, { tag, version })
+    }
+  }
+  return [...byVersion.values()]
+    .sort((left, right) => compareVersions(left.version, right.version))
+    .map(({ tag }) => tag)
+}
+
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 })
 
@@ -214,9 +244,9 @@ const refDate = ref => {
   return new Date(date).toISOString()
 }
 
-export function buildReleaseNotes({ from, to }) {
+export function buildReleaseNotes({ from, to, tags }) {
   const previous =
-    from ?? previousVersionTag(git('tag', '--list').split('\n'), to)
+    from ?? previousVersionTag(tags ?? git('tag', '--list').split('\n'), to)
   const range = previous ? `${previous}..${to}` : to
   const subjects = git(
     'log',
@@ -236,24 +266,67 @@ export function buildReleaseNotes({ from, to }) {
   return { body, markdown: frontMatter + body }
 }
 
+/**
+ * Notes of every version from `since` on that HEAD contains, written to `<outputDir>/<tag>.md`. `previous` is still
+ * searched among all the tags, as with `--to`, so both modes write the same file. Throws when no tag is selected:
+ * a checkout without tags or history would otherwise build a site without its recent versions.
+ */
+export function writeAllReleaseNotes({ since, outputDir }) {
+  const versions = versionsToGenerate(
+    git('tag', '--merged', 'HEAD').split('\n'),
+    since
+  )
+  if (versions.length === 0) {
+    throw new Error(
+      `No vX.Y.Z tag from ${since} on in HEAD: fetch the tags and the history (fetch-depth: 0)`
+    )
+  }
+  const tags = git('tag', '--list').split('\n')
+  mkdirSync(outputDir, { recursive: true })
+  for (const to of versions) {
+    const { markdown } = buildReleaseNotes({ to, tags })
+    writeFileSync(path.join(outputDir, `${to}.md`), markdown)
+  }
+  return versions
+}
+
+const FLAGS = ['all']
+const VALUES = ['from', 'to', 'output', 'body-output', 'since', 'output-dir']
+
 const parseArguments = argv => {
   const options = {}
-  for (let index = 0; index < argv.length; index += 2) {
+  for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index]?.replace(/^--/, '')
+    if (FLAGS.includes(name)) {
+      options[name] = true
+      continue
+    }
     const value = argv[index + 1]
-    if (!['from', 'to', 'output', 'body-output'].includes(name) || !value) {
+    if (!VALUES.includes(name) || !value || value.startsWith('--')) {
       throw new Error(`Unexpected argument: ${argv[index]}`)
     }
     options[name] = value
+    index += 1
   }
-  if (!options.to) {
-    throw new Error('--to <tag> is required')
+  if (options.all) {
+    if (!options.since || !options['output-dir']) {
+      throw new Error('--all needs --since <tag> and --output-dir <directory>')
+    }
+    if (
+      options.to ||
+      options.from ||
+      options.output ||
+      options['body-output']
+    ) {
+      throw new Error('--all takes no --to, --from, --output nor --body-output')
+    }
+  } else if (!options.to) {
+    throw new Error('--to <tag> (or --all) is required')
   }
   return options
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const options = parseArguments(process.argv.slice(2))
+const writeOneReleaseNote = options => {
   const { body, markdown } = buildReleaseNotes(options)
   if (options['body-output']) {
     writeFileSync(options['body-output'], body)
@@ -262,5 +335,20 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     writeFileSync(options.output, markdown)
   } else {
     process.stdout.write(markdown)
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const options = parseArguments(process.argv.slice(2))
+  if (options.all) {
+    const versions = writeAllReleaseNotes({
+      since: options.since,
+      outputDir: options['output-dir'],
+    })
+    console.log(
+      `${versions.length} release notes (${versions[0]} to ${versions.at(-1)}) written to ${options['output-dir']}`
+    )
+  } else {
+    writeOneReleaseNote(options)
   }
 }

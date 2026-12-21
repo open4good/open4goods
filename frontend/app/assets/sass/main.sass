@@ -71,10 +71,10 @@
     background-color: rgb(var(--v-theme-action-bg)) !important
     color: rgb(var(--v-theme-text-on-action)) !important
 
-// DA v1 page column (GOU-4021): the content container of a page under a plain PageBanner takes the column of
-// `search-page__results` (`--layout-content-max-width`, 16 px padding of the container), 136 px at 1440 px, as
-// the banner content. From Vuetify's lg breakpoint (1145 px) only, where its container steps to 1 000 px: below,
-// the container keeps its widths.
+// DA v1 page column (GOU-4021): the content container of a page under a plain PageBanner takes the page column
+// (`--layout-content-max-width`, 16 px padding of the container), 136 px at 1440 px, as the banner content. From
+// Vuetify's lg breakpoint (1145 px) only, where its container steps to 1 000 px: below, the container keeps its
+// widths.
 :is(.v-theme--nudger-v1, .v-theme--dark-v1) .v-container.page-column
     @media (min-width: 1145px)
         max-width: var(--layout-content-max-width)

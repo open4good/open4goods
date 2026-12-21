@@ -242,15 +242,3 @@ export interface PageHeaderProps {
   /** Animate on scroll intersection */
   animateOnScroll?: boolean
 }
-
-/**
- * PageHeader component emits
- */
-export interface PageHeaderEmits {
-  /** Primary CTA button clicked */
-  'cta:primary': []
-  /** Secondary CTA button clicked */
-  'cta:secondary': []
-  /** Intersection observer triggered */
-  intersection: [isIntersecting: boolean]
-}

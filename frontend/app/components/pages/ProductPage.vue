@@ -2446,115 +2446,21 @@ const seoMetaBase = computed(() =>
   })
 )
 
-const socialMetaBase = computed(() =>
-  buildProductMeta({
-    productName: productMetaTitle.value,
-    brandModel: brandModelTitle.value,
-    score: impactScoreOutOf20.value,
-    verticalTitle: normalizedVerticalTitle.value,
-    maxTitleLength: 70,
-    maxDescriptionLength: 180,
-    titleTemplates: {
-      withImpactFull: String(
-        t('product.meta.social.title.withImpact.full', metaVariables.value)
-      ),
-      withImpactCompact: String(
-        t('product.meta.social.title.withImpact.compact', metaVariables.value)
-      ),
-      withImpactMinimal: String(
-        t('product.meta.social.title.withImpact.minimal', metaVariables.value)
-      ),
-      withoutImpactFull: String(
-        t(
-          !categoryDetail.value
-            ? 'product.meta.social.title.noCategory.full'
-            : 'product.meta.social.title.withoutImpact.full',
-          metaVariables.value
-        )
-      ),
-      withoutImpactCompact: String(
-        t(
-          !categoryDetail.value
-            ? 'product.meta.social.title.noCategory.compact'
-            : 'product.meta.social.title.withoutImpact.compact',
-          metaVariables.value
-        )
-      ),
-      withoutImpactMinimal: String(
-        t(
-          !categoryDetail.value
-            ? 'product.meta.social.title.noCategory.minimal'
-            : 'product.meta.social.title.withoutImpact.minimal',
-          metaVariables.value
-        )
-      ),
-    },
-    descriptionTemplates: {
-      withImpact: String(
-        t('product.meta.social.description.withImpact', metaVariables.value)
-      ),
-      // Social copy never mentions {brandModel}, so the "NoBrand" variants
-      // are identical to their base counterparts.
-      withImpactNoBrand: String(
-        t('product.meta.social.description.withImpact', metaVariables.value)
-      ),
-      withImpactVertical: String(
-        t(
-          'product.meta.social.description.withImpactVertical',
-          metaVariables.value
-        )
-      ),
-      withImpactVerticalNoBrand: String(
-        t(
-          'product.meta.social.description.withImpactVertical',
-          metaVariables.value
-        )
-      ),
-      withoutImpact: String(
-        t('product.meta.social.description.withoutImpact', metaVariables.value)
-      ),
-      withoutImpactNoBrand: String(
-        t('product.meta.social.description.withoutImpact', metaVariables.value)
-      ),
-      withoutImpactVertical: String(
-        t(
-          'product.meta.social.description.withoutImpactVertical',
-          metaVariables.value
-        )
-      ),
-      withoutImpactVerticalNoBrand: String(
-        t(
-          'product.meta.social.description.withoutImpactVertical',
-          metaVariables.value
-        )
-      ),
-    },
-  })
-)
-
 const fallbackSeoMetaTitle = computed(() => seoMetaBase.value.title)
 const fallbackSeoMetaDescription = computed(() => seoMetaBase.value.description)
-
-const fallbackSocialMetaTitle = computed(() => socialMetaBase.value.title)
-const fallbackSocialMetaDescription = computed(
-  () => socialMetaBase.value.description
-)
 
 const productSeoMeta = computed(() => ({
   title: product.value?.names?.metaTitle?.trim() || fallbackSeoMetaTitle.value,
   description: productMetaDescription.value,
-  ogTitle:
-    product.value?.names?.ogTitle?.trim() || fallbackSocialMetaTitle.value,
-  ogDescription:
-    product.value?.names?.ogDescription?.trim() ||
-    fallbackSocialMetaDescription.value,
 }))
 
+// Open Graph reuses the <title> and the meta description (GOU-4818): one rule,
+// the stored names.ogTitle / names.ogDescription are no longer read.
 useSeoMeta({
   title: () => productSeoMeta.value.title,
   description: () => productSeoMeta.value.description,
-  ogTitle: () => productSeoMeta.value.ogTitle,
-  ogDescription: () => productSeoMeta.value.ogDescription,
+  ogTitle: () => productSeoMeta.value.title,
+  ogDescription: () => productSeoMeta.value.description,
   ogUrl: () => seoCanonicalUrl.value,
   // @ts-expect-error `product` is a valid Open Graph type (product pages) that
   // the unhead `ogType` union does not list.

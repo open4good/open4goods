@@ -116,6 +116,11 @@ pass from the oldest last `OK` read to the most recent.
 The queue key is the configuration name and the `FeedKeys` keys of its URLs: networks give one datasource per feed
 of a merchant under the same configuration name.
 
+The queue is served by `FeedIndexingService.queuedFeeds()` (`QueuedFeedSummary`: configuration name, `FeedKeys` keys
+and queue date, GOU-4819), never by the queued `DataSourceProperties`, whose URLs carry API keys. The stats of the
+last read of each feed URL (`FeedIndexingService.stats()`, `stop`) are kept by `FeedKeys` key, not by configuration
+name: two datasources of the same name, or two URLs of one datasource, keep one entry each.
+
 ## Build & Test
 
 ```bash

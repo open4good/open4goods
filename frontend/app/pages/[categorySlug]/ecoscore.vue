@@ -257,6 +257,33 @@
             </section>
 
             <section
+              v-if="showBrandRanking"
+              :id="sectionIds.brands"
+              class="category-ecoscore__section"
+              role="region"
+              :aria-labelledby="`${sectionIds.brands}-title`"
+            >
+              <v-sheet
+                class="category-ecoscore__surface"
+                elevation="0"
+                rounded="xl"
+              >
+                <header class="category-ecoscore__header">
+                  <h2
+                    :id="`${sectionIds.brands}-title`"
+                    class="category-ecoscore__title"
+                  >
+                    {{ t('category.ecoscorePage.brands.title') }}
+                  </h2>
+                </header>
+                <CategoryBrandRanking
+                  :brands="brandRanking?.brands ?? []"
+                  :min-rated-products="brandRanking?.minRatedProducts"
+                />
+              </v-sheet>
+            </section>
+
+            <section
               :id="sectionIds.transparency"
               class="category-ecoscore__section"
               role="region"
@@ -563,6 +590,7 @@ import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
+import CategoryBrandRanking from '~/components/category/CategoryBrandRanking.vue'
 import CategoryHero from '~/components/category/CategoryHero.vue'
 import CategoryImpactBrandPart from '~/components/category/CategoryImpactBrandPart.vue'
 import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue'
@@ -574,6 +602,8 @@ import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
 import { BRAND_PART_SECTION_ID } from '~/utils/_impact-score-brand-part'
 import type {
   AttributeConfigDto,
+  BrandRankingDto,
+  BrandRankingEntryDto,
   CategoryBreadcrumbItemDto,
   ImpactScoreConfigDto,
   ImpactScoreStatsDto,
@@ -701,6 +731,56 @@ try {
   // The method page stays useful without the measured figures.
   console.error('Failed to load ImpactScore stats', error)
 }
+
+// Brands rated in the category (GOU-4664), linked to their page. Off with
+// brandPagesEnabled, nothing is fetched; a failure hides the block, never the page.
+const brandPagesEnabled = Boolean(useRuntimeConfig().public.brandPagesEnabled)
+const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
+
+type CategoryBrandRankingData = {
+  minRatedProducts: number | null
+  brands: BrandRankingEntryDto[]
+}
+
+const { data: brandRanking } =
+  await useAsyncData<CategoryBrandRankingData | null>(
+    `category-brand-ranking-${category.value?.id ?? ''}`,
+    async () => {
+      const verticalId = category.value?.id
+      if (!brandPagesEnabled || !verticalId) {
+        return null
+      }
+
+      try {
+        const ranking = await $fetch<BrandRankingDto>('/api/brands', {
+          query: { verticalId },
+          headers: requestHeaders,
+        })
+        return {
+          minRatedProducts: ranking.minRatedProducts ?? null,
+          // Only the fields the block renders go into the payload.
+          brands: (ranking.brands ?? []).map(
+            ({ slug, name, average, rank }) => ({
+              slug,
+              name,
+              average,
+              rank,
+            })
+          ),
+        }
+      } catch (error) {
+        if ((error as { statusCode?: number })?.statusCode !== 404) {
+          console.error('Failed to load the brand ranking', error)
+        }
+        return null
+      }
+    },
+    { default: () => null }
+  )
+
+const showBrandRanking = computed(() =>
+  (brandRanking.value?.brands ?? []).some(entry => Boolean(entry.slug?.trim()))
+)
 
 const availableImpactScoreCriterias = computed<string[]>(
   () => category.value?.availableImpactScoreCriterias ?? []
@@ -850,6 +930,7 @@ const sectionIds = {
   criteria: 'category-impact-criteria',
   method: 'category-impact-method',
   brandPart: BRAND_PART_SECTION_ID,
+  brands: 'category-impact-brands',
   transparency: 'category-impact-transparency',
   aiAudit: 'category-impact-ai-audit',
 } as const
@@ -873,6 +954,15 @@ const navigationSections = computed(() => [
           id: sectionIds.brandPart as SectionId,
           label: t('components.impactScore.brandPart.method.navigation'),
           icon: 'mdi-tag-outline',
+        },
+      ]
+    : []),
+  ...(showBrandRanking.value
+    ? [
+        {
+          id: sectionIds.brands as SectionId,
+          label: t('category.ecoscorePage.brands.navigation'),
+          icon: 'mdi-tag-multiple-outline',
         },
       ]
     : []),

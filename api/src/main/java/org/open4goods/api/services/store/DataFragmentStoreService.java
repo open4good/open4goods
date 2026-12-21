@@ -5,9 +5,11 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.services.AggregationFacadeService;
@@ -43,7 +45,7 @@ import jakarta.annotation.PreDestroy;
  *
  */
 
-public class DataFragmentStoreService {
+public class DataFragmentStoreService implements FragmentProgress {
 
 	private static final Logger logger = LoggerFactory.getLogger(DataFragmentStoreService.class);
 
@@ -68,6 +70,15 @@ public class DataFragmentStoreService {
 
 	/** Dates the last offer of each datasource (GOU-2037). */
 	private final DatasourceOfferActivityService offerActivityService;
+
+	/** Fragments queued, counted before they enter the queue (GOU-4803). */
+	private final AtomicLong queuedFragments = new AtomicLong();
+
+	/** Fragments taken from the queue, guarded by {@link #batchesInFlight}. */
+	private long takenFragments;
+
+	/** Queue position of the first fragment of each batch being aggregated, guarded by itself. */
+	private final TreeSet<Long> batchesInFlight = new TreeSet<>();
 
 
 	/**
@@ -181,11 +192,57 @@ public class DataFragmentStoreService {
 	 * @param df
 	 */
 	void enqueue(final DataFragment df) {
+		// Counted first: the count is never below the position of a queued fragment (GOU-4803)
+		queuedFragments.incrementAndGet();
 		try {
 			queue.put(df);
 		} catch (Exception e) {
+			queuedFragments.decrementAndGet();
 			logger.error("Exception while adding in the queue, ",e);			
 		}	
+	}
+
+	/**
+	 * Takes a batch of fragments from the queue, to aggregate then end with {@link #batchAggregated(long)}.
+	 *
+	 * @param buffer receives the fragments
+	 * @param max    fragments taken at most
+	 * @return the queue position of the batch, {@code -1} when the queue is empty
+	 */
+	long takeBatch(Collection<DataFragment> buffer, int max) {
+		synchronized (batchesInFlight) {
+			int taken = queue.drainTo(buffer, max);
+			if (taken == 0) {
+				return -1;
+			}
+			long position = takenFragments;
+			takenFragments += taken;
+			batchesInFlight.add(position);
+			return position;
+		}
+	}
+
+	/**
+	 * Ends a batch taken by {@link #takeBatch}, aggregated or failed: its fragments no longer wait.
+	 *
+	 * @param position queue position of the batch
+	 */
+	void batchAggregated(long position) {
+		synchronized (batchesInFlight) {
+			batchesInFlight.remove(position);
+		}
+	}
+
+	@Override
+	public long queuedFragments() {
+		return queuedFragments.get();
+	}
+
+	@Override
+	public long aggregatedThrough() {
+		synchronized (batchesInFlight) {
+			return batchesInFlight.isEmpty() ? takenFragments : batchesInFlight.first();
+		}
 	}
 
 

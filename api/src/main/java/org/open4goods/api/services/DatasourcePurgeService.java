@@ -285,6 +285,12 @@ public class DatasourcePurgeService {
 			int before = offers.size();
 			offers.removeIf(offer -> datasourceName.equals(offer.getDatasourceName()));
 			removedOffers = before - offers.size();
+			// The offers of its other feeds, kept apart by the expiry by feed read (GOU-4803), count too
+			if (prices.getFeedOffers() != null) {
+				int feedOffers = prices.getFeedOffers().size();
+				prices.getFeedOffers().removeIf(offer -> datasourceName.equals(offer.getDatasourceName()));
+				removedOffers += feedOffers - prices.getFeedOffers().size();
+			}
 
 			AggregatedPrice minPrice = prices.getMinPrice();
 			boolean staleMinPrice = minPrice != null && datasourceName.equals(minPrice.getDatasourceName());

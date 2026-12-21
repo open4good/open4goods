@@ -821,8 +821,9 @@ export default defineNuxtConfig({
       // (GOU-4643); NUXT_PUBLIC_TOP_RATED_INSET_ENABLED=false hides it, flag removed once the lab check is clean.
       topRatedInsetEnabled: true,
       // Search results of the DA phase 4, lot 5a (GOU-4709): reduced banner, one-line group headers, compact list bar,
-      // full width. Off by default (current page); NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=true on beta only, removed by 5c.
-      searchPageV2Enabled: false,
+      // full width. On by default (GOU-4820); NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=false brings the previous page back,
+      // removed by 5c.
+      searchPageV2Enabled: true,
       // Category and sub-category pages of the DA phase 4, lot 4 (4b GOU-4714, also read by 4a). Off by default
       // (current pages); NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED=true on beta only, removed by 4d.
       categoryPagesV2Enabled: false,

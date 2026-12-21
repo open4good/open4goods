@@ -34,9 +34,16 @@
           v-if="compact && rightInfoCard?.body"
           type="button"
           class="category-hero__info-toggle"
+          :class="{ 'category-hero__info-toggle--unused': !infoOverflows }"
           :aria-expanded="infoExpanded"
           :aria-controls="infoBodyId"
-          :aria-label="t('category.hero.infoCardToggle')"
+          :aria-label="
+            t(
+              infoExpanded
+                ? 'category.hero.infoCardCollapse'
+                : 'category.hero.infoCardToggle'
+            )
+          "
           data-testid="category-hero-info-toggle"
           @click="infoExpanded = !infoExpanded"
         >
@@ -50,6 +57,7 @@
       <div
         v-if="rightInfoCard?.body"
         :id="compact ? infoBodyId : undefined"
+        ref="infoBody"
         class="category-hero__info-body text-body-medium"
         :class="{ 'category-hero__info-body--expanded': infoExpanded }"
       >
@@ -60,7 +68,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   CategoryBreadcrumbItemDto,
@@ -88,7 +97,8 @@ const props = withDefaults(
     banner?: 'plain' | 'gradient'
     meta?: string | null
     // DA phase 4, lot 4b (GOU-4714), under 600 px: the visible trail stops at the parent page (HTML and JSON-LD
-    // keep it whole) and the info card folds to 2 lines, opened by a toggle of its heading row.
+    // keep it whole) and the info card folds to 2 lines. At every width, a toggle of its heading row opens the card
+    // when its text is cut (GOU-4817).
     compact?: boolean
   }>(),
   {
@@ -108,6 +118,29 @@ const headingId = useId()
 const infoBodyId = `${headingId}-info`
 const infoExpanded = ref(false)
 const { t } = useI18n()
+
+// GOU-4817: the toggle is offered at every width, only when the clamped text is cut (2 lines under 600 px, 3
+// above). Measured while folded: once open, the body is no longer clamped. The button is rendered hidden until then,
+// so that it never moves the title at hydration. A web font swap can cut a text without resizing the clamped box:
+// measured again once the fonts are loaded.
+const infoBodyElement = useTemplateRef<HTMLElement>('infoBody')
+const infoOverflows = ref(false)
+const measureInfoOverflow = () => {
+  const body = infoBodyElement.value
+  if (body && !infoExpanded.value) {
+    infoOverflows.value = body.scrollHeight > body.clientHeight + 1
+  }
+}
+onMounted(() => {
+  if (props.compact) {
+    measureInfoOverflow()
+    void document.fonts?.ready.then(measureInfoOverflow)
+  }
+})
+useResizeObserver(
+  () => (props.compact ? infoBodyElement.value : null),
+  measureInfoOverflow
+)
 
 const breadcrumbs = computed(() => props.breadcrumbs ?? [])
 const hasInfoCard = computed(
@@ -188,9 +221,10 @@ defineExpose({ headingId, t })
     -webkit-box-orient: vertical
     color: rgb(var(--v-theme-text-secondary))
 
-// DA phase 4, lot 4b (GOU-4714), `compact`: the toggle only shows under 600 px, where the card folds to 2 lines.
+// DA phase 4, lot 4b (GOU-4714), `compact`: the toggle opens the folded card (2 lines under 600 px, 3 above). It
+// takes its room even when the text fits (GOU-4817), but stays out of sight, of the tab order and of the a11y tree.
 .category-hero__info-toggle
-  display: none
+  display: inline-flex
   align-items: center
   justify-content: center
   min-width: 24px
@@ -209,6 +243,13 @@ defineExpose({ headingId, t })
   &[aria-expanded='true'] .category-hero__info-toggle-icon
     transform: rotate(180deg)
 
+  &--unused
+    visibility: hidden
+
+.category-hero--compact .category-hero__info-body--expanded
+  display: block
+  overflow: visible
+
 @media (max-width: 599.98px)
   .category-hero--compact
     // The current page of a trail of 3 items or more, and the divider before it.
@@ -219,15 +260,8 @@ defineExpose({ headingId, t })
     :deep(.page-banner__aside)
       padding: var(--space-12)
 
-    .category-hero__info-toggle
-      display: inline-flex
-
     .category-hero__info-body
       -webkit-line-clamp: 2
-
-    .category-hero__info-body--expanded
-      display: block
-      overflow: visible
 
 // Rules of the former hero that still style the sub-category card (colours: the block above).
 .category-hero__info-icon
