@@ -682,7 +682,8 @@ excludingTokensFromCategoriesMatching:
 # landline and cordless phones, spare parts, cases and screen protectors sold alone, tablets, watches and the other
 # products filed there. The feature phone patterns start with a guard: a title naming a smartphone, Android, 5G, an
 # iPhone, a Galaxy, a foldable or a RAM + storage pair is never read as a feature phone. Bundles ("+ coque", "avec
-# chargeur") stay. Generic brand smartphones stay: they are smartphones. \x22 and \x27 are the inch marks " and '.
+# chargeur") stay. Generic brand smartphones stay: they are smartphones, as the old Nokia Symbian smartphones (N95, 6120
+# and 6220 Classic, 6600, 7610). \x22 and \x27 are the inch marks " and '.
 # Replay on the production export of 2026-12-21: verticals/README.md.
 excludingPatternsFromTitles:
   # Feature phones by type
@@ -693,7 +694,7 @@ excludingPatternsFromTitles:
   - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*((?<![\d.,])[0-2]([.,]\d{1,2})? ?(POUCES?|\x22|\x27|``)|(?<![\d.,])[0-2] \d{1,2} ?(POUCES?|\x22)|\b(1\d{1,2}|2\d) ?POUCES?|ECRAN (TFT |IPS |LCD )?([12] ?\d|[12]\d{2})\b(?! ?(GO|GB|MP|MM|MAH|HZ|W|MO)))'
   # Feature phone ranges of the brands found in the vertical
   - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(\bGIGASET (- )?GLX? ?\d|\bGL(30|40|390|395|590|695|795|7)(\b|[A-Z])|\bMAXCOM (- )?(MM|COMFORT|CLASSIC|STRONG|SENIORA|GSM)|\bMM ?\d{3}|\bDORO (PRIMO|[1-7]\d{2,3}\b)|\bPRIMO \d{3}\b|\bLOGICOM (FLEEP|POSH|XTREM|E45|NANOMOBILE)|\bFLEEP|\bPOSH (\d|S\d)|\bXTREM[ -]?\d|NANOMOBILE|\bKX-?T[UGF] ?\d|\bMYPHONE (HALO|TANGO|RUMBA|\d{4})|\bHALO (C|EASY|3|4)\b)'
-  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(\bARTFONE (C1|A400|CS)|\bKONROW (SENIOR|MOBY|STONE)|\bHAMMER (ROCK|6|BOW|FORGE|POWER|HORIZON|LUMEN)|\bHAMMER H\b|TRADESMAN|\bSAMSUNG (XCOVER )?(B2710|B550|C3520|XCOVER 550|XCOVER 271)|\bNOKIA (ORIGINAL )?(1\d{2,3}|2\d{2,3}|3\d{2,3}|5310|6\d{2,3}I?|7\d{3}|8\d{3}|C2-0\d|N95|2720 FLIP|3310)\b|\bALCATEL (1066|1068|20\.|30\.|10\.)|ONE ?TOUCH 10\.|SONY ERICSSON)'
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(\bARTFONE (C1|A400|CS)|\bKONROW (SENIOR|MOBY|STONE)|\bHAMMER (ROCK|6|BOW|FORGE|POWER|HORIZON|LUMEN)|\bHAMMER H\b|TRADESMAN|\bSAMSUNG (XCOVER )?(B2710|B550|C3520|XCOVER 550|XCOVER 271)|\bNOKIA (ORIGINAL )?(1\d{2,3}|2\d{2,3}|3\d{2,3}|5310|6(?!120|220|600)\d{2,3}I?|7(?!610)\d{3}|8\d{3}|C2-0\d|2720 FLIP|3310)\b|\bALCATEL (1066|1068|20\.|30\.|10\.)|ONE ?TOUCH 10\.|SONY ERICSSON)'
   - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(BASIC SYMPA|MOBIHO|\bEVELATUS\b|\bTTFONE\b|\bBUNDY\b|\bDANEW (K\d|KONNECT)|\bOLYMPIA\b|SWISSTONE|AMPLICOMMS|\bEMPORIA\b|\bGEEMARC\b|\bBEAFON\b|\bENERGIZER (E\d|PHONE E)|\bESTAR (DIGNI|STONE)|\bAGM M\d+\b|KRUGER&MATZ IRON|\bSIMVALLEY\b|\bUNIWA V\d|\bHAMTOD\b|\bNOSHEIR\b|\bYEEMI\b|\bANTCOOL\b|SAUT-BAR|BAR PHONE)'
   # Landline and cordless phones
   - 'TELEPHONE (FIXE|FILAIRE|FILIAIRE|DE BUREAU|AMPLIFIE)|\bDECT\b|CORDLESS|TELEFONO FISSO'

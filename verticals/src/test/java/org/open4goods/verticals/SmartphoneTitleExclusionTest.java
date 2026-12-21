@@ -116,6 +116,24 @@ class SmartphoneTitleExclusionTest {
                 .isEqualTo("smartphones");
     }
 
+    /**
+     * 774539976289, 774539976272, 7320289062432, 18581682931916: old Nokia Symbian smartphones
+     * stay; 3700968001329, a Nokia feature phone of the same range, leaves.
+     */
+    @Test
+    void symbianSmartphonesStay() {
+        assertThat(vertical("Téléphone Portable Nokia N95 8 Go Original Reconditionné Avec 1 Carte SIM 1 Battery 1"
+                + " Charger noir")).isEqualTo("smartphones");
+        assertThat(vertical("Téléphone Portable Nokia Original Reconditionné Nokia 6600 Avec 1 Carte SIM 1 Battery 1"
+                + " Charger noir")).isEqualTo("smartphones");
+        assertThat(vertical("nokia 6220 classic violet", "Téléphone portable NOKIA 6220 Classic violet - UMTS (3G) - 5"
+                + " mégapixels avec Flash Xénon - GPS intégré")).isEqualTo("smartphones");
+        assertThat(vertical("Téléphone Portable Reconditionné Nokia Original Nokia 7610 Symbian 7.0 Avec 1 Carte SIM"
+                + " No charger rose")).isEqualTo("smartphones");
+        assertThat(vertical("Téléphone mobile NOKIA 7230 Noir - Coulissant - Batterie 860 - 3 mégapixels - Bluetooth"
+                + " 2.1")).isNull();
+    }
+
     /** A product registered in EPREL as a smartphone stays, whatever its titles (GOU-1700). */
     @Test
     void productRegisteredInEprelStays() {
