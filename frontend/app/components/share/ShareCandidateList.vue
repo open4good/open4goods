@@ -49,10 +49,15 @@
             flat
           />
 
-          <v-chip v-if="candidate.confidence != null" size="small" class="ml-2">
+          <v-chip
+            v-if="confidencePercent(candidate) != null"
+            size="small"
+            class="ml-2"
+            data-test="share-candidate-confidence"
+          >
             {{
               t('share.selection.confidence', {
-                value: Math.round(candidate.confidence * 100),
+                value: confidencePercent(candidate),
               })
             }}
           </v-chip>
@@ -105,6 +110,18 @@ defineEmits<{
 }>()
 
 const { t, n } = useI18n()
+
+// A confidence is a share between 0 and 1. Anything else (a raw search score such as
+// 87.5, GOU-4631) is not a percentage: no chip rather than "8750 %".
+const confidencePercent = (candidate: ShareCandidateDto): number | null => {
+  const confidence = candidate.confidence
+  return typeof confidence === 'number' &&
+    Number.isFinite(confidence) &&
+    confidence >= 0 &&
+    confidence <= 1
+    ? Math.round(confidence * 100)
+    : null
+}
 
 // Same format as the product page ("1 067,88 €"), never the raw backend `shortPrice`.
 const formatPrice = (price?: ShareCandidateDto['bestPrice']) =>
