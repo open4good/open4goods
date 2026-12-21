@@ -30,7 +30,8 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ]
 const SEARCH_BANNER_MAX_HEIGHT = 213
-// Without a query, the longer title takes two lines in the 1 200 px page column (measured, GOU-4010).
+// Without a query, measured with the v1 title on two lines in the 1 200 px page column (GOU-4010). The v2 title,
+// on by default since GOU-4820, takes one line: 209 px.
 const SEARCH_NO_QUERY_BANNER_MAX_HEIGHT = 259
 
 test.use({ baseURL: DESIGN_V1_URL })
@@ -73,9 +74,10 @@ for (const theme of ['light', 'dark'] as const) {
 
         const box = await banner.boundingBox()
         if (path.startsWith('/rechercher')) {
-          // Counts from the stats fixture, measured with the banner.
+          // Without a query, the catalogue counts of the stats fixture; with one, the counts of its results
+          // (search v2, on by default since GOU-4820).
           await expect(banner.locator('.page-banner__meta')).toContainText(
-            /11\s876/
+            path === '/rechercher' ? /11\s876/ : /910 non notés/
           )
         }
         // The 213 px of bandeau-en-tete.md are measured on the " lave-linge " search (GOU-4010).
@@ -173,11 +175,13 @@ for (const theme of ['light', 'dark'] as const) {
 
 /**
  * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
- * content edge of `search-page__results` (1 200 px column, 16 px gutter), 136 px at 1440 px. Under 1 216 px
+ * content edge of the page column (1 200 px, 16 px gutter), 136 px at 1440 px. Under 1 216 px
  * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
  * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages
- * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). Fails when a block of the banner, or from
- * 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls sideways.
+ * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). The search page v2, on by default since
+ * GOU-4820, is full width (choice B of GOU-4593): its edge is the banner padding at every width. Fails when a block
+ * of the banner, or from 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls
+ * sideways.
  */
 const COLUMN_WIDTH = 1200
 const COLUMN_GUTTER = 16
@@ -191,6 +195,8 @@ const ALIGNMENT_PAGES = [
 ]
 // Fluid content, no page column: comparison table.
 const FLUID_CONTENT_PAGES = ['/comparer']
+// Full width: the page column is the window (`--layout-content-max-width: 100vw`).
+const FULL_WIDTH_PAGES = ['/rechercher?q=lave-linge']
 const BANNER_BLOCKS = [
   '.page-banner__breadcrumbs .category-navigation-breadcrumbs__link',
   '.page-banner__title',
@@ -201,8 +207,10 @@ const BANNER_BLOCKS = [
   '.page-banner__action > *',
 ]
 const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
-const contentEdge = (width: number) =>
-  Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
+const contentEdge = (width: number, fullWidth = false) =>
+  fullWidth
+    ? paddingEdge(width)
+    : Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
 
 for (const width of [360, 960, 1440]) {
   for (const path of ALIGNMENT_PAGES) {
@@ -246,9 +254,10 @@ for (const width of [360, 960, 1440]) {
             : BANNER_BLOCKS.slice(0, 2)
         )
       )
+      const edge = contentEdge(layout.viewport, FULL_WIDTH_PAGES.includes(path))
       for (const block of layout.blocks) {
         expect(
-          Math.abs(block.left - contentEdge(layout.viewport)),
+          Math.abs(block.left - edge),
           `${block.selector} at ${block.left} px`
         ).toBeLessThanOrEqual(1)
       }
@@ -256,9 +265,7 @@ for (const width of [360, 960, 1440]) {
         expect(layout.results, 'page content container').not.toBeNull()
       }
       if (layout.results !== null && layout.viewport >= 1216) {
-        expect(
-          Math.abs(layout.results - contentEdge(layout.viewport))
-        ).toBeLessThanOrEqual(1)
+        expect(Math.abs(layout.results - edge)).toBeLessThanOrEqual(1)
       }
     })
   }
