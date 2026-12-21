@@ -5,7 +5,7 @@
  * URL in the link title), never broken letter by letter; the table scrolls inside its card at 390 px.
  */
 import type { GscTable, GscTopRow } from '~/utils/_metriks-gsc'
-import { shortPageUrl } from '~/utils/_metriks-gsc'
+import { shortPageUrl, topClicksDelta } from '~/utils/_metriks-gsc'
 import { formatNumber } from '~/utils/_metriks-events'
 
 const props = defineProps<{
@@ -34,9 +34,7 @@ const rows = computed(() =>
   props.table.rows.map(row => ({
     ...row,
     label: props.kind === 'page' ? shortPageUrl(row.key) : row.key,
-    delta:
-      row.clicksDelta ??
-      (row.previousClicks === null ? null : row.clicks - row.previousClicks),
+    delta: topClicksDelta(row),
   }))
 )
 </script>

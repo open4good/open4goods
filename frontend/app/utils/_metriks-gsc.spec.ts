@@ -5,6 +5,7 @@ import {
   buildGscView,
   gscChangeIsGood,
   shortPageUrl,
+  topClicksDelta,
 } from './_metriks-gsc'
 
 // Shapes of api MetriksController#getSeoMetrics and #getSeoTemplateMetrics (GOU-1075, GOU-2580).
@@ -124,6 +125,31 @@ describe('gscChangeIsGood', () => {
     expect(gscChangeIsGood('position', -1.7)).toBe(true)
     expect(gscChangeIsGood('clicks', -3)).toBe(false)
     expect(gscChangeIsGood('ctr', 0.2)).toBe(true)
+  })
+})
+
+describe('topClicksDelta', () => {
+  const row = {
+    rank: 1,
+    key: '/x',
+    clicks: 40,
+    impressions: 900,
+    ctr: 4,
+    position: 6,
+    previousClicks: 30,
+    previousPosition: 5,
+  }
+
+  it('subtracts the previous clicks, or takes the delta of a losing top', () => {
+    expect(topClicksDelta(row)).toBe(10)
+    expect(topClicksDelta({ ...row, clicksDelta: -7 })).toBe(-7)
+  })
+
+  it('is null, never NaN, when the previous value is null or missing', () => {
+    expect(topClicksDelta({ ...row, previousClicks: null })).toBeNull()
+    const missing: Partial<typeof row> = { ...row }
+    delete missing.previousClicks
+    expect(topClicksDelta(missing as typeof row)).toBeNull()
   })
 })
 

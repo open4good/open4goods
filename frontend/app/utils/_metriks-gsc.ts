@@ -151,6 +151,12 @@ export const buildGscView = (
 export const gscChangeIsGood = (key: GscTotalKey, delta: number): boolean =>
   key === 'position' ? delta < 0 : delta > 0
 
+/** Change of clicks of a top row; `null` when the previous value is null or missing (never `NaN`). */
+export const topClicksDelta = (row: GscTopRow): number | null => {
+  if (row.clicksDelta != null) return row.clicksDelta
+  return row.previousClicks == null ? null : row.clicks - row.previousClicks
+}
+
 /** `https://nudger.fr/televiseurs/123-x` → `/televiseurs/123-x`; anything else unchanged. */
 export const shortPageUrl = (url: string): string => {
   try {
