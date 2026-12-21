@@ -4149,6 +4149,64 @@
       "title": "Metriks - Weekly reports {'|'} Nudger",
       "source": "Weekly report",
       "empty": "No weekly report is published yet."
+    },
+    "searchConsole": {
+      "title": "Metriks - Search Console {'|'} Nudger",
+      "source": "Search Console",
+      "noRows": "No row over the period.",
+      "percent": "{value} %",
+      "comparedTo": "compared with {value}",
+      "delta": {
+        "ctr": "{value} pt",
+        "position": "{value} place | {value} places"
+      },
+      "totals": {
+        "clicks": "Clicks",
+        "impressions": "Impressions",
+        "ctr": "CTR",
+        "position": "Average position",
+        "pages": "Pages with impressions"
+      },
+      "window": "28 days, from {start} to {end} · compared with {previousStart} to {previousEnd}",
+      "lag": "Search Console publishes its figures {days} day late | Search Console publishes its figures {days} days late",
+      "daily": {
+        "clicks": "Clicks per day",
+        "impressions": "Impressions per day"
+      },
+      "tops": {
+        "queries": "Top queries",
+        "pages": "Top pages",
+        "losingQueries": "Losing queries",
+        "losingPages": "Losing pages"
+      },
+      "columns": {
+        "query": "Query",
+        "page": "Page",
+        "clicks": "Clicks",
+        "delta": "Change",
+        "impressions": "Impressions",
+        "position": "Position"
+      },
+      "templates": {
+        "title": "Page templates, last 7 days",
+        "window": "Series from {start} to {end}; baseline: average of the 28 days before, scaled to 7 days",
+        "template": "Template",
+        "impressions": "Impressions",
+        "clicks": "Clicks",
+        "baseline": "Baseline",
+        "alert": "Alert",
+        "loss": "{share} impressions",
+        "names": {
+          "fiche": "Product pages",
+          "categorie": "Categories",
+          "sous-categorie": "Sub-categories",
+          "blog": "Blog",
+          "guide": "Guides",
+          "opendata": "Open data",
+          "pdf": "PDF",
+          "autre": "Other pages"
+        }
+      }
     }
   },
   "rankingPolicy": {
