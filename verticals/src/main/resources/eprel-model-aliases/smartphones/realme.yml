@@ -17,7 +17,8 @@
 #     their attributes differ here (battery capacity), so the name gets an entry without eprelModel: its vote counts
 #     in the total and never wins. So does a name sold as 4G and 5G without network, and a name without record that
 #     contains a registered one.
-#  4. Never a number alone ("16" reads in "16 Go"): a name keeps its network or its suffix ("16 5G").
+#  4. Never a number alone ("16" reads in "16 Go"): a name keeps its network or its suffix ("16 Pro"). A name of a
+#     number and its network keeps the brand too ("realme 16 5G"): Icecat titles read "... Android 16 5G ...".
 #
 # Sources, shortened: Play = storage.googleapis.com/play_public/supported_devices.csv; ADV =
 # realme.com/global/legal/AndroidSecurityAdvisories ("Name（RMXxxxx）"); GCF = globalcertificationforum.org/pub_product/;
@@ -31,7 +32,7 @@ enabled: false
 models:
   # number series
   - eprelModel: RMX3780 # Play, ADV, fo.gsmarena.com/realme_11-12444.php ("Models: RMX3780", 5G)
-    names: ["11 5G"]
+    names: ["realme 11 5G"]
   - eprelModel: RMX3842 # Play, ADV, fo.gsmarena.com/realme_12_pro-12810.php
     names: ["12 Pro", "12 Pro 5G"]
   - eprelModel: RMX3840 # Play, ADV, fo.gsmarena.com/realme_12_pro+-12804.php
@@ -43,7 +44,7 @@ models:
     names: ["12x", "C65 5G"]
   # also "P3 5G" (MM); RMX5079 is a P3 5G too, with another battery: "P3 5G" resolves nothing
   - eprelModel: RMX5070 # DA rmx5070/84306328 ("realme 14 5G")
-    names: ["14 5G"]
+    names: ["realme 14 5G"]
   - names: ["P3 5G"]
   # also "C75 5G" (Play); RMX3963 is a C75 5G too, with another battery: "C75 5G" resolves nothing
   - eprelModel: RMX3943 # Play, ADV, GCF 12692
@@ -59,7 +60,7 @@ models:
   - eprelModel: RMX5131 # DA rmx5131/93279000, MM
     names: ["16 Pro+", "16 Pro Plus"]
   - eprelModel: RMX5171 # DA rmx5171/95687239, MM
-    names: ["16 5G"]
+    names: ["realme 16 5G"]
   # GT series
   # with its network: "GT 6Go" reads "gt 6 go"
   - eprelModel: RMX3851 # Play, ADV, chooseyourmobile.com/realme-gt-6-5g-rmx3851
@@ -84,6 +85,8 @@ models:
     names: ["Note 50"]
   - eprelModel: RMX3933 # Play, ADV
     names: ["Note 60"]
+  # Note 60x: RMX3938 (Play), CE certified in November 2024, no record; it is not the Note 60
+  - names: ["Note 60x"]
   # "Note 70T" read on MM only
   - eprelModel: RMX5313 # DA rmx5313/87792823 ("Note 70"), MM
     names: ["Note 70", "Note 70T"]
@@ -94,8 +97,12 @@ models:
   - names: ["C65"]
   - eprelModel: RMX3939 # Play, ADV ("realme C63")
     names: ["C63"]
+  # C63 5G: RMX3950 (Play), no record; it is not the C63 4G
+  - names: ["C63 5G"]
   - eprelModel: RMX3941 # Play, ADV, GCF 13105 (LTE only)
     names: ["C75", "C75 4G"]
+  # C75x: RMX5020 (Play), no record; it is not the C75 4G
+  - names: ["C75x"]
   - eprelModel: RMX5303 # DA rmx5303/85978410 ("C71", global)
     names: ["C71"]
   # C85 5G: RMX5253 (DA rmx5253/89969776) has two records, 2470962 (6820 mAh, class A) and 2883187 (8000 mAh,
@@ -109,6 +116,7 @@ models:
     names: ["C100d"]
   - eprelModel: RMX5366 # MM ("realme C100x")
     names: ["C100x"]
+  # C100i: RMX5377 and RMX5399 (Play); only RMX5399 has a record (eprel-products, 2026-12-20)
   - eprelModel: RMX5399 # MM, gsmchoice.com/en/catalogue/realme/c01/ ("C100i")
     names: ["C100i"]
   # "C100" alone names four phones

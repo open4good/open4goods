@@ -737,6 +737,17 @@ class SmartphoneEprelMappingTest {
         assertThat(realme.resolveEprelModel("REALME", List.of("realme C65 128 Go"))).isEmpty();
         assertThat(realme.resolveEprelModel("REALME", List.of("realme C65 4G 128 Go"))).contains("RMX3910");
         assertThat(realme.resolveEprelModel("REALME", List.of("realme C100 128 Go"))).isEmpty();
+        // phones without record whose name contains a registered one do not fall back to it
+        assertThat(realme.resolveEprelModel("REALME", List.of("realme Note 60x 64 Go"))).isEmpty();
+        assertThat(realme.resolveEprelModel("REALME", List.of("realme C63 5G 128 Go"))).isEmpty();
+        assertThat(realme.resolveEprelModel("REALME", List.of("realme C75x 128 Go"))).isEmpty();
+        // "Android 14 5G" in an Icecat title is not the realme 14 5G
+        assertThat(realme.resolveEprelModel("REALME", List.of("realme 14x 5G 17,1 cm (6.67\") Double SIM Android 14 5G"
+                + " USB Type-C 8 Go 256 Go 6000 mAh"))).contains("RMX3943");
+        assertThat(realme.resolveEprelModel("REALME", List.of("realme GT 6 17,2 cm (6.78\") Double SIM Android 14 5G USB"
+                + " Type-C 12 Go 256 Go 5500 mAh"))).isEmpty();
+        assertThat(realme.resolveEprelModel("REALME", List.of("realme 15 Pro 5G 17,4 cm (6.8\") Double SIM Android 16 5G"
+                + " USB Type-C 12 Go 256 Go 7000 mAh"))).isEmpty();
         // a capacity in Go is not the realme 16
         assertThat(realme.resolveEprelModel("REALME", List.of("realme GT 8Go/256Go - Blanc"))).isEmpty();
         assertThat(realme.resolveEprelModel("REALME", List.of("Coque pour realme 16 Pro 5G"))).isEmpty();
@@ -768,6 +779,8 @@ class SmartphoneEprelMappingTest {
         assertThat(nothing.resolveEprelModel("NOTHING", List.of("Nothing Phone (1) 128 Go - Noir - Débloqué")))
                 .isEmpty();
         assertThat(nothing.resolveEprelModel("NOTHING", List.of("CMF Phone 3 Pro 256 Go"))).isEmpty();
+        assertThat(nothing.resolveEprelModel("NOTHING", List.of("CMF by Nothing Phone 3 Pro 8 Go 256 Go"))).isEmpty();
+        assertThat(nothing.resolveEprelModel("NOTHING", List.of("Coque pour Nothing Phone (3)"))).isEmpty();
         assertThat(nothing.resolveEprelModel("REALME", List.of("Nothing Phone (3)"))).isEmpty();
     }
 
@@ -794,9 +807,25 @@ class SmartphoneEprelMappingTest {
                 .contains("The Fairphone (Gen.6+) Model: FP6 /e/OS");
         assertThat(fairphone.resolveEprelModel("FAIRPHONE", List.of("Fairphone 5 /e/OS 256 Go")))
                 .contains("Fairphone 5 5G - Model: FP5 /e/OS");
+        assertThat(fairphone.resolveEprelModel("FAIRPHONE", List.of("Fairphone 6 /e/OS 256 Go",
+                "Fairphone (Gen. 6) avec /e/OS"))).contains("The Fairphone (Gen.6) Model: FP6 /e/OS");
+        assertThat(fairphone.resolveEprelModel("FAIRPHONE", List.of("Coque pour Fairphone 5"))).isEmpty();
         // offers of a Fairphone 4 and a Fairphone 5 merged under one GTIN resolve nothing
         assertThat(fairphone.resolveEprelModel("FAIRPHONE", List.of("Smartphone Fairphone 4 noir RAM 8 Go stockage"
                 + " 256 Go", "Fairphone 5 5G 8 Go 256 Go"))).isEmpty();
         assertThat(fairphone.resolveEprelModel("NOTHING", List.of("Fairphone 5"))).isEmpty();
+    }
+
+    /**
+     * GOU-4694: a {@code +} glued to a number is read "Plus" in the enabled Apple and Samsung tables too; a capacity
+     * such as {@code 8+ 256 Go} names no phone.
+     */
+    @Test
+    void plusAfterANumberResolvesInEnabledTables() throws Exception {
+        assertThat(appleTable().resolveEprelModel("APPLE", List.of("iPhone 15+ 128 Go"))).contains("A3094");
+        assertThat(samsungTable().resolveEprelModel("SAMSUNG", List.of("Galaxy S 24+ 256 Go")))
+                .contains("SM-S926B/DS");
+        assertThat(appleTable().resolveEprelModel("APPLE", List.of("8+ 256 Go"))).isEmpty();
+        assertThat(samsungTable().resolveEprelModel("SAMSUNG", List.of("8+ 256 Go"))).isEmpty();
     }
 }
