@@ -453,3 +453,89 @@ describe('ProductImpactDetailsTable, brand criterion without value', () => {
     }
   )
 })
+
+// GOU-4675: the row of a brand criterion shows the score of its card
+// (brandCriterion.valueOn20), not the on20 the api rounds. Beta, 20/12/2026: Hisense
+// 100E7Q Pro (6942351417042) on20 15 / valueOn20 14.6, Apple (0195951411149) 17 / 16.9.
+describe('ProductImpactDetailsTable, score of a brand criterion', () => {
+  const brandScore = (
+    id: string,
+    on20: number,
+    valueOn20: number
+  ): ScoreView => ({
+    id,
+    label: id,
+    relativeValue: on20,
+    on20,
+    participateInScores: [],
+    brandCriterion: {
+      criterion: id,
+      status: 'VALUED',
+      value: valueOn20 * 10,
+      valueOn20,
+      weight: 0.05,
+    },
+  })
+
+  const productScore: ScoreView = {
+    id: 'WARRANTY',
+    label: 'WARRANTY',
+    relativeValue: 11,
+    on20: 11,
+    participateInScores: [],
+  }
+
+  const chipOf = async (scores: ScoreView[], id: string) => {
+    const wrapper = mountComponent(scores)
+    await nextTick()
+    return wrapper
+      .findAll('.row-subscore')
+      .find(row => row.text().includes(id))!
+      .get('.v-chip-stub')
+      .text()
+  }
+
+  it.each([
+    ['BRAND_RELIABILITY', 15, 14.6, '14,6 / 20'],
+    ['BRAND_RELIABILITY', 17, 16.9, '16,9 / 20'],
+    ['BRAND_SUSTAINABILITY', 15, 14.6, '14,6 / 20'],
+  ])(
+    'shows %s at the value of its card (on20 %s, valueOn20 %s)',
+    async (id, on20, valueOn20, expected) => {
+      expect(await chipOf([brandScore(id, on20, valueOn20)], id)).toBe(expected)
+    }
+  )
+
+  it('keeps on20 for a product criterion next to a brand criterion', async () => {
+    expect(
+      await chipOf(
+        [brandScore('BRAND_RELIABILITY', 15, 14.6), productScore],
+        'WARRANTY'
+      )
+    ).toBe('11,0 / 20')
+  })
+
+  it('keeps on20 for a brand score without brand criterion (V1 matrix)', async () => {
+    const v1: ScoreView = {
+      id: 'BRAND_SUSTAINABILITY',
+      label: 'BRAND_SUSTAINABILITY',
+      relativeValue: 15,
+      on20: 15,
+      participateInScores: [],
+    }
+
+    expect(await chipOf([v1], 'BRAND_SUSTAINABILITY')).toBe('15,0 / 20')
+  })
+
+  // DIVERS has no score of its own: its value is the mean of the rows it holds, so it
+  // follows the value the brand row now shows ((14,6 + 11) / 2, not (15 + 11) / 2).
+  it('averages the DIVERS group on the values its rows show', async () => {
+    const wrapper = mountComponent([
+      brandScore('BRAND_RELIABILITY', 15, 14.6),
+      productScore,
+    ])
+    await nextTick()
+
+    expect(wrapper.get('.row-aggregate .v-chip-stub').text()).toBe('12,8 / 20')
+  })
+})

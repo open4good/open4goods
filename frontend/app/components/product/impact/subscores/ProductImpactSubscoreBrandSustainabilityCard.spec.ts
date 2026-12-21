@@ -95,6 +95,22 @@ describe('ProductImpactSubscoreBrandSustainabilityCard', () => {
     ).toBe('/televiseurs/ecoscore#category-impact-brand-part')
   })
 
+  // GOU-4675: on20 is rounded by the api (15); the card, like its table row, shows
+  // the value on 20 of the brand criterion (Hisense 100E7Q Pro on beta, 20/12/2026).
+  it('shows the value on 20 of the brand criterion, not the rounded on20', async () => {
+    const wrapper = await mountCard(
+      score({
+        relativeValue: 15,
+        on20: 15,
+        brandCriterion: { ...VALUED, value: 146, valueOn20: 14.6 },
+      })
+    )
+
+    expect(wrapper.get('.impact-subscore-header__score-value').text()).toBe(
+      '14,6'
+    )
+  })
+
   it('says the weight is carried over when the brand has no value', async () => {
     const wrapper = await mountCard(
       score({
