@@ -11,7 +11,8 @@ import java.util.List;
  * refurbished together), one offer per merchant and condition, in three steps:
  * <ol>
  *   <li>a facade price: a price of {@link #facadePrices} above {@link #highRatio} times the median of at least one
- *       other offer (Fnac and Rue du Commerce list unavailable used iPhones at exactly 9,999 EUR);</li>
+ *       other offer that is not a facade price (Fnac and Rue du Commerce list unavailable used iPhones at exactly
+ *       9,999 EUR);</li>
  *   <li>a high price: above {@link #highRatio} times the median of at least {@link #highMinOtherOffers} other
  *       offers;</li>
  *   <li>then, among the offers left, a low price: below {@link #lowRatio} times the median of at least

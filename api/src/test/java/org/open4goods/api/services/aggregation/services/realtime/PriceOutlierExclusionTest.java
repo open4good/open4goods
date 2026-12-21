@@ -92,6 +92,25 @@ class PriceOutlierExclusionTest {
 	}
 
 	/**
+	 * Two facade prices on a product do not keep each other: Back Market 214 EUR, Fnac and Rue du Commerce 9,999 EUR.
+	 * With the facade prices in the median (5,106.5 EUR for Fnac), neither would drop. Facade prices alone stay.
+	 */
+	@Test
+	void twoFacadePricesDropAgainstTheOtherOffers() {
+		Product iphone12 = product(194252029954L, "smartphones",
+				offer("backmarket.fr", 214, USED), offer("fnac.com", 9999, USED), offer("rueducommerce.fr", 9999, USED));
+		Product facadesOnly = product(194252029954L, "smartphones",
+				offer("fnac.com", 9999, USED), offer("rueducommerce.fr", 9999, USED));
+
+		prices.refreshPrices(iphone12, smartphones, now);
+		prices.refreshPrices(facadesOnly, smartphones, now);
+
+		assertThat(iphone12.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+				.containsExactly("backmarket.fr");
+		assertThat(facadesOnly.getOffersCount()).isEqualTo(2);
+	}
+
+	/**
 	 * iPhone 12 mini 00194252015933: the fair Rue du Commerce offer at 249 EUR, under two facade prices at 999 EUR,
 	 * is not dropped (it would be with a low ratio of 0.25), and the 999 EUR offers, the majority, stay as well.
 	 */

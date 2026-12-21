@@ -167,7 +167,7 @@ offerNeutralCategoryFragments:
 # Aberrant offers dropped from the prices of a product of a vertical (GOU-4683): best price, headline offer, price
 # range and history. Each offer is compared with the median of the other offers of the same condition (new, or
 # used), one per merchant: first a facade price (a price of facadePrices above highRatio times the median of at least
-# one other offer), then a high price (above highRatio times the median of at least highMinOtherOffers others), then,
+# one other offer that is not a facade price), then a high price (above highRatio times the median of at least highMinOtherOffers others), then,
 # among the offers left, a low price (below lowRatio times the median of at least lowMinOtherOffers others).
 # Replayed on production (connector, 2026-12-21, 13,853 products of a vertical but laptop with 2 offers or more):
 # 16 facade and 23 high offers dropped, no low one. Measured choices:

@@ -335,7 +335,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * thresholds of {@link VerticalConfig#getPriceOutliers()} (GOU-4683), in three steps:
 	 * <ol>
 	 *   <li>a facade price: a price of {@code facadePrices} (Fnac and Rue du Commerce list unavailable used iPhones at
-	 *       9,999 EUR) above {@code highRatio} times the median of at least one other offer;</li>
+	 *       9,999 EUR) above {@code highRatio} times the median of at least one other offer that is not a facade price,
+	 *       so that two facade prices on a product do not keep each other;</li>
 	 *   <li>a high price: above {@code highRatio} times the median of at least {@code highMinOtherOffers} others;</li>
 	 *   <li>then, among the offers left, so that the facade prices no longer raise the median, a low price: below
 	 *       {@code lowRatio} times the median of at least {@code lowMinOtherOffers} others (an offer of another product
@@ -358,13 +359,14 @@ public class PriceAggregationService extends AbstractAggregationService {
 		PriceOutliersConfig conf = vConf.getPriceOutliers();
 		List<AggregatedPrice> dropped = new ArrayList<>();
 		if (conf.getHighRatio() > 0) {
-			dropped.addAll(dropOutliers(data, offers, offer -> conf.isFacadePrice(offer.getPrice()), conf.getHighRatio(),
+			Predicate<AggregatedPrice> facade = offer -> conf.isFacadePrice(offer.getPrice());
+			dropped.addAll(dropOutliers(data, offers, facade, facade.negate(), conf.getHighRatio(),
 					1, true, "a facade price"));
-			dropped.addAll(dropOutliers(data, offers, offer -> true, conf.getHighRatio(),
+			dropped.addAll(dropOutliers(data, offers, offer -> true, offer -> true, conf.getHighRatio(),
 					Math.max(1, conf.getHighMinOtherOffers()), true, "a high price"));
 		}
 		if (conf.getLowRatio() > 0) {
-			dropped.addAll(dropOutliers(data, offers, offer -> true, conf.getLowRatio(),
+			dropped.addAll(dropOutliers(data, offers, offer -> true, offer -> true, conf.getLowRatio(),
 					Math.max(1, conf.getLowMinOtherOffers()), false, "a low price"));
 		}
 		purgeHistory(data.getPrice(), dropped);
@@ -372,13 +374,13 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 	/**
 	 * One step of {@link #dropOutlierOffers}: drops the candidate offers above (or below) {@code ratio} times the median
-	 * of the other offers of their condition bucket, when there are at least {@code minOthers} of them.
+	 * of the other reference offers of their condition bucket, when there are at least {@code minOthers} of them.
 	 *
 	 * @return the dropped offers
 	 */
 	private List<AggregatedPrice> dropOutliers(Product data, Collection<AggregatedPrice> offers,
-			Predicate<AggregatedPrice> candidate, double ratio, int minOthers, boolean above,
-			String reason) {
+			Predicate<AggregatedPrice> candidate, Predicate<AggregatedPrice> reference, double ratio, int minOthers,
+			boolean above, String reason) {
 		List<AggregatedPrice> outliers = new ArrayList<>();
 		for (AggregatedPrice offer : offers) {
 			if (offer.getPrice() == null || !candidate.test(offer)) {
@@ -386,7 +388,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 			}
 			List<Double> others = offers.stream()
 					.filter(other -> other != offer && other.getPrice() != null
-							&& bucket(other) == bucket(offer))
+							&& bucket(other) == bucket(offer) && reference.test(other))
 					.map(AggregatedPrice::getPrice).sorted().toList();
 			if (others.size() < minOthers) {
 				continue;

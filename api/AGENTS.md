@@ -855,7 +855,8 @@ Sur une fiche de verticale, après la réduction à une offre par (marchand, con
 offres **aberrantes** par rapport à la médiane des **autres** offres de la même condition (neuf, ou occasion et
 reconditionné ensemble) (`PriceAggregationService.dropOutlierOffers`, GOU-4683), seuils `priceOutliers` de
 `_default.yml`, surchargeables par verticale (`PriceOutliersConfig`, tout éteint par défaut en Java) : d'abord un prix de
-façade (valeur exacte de `facadePrices`, 9 999 €, au-dessus de `highRatio` fois la médiane d'au moins une autre offre),
+façade (valeur exacte de `facadePrices`, 9 999 €, au-dessus de `highRatio` fois la médiane d'au moins une autre offre
+qui n'est pas un prix de façade : deux offres à 9 999 € ne se gardent pas l'une l'autre),
 puis un prix haut (> `highRatio` fois la médiane d'au moins `highMinOtherOffers` autres), puis, sur les offres
 restantes, un prix bas (< `lowRatio` fois la médiane d'au moins `lowMinOtherOffers` autres). L'offre sort des offres (donc
 du meilleur prix, de l'offre mise en avant, de la fourchette et du JSON-LD), ses points d'historique sont purgés
