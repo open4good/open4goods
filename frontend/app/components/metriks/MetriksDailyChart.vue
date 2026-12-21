@@ -150,7 +150,7 @@ const chartOption = computed<EChartsOption>(() => {
   >
     <h2 class="metriks-chart__title text-label-large">{{ title }}</h2>
     <div
-      v-if="!hasValue && points.length > 0"
+      v-if="!hasValue && (points.length > 0 || failedSourceNames)"
       class="metriks-chart__empty text-body-small"
       :style="{ height: `${height}px` }"
       data-testid="metriks-chart-unavailable"

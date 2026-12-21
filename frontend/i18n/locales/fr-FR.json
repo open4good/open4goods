@@ -4199,6 +4199,64 @@
       "title": "Metriks - Rapports hebdo {'|'} Nudger",
       "source": "Rapport hebdo",
       "empty": "Aucun rapport hebdo n'est encore publié."
+    },
+    "searchConsole": {
+      "title": "Metriks - Search Console {'|'} Nudger",
+      "source": "Search Console",
+      "noRows": "Aucune ligne sur la période.",
+      "percent": "{value} %",
+      "comparedTo": "comparé à {value}",
+      "delta": {
+        "ctr": "{value} pt",
+        "position": "{value} place | {value} places"
+      },
+      "totals": {
+        "clicks": "Clics",
+        "impressions": "Impressions",
+        "ctr": "CTR",
+        "position": "Position moyenne",
+        "pages": "Pages avec impressions"
+      },
+      "window": "28 jours, du {start} au {end} · comparé à la période du {previousStart} au {previousEnd}",
+      "lag": "Search Console publie ses chiffres avec {days} jour de retard | Search Console publie ses chiffres avec {days} jours de retard",
+      "daily": {
+        "clicks": "Clics par jour",
+        "impressions": "Impressions par jour"
+      },
+      "tops": {
+        "queries": "Requêtes en tête",
+        "pages": "Pages en tête",
+        "losingQueries": "Requêtes en recul",
+        "losingPages": "Pages en recul"
+      },
+      "columns": {
+        "query": "Requête",
+        "page": "Page",
+        "clicks": "Clics",
+        "delta": "Écart",
+        "impressions": "Impressions",
+        "position": "Position"
+      },
+      "templates": {
+        "title": "Gabarits de pages, 7 derniers jours",
+        "window": "Série du {start} au {end} ; référence : moyenne des 28 jours précédents, ramenée à 7 jours",
+        "template": "Gabarit",
+        "impressions": "Impressions",
+        "clicks": "Clics",
+        "baseline": "Référence",
+        "alert": "Alerte",
+        "loss": "{share} d'impressions",
+        "names": {
+          "fiche": "Fiches produits",
+          "categorie": "Catégories",
+          "sous-categorie": "Sous-catégories",
+          "blog": "Blog",
+          "guide": "Guides",
+          "opendata": "Données ouvertes",
+          "pdf": "PDF",
+          "autre": "Autres pages"
+        }
+      }
     }
   },
   "relayNudger": {
