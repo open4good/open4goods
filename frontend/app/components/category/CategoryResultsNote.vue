@@ -1,8 +1,8 @@
 <template>
   <p class="category-results-note text-body-medium" role="note">
-    <template v-if="showNotRatedNotice">
+    <span v-if="showNotRatedNotice" class="category-results-note__notice">
       {{ t('components.impactScore.v2.notRatedAfterRated') }}
-    </template>
+    </span>
     <NuxtLink
       class="category-results-note__ranking-link"
       :to="rankingPolicyPath"
@@ -44,6 +44,10 @@ const rankingPolicyPath = computed(() =>
 .category-results-note
   margin: 0 0 var(--space-24)
   color: rgb(var(--v-theme-text-secondary))
+
+  // The text nodes around the link are trimmed: the gap after the notice is a margin.
+  &__notice
+    margin-inline-end: var(--space-4)
 
   &__ranking-link
     display: inline-flex

@@ -1,0 +1,201 @@
+import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { useNuxtApp, useRuntimeConfig } from '#app'
+import CategoryPage from './CategoryPage.vue'
+
+// GOU-4714: category and sub-category pages of the DA phase 4, lot 4b, behind categoryPagesV2Enabled.
+const csrfFetchMock = vi.hoisted(() => vi.fn())
+
+const category = {
+  id: 'tv',
+  verticalHomeUrl: 'televiseurs',
+  verticalHomeTitle: 'Téléviseurs',
+  verticalHomeDescription: 'Bienvenue dans notre rubrique téléviseurs.',
+  subsets: [
+    { id: 'price_lower_500', group: 'price', caption: '< 500 €' },
+    { id: 'price_greater_1000', group: 'price', caption: '> 1000 €' },
+  ],
+  subCategories: [
+    {
+      id: 'tv-55',
+      slug: 'televiseur-55-pouces',
+      h1Title: 'Téléviseurs 55 pouces',
+      heroBlock: {
+        title: 'La taille polyvalente',
+        body: 'Le bon compromis pour la plupart des salons.',
+      },
+    },
+  ],
+}
+const products = {
+  products: {
+    data: [1, 2].map(gtin => ({
+      gtin,
+      fullSlug: `/televiseurs/${gtin}`,
+      scores: { impactScore: { currentMethodologyVersion: 2 } },
+    })),
+    page: { totalElements: 2, totalPages: 1 },
+  },
+  aggregations: [],
+}
+const filterOptions = { global: [], impact: [], technical: [] }
+
+vi.mock('~/composables/categories/useCategories', () => ({
+  useCategories: () => ({
+    currentCategory: ref(category),
+    error: ref(null),
+    selectCategoryBySlug: vi.fn(),
+  }),
+}))
+const asyncData = (key: string) => {
+  if (key.startsWith('category-products')) return products
+  if (key.startsWith('category-hub')) return null
+  return category
+}
+mockNuxtImport('useAsyncData', () => async (key: string) => ({
+  data: ref(asyncData(key)),
+  error: ref(null),
+}))
+mockNuxtImport('useLazyAsyncData', () => () => ({
+  data: ref(filterOptions),
+  execute: vi.fn().mockResolvedValue(undefined),
+  status: ref('success'),
+}))
+
+const NOTE = '[data-testid="results-note-ranking-link"]'
+const mounted: Array<{ unmount: () => void }> = []
+
+const mountPage = async (
+  enabled: boolean,
+  subCategorySlug: string | null = null
+) => {
+  const config = useRuntimeConfig().public
+  config.categoryPagesV2Enabled = enabled
+  try {
+    const wrapper = await mountSuspended(CategoryPage, {
+      props: { slug: 'televiseurs', subCategorySlug },
+      route: subCategorySlug
+        ? `/televiseurs/${subCategorySlug}`
+        : '/televiseurs',
+      global: {
+        stubs: {
+          VNavigationDrawer: { template: '<div><slot /></div>' },
+          VBottomSheet: true,
+          VDialog: true,
+        },
+      },
+    })
+    await flushPromises()
+    mounted.push(wrapper)
+    return wrapper
+  } finally {
+    config.categoryPagesV2Enabled = false
+  }
+}
+
+// The Impact Score sort shows the "not rated" notice; it refetches the products after a 250 ms debounce.
+const sortByImpactScore = async (wrapper: { vm: unknown }) => {
+  ;(wrapper.vm as { sortField: string }).sortField = 'scores.ECOSCORE.value'
+  await new Promise(resolve => setTimeout(resolve, 300))
+  await flushPromises()
+}
+
+describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
+  beforeEach(() => {
+    csrfFetchMock.mockReset()
+    csrfFetchMock.mockResolvedValue(products)
+    window.location.hash = ''
+    ;(useNuxtApp() as unknown as { $fetch: unknown }).$fetch = csrfFetchMock
+  })
+
+  afterEach(async () => {
+    mounted.splice(0).forEach(wrapper => wrapper.unmount())
+    // A sort change writes the list state into the hash, read back by the next mount.
+    await useRouter().replace('/')
+    window.location.hash = ''
+  })
+
+  it('éteint, garde la barre, les filtres rapides et l’avis de la DA v1', async () => {
+    const wrapper = await mountPage(false)
+
+    expect(wrapper.find('.category-page--v2').exists()).toBe(false)
+    expect(wrapper.find('.category-fast-filters--compact').exists()).toBe(false)
+    expect(
+      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
+    ).toBe(true)
+    expect(wrapper.find(NOTE).exists()).toBe(false)
+
+    await sortByImpactScore(wrapper)
+    expect(wrapper.find('.category-page__not-rated-notice').exists()).toBe(true)
+  })
+
+  it('allumé, compacte la barre et les filtres rapides, et met la note de classement et l’avis « non notés » sous la liste', async () => {
+    const wrapper = await mountPage(true)
+
+    expect(wrapper.find('.category-page--v2').exists()).toBe(true)
+    expect(wrapper.find('.category-results-toolbar--compact').exists()).toBe(
+      true
+    )
+    // Choice of 20/12: no list search, on mobile and desktop.
+    expect(
+      wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
+    ).toBe(false)
+    expect(
+      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
+    ).toBe(false)
+    expect(wrapper.find('.category-fast-filters--compact').exists()).toBe(true)
+    // The intro stays in the banner (MDC renders it from the mocked async data: its slot only is checked here).
+    expect(wrapper.find('.page-banner__intro').exists()).toBe(true)
+
+    expect(wrapper.get(NOTE).attributes('href')).toBe(
+      '/classement-et-referencement'
+    )
+    const order = wrapper
+      .findAll(`.list-product-grid, ${NOTE}`)
+      .map(element => (element.classes('list-product-grid') ? 'grid' : 'note'))
+    expect(order).toEqual(['grid', 'note'])
+
+    await sortByImpactScore(wrapper)
+    expect(wrapper.find('.category-page__not-rated-notice').exists()).toBe(
+      false
+    )
+    expect(wrapper.get('.category-results-note__notice').text()).toBe(
+      'Les produits non notés sont affichés après les produits notés.'
+    )
+  })
+
+  it('allumé, sur une sous-catégorie, garde tout le fil d’Ariane dans la page et dans le JSON-LD', async () => {
+    const wrapper = await mountPage(true, 'televiseur-55-pouces')
+
+    // Under 600 px, CSS hides the current page of the trail; the server HTML keeps the 3 items.
+    expect(wrapper.find('.category-hero--compact').exists()).toBe(true)
+    expect(
+      wrapper
+        .findAll('.page-banner__breadcrumbs li')
+        .map(item => item.text().replace(/\s*›$/, ''))
+    ).toEqual(['Accueil', 'Téléviseurs', 'Téléviseurs 55 pouces'])
+
+    const tags = await injectHead().resolveTags()
+    const breadcrumb = tags
+      .filter(
+        tag => tag.tag === 'script' && tag.props.type === 'application/ld+json'
+      )
+      .map(tag => JSON.parse(String(tag.innerHTML)) as Record<string, unknown>)
+      .find(jsonLd => jsonLd['@type'] === 'BreadcrumbList') as {
+      itemListElement: Array<{ position: number; name: string; item: string }>
+    }
+    expect(
+      breadcrumb.itemListElement.map(({ position, name, item }) => [
+        position,
+        name,
+        new URL(item).pathname,
+      ])
+    ).toEqual([
+      [1, 'Accueil', '/'],
+      [2, 'Téléviseurs', '/televiseurs'],
+      [3, 'Téléviseurs 55 pouces', '/televiseurs/televiseur-55-pouces'],
+    ])
+  })
+})

@@ -1,11 +1,15 @@
 <template>
-  <div class="category-page">
+  <div
+    class="category-page"
+    :class="{ 'category-page--v2': categoryPagesV2Enabled }"
+  >
     <CategoryHero
       v-if="category"
       :title="pageTitle"
       :description="pageDescription"
       :breadcrumbs="pageBreadcrumbs"
       banner="gradient"
+      :compact="categoryPagesV2Enabled"
       :right-info-card="activeSubCategory?.heroBlock ?? null"
       :subcategories="!isSubCategoryPage ? relatedSubCategories : null"
       :parent-url="
@@ -34,19 +38,22 @@
     <v-container
       v-if="category"
       fluid
-      class="py-6 category-page__container category-page__container--column"
+      class="category-page__container category-page__container--column"
+      :class="categoryPagesV2Enabled ? 'pt-4 pb-6' : 'py-6'"
     >
       <CategorySizeGuideLink
         v-if="!isSubCategoryPage"
-        class="mb-4"
+        :class="categoryPagesV2Enabled ? 'mb-2' : 'mb-4'"
         :vertical-id="category.id"
       />
 
       <div
         v-if="!isSubCategoryPage && (hasFastFilters || isDesktop)"
-        class="category-page__fast-filters mb-6"
+        class="category-page__fast-filters"
         :class="{
           'category-page__fast-filters--desktop-only': !hasFastFilters,
+          'mb-3': categoryPagesV2Enabled,
+          'mb-6': !categoryPagesV2Enabled,
         }"
       >
         <div class="category-page__fast-filters-row">
@@ -97,6 +104,7 @@
             class="category-page__fast-filters-groups"
             :subsets="category.subsets ?? []"
             :active-subset-ids="activeSubsetIds"
+            :compact="categoryPagesV2Enabled"
             @toggle-subset="onToggleSubset"
             @reset="onResetSubsets"
           />
@@ -288,6 +296,7 @@
           <meta itemprop="numberOfItems" :content="String(resultsCount)" />
 
           <CategoryResultsToolbar
+            :compact="categoryPagesV2Enabled"
             :results-count="resultsCount"
             :view-mode="viewMode"
             :sort-items="sortItems"
@@ -377,7 +386,7 @@
           -->
           <template v-else-if="!productError">
             <p
-              v-if="showNotRatedAfterRatedNotice"
+              v-if="showNotRatedAfterRatedNotice && !categoryPagesV2Enabled"
               class="category-page__not-rated-notice text-body-medium text-medium-emphasis mb-3"
               role="note"
             >
@@ -393,6 +402,11 @@
                 @update:sort-order="onTableSortOrderUpdate"
               />
             </v-fade-transition>
+            <!-- The compact bar drops the ranking criteria link (art. D111-6 C. conso): under the list. -->
+            <CategoryResultsNote
+              v-if="categoryPagesV2Enabled && currentProducts.length"
+              :show-not-rated-notice="showNotRatedAfterRatedNotice"
+            />
 
             <div
               v-if="!currentProducts.length"
@@ -592,6 +606,7 @@ import CategoryQuestionsBlock from '~/components/category/CategoryQuestionsBlock
 import CategoryFiltersSidebar from '~/components/category/CategoryFiltersSidebar.vue'
 import CategorySizeGuideLink from '~/components/category/CategorySizeGuideLink.vue'
 import CategoryResultsToolbar from '~/components/category/CategoryResultsToolbar.vue'
+import CategoryResultsNote from '~/components/category/CategoryResultsNote.vue'
 import { shouldShowNotRatedAfterRatedNotice } from '~/utils/_impact-score-v2'
 import CategoryProductTable from '~/components/category/products/CategoryProductTable.vue'
 import ListProductGrid from '~/components/product/ListProductGrid.vue'
@@ -675,6 +690,9 @@ const { trackFilterChange, trackSortUsage } = useAnalytics()
 type FilterChangeOverrides = Partial<Parameters<typeof trackFilterChange>[0]>
 
 const { editRoles } = useRuntimeConfig().public
+// DA phase 4, lot 4b (GOU-4714); off, the category pages are the DA v1 ones.
+const categoryPagesV2Enabled =
+  useRuntimeConfig().public.categoryPagesV2Enabled === true
 const isAdmin = computed(
   () =>
     isLoggedIn.value && hasAdminAccess(roles.value, { allowedRoles: editRoles })
@@ -1484,7 +1502,8 @@ const applyHashPayload = (payload: CategoryHashState | null) => {
     viewMode.value = nextViewMode
   }
 
-  const nextSearchTerm = payload?.search ?? ''
+  // v2 has no list search: the term of an older link would filter the list with no field to clear it.
+  const nextSearchTerm = categoryPagesV2Enabled ? '' : (payload?.search ?? '')
   if (searchTerm.value !== nextSearchTerm) {
     searchTerm.value = nextSearchTerm
   }
@@ -3086,6 +3105,26 @@ const clearAllFilters = () => {
 
   .category-page__filters-actions
     padding: var(--space-8) 0
+
+// DA phase 4, lot 4b (GOU-4714). Full width (choice B of GOU-4593), as the search page v2: the column read by the
+// banner and the content spans the window, with the banner padding as edge (16, then 24 px).
+.category-page--v2
+  --layout-content-max-width: 100vw
+
+  .category-page__container
+    --category-page-gutter: var(--space-16)
+
+  // The size guide reads as a link of the page (text.link), not in the browser blue, on a 24 px target.
+  :deep(.category-size-guide-link__anchor)
+    display: inline-flex
+    align-items: center
+    min-height: 24px
+    color: rgb(var(--v-theme-text-link))
+    text-underline-offset: 2px
+
+@media (min-width: 960px)
+  .category-page--v2 .category-page__container
+    --category-page-gutter: var(--space-24)
 </style>
 
 <style scoped lang="scss">
