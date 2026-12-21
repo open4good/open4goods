@@ -416,8 +416,9 @@ pas.
   - `ci-pr.yml` et `integration-tests.yml` passent
     `show-download-progress: true` à `setup-java` (qui ajoute sinon `-ntp`
     dans `MAVEN_ARGS`) : chaque artefact pris sur Maven Central laisse une
-    ligne `Downloading from central` dans le log, qui n'en a aucune quand le
-    cache est complet.
+    ligne `Downloading from central` dans le log. Cache complet : aucun
+    artefact de test ni de plugin dans ces lignes. `io.grpc:grpc-bom:1.85.1.pom`
+    y revient à chaque run, pour une raison sans rapport avec le cache.
   - Une entrée déjà écrite sans failsafe ne se corrige qu'au changement
     suivant d'un `pom.xml`, ou en la supprimant (`gh cache delete <clé>`)
     avant un run bêta.
