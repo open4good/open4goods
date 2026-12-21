@@ -23,6 +23,11 @@ import {
   BrandRankingDtoFromJSON,
   BrandRankingDtoToJSON,
 } from '../models/BrandRankingDto'
+import {
+  type BrandSlugDto,
+  BrandSlugDtoFromJSON,
+  BrandSlugDtoToJSON,
+} from '../models/BrandSlugDto'
 
 export interface GetBrandRequest {
   /**
@@ -44,6 +49,13 @@ export interface GetBrandRankingRequest {
    * Language driving localisation of the category names and paths.
    */
   domainLanguage: GetBrandRankingDomainLanguageEnum
+}
+
+export interface GetBrandSlugsRequest {
+  /**
+   * Language of the request; the list does not depend on it
+   */
+  domainLanguage: GetBrandSlugsDomainLanguageEnum
 }
 
 /**
@@ -115,7 +127,7 @@ export class BrandsApi extends runtime.BaseAPI {
   }
 
   /**
-   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category. Also the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: information only, never part of a score; empty lists when nothing is known or a recall source is unavailable.
+   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category. Also the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: information only, never part of a score; empty lists when nothing is known or a recall source is unavailable. Also the press articles about the brand validated by a human, seen in the last 12 months, the 5 most recent: information only, never a controversy; empty list when none.
    * Get a brand
    */
   async getBrandRaw(
@@ -131,7 +143,7 @@ export class BrandsApi extends runtime.BaseAPI {
   }
 
   /**
-   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category. Also the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: information only, never part of a score; empty lists when nothing is known or a recall source is unavailable.
+   * The brand and, for each category where it has rated products: its real manufacturer and group, its number of rated products, its score (mean ImpactScore, rank, number of ranked brands; null below the minimum number of rated products) and the mean of the category. Also the sourced public commitments (SBTi, CDP, CSRD, B Corp) of these manufacturers and groups, and the most recent product recalls of the brand (RappelConso, Safety Gate) with their total: information only, never part of a score; empty lists when nothing is known or a recall source is unavailable. Also the press articles about the brand validated by a human, seen in the last 12 months, the 5 most recent: information only, never a controversy; empty list when none.
    * Get a brand
    */
   async getBrand(
@@ -237,6 +249,91 @@ export class BrandsApi extends runtime.BaseAPI {
     )
     return await response.value()
   }
+
+  /**
+   * Creates request options for getBrandSlugs without sending the request
+   */
+  async getBrandSlugsRequestOpts(
+    requestParameters: GetBrandSlugsRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['domainLanguage'] == null) {
+      throw new runtime.RequiredError(
+        'domainLanguage',
+        'Required parameter "domainLanguage" was null or undefined when calling getBrandSlugs().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['domainLanguage'] != null) {
+      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/brands/slugs`
+
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Every brand whose page GET /brands/{slug} serves, once per slug, sorted by slug: the brands with at least one rated product in an enabled category (score or not). Same computation and same cache as the brand page, so a slug is listed if and only if its page answers 200. When two canonical names give the same slug, the name served by the brand page (first in alphabetical order) is given. Meant for the sitemap and the links to the brand pages.
+   * List the brands whose page is served
+   */
+  async getBrandSlugsRaw(
+    requestParameters: GetBrandSlugsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<Array<BrandSlugDto>>> {
+    const requestOptions =
+      await this.getBrandSlugsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      jsonValue.map(BrandSlugDtoFromJSON)
+    )
+  }
+
+  /**
+   * Every brand whose page GET /brands/{slug} serves, once per slug, sorted by slug: the brands with at least one rated product in an enabled category (score or not). Same computation and same cache as the brand page, so a slug is listed if and only if its page answers 200. When two canonical names give the same slug, the name served by the brand page (first in alphabetical order) is given. Meant for the sitemap and the links to the brand pages.
+   * List the brands whose page is served
+   */
+  async getBrandSlugs(
+    requestParameters: GetBrandSlugsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<Array<BrandSlugDto>> {
+    const response = await this.getBrandSlugsRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
 }
 
 /**
@@ -257,3 +354,12 @@ export const GetBrandRankingDomainLanguageEnum = {
 } as const
 export type GetBrandRankingDomainLanguageEnum =
   (typeof GetBrandRankingDomainLanguageEnum)[keyof typeof GetBrandRankingDomainLanguageEnum]
+/**
+ * @export
+ */
+export const GetBrandSlugsDomainLanguageEnum = {
+  Fr: 'fr',
+  En: 'en',
+} as const
+export type GetBrandSlugsDomainLanguageEnum =
+  (typeof GetBrandSlugsDomainLanguageEnum)[keyof typeof GetBrandSlugsDomainLanguageEnum]
