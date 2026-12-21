@@ -7,6 +7,8 @@ import {
   CategoriesStatsDtoToJSON,
   CategoryNavigationDtoFromJSON,
   CategoryNavigationDtoToJSON,
+  GlobalSearchResponseDtoFromJSON,
+  GlobalSearchResponseDtoToJSON,
   OpenDataDatasetDtoFromJSON,
   OpenDataDatasetDtoToJSON,
   OpenDataOverviewDtoFromJSON,
@@ -15,6 +17,8 @@ import {
   ProductCardSearchResponseDtoToJSON,
   ProductDtoFromJSON,
   ProductDtoToJSON,
+  ProductSearchResponseDtoFromJSON,
+  ProductSearchResponseDtoToJSON,
   VerticalConfigDtoFromJSON,
   VerticalConfigDtoToJSON,
   VerticalConfigFullDtoFromJSON,
@@ -65,6 +69,22 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
     decode: roundTrip(
       ProductCardSearchResponseDtoFromJSON,
       ProductCardSearchResponseDtoToJSON
+    ),
+  },
+  {
+    // Global search (GOU-4710).
+    route: /^\/products\/search$/,
+    decode: roundTrip(
+      GlobalSearchResponseDtoFromJSON,
+      GlobalSearchResponseDtoToJSON
+    ),
+  },
+  {
+    // Product search, filter counts of the search page (GOU-4710).
+    route: /^\/products$/,
+    decode: roundTrip(
+      ProductSearchResponseDtoFromJSON,
+      ProductSearchResponseDtoToJSON
     ),
   },
   {

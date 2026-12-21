@@ -1,0 +1,4103 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/products",
+  "method": "POST",
+  "match": {
+    "params": {
+      "include": "base"
+    }
+  },
+  "source": "https://nudger.fr/api/products/search",
+  "body": {
+    "products": {
+      "page": {
+        "number": 0,
+        "size": 1,
+        "totalElements": 1765,
+        "totalPages": 1765
+      },
+      "data": []
+    },
+    "aggregations": [
+      {
+        "name": "price.minPrice.price",
+        "field": "price.minPrice.price",
+        "type": "range",
+        "buckets": [
+          {
+            "key": "42.0",
+            "to": 43,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "97.0",
+            "to": 98,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "184.0",
+            "to": 185,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "199.0",
+            "to": 200,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "226.0",
+            "to": 227,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "229.0",
+            "to": 230,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "230.0",
+            "to": 231,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "233.0",
+            "to": 234,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "234.0",
+            "to": 235,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "238.0",
+            "to": 239,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "239.0",
+            "to": 240,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "241.0",
+            "to": 242,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "242.0",
+            "to": 243,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "244.0",
+            "to": 245,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "249.0",
+            "to": 250,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "250.0",
+            "to": 251,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "251.0",
+            "to": 252,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "254.0",
+            "to": 255,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "255.0",
+            "to": 256,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "257.0",
+            "to": 258,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "259.0",
+            "to": 260,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "260.0",
+            "to": 261,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "264.0",
+            "to": 265,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "269.0",
+            "to": 270,
+            "count": 10,
+            "missing": false
+          },
+          {
+            "key": "271.0",
+            "to": 272,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "275.0",
+            "to": 276,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "276.0",
+            "to": 277,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "277.0",
+            "to": 278,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "279.0",
+            "to": 280,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "280.0",
+            "to": 281,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "283.0",
+            "to": 284,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "286.0",
+            "to": 287,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "287.0",
+            "to": 288,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "288.0",
+            "to": 289,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "289.0",
+            "to": 290,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "290.0",
+            "to": 291,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "293.0",
+            "to": 294,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "294.0",
+            "to": 295,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "295.0",
+            "to": 296,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "296.0",
+            "to": 297,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "299.0",
+            "to": 300,
+            "count": 17,
+            "missing": false
+          },
+          {
+            "key": "300.0",
+            "to": 301,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "301.0",
+            "to": 302,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "302.0",
+            "to": 303,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "303.0",
+            "to": 304,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "304.0",
+            "to": 305,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "305.0",
+            "to": 306,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "306.0",
+            "to": 307,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "307.0",
+            "to": 308,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "309.0",
+            "to": 310,
+            "count": 11,
+            "missing": false
+          },
+          {
+            "key": "311.0",
+            "to": 312,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "312.0",
+            "to": 313,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "313.0",
+            "to": 314,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "314.0",
+            "to": 315,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "316.0",
+            "to": 317,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "317.0",
+            "to": 318,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "318.0",
+            "to": 319,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "319.0",
+            "to": 320,
+            "count": 14,
+            "missing": false
+          },
+          {
+            "key": "320.0",
+            "to": 321,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "321.0",
+            "to": 322,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "323.0",
+            "to": 324,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "324.0",
+            "to": 325,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "325.0",
+            "to": 326,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "326.0",
+            "to": 327,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "327.0",
+            "to": 328,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "328.0",
+            "to": 329,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "329.0",
+            "to": 330,
+            "count": 24,
+            "missing": false
+          },
+          {
+            "key": "330.0",
+            "to": 331,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "332.0",
+            "to": 333,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "333.0",
+            "to": 334,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "336.0",
+            "to": 337,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "337.0",
+            "to": 338,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "338.0",
+            "to": 339,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "339.0",
+            "to": 340,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "340.0",
+            "to": 341,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "341.0",
+            "to": 342,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "342.0",
+            "to": 343,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "343.0",
+            "to": 344,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "344.0",
+            "to": 345,
+            "count": 10,
+            "missing": false
+          },
+          {
+            "key": "345.0",
+            "to": 346,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "346.0",
+            "to": 347,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "347.0",
+            "to": 348,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "348.0",
+            "to": 349,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "349.0",
+            "to": 350,
+            "count": 31,
+            "missing": false
+          },
+          {
+            "key": "350.0",
+            "to": 351,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "351.0",
+            "to": 352,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "353.0",
+            "to": 354,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "354.0",
+            "to": 355,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "355.0",
+            "to": 356,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "356.0",
+            "to": 357,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "357.0",
+            "to": 358,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "358.0",
+            "to": 359,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "359.0",
+            "to": 360,
+            "count": 19,
+            "missing": false
+          },
+          {
+            "key": "360.0",
+            "to": 361,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "361.0",
+            "to": 362,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "362.0",
+            "to": 363,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "363.0",
+            "to": 364,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "364.0",
+            "to": 365,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "365.0",
+            "to": 366,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "366.0",
+            "to": 367,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "369.0",
+            "to": 370,
+            "count": 15,
+            "missing": false
+          },
+          {
+            "key": "370.0",
+            "to": 371,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "371.0",
+            "to": 372,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "372.0",
+            "to": 373,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "373.0",
+            "to": 374,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "374.0",
+            "to": 375,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "375.0",
+            "to": 376,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "376.0",
+            "to": 377,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "377.0",
+            "to": 378,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "379.0",
+            "to": 380,
+            "count": 18,
+            "missing": false
+          },
+          {
+            "key": "380.0",
+            "to": 381,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "381.0",
+            "to": 382,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "382.0",
+            "to": 383,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "383.0",
+            "to": 384,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "384.0",
+            "to": 385,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "385.0",
+            "to": 386,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "387.0",
+            "to": 388,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "388.0",
+            "to": 389,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "389.0",
+            "to": 390,
+            "count": 16,
+            "missing": false
+          },
+          {
+            "key": "391.0",
+            "to": 392,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "393.0",
+            "to": 394,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "394.0",
+            "to": 395,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "395.0",
+            "to": 396,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "396.0",
+            "to": 397,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "397.0",
+            "to": 398,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "398.0",
+            "to": 399,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "399.0",
+            "to": 400,
+            "count": 38,
+            "missing": false
+          },
+          {
+            "key": "400.0",
+            "to": 401,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "401.0",
+            "to": 402,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "402.0",
+            "to": 403,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "403.0",
+            "to": 404,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "404.0",
+            "to": 405,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "405.0",
+            "to": 406,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "406.0",
+            "to": 407,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "407.0",
+            "to": 408,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "408.0",
+            "to": 409,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "409.0",
+            "to": 410,
+            "count": 15,
+            "missing": false
+          },
+          {
+            "key": "410.0",
+            "to": 411,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "411.0",
+            "to": 412,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "412.0",
+            "to": 413,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "413.0",
+            "to": 414,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "415.0",
+            "to": 416,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "416.0",
+            "to": 417,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "417.0",
+            "to": 418,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "418.0",
+            "to": 419,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "419.0",
+            "to": 420,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "420.0",
+            "to": 421,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "421.0",
+            "to": 422,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "422.0",
+            "to": 423,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "423.0",
+            "to": 424,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "424.0",
+            "to": 425,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "425.0",
+            "to": 426,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "426.0",
+            "to": 427,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "428.0",
+            "to": 429,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "429.0",
+            "to": 430,
+            "count": 19,
+            "missing": false
+          },
+          {
+            "key": "430.0",
+            "to": 431,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "431.0",
+            "to": 432,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "432.0",
+            "to": 433,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "433.0",
+            "to": 434,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "434.0",
+            "to": 435,
+            "count": 9,
+            "missing": false
+          },
+          {
+            "key": "435.0",
+            "to": 436,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "436.0",
+            "to": 437,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "437.0",
+            "to": 438,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "438.0",
+            "to": 439,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "439.0",
+            "to": 440,
+            "count": 9,
+            "missing": false
+          },
+          {
+            "key": "440.0",
+            "to": 441,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "441.0",
+            "to": 442,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "442.0",
+            "to": 443,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "443.0",
+            "to": 444,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "444.0",
+            "to": 445,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "445.0",
+            "to": 446,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "446.0",
+            "to": 447,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "447.0",
+            "to": 448,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "448.0",
+            "to": 449,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "449.0",
+            "to": 450,
+            "count": 28,
+            "missing": false
+          },
+          {
+            "key": "450.0",
+            "to": 451,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "451.0",
+            "to": 452,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "452.0",
+            "to": 453,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "453.0",
+            "to": 454,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "454.0",
+            "to": 455,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "455.0",
+            "to": 456,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "456.0",
+            "to": 457,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "457.0",
+            "to": 458,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "459.0",
+            "to": 460,
+            "count": 11,
+            "missing": false
+          },
+          {
+            "key": "460.0",
+            "to": 461,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "461.0",
+            "to": 462,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "462.0",
+            "to": 463,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "463.0",
+            "to": 464,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "464.0",
+            "to": 465,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "465.0",
+            "to": 466,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "466.0",
+            "to": 467,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "467.0",
+            "to": 468,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "468.0",
+            "to": 469,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "469.0",
+            "to": 470,
+            "count": 14,
+            "missing": false
+          },
+          {
+            "key": "470.0",
+            "to": 471,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "471.0",
+            "to": 472,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "472.0",
+            "to": 473,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "474.0",
+            "to": 475,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "475.0",
+            "to": 476,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "476.0",
+            "to": 477,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "477.0",
+            "to": 478,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "478.0",
+            "to": 479,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "479.0",
+            "to": 480,
+            "count": 23,
+            "missing": false
+          },
+          {
+            "key": "480.0",
+            "to": 481,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "482.0",
+            "to": 483,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "483.0",
+            "to": 484,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "484.0",
+            "to": 485,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "486.0",
+            "to": 487,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "487.0",
+            "to": 488,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "488.0",
+            "to": 489,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "489.0",
+            "to": 490,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "490.0",
+            "to": 491,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "491.0",
+            "to": 492,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "492.0",
+            "to": 493,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "494.0",
+            "to": 495,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "495.0",
+            "to": 496,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "496.0",
+            "to": 497,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "498.0",
+            "to": 499,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "499.0",
+            "to": 500,
+            "count": 24,
+            "missing": false
+          },
+          {
+            "key": "500.0",
+            "to": 501,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "503.0",
+            "to": 504,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "504.0",
+            "to": 505,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "505.0",
+            "to": 506,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "506.0",
+            "to": 507,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "507.0",
+            "to": 508,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "508.0",
+            "to": 509,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "509.0",
+            "to": 510,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "510.0",
+            "to": 511,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "514.0",
+            "to": 515,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "515.0",
+            "to": 516,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "516.0",
+            "to": 517,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "517.0",
+            "to": 518,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "518.0",
+            "to": 519,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "519.0",
+            "to": 520,
+            "count": 10,
+            "missing": false
+          },
+          {
+            "key": "520.0",
+            "to": 521,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "521.0",
+            "to": 522,
+            "count": 8,
+            "missing": false
+          },
+          {
+            "key": "522.0",
+            "to": 523,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "524.0",
+            "to": 525,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "525.0",
+            "to": 526,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "526.0",
+            "to": 527,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "527.0",
+            "to": 528,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "528.0",
+            "to": 529,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "529.0",
+            "to": 530,
+            "count": 10,
+            "missing": false
+          },
+          {
+            "key": "530.0",
+            "to": 531,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "532.0",
+            "to": 533,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "533.0",
+            "to": 534,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "534.0",
+            "to": 535,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "535.0",
+            "to": 536,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "536.0",
+            "to": 537,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "537.0",
+            "to": 538,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "538.0",
+            "to": 539,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "539.0",
+            "to": 540,
+            "count": 11,
+            "missing": false
+          },
+          {
+            "key": "540.0",
+            "to": 541,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "541.0",
+            "to": 542,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "542.0",
+            "to": 543,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "543.0",
+            "to": 544,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "544.0",
+            "to": 545,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "545.0",
+            "to": 546,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "547.0",
+            "to": 548,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "548.0",
+            "to": 549,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "549.0",
+            "to": 550,
+            "count": 15,
+            "missing": false
+          },
+          {
+            "key": "550.0",
+            "to": 551,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "551.0",
+            "to": 552,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "552.0",
+            "to": 553,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "554.0",
+            "to": 555,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "555.0",
+            "to": 556,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "556.0",
+            "to": 557,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "557.0",
+            "to": 558,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "558.0",
+            "to": 559,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "559.0",
+            "to": 560,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "560.0",
+            "to": 561,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "562.0",
+            "to": 563,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "564.0",
+            "to": 565,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "565.0",
+            "to": 566,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "566.0",
+            "to": 567,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "568.0",
+            "to": 569,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "569.0",
+            "to": 570,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "570.0",
+            "to": 571,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "571.0",
+            "to": 572,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "572.0",
+            "to": 573,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "573.0",
+            "to": 574,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "574.0",
+            "to": 575,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "575.0",
+            "to": 576,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "577.0",
+            "to": 578,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "578.0",
+            "to": 579,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "579.0",
+            "to": 580,
+            "count": 11,
+            "missing": false
+          },
+          {
+            "key": "581.0",
+            "to": 582,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "582.0",
+            "to": 583,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "583.0",
+            "to": 584,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "585.0",
+            "to": 586,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "586.0",
+            "to": 587,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "587.0",
+            "to": 588,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "588.0",
+            "to": 589,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "589.0",
+            "to": 590,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "590.0",
+            "to": 591,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "591.0",
+            "to": 592,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "592.0",
+            "to": 593,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "593.0",
+            "to": 594,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "594.0",
+            "to": 595,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "595.0",
+            "to": 596,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "596.0",
+            "to": 597,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "598.0",
+            "to": 599,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "599.0",
+            "to": 600,
+            "count": 17,
+            "missing": false
+          },
+          {
+            "key": "600.0",
+            "to": 601,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "602.0",
+            "to": 603,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "603.0",
+            "to": 604,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "604.0",
+            "to": 605,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "605.0",
+            "to": 606,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "606.0",
+            "to": 607,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "607.0",
+            "to": 608,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "608.0",
+            "to": 609,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "609.0",
+            "to": 610,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "611.0",
+            "to": 612,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "614.0",
+            "to": 615,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "615.0",
+            "to": 616,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "616.0",
+            "to": 617,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "617.0",
+            "to": 618,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "618.0",
+            "to": 619,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "619.0",
+            "to": 620,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "620.0",
+            "to": 621,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "621.0",
+            "to": 622,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "622.0",
+            "to": 623,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "623.0",
+            "to": 624,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "624.0",
+            "to": 625,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "625.0",
+            "to": 626,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "626.0",
+            "to": 627,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "627.0",
+            "to": 628,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "628.0",
+            "to": 629,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "629.0",
+            "to": 630,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "632.0",
+            "to": 633,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "633.0",
+            "to": 634,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "634.0",
+            "to": 635,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "636.0",
+            "to": 637,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "637.0",
+            "to": 638,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "639.0",
+            "to": 640,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "640.0",
+            "to": 641,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "641.0",
+            "to": 642,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "642.0",
+            "to": 643,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "643.0",
+            "to": 644,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "645.0",
+            "to": 646,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "646.0",
+            "to": 647,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "647.0",
+            "to": 648,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "648.0",
+            "to": 649,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "649.0",
+            "to": 650,
+            "count": 14,
+            "missing": false
+          },
+          {
+            "key": "650.0",
+            "to": 651,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "651.0",
+            "to": 652,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "652.0",
+            "to": 653,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "653.0",
+            "to": 654,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "655.0",
+            "to": 656,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "656.0",
+            "to": 657,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "657.0",
+            "to": 658,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "658.0",
+            "to": 659,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "659.0",
+            "to": 660,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "660.0",
+            "to": 661,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "663.0",
+            "to": 664,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "664.0",
+            "to": 665,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "665.0",
+            "to": 666,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "666.0",
+            "to": 667,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "669.0",
+            "to": 670,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "670.0",
+            "to": 671,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "671.0",
+            "to": 672,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "672.0",
+            "to": 673,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "675.0",
+            "to": 676,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "676.0",
+            "to": 677,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "677.0",
+            "to": 678,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "678.0",
+            "to": 679,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "679.0",
+            "to": 680,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "680.0",
+            "to": 681,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "681.0",
+            "to": 682,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "682.0",
+            "to": 683,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "683.0",
+            "to": 684,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "685.0",
+            "to": 686,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "687.0",
+            "to": 688,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "688.0",
+            "to": 689,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "690.0",
+            "to": 691,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "691.0",
+            "to": 692,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "692.0",
+            "to": 693,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "696.0",
+            "to": 697,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "699.0",
+            "to": 700,
+            "count": 12,
+            "missing": false
+          },
+          {
+            "key": "700.0",
+            "to": 701,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "701.0",
+            "to": 702,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "702.0",
+            "to": 703,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "703.0",
+            "to": 704,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "704.0",
+            "to": 705,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "708.0",
+            "to": 709,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "709.0",
+            "to": 710,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "711.0",
+            "to": 712,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "712.0",
+            "to": 713,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "714.0",
+            "to": 715,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "715.0",
+            "to": 716,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "717.0",
+            "to": 718,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "719.0",
+            "to": 720,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "720.0",
+            "to": 721,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "721.0",
+            "to": 722,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "722.0",
+            "to": 723,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "723.0",
+            "to": 724,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "724.0",
+            "to": 725,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "725.0",
+            "to": 726,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "727.0",
+            "to": 728,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "728.0",
+            "to": 729,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "731.0",
+            "to": 732,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "732.0",
+            "to": 733,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "737.0",
+            "to": 738,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "739.0",
+            "to": 740,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "741.0",
+            "to": 742,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "742.0",
+            "to": 743,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "746.0",
+            "to": 747,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "748.0",
+            "to": 749,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "749.0",
+            "to": 750,
+            "count": 7,
+            "missing": false
+          },
+          {
+            "key": "750.0",
+            "to": 751,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "751.0",
+            "to": 752,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "752.0",
+            "to": 753,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "753.0",
+            "to": 754,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "755.0",
+            "to": 756,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "758.0",
+            "to": 759,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "759.0",
+            "to": 760,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "761.0",
+            "to": 762,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "763.0",
+            "to": 764,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "764.0",
+            "to": 765,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "768.0",
+            "to": 769,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "769.0",
+            "to": 770,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "771.0",
+            "to": 772,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "774.0",
+            "to": 775,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "776.0",
+            "to": 777,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "777.0",
+            "to": 778,
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "778.0",
+            "to": 779,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "781.0",
+            "to": 782,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "782.0",
+            "to": 783,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "783.0",
+            "to": 784,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "786.0",
+            "to": 787,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "789.0",
+            "to": 790,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "791.0",
+            "to": 792,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "792.0",
+            "to": 793,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "795.0",
+            "to": 796,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "796.0",
+            "to": 797,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "797.0",
+            "to": 798,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "798.0",
+            "to": 799,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "799.0",
+            "to": 800,
+            "count": 17,
+            "missing": false
+          },
+          {
+            "key": "804.0",
+            "to": 805,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "806.0",
+            "to": 807,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "807.0",
+            "to": 808,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "808.0",
+            "to": 809,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "809.0",
+            "to": 810,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "810.0",
+            "to": 811,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "819.0",
+            "to": 820,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "820.0",
+            "to": 821,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "823.0",
+            "to": 824,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "824.0",
+            "to": 825,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "825.0",
+            "to": 826,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "827.0",
+            "to": 828,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "828.0",
+            "to": 829,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "829.0",
+            "to": 830,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "833.0",
+            "to": 834,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "837.0",
+            "to": 838,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "839.0",
+            "to": 840,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "840.0",
+            "to": 841,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "843.0",
+            "to": 844,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "844.0",
+            "to": 845,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "846.0",
+            "to": 847,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "847.0",
+            "to": 848,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "849.0",
+            "to": 850,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "851.0",
+            "to": 852,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "857.0",
+            "to": 858,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "859.0",
+            "to": 860,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "860.0",
+            "to": 861,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "862.0",
+            "to": 863,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "864.0",
+            "to": 865,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "866.0",
+            "to": 867,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "867.0",
+            "to": 868,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "868.0",
+            "to": 869,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "869.0",
+            "to": 870,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "870.0",
+            "to": 871,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "872.0",
+            "to": 873,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "873.0",
+            "to": 874,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "874.0",
+            "to": 875,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "876.0",
+            "to": 877,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "877.0",
+            "to": 878,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "878.0",
+            "to": 879,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "879.0",
+            "to": 880,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "881.0",
+            "to": 882,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "882.0",
+            "to": 883,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "884.0",
+            "to": 885,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "885.0",
+            "to": 886,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "887.0",
+            "to": 888,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "889.0",
+            "to": 890,
+            "count": 4,
+            "missing": false
+          },
+          {
+            "key": "890.0",
+            "to": 891,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "892.0",
+            "to": 893,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "893.0",
+            "to": 894,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "895.0",
+            "to": 896,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "897.0",
+            "to": 898,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "898.0",
+            "to": 899,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "899.0",
+            "to": 900,
+            "count": 11,
+            "missing": false
+          },
+          {
+            "key": "900.0",
+            "to": 901,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "910.0",
+            "to": 911,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "911.0",
+            "to": 912,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "913.0",
+            "to": 914,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "914.0",
+            "to": 915,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "918.0",
+            "to": 919,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "919.0",
+            "to": 920,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "924.0",
+            "to": 925,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "930.0",
+            "to": 931,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "935.0",
+            "to": 936,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "937.0",
+            "to": 938,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "938.0",
+            "to": 939,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "946.0",
+            "to": 947,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "947.0",
+            "to": 948,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "949.0",
+            "to": 950,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "950.0",
+            "to": 951,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "951.0",
+            "to": 952,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "961.0",
+            "to": 962,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "962.0",
+            "to": 963,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "965.0",
+            "to": 966,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "967.0",
+            "to": 968,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "968.0",
+            "to": 969,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "977.0",
+            "to": 978,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "979.0",
+            "to": 980,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "980.0",
+            "to": 981,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "983.0",
+            "to": 984,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "987.0",
+            "to": 988,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "988.0",
+            "to": 989,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "989.0",
+            "to": 990,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "991.0",
+            "to": 992,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "994.0",
+            "to": 995,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "997.0",
+            "to": 998,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "998.0",
+            "to": 999,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "999.0",
+            "to": 1000,
+            "count": 8,
+            "missing": false
+          },
+          {
+            "key": "1003.0",
+            "to": 1004,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1007.0",
+            "to": 1008,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1013.0",
+            "to": 1014,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1020.0",
+            "to": 1021,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1026.0",
+            "to": 1027,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1032.0",
+            "to": 1033,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1036.0",
+            "to": 1037,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1039.0",
+            "to": 1040,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1042.0",
+            "to": 1043,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1046.0",
+            "to": 1047,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1049.0",
+            "to": 1050,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1055.0",
+            "to": 1056,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1058.0",
+            "to": 1059,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1059.0",
+            "to": 1060,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1064.0",
+            "to": 1065,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1068.0",
+            "to": 1069,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1069.0",
+            "to": 1070,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1071.0",
+            "to": 1072,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1074.0",
+            "to": 1075,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1075.0",
+            "to": 1076,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1078.0",
+            "to": 1079,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1079.0",
+            "to": 1080,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1083.0",
+            "to": 1084,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1086.0",
+            "to": 1087,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1091.0",
+            "to": 1092,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1099.0",
+            "to": 1100,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1103.0",
+            "to": 1104,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1106.0",
+            "to": 1107,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1107.0",
+            "to": 1108,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1115.0",
+            "to": 1116,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1116.0",
+            "to": 1117,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1118.0",
+            "to": 1119,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1119.0",
+            "to": 1120,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1125.0",
+            "to": 1126,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1127.0",
+            "to": 1128,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1130.0",
+            "to": 1131,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1145.0",
+            "to": 1146,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1155.0",
+            "to": 1156,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1159.0",
+            "to": 1160,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1163.0",
+            "to": 1164,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1164.0",
+            "to": 1165,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1169.0",
+            "to": 1170,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1170.0",
+            "to": 1171,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1177.0",
+            "to": 1178,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1179.0",
+            "to": 1180,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1180.0",
+            "to": 1181,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1191.0",
+            "to": 1192,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1192.0",
+            "to": 1193,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1193.0",
+            "to": 1194,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1199.0",
+            "to": 1200,
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "1200.0",
+            "to": 1201,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1203.0",
+            "to": 1204,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1207.0",
+            "to": 1208,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1218.0",
+            "to": 1219,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1230.0",
+            "to": 1231,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1232.0",
+            "to": 1233,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1254.0",
+            "to": 1255,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1257.0",
+            "to": 1258,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1270.0",
+            "to": 1271,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1279.0",
+            "to": 1280,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1289.0",
+            "to": 1290,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1294.0",
+            "to": 1295,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1299.0",
+            "to": 1300,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1304.0",
+            "to": 1305,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1316.0",
+            "to": 1317,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1394.0",
+            "to": 1395,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1399.0",
+            "to": 1400,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1407.0",
+            "to": 1408,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1427.0",
+            "to": 1428,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1444.0",
+            "to": 1445,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1480.0",
+            "to": 1481,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1489.0",
+            "to": 1490,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1499.0",
+            "to": 1500,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1510.0",
+            "to": 1511,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1564.0",
+            "to": 1565,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1582.0",
+            "to": 1583,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1592.0",
+            "to": 1593,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1599.0",
+            "to": 1600,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1608.0",
+            "to": 1609,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1635.0",
+            "to": 1636,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1646.0",
+            "to": 1647,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1653.0",
+            "to": 1654,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1659.0",
+            "to": 1660,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1673.0",
+            "to": 1674,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1678.0",
+            "to": 1679,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1728.0",
+            "to": 1729,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1729.0",
+            "to": 1730,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1779.0",
+            "to": 1780,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1787.0",
+            "to": 1788,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1789.0",
+            "to": 1790,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1799.0",
+            "to": 1800,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1814.0",
+            "to": 1815,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1829.0",
+            "to": 1830,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1836.0",
+            "to": 1837,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1883.0",
+            "to": 1884,
+            "count": 2,
+            "missing": false
+          },
+          {
+            "key": "1899.0",
+            "to": 1900,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1908.0",
+            "to": 1909,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1922.0",
+            "to": 1923,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1929.0",
+            "to": 1930,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1939.0",
+            "to": 1940,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1941.0",
+            "to": 1942,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "1963.0",
+            "to": 1964,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2049.0",
+            "to": 2050,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2069.0",
+            "to": 2070,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2089.0",
+            "to": 2090,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2097.0",
+            "to": 2098,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2099.0",
+            "to": 2100,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2423.0",
+            "to": 2424,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2499.0",
+            "to": 2500,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2669.0",
+            "to": 2670,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2699.0",
+            "to": 2700,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2706.0",
+            "to": 2707,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2711.0",
+            "to": 2712,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2769.0",
+            "to": 2770,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2799.0",
+            "to": 2800,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "2939.0",
+            "to": 2940,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "3437.0",
+            "to": 3438,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "3569.0",
+            "to": 3570,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "4088.0",
+            "to": 4089,
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "4500.0",
+            "to": 4501,
+            "count": 1,
+            "missing": false
+          }
+        ],
+        "min": 42.9,
+        "max": 4500
+      },
+      {
+        "name": "offersCount",
+        "field": "offersCount",
+        "type": "range",
+        "buckets": [
+          {
+            "key": "1.0",
+            "to": 2,
+            "count": 795,
+            "missing": false
+          },
+          {
+            "key": "2.0",
+            "to": 3,
+            "count": 316,
+            "missing": false
+          },
+          {
+            "key": "3.0",
+            "to": 4,
+            "count": 159,
+            "missing": false
+          },
+          {
+            "key": "4.0",
+            "to": 5,
+            "count": 112,
+            "missing": false
+          },
+          {
+            "key": "5.0",
+            "to": 6,
+            "count": 130,
+            "missing": false
+          },
+          {
+            "key": "6.0",
+            "to": 7,
+            "count": 99,
+            "missing": false
+          },
+          {
+            "key": "7.0",
+            "to": 8,
+            "count": 77,
+            "missing": false
+          },
+          {
+            "key": "8.0",
+            "to": 9,
+            "count": 45,
+            "missing": false
+          },
+          {
+            "key": "9.0",
+            "to": 10,
+            "count": 25,
+            "missing": false
+          },
+          {
+            "key": "10.0",
+            "to": 11,
+            "count": 6,
+            "missing": false
+          },
+          {
+            "key": "11.0",
+            "to": 12,
+            "count": 1,
+            "missing": false
+          }
+        ],
+        "min": 1,
+        "max": 11
+      },
+      {
+        "name": "gtinInfos.country",
+        "field": "gtinInfos.country",
+        "type": "terms",
+        "buckets": [
+          {
+            "key": "IT",
+            "count": 489,
+            "missing": false
+          },
+          {
+            "key": "KR",
+            "count": 337,
+            "missing": false
+          },
+          {
+            "key": "SE",
+            "count": 227,
+            "missing": false
+          },
+          {
+            "key": "FR",
+            "count": 166,
+            "missing": false
+          },
+          {
+            "key": "DE",
+            "count": 144,
+            "missing": false
+          },
+          {
+            "key": "CN",
+            "count": 140,
+            "missing": false
+          },
+          {
+            "key": "TR",
+            "count": 89,
+            "missing": false
+          },
+          {
+            "key": "ES",
+            "count": 50,
+            "missing": false
+          },
+          {
+            "key": "SI",
+            "count": 23,
+            "missing": false
+          },
+          {
+            "key": "NL",
+            "count": 21,
+            "missing": false
+          },
+          {
+            "key": "US",
+            "count": 21,
+            "missing": false
+          },
+          {
+            "key": "PL",
+            "count": 20,
+            "missing": false
+          },
+          {
+            "key": "JP",
+            "count": 16,
+            "missing": false
+          },
+          {
+            "key": "GB",
+            "count": 9,
+            "missing": false
+          },
+          {
+            "key": "CZ",
+            "count": 5,
+            "missing": false
+          },
+          {
+            "key": "AU",
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "PT",
+            "count": 3,
+            "missing": false
+          },
+          {
+            "key": "DK",
+            "count": 1,
+            "missing": false
+          },
+          {
+            "key": "DZ",
+            "count": 1,
+            "missing": false
+          }
+        ]
+      },
+      {
+        "name": "price.conditions",
+        "field": "price.conditions",
+        "type": "terms",
+        "buckets": [
+          {
+            "key": "NEW",
+            "count": 1262,
+            "missing": false
+          },
+          {
+            "key": "OCCASION",
+            "count": 668,
+            "missing": false
+          }
+        ]
+      }
+    ]
+  }
+}
