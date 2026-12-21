@@ -22,6 +22,12 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
   hence one container, per module. With more forks, each fork starts its own.
   Classes must not run in parallel inside a JVM: the annotation holds a JUnit
   `@ResourceLock` that serialises them if parallel execution is ever enabled.
+- A `@TestInstance(PER_CLASS)` class is instantiated before the emptying
+  (JUnit creates the instance before the `BeforeAllCallback`): create indices
+  in `@BeforeAll`, never in fields or the constructor.
+- The emptying deletes the indices by explicit names in one request. With many
+  indices (the ~100 `products-v-*` of `api`), split it in batches to stay under
+  the 4 KB request line of Elasticsearch (`http.max_initial_line_length`).
 
 ### Adopt it in a module
 
@@ -61,3 +67,8 @@ mvn -Pit verify -pl test-support -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=f
 ```
 
 It runs in the `services` leg of `integration-tests.yml`.
+
+The single-class commands of the migrated `*IT` Javadocs (`-pl <module>`
+without `-am`) resolve `test-support` from `~/.m2`: install it once with
+`mvn install -pl test-support -DskipTests`. Adding `-am` instead fails with
+`-Dit.test=<class>`, since no test of `test-support` matches.
