@@ -1,6 +1,7 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -26,6 +27,11 @@ import org.slf4j.LoggerFactory;
 class PriceAggregationServiceTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PriceAggregationServiceTest.class);
+
+    /** Feed keys as {@code FeedKeys} builds them: configuration name and URL label (GOU-4802). */
+    private static final String DARTY_FEED_A = "darty.com.yml | https://productdata.awin.com/<redacted> #4c0cf312e02d";
+    private static final String DARTY_FEED_B = "darty.com.yml | https://productdata.awin.com/<redacted> #9a1b2c3d4e5f";
+    private static final String FNAC_FEED = "fnac.com.yml | https://feeds.example.org/<redacted> #0123456789ab";
 
     /**
      * Verifies logistics fields are copied while price ordering remains item-price based.
@@ -561,6 +567,73 @@ class PriceAggregationServiceTest {
         assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(99.0);
         assertThat(product.getPrice().getConditions()).isEmpty();
         assertThat(product.hasOccasions()).isFalse();
+    }
+
+    /**
+     * GOU-4802: an offer read from a feed keeps the key of its feed, the best offer included, and the product lists
+     * the feed keys of its offers; an offer from no feed (crawl, microdata) has no key and adds none.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void feedOfferKeepsItsFeedKeyAndTheProductListsIt() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        Product product = new Product(123L);
+        DataFragment fromFeed = offer("darty.com", "https://example.com/darty", 599.0, 0.0, 2, 4);
+        fromFeed.setFeedKey(DARTY_FEED_A);
+        DataFragment crawled = offer("fnac.com", "https://example.com/fnac", 649.0, 0.0, 2, 4);
+
+        service.onDataFragment(fromFeed, product, new VerticalConfig());
+        service.onDataFragment(crawled, product, new VerticalConfig());
+
+        assertThat(product.getPrice().getOffers())
+                .extracting(AggregatedPrice::getDatasourceName, AggregatedPrice::getFeedKey)
+                .containsExactlyInAnyOrder(tuple("darty.com", DARTY_FEED_A), tuple("fnac.com", null));
+        assertThat(product.getPrice().getMinPrice().getFeedKey()).isEqualTo(DARTY_FEED_A);
+        assertThat(product.getPrice().getOfferFeedKeys()).containsExactly(DARTY_FEED_A);
+    }
+
+    /**
+     * GOU-4802: a product whose offers come from no feed lists no feed key.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void offersFromNoFeedListNoFeedKey() throws Exception {
+        Product product = new Product(123L);
+
+        new PriceAggregationService(LOGGER).onDataFragment(
+                offer("fnac.com", "https://example.com/fnac", 649.0, 0.0, 2, 4), product, new VerticalConfig());
+
+        assertThat(product.getPrice().getOffers()).singleElement().extracting(AggregatedPrice::getFeedKey).isNull();
+        assertThat(product.getPrice().getOfferFeedKeys()).isEmpty();
+    }
+
+    /**
+     * GOU-4802: only the feed keys of the kept offers are listed. Two feeds giving the same datasource name and
+     * condition keep one offer, the one of the latest feed run, so only its key; the key of an expired offer leaves
+     * the list.
+     */
+    @Test
+    void onlyTheFeedKeysOfTheKeptOffersAreListed() {
+        long now = System.currentTimeMillis();
+        Product product = new Product(123L);
+        AggregatedPrice earlierRun = aggregated("darty.com", "https://example.com/darty-a", 599.0,
+                now - Duration.ofHours(20).toMillis());
+        earlierRun.setFeedKey(DARTY_FEED_A);
+        AggregatedPrice latestRun = aggregated("darty.com", "https://example.com/darty-b", 609.0, now);
+        latestRun.setFeedKey(DARTY_FEED_B);
+        AggregatedPrice expired = aggregated("fnac.com", "https://example.com/fnac", 649.0,
+                now - Duration.ofDays(3).toMillis());
+        expired.setFeedKey(FNAC_FEED);
+        product.getPrice().getOffers().addAll(List.of(earlierRun, latestRun, expired));
+        product.getPrice().getOfferFeedKeys().addAll(List.of(DARTY_FEED_A, FNAC_FEED));
+
+        new PriceAggregationService(LOGGER).refreshPrices(product, now);
+
+        assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey)
+                .containsExactly(DARTY_FEED_B);
+        assertThat(product.getPrice().getOfferFeedKeys()).containsExactly(DARTY_FEED_B);
     }
 
     /** A product whose stored best offer has expired, with a fresh more expensive offer and a fresh occasion. */

@@ -249,7 +249,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * the product ({@link #dropMismatchedOffers}), then the offers older than
 	 * {@code ProductRepository.VALID_UNTIL_DURATION}, keeps one offer per (datasource, condition) pair
 	 * ({@link #currentOffer}), drops the aberrant ones ({@link #dropOutlierOffers}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
-	 * {@code offersCount}, the price history, the trends, {@code price.conditions} and {@code price.datasources}. It reads and writes
+	 * {@code offersCount}, the price history, the trends, {@code price.conditions}, {@code price.datasources} and
+	 * {@code price.offerFeedKeys} (the feed keys of the kept offers, GOU-4802). It reads and writes
 	 * {@code price} and {@code offersCount} only.
 	 *
 	 * <p>This is the whole of {@link #onProduct}, also replayed between two aggregations by the expired price sweep

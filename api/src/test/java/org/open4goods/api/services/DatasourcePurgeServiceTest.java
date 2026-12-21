@@ -125,6 +125,7 @@ class DatasourcePurgeServiceTest {
 		assertThat(mixed.getOffersCount()).isEqualTo(2);
 		assertThat(mixed.getPrice().getConditions()).containsExactly(ProductCondition.NEW);
 		assertThat(mixed.getPrice().getDatasources()).containsExactlyInAnyOrder(OTHER, RAKUTEN_FR);
+		assertThat(mixed.getPrice().getOfferFeedKeys()).containsExactlyInAnyOrder(feedKey(OTHER), feedKey(RAKUTEN_FR));
 		assertThat(mixed.getDatasourceCodes()).containsOnlyKeys(OTHER, RAKUTEN_FR);
 		assertThat(mixed.getCategoriesByDatasources()).containsOnlyKeys(OTHER, RAKUTEN_FR);
 		assertThat(mixed.getDatasourceCategories()).containsExactlyInAnyOrder("LIVRES", "SHARED");
@@ -142,6 +143,7 @@ class DatasourcePurgeServiceTest {
 		assertThat(rakutenOnly.getOffersCount()).isZero();
 		assertThat(rakutenOnly.getPrice().getConditions()).isEmpty();
 		assertThat(rakutenOnly.getPrice().getDatasources()).isEmpty();
+		assertThat(rakutenOnly.getPrice().getOfferFeedKeys()).isEmpty();
 		assertThat(rakutenOnly.getDatasourceCodes()).isEmpty();
 
 		// Product without Rakuten data: never written, nothing removed
@@ -630,7 +632,13 @@ class DatasourcePurgeServiceTest {
 		offer.setCurrency(Currency.EUR);
 		offer.setProductState(condition);
 		offer.setTimeStamp(System.currentTimeMillis());
+		offer.setFeedKey(feedKey(datasource));
 		return offer;
+	}
+
+	/** Feed key of the offers of a datasource (GOU-4802). */
+	private static String feedKey(String datasource) {
+		return datasource + ".yml | https://feeds.example.org/<redacted> #0123456789ab";
 	}
 
 	private static SourcedAttribute source(String datasource, String value) {

@@ -346,6 +346,11 @@
                             "index": false,
                             "doc_values": false
                         },
+                        "feedKey": {
+                            "type": "keyword",
+                            "index": false,
+                            "doc_values": false
+                        },
                         "price": {
                             "type": "double"
                         },
@@ -391,6 +396,9 @@
                 "occasionPricehistory": {
                     "type": "object",
                     "enabled": false
+                },
+                "offerFeedKeys": {
+                    "type": "keyword"
                 },
                 "offers": {
                     "type": "object",

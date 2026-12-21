@@ -732,6 +732,28 @@ Recette (connecteur ES, `aggregate` sur `products`, filtre `offersCount` > 0) : 
 `cardinality` sur `price.datasources` (marchands avec au moins une offre) et `terms` sur `price.datasources` (fiches
 avec offre par marchand). Testée sur ES réel par `ProductRepositoryOfferDatasourcesIT`.
 
+## Clé de flux des offres (GOU-4802)
+
+Une offre (`AggregatedPrice`) porte `feedKey`, la clé du flux qui l'a lue : nom de la configuration de datasource et
+libellé de l'URL du flux (`FeedKeys.fromLabel`, feedservice), jamais l'URL ni sa clé d'API. `datasourceName` est le nom
+affiché (`darty.com`), que plusieurs flux peuvent donner. Ce n'est pas `DataSourceProperties#getFeedKey()` (clé
+catalogue d'un réseau d'affiliation). `FeedIndexingWorker.parseCsvLine` la pose sur le `DataFragment`, qui va en
+mémoire jusqu'à l'agrégation (file de `DataFragmentStoreService`, sans sérialisation) ; le constructeur
+`AggregatedPrice(DataFragment)` la recopie. Une offre hors flux (crawl, microdata, complétion) n'en a pas.
+
+`price.offerFeedKeys` (`keyword`) liste les `feedKey` des offres retenues de la fiche : une offre par (nom de
+datasource, état), donc de deux flux du même nom seul celui de l'offre gardée compte. Recalculé avec
+`price.datasources` (`AggregatedPrices.refreshDatasources`), par les mêmes chemins (agrégation, balayage des prix
+périmés, purge). `price.offers` est `enabled: false` (clé dans `_source` seulement) ; `price.minPrice.feedKey` est
+mappé sans index, sinon le `strict` hérité refuserait la meilleure offre. Ajout additif posé au démarrage de l'api sur
+le global et sur chaque index de verticale, sans réindexation ; une fiche l'a à sa prochaine agrégation, au plus tard
+un cycle de flux après le déploiement (offres de plus de 2 jours expirées). Pas de `@JsonIgnore` sur ces champs : les
+mises à jour partielles et le balayage écrivent `price` par Jackson et le perdraient ; l'API publique ne sérialise
+jamais `AggregatedPrice` (DTO du front-api). Testé sur ES réel par `ProductIndexOfferFeedKeysIT`.
+
+Recette (connecteur ES, `count` sur `products`) : `term` sur `price.offerFeedKeys` avec la clé d'un flux donne les
+fiches qui ont une offre de ce flux (lot 3 de GOU-4800, GOU-4803).
+
 ## Agrégation temps réel des fragments
 
 `DataFragmentStoreService.aggregateAndstore` (GOU-1700) lit les produits du lot par identifiant numérique
