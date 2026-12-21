@@ -39,7 +39,13 @@ jobs:
           echo "::notice title=Beta deploy freeze::${message}"
           echo "### Beta deploy freeze" >> "${GITHUB_STEP_SUMMARY}"
           echo "${message}" >> "${GITHUB_STEP_SUMMARY}"
+      # History and tags, without file contents (blobs) beyond the checked out tree: the release notes are generated
+      # from `git log` between tags (GOU-4821).
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          fetch-tags: true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           # Same major as the beta frontend-ssr container (node:24, ABI 137):
@@ -54,6 +60,11 @@ jobs:
         working-directory: frontend
       # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
       - run: pnpm typecheck
+        working-directory: frontend
+      # Notes of every tag from v1.0.54 on that this commit contains, for /versions (GOU-4821); older notes are
+      # committed. The same command runs in releaseDeployProd.yml.
+      - name: Generate the release notes from the git tags
+        run: node scripts/release-notes.mjs --all --since v1.0.54 --output-dir app/public/reports/releases
         working-directory: frontend
       - run: pnpm generate
         working-directory: frontend

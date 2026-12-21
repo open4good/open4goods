@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   cleanTitle,
@@ -8,6 +14,7 @@ import {
   renderBody,
   renderFrontMatter,
   summarize,
+  versionsToGenerate,
 } from './release-notes.mjs'
 
 const PR = 'https://github.com/open4good/open4goods/pull/'
@@ -143,5 +150,123 @@ describe('release-notes', () => {
     expect(previousVersionTag(tags, 'v1.0.101')).toBe('v1.0.100')
     expect(previousVersionTag(tags, 'v1.0.9')).toBeNull()
     expect(() => previousVersionTag(tags, 'main')).toThrow()
+  })
+
+  it('generates every vX.Y.Z tag from the floor on, by version, lowercase first', () => {
+    const tags = [
+      'v0.9.9',
+      'v0.9.100',
+      'v0.3.7.1',
+      'V1.0.9',
+      'v1.0.16',
+      'v1.0.49',
+      'V1.0.52',
+      'v1.0.53',
+      'v1.0.100',
+      'v1.0.54',
+      'V1.0.60',
+      'V1.0.61',
+      'v1.0.61',
+      'archive/pre-reset-2026-10-04',
+      'baseline',
+      '0.4.5.3',
+      '',
+    ]
+    expect(versionsToGenerate(tags, 'v1.0.54')).toEqual([
+      'v1.0.54',
+      'V1.0.60',
+      'v1.0.61',
+      'v1.0.100',
+    ])
+    expect(versionsToGenerate(tags, 'v2.0.0')).toEqual([])
+    expect(() => versionsToGenerate(tags, 'main')).toThrow()
+  })
+})
+
+describe('release-notes --all', () => {
+  const script = fileURLToPath(new URL('./release-notes.mjs', import.meta.url))
+  // No user nor system git config (signing, hooks): the same repository on every machine.
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_AUTHOR_NAME: 'Test',
+    GIT_AUTHOR_EMAIL: 'test@example.org',
+    GIT_COMMITTER_NAME: 'Test',
+    GIT_COMMITTER_EMAIL: 'test@example.org',
+  }
+  let root: string
+  let repository: string
+
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: repository, env, encoding: 'utf-8' })
+  const commit = (subject: string, ...tags: string[]) => {
+    git('commit', '--quiet', '--allow-empty', '-m', subject)
+    tags.forEach(tag => git('tag', tag))
+  }
+  const releaseNotes = (...args: string[]) =>
+    execFileSync(process.execPath, [script, ...args], {
+      cwd: repository,
+      env,
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  const generate = (name: string, since = 'v1.0.54') => {
+    const output = join(root, name)
+    releaseNotes('--all', '--since', since, '--output-dir', output)
+    return output
+  }
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'release-notes-'))
+    repository = join(root, 'repository')
+    execFileSync('git', ['init', '--quiet', repository], { env })
+    commit('chore: start (#1)', 'v0.9.9', 'v1.0.16')
+    commit('feat: ancienne fiche (#2)', 'V1.0.53')
+    commit('feat: comparateur (GOU-1) (#3)', 'v1.0.54')
+    commit('fix: prix arrondis (#4)', 'V1.0.55')
+    commit('perf: images allégées (#5)', 'v1.0.56', 'archive/x')
+    // A tag that HEAD does not contain: a hotfix branch, or main deployed from an older tag.
+    git('checkout', '--quiet', '-b', 'hotfix')
+    commit('fix: correctif isolé (#6)', 'v1.0.57')
+    git('checkout', '--quiet', '-')
+    commit('chore: après la release (#7)')
+  })
+
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('writes the tags of HEAD from the floor on, previous searched among all the tags', () => {
+    const output = generate('all')
+
+    expect(readdirSync(output).sort()).toEqual([
+      'V1.0.55.md',
+      'v1.0.54.md',
+      'v1.0.56.md',
+    ])
+    const v1054 = readFileSync(join(output, 'v1.0.54.md'), 'utf-8')
+    expect(v1054).toMatch(
+      /^---\nversion: v1\.0\.54\ndate: .+\nprevious: V1\.0\.53\n---\n/
+    )
+    expect(v1054).toContain('- Comparateur ([#3]')
+    expect(v1054).not.toContain('Ancienne fiche')
+    // Same file as the one-version mode run by the release for the GitHub Release body.
+    expect(readFileSync(join(output, 'v1.0.56.md'), 'utf-8')).toBe(
+      releaseNotes('--to', 'v1.0.56')
+    )
+  })
+
+  it('writes nothing newer than the deployed tag', () => {
+    git('checkout', '--quiet', 'v1.0.54')
+    try {
+      expect(readdirSync(generate('redeploy'))).toEqual(['v1.0.54.md'])
+    } finally {
+      git('checkout', '--quiet', '-')
+    }
+  })
+
+  it('fails when HEAD holds no tag from the floor on', () => {
+    expect(() => generate('none', 'v2.0.0')).toThrow(/No vX\.Y\.Z tag/)
   })
 })

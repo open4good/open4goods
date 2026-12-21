@@ -196,23 +196,45 @@ python3 scripts/check_beta_product_pages.py --base-url https://nudger.fr --delay
 2. Suivre le run jusqu'à son résultat (`gh run watch`) et reporter un échec
    sur l'issue.
 
-## Release notes de la prod : PR `release-notes/<version>` (GOU-3341)
+## Release notes : générées à chaque build depuis les tags (GOU-4821)
 
-`main` n'accepte plus de push direct (merge queue, ruleset GOU-3132). La
-dernière étape de `releaseDeployProd.yml`, en `continue-on-error`, pousse les
-notes de la version sur `release-notes/<version>` et ouvre une PR vers `main` :
-son échec ne bloque jamais le déploiement. Le frontend liste les notes
-présentes sur `main` (`frontend/server/utils/releases.ts`) : merge cette PR
-avant la release suivante. Ouverte et poussée avec `GITHUB_TOKEN`, elle ne
-lance aucun workflow `pull_request` : la même étape dispatche `PR gate` sur
-`release-notes/<version>` (`gh workflow run pr-gate.yml`, permission
-`actions: write`, GOU-3449). GitHub ne rattache pas à la PR le check d'un run
-`workflow_dispatch` (preuve : PR jetable #4009) : le job `report-status` de
-`PR gate`, limité à `release-notes/*`, pose donc le résultat du job `gate` en
-statut de commit `PR gate` sur la tête (`GITHUB_TOKEN`, `statuses: write`), que
-la PR reprend. Une fois vert, la PR se merge par la routine de release ou par un
-relecteur (l'auto-merge est désactivé sur le dépôt). À la main :
-`gh workflow run pr-gate.yml --ref release-notes/<version>`.
+Chaque build du frontend écrit lui-même dans
+`frontend/app/public/reports/releases/` la note de chaque tag `vX.Y.Z` (casse
+indifférente) à partir de v1.0.54 que contient le commit construit
+(`git tag --merged HEAD`) :
+
+```bash
+node frontend/scripts/release-notes.mjs --all --since v1.0.54 \
+  --output-dir frontend/app/public/reports/releases
+```
+
+- **Prod** (`releaseDeployProd.yml`, checkout `fetch-depth: 0`) : l'étape
+  "📝 Build Release Notes (tag)" lance `--all`, puis
+  `--to <tag> --body-output RELEASE-NOTES.md` pour le corps de la GitHub
+  Release, inchangé. L'étape de repli (dispatch sur une branche ou un SHA)
+  lance aussi `--all`. Le script vient du commit du workflow (`deploy-tools/`),
+  `git` tourne sur la ref déployée.
+- **Bêta** (`frontend-ci.yml`) : checkout `fetch-depth: 0`,
+  `filter: blob:none` et `fetch-tags: true` (historique et tags, sans le
+  contenu des fichiers hors de l'arbre extrait), puis `--all` avant
+  `pnpm generate` et `pnpm build`. Aucun autre chemin ne construit le frontend
+  de la bêta : `testAndPublishBeta.yml` exclut `frontend/**`, et aucun
+  Dockerfile ne construit le frontend.
+- **PR** (`frontend-pr.yml`) : checkout superficiel, pas de génération. Le
+  build et `tests/ci/releases-page.spec.ts` lisent le même dossier, où la
+  dernière note committée (v1.0.53) est alors la plus haute.
+
+Les notes de v1.0.54 et après ne sont plus committées : régénérées depuis les
+tags, elles sortaient identiques à l'octet. Les plus anciennes (v1.0.0 à
+v1.0.53) restent committées comme archive : plusieurs diffèrent de ce que
+donneraient les tags (tags en `V` majuscule, v1.0.0 retouchée à la main). Le
+plancher écarte aussi les tags
+`v0.x` (GOU-3542), `v1.0.16` et `v1.0.49`, qui n'ont pas de note. Le filtre
+`--merged HEAD` fait qu'un ancien tag redéployé n'affiche aucune version plus
+récente. `--all` écrase sans supprimer, et échoue quand le commit ne contient
+aucun tag au-dessus du plancher (checkout sans tags ni historique) : un build
+ne part jamais sans ses versions récentes. La release n'ouvre plus de PR
+`release-notes/<version>` (ancien mécanisme de GOU-3341 et GOU-3449, retiré).
 
 Les notes sont produites par `frontend/scripts/release-notes.mjs` (GOU-3477),
 sans API GitHub ni secret : `git log --first-parent` entre le tag `vX.Y.Z`
@@ -222,8 +244,10 @@ des PR `feat`, puis les sections Nouveautés (`feat`), Correctifs (`fix` hors
 `deps`), Performance (`perf`) et Maintenance (le reste), une ligne par PR liée.
 Le même fichier sans front matter est le corps de la GitHub Release. Plus de
 `latest.md` : le serveur ignore tout fichier qui n'est pas `vX.Y.Z.md` et prend
-la dernière version de la liste. Aperçu local :
-`cd frontend && node scripts/release-notes.mjs --to v1.0.96`.
+la dernière version de la liste. Aperçu local d'une version :
+`cd frontend && node scripts/release-notes.mjs --to v1.0.96` ; de toutes,
+dans un dossier temporaire :
+`node scripts/release-notes.mjs --all --since v1.0.54 --output-dir "$(mktemp -d)"`.
 
 Relancer une release taguée sur le même SHA :
 `gh workflow run releaseDeployProd.yml --ref main -f ref=<tag>`. Un `ref` qui
@@ -265,8 +289,7 @@ node frontend/scripts/indexnow.mjs --from v1.0.107 --to v1.0.108 --submit
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
 `main`, sans filtre de chemins au déclenchement, et sur chaque groupe de la
-merge queue (`merge_group`, GOU-3133), et à la demande (`workflow_dispatch`,
-GOU-3449) sur une branche dont la PR n'a pas lancé de workflow. Son job final, nommé
+merge queue (`merge_group`, GOU-3133). Son job final, nommé
 **`PR gate`**, est le check requis de la protection de `main` : ne renomme ni
 le workflow ni ce job.
 
@@ -274,8 +297,7 @@ le workflow ni ce job.
    PR, comparé à son premier parent, le haut de `main`) et en déduit les
    sorties ci-dessous. En `merge_group`, il compare `merge_group.base_sha` à
    `merge_group.head_sha` : un groupe peut empiler plusieurs PR au-dessus de
-   sa base. En `workflow_dispatch`, il compare la tête de la branche à sa base
-   de merge avec `main` (API `compare`).
+   sa base.
 2. Il appelle sous condition les workflows réutilisables (`workflow_call`),
    qui n'ont plus de déclencheur `pull_request` (aucun check en double) :
 
@@ -294,9 +316,6 @@ Une modification de `pr-gate.yml` lance tous les workflows.
 3. Job `PR gate` (`if: always()`) : rouge si un job est `failure` ou
    `cancelled`, ou `skipped` alors que ses chemins ont changé ; un job sauté
    faute de chemins concernés compte comme passé.
-4. Job `report-status` (`workflow_dispatch` sur `release-notes/*` seulement) :
-   pose le statut de commit `PR gate` (`success` si le job `gate` a réussi,
-   sinon `failure`), car le check d'un run dispatché n'entre pas dans la PR.
 
 ### Parité des traductions (GOU-4374)
 
