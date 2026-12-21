@@ -30,6 +30,7 @@ const PLURAL_KEYS = new Set([
   'releases.sections.fixes.count',
   'releases.sections.fixes.label',
   'siteIdentity.menu.account.privacy.compare.count',
+  'topRatedInset.lead',
 ])
 
 const collectBarePipes = (node: unknown, path = ''): string[] => {

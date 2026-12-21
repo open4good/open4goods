@@ -77,3 +77,22 @@ export const topRatedInsetNode = (
     )
   ),
 ]
+
+/**
+ * Day of the inset lead, in the Europe/Paris time zone whatever the server zone. French writes the
+ * first day of a month "1er" (charter rule E5), which `Intl` writes "1".
+ */
+export const formatTopRatedInsetDay = (date: Date, locale: string): string =>
+  new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Paris',
+  })
+    .formatToParts(date)
+    .map(part =>
+      part.type === 'day' && part.value === '1' && locale.startsWith('fr')
+        ? '1er'
+        : part.value
+    )
+    .join('')

@@ -79,7 +79,10 @@
             role="article"
             :aria-label="t('docs.labels.article')"
           >
-            <ContentRenderer :value="doc" :components="resolvedComponents" />
+            <ContentRenderer
+              :value="renderedDoc"
+              :components="resolvedComponents"
+            />
           </div>
         </main>
       </div>
@@ -91,6 +94,7 @@
 import {
   computed,
   defineAsyncComponent,
+  h,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -106,6 +110,13 @@ import {
 } from '~/composables/useGuideContext'
 import type { DocsDoc } from '~/composables/useDocsContent'
 import { SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
+import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+import type { BlogMinimarkNode } from '~~/shared/utils/blog-document'
+import {
+  insertAfterStandfirst,
+  resolveTopRatedInsetVertical,
+  topRatedInsetNode,
+} from '~~/shared/utils/top-rated-inset'
 
 // Async: a static import would move the banner stylesheet to other CSS chunks (config/style-chunks.ts).
 const PageBanner = defineAsyncComponent(
@@ -330,7 +341,52 @@ onBeforeUnmount(() => {
   }
 })
 
-const resolvedComponents = createContentComponents()
+// "Top rated" inset of DA lot 3 (GOU-4642): after the standfirst, for the vertical of the guide's
+// category. Server rendered, hydrated on scroll; behind `topRatedInsetEnabled`, never prefetched
+// (`config/manifest-preload.ts`).
+const TopRatedInsetOnScroll = defineLazyHydratedComponent(
+  () => import('~/components/product/TopRatedInset.vue')
+)
+const runtimeConfig = useRuntimeConfig()
+const renderedDoc = computed(() => {
+  const body = props.doc.body as
+    { type: 'minimark'; value?: BlogMinimarkNode[] } | undefined
+  const vertical = runtimeConfig.public.topRatedInsetEnabled
+    ? resolveTopRatedInsetVertical({
+        pageType: 'guide',
+        verticalId: props.guideContext.verticalId,
+      })
+    : null
+  if (!vertical || !Array.isArray(body?.value)) {
+    return props.doc
+  }
+  return {
+    ...props.doc,
+    body: {
+      ...body,
+      value: insertAfterStandfirst(
+        body.value,
+        topRatedInsetNode({
+          vertical,
+          categoryTitle: props.guideContext.categoryTitle,
+        })
+      ),
+    },
+  }
+})
+const resolvedComponents = {
+  ...createContentComponents(),
+  TopRatedInset: (attrs: Record<string, unknown>) =>
+    attrs.vertical
+      ? h(TopRatedInsetOnScroll, {
+          vertical: String(attrs.vertical),
+          pageType: 'guide',
+          categoryTitle: attrs.categoryTitle
+            ? String(attrs.categoryTitle)
+            : undefined,
+        })
+      : null,
+}
 
 const collectPlainText = (value: unknown): string => {
   if (!value) {

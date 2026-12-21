@@ -1,6 +1,7 @@
 <template>
-  <div
-    v-if="!isUnknownSubcategory"
+  <component
+    :is="tag"
+    v-if="isRendered"
     class="guide-product-grid"
     @click="onWidgetClick"
   >
@@ -42,7 +43,7 @@
     <p v-else-if="!hideWhenEmpty" class="guide-product-grid__empty">
       {{ t('buyingGuide.widget.empty') }}
     </p>
-  </div>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -57,6 +58,7 @@ import type {
 import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import { useGuideContext } from '~/composables/useGuideContext'
 import { useAnalytics } from '~/composables/useAnalytics'
+import { provideOfferPlacement } from '~/composables/useOfferPlacement'
 import type { ListProductClickPageType } from '~/composables/useListProductClick'
 import { useCategories } from '~/composables/categories/useCategories'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
@@ -103,8 +105,9 @@ const props = withDefaults(
      */
     listPageType?: Extract<ListProductClickPageType, 'guide' | 'article'>
     /**
-     * `placement` of `product-widget-click` and `list-product-click`, for a grid that is not a
-     * widget of the body: `top-rated-inset` (GOU-4641). Its clicks are then counted apart.
+     * `placement` of `product-widget-click` and `list-product-click`, and of the merchant clicks of
+     * its offer lines (GOU-4642), for a grid that is not a widget of the body: `top-rated-inset`
+     * (GOU-4641). Its clicks are then counted apart.
      */
     trackingPlacement?: string
     /**
@@ -113,6 +116,8 @@ const props = withDefaults(
      * first ones; drop it once front-api sorts them after the rated ones.
      */
     ratedOnly?: boolean
+    /** Root element: `aside` for the inset (GOU-4642), named by its parent (`aria-labelledby`). */
+    tag?: 'div' | 'aside'
   }>(),
   {
     vertical: undefined,
@@ -130,6 +135,7 @@ const props = withDefaults(
     listPageType: 'guide',
     trackingPlacement: undefined,
     ratedOnly: false,
+    tag: 'div',
   }
 )
 
@@ -139,6 +145,9 @@ const { t } = useI18n()
 const guideContext = useGuideContext()
 const route = useRoute()
 const { trackEvent } = useAnalytics()
+if (props.trackingPlacement) {
+  provideOfferPlacement(props.trackingPlacement)
+}
 const { fetchCategoryById } = useCategories()
 
 const normalizedVertical = computed(() =>
@@ -398,6 +407,12 @@ const total = computed(() => data.value?.total ?? null)
 const seeAllUrl = computed(() => data.value?.seeAllUrl ?? null)
 const isUnknownSubcategory = computed(
   () => data.value?.unknownSubcategory === true
+)
+// `hideWhenEmpty` without product: no element at all, title and slots included.
+const isRendered = computed(
+  () =>
+    !isUnknownSubcategory.value &&
+    (pending.value || products.value.length > 0 || !props.hideWhenEmpty)
 )
 
 const onWidgetClick = (event: MouseEvent) => {
