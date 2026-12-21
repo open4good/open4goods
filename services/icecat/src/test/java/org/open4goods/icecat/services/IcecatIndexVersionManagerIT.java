@@ -6,11 +6,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.icecat.model.IcecatFeatureDocument;
 import org.open4goods.icecat.services.IcecatIndexVersionManager.IndexSwitchResult;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -18,10 +21,6 @@ import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clien
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -31,35 +30,43 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * alias name (migration), retry after a failed import, and tolerance of an unrelated stray
  * index left behind by an interrupted run.
  */
-@Testcontainers
+@SharedElasticsearch
 class IcecatIndexVersionManagerIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     static ElasticsearchOperations operations;
 
     @BeforeAll
     static void connect() throws Exception {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         operations = new ElasticsearchTemplate(client);
 
+        // The cluster shared by the JVM is emptied before the class (GOU-4811)
+        assertThat(operations.indexOps(IcecatFeatureDocument.class).exists()).isFalse();
+
         // Allow the wildcard index deletes this test class uses for between-test cleanup; ES
-        // blocks them by default (action.destructive_requires_name) even on this throwaway container.
-        java.net.http.HttpClient http = java.net.http.HttpClient.newHttpClient();
-        http.send(java.net.http.HttpRequest.newBuilder()
-                        .uri(java.net.URI.create("http://" + ELASTICSEARCH.getHttpHostAddress() + "/_cluster/settings"))
+        // blocks them by default (action.destructive_requires_name).
+        destructiveRequiresName("false");
+    }
+
+    /** The emptying of the shared cluster keeps its settings: put the default back for the next class. */
+    @AfterAll
+    static void restoreClusterSettings() throws Exception {
+        destructiveRequiresName("null");
+    }
+
+    private static void destructiveRequiresName(String value) throws Exception {
+        java.net.http.HttpResponse<String> response = java.net.http.HttpClient.newHttpClient().send(
+                java.net.http.HttpRequest.newBuilder()
+                        .uri(java.net.URI.create("http://" + SharedElasticsearchContainer.httpHostAddress() + "/_cluster/settings"))
                         .header("Content-Type", "application/json")
                         .PUT(java.net.http.HttpRequest.BodyPublishers.ofString(
-                                "{\"persistent\":{\"action.destructive_requires_name\":false}}"))
+                                "{\"persistent\":{\"action.destructive_requires_name\":" + value + "}}"))
                         .build(),
-                java.net.http.HttpResponse.BodyHandlers.discarding());
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
     }
 
     /**
