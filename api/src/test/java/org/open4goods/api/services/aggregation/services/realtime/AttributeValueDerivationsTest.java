@@ -114,6 +114,11 @@ class AttributeValueDerivationsTest {
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur américain LG GSLV71PZTF No Frost 635 L|AMERICAN_STYLE",
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Samsung RS68A8840S9 Réfrigérateur 609 L|AMERICAN_STYLE",
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|LG GSS6871MC réfrigérateur side-by-side 634 L|SIDE_BY_SIDE",
+			// The Icecat "side-by-side refrigerator" title of a multi-door one gives no side-by-side (GOU-4701)
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|LG GML860EPFE side-by-side refrigerator;Réfrigérateur Américain 4 Portes LG GML860EPFE;Réfrigérateur multi-portes LG GML860EPFE|",
+			"refrigerator|REFRIGERATOR_TYPE||Hisense RQ760N4IFE side-by-side refrigerator;Réfrigérateur multi portes Hisense RQ760N4IFE|",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR MULTI-PORTES|Haier HCW99F18DIMB side-by-side refrigerator|",
+			"refrigerator|REFRIGERATOR_TYPE|Boulanger=REFRIGERATEUR FRENCH DOOR|Haier HCR3818DNMM side-by-side refrigerator|FRENCH_DOOR",
 			// "Multi-portes" alone is not a value
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR MULTI-PORTES||",
 			"oven|OVEN_INSTALLATION_TYPE|Darty FR=GROS ELECTROMENAGER / FOUR ENCASTRABLE / FOUR VAPEUR||BUILT_IN",
@@ -149,6 +154,19 @@ class AttributeValueDerivationsTest {
 				.isEqualTo("FRONT_LOADING");
 		assertThat(washerDryer.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue())
 				.isEqualTo("WASHER_DRYER");
+	}
+
+	/** Four doors or more are not side-by-side, two doors still are (GOU-4701). */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "4|", "5|", "2|SIDE_BY_SIDE" })
+	void fourDoorsAreNotSideBySide(String doors, String expected) throws Exception {
+		Product fridge = product(null, "Samsung RF65 side-by-side refrigerator");
+		addSource(fridge, "NOMBRE DE PORTES", doors, "icecat.biz");
+
+		service.onProduct(fridge, realVerticals.getConfigById("refrigerator"));
+
+		IndexedAttribute derived = fridge.getAttributes().getIndexed().get("REFRIGERATOR_TYPE");
+		assertThat(derived == null ? null : derived.getValue()).isEqualTo(expected);
 	}
 
 	/** The product type of a source gives a free-standing oven. */
