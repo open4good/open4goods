@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Plain Node environment: no Nuxt app nor ambient Nuxt context exists here,
 // as in an SSR caller that has already awaited (GOU-1226).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

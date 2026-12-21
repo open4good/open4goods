@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { evaluateChecks, type PageObservation } from './checks'
 import { navigate, networkIdleNote, type NavigablePage } from './navigation'

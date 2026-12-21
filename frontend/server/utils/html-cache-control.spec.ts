@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { createApp, eventHandler, setResponseHeader, toWebHandler } from 'h3'
 import { describe, expect, it } from 'vitest'
 

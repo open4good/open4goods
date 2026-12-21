@@ -70,12 +70,6 @@ jobs:
           cache: "maven"
 
       ############################################
-      # 4. Maven Dependency Tree Submission
-      ############################################
-      #  - name: Maven Dependency Submission
-      #    uses: advanced-security/maven-dependency-submission-action@v5.0.0
-
-      ############################################
       # 5. Build with Maven (no tests, GOU-4807)
       ############################################
       # -DskipTests, not -Dmaven.test.skip: the test classes still compile, so the cache this run writes holds the

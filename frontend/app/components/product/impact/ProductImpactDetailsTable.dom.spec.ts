@@ -415,7 +415,7 @@ describe('ProductImpactDetailsTable, brand criterion without value', () => {
   ])(
     'words the brand row as its card in $locale',
     async ({ messages, brand, notFilled }) => {
-      // One locale key, its messages swapped, as in ProductImpactEcoScoreCard.positionLevel.spec.ts.
+      // One locale key, its messages swapped, as in ProductImpactEcoScoreCard.positionLevel.dom.spec.ts.
       const appI18n = createI18n({
         legacy: false,
         locale: 'fr-FR',
