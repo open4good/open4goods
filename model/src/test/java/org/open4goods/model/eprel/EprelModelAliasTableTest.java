@@ -127,4 +127,20 @@ class EprelModelAliasTableTest {
                 .contains("24090RA29G");
         assertThat(EprelModelAliasTable.words("Redmi Note 14 Pro 5G 12+512Go")).isEqualTo("redmi note 14 pro 5 g 12 512 go");
     }
+
+    /**
+     * GOU-4694: a {@code +} glued to a number that follows a space or a dot is "Plus" too, so the Fairphone 6+ is
+     * never read as the Fairphone 6; a capacity keeps its separator.
+     */
+    @Test
+    void plusAfterANumberMeansPlus() {
+        assertThat(EprelModelAliasTable.words("Smartphone Fairphone 6+ 6,31\" 5G")).isEqualTo(
+                "smartphone fairphone 6 plus 6 31 5 g");
+        assertThat(EprelModelAliasTable.words("Le Fairphone (Gen. 6+)")).isEqualTo("le fairphone gen 6 plus");
+        assertThat(EprelModelAliasTable.words("realme 12+ 5G")).isEqualTo("realme 12 plus 5 g");
+        assertThat(EprelModelAliasTable.words("Smartphone Nothing Phone (4a) Pro Black 12+256GB")).isEqualTo(
+                "smartphone nothing phone 4 a pro black 12 256 gb");
+        assertThat(EprelModelAliasTable.words("Honor X5c Plus Dual SIM 4+256GB")).isEqualTo(
+                "honor x 5 c plus dual sim 4 256 gb");
+    }
 }

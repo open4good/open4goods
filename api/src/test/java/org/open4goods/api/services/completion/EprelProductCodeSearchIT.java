@@ -28,8 +28,9 @@ import org.testcontainers.utility.DockerImageName;
  * and parentheses as separators, or followed by a suffix, with the {@code eprel-products}
  * mapping and settings of {@link EprelProduct} (lowercase keyword {@code modelIdentifier}); GOU-4694: the exact search
  * of a candidate with more than two spaces, of a Google hardware model registered with a trailing space, of an
- * HONOR regulatory code, of OPPO codes that differ by one digit and of a OnePlus record registered under its commercial
- * name. Records
+ * HONOR regulatory code, of OPPO codes that differ by one digit, of a OnePlus record registered under its commercial
+ * name, of Fairphone identifiers registered once per operating system and of a realme code also registered with a
+ * suffix. Records
  * read from
  * {@code eprel-products} on 05/12/2026; the frozen tests of the rule emulate this search with the same expression.
  * Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -am -Dit.test=EprelProductCodeSearchIT
@@ -73,7 +74,10 @@ class EprelProductCodeSearchIT {
 				smartphone("2445066", "g06 power (XT2535-13)"), smartphone("2191509", "GZC4K "),
 				smartphone("2191507", "GUR25"), smartphone("2337269", "BRP-NX1M"),
 				smartphone("2239818", "CPH2689"), smartphone("2239819", "CPH2699"),
-				smartphone("2789621", "OnePlus Nord CE 6")));
+				smartphone("2789621", "OnePlus Nord CE 6"), smartphone("2372958", "The Fairphone (Gen.6) Model: FP6"),
+				smartphone("2400231", "The Fairphone (Gen.6) Model: FP6 /e/OS"),
+				smartphone("2758511", "The Fairphone (Gen.6+) Model: FP6"), smartphone("2309651", "RMX5061"),
+				smartphone("2390948", "RMX5061 Dream Edition")));
 		index.refresh();
 		search = new EprelSearchService(operations, new EprelServiceProperties());
 	}
@@ -158,6 +162,25 @@ class EprelProductCodeSearchIT {
 				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2239819");
 		assertThat(search.search("6921815631361", List.of("OnePlus Nord CE 6"), SMARTPHONES))
 				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2789621");
+	}
+
+	/**
+	 * GOU-4694: a Fairphone identifier given by the alias table reaches its own record, not the /e/OS one nor the
+	 * Gen.6+ one that contain it; a realme code reaches its record, not the Dream Edition registered as a suffix, and
+	 * the Dream Edition is found by exact model.
+	 */
+	@Test
+	void searchFindsFairphoneIdentifiersAndRealmeEditions() {
+		assertThat(search.search("8718819372561", List.of("The Fairphone (Gen.6) Model: FP6"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2372958");
+		assertThat(search.search("8718819372561", List.of("The Fairphone (Gen.6) Model: FP6 /e/OS"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2400231");
+		assertThat(search.search("8718819370895", List.of("The Fairphone (Gen.6+) Model: FP6"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2758511");
+		assertThat(search.search("6941764400000", List.of("RMX5061"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2309651");
+		assertThat(search.search("6941764400000", List.of("RMX5061 Dream Edition"), SMARTPHONES))
+				.extracting(EprelProduct::getEprelRegistrationNumber).containsExactly("2390948");
 	}
 
 	private static EprelProduct smartphone(String number, String model) {

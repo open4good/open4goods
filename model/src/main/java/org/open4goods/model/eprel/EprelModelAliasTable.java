@@ -45,11 +45,11 @@ public class EprelModelAliasTable
 
     /**
      * A {@code +} (or a full-width plus, U+FF0B) after a word ({@code Note 14 Pro+ 5G}, {@code Pro + 256 Go}), or
-     * glued to a model token and not followed by a digit ({@code S25+}, {@code Galaxy S24+ 256 Go}): it means "Plus".
-     * A capacity such as {@code 12+256} or {@code 4+128Go} keeps its {@code +} as a separator (GOU-4693).
+     * glued to a number and not followed by a digit ({@code S25+}, {@code Galaxy S24+ 256 Go}, {@code Fairphone 6+},
+     * {@code (Gen. 6+)}): it means "Plus". A capacity such as {@code 12+256} or {@code 4+128Go} keeps its {@code +}
+     * as a separator (GOU-4693, GOU-4694).
      */
-    private static final Pattern MODEL_PLUS = Pattern.compile(
-            "(?<=[A-Za-z]) ?[+\\uFF0B]|(?<=[A-Za-z]\\d{1,3})[+\\uFF0B](?!\\d)");
+    private static final Pattern MODEL_PLUS = Pattern.compile("(?<=[A-Za-z]) ?[+\\uFF0B]|(?<=\\d)[+\\uFF0B](?!\\d)");
 
     /** Vote of a name listed without EPREL model: it counts in the total and never wins (GOU-4693). */
     private static final String AMBIGUOUS = "";
