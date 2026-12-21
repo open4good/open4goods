@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.SourceAttribution;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -24,10 +26,6 @@ import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -40,7 +38,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * -Dit.test=ProductRepositorySourceAttributionsIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless
  * Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductRepositorySourceAttributionsIT {
 
     private static final long ID = 3_000_000_000_101L;
@@ -51,19 +49,13 @@ class ProductRepositorySourceAttributionsIT {
             "https://www.data.gouv.fr/fr/datasets/indice-de-durabilite/", 1_764_460_800_000L, 1_764_547_200_000L,
             "c0ffee");
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
     static ProductRepository repository;
 
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

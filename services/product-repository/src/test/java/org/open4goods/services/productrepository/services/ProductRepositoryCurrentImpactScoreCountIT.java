@@ -12,16 +12,14 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -35,14 +33,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryCurrentImpactScoreCountIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductRepositoryCurrentImpactScoreCountIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     static ProductRepository repository;
 
@@ -55,7 +47,7 @@ class ProductRepositoryCurrentImpactScoreCountIT {
     @BeforeAll
     static void setUp() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchOperations operations = new ElasticsearchTemplate(client, ElasticsearchTestConverters.springBootConverter());

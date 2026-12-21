@@ -107,6 +107,9 @@ has some or one of its dependencies
 mvn -Pit verify -pl services/product-repository -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+An `*IT` on Elasticsearch uses the container shared by the JVM (`@SharedElasticsearch`, module `test-support`)
+rather than a `@Container` of its own; see [test-support/AGENTS.md](test-support/AGENTS.md).
+
 Run the canonical lint suite before handoff:
 
 ```bash

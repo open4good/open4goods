@@ -14,15 +14,13 @@ import org.open4goods.model.product.EcoScoreRanking;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -34,14 +32,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryScoreCleanupIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductRepositoryScoreCleanupIT {
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	private static final Set<String> BATCHED = Set.of("tv", "washing-machine");
 
@@ -51,7 +43,7 @@ class ProductRepositoryScoreCleanupIT {
 	@BeforeAll
 	static void createIndex() {
 		ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress())
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress())
 				.build();
 		operations = new ElasticsearchTemplate(ElasticsearchClients.createImperative(
 				Rest5Clients.getRest5Client(clientConfiguration), null, new Jackson3JsonpMapper()),
