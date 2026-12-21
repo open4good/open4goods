@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.model.FeedRead;
+import org.open4goods.api.services.FeedReadJournalService.SettledRead;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
@@ -123,6 +125,68 @@ class FeedReadJournalSettleTest {
 		assertThat(journal.lastRead(KEY)).contains(new FeedRead(1000, 2000L, FeedReadOutcome.OK, 120, 100));
 		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly((Long) null);
 		assertThat(folder.toFile().list()).containsExactly("journal.json");
+	}
+
+	@Test
+	void aReadNotSettledWithinTheTimeoutIsDeferredToTheNextRead() {
+		long[] now = { NOW };
+		Clock clock = new Clock() {
+			@Override
+			public long millis() {
+				return now[0];
+			}
+
+			@Override
+			public Instant instant() {
+				return Instant.ofEpochMilli(now[0]);
+			}
+
+			@Override
+			public ZoneOffset getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(java.time.ZoneId zone) {
+				return this;
+			}
+		};
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), clock);
+		journal.setFragmentProgress(progress);
+		journal.setSettleTimeout(Duration.ofHours(1));
+		queued = 100;
+		okRead(journal, 1_000L);
+
+		now[0] = NOW + Duration.ofMinutes(59).toMillis();
+		journal.settleReads();
+		now[0] = NOW + Duration.ofMinutes(61).toMillis();
+		journal.settleReads();
+		// Given up: aggregated too late, it stays unsettled
+		aggregated = 100;
+		journal.settleReads();
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsOnlyNulls();
+		assertThat(journal.drainSettledReads()).isEmpty();
+
+		// The next read settles and is drained once
+		queued = 150;
+		okRead(journal, 2_000L);
+		aggregated = 150;
+		journal.settleReads();
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly(now[0], null);
+		assertThat(journal.drainSettledReads()).containsExactly(new SettledRead(KEY, 2_000L));
+		assertThat(journal.drainSettledReads()).isEmpty();
+	}
+
+	@Test
+	void theSettledReadsNobodyDrainsAreCapped() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		journal.setFragmentProgress(progress);
+		for (long start = 1; start <= 1_001; start++) {
+			okRead(journal, start);
+			journal.settleReads();
+		}
+
+		assertThat(journal.drainSettledReads()).hasSize(1_000).first().isEqualTo(new SettledRead(KEY, 2L));
 	}
 
 	private static void okRead(FeedReadJournalService journal, long startedAt) {

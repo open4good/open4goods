@@ -5,11 +5,14 @@ import java.util.List;
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.FeedReadSweepService;
+import org.open4goods.api.services.FeedReadSweepService.FeedSweep;
 import org.open4goods.commons.model.dto.api.IndexationResponse;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,13 +39,16 @@ public class FeedController {
     private final BatchService batchService;
     private final FeedService feedService;
     private final FeedReadJournalService feedReadJournalService;
+    /** Sweep of the offers by feed read (GOU-4803), absent in off. */
+    private final ObjectProvider<FeedReadSweepService> feedReadSweepService;
 
     public FeedController(BatchService batchService, FeedIndexingService feedIndexingService, FeedService feedService,
-            FeedReadJournalService feedReadJournalService) {
+            FeedReadJournalService feedReadJournalService, ObjectProvider<FeedReadSweepService> feedReadSweepService) {
         this.batchService = batchService;
         this.feedIndexingService = feedIndexingService;
         this.feedService = feedService;
         this.feedReadJournalService = feedReadJournalService;
+        this.feedReadSweepService = feedReadSweepService;
     }
 
     @PostMapping("/feeds")
@@ -85,6 +91,20 @@ public class FeedController {
     @ApiResponse(responseCode = "200", description = "Feed read journal, sorted by feed key")
     public FeedReadJournalReport feedReads() {
         return feedReadJournalService.report();
+    }
+
+    @GetMapping("/feeds/expiry")
+    @Operation(
+            summary = "Read the last sweep of each feed by the expiry of offers by feed read",
+            description = "GOU-4803. Per feed, its last sweep in this JVM after a valid read (api.offer-expiry.by-feed-read "
+                    + "dry-run or on): start of the read, products and offers of the feed within 48 h, offers seen before "
+                    + "the read (expired; those shown on the site), products written, unchanged and failed in mode on, "
+                    + "and how many products whose offer was expired at the previous sweep the read gave again "
+                    + "(cameBack). Empty in off. A feed is identified by its key, never its URL.")
+    @ApiResponse(responseCode = "200", description = "Last sweep of each feed, sorted by feed key")
+    public List<FeedSweep> feedExpiry() {
+        FeedReadSweepService sweep = feedReadSweepService.getIfAvailable();
+        return sweep == null ? List.of() : sweep.lastSweeps();
     }
 
     @PostMapping("/feeds/by-key")

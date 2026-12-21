@@ -41,6 +41,24 @@
       "defaultValue": 0.7
     },
     {
+      "name": "api.offer-expiry.settle-timeout",
+      "type": "java.time.Duration",
+      "description": "GOU-4803. Longest wait, after the end of an OK feed read, for its fragments to be aggregated; past it the read is never settled and the offers of the feed expire with its next valid read.",
+      "defaultValue": "PT6H"
+    },
+    {
+      "name": "api.offer-expiry.sweep-interval",
+      "type": "java.time.Duration",
+      "description": "GOU-4803. Delay between two checks of the settled feed reads, whose valid ones are swept (dry-run: counted, on: expired offers removed). Also the delay before the first check. No sweep in off.",
+      "defaultValue": "PT5M"
+    },
+    {
+      "name": "api.offer-expiry.sweep-page-size",
+      "type": "java.lang.Integer",
+      "description": "GOU-4803. Products read, and updated in mode on, per page of the sweep of a feed.",
+      "defaultValue": 500
+    },
+    {
       "name": "api.backup.product-export-page-size",
       "type": "java.lang.Integer",
       "description": "Page size used while streaming products for full backup exports.",
