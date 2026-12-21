@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
@@ -196,8 +197,9 @@ public class BrandPageService {
     /**
      * Slug of the brand page of a product's brand (GOU-4661), for the link of the product page: the raw brand goes
      * through {@link BrandService#resolve(String)} as in {@link BrandScoreService}, so that {@code Samsung} and
-     * {@code SAMSUNG} give the same slug. Reads the same {@link #servedBrands()} as {@link #brand}, from the cached
-     * brand scores: no aggregation per product, and a failing aggregation gives no slug, never an error.
+     * {@code SAMSUNG} give the same slug. Same served brands as {@link #brand}, built from
+     * {@link BrandScoreService#cachedScores(String)}: reads the cache only and never computes, so a product page never
+     * runs nor waits for an aggregation; a vertical whose scores are not cached gives no slug (never a link to a 404).
      *
      * @param brandName raw brand of the product
      * @return the slug, only when {@code front.brands.enabled} is on and {@link #brand} serves it; empty otherwise
@@ -211,12 +213,8 @@ public class BrandPageService {
         if (slug.isEmpty()) {
             return Optional.empty();
         }
-        try {
-            return servedBrands().namesBySlug().containsKey(slug) ? Optional.of(slug) : Optional.empty();
-        } catch (RuntimeException e) {
-            LOGGER.warn("Brand slug of {} not served: brand scores unavailable ({})", brandName, e.getMessage());
-            return Optional.empty();
-        }
+        return servedBrands(brandScoreService::cachedScores).namesBySlug().containsKey(slug) ? Optional.of(slug)
+                : Optional.empty();
     }
 
     /**
@@ -277,18 +275,28 @@ public class BrandPageService {
     /**
      * Brands of the brand pages: the cached brand scores ({@link BrandScoreService#scores(String)}) of the enabled
      * verticals, and the canonical names of their brands by slug. The single source of {@link #brand},
-     * {@link #brandSlugs} and {@link #servedSlug(String)}; a name whose slug is empty is never served. The last result
-     * is reused while the enabled verticals and their cached scores are the same instances, so that a product page
-     * only reads the score caches.
+     * {@link #brandSlugs} and {@link #servedSlug(String)}; a name whose slug is empty is never served.
      *
      * @return the enabled verticals in display order, their scores at the same index ({@code null} when a vertical has
      *         none), and the canonical names by slug, both sorted
      */
     private ServedBrands servedBrands() {
+        return servedBrands(brandScoreService::scores);
+    }
+
+    /**
+     * Brands of the brand pages from the given scores of the enabled verticals. The last result is reused while the
+     * enabled verticals and their scores are the same instances, so that a product page only reads the score cache.
+     *
+     * @param scoresOf scores of a vertical: {@link BrandScoreService#scores(String)}, or
+     *                 {@link BrandScoreService#cachedScores(String)} for the product page
+     * @return see {@link #servedBrands()}
+     */
+    private ServedBrands servedBrands(Function<String, Optional<VerticalBrandScores>> scoresOf) {
         List<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault(true);
         List<VerticalBrandScores> allScores = new ArrayList<>(verticals.size());
         for (VerticalConfig vertical : verticals) {
-            allScores.add(brandScoreService.scores(vertical.getId()).orElse(null));
+            allScores.add(scoresOf.apply(vertical.getId()).orElse(null));
         }
         ServedBrands last = lastServedBrands;
         if (last != null && sameInstances(last.verticals(), verticals) && sameInstances(last.scores(), allScores)) {

@@ -23,6 +23,13 @@ public class BrandsProperties {
     private Duration scoreCacheTtl = Duration.ofHours(6);
 
     /**
+     * Interval between two refreshes of the brand scores of the enabled verticals while {@link #enabled} is on, off the
+     * request threads (GOU-4661). Kept below {@link #scoreCacheTtl} so that the product page link, which reads the
+     * cache only, keeps its scores. Read by {@code @Scheduled} as {@code front.brands.score-refresh-interval}.
+     */
+    private Duration scoreRefreshInterval = Duration.ofHours(2);
+
+    /**
      * Number of most recent product recalls listed by {@code GET /brands/{slug}}; the total is always given. A negative
      * value reads as 0.
      */
@@ -42,6 +49,14 @@ public class BrandsProperties {
 
     public void setScoreCacheTtl(Duration scoreCacheTtl) {
         this.scoreCacheTtl = scoreCacheTtl;
+    }
+
+    public Duration getScoreRefreshInterval() {
+        return scoreRefreshInterval;
+    }
+
+    public void setScoreRefreshInterval(Duration scoreRefreshInterval) {
+        this.scoreRefreshInterval = scoreRefreshInterval;
     }
 
     public int getMaxRecalls() {

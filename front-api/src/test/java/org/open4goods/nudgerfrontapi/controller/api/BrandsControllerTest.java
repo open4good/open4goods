@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -955,6 +957,7 @@ class BrandsControllerTest {
         expected.put("ACME", null);
         expected.put("***", null);
         expected.put("", null);
+        warmCache();
 
         for (Map.Entry<String, String> entry : expected.entrySet()) {
             assertThat(brandPageService.servedSlug(entry.getKey())).as(entry.getKey())
@@ -969,18 +972,31 @@ class BrandsControllerTest {
     }
 
     @Test
-    void servedSlug_followsTheCachedScores_andIsEmptyWhenTheyFail() {
+    void servedSlug_followsTheCachedScores() {
+        warmCache();
         assertThat(brandPageService.servedSlug("BRANDT")).contains("brandt");
 
-        // New scores (cache expired): BRANDT has no rated product any more.
-        when(brandScoreService.scores("tv")).thenReturn(Optional.of(new VerticalBrandScores("tv", 30, 13.5, 1,
+        // Refreshed scores: BRANDT has no rated product any more, oven is no longer cached.
+        when(brandScoreService.cachedScores("tv")).thenReturn(Optional.of(new VerticalBrandScores("tv", 30, 13.5, 1,
                 List.of(new BrandScore("SAMSUNG", 30, 13.5, 1, List.of("SAMSUNG"))))));
-        when(brandScoreService.scores("oven")).thenReturn(Optional.empty());
+        when(brandScoreService.cachedScores("oven")).thenReturn(Optional.empty());
         assertThat(brandPageService.servedSlug("BRANDT")).isEmpty();
         assertThat(brandPageService.servedSlug("SAMSUNG")).contains("samsung");
+    }
 
-        when(brandScoreService.scores("tv")).thenThrow(new IllegalStateException("aggregation failed"));
+    @Test
+    void servedSlug_coldCache_isEmptyWithoutComputingTheScores() {
+        // GOU-4661: the product page reads the cache only; the brand page would compute and answer 200, the product
+        // page gives no link meanwhile, never a link to a 404.
         assertThat(brandPageService.servedSlug("SAMSUNG")).isEmpty();
+        assertThat(brandPageService.servedSlug("BRANDT")).isEmpty();
+        verify(brandScoreService, never()).scores(anyString());
+    }
+
+    /** Cache filled by the scheduled refresh: the cached scores are the ones the brand pages read. */
+    private void warmCache() {
+        when(brandScoreService.cachedScores(anyString()))
+                .thenAnswer(invocation -> brandScoreService.scores(invocation.getArgument(0)));
     }
 
     @Test

@@ -6,8 +6,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -15,6 +17,7 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
@@ -29,13 +32,17 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 
 /**
  * Ranking rules of {@link BrandScoreService} (threshold, rank, ties, merge of the values resolving to the same brand,
- * vertical without rated product) and its per-vertical cache. The aggregation itself is checked against a real
+ * vertical without rated product), its per-vertical cache, its scheduled refresh and the cache-only read of the product
+ * page link (GOU-4661). The aggregation itself is checked against a real
  * Elasticsearch by {@code BrandScoreServiceIT}.
  */
 class BrandScoreServiceTest {
 
     private BrandService brandService;
     private Function<String, String> canonicalNames;
+    private SearchService searchService;
+    private VerticalsConfigService verticals;
+    private BrandsProperties properties;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -178,12 +185,88 @@ class BrandScoreServiceTest {
         verify(repository, times(2)).searchVertical(any(), any());
     }
 
+    @Test
+    void cachedScores_readsTheCacheOnly_andNeverComputes() {
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.searchVertical(any(), any())).thenReturn(hits());
+        AtomicLong nanos = new AtomicLong();
+        BrandScoreService service = service(repository, nanos);
+        properties.setEnabled(true);
+
+        // Cold cache: no aggregation, no slug on the product page.
+        assertThat(service.cachedScores("tv")).isEmpty();
+        assertThat(brandPageService(service).servedSlug("HOTPOINT")).isEmpty();
+        verifyNoInteractions(repository, searchService);
+
+        VerticalBrandScores scores = service.scores("tv").orElseThrow();
+        assertThat(service.cachedScores("tv")).containsSame(scores);
+        assertThat(service.cachedScores("unknown")).isEmpty();
+
+        // Expired: the product page reads nothing and does not recompute.
+        nanos.addAndGet(Duration.ofHours(4).toNanos());
+        assertThat(service.cachedScores("tv")).isEmpty();
+        verify(repository, times(1)).searchVertical(any(), any());
+    }
+
+    @Test
+    void refresh_fillsTheCache_andKeepsTheLastGoodScoresWhenAnAggregationFails() {
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.searchVertical(any(), any())).thenReturn(hits())
+                .thenThrow(new IllegalStateException("es down"));
+        BrandScoreService service = service(repository, new AtomicLong());
+        properties.setEnabled(true);
+
+        service.refreshEnabledVerticals();
+        VerticalBrandScores scores = service.cachedScores("tv").orElseThrow();
+
+        service.refreshEnabledVerticals();
+        assertThat(service.cachedScores("tv")).containsSame(scores);
+        verify(repository, times(2)).searchVertical(any(), any());
+    }
+
+    @Test
+    void failedWarmUp_productPageDoesNotRetryTheAggregation() {
+        ProductRepository repository = mock(ProductRepository.class);
+        when(repository.searchVertical(any(), any())).thenThrow(new IllegalStateException("es down"));
+        BrandScoreService service = service(repository, new AtomicLong());
+        properties.setEnabled(true);
+        BrandPageService pages = brandPageService(service);
+
+        service.refreshEnabledVerticals();
+        for (int i = 0; i < 3; i++) {
+            assertThat(pages.servedSlug("HOTPOINT")).isEmpty();
+        }
+        verify(repository, times(1)).searchVertical(any(), any());
+    }
+
+    @Test
+    void refresh_disabledFlag_runsNoAggregation() {
+        ProductRepository repository = mock(ProductRepository.class);
+        BrandScoreService service = service(repository, new AtomicLong());
+
+        service.refreshEnabledVerticals();
+
+        verifyNoInteractions(repository, searchService);
+        assertThat(service.cachedScores("tv")).isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SearchHits<org.open4goods.model.product.Product> hits() {
+        return mock(SearchHits.class);
+    }
+
+    private BrandPageService brandPageService(BrandScoreService service) {
+        return new BrandPageService(service, brandService, verticals, mock(BrandRecallService.class), properties,
+                mock(ImpactScoreBrandSourceService.class), Clock.systemUTC());
+    }
+
     private BrandScoreService service(ProductRepository repository, AtomicLong nanos) {
-        VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+        verticals = mock(VerticalsConfigService.class);
         when(verticals.getConfigById("tv")).thenReturn(vertical("tv"));
         when(verticals.getConfigById("oven")).thenReturn(vertical("oven"));
-        SearchService searchService = mock(SearchService.class);
-        BrandsProperties properties = new BrandsProperties();
+        when(verticals.getConfigsWithoutDefault(true)).thenReturn(List.of(vertical("tv")));
+        searchService = mock(SearchService.class);
+        properties = new BrandsProperties();
         properties.setScoreCacheTtl(Duration.ofHours(3));
         return new BrandScoreService(searchService, repository, brandService, verticals, properties, nanos::get);
     }

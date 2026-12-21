@@ -25,6 +25,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.SearchHits;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -60,7 +61,10 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  *
  * <p>No brand criterion, xmeta, agency rating or {@code BRAND_*_SCORING} enters this score, and nothing is written to
  * the products or the ImpactScore. One Elasticsearch aggregation per vertical, kept in memory for
- * {@code front.brands.score-cache-ttl}; a failed aggregation is not cached and its exception reaches the caller.</p>
+ * {@code front.brands.score-cache-ttl}; a failed aggregation is not cached and its exception reaches the caller.
+ * While {@code front.brands.enabled} is on, {@link #refreshEnabledVerticals()} fills the cache off the request threads
+ * every {@code front.brands.score-refresh-interval} and keeps the last good scores when an aggregation fails;
+ * {@link #cachedScores(String)} reads the cache only and never computes (GOU-4661).</p>
  */
 @Service
 public class BrandScoreService {
@@ -87,6 +91,7 @@ public class BrandScoreService {
     private final ProductRepository repository;
     private final BrandService brandService;
     private final VerticalsConfigService verticalsConfigService;
+    private final BrandsProperties properties;
     private final Cache<CacheKey, VerticalBrandScores> cache;
 
     public BrandScoreService(SearchService searchService, ProductRepository repository, BrandService brandService,
@@ -95,6 +100,7 @@ public class BrandScoreService {
         this.repository = repository;
         this.brandService = brandService;
         this.verticalsConfigService = verticalsConfigService;
+        this.properties = properties;
         this.cache = Caffeine.newBuilder()
                 .ticker(ticker)
                 .expireAfterWrite(properties.getScoreCacheTtl())
@@ -109,16 +115,60 @@ public class BrandScoreService {
      *         {@code null} mean
      */
     public Optional<VerticalBrandScores> scores(String verticalId) {
+        CacheKey key = cacheKey(verticalId);
+        return key == null ? Optional.empty() : Optional.of(cache.get(key, this::compute));
+    }
+
+    /**
+     * Brand scores of a vertical already in the cache, for the product page (GOU-4661): reads the cache only and
+     * never computes, so that no product page waits for or retries an Elasticsearch aggregation.
+     *
+     * @param verticalId vertical identifier
+     * @return the cached scores, empty when the vertical is unknown or its scores are not (or no longer) cached
+     */
+    public Optional<VerticalBrandScores> cachedScores(String verticalId) {
+        CacheKey key = cacheKey(verticalId);
+        return key == null ? Optional.empty() : Optional.ofNullable(cache.getIfPresent(key));
+    }
+
+    /**
+     * Recomputes the brand scores of every enabled vertical while {@code front.brands.enabled} is on, on the scheduler
+     * thread: a first time shortly after startup, then every {@code front.brands.score-refresh-interval}, below the
+     * cache TTL so that the cache never runs cold. Never throws: a failing vertical is logged and keeps its previous
+     * scores until they expire.
+     */
+    @Scheduled(initialDelayString = "PT30S", fixedDelayString = "${front.brands.score-refresh-interval:PT2H}")
+    public void refreshEnabledVerticals() {
+        if (!properties.isEnabled()) {
+            return;
+        }
+        for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
+            CacheKey key = cacheKey(vertical.getId());
+            if (key == null) {
+                continue;
+            }
+            try {
+                cache.put(key, compute(key));
+            } catch (RuntimeException e) {
+                LOGGER.warn("Brand scores of vertical {} not refreshed, previous scores kept", vertical.getId(), e);
+            }
+        }
+    }
+
+    /**
+     * @param verticalId vertical identifier
+     * @return the cache key of the vertical's current methodology, {@code null} when the vertical is unknown
+     */
+    private CacheKey cacheKey(String verticalId) {
         VerticalConfig vertical = StringUtils.isBlank(verticalId) ? null : verticalsConfigService.getConfigById(verticalId);
         if (vertical == null) {
-            return Optional.empty();
+            return null;
         }
         ImpactScoreConfig impactScoreConfig = vertical.getImpactScoreConfig();
         int methodologyVersion = impactScoreConfig == null ? ImpactScoreConfig.METHODOLOGY_V1
                 : impactScoreConfig.effectiveMethodologyVersion();
         String methodologyRevision = impactScoreConfig == null ? null : impactScoreConfig.getMethodologyRevision();
-        return Optional.of(cache.get(new CacheKey(vertical.getId(), methodologyVersion, methodologyRevision),
-                key -> compute(key.verticalId(), key.methodologyVersion(), key.methodologyRevision())));
+        return new CacheKey(vertical.getId(), methodologyVersion, methodologyRevision);
     }
 
     /**
@@ -139,12 +189,13 @@ public class BrandScoreService {
     /**
      * Runs the aggregation of a vertical and ranks its brands.
      *
-     * @param verticalId         known vertical identifier
-     * @param methodologyVersion  the vertical's effective ImpactScore methodology version
-     * @param methodologyRevision the vertical's matrix fingerprint, {@code null} without configuration
+     * @param key known vertical and its methodology
      * @return the vertical's brand scores
      */
-    private VerticalBrandScores compute(String verticalId, int methodologyVersion, String methodologyRevision) {
+    private VerticalBrandScores compute(CacheKey key) {
+        String verticalId = key.verticalId();
+        int methodologyVersion = key.methodologyVersion();
+        String methodologyRevision = key.methodologyRevision();
         Query cohort = searchService.verticalProductsQuery(verticalId);
         Query currentScore = ProductRepository.currentImpactScoreQuery(methodologyVersion, methodologyRevision);
         Query rated = Query.of(q -> q.bool(b -> b.filter(cohort).filter(currentScore)));

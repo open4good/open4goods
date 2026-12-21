@@ -621,9 +621,11 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
 - Product page link (`ProductIdentityDto.brandSlug`, GOU-4661): `BrandPageService.servedSlug(brand)` resolves the
   product's raw brand through `BrandService.resolve` (case, accents, synonyms: `Samsung` and `SAMSUNG` give
   `samsung`) and gives its slug only when `GET /brands/{slug}` answers 200; `null` otherwise or while
-  `front.brands.enabled` is off. Same `servedBrands()`, reused while the cached scores are the same instances: no
-  Elasticsearch request per product page; a failing aggregation gives `null`, never an error. The frontend never
-  computes the slug.
+  `front.brands.enabled` is off. Same `servedBrands()`, built from `BrandScoreService.cachedScores`: it reads the
+  cache only and never computes, so no Elasticsearch request per product page; a vertical not cached gives `null`.
+  The cache is filled off the request threads by `BrandScoreService.refreshEnabledVerticals` (30 s after startup,
+  then every `front.brands.score-refresh-interval`, default 2 h, below the TTL), which keeps the last good scores
+  when an aggregation fails. The frontend never computes the slug.
 - **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
   only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
   It never depends on a `company-id`. Only this exact slug is served.
