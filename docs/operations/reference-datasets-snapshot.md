@@ -49,9 +49,11 @@ du batch.
 ## Contrôler les produits enrichis
 
 Le rapport compte les produits mis en file, pas leur état dans l'index. Le connecteur Elasticsearch en lecture des
-agents (`paperclip-es-readonly`, utilisateur `agents_readonly`) lit l'index `products-moustik` de la **prod**
-seulement (voir [infra-secrets-rotation.md](infra-secrets-rotation.md)) : `sourceAttributions.<source>` et
-`sources = <source>` n'y viennent que des passages prod (sources activées en prod depuis le train du 2026-12-08,
-GOU-3710), jamais d'un passage bêta (GOU-3419). Le contrôle bêta passe par Ops, avec l'utilisateur `ops_readonly` de la bêta, par exemple :
-`curl -s -K /etc/open4goods/ops-es-readonly.curlrc 'http://<es>:9200/products-moustik/_count?q=sources:fr-indice-durabilite'`.
+agents (`paperclip-es-readonly`, utilisateur `agents_readonly`) lit la bêta ou la prod selon l'argument `target`
+de chaque appel (voir [elasticsearch-read-access.md](elasticsearch-read-access.md)). Avec `target: prod`,
+`sourceAttributions.<source>` et `sources = <source>` n'y viennent que des passages prod (sources activées en prod
+depuis le train du 2026-12-08, GOU-3710), jamais d'un passage bêta (GOU-3419). Le contrôle bêta passe par le
+connecteur avec `target: beta` sur l'alias `products` dès que le service l'autorise (GOU-4824), ou par Ops avec
+l'utilisateur `ops_readonly` de la bêta, par exemple :
+`curl -s -K /etc/open4goods/ops-es-readonly.curlrc 'http://<es>:9200/products/_count?q=sources:fr-indice-durabilite'`.
 Repère : la verticale `tv` compte environ 6 300 produits en bêta et 13 600 en prod (02/12/2026).

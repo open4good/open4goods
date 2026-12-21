@@ -28,7 +28,7 @@ secrets without a source to change (API keys, tokens) follow
 | `INFRA_CLICKHOUSE_PASSWORD`         | beta         | ClickHouse user `default` of `plausible_events_db` (set from its env at every start) | ClickHouse and Plausible: `infra.env` -> `CLICKHOUSE_PASSWORD` |
 | `INFRA_GOOGLE_CLIENT_ID`, `INFRA_GOOGLE_CLIENT_SECRET` | beta | none (Google OAuth client of the Search Console integration, issued by Google) | Plausible: `infra.env` -> `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | `INFRA_ES_OPS_READONLY_PASSWORD`    | beta, prod   | Elasticsearch user and role `ops_readonly` (created or updated: cluster `monitor`; `read`, `view_index_metadata` on `products*` (the products index, its alias `products` and the indexes of ADR 0026) and on the clicks index `affiliation-clicks` only, no other wildcard, no write or `manage` privilege) | none: curl config `/etc/open4goods/ops-es-readonly.curlrc` (600, one `user = "ops_readonly:<value>"` line), read by Ops with `curl -s -K /etc/open4goods/ops-es-readonly.curlrc http://<es>:9200/...` (never `-u`: the value would show in `ps`) |
-| `INFRA_ES_AGENTS_READONLY_PASSWORD` | beta, prod   | Elasticsearch user and role `agents_readonly` (created or updated: no cluster privilege, not even `monitor`; `read`, `view_index_metadata` on `products*`, `eprel-products` and `affiliation-clicks` only, no other wildcard, no system index, no write or `manage` privilege) | none on the host: the consumer is the `paperclip-es-readonly` service of 1box (MCP connector of the agents); no file is left on the host (beta: a second read-only service of 1box pointing at the beta cluster, not in service yet, D181) |
+| `INFRA_ES_AGENTS_READONLY_PASSWORD` | beta, prod   | Elasticsearch user and role `agents_readonly` (created or updated: no cluster privilege, not even `monitor`; `read`, `view_index_metadata` on `products*`, `eprel-products` and `affiliation-clicks` only, no other wildcard, no system index, no write or `manage` privilege) | none on the host: the consumer is the `paperclip-es-readonly` service of 1box (MCP connector of the agents), which reads beta or prod by the `target` of each call (beta since 2026-12-09, D181, GOU-3878); no file is left on the host |
 | `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD` | beta, prod   | Elasticsearch user and role `ops_index_admin` (created or updated: no cluster privilege; `manage`, `read`, `write` on `products*` only, no other wildcard, no other index) | none: curl config `/etc/open4goods/ops-es-index-admin.curlrc` (600, one `user = "ops_index_admin:<value>"` line), read by Ops for mapping migrations with `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/...` |
 | Elasticsearch transport certificates | beta, prod  | regenerated on the host by Ops                    | Elasticsearch (see [Transport certificates](#transport-certificates-30))                  |
 
@@ -257,8 +257,9 @@ What each target does:
   user) and checks `GET _security/_authenticate` with the new credentials. The credentials
   only go through a mode 600 temporary file of the remote run, deleted on exit: no curlrc,
   no file left on the host, no value in an argument or a log. The role is the same on beta
-  and prod. The consumer is the `paperclip-es-readonly` service of 1box, not the host; on
-  beta, a second read-only service of 1box (not in service yet, D181). Secret:
+  and prod. The consumer is the `paperclip-es-readonly` service of 1box, not the host: one
+  service for both clusters, chosen by the `target` of each call (beta since 2026-12-09,
+  GOU-3878). Secret:
   `INFRA_ES_AGENTS_READONLY_PASSWORD` in the GitHub Environment of the chosen `env`
   (Access generates it with `kind=hex32`, one value per environment); missing, it stops
   `check` and `test` too. No consumer is restarted. `test` reads the role, tries the account and writes nothing.
