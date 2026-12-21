@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createVuetify } from 'vuetify'
 import type { CategoryBreadcrumbItemDto } from '~~/shared/api-client'
@@ -188,7 +188,8 @@ describe('CategoryHero', () => {
     })
   })
 
-  // GOU-4714: under 600 px, the compact banner folds the card to 2 lines, opened by its toggle.
+  // GOU-4714: the compact banner folds the card (2 lines under 600 px, 3 above), opened by its toggle at every width
+  // when the text is cut (GOU-4817).
   describe('compact', () => {
     const card = { title: 'The all-rounder', body: 'Fits most living rooms.' }
     const toggle = '[data-testid="category-hero-info-toggle"]'
@@ -196,6 +197,19 @@ describe('CategoryHero', () => {
       rightInfoCard: typeof card | { title: string },
       compact = true
     ) => mountComponent({ title: '55 inch TVs', rightInfoCard, compact })
+    // jsdom lays nothing out: the clamped body reports the heights it would have.
+    const layOut = (scrollHeight: number, clientHeight = 66) => {
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
+        scrollHeight
+      )
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
+        clientHeight
+      )
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
 
     it('shows no toggle unless compact, nor on a card without body', async () => {
       const plain = await mountCard(card, false)
@@ -206,13 +220,17 @@ describe('CategoryHero', () => {
       expect(bodyless.find(toggle).exists()).toBe(false)
     })
 
-    it('opens the card with a button that names the folded text', async () => {
+    it('opens the cut card with a button whose name follows its state', async () => {
+      layOut(110)
       const wrapper = await mountCard(card)
 
       expect(wrapper.classes()).toContain('category-hero--compact')
       const button = wrapper.get(toggle)
       const body = wrapper.get('.category-hero__info-body')
       expect(button.element.tagName).toBe('BUTTON')
+      expect(button.classes()).not.toContain(
+        'category-hero__info-toggle--unused'
+      )
       expect(button.attributes('aria-label')).toBe(
         'category.hero.infoCardToggle'
       )
@@ -221,7 +239,25 @@ describe('CategoryHero', () => {
 
       await button.trigger('click')
       expect(button.attributes('aria-expanded')).toBe('true')
+      expect(button.attributes('aria-label')).toBe(
+        'category.hero.infoCardCollapse'
+      )
       expect(body.classes()).toContain('category-hero__info-body--expanded')
+
+      await button.trigger('click')
+      expect(button.attributes('aria-expanded')).toBe('false')
+      expect(button.attributes('aria-label')).toBe(
+        'category.hero.infoCardToggle'
+      )
+    })
+
+    it('keeps the toggle out of sight when the text fits', async () => {
+      layOut(66)
+      const wrapper = await mountCard(card)
+
+      expect(wrapper.get(toggle).classes()).toContain(
+        'category-hero__info-toggle--unused'
+      )
     })
   })
 })

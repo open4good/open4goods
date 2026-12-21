@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { useNuxtApp, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
+import { buildCategoryHash } from '~/utils/_category-filter-state'
 
 // GOU-4714: category and sub-category pages of the DA phase 4, lot 4b, behind categoryPagesV2Enabled.
 const csrfFetchMock = vi.hoisted(() => vi.fn())
@@ -36,7 +37,8 @@ const products = {
       fullSlug: `/televiseurs/${gtin}`,
       scores: { impactScore: { currentMethodologyVersion: 2 } },
     })),
-    page: { totalElements: 2, totalPages: 1 },
+    // Two pages: the note goes under the pagination (GOU-4817).
+    page: { totalElements: 40, totalPages: 2 },
   },
   aggregations: [],
 }
@@ -69,16 +71,16 @@ const mounted: Array<{ unmount: () => void }> = []
 
 const mountPage = async (
   enabled: boolean,
-  subCategorySlug: string | null = null
+  subCategorySlug: string | null = null,
+  hash = ''
 ) => {
   const config = useRuntimeConfig().public
   config.categoryPagesV2Enabled = enabled
   try {
     const wrapper = await mountSuspended(CategoryPage, {
       props: { slug: 'televiseurs', subCategorySlug },
-      route: subCategorySlug
-        ? `/televiseurs/${subCategorySlug}`
-        : '/televiseurs',
+      // The route replaces the URL: a hash set before the mount would be lost.
+      route: `${subCategorySlug ? `/televiseurs/${subCategorySlug}` : '/televiseurs'}${hash}`,
       global: {
         stubs: {
           VNavigationDrawer: { template: '<div><slot /></div>' },
@@ -152,10 +154,17 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     expect(wrapper.get(NOTE).attributes('href')).toBe(
       '/classement-et-referencement'
     )
+    // As on the search page v2: list, pagination, then the note (GOU-4817).
     const order = wrapper
-      .findAll(`.list-product-grid, ${NOTE}`)
-      .map(element => (element.classes('list-product-grid') ? 'grid' : 'note'))
-    expect(order).toEqual(['grid', 'note'])
+      .findAll(`.list-product-grid, .category-pagination, ${NOTE}`)
+      .map(element =>
+        element.classes('list-product-grid')
+          ? 'grid'
+          : element.classes('category-pagination')
+            ? 'pagination'
+            : 'note'
+      )
+    expect(order).toEqual(['grid', 'pagination', 'note'])
 
     await sortByImpactScore(wrapper)
     expect(wrapper.find('.category-page__not-rated-notice').exists()).toBe(
@@ -164,6 +173,46 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     expect(wrapper.get('.category-results-note__notice').text()).toBe(
       'Les produits non notés sont affichés après les produits notés.'
     )
+  })
+
+  // GOU-4817: v2 has no list search, the term of an older link is dropped; the rest of the hash still applies.
+  describe('terme de recherche du hash', () => {
+    // The products are refetched after a 250 ms debounce.
+    const searchQueries = async () => {
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await flushPromises()
+      return csrfFetchMock.mock.calls
+        .filter(([url]) => url === '/api/products/cards')
+        .map(([, options]) => (options as { body: { query?: string } }).body)
+        .flatMap(body => (body.query ? [body.query] : []))
+    }
+
+    // `table` is not the default view: it proves the hash was read.
+    const hash = buildCategoryHash({ search: 'oled', view: 'table' })
+
+    it('éteint, le reprend', async () => {
+      const wrapper = await mountPage(false, null, hash)
+      const vm = wrapper.vm as unknown as {
+        searchTerm: string
+        viewMode: string
+      }
+
+      expect(vm.viewMode).toBe('table')
+      expect(vm.searchTerm).toBe('oled')
+      expect(await searchQueries()).toContain('oled')
+    })
+
+    it('allumé, l’ignore et ne filtre pas la liste', async () => {
+      const wrapper = await mountPage(true, null, hash)
+      const vm = wrapper.vm as unknown as {
+        searchTerm: string
+        viewMode: string
+      }
+
+      expect(vm.viewMode).toBe('table')
+      expect(vm.searchTerm).toBe('')
+      expect(await searchQueries()).toEqual([])
+    })
   })
 
   it('allumé, sur une sous-catégorie, garde tout le fil d’Ariane dans la page et dans le JSON-LD', async () => {

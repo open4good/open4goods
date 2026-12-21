@@ -987,6 +987,7 @@
       "allSubcategories": "All",
       "missingBreadcrumbTitle": "Category",
       "infoCardToggle": "Show the full text",
+      "infoCardCollapse": "Collapse the text",
       "nudge": {
         "cta": "Get tailored picks",
         "subtitle": "Skip straight to the best matches for this category with a guided setup.",

@@ -107,10 +107,14 @@
 - Category and sub-category pages v2 (DA phase 4, lot 4b, GOU-4714), behind `categoryPagesV2Enabled`
   (`NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED`, beta only, also read by 4a, removed by 4d): compact `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
-  `CategoryResultsNote` under the list, with the "not rated" notice that stood above it. Full width as the search page
-  v2 (root class `category-page--v2`, edge 16 then 24 px). Under 600 px `CategoryHero` `compact` hides the current page
-  of the trail in CSS only (HTML and `BreadcrumbList` JSON-LD whole, `CategoryPage.v2.spec.ts`) and folds the
-  sub-category card to 2 lines, opened by a button of its heading row.
+  `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
+  Full width as the search page v2 (root class `category-page--v2`, edge 16 then 24 px); the intro and FAQ answers of
+  the hub keep a reading measure (60ch, about 80 characters), and the Top 5 links, the offer links of the price rows
+  and their offers menu are 24 px targets (GOU-4817).
+  Under 600 px `CategoryHero` `compact` hides the current page of the trail in CSS only (HTML and `BreadcrumbList`
+  JSON-LD whole, `CategoryPage.v2.spec.ts`) and folds the sub-category card to 2 lines (3 above). At every width, a
+  button of its heading row opens the card when its text is cut, measured in the browser; otherwise the button keeps
+  its room but stays hidden, out of the tab order (GOU-4817).
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
 - Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column with a 16 px gutter, the content edge of `search-page__results`, 136 px at 1440 px; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
