@@ -28,6 +28,9 @@ contain a full feed or catalog URL:
   the `invalid_csv_files` health detail and `FeedIndexingJobStat.url`;
 - the `feed_url` attribute added to each `DataFragment` (debug) holds this same
   label, never the URL, so no API key is persisted with the fragments;
+- the feed key of each fragment, kept by its offer (`DataFragment.feedKey`,
+  `AggregatedPrice.feedKey`, GOU-4802), is `FeedKeys.fromLabel`: the
+  datasource configuration name and this label, never the URL;
 - Awin catalog lines are logged by advertiser ID and column names, never by
   their values;
 - API endpoints are logged with `HttpUtils.safeEndpointForLogs`, which masks
