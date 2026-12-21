@@ -16,7 +16,7 @@ definePageMeta({
   htmlCache: false,
 })
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 
 useHead({ title: t('metriks.googleCss.title') })
 
@@ -26,12 +26,22 @@ const { data, status, refresh } = useMetriksEvents('css', isAdmin)
 const view = computed(() => buildCssView(data.value))
 const sourceName = computed(() => t('metriks.googleCss.source'))
 
+/** Translated label of a sync line or an exclusion reason; the French name of front-api stays the fallback. */
+const syncLabel = (line: { id: string; label: string }) => {
+  const key = `metriks.googleCss.sync.lines.${line.id.replace(/^css\.sync\./, '')}`
+  return te(key) ? t(key) : line.label
+}
+const reasonLabel = (reason: { reason: string; label: string }) => {
+  const key = `metriks.googleCss.eligibility.excluded.${reason.reason}`
+  return te(key) ? t(key) : reason.label
+}
+
 const count = (value: number | null) =>
   value === null ? '—' : formatNumber(value, locale.value)
 
 const percent = (value: number | null) =>
   value === null
-    ? null
+    ? '—'
     : t('metriks.googleCss.percent', {
         value: formatNumber(value, locale.value, 1),
       })
@@ -241,7 +251,7 @@ const verdictNotRead = computed(
               </h3>
               <ul class="metriks-css__list text-body-medium">
                 <li v-for="reason in view.eligibility.reasons" :key="reason.id">
-                  <span>{{ reason.label }}</span>
+                  <span>{{ reasonLabel(reason) }}</span>
                   <span class="metriks-css__number">{{
                     count(reason.count)
                   }}</span>
@@ -292,7 +302,7 @@ const verdictNotRead = computed(
             </p>
             <ul class="metriks-css__list text-body-medium">
               <li v-for="line in view.sync.lines" :key="line.id">
-                <span>{{ line.label }}</span>
+                <span>{{ syncLabel(line) }}</span>
                 <span
                   :class="[
                     'metriks-css__number',
@@ -366,6 +376,9 @@ const verdictNotRead = computed(
     gap: var(--space-16, 16px)
     padding: var(--space-4, 4px) 0
     border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
+
+.metriks-css__num
+  text-align: right
 
 .metriks-css__number
   font-variant-numeric: tabular-nums

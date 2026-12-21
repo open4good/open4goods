@@ -30,6 +30,8 @@ export interface CssVerticalRow {
 
 export interface CssReason {
   id: string
+  /** Enum name of front-api (`params.reason`), the key of the translation. */
+  reason: string
   label: string
   count: number
 }
@@ -144,6 +146,9 @@ const buildEligibility = (
     )
     .map(event => ({
       id: event.id,
+      reason:
+        eventStringParam(event, 'reason') ??
+        event.id.slice('css.eligibility.excluded.'.length).toUpperCase(),
       label: cssLabel(event).replace(/^fiches exclues, /, ''),
       count: eventValue(event) ?? 0,
     }))

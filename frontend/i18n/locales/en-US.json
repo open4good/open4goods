@@ -4290,7 +4290,25 @@
         "title": "Eligibility per vertical",
         "summary": "{eligible} eligible products of {examined} examined",
         "generatedAt": "last dry run on {date}",
-        "reasons": "Exclusion reasons"
+        "reasons": "Exclusion reasons",
+        "excluded": {
+          "NO_FRESH_OFFER": "no fresh offer",
+          "AFFILIATION_NETWORK_ONLY": "affiliation network offers only",
+          "UNRESOLVED_MERCHANT_DOMAIN": "unknown merchant domain",
+          "NOT_ENOUGH_MERCHANT_DOMAINS": "not enough merchant domains",
+          "NO_IMAGE": "no image",
+          "NO_REAL_TITLE": "no real title",
+          "INVALID_GTIN": "invalid GTIN",
+          "NO_CANONICAL_URL": "no canonical URL",
+          "CATALOGUE_EXCLUDED": "product excluded from the catalogue",
+          "UNUSABLE_HEADLINE_OFFER": "headline offer without price, link or stock",
+          "STALE_HEADLINE_OFFER": "headline offer too old",
+          "SINGLE_OFFER_IN_HEADLINE_CONDITION": "a single offer in the condition of the headline offer",
+          "PLACEHOLDER_IMAGE": "\"no image\" placeholder icon",
+          "COVER_SIZE_UNKNOWN": "cover of unknown size",
+          "COVER_TOO_SMALL": "cover under 500 x 500 px",
+          "NON_MASTER_DUPLICATE": "non-master duplicate"
+        }
       },
       "columns": {
         "code": "Issue",
@@ -4304,7 +4322,20 @@
       "sync": {
         "title": "Synchronisation of the last 24 h",
         "lastRunAt": "Last run on {date}",
-        "noRun": "No finished run"
+        "noRun": "No finished run",
+        "lines": {
+          "held": "Products held by Google",
+          "expiring_24h": "Products expiring within 24 h",
+          "runs_24h": "Sync runs (24 h)",
+          "inserted_24h": "New or changed products sent (24 h)",
+          "renewed_24h": "Renewals (24 h)",
+          "deleted_24h": "Deletions (24 h)",
+          "rejected_24h": "Rejections (24 h)",
+          "aborted_24h": "Aborted or failed runs (24 h)",
+          "capped_24h": "Capped runs (24 h)",
+          "errors_24h": "Products and verticals skipped on an error (24 h)",
+          "deletes_withheld_24h": "Runs with deletions withheld (24 h)"
+        }
       }
     }
   },

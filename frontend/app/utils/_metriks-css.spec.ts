@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MetriksEvent } from '~~/shared/types/metriks-events'
+import frFR from '../../i18n/locales/fr-FR.json'
+import enUS from '../../i18n/locales/en-US.json'
 import { buildCssView } from './_metriks-css'
 
 // Shapes of front-api CssMetriksService (GOU-4498, GOU-4497, GOU-4496): French names starting with `CSS : `.
@@ -90,11 +92,13 @@ describe('buildCssView', () => {
     expect(view.eligibility.reasons).toEqual([
       {
         id: 'css.eligibility.excluded.no_fresh_offer',
+        reason: 'NO_FRESH_OFFER',
         label: 'aucune offre fraîche',
         count: 300,
       },
       {
         id: 'css.eligibility.excluded.no_image',
+        reason: 'NO_IMAGE',
         label: 'sans image',
         count: 50,
       },
@@ -222,5 +226,56 @@ describe('buildCssView', () => {
     expect(view.eligibility.error).toBe("Rapport d'éligibilité CSS illisible")
     expect(view.eligibility.eligible).toBeNull()
     expect(view.sync.error).toBe('Historique de la synchro CSS illisible')
+  })
+})
+
+describe('translations of the front-api labels (GOU-4793)', () => {
+  const SYNC_IDS = [
+    'held',
+    'expiring_24h',
+    'runs_24h',
+    'inserted_24h',
+    'renewed_24h',
+    'deleted_24h',
+    'rejected_24h',
+    'aborted_24h',
+    'capped_24h',
+    'errors_24h',
+    'deletes_withheld_24h',
+  ]
+
+  it('reads the reason from params.reason, then from the id', () => {
+    const view = buildCssView(
+      response([
+        event('css.eligibility.excluded.no_image', 'x', 5, {
+          reason: 'PLACEHOLDER_IMAGE',
+        }),
+        event('css.eligibility.excluded.invalid_gtin', 'y', 2),
+      ])
+    )
+
+    expect(view.eligibility.reasons.map(reason => reason.reason)).toEqual([
+      'PLACEHOLDER_IMAGE',
+      'INVALID_GTIN',
+    ])
+  })
+
+  it.each([
+    ['fr-FR', frFR],
+    ['en-US', enUS],
+  ])(
+    'has a label per sync line and per exclusion reason in %s',
+    (_l, messages) => {
+      const css = messages.metriks.googleCss
+      expect(Object.keys(css.sync.lines).sort()).toEqual([...SYNC_IDS].sort())
+      expect(Object.keys(css.eligibility.excluded)).toHaveLength(16)
+      expect(Object.values(css.sync.lines).every(Boolean)).toBe(true)
+    }
+  )
+
+  it('keeps the same reasons in both languages', () => {
+    expect(Object.keys(enUS.metriks.googleCss.eligibility.excluded)).toEqual(
+      Object.keys(frFR.metriks.googleCss.eligibility.excluded)
+    )
   })
 })

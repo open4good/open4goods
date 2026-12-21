@@ -4246,7 +4246,25 @@
         "title": "Éligibilité par verticale",
         "summary": "{eligible} fiches éligibles sur {examined} examinées",
         "generatedAt": "dernier mode à blanc du {date}",
-        "reasons": "Motifs d'exclusion"
+        "reasons": "Motifs d'exclusion",
+        "excluded": {
+          "NO_FRESH_OFFER": "aucune offre fraîche",
+          "AFFILIATION_NETWORK_ONLY": "offres de réseaux d'affiliation seulement",
+          "UNRESOLVED_MERCHANT_DOMAIN": "domaine marchand inconnu",
+          "NOT_ENOUGH_MERCHANT_DOMAINS": "pas assez de domaines marchands",
+          "NO_IMAGE": "sans image",
+          "NO_REAL_TITLE": "sans vrai titre",
+          "INVALID_GTIN": "GTIN invalide",
+          "NO_CANONICAL_URL": "sans URL canonique",
+          "CATALOGUE_EXCLUDED": "produit exclu du catalogue",
+          "UNUSABLE_HEADLINE_OFFER": "offre principale sans prix, sans lien ou en rupture",
+          "STALE_HEADLINE_OFFER": "offre principale trop ancienne",
+          "SINGLE_OFFER_IN_HEADLINE_CONDITION": "une seule offre dans l'état de l'offre principale",
+          "PLACEHOLDER_IMAGE": "icône \"pas d'image\"",
+          "COVER_SIZE_UNKNOWN": "couverture de dimensions inconnues",
+          "COVER_TOO_SMALL": "couverture sous 500 x 500 px",
+          "NON_MASTER_DUPLICATE": "doublon non maître"
+        }
       },
       "columns": {
         "code": "Anomalie",
@@ -4260,7 +4278,20 @@
       "sync": {
         "title": "Synchro des dernières 24 h",
         "lastRunAt": "Dernier passage le {date}",
-        "noRun": "Aucun passage terminé"
+        "noRun": "Aucun passage terminé",
+        "lines": {
+          "held": "Fiches détenues par Google",
+          "expiring_24h": "Fiches qui expirent sous 24 h",
+          "runs_24h": "Passages de synchro (24 h)",
+          "inserted_24h": "Envois de fiches nouvelles ou modifiées (24 h)",
+          "renewed_24h": "Renouvellements (24 h)",
+          "deleted_24h": "Suppressions (24 h)",
+          "rejected_24h": "Refus (24 h)",
+          "aborted_24h": "Passages interrompus ou en échec (24 h)",
+          "capped_24h": "Passages plafonnés (24 h)",
+          "errors_24h": "Produits et verticales sautés sur une erreur (24 h)",
+          "deletes_withheld_24h": "Passages aux suppressions retenues (24 h)"
+        }
       }
     }
   },

@@ -152,4 +152,22 @@ test.describe('metriks google css', () => {
       { timeout: 60_000 }
     )
   })
+
+  test('writes a dash, not « Indisponible », when Google holds no product (approved_per_100 is null)', async ({
+    page,
+  }) => {
+    await mockMetriks(page, {
+      css: response(
+        CSS.events.map(event =>
+          event.id === 'css.verdict.approved_per_100'
+            ? { ...event, value: null }
+            : event
+        )
+      ),
+    })
+    await openSubPage(page, '/metriks/google-css', 'metriks-css-verdict')
+    const card = page.getByTestId('metriks-css-approvedPer100')
+    await expect(card.getByTestId('metriks-value')).toHaveText('—')
+    await expect(card.getByTestId('metriks-unavailable')).toHaveCount(0)
+  })
 })
