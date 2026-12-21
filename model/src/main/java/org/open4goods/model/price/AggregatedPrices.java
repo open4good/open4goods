@@ -22,6 +22,15 @@ public class AggregatedPrices implements Standardisable {
 
 	private Set<AggregatedPrice> offers = new HashSet<>();
 
+	/**
+	 * Offers of the same datasource name and condition as an offer of {@link #offers}, but read from another feed
+	 * (GOU-4803). Kept only when the expiry of offers by feed read is enabled: the offer of each feed is stored, so
+	 * that the expiry of one feed never drops the offer of another feed of the same name, while {@link #offers} keeps
+	 * one offer per (datasource name, condition) for the display, the best price and the offers count. Not indexed,
+	 * never displayed.
+	 */
+	private Set<AggregatedPrice> feedOffers = new HashSet<>();
+
 	private AggregatedPrice minPrice;
 
 	private List<PriceHistory> newPricehistory = new ArrayList<>();
@@ -62,10 +71,10 @@ public class AggregatedPrices implements Standardisable {
 
 	/**
 	 * Feed keys of the current offers ({@link AggregatedPrice#getFeedKey()}, GOU-4802), a keyword of the products
-	 * indexes: it finds the products that hold an offer of a feed, {@link #offers} being not indexed. Only the offers
-	 * kept by the aggregation count: one per (datasource name, condition), so of two feeds giving the same datasource
-	 * name, only the feed of the kept offer is listed. Offers without feed key add nothing. Recomputed with
-	 * {@link #datasources} by {@link #refreshDatasources()}.
+	 * indexes: it finds the products that hold an offer of a feed, {@link #offers} being not indexed. The offers of
+	 * {@link #offers} and of {@link #feedOffers} count (GOU-4803): when the expiry by feed read is enabled, each feed
+	 * of a datasource name is listed. Offers without feed key add nothing. Recomputed with {@link #datasources} by
+	 * {@link #refreshDatasources()}.
 	 */
 	private Set<String> offerFeedKeys = new HashSet<>();
 
@@ -312,7 +321,7 @@ public class AggregatedPrices implements Standardisable {
 
 	/**
 	 * Sets {@link #getDatasources()} to the datasource names of the current offers, and {@link #getOfferFeedKeys()}
-	 * to their feed keys.
+	 * to the feed keys of the current offers and of {@link #getFeedOffers()}.
 	 */
 	public void refreshDatasources() {
 		Set<String> names = new HashSet<>();
@@ -321,8 +330,19 @@ public class AggregatedPrices implements Standardisable {
 			offers.stream().map(AggregatedPrice::getDatasourceName).filter(Objects::nonNull).forEach(names::add);
 			offers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
 		}
+		if (feedOffers != null) {
+			feedOffers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
+		}
 		datasources = names;
 		offerFeedKeys = feedKeys;
+	}
+
+	public Set<AggregatedPrice> getFeedOffers() {
+		return feedOffers;
+	}
+
+	public void setFeedOffers(Set<AggregatedPrice> feedOffers) {
+		this.feedOffers = feedOffers;
 	}
 
 	public Set<String> getDatasources() {

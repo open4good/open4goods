@@ -29,6 +29,18 @@
       "description": "index.codec of the new global index created by a clean reindex, for instance best_compression; empty by default: the Elasticsearch default."
     },
     {
+      "name": "api.offer-expiry.by-feed-read",
+      "type": "org.open4goods.api.config.yml.OfferExpiryProperties$Mode",
+      "description": "GOU-4803. Expiry of offers by feed read: off (default, 48 h rule and one offer per datasource name and condition), dry-run (offers stored per feed in price.feedOffers, nothing expires by feed read) or on (an offer older than the start of the last valid and settled read of its feed expires; the 48 h cap stays).",
+      "defaultValue": "off"
+    },
+    {
+      "name": "api.offer-expiry.min-volume-ratio",
+      "type": "java.lang.Double",
+      "description": "GOU-4803. Share of the median offers indexed by the (up to) 3 previous OK reads of a feed that an OK read must reach to be valid; a read below it makes nothing expire.",
+      "defaultValue": 0.7
+    },
+    {
       "name": "api.backup.product-export-page-size",
       "type": "java.lang.Integer",
       "description": "Page size used while streaming products for full backup exports.",
