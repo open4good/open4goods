@@ -176,7 +176,8 @@ for (const theme of ['light', 'dark'] as const) {
  * content edge of `search-page__results` (1 200 px column, 16 px gutter), 136 px at 1440 px. Under 1 216 px
  * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
  * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages
- * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). Fails when a block of the banner, or from
+ * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). The category page v2, full width, keeps the
+ * padding edge at every width (GOU-4714, on by default since GOU-4715). Fails when a block of the banner, or from
  * 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls sideways.
  */
 const COLUMN_WIDTH = 1200
@@ -203,6 +204,11 @@ const BANNER_BLOCKS = [
 const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
 const contentEdge = (width: number) =>
   Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
+// Full width, banner and content on the padding edge: the category page v2, on by default since GOU-4715 (choice B
+// of GOU-4593, GOU-4714).
+const FULL_WIDTH_PAGES = ['/televiseurs']
+const pageEdge = (path: string, width: number) =>
+  FULL_WIDTH_PAGES.includes(path) ? paddingEdge(width) : contentEdge(width)
 
 for (const width of [360, 960, 1440]) {
   for (const path of ALIGNMENT_PAGES) {
@@ -248,7 +254,7 @@ for (const width of [360, 960, 1440]) {
       )
       for (const block of layout.blocks) {
         expect(
-          Math.abs(block.left - contentEdge(layout.viewport)),
+          Math.abs(block.left - pageEdge(path, layout.viewport)),
           `${block.selector} at ${block.left} px`
         ).toBeLessThanOrEqual(1)
       }
@@ -257,7 +263,7 @@ for (const width of [360, 960, 1440]) {
       }
       if (layout.results !== null && layout.viewport >= 1216) {
         expect(
-          Math.abs(layout.results - contentEdge(layout.viewport))
+          Math.abs(layout.results - pageEdge(path, layout.viewport))
         ).toBeLessThanOrEqual(1)
       }
     })

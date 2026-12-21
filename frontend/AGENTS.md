@@ -105,7 +105,7 @@
   category title; whether it wraps depends on the length of the title, not on a width ("Ordinateurs portables" wraps
   at 390 px, not at 1440 px).
 - Category and sub-category pages v2 (DA phase 4, lot 4b, GOU-4714), behind `categoryPagesV2Enabled`
-  (`NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED`, beta only, also read by 4a, removed by 4d): compact `CategoryResultsToolbar`
+  (`NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED`, on by default since GOU-4715, `false` to go back; removed by 4d): compact `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
   `CategoryResultsNote` under the list, with the "not rated" notice that stood above it. Full width as the search page
   v2 (root class `category-page--v2`, edge 16 then 24 px). Under 600 px `CategoryHero` `compact` hides the current page
@@ -213,6 +213,12 @@ paragraph, ancestors included).
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
   narrower than 200 px (130 px at 390 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+- `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, where
+  `categoryPagesV2Enabled` is on by default, at 390 and 1440 px. It fails when the white banner, its h1 or the count
+  of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
+  when the category search stops filtering the grid and its count, on a target under 24 px, a CLS of 0.1 or more, an
+  LCP element at 1440 px other than a text of the banner, and on a text of the banner or the grid, or the placeholder
+  of the focused search, under AA, light and dark.
 - `tests/ci/font-loading.spec.ts` (GOU-3881) opens `/televiseurs` and fails unless the only font
   requested is the preloaded variable Hanken Grotesk (`HankenGrotesk-var-400-700.woff2`, 28 KiB at
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
