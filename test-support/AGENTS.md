@@ -33,6 +33,7 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
   of the next one. Build a `ProductRepository` that has indexation queues with
   `setProductWorkers(0)` and `setPartialProductWorkers(0)`; a test that needs
   the queue written drains it itself (`ReferenceProjectionServiceIT.indexed`).
+  `ProductIndexWriterIT` covers a real worker thread, and stops it.
 
 ### Adopt it in a module
 

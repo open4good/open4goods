@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.LongStream;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.productindex.GlobalReindexService;
@@ -75,6 +76,12 @@ class GlobalReindexIT {
 		converter.afterPropertiesSet();
 		operations = new ElasticsearchTemplate(client, converter);
 		operations.setRefreshPolicy(RefreshPolicy.IMMEDIATE);
+	}
+
+	/** A failure before the end of the throttled copy leaves its task running on the cluster shared by the JVM. */
+	@AfterEach
+	void cancelTheCopy() throws IOException {
+		client.tasks().cancel(c -> c.actions("*reindex").waitForCompletion(true));
 	}
 
 	@Test

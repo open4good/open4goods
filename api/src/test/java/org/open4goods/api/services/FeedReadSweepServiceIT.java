@@ -52,8 +52,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * and {@code price.feedOffers}. A dry run counts and writes nothing; in mode on the expired offers leave the products,
  * whose prices are recomputed and written by the guarded script, which leaves a product changed between the read and
  * the write as it is, and a product whose newer state still waits in the queue too. The offers of another feed of the
- * same merchant are never touched. Run it with {@code mvn -pl api -am test -Dtest=FeedReadSweepServiceIT
- * -Dsurefire.failIfNoSpecifiedTests=false} (Docker required).
+ * same merchant are never touched. Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -am -Dit.test=FeedReadSweepServiceIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (Docker required).
  */
 @SharedElasticsearch
 class FeedReadSweepServiceIT {

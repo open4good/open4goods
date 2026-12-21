@@ -385,7 +385,7 @@ pas.
   (`mvn -pl <modules à IT> -am`) : `model`, `commons`, `test-support`, `verticals` (hors
   `guides/`), `services/serialisation`, `remotefilecaching`, `evaluation`,
   `product-repository`, `image-processing`, `embedding-djl`, `eprel-service`,
-  `wikidata-service`, `opendata`, `brand`, `prompt`, `feedservice`,
+  `wikidata-service`, `opendata`, `brand`, `prompt`, `reference-datasets`, `feedservice`,
   `contribution`, `icecat`, `favicon`, `captcha`, `github-feedback`,
   `api`, `front-api` ; plus le `pom.xml` racine,
   `integration-tests.yml` et `pr-gate.yml`. Hors périmètre : `frontend/**`,
@@ -403,7 +403,8 @@ pas.
   des classes de `services/product-repository` passe de 352 s à 30 s en CI ; en
   local, celui d'`api` passe de 356 s à 79 s, de `front-api` de 184 s à 43 s,
   de `services/contribution` de 68 s à 29 s. La jambe `services` passe d'une
-  médiane de 486 s (30 runs du 21/12) à 210 s. Cache Maven de
+  médiane de 486 s (30 runs du 21/12) à environ 210 s, la jambe `apps` de 798 s
+  à 202 s (runs 50904893332 et 50919961471). Cache Maven de
   `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
 - **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
   `pom.xml`), au run de `main` qui la manque, et ne le complète jamais
