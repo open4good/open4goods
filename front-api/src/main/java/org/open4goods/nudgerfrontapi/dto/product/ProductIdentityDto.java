@@ -12,6 +12,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record ProductIdentityDto(
         @Schema(description = "Preferred brand extracted from referential attributes", example = "Sony")
         String brand,
+        @Schema(description = "Slug of the brand page (GET /brands/{slug}) of the product's canonical brand; null when "
+                + "that page does not answer 200 (brand without rated product in an enabled vertical, brand pages "
+                + "disabled)", example = "sony", nullable = true)
+        String brandSlug,
         @Schema(description = "Preferred model extracted from referential attributes", example = "WH-1000XM5")
         String model,
         @Schema(description = "Best human readable name synthesised from brand and model when available", example = "Sony WH-1000XM5")

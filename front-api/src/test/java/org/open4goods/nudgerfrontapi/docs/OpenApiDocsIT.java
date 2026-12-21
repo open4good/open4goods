@@ -88,6 +88,8 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['/brands/slugs'].get.responses['404']").exists())
                 .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.slug").exists())
                 .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.name").exists())
+                // GOU-4661: the brand page link of the product page
+                .andExpect(jsonPath("$.components.schemas.ProductIdentityDto.properties.brandSlug").exists())
                 .andExpect(jsonPath("$.paths['/brands'].get.parameters[?(@.name == 'verticalId')].required")
                         .value(true))
                 .andExpect(jsonPath("$.components.schemas.BrandVerticalDto.properties.score").exists())

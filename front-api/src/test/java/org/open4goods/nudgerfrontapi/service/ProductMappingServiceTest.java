@@ -105,6 +105,7 @@ class ProductMappingServiceTest {
     private MasterCanonicalProperties masterCanonicalProperties;
     private CommercialNameProperties commercialNameProperties;
     private AffiliationPartnerService affiliationPartnerService;
+    private BrandPageService brandPageService;
 
     @BeforeEach
     void setUp() {
@@ -125,6 +126,8 @@ class ProductMappingServiceTest {
         masterCanonicalProperties = new MasterCanonicalProperties();
         commercialNameProperties = new CommercialNameProperties();
         affiliationPartnerService = mock(AffiliationPartnerService.class);
+        brandPageService = mock(BrandPageService.class);
+        when(brandPageService.servedSlug(anyString())).thenReturn(java.util.Optional.empty());
         service = newService(datasourceAttributionService);
     }
 
@@ -138,7 +141,28 @@ class ProductMappingServiceTest {
                         new FactualSummaryProperties()),
                 new ProductDuplicateGroupService(masterCanonicalProperties),
                 new MerchantDomainsService(mock(RestClient.class), new MerchantDomainsProperties(),
-                        affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()));
+                        affiliationPartnerService, offerFreshnessService, java.time.Clock.systemUTC()),
+                brandPageService);
+    }
+
+    @Test
+    void identityGivesTheBrandSlugOnlyWhenTheBrandPageServesIt() throws Exception {
+        // GOU-4661: the slug comes from BrandPageService.servedSlug, null when the brand page would answer 404.
+        long served = 4006381333931L;
+        Product samsung = new Product(served);
+        samsung.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "Samsung");
+        when(repository.getByIdWithoutEmbedding(served)).thenReturn(samsung);
+        when(brandPageService.servedSlug("Samsung")).thenReturn(java.util.Optional.of("samsung"));
+        long notServed = 4006381333948L;
+        Product acme = new Product(notServed);
+        acme.getAttributes().addReferentielAttribute(ReferentielKey.BRAND, "ACME");
+        when(repository.getByIdWithoutEmbedding(notServed)).thenReturn(acme);
+
+        ProductDto dto = service.getProduct(served, Locale.FRENCH, Set.of("identity"), DomainLanguage.fr);
+        assertThat(dto.identity().brand()).isEqualTo("Samsung");
+        assertThat(dto.identity().brandSlug()).isEqualTo("samsung");
+        assertThat(service.getProduct(notServed, Locale.FRENCH, Set.of("identity"), DomainLanguage.fr)
+                .identity().brandSlug()).isNull();
     }
 
     @Test

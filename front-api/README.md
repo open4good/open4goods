@@ -618,6 +618,12 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   extra aggregation): a slug is listed if and only if its page answers 200, with the name that page serves. No
   `noindex` state: a brand without rated product in an enabled vertical is neither listed nor served. Empty array
   when no vertical has a rated product.
+- Product page link (`ProductIdentityDto.brandSlug`, GOU-4661): `BrandPageService.servedSlug(brand)` resolves the
+  product's raw brand through `BrandService.resolve` (case, accents, synonyms: `Samsung` and `SAMSUNG` give
+  `samsung`) and gives its slug only when `GET /brands/{slug}` answers 200; `null` otherwise or while
+  `front.brands.enabled` is off. Same `servedBrands()`, reused while the cached scores are the same instances: no
+  Elasticsearch request per product page; a failing aggregation gives `null`, never an error. The frontend never
+  computes the slug.
 - **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
   only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
   It never depends on a `company-id`. Only this exact slug is served.

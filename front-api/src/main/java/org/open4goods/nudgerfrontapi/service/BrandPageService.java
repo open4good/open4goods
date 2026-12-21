@@ -20,6 +20,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.model.BrandNews;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyCommitment;
@@ -79,7 +80,8 @@ import org.springframework.stereotype.Service;
  * <li>a brand exists for these endpoints when it has at least one rated product in an enabled vertical; its name is
  * the canonical name given by {@link BrandService#resolve(String)} (the referential's when the brand is known);</li>
  * <li>{@link #brandSlugs} lists exactly the brands {@link #brand} serves, from the same {@link #servedBrands()}
- * (GOU-4660);</li>
+ * (GOU-4660), and {@link #servedSlug(String)} gives the slug of a product's brand only when {@link #brand} serves it
+ * (GOU-4661);</li>
  * <li>the slug is derived from that canonical name only ({@link #slug(String)}): it never depends on a
  * {@code company-id};</li>
  * <li>below {@link BrandScoreService#MIN_RATED_PRODUCTS} rated products, the score is {@code null} and only the number
@@ -127,6 +129,9 @@ public class BrandPageService {
     private final BrandsProperties properties;
     private final ImpactScoreBrandSourceService impactScoreBrandSourceService;
     private final Clock clock;
+
+    /** Last {@link #servedBrands()}, reused while the cached brand scores it was built from are the same instances. */
+    private volatile ServedBrands lastServedBrands;
 
     @Autowired
     public BrandPageService(BrandScoreService brandScoreService, BrandService brandService,
@@ -189,6 +194,32 @@ public class BrandPageService {
     }
 
     /**
+     * Slug of the brand page of a product's brand (GOU-4661), for the link of the product page: the raw brand goes
+     * through {@link BrandService#resolve(String)} as in {@link BrandScoreService}, so that {@code Samsung} and
+     * {@code SAMSUNG} give the same slug. Reads the same {@link #servedBrands()} as {@link #brand}, from the cached
+     * brand scores: no aggregation per product, and a failing aggregation gives no slug, never an error.
+     *
+     * @param brandName raw brand of the product
+     * @return the slug, only when {@code front.brands.enabled} is on and {@link #brand} serves it; empty otherwise
+     */
+    public Optional<String> servedSlug(String brandName) {
+        if (!properties.isEnabled() || StringUtils.isBlank(brandName)) {
+            return Optional.empty();
+        }
+        Brand brand = brandService.resolve(brandName);
+        String slug = brand == null ? "" : slug(brand.getBrandName());
+        if (slug.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return servedBrands().namesBySlug().containsKey(slug) ? Optional.of(slug) : Optional.empty();
+        } catch (RuntimeException e) {
+            LOGGER.warn("Brand slug of {} not served: brand scores unavailable ({})", brandName, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
      * Brand page of a slug.
      *
      * <p>The enabled verticals are read in their display order. When two canonical names give the same slug (never
@@ -245,8 +276,10 @@ public class BrandPageService {
 
     /**
      * Brands of the brand pages: the cached brand scores ({@link BrandScoreService#scores(String)}) of the enabled
-     * verticals, and the canonical names of their brands by slug. The single source of {@link #brand} and
-     * {@link #brandSlugs}; a name whose slug is empty is never served.
+     * verticals, and the canonical names of their brands by slug. The single source of {@link #brand},
+     * {@link #brandSlugs} and {@link #servedSlug(String)}; a name whose slug is empty is never served. The last result
+     * is reused while the enabled verticals and their cached scores are the same instances, so that a product page
+     * only reads the score caches.
      *
      * @return the enabled verticals in display order, their scores at the same index ({@code null} when a vertical has
      *         none), and the canonical names by slug, both sorted
@@ -254,10 +287,15 @@ public class BrandPageService {
     private ServedBrands servedBrands() {
         List<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault(true);
         List<VerticalBrandScores> allScores = new ArrayList<>(verticals.size());
-        TreeMap<String, TreeSet<String>> namesBySlug = new TreeMap<>();
         for (VerticalConfig vertical : verticals) {
-            VerticalBrandScores scores = brandScoreService.scores(vertical.getId()).orElse(null);
-            allScores.add(scores);
+            allScores.add(brandScoreService.scores(vertical.getId()).orElse(null));
+        }
+        ServedBrands last = lastServedBrands;
+        if (last != null && sameInstances(last.verticals(), verticals) && sameInstances(last.scores(), allScores)) {
+            return last;
+        }
+        TreeMap<String, TreeSet<String>> namesBySlug = new TreeMap<>();
+        for (VerticalBrandScores scores : allScores) {
             if (scores == null) {
                 continue;
             }
@@ -268,7 +306,26 @@ public class BrandPageService {
                 }
             }
         }
-        return new ServedBrands(verticals, allScores, namesBySlug);
+        ServedBrands served = new ServedBrands(verticals, allScores, namesBySlug);
+        lastServedBrands = served;
+        return served;
+    }
+
+    /**
+     * @param a first list
+     * @param b second list
+     * @return true when both lists hold the same instances in the same order
+     */
+    private static boolean sameInstances(List<?> a, List<?> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            if (a.get(i) != b.get(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
