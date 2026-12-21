@@ -148,6 +148,8 @@ attributes, the colour suffix and the meta description features. Never another l
 a missing label stays absent, and the caller shows the value as before.
 A yes/no attribute (`BOOLEAN`, or a raw oui/non/true/false without configuration) is never a bare value in the meta
 description: true, it reads `name : value` and is left out when its name is the product type; false, it is left out.
+A value of 3 characters or less without unit nor suffix (energy class `G`) reads `name : value` too, and is left out
+without attribute name (GOU-4754).
 The description keeps as many features as its 160 characters hold (GOU-4672); the title keeps two measured ones.
 Rules in README "Shared page titles".
 Rules in README "Commercial name of technical models".

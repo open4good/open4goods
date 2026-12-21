@@ -103,6 +103,8 @@ public class ProductSeoMetaService {
     private static final int MAX_TITLE_FEATURES = 2;
     /** Wide bound: the {@value #MAX_DESCRIPTION_LENGTH} characters drop the last features first (GOU-4672). */
     private static final int MAX_DESCRIPTION_FEATURES = 6;
+    /** A bare value up to this length is a code ({@code G}, {@code E}) that needs its attribute name (GOU-4754). */
+    private static final int MAX_BARE_CODE_LENGTH = 3;
 
     /** Raw values of a yes/no attribute, whatever the case (GOU-4672). */
     private static final Set<String> TRUE_VALUES = Set.of("yes", "oui", "true", "y", "1");
@@ -363,12 +365,10 @@ public class ProductSeoMetaService {
             return null;
         }
         String lang = languageTag(domainLanguage);
-        String name = localised(config.getName(), lang);
-        if (name == null || name.equalsIgnoreCase(type)) {
+        String name = attributeName(config, type, lang);
+        if (name == null) {
             return null;
         }
-        // "Diagonale (en pouces)": the unit follows the value
-        name = name.replaceAll("\\s*\\([^)]*\\)", "").trim();
         String value = config.valueLabel(attribute.getValue(), lang);
         Double numeric = attribute.getNumericValue();
         if (value == null && config.getFilteringType() == AttributeType.NUMERIC && numeric != null
@@ -381,6 +381,20 @@ public class ProductSeoMetaService {
                     localised(config.getUnit(), lang), repeated ? null : suffix);
         }
         return StringUtils.hasText(value) ? new AttributeFact(name, value.trim()) : null;
+    }
+
+    /**
+     * Label of an attribute in the requested language, without the unit in brackets, or {@code null} when it is
+     * missing or only repeats the product type.
+     */
+    private static String attributeName(AttributeConfig config, String type, String lang) {
+        String name = config == null ? null : localised(config.getName(), lang);
+        if (name == null || name.equalsIgnoreCase(type)) {
+            return null;
+        }
+        // "Diagonale (en pouces)": the unit follows the value
+        name = name.replaceAll("\\s*\\([^)]*\\)", "").trim();
+        return name.isEmpty() ? null : name;
     }
 
     /**
@@ -823,7 +837,9 @@ public class ProductSeoMetaService {
      * @param limit          maximum number of features
      * @return formatted features, measured ones first. A yes/no attribute is never a bare value: true, it is written
      *         {@code name : value} as in {@link #attributeFact} (left out when it repeats the product type); false,
-     *         or without attribute configuration, it is left out (GOU-4672)
+     *         or without attribute configuration, it is left out (GOU-4672). A value of at most
+     *         {@value #MAX_BARE_CODE_LENGTH} characters without unit nor suffix (an energy class {@code G}) is written
+     *         {@code name : value} too, and left out without attribute name (GOU-4754)
      */
     List<String> resolveFeatures(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
             boolean measuredOnly, int limit) {
@@ -874,7 +890,14 @@ public class ProductSeoMetaService {
                     String value = trimToNull(mappedValue(attribute.getValue(), config));
                     text = valueLabel != null ? valueLabel.trim() : value == null ? null : quietCase(value);
                 }
-                if (StringUtils.hasText(text)) {
+                if (StringUtils.hasText(text) && unit == null && suffix == null
+                        && text.length() <= MAX_BARE_CODE_LENGTH) {
+                    // "200 L, G" says nothing: "Classe énergétique : G", and nothing without a name (GOU-4754)
+                    String name = attributeName(config, type, lang);
+                    if (name != null) {
+                        textual.add(name + separator + text);
+                    }
+                } else if (StringUtils.hasText(text)) {
                     textual.add(withUnits(text, unit, suffix));
                 }
             }
