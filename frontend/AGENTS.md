@@ -423,7 +423,11 @@ Every downstream call should be wrapped in a thin service that:
   front-api `GET /brands/{slug}` (`useBrandsService`, `public, max-age=3600`).
 - Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, beta only; same switch as
   `front.brands.enabled` on front-api, both enabled together): off, the page and the route answer 404 without calling
-  front-api. The flag is removed by a later card; the page is in no sitemap yet.
+  front-api. The flag is removed by a later card.
+- Sitemap `brand-pages.xml` (GOU-4663, `server/plugins/sitemap-brands.ts`): one `/marques/<slug>` per slug of front-api
+  `GET /brands/slugs` (`useBrandsService().getBrandSlugs()`), the same path as the canonical. Flag off: neither served
+  (404) nor listed in the sitemap index. front-api down: 503, never an empty `<urlset>`; the module's SWR cache keeps
+  serving the last good sitemap after a failed refresh.
 - Indexability (GOU-4662, CTO rule): a page served (200) is a brand rated in at least one enabled vertical, hence
   indexable; front-api answers 404 for any other brand. No intermediate `noindex` state: the page sets no `robots`
   meta. The canonical is absolute, `useCanonicalUrl('/marques/<slug>')` with the slug **returned by front-api**
