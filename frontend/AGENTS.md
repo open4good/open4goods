@@ -201,7 +201,10 @@ Only `nuxt` boots the Nuxt app before each file (about 1 s per file on CI). Name
 (GOU-3078). It fails on a guide turned into a 404 at hydration, on an uncaught page error or a
 `Hydration` console message, on an in-app navigation to a guide that does not load it through
 `/api/docs/content`, and on a body hidden without JavaScript (effective opacity of the first
-paragraph, ancestors included).
+paragraph, ancestors included). It also opens the home page without JavaScript and fails unless
+"Nos guides d'achat" has one link per published guide, under its front-matter title (GOU-4729). The guide titles come
+from `VerticalConfigDto.guideTitles`: they travel as `[slug, title?]` in the `verticals-links` payload key, never in the
+list state, and a guide without title falls back on `humanizeSlug`.
 
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
   category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px

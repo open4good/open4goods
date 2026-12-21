@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -213,4 +215,46 @@ test('opens another guide through in-app navigation', async ({ page }) => {
   await page.waitForLoadState('networkidle')
   await expectGuide(page, to.title)
   expect(errors.pageErrors, 'uncaught errors in the page').toEqual([])
+})
+
+/** What the stub answers to `/category`: the guides the home page must link. */
+const { body: verticals } = JSON.parse(
+  readFileSync(
+    join(import.meta.dirname, 'fixtures', 'category-list.json'),
+    'utf8'
+  )
+) as {
+  body: Array<{
+    enabled?: boolean
+    verticalHomeUrl: string
+    guides?: string[]
+    guideTitles?: Record<string, string>
+  }>
+}
+
+// GOU-4729: the links are in the server HTML, under the real titles, without JavaScript.
+test.describe('guides of the home page', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('one link per published guide, under its title', async ({ page }) => {
+    const expected = verticals
+      .filter(({ enabled }) => enabled !== false)
+      .flatMap(({ verticalHomeUrl, guides = [], guideTitles = {} }) =>
+        guides.map(slug => [`/${verticalHomeUrl}/${slug}`, guideTitles[slug]])
+      )
+    expect(expected.length).toBeGreaterThan(0)
+
+    expect((await page.goto('/'))?.status()).toBe(200)
+
+    const links = await page
+      .getByTestId('home-crawl-links')
+      .getByRole('link')
+      .evaluateAll(elements =>
+        elements.map(element => [
+          element.getAttribute('href'),
+          element.textContent?.trim(),
+        ])
+      )
+    expect(links.sort()).toEqual(expected.sort())
+  })
 })

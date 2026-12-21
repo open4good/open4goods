@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand. Exception: `guideTitles` was added by hand from the front matter of the guides (GOU-4729), since nudger.fr did not relay the field yet; a new recording replaces it.",
   "route": "/category",
   "source": "https://nudger.fr/api/categories",
   "body": [
@@ -22,6 +22,10 @@
         "meilleur-televiseur-caravane-camping-car",
         "oled-qled-ou-led-quelle-dalle-de-tv-choisir"
       ],
+      "guideTitles": {
+        "meilleur-televiseur-caravane-camping-car": "Meilleur téléviseur caravane camping-car : le guide de la Team Nudger",
+        "oled-qled-ou-led-quelle-dalle-de-tv-choisir": "OLED, QLED ou LED : quelle dalle de TV choisir ?"
+      },
       "popularAttributes": [
         {
           "key": "DIAGONALE_POUCES",
@@ -1288,6 +1292,9 @@
       "guides": [
         "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go"
       ],
+      "guideTitles": {
+        "quel-stockage-choisir-pour-un-smartphone-128-256-ou-512-go": "128 Go, 256 Go ou 512 Go : quel stockage choisir pour un smartphone ?"
+      },
       "popularAttributes": [
         {
           "key": "STORAGE_CAPACITY",
@@ -1838,6 +1845,9 @@
       "guides": [
         "meilleur-lave-vaisselle"
       ],
+      "guideTitles": {
+        "meilleur-lave-vaisselle": "Meilleur lave-vaisselle 2026 : le guide de la Team Nudger"
+      },
       "popularAttributes": [
         {
           "key": "PLACE_SETTINGS",
@@ -2919,6 +2929,9 @@
       "guides": [
         "quel-volume-de-frigo-selon-le-nombre-de-personnes"
       ],
+      "guideTitles": {
+        "quel-volume-de-frigo-selon-le-nombre-de-personnes": "Quel volume de frigo choisir selon le nombre de personnes ?"
+      },
       "popularAttributes": [
         {
           "key": "TOTAL_VOLUME",
@@ -3699,6 +3712,9 @@
       "guides": [
         "meilleur-climatiseur-bureau"
       ],
+      "guideTitles": {
+        "meilleur-climatiseur-bureau": "Meilleur climatiseur pour un bureau : le guide de la Team Nudger"
+      },
       "popularAttributes": [
         {
           "key": "CLASSE_ENERGY",

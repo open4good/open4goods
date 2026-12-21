@@ -31,7 +31,7 @@ const navigationCache = new Map<
 
 /**
  * What the footer and the home crawl links need of a vertical beyond the list
- * state: its sub-category slugs and titles and its guide slugs (GOU-4454). The
+ * state: its sub-category and guide slugs and titles (GOU-4454, GOU-4729). The
  * list state drops them (GOU-2801), so they are kept apart, as compact as the
  * links allow: they land in `__NUXT_DATA__` of every page.
  */
@@ -39,7 +39,8 @@ export type VerticalNavigationExtras = {
   id: string
   /** `[slug, h1Title]` of each sub-category. */
   subCategories?: Array<[slug: string, h1Title?: string]>
-  guides?: string[]
+  /** `[slug, title]` of each published buying guide, the title being the one of its front matter. */
+  guides?: Array<[slug: string, title?: string]>
 }
 
 const readCache = <T>(
@@ -66,6 +67,7 @@ const toListEntry = (vertical: VerticalConfigDto): VerticalConfigDto => {
     aggregatedScores: _aggregatedScores,
     subCategories: _subCategories,
     guides: _guides,
+    guideTitles: _guideTitles,
     verticalHomeDescription: _verticalHomeDescription,
     ...entry
   } = vertical
@@ -80,7 +82,10 @@ const toNavigationExtras = (
       ({ slug, h1Title }): Array<[string, string?]> =>
         slug ? [h1Title ? [slug, h1Title] : [slug]] : []
     )
-    const guides = vertical.guides ?? []
+    const guides = (vertical.guides ?? []).map((slug): [string, string?] => {
+      const title = vertical.guideTitles?.[slug]
+      return title ? [slug, title] : [slug]
+    })
     if (
       !vertical.id ||
       vertical.enabled === false ||
@@ -189,7 +194,7 @@ export const useCategories = () => {
   }
 
   /**
-   * Sub-category and guide slugs of the enabled verticals, read from the same
+   * Sub-category and guide links of the enabled verticals, read from the same
    * `/api/categories` response as the list, which it also loads. Not stored in
    * any `useState`: the caller keeps only what it renders.
    */

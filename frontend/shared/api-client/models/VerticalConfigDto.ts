@@ -102,6 +102,10 @@ export interface VerticalConfigDto {
    */
   guides?: Array<string>
   /**
+   * Front-matter title of each buying guide, keyed by its slug.
+   */
+  guideTitles?: { [key: string]: string }
+  /**
    * Popular attributes resolved to their full configuration metadata.
    */
   popularAttributes?: Array<AttributeConfigDto>
@@ -165,6 +169,7 @@ export function VerticalConfigDtoFromJSONTyped(
     verticalHomeUrl:
       json['verticalHomeUrl'] == null ? undefined : json['verticalHomeUrl'],
     guides: json['guides'] == null ? undefined : json['guides'],
+    guideTitles: json['guideTitles'] == null ? undefined : json['guideTitles'],
     popularAttributes:
       json['popularAttributes'] == null
         ? undefined
@@ -216,6 +221,7 @@ export function VerticalConfigDtoToJSONTyped(
     verticalHomeDescription: value['verticalHomeDescription'],
     verticalHomeUrl: value['verticalHomeUrl'],
     guides: value['guides'],
+    guideTitles: value['guideTitles'],
     popularAttributes:
       value['popularAttributes'] == null
         ? undefined

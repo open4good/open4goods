@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime'
+import type { BrandNewsDto } from './BrandNewsDto'
+import {
+  BrandNewsDtoFromJSON,
+  BrandNewsDtoFromJSONTyped,
+  BrandNewsDtoToJSON,
+  BrandNewsDtoToJSONTyped,
+} from './BrandNewsDto'
 import type { BrandVerticalDto } from './BrandVerticalDto'
 import {
   BrandVerticalDtoFromJSON,
@@ -41,13 +48,6 @@ import {
   BrandServiceBarometerDtoToJSON,
   BrandServiceBarometerDtoToJSONTyped,
 } from './BrandServiceBarometerDto'
-import type { BrandNewsDto } from './BrandNewsDto'
-import {
-  BrandNewsDtoFromJSON,
-  BrandNewsDtoFromJSONTyped,
-  BrandNewsDtoToJSON,
-  BrandNewsDtoToJSONTyped,
-} from './BrandNewsDto'
 
 /**
  * Brand with its manufacturer, group and score in each category where it has rated products, the public commitments of these companies, the product recalls, the Baromètre SAV notes and the validated press articles of the brand

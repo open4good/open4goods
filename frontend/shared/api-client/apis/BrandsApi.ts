@@ -31,7 +31,7 @@ import {
 
 export interface GetBrandRequest {
   /**
-   * Stable slug derived from the canonical brand name
+   * Stable slug derived from the canonical brand name; the requested value is normalized the same way (case, accents, separators) and the response carries the canonical slug
    */
   slug: string
   /**

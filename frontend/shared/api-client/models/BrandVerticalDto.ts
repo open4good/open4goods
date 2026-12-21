@@ -13,13 +13,6 @@
  */
 
 import { mapValues } from '../runtime'
-import type { ImpactScoreBrandSourceDto } from './ImpactScoreBrandSourceDto'
-import {
-  ImpactScoreBrandSourceDtoFromJSON,
-  ImpactScoreBrandSourceDtoFromJSONTyped,
-  ImpactScoreBrandSourceDtoToJSON,
-  ImpactScoreBrandSourceDtoToJSONTyped,
-} from './ImpactScoreBrandSourceDto'
 import type { BrandVerticalScoreDto } from './BrandVerticalScoreDto'
 import {
   BrandVerticalScoreDtoFromJSON,
@@ -34,6 +27,13 @@ import {
   BrandManufacturingSiteDtoToJSON,
   BrandManufacturingSiteDtoToJSONTyped,
 } from './BrandManufacturingSiteDto'
+import type { ImpactScoreBrandSourceDto } from './ImpactScoreBrandSourceDto'
+import {
+  ImpactScoreBrandSourceDtoFromJSON,
+  ImpactScoreBrandSourceDtoFromJSONTyped,
+  ImpactScoreBrandSourceDtoToJSON,
+  ImpactScoreBrandSourceDtoToJSONTyped,
+} from './ImpactScoreBrandSourceDto'
 import type { BrandCompanyDto } from './BrandCompanyDto'
 import {
   BrandCompanyDtoFromJSON,

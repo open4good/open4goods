@@ -13,11 +13,82 @@
  */
 
 import * as runtime from '../runtime'
+import {
+  type CssDryRunReport,
+  CssDryRunReportFromJSON,
+  CssDryRunReportToJSON,
+} from '../models/CssDryRunReport'
 
 /**
  *
  */
 export class AdministrationApi extends runtime.BaseAPI {
+  /**
+   * Creates request options for report without sending the request
+   */
+  async reportRequestOpts(): Promise<runtime.RequestOpts> {
+    const queryParameters: any = {}
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/admin/css/dry-run`
+
+    return {
+      path: urlPath,
+      method: 'GET',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Eligible and examined products per vertical, with the exclusion counts by reason.
+   * Last CSS dry run report
+   */
+  async reportRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<CssDryRunReport>> {
+    const requestOptions = await this.reportRequestOpts()
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse(response, jsonValue =>
+      CssDryRunReportFromJSON(jsonValue)
+    )
+  }
+
+  /**
+   * Eligible and examined products per vertical, with the exclusion counts by reason.
+   * Last CSS dry run report
+   */
+  async report(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<CssDryRunReport> {
+    const response = await this.reportRaw(initOverrides)
+    return await response.value()
+  }
+
   /**
    * Creates request options for resetCache without sending the request
    */
@@ -79,5 +150,68 @@ export class AdministrationApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<void> {
     await this.resetCacheRaw(initOverrides)
+  }
+
+  /**
+   * Creates request options for start without sending the request
+   */
+  async startRequestOpts(): Promise<runtime.RequestOpts> {
+    const queryParameters: any = {}
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/admin/css/dry-run`
+
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+    }
+  }
+
+  /**
+   * Writes the NDJSON files and the report in front.css.output-directory. Nothing is sent to Google.
+   * Start the CSS dry run
+   */
+  async startRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<void>> {
+    const requestOptions = await this.startRequestOpts()
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.VoidApiResponse(response)
+  }
+
+  /**
+   * Writes the NDJSON files and the report in front.css.output-directory. Nothing is sent to Google.
+   * Start the CSS dry run
+   */
+  async start(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<void> {
+    await this.startRaw(initOverrides)
   }
 }

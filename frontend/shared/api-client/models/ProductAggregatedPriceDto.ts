@@ -83,6 +83,7 @@ export interface ProductAggregatedPriceDto {
 export const ProductAggregatedPriceDtoConditionEnum = {
   Occasion: 'OCCASION',
   New: 'NEW',
+  Refurbished: 'REFURBISHED',
 } as const
 export type ProductAggregatedPriceDtoConditionEnum =
   (typeof ProductAggregatedPriceDtoConditionEnum)[keyof typeof ProductAggregatedPriceDtoConditionEnum]

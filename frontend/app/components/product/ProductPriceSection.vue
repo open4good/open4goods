@@ -1125,8 +1125,8 @@ const productCategorySlug = computed(() => {
   return fullSlug.split('/').filter(Boolean)[0] ?? null
 })
 
-// The keys of `offersByCondition` are the back-end `ProductCondition` values. The
-// generated type lacks `REFURBISHED` until the production specification has it.
+// The keys of `offersByCondition` are the back-end `ProductCondition` values, which the
+// generated client types as plain strings.
 const isOfferCondition = (
   value: string
 ): value is ProductAggregatedPriceDtoConditionEnum =>

@@ -55,7 +55,7 @@ export interface ProductIndexedAttributeDto {
    */
   provenance?: ProductValueProvenanceDto
   /**
-   * True when the confidence of the value is LOW, or below the scoreMinConfidence of the attribute in the matrix: the value is shown as not verified. False when the confidence is unknown.
+   * True when the confidence of the value is LOW, or below the scoreMinConfidence of the attribute in the matrix: the value is shown as not verified. False when the confidence is unknown. Always set by the product mapping; boxed so that a payload written before this field still reads back.
    */
   unverified?: boolean
   /**

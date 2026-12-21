@@ -62,6 +62,7 @@ export interface ProductTimelineEventDto {
 export const ProductTimelineEventDtoConditionEnum = {
   Occasion: 'OCCASION',
   New: 'NEW',
+  Refurbished: 'REFURBISHED',
 } as const
 export type ProductTimelineEventDtoConditionEnum =
   (typeof ProductTimelineEventDtoConditionEnum)[keyof typeof ProductTimelineEventDtoConditionEnum]

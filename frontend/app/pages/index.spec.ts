@@ -688,6 +688,17 @@ describe('Home page', () => {
     expect(wrapper.find('.home-hero').exists()).toBe(false)
   })
 
+  it.each([false, true])(
+    'renders the buying guides block once (small screen: %s)',
+    async smallScreen => {
+      smAndDownMock.value = smallScreen
+
+      const wrapper = await mountHomePage()
+
+      expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
+    }
+  )
+
   it('does not register FAQ, SearchAction or breadcrumb structured data', async () => {
     await mountHomePage()
 

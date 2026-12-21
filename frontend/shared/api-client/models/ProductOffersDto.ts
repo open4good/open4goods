@@ -109,7 +109,7 @@ export interface ProductOffersDto {
    */
   occasionLastOfferSeen?: number | null
   /**
-   * Headline offer (GOU-4562): the offer the top of the page puts forward, with its condition. The cheapest occasion offer when there is one, otherwise the cheapest new offer; stable at equal price. The page, the JSON-LD price range and the Google CSS input all describe this offer and the offers of its condition: never recompute it.
+   * Headline offer (GOU-4562): the offer the top of the page puts forward, with its condition. The cheapest second-hand offer (OCCASION or REFURBISHED) when there is one, otherwise the cheapest new offer; stable at equal price. The page, the JSON-LD price range and the Google CSS input all describe this offer and the offers of its condition bucket (NEW, or every second-hand condition): never recompute it.
    */
   headlineOffer?: ProductAggregatedPriceDto
 }

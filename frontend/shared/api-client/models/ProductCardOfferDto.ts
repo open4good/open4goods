@@ -63,6 +63,7 @@ export interface ProductCardOfferDto {
 export const ProductCardOfferDtoConditionEnum = {
   Occasion: 'OCCASION',
   New: 'NEW',
+  Refurbished: 'REFURBISHED',
 } as const
 export type ProductCardOfferDtoConditionEnum =
   (typeof ProductCardOfferDtoConditionEnum)[keyof typeof ProductCardOfferDtoConditionEnum]
