@@ -214,9 +214,14 @@ public class ShareResolutionService {
     /**
      * Run a search query and convert the resulting hits into candidates.
      *
+     * <p>Hits stay ordered by their search score, but that score is the raw, unbounded Elasticsearch
+     * {@code _score} (87.5 for one query, 230 for another), not a probability: the candidates carry no
+     * {@code confidence} until a calibrated measure exists (GOU-4631). To revert, pass {@code hit.score()} to
+     * {@link #toCandidate(ProductDto, Double)} again.</p>
+     *
      * @param query          derived search query
      * @param domainLanguage localisation hint
-     * @return ordered list of candidates
+     * @return candidates ordered by search score, vertical groups first, without confidence
      */
     private List<ShareCandidateDto> searchByQuery(String query, DomainLanguage domainLanguage) {
         GlobalSearchResult searchResult = searchService.globalSearch(query, domainLanguage, null, Sort.unsorted(), null);
@@ -224,12 +229,12 @@ public class ShareResolutionService {
 
         searchResult.verticalGroups().forEach(group -> group.results().stream()
                 .sorted(Comparator.comparingDouble(GlobalSearchHit::score).reversed())
-                .map(hit -> toCandidate(hit.product(), hit.score()))
+                .map(hit -> toCandidate(hit.product(), null))
                 .forEach(mapped::add));
 
         searchResult.missingVerticalResults().stream()
                 .sorted(Comparator.comparingDouble(GlobalSearchHit::score).reversed())
-                .map(hit -> toCandidate(hit.product(), hit.score()))
+                .map(hit -> toCandidate(hit.product(), null))
                 .forEach(mapped::add);
 
         return mapped;
@@ -238,11 +243,11 @@ public class ShareResolutionService {
     /**
      * Convert a product DTO into a share candidate.
      *
-     * @param product product DTO to convert
-     * @param score   optional confidence score
+     * @param product    product DTO to convert
+     * @param confidence calibrated confidence between 0 and 1, or {@code null} when none is measured
      * @return populated candidate
      */
-    private ShareCandidateDto toCandidate(ProductDto product, Double score) {
+    private ShareCandidateDto toCandidate(ProductDto product, Double confidence) {
         ProductBaseDto base = product.base();
         ProductResourcesDto resources = product.resources();
         ProductOffersDto offers = product.offers();
@@ -256,7 +261,7 @@ public class ShareResolutionService {
         String productId = product.slug() != null ? product.slug() : String.valueOf(product.gtin());
         String name = base != null ? base.bestName() : product.identity() != null ? product.identity().model() : productId;
 
-        return new ShareCandidateDto(productId, name, image, ecoScore, impactScore, bestPrice, score);
+        return new ShareCandidateDto(productId, name, image, ecoScore, impactScore, bestPrice, confidence);
     }
 
     /**

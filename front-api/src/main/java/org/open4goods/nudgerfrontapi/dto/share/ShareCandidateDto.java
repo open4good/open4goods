@@ -20,7 +20,8 @@ public record ShareCandidateDto(
         Double impactScore,
         @Schema(description = "Best indexed price without triggering live scraping", implementation = ProductAggregatedPriceDto.class)
         ProductAggregatedPriceDto bestPrice,
-        @Schema(description = "Confidence score associated to the match", example = "0.86")
+        @Schema(description = "Confidence of the match, a score between 0 and 1; null until a calibrated measure exists "
+                + "(a search relevance score is not a confidence)", example = "0.86", nullable = true)
         Double confidence
 ) {
 }
