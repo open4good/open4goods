@@ -373,9 +373,10 @@ pas.
       (`junit-platform-launcher` 1.14.4 pour la 3.6.1) et les moteurs que
       demande le classpath de test du module (`junit-vintage-engine` là où
       JUnit 4 arrive par transitivité). Aucune liste fixe ne suit : les deux
-      plugins forkent donc dans chaque module avec un filtre de tag
-      (`-Dgroups`) qu'aucun test ne porte. Aucun test ne tourne, aucun
-      Elasticsearch ne démarre, et rien n'est réempaqueté (goals
+      plugins passent donc sur chaque module avec un filtre de tag
+      (`-Dgroups`) qu'aucun test ne porte. Chacun forke là où il trouve des
+      classes de test, mais aucun test ne tourne, aucun Elasticsearch ne
+      démarre, et rien n'est réempaqueté (goals
       `surefire:test failsafe:integration-test` appelés directement).
   - Preuve (GOU-4807) : un dépôt local vide, rempli par les deux étapes du
     run bêta seules, suffit hors ligne (`mvn --offline`) à `ci-pr` (une

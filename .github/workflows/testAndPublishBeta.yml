@@ -94,8 +94,9 @@ jobs:
       # Surefire and failsafe also resolve, in each module and only when they fork, their JUnit provider with its own
       # dependencies and the engines that the module's test classpath calls for (junit-platform-launcher 1.14.4,
       # junit-vintage-engine where JUnit 4 comes in transitively). A build without tests fetches none of them, and no
-      # fixed list keeps up (GOU-4807, offline replay). So both plugins fork in every module with a tag filter that no
-      # test carries: they resolve what ci-pr and the IT legs resolve, and run no test (no Elasticsearch either).
+      # fixed list keeps up (GOU-4807, offline replay). So both plugins run on every module with a tag filter that no
+      # test carries: each forks wherever it finds test classes, resolves what ci-pr and the IT legs resolve there, and
+      # runs no test (no Elasticsearch either).
       # Goals invoked directly: nothing is packaged again, the JARs of the Build step stay as they are.
       # Best effort: a failure only leaves a thinner cache, never blocks the beta deploy.
       - name: Complete the Maven cache with what only a test run resolves
