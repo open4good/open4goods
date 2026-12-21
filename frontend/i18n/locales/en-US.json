@@ -4239,6 +4239,14 @@
           "pageviews": "Page views"
         }
       }
+    },
+    "sourceUnavailable": "Unavailable: {source} does not answer for now.",
+    "sourceError": "{source}: {message}",
+    "missingMeasure": "measure missing from the response",
+    "weekly": {
+      "title": "Metriks - Weekly reports {'|'} Nudger",
+      "source": "Weekly report",
+      "empty": "No weekly report is published yet."
     }
   },
   "rankingPolicy": {
