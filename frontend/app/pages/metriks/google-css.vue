@@ -126,7 +126,7 @@ const verdictNotRead = computed(
         <h2 class="metriks-css__title text-title-large">
           {{ t('metriks.googleCss.verdict.title') }}
         </h2>
-        <v-card v-if="verdictNotRead" class="metriks-css__card" flat>
+        <MetriksPanel v-if="verdictNotRead">
           <p
             class="metriks-css__muted text-body-medium"
             data-testid="metriks-css-not-read"
@@ -134,7 +134,7 @@ const verdictNotRead = computed(
             {{ t('metriks.googleCss.notRead') }} ·
             {{ stateNote(view.verdict.state) }}
           </p>
-        </v-card>
+        </MetriksPanel>
         <template v-else>
           <p v-if="verdictLine" class="metriks-css__meta text-body-small">
             {{ verdictLine }}
@@ -150,11 +150,7 @@ const verdictNotRead = computed(
               :test-id="`metriks-css-${card.key}`"
             />
           </div>
-          <v-card
-            v-if="view.verdict.issues.length"
-            class="metriks-css__card mt-4"
-            flat
-          >
+          <MetriksPanel v-if="view.verdict.issues.length" class="mt-4">
             <h3 class="metriks-css__subtitle text-label-large">
               {{ t('metriks.googleCss.verdict.issues') }}
             </h3>
@@ -187,7 +183,7 @@ const verdictNotRead = computed(
                 </tbody>
               </v-table>
             </div>
-          </v-card>
+          </MetriksPanel>
         </template>
       </section>
 
@@ -199,7 +195,7 @@ const verdictNotRead = computed(
         <h2 class="metriks-css__title text-title-large">
           {{ t('metriks.googleCss.eligibility.title') }}
         </h2>
-        <v-card class="metriks-css__card" flat>
+        <MetriksPanel>
           <p
             v-if="view.eligibility.error !== null"
             class="metriks-css__muted text-body-medium"
@@ -279,7 +275,7 @@ const verdictNotRead = computed(
               </ul>
             </template>
           </template>
-        </v-card>
+        </MetriksPanel>
       </section>
 
       <!-- Synchronisation of the last 24 h (GOU-4497) -->
@@ -287,7 +283,7 @@ const verdictNotRead = computed(
         <h2 class="metriks-css__title text-title-large">
           {{ t('metriks.googleCss.sync.title') }}
         </h2>
-        <v-card class="metriks-css__card" flat>
+        <MetriksPanel>
           <p
             v-if="view.sync.error !== null"
             class="metriks-css__muted text-body-medium"
@@ -335,7 +331,7 @@ const verdictNotRead = computed(
               </li>
             </ul>
           </template>
-        </v-card>
+        </MetriksPanel>
       </section>
     </MetriksSourceFrame>
   </MetriksShell>
@@ -359,12 +355,6 @@ const verdictNotRead = computed(
   display: grid
   grid-template-columns: repeat(2, minmax(0, 1fr))
   gap: var(--space-16, 16px)
-
-.metriks-css__card
-  padding: var(--space-16, 16px) var(--space-20, 20px)
-  border: 1px solid rgb(var(--v-theme-border-subtle))
-  border-radius: 16px
-  background: rgb(var(--v-theme-surface-card))
 
 .metriks-css__meta
   color: rgb(var(--v-theme-text-secondary))

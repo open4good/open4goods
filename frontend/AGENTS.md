@@ -473,6 +473,8 @@ Every downstream call should be wrapped in a thin service that:
   Plurals of the Search Console page take their choice from `pluralChoice` (`app/utils/_metriks-format.ts`), since
   vue-i18n 11 applies the English rule to every locale ("0 jours"). The Google CSS page names a vertical from the
   `useCategories()` list the footer already loaded, without fetching it, the id as fallback (GOU-4828).
+  A page frames the content it writes itself with `components/metriks/MetriksPanel.vue` instead of copying the card
+  styles.
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by

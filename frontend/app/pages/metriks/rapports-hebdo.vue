@@ -29,7 +29,7 @@ const { data: digest, status, refresh } = useMetriksWeekly(isAdmin)
       :source-name="t('metriks.weekly.source')"
       @retry="refresh()"
     >
-      <v-card class="metriks-weekly" flat data-testid="metriks-weekly">
+      <MetriksPanel class="metriks-weekly" data-testid="metriks-weekly">
         <!-- eslint-disable vue/no-v-html -- HTML sanitised by DOMPurify in server/utils/metriks.ts -->
         <div
           v-if="digest"
@@ -40,17 +40,13 @@ const { data: digest, status, refresh } = useMetriksWeekly(isAdmin)
         <p v-else class="metriks-weekly__empty text-body-medium">
           {{ t('metriks.weekly.empty') }}
         </p>
-      </v-card>
+      </MetriksPanel>
     </MetriksSourceFrame>
   </MetriksShell>
 </template>
 
 <style scoped lang="sass">
 .metriks-weekly
-  padding: var(--space-16, 16px) var(--space-20, 20px)
-  border: 1px solid rgb(var(--v-theme-border-subtle))
-  border-radius: 16px
-  background: rgb(var(--v-theme-surface-card))
   color: rgb(var(--v-theme-text-primary))
 
 .metriks-weekly__empty

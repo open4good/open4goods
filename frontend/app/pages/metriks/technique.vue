@@ -143,7 +143,7 @@ const psiCell = (value: number | null, metric: PsiMetric): string =>
           }}
         </v-alert>
 
-        <v-card v-else class="metriks-technical__card" flat>
+        <MetriksPanel v-else>
           <p
             v-if="psiTable.measuredAt"
             class="metriks-technical__meta text-body-small"
@@ -187,7 +187,8 @@ const psiCell = (value: number | null, metric: PsiMetric): string =>
                     :colspan="psiColumns.length"
                     class="metriks-technical__error"
                   >
-                    {{ t('metriks.unavailable') }} · {{ row.error }}
+                    {{ t('metriks.unavailable')
+                    }}<template v-if="row.error"> · {{ row.error }}</template>
                   </td>
                   <template v-else>
                     <td
@@ -205,7 +206,7 @@ const psiCell = (value: number | null, metric: PsiMetric): string =>
           <p class="metriks-technical__meta text-body-small">
             {{ t('metriks.technical.psi.note') }}
           </p>
-        </v-card>
+        </MetriksPanel>
       </MetriksSourceFrame>
     </section>
   </MetriksShell>
@@ -224,12 +225,6 @@ const psiCell = (value: number | null, metric: PsiMetric): string =>
   display: grid
   grid-template-columns: minmax(0, 1fr)
   gap: var(--space-16, 16px)
-
-.metriks-technical__card
-  padding: var(--space-16, 16px) var(--space-20, 20px)
-  border: 1px solid rgb(var(--v-theme-border-subtle))
-  border-radius: 16px
-  background: rgb(var(--v-theme-surface-card))
 
 .metriks-technical__scroll
   overflow-x: auto

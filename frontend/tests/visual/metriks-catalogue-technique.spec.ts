@@ -109,4 +109,25 @@ test.describe('metriks technique', () => {
       page.getByTestId('metriks-technical-disk').getByTestId('metriks-value')
     ).toHaveText(/63,6\s%/)
   })
+
+  test('names a failed URL without its address by its key, without a trailing separator (GOU-4828)', async ({
+    page,
+  }) => {
+    await mockMetriks(page, {
+      ...ROUTES,
+      psi: response([...PSI.events, failed('psi.guides.performance', 'x', '')]),
+    })
+    await openSubPage(page, '/metriks/technique', 'metriks-psi-table')
+    const row = (key: string) =>
+      page
+        .getByTestId('metriks-psi-table')
+        .getByRole('row')
+        .filter({
+          has: page.getByRole('rowheader', { name: key, exact: true }),
+        })
+    await expect(row('blog').getByRole('cell')).toHaveText(
+      'Indisponible · PSI API HTTP 500'
+    )
+    await expect(row('guides').getByRole('cell')).toHaveText('Indisponible')
+  })
 })

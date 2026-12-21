@@ -193,11 +193,7 @@ const count = (value: number | null) =>
         :source-name="sourceName"
         @retry="templates.refresh()"
       >
-        <v-card
-          class="metriks-gsc__card"
-          flat
-          data-testid="metriks-gsc-templates"
-        >
+        <MetriksPanel data-testid="metriks-gsc-templates">
           <p v-if="templatesLine" class="metriks-gsc__window text-body-small">
             {{ templatesLine }}
           </p>
@@ -284,7 +280,7 @@ const count = (value: number | null) =>
               </tbody>
             </v-table>
           </div>
-        </v-card>
+        </MetriksPanel>
       </MetriksSourceFrame>
     </section>
   </MetriksShell>
@@ -310,12 +306,6 @@ const count = (value: number | null) =>
   color: rgb(var(--v-theme-text-primary))
   font-weight: 700
   margin-bottom: var(--space-12, 12px)
-
-.metriks-gsc__card
-  padding: var(--space-16, 16px) var(--space-20, 20px)
-  border: 1px solid rgb(var(--v-theme-border-subtle))
-  border-radius: 16px
-  background: rgb(var(--v-theme-surface-card))
 
 .metriks-gsc__scroll
   overflow-x: auto
