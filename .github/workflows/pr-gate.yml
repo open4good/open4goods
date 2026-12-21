@@ -81,6 +81,7 @@ jobs:
               verticals/src/main/resources/guides/*) ;;
               pom.xml | .github/workflows/integration-tests.yml \
                 | model/src/* | model/pom.xml | commons/src/* | commons/pom.xml \
+                | test-support/src/* | test-support/pom.xml \
                 | verticals/src/* | verticals/pom.xml | api/src/* | api/pom.xml | front-api/src/* | front-api/pom.xml \
                 | services/serialisation/src/* | services/serialisation/pom.xml \
                 | services/remotefilecaching/src/* | services/remotefilecaching/pom.xml \

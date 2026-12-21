@@ -16,6 +16,8 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.ImageInfo;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.resource.ResourceType;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -29,10 +31,6 @@ import org.springframework.data.elasticsearch.core.index.Settings;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.query.Query;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -45,7 +43,7 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositorySourceProjectionIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductRepositorySourceProjectionIT {
 
     private static final long ID = 3_000_000_000_001L;
@@ -55,19 +53,13 @@ class ProductRepositorySourceProjectionIT {
             "attributes.referentielAttributes.BRAND", "price.offers", "offersCount", "vertical",
             "datasourceCategories" };
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchOperations operations;
     static ProductRepository repository;
 
     @BeforeAll
     static void connect() throws Exception {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         // The converter as Spring Boot builds it: without it, the float[] vectors are not read back.

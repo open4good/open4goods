@@ -82,6 +82,7 @@
 		<module>admin</module>
         <module>model</module>
 		<module>commons</module>
+		<module>test-support</module>
 		<module>verticals</module>
         <module>api</module>
         <module>ui</module>

@@ -3,7 +3,6 @@ package org.open4goods.services.productrepository.services;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.StringReader;
-import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +18,8 @@ import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -26,10 +27,6 @@ import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.RefreshPolicy;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -43,15 +40,8 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * write-blocked index: full writes, partial updates through {@link ProductRepository} and the reconciliation.
  * {@code oven} is listed without an index, as a vertical whose creation failed at the api startup.
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductIndexWriterIT {
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node")
-			.withStartupTimeout(Duration.ofMinutes(4));
 
 	private static final IndexCoordinates GLOBAL = IndexCoordinates.of(Product.INDEX_ALIAS);
 
@@ -76,7 +66,7 @@ class ProductIndexWriterIT {
 	static void createIndexes() {
 		operations = new ElasticsearchTemplate(ElasticsearchClients.createImperative(
 				Rest5Clients.getRest5Client(ClientConfiguration.builder()
-						.connectedTo(ELASTICSEARCH.getHttpHostAddress()).build()), null, new Jackson3JsonpMapper()),
+						.connectedTo(SharedElasticsearchContainer.httpHostAddress()).build()), null, new Jackson3JsonpMapper()),
 				ElasticsearchTestConverters.springBootConverter());
 		operations.setRefreshPolicy(RefreshPolicy.IMMEDIATE);
 		operations.indexOps(Product.class).createWithMapping();

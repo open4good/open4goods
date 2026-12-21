@@ -11,6 +11,8 @@ import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.matrix.SourceConfidence;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -22,10 +24,6 @@ import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchC
 import org.springframework.data.elasticsearch.core.document.Document;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -38,18 +36,12 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * services/product-repository -Dit.test=ProductRepositoryValueProvenanceIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductRepositoryValueProvenanceIT {
 
     private static final long ID = 3_000_000_000_201L;
 
     private static final long ICECAT_CALL = 1_764_547_200_000L;
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     static ElasticsearchOperations operations;
     static ProductRepository repository;
@@ -57,7 +49,7 @@ class ProductRepositoryValueProvenanceIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

@@ -21,12 +21,12 @@ jobs:
       matrix:
         include:
           - leg: services
-            modules: services/product-repository,services/contribution,services/icecat
+            modules: test-support,services/product-repository,services/contribution,services/icecat
           - leg: apps
             modules: api,front-api
     env:
       # Every module holding a *IT class, across the legs; a module missing here fails the run.
-      IT_MODULES: services/product-repository services/contribution services/icecat api front-api
+      IT_MODULES: test-support services/product-repository services/contribution services/icecat api front-api
 
     steps:
       - name: Checkout code

@@ -1,0 +1,34 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.open4goods</groupId>
+        <artifactId>org.open4goods</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <!-- Shared integration test support (GOU-4811): one Elasticsearch container per test JVM.
+         Consumed with <scope>test</scope> only, by the modules that have *IT classes. -->
+    <artifactId>test-support</artifactId>
+    <name>test-support</name>
+
+    <properties>
+        <!-- org.testcontainers:elasticsearch, same version as the per-class containers of the
+             other modules; the core org.testcontainers:testcontainers comes from the Spring Boot
+             BOM (2.0.5) -->
+        <testcontainers.version>1.21.4</testcontainers.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>elasticsearch</artifactId>
+            <version>${testcontainers.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+        </dependency>
+    </dependencies>
+</project>

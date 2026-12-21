@@ -354,15 +354,26 @@ dont les goals `integration-test` et `verify` ne sont liés que dans le profil
 Maven `it` du `pom.xml` racine : `mvn install` et le Beta Build ne les lancent
 pas.
 
-- **Modules à `*IT`** : `services/product-repository`, `services/contribution`,
-  `services/icecat`, `api`, `front-api`. Deux jambes en parallèle (matrice) :
-  `services` (les trois services) et `apps` (`api`, `front-api`). Chacune
+- **Modules à `*IT`** : `test-support`, `services/product-repository`,
+  `services/contribution`, `services/icecat`, `api`, `front-api`. Deux jambes
+  en parallèle (matrice) : `services` (`test-support` et les trois services)
+  et `apps` (`api`, `front-api`). Chacune
   installe ses modules amont sans tests, puis lance
   `mvn -Pit verify -pl <modules> -Dtest=NONE` : seuls les `*IT` de ses
   modules tournent (les tests unitaires tournent dans `ci-pr.yml`).
+- **Conteneur Elasticsearch partagé par JVM** (GOU-4811) : le module
+  `test-support` fournit `@SharedElasticsearch`, un seul conteneur par JVM de
+  test (mêmes image et réglages qu'avant, arrêté par Ryuk) ; la base est vidée
+  de ses index (sauf ceux dont le nom commence par un point) avant chaque
+  classe. Failsafe garde ses défauts (`forkCount=1`, `reuseForks=true`) : un
+  conteneur par module, un par fork si un module en forke plusieurs.
+  Migré : `services/product-repository`. Encore un conteneur par classe :
+  `api`, `front-api`, `services/contribution`, `services/icecat`. Un module
+  l'adopte en suivant [test-support/AGENTS.md](../../test-support/AGENTS.md) ;
+  un nouveau `*IT` sur Elasticsearch l'utilise.
 - **Chemins** (`integration_tests`) : `src/**` et `pom.xml` des modules à
   `*IT` et de tous les modules dont ils dépendent
-  (`mvn -pl <modules à IT> -am`) : `model`, `commons`, `verticals` (hors
+  (`mvn -pl <modules à IT> -am`) : `model`, `commons`, `test-support`, `verticals` (hors
   `guides/`), `services/serialisation`, `remotefilecaching`, `evaluation`,
   `product-repository`, `image-processing`, `embedding-djl`, `eprel-service`,
   `wikidata-service`, `opendata`, `brand`, `prompt`, `feedservice`,
@@ -378,9 +389,13 @@ pas.
   d'échecs, d'erreurs et de tests sautés, puis les tests en échec ; les
   rapports failsafe sont en artefact `failsafe-reports-<jambe>` (7 jours).
   Un IT rouge fait échouer le job, donc `PR gate`.
-- **Durée** : en local, les IT prennent environ 6 min (`services`) et 3 min 30
-  (`apps`), surtout le démarrage d'Elasticsearch par classe ; cache Maven de
-  `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
+- **Durée** : un module encore à un conteneur par classe paie 17 à 28 s de
+  démarrage d'Elasticsearch par classe. Avec le conteneur partagé, les IT de
+  `services/product-repository` passent de 373 s à 55 s en local et de 352 s
+  à 30 s de temps de classes en CI ; la jambe `services` passe d'une médiane
+  de 486 s (30 runs du 21/12) à 207 s sur la PR de GOU-4811, cache Maven
+  manquant. Cache Maven de `setup-java`, dont les SNAPSHOT `org.open4goods`
+  sont retirés en fin de job.
 - **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
   `pom.xml`), au run de `main` qui la manque, et ne le complète jamais
   ensuite. Le seul workflow sur `push` vers `main` qui l'écrit est
