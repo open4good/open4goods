@@ -521,6 +521,11 @@ kWh against the electric kWh of the others.
   of an electric cavity of the same volume and the same EEI; another or a missing energy type gives no value. It
   takes the V2 weight and bounds of the kWh, which leaves the V2 matrix (still displayed, still in V1), as in
   section 2.10. The criterion key changes, so does `methodologyRevision` (`8c729d5e` to `49ab9e22`).
+- **Composite and display** (GOU-4735). It declares `participateInScores: ENERGY_CONSUMPTION`, as `POWER_DENSITY_SDR`:
+  without it the product page ranked it under "Divers", and the oven `ENERGY_CONSUMPTION` composite kept only the
+  energy class. A derived criterion has no attribute of its key: the value column of the product page shows the raw
+  value of its score (`absolute.value`, unit of its `suffix`). `VerticalYamlValidationTest` requires a composite on
+  every derived criterion. The ImpactScore and the criterion notes are unchanged.
 - **Why not two cohorts or the EEI.** The 41 gas ovens would carry their own quantile bounds, moved by a single
   model (1.09 out of 5 on every gas oven without OCEANIC OCEACG50GB); the EEI for all reshuffles the electric ovens
   (Spearman 0.47) and repeats the energy class.
