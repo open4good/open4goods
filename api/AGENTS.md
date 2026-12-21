@@ -127,7 +127,11 @@ l'alias `products-next` et enregistre dans `products-next-replay` les ids à rej
 `GlobalReindexService` (`services/productindex`) crée au démarrage cet index avec `product-settings.json`, le codec
 `product-index.reindex-codec` s'il est posé et le mapping maigre (`product-mappings.json` recouvert par
 `product-mappings-lean.json` : `scores`, `attributes.indexed` et les objets racine hérités de la prod en
-`enabled: false`), puis l'alias `products-next` et l'index `products-next-replay`, chacun s'il manque. Tant que la
+`enabled: false`), puis l'alias `products-next` et l'index `products-next-replay`, chacun s'il manque. Un nouvel index
+maigre qui existe déjà reçoit à nouveau le mapping maigre (`PUT _mapping`, GOU-4802) : un champ ajouté par une release
+déployée pendant la copie y arrive au même redémarrage que sur l'ancien ; en échec, ERROR et l'alias est posé quand
+même. Le service est un `SmartInitializingSingleton`, pas un `ApplicationRunner` : il passe avant le serveur web et les
+tâches planifiées, donc avant toute double écriture. Tant que la
 propriété est posée, le batch de nuit ne tourne pas (son nettoyage des scores écrit sans le writer). Après la copie,
 `POST /batch/product-index/replay` (clé admin, 202, 409 sans propriété ou si un rejeu tourne) rejoue chaque id
 enregistré, par pages de 200 : la fiche lue dans `products` remplace la copie, ou la copie est supprimée ; un
@@ -789,6 +793,29 @@ avec offre l'ont au plus tard un cycle de flux après le déploiement, sans réi
 Recette (connecteur ES, `aggregate` sur `products`, filtre `offersCount` > 0) : `terms` sur `vertical`, sous-agrégation
 `cardinality` sur `price.datasources` (marchands avec au moins une offre) et `terms` sur `price.datasources` (fiches
 avec offre par marchand). Testée sur ES réel par `ProductRepositoryOfferDatasourcesIT`.
+
+## Clé de flux des offres (GOU-4802)
+
+Une offre (`AggregatedPrice`) porte `feedKey`, la clé du flux qui l'a lue : nom de la configuration de datasource et
+libellé de l'URL du flux (`FeedKeys.fromLabel`, feedservice), jamais l'URL ni sa clé d'API. `datasourceName` est le nom
+affiché (`darty.com`), que plusieurs flux peuvent donner. Ce n'est pas `DataSourceProperties#getFeedKey()` (clé
+catalogue d'un réseau d'affiliation). `FeedIndexingWorker.parseCsvLine` la pose sur le `DataFragment`, qui va en
+mémoire jusqu'à l'agrégation (file de `DataFragmentStoreService`, sans sérialisation) ; le constructeur
+`AggregatedPrice(DataFragment)` la recopie. Une offre hors flux (crawl, microdata, complétion) n'en a pas ; un fragment
+poussé par `IndexationController` (rôle crawler) perd la sienne avant la file.
+
+`price.offerFeedKeys` (`keyword`) liste les `feedKey` des offres retenues de la fiche : une offre par (nom de
+datasource, état), donc de deux flux du même nom seul celui de l'offre gardée compte. Recalculé avec
+`price.datasources` (`AggregatedPrices.refreshDatasources`), par les mêmes chemins (agrégation, balayage des prix
+périmés, purge). `price.offers` est `enabled: false` (clé dans `_source` seulement) ; `price.minPrice.feedKey` est
+mappé sans index, sinon le `strict` hérité refuserait la meilleure offre. Ajout additif posé au démarrage de l'api sur
+le global, sur chaque index de verticale et sur le nouvel index d'une réindexation en cours, sans réindexation ; une fiche l'a à sa prochaine agrégation, au plus tard
+un cycle de flux après le déploiement (offres de plus de 2 jours expirées). Pas de `@JsonIgnore` sur ces champs : les
+mises à jour partielles et le balayage écrivent `price` par Jackson et le perdraient ; l'API publique ne sérialise
+jamais `AggregatedPrice` (DTO du front-api). Testé sur ES réel par `ProductIndexOfferFeedKeysIT`.
+
+Recette (connecteur ES, `count` sur `products`) : `term` sur `price.offerFeedKeys` avec la clé d'un flux donne les
+fiches qui ont une offre de ce flux (lot 3 de GOU-4800, GOU-4803).
 
 ## Agrégation temps réel des fragments
 

@@ -33,6 +33,16 @@ public class AggregatedPrice extends Price {
 
 	private String datasourceName;
 
+	/**
+	 * Key of the feed the offer was read from (GOU-4802), copied from {@link DataFragment#getFeedKey()}: the datasource
+	 * configuration name and the label of the feed URL, never the URL nor an API key. {@link #datasourceName} is the
+	 * displayed merchant name, which several feeds can give. {@code null} for an offer that comes from no feed (crawl,
+	 * microdata, completion) or that was read before GOU-4802. Not the catalogue key of an affiliation network
+	 * ({@code DataSourceProperties#getFeedKey()}). Stored in {@code _source} only; the products holding an offer of a
+	 * feed are found with {@link AggregatedPrices#getOfferFeedKeys()}.
+	 */
+	private String feedKey;
+
 	private String offerName;
 	private String url;
 	private Double compensation;
@@ -57,6 +67,7 @@ public class AggregatedPrice extends Price {
 	 */
 	public AggregatedPrice(DataFragment df) {
 		datasourceName = df.getDatasourceName();
+		feedKey = df.getFeedKey();
 		url = df.affiliatedUrlIfPossible();
 		offerName = df.longestName();
 		setCurrency(df.getPrice().getCurrency());
@@ -140,6 +151,17 @@ public class AggregatedPrice extends Price {
 
 	public void setDatasourceName(String datasourceName) {
 		this.datasourceName = datasourceName;
+	}
+
+	/**
+	 * @return the key of the feed the offer was read from, {@code null} outside a feed (see {@link #feedKey})
+	 */
+	public String getFeedKey() {
+		return feedKey;
+	}
+
+	public void setFeedKey(String feedKey) {
+		this.feedKey = feedKey;
 	}
 
 	public String getUrl() {

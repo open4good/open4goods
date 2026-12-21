@@ -88,6 +88,14 @@ public class DataFragment implements Standardisable, Validable {
 	 */
 	private String datasourceConfigName;
 
+	/**
+	 * Key of the feed the fragment was read from (GOU-4802): the datasource configuration name and the label of the
+	 * feed URL, without its path nor query, so without any API key ({@code FeedKeys} of the feedservice). Several
+	 * feeds can give the same {@link #datasourceName}. {@code null} for a fragment that comes from no feed (crawl,
+	 * microdata, completion). Not the catalogue key of an affiliation network ({@code DataSourceProperties#getFeedKey()}).
+	 */
+	private String feedKey;
+
 
 	/**
 	 * The type of support of this datafragment
@@ -1243,6 +1251,17 @@ public class DataFragment implements Standardisable, Validable {
 
 	public void setDatasourceConfigName(final String datasourceConfigName) {
 		this.datasourceConfigName = datasourceConfigName;
+	}
+
+	/**
+	 * @return the key of the feed the fragment was read from, {@code null} outside a feed (see {@link #feedKey})
+	 */
+	public String getFeedKey() {
+		return feedKey;
+	}
+
+	public void setFeedKey(final String feedKey) {
+		this.feedKey = feedKey;
 	}
 
 

@@ -167,6 +167,9 @@ final class BatchOfferMerger {
 		if (prices.getDatasources() != null) {
 			copy.setDatasources(new HashSet<>(prices.getDatasources()));
 		}
+		if (prices.getOfferFeedKeys() != null) {
+			copy.setOfferFeedKeys(new HashSet<>(prices.getOfferFeedKeys()));
+		}
 		if (prices.getLastOfferSeen() != null) {
 			copy.setLastOfferSeen(new HashMap<>(prices.getLastOfferSeen()));
 		}

@@ -301,6 +301,32 @@ class FeedIndexingWorkerTest {
     }
 
     /**
+     * GOU-4802: each indexed fragment carries the key of its feed, the configuration name and the label of its URL,
+     * never the URL nor its API key; two URLs of one datasource give two keys.
+     */
+    @Test
+    void indexedFragmentsCarryTheKeyOfTheirFeedWithoutTheUrl() throws Exception {
+        String first = baseUrl() + FEED_PATH;
+        String second = baseUrl() + "/cond/" + SECRET + "/feed.csv?token=" + SECRET;
+        when(csvService.detectSchema(any(File.class), any(Charset.class)))
+                .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(';'));
+        DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
+        DataSourceProperties ds = datasource(first);
+        ds.getCsvDatasource().setDatasourceUrls(new java.util.LinkedHashSet<>(List.of(first, second)));
+
+        newWorker(indexer).fetch(ds);
+
+        ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
+        verify(indexer, org.mockito.Mockito.times(3)).index(fragments.capture(), anyString());
+        assertThat(fragments.getAllValues()).extracting(DataFragment::getFeedKey).containsExactly(
+                FeedKeys.of("shop.yml", first), FeedKeys.of("shop.yml", second), FeedKeys.of("shop.yml", second));
+        assertThat(FeedKeys.of("shop.yml", first)).isNotEqualTo(FeedKeys.of("shop.yml", second))
+                .startsWith("shop.yml | http://127.0.0.1:");
+        assertThat(fragments.getAllValues()).extracting(DataFragment::getFeedKey).allSatisfy(key -> assertThat(key)
+                .doesNotContain(SECRET).doesNotContain("/apiv3").doesNotContain("/cond").doesNotContain("token"));
+    }
+
+    /**
      * Offers with a present but unknown condition are not indexed: they are counted and summarized in one warning
      * per feed, and the others (recognised or absent condition) are indexed.
      */

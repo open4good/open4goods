@@ -70,7 +70,9 @@ products of the batched verticals, which include every listed vertical;
 
 Only the `api` writes the products index mapping, once per startup, after its
 Spring context is created (`ProductIndexMappingRunner`, an
-`ApplicationRunner`).
+`ApplicationRunner`). During a clean reindex, `GlobalReindexService` also puts
+the lean mapping on the new global index, earlier in the startup (see "Deploy
+order for a new field").
 
 - Index absent: created with `product-settings.json` and
   `product-mappings.json` (module `model`).
@@ -128,7 +130,7 @@ it logs an ERROR and stops starting. Check on beta, read only, that a new key
 adds no field: the number of fields of `GET products/_mapping` before and
 after a batch that writes it.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -147,12 +149,30 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword,
    `.../_mapping/field/sourceAttributions` for the `sourceAttributions`
    object, `.../_mapping/field/price.datasources` for the `price.datasources`
-   keyword).
+   keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
+   for the two feed key keywords). The vertical indexes get the same
+   additive fields at the same startup (`VerticalIndexManager`, action
+   `MAPPING_UPDATED`): check one with
+   `GET products-v-tv/_mapping/field/price.offerFeedKeys`.
 4. Only then let the batch run. On beta first, then production.
+
+During a clean reindex ([product-index-reindex.md](product-index-reindex.md)),
+the new global index created by an earlier startup gets the new fields at the
+same `api` restart (GOU-4802): `GlobalReindexService` puts the lean mapping on
+it when it is lean, log `Clean reindex: lean mapping put on the existing index
+<new>`. It runs once the Spring singletons are created, before the web server
+and the scheduled tasks start, so before any double write to `products-next`.
+Check it like the others: `GET <new>/_mapping/field/price.offerFeedKeys`. A
+new index that is not lean (WARN `exists but is not lean`) or an ERROR `lean
+mapping not put on the existing index` needs Ops: see "Fields added during the
+reindex" in [product-index-reindex.md](product-index-reindex.md).
 
 If step 2 fails, the batch rejects every product it scores until the next
 successful `api` restart: restart the `api` (see "After an ERROR") before the
-next batch.
+next batch. For `price.datasources` (GOU-4686) and `price.offerFeedKeys`
+(GOU-4802) it is worse: every product write carries them, an empty list
+included, so the realtime ingestion and the price sweep have every write
+refused too, not only the batch. Restart the `api` at once.
 
 ### New analyzers: language sub-fields of `offerNames` (GOU-4403)
 

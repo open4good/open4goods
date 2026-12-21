@@ -61,6 +61,15 @@ public class AggregatedPrices implements Standardisable {
 	private Set<String> datasources = new HashSet<>();
 
 	/**
+	 * Feed keys of the current offers ({@link AggregatedPrice#getFeedKey()}, GOU-4802), a keyword of the products
+	 * indexes: it finds the products that hold an offer of a feed, {@link #offers} being not indexed. Only the offers
+	 * kept by the aggregation count: one per (datasource name, condition), so of two feeds giving the same datasource
+	 * name, only the feed of the kept offer is listed. Offers without feed key add nothing. Recomputed with
+	 * {@link #datasources} by {@link #refreshDatasources()}.
+	 */
+	private Set<String> offerFeedKeys = new HashSet<>();
+
+	/**
 	 * Epoch millis at which an offer of each condition was last seen, kept after the offers expire, so a product
 	 * without offer can tell when it last had one. The price history only records price changes (GOU-1699).
 	 */
@@ -302,14 +311,18 @@ public class AggregatedPrices implements Standardisable {
 	}
 
 	/**
-	 * Sets {@link #getDatasources()} to the datasource names of the current offers.
+	 * Sets {@link #getDatasources()} to the datasource names of the current offers, and {@link #getOfferFeedKeys()}
+	 * to their feed keys.
 	 */
 	public void refreshDatasources() {
 		Set<String> names = new HashSet<>();
+		Set<String> feedKeys = new HashSet<>();
 		if (offers != null) {
 			offers.stream().map(AggregatedPrice::getDatasourceName).filter(Objects::nonNull).forEach(names::add);
+			offers.stream().map(AggregatedPrice::getFeedKey).filter(Objects::nonNull).forEach(feedKeys::add);
 		}
 		datasources = names;
+		offerFeedKeys = feedKeys;
 	}
 
 	public Set<String> getDatasources() {
@@ -318,6 +331,14 @@ public class AggregatedPrices implements Standardisable {
 
 	public void setDatasources(Set<String> datasources) {
 		this.datasources = datasources;
+	}
+
+	public Set<String> getOfferFeedKeys() {
+		return offerFeedKeys;
+	}
+
+	public void setOfferFeedKeys(Set<String> offerFeedKeys) {
+		this.offerFeedKeys = offerFeedKeys;
 	}
 
 	public List<PriceHistory> getNewPricehistory() {

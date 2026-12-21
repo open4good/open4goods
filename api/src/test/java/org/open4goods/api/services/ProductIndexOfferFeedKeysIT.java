@@ -1,0 +1,361 @@
+package org.open4goods.api.services;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.open4goods.api.services.ProductIndexMappingRunner.Action;
+import org.open4goods.api.services.productindex.GlobalReindexService;
+import org.open4goods.api.services.productindex.VerticalIndexCopier;
+import org.open4goods.api.services.productindex.VerticalIndexManager;
+import org.open4goods.api.services.productindex.VerticalIndexMappingFactory;
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductPartialUpdateField;
+import org.open4goods.model.product.ProductPartialUpdateHolder;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.data.elasticsearch.client.ClientConfiguration;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
+import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.IndexOperations;
+import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
+import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
+import org.springframework.data.elasticsearch.core.document.Document;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
+import org.springframework.mock.env.MockEnvironment;
+import org.testcontainers.elasticsearch.ElasticsearchContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.mapping.KeywordProperty;
+import co.elastic.clients.elasticsearch._types.mapping.Property;
+import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
+
+/**
+ * GOU-4802: {@code price.offerFeedKeys} against a real Elasticsearch, in the global products index and in a vertical
+ * index (ADR 0026), both made by the api startup code ({@link ProductIndexMappingRunner},
+ * {@link VerticalIndexManager}) from the production {@code product-mappings.json}:
+ * <ul>
+ * <li>on new indexes, the field is a searchable {@code keyword}, and {@code price.minPrice.feedKey} a stored one;</li>
+ * <li>on indexes made before GOU-4802 (the production mapping without these two fields), every product is refused by
+ * the {@code strict} mapping, even one without feed key (its empty list is written), then the next api startup adds
+ * them by {@code PUT _mapping}, without reindexing nor rebuilding the vertical index;</li>
+ * <li>a product written by a full save (Spring Data converter) and one given its offers by the partial price update
+ * of the aggregation (Jackson) are found by a {@code term} query on the key of their feed, in both indexes;</li>
+ * <li>during a clean reindex, the new global index created by an earlier startup refuses the double writes until the
+ * api restarts, whose {@link GlobalReindexService} puts the lean mapping on it; a refused put does not prevent the
+ * alias {@value ProductIndexWriter#NEXT_GLOBAL_ALIAS}.</li>
+ * </ul>
+ * Run by failsafe (profile {@code it}, PR job "Integration tests"): {@code mvn -Pit verify -pl api
+ * -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
+ * required).
+ */
+@Testcontainers
+class ProductIndexOfferFeedKeysIT {
+
+    @Container
+    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
+            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
+            .withEnv("xpack.security.enabled", "false")
+            .withEnv("discovery.type", "single-node");
+
+    private static final String VERTICAL = "it-tv";
+
+    /** New global index of a clean reindex */
+    private static final String NEW = "products-it-next";
+
+    private static final String SECRET = "0123456789abcdef";
+
+    /** Two feeds of one datasource configuration, their URLs carrying an API key. */
+    private static final String FEED_A = FeedKeys.of("darty.com.yml",
+            "https://productdata.awin.com/datafeed/download/apikey/" + SECRET + "/fid/1/format/csv");
+    private static final String FEED_B = FeedKeys.of("darty.com.yml",
+            "https://productdata.awin.com/datafeed/download/apikey/" + SECRET + "/fid/2/format/csv");
+    private static final String FEED_C = FeedKeys.of("fnac.com.yml", "https://feeds.example.org/fnac.csv?token=" + SECRET);
+
+    static ElasticsearchClient client;
+    static ElasticsearchOperations operations;
+
+    private final VerticalIndexCopier noCopy = (vertical, index, since) -> {
+    };
+
+    @BeforeAll
+    static void connect() {
+        ClientConfiguration configuration = ClientConfiguration.builder()
+                .connectedTo(ELASTICSEARCH.getHttpHostAddress()).build();
+        // Jackson writes the partial updates (JsonData), as the Spring Boot client does
+        client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(configuration), null,
+                new Jackson3JsonpMapper());
+        ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
+        SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();
+        mappingContext.setSimpleTypeHolder(conversions.getSimpleTypeHolder());
+        // The concrete index, which the runner creates (an absent alias is a failed attempt)
+        mappingContext.setEnvironment(new MockEnvironment().withProperty(Product.INDEX_NAME_PROPERTY,
+                Product.DEFAULT_REPO));
+        MappingElasticsearchConverter converter = new MappingElasticsearchConverter(mappingContext);
+        converter.setConversions(conversions);
+        converter.afterPropertiesSet();
+        operations = new ElasticsearchTemplate(client, converter);
+    }
+
+    @AfterEach
+    void deleteIndexes() throws IOException {
+        List<String> indexes = new ArrayList<>(client.indices()
+                .get(g -> g.index(Product.DEFAULT_REPO, VerticalIndexManager.ALIAS_PREFIX + "*", NEW,
+                        ProductIndexWriter.REPLAY_INDEX)
+                        .allowNoIndices(true).ignoreUnavailable(true))
+                .indices().keySet());
+        if (!indexes.isEmpty()) {
+            client.indices().delete(d -> d.index(indexes));
+        }
+    }
+
+    @Test
+    void newIndexesMapTheFeedKeysOfTheOffers() throws IOException {
+        assertThat(runner().applyMapping()).contains(Action.CREATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.CREATED);
+
+        assertSearchableKeyword(Product.DEFAULT_REPO);
+        assertSearchableKeyword(concreteIndex(VerticalIndexManager.alias(VERTICAL)));
+    }
+
+    @Test
+    void existingIndexesGetTheFieldAtStartupAndFindTheProductsOfAFeed() throws IOException {
+        // Indexes as before GOU-4802: the production mappings without the two fields
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutFeedKeys(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutFeedKeys(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        String verticalIndex = concreteIndex(VerticalIndexManager.alias(VERTICAL));
+        Product fromFeeds = product(1L, prices(offer("darty.com", 499.0, FEED_A), offer("darty.com", 489.0, FEED_B),
+                offer("boulanger.com", 509.0, null)));
+        // The strict root refuses the field until the api has put the mapping: deploy the api first
+        assertThatThrownBy(() -> operations.save(fromFeeds)).hasMessageContaining("strict_dynamic_mapping_exception")
+                .hasMessageMatching("(?s).*dynamic introduction of \\[(feedKey|offerFeedKeys)\\] within \\[price.*");
+        // So is a product without any feed key, its empty list included, by a full write and by a partial update
+        assertThatThrownBy(() -> operations.save(product(4L, prices(offer("ldlc.com", 999.0, null)))))
+                .hasMessageContaining("dynamic introduction of [offerFeedKeys] within [price]");
+        client.index(i -> i.index(Product.DEFAULT_REPO).id("5").withJson(new StringReader("{\"id\": 5}")));
+        ProductPartialUpdateHolder withoutFeed = new ProductPartialUpdateHolder(5L, null);
+        withoutFeed.addChange(ProductPartialUpdateField.PRICE, prices(offer("ldlc.com", 999.0, null)));
+        assertThatThrownBy(() -> new ProductRepository(operations, List.of(VERTICAL))
+                .bulkUpdateDocument(List.of(withoutFeed)))
+                .hasMessageContaining("dynamic introduction of [offerFeedKeys] within [price]");
+
+        // Next api startup: the field is added to both live indexes, no new vertical index
+        assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+        assertThat(concreteIndex(VerticalIndexManager.alias(VERTICAL))).isEqualTo(verticalIndex);
+        assertSearchableKeyword(Product.DEFAULT_REPO);
+        assertSearchableKeyword(verticalIndex);
+
+        // Full write (Spring Data converter) to both indexes, then the partial price update of the aggregation (Jackson)
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+        Product updated = product(2L, prices());
+        repository.store(List.of(fromFeeds, updated, product(3L, prices(offer("ldlc.com", 999.0, null)))));
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(updated.getId(), VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        AggregatedPrices fnac = prices(offer("fnac.com", 519.0, FEED_C));
+        partial.addChange(ProductPartialUpdateField.PRICE, fnac);
+        partial.addChange(ProductPartialUpdateField.OFFERS_COUNT, 1);
+        repository.bulkUpdateDocument(List.of(partial));
+        client.indices().refresh(r -> r.index(Product.DEFAULT_REPO, verticalIndex));
+
+        for (String index : List.of(Product.DEFAULT_REPO, VerticalIndexManager.alias(VERTICAL))) {
+            assertThat(idsWithFeed(index, FEED_A)).as(index).containsExactly("1");
+            assertThat(idsWithFeed(index, FEED_B)).as(index).containsExactly("1");
+            assertThat(idsWithFeed(index, FEED_C)).as(index).containsExactly("2");
+            assertThat(idsWithFeed(index, FeedKeys.of("other.yml", "https://feeds.example.org/fnac.csv"))).isEmpty();
+        }
+        Product read = operations.get("1", Product.class);
+        assertThat(read.getPrice().getOfferFeedKeys()).containsExactlyInAnyOrder(FEED_A, FEED_B);
+        assertThat(read.getPrice().getMinPrice().getFeedKey()).isEqualTo(FEED_B);
+        assertThat(read.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey)
+                .containsExactlyInAnyOrder(FEED_A, FEED_B, null);
+        assertThat(operations.get("2", Product.class).getPrice().getMinPrice().getFeedKey()).isEqualTo(FEED_C);
+        assertThat(operations.get("3", Product.class).getPrice().getOfferFeedKeys()).isEmpty();
+        assertThat(List.of(FEED_A, FEED_B, FEED_C)).allSatisfy(key -> assertThat(key).doesNotContain(SECRET));
+    }
+
+    @Test
+    void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
+        // The global index of this release, and the new index made by a startup before it (lean, without the fields)
+        assertThat(runner().applyMapping()).contains(Action.CREATED);
+        createNewIndex(withoutFeedKeys(leanMapping()));
+        client.indices().putAlias(a -> a.index(NEW).name(ProductIndexWriter.NEXT_GLOBAL_ALIAS));
+        IndexationRejections rejections = new IndexationRejections();
+        ProductIndexWriter writer = new ProductIndexWriter(operations, List.of(), rejections, true);
+        IndexCoordinates global = IndexCoordinates.of(Product.DEFAULT_REPO);
+
+        // Until the restart, the new index refuses the double write, the global index keeps it
+        writer.index(product(1L, prices(offer("darty.com", 499.0, FEED_A))), global);
+        assertThat(rejections.snapshot().total()).isEqualTo(1);
+        assertThat(exists(Product.DEFAULT_REPO, 1L)).isTrue();
+        assertThat(exists(NEW, 1L)).isFalse();
+
+        // Restart: the lean mapping is put on the new index, which stays lean
+        GlobalReindexService service = new GlobalReindexService(operations, client, NEW, "");
+        service.createTarget();
+        assertThat(GlobalReindexService.isLean(operations.indexOps(IndexCoordinates.of(NEW)).getMapping())).isTrue();
+        assertSearchableKeyword(NEW);
+
+        // Recovery of the refused write (runbook): its id, read in the ERROR line, recorded by hand, then replayed
+        client.index(i -> i.index(ProductIndexWriter.REPLAY_INDEX).id("1")
+                .document(Map.of("at", System.currentTimeMillis())));
+        assertThat(service.replay()).isEqualTo(new GlobalReindexService.Replay(1, 0, 0));
+        client.indices().refresh(r -> r.index(NEW));
+        assertThat(idsWithFeed(NEW, FEED_A)).containsExactly("1");
+
+        writer.index(product(2L, prices(offer("darty.com", 489.0, FEED_B), offer("boulanger.com", 509.0, null))),
+                global);
+        assertThat(rejections.snapshot().total()).as("no new refusal").isEqualTo(1);
+        client.indices().refresh(r -> r.index(NEW));
+        assertThat(idsWithFeed(NEW, FEED_B)).containsExactly("2");
+        assertThat(idsWithFeed(ProductIndexWriter.NEXT_GLOBAL_ALIAS, FEED_B)).containsExactly("2");
+    }
+
+    @Test
+    void aMappingRefusedByTheNewIndexStillLetsTheRestartPutItsAlias() throws IOException {
+        // A new index whose price.offerFeedKeys is a long: the lean mapping, a keyword there, is refused
+        Document mapping = withoutFeedKeys(leanMapping());
+        priceProperties(mapping).put("offerFeedKeys", Map.of("type", "long"));
+        createNewIndex(mapping);
+
+        new GlobalReindexService(operations, client, NEW, "").createTarget();
+
+        assertThat(client.indices().getAlias(a -> a.name(ProductIndexWriter.NEXT_GLOBAL_ALIAS)).aliases())
+                .containsOnlyKeys(NEW);
+        assertThat(client.indices().exists(e -> e.index(ProductIndexWriter.REPLAY_INDEX)).value()).isTrue();
+        assertThat(client.indices().getMapping(m -> m.index(NEW)).get(NEW).mappings().properties().get("price")
+                .object().properties().get("offerFeedKeys").isLong()).as("left as it was").isTrue();
+    }
+
+    private ProductIndexMappingRunner runner() {
+        return new ProductIndexMappingRunner(operations, client, Duration.ZERO);
+    }
+
+    private VerticalIndexManager verticalManager(VerticalIndexMappingFactory factory) {
+        return new VerticalIndexManager(operations, mock(VerticalsConfigService.class), factory, noCopy, List.of(),
+                Clock.systemUTC());
+    }
+
+    private static VerticalConfig vertical() {
+        VerticalConfig vertical = new VerticalConfig();
+        vertical.setId(VERTICAL);
+        return vertical;
+    }
+
+    /** The mapping without {@code price.offerFeedKeys} and {@code price.minPrice.feedKey}, as before GOU-4802. */
+    @SuppressWarnings("unchecked")
+    private static Document withoutFeedKeys(Document mapping) {
+        Map<String, Object> priceProperties = priceProperties(mapping);
+        assertThat(priceProperties.remove("offerFeedKeys")).isNotNull();
+        Map<String, Object> minPrice = (Map<String, Object>) priceProperties.get("minPrice");
+        assertThat(((Map<String, Object>) minPrice.get("properties")).remove("feedKey")).isNotNull();
+        return mapping;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> priceProperties(Document mapping) {
+        Map<String, Object> price = (Map<String, Object>) ((Map<String, Object>) mapping.get("properties")).get("price");
+        return (Map<String, Object>) price.get("properties");
+    }
+
+    /** The lean mapping of a new global index (ADR 0026, section 6) */
+    private static Document leanMapping() {
+        return GlobalReindexService.leanMapping(operations.indexOps(Product.class).createMapping());
+    }
+
+    /** Creates {@link #NEW} as an earlier api startup did, with the given mapping */
+    private static void createNewIndex(Document mapping) throws IOException {
+        String settings = operations.indexOps(Product.class).createSettings().toJson();
+        client.indices().create(r -> r.index(NEW).settings(s -> s.withJson(new StringReader(settings)))
+                .mappings(m -> m.withJson(new StringReader(mapping.toJson()))));
+    }
+
+    private static boolean exists(String index, long id) throws IOException {
+        return client.exists(e -> e.index(index).id(String.valueOf(id))).value();
+    }
+
+    /** @param index a concrete index */
+    private static void assertSearchableKeyword(String index) throws IOException {
+        Map<String, Property> price = client.indices().getMapping(m -> m.index(index)).get(index).mappings()
+                .properties().get("price").object().properties();
+        Property offerFeedKeys = price.get("offerFeedKeys");
+        assertThat(offerFeedKeys).as(index).isNotNull();
+        assertThat(offerFeedKeys.isKeyword()).as(index).isTrue();
+        KeywordProperty keyword = offerFeedKeys.keyword();
+        assertThat(keyword.index()).as(index).isNotEqualTo(Boolean.FALSE);
+        Property minPriceFeedKey = price.get("minPrice").object().properties().get("feedKey");
+        assertThat(minPriceFeedKey.isKeyword()).as(index).isTrue();
+        assertThat(minPriceFeedKey.keyword().index()).as(index).isFalse();
+    }
+
+    private static List<String> idsWithFeed(String index, String feedKey) throws IOException {
+        return client.search(s -> s.index(index).query(q -> q.term(t -> t.field("price.offerFeedKeys").value(feedKey))),
+                Map.class).hits().hits().stream().map(hit -> hit.id()).sorted().toList();
+    }
+
+    private static String concreteIndex(String alias) throws IOException {
+        return client.indices().getAlias(a -> a.name(alias)).aliases().keySet().iterator().next();
+    }
+
+    private static AggregatedPrice offer(String datasource, double price, String feedKey) {
+        AggregatedPrice offer = new AggregatedPrice(price, Currency.EUR);
+        offer.setTimeStamp(System.currentTimeMillis());
+        offer.setDatasourceName(datasource);
+        offer.setProductState(ProductCondition.NEW);
+        offer.setFeedKey(feedKey);
+        return offer;
+    }
+
+    /** The prices as the aggregation leaves them: the cheapest offer is the best one, the feed keys are listed. */
+    private static AggregatedPrices prices(AggregatedPrice... offers) {
+        AggregatedPrices prices = new AggregatedPrices();
+        prices.setOffers(new HashSet<>(List.of(offers)));
+        prices.setMinPrice(List.of(offers).stream().min(AggregatedPrice.DISPLAY_ORDER).orElse(null));
+        prices.refreshDatasources();
+        return prices;
+    }
+
+    private static Product product(long id, AggregatedPrices prices) {
+        Product product = new Product(id);
+        product.setVertical(VERTICAL);
+        product.setLastChange(System.currentTimeMillis());
+        product.setOffersCount(prices.getOffers().size());
+        product.setPrice(prices);
+        return product;
+    }
+}
