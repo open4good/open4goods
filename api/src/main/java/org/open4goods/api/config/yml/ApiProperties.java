@@ -342,6 +342,12 @@ public class ApiProperties {
 	private String datasourceOfferActivityFile;
 
 	/**
+	 * JSON file of the feed read journal (GOU-4801): last read and last OK reads of each feed URL, served on
+	 * {@code GET /feeds/reads}. Defaults to {@code <rootFolder>/batch-reports/feed-read-journal.json}.
+	 */
+	private String feedReadJournalFile;
+
+	/**
 	 * File present while a full batch runs (GOU-2106), read by the beta deployment to postpone the api restart until
 	 * the end of the batch. Absent or blank, no marker is written.
 	 */
@@ -500,6 +506,20 @@ public class ApiProperties {
 
 	public void setDatasourceOfferActivityFile(String datasourceOfferActivityFile) {
 		this.datasourceOfferActivityFile = datasourceOfferActivityFile;
+	}
+
+	/**
+	 * @return the configured feed read journal file, or {@code <rootFolder>/batch-reports/feed-read-journal.json}
+	 */
+	public String getFeedReadJournalFile() {
+		if (feedReadJournalFile == null || feedReadJournalFile.isBlank()) {
+			return rootFolder + File.separator + "batch-reports" + File.separator + "feed-read-journal.json";
+		}
+		return feedReadJournalFile;
+	}
+
+	public void setFeedReadJournalFile(String feedReadJournalFile) {
+		this.feedReadJournalFile = feedReadJournalFile;
 	}
 
 	public String getBatchRunningMarker() {

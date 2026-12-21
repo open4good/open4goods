@@ -1,0 +1,332 @@
+package org.open4goods.api.services;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.dto.FeedReadJournalReport;
+import org.open4goods.api.model.FeedRead;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.FeedKeys;
+
+/**
+ * Tests {@link FeedReadJournalService} (GOU-4801).
+ */
+class FeedReadJournalServiceTest {
+
+	private static final String SECRET = "secret-key";
+
+	private static final String URL = "https://productdata.awin.com/datafeed/download/apikey/" + SECRET + "/fid/1/feed.csv";
+
+	private static final String KEY = FeedKeys.of("darty.yml", URL);
+
+	private static final Instant NOW = Instant.parse("2026-12-21T08:00:00Z");
+
+	private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
+
+	private static final long HOUR = 3_600_000L;
+
+	@TempDir
+	Path folder;
+
+	@Test
+	void recordsTheLastReadAndTheLastOkReadsNewestFirst() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		read(journal, KEY, 2 * HOUR, FeedReadOutcome.FAILED, 0);
+		read(journal, KEY, 3 * HOUR, FeedReadOutcome.OK, 110);
+		read(journal, KEY, 4 * HOUR, FeedReadOutcome.OK, 120);
+		read(journal, KEY, 5 * HOUR, FeedReadOutcome.OK, 130);
+		read(journal, KEY, 6 * HOUR, FeedReadOutcome.OK, 140);
+		read(journal, KEY, 7 * HOUR, FeedReadOutcome.OK, 150);
+
+		assertThat(journal.lastRead(KEY)).contains(new FeedRead(7 * HOUR, NOW.toEpochMilli(), FeedReadOutcome.OK, 150, 150));
+		// The journal keeps 5 OK reads: the last two and the 3 before each, whose median judges its volume (GOU-4803)
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::startedAt)
+				.containsExactly(7 * HOUR, 6 * HOUR, 5 * HOUR, 4 * HOUR, 3 * HOUR);
+		assertThat(journal.previousOkReads(KEY)).extracting(FeedRead::startedAt).containsExactly(6 * HOUR, 5 * HOUR, 4 * HOUR);
+	}
+
+	/**
+	 * A read judged later (deferred sweep), when a newer read already ended OK, is judged against the OK reads before
+	 * it, never against itself.
+	 */
+	@Test
+	void okReadsBeforeAReadExcludeThatRead() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		for (long hour = 1; hour <= 5; hour++) {
+			read(journal, KEY, hour * HOUR, FeedReadOutcome.OK, 100 + hour);
+		}
+
+		assertThat(journal.okReadsBefore(KEY, 4 * HOUR)).extracting(FeedRead::startedAt).containsExactly(3 * HOUR, 2 * HOUR, 1 * HOUR);
+		assertThat(journal.okReadsBefore(KEY, 5 * HOUR)).extracting(FeedRead::startedAt).containsExactly(4 * HOUR, 3 * HOUR, 2 * HOUR);
+		assertThat(journal.okReadsBefore(KEY, 2 * HOUR)).extracting(FeedRead::startedAt).containsExactly(1 * HOUR);
+		assertThat(journal.okReadsBefore("unknown", 5 * HOUR)).isEmpty();
+	}
+
+	@Test
+	void failedAndInterruptedReadsAreNotOkReads() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		read(journal, KEY, 2 * HOUR, FeedReadOutcome.INTERRUPTED, 40);
+
+		assertThat(journal.lastRead(KEY)).hasValueSatisfying(read -> assertThat(read.outcome()).isEqualTo(FeedReadOutcome.INTERRUPTED));
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::startedAt).containsExactly(1 * HOUR);
+		// The last read is not OK: the OK reads before it are all the OK reads
+		assertThat(journal.previousOkReads(KEY)).extracting(FeedRead::startedAt).containsExactly(1 * HOUR);
+	}
+
+	@Test
+	void aRunningReadHasNoOutcomeYet() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR);
+
+		assertThat(journal.lastRead(KEY)).contains(new FeedRead(2 * HOUR, null, null, 0, 0));
+		assertThat(journal.lastRead(KEY).orElseThrow().running()).isTrue();
+		assertThat(journal.previousOkReads(KEY)).extracting(FeedRead::startedAt).containsExactly(1 * HOUR);
+	}
+
+	@Test
+	void theJournalSurvivesARestart() {
+		Path file = folder.resolve("sub/journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		read(journal, KEY, 2 * HOUR, FeedReadOutcome.OK, 90);
+
+		assertThat(file).exists();
+		assertThat(file.resolveSibling("journal.json.tmp")).doesNotExist();
+		FeedReadJournalService restarted = new FeedReadJournalService(file, Clock.offset(CLOCK, java.time.Duration.ofDays(1)));
+
+		assertThat(restarted.histories()).isEqualTo(journal.histories());
+		assertThat(restarted.lastRead(KEY)).contains(new FeedRead(2 * HOUR, NOW.toEpochMilli(), FeedReadOutcome.OK, 90, 90));
+	}
+
+	/**
+	 * A read cut by the api shutdown is written INTERRUPTED, and its end, still reached by the worker, is ignored.
+	 */
+	@Test
+	void aReadInterruptedByTheShutdownStaysInterrupted() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR);
+
+		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.INTERRUPTED, 30, 25);
+		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100);
+
+		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
+		assertThat(restarted.lastRead(KEY)).contains(new FeedRead(2 * HOUR, NOW.toEpochMilli(), FeedReadOutcome.INTERRUPTED, 30, 25));
+		assertThat(restarted.okReads(KEY)).extracting(FeedRead::startedAt).containsExactly(1 * HOUR);
+	}
+
+	/**
+	 * A JVM killed during a read never reports it: the read still running in the file is read back INTERRUPTED.
+	 */
+	@Test
+	void aReadRunningWhenTheJvmStoppedIsReadBackInterrupted() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR);
+
+		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
+
+		assertThat(restarted.lastRead(KEY)).contains(new FeedRead(2 * HOUR, null, FeedReadOutcome.INTERRUPTED, 0, 0));
+		// Its end, from a worker of the stopped JVM, can no longer change it
+		restarted.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100);
+		assertThat(restarted.lastRead(KEY).orElseThrow().outcome()).isEqualTo(FeedReadOutcome.INTERRUPTED);
+	}
+
+	@Test
+	void theEndOfAnUnknownReadIsIgnored() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+
+		journal.readEnded(KEY, 1 * HOUR, FeedReadOutcome.OK, 100, 100);
+
+		assertThat(journal.lastRead(KEY)).isEmpty();
+		assertThat(folder.resolve("journal.json")).doesNotExist();
+	}
+
+	@Test
+	void theReportGivesTheGapBetweenTheTwoLastOkReadsAndItsMaximum() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		String fnac = FeedKeys.of("fnac.yml", "https://fnac.example/feed.csv");
+		String once = FeedKeys.of("once.yml", "https://once.example/feed.csv");
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		read(journal, KEY, 25 * HOUR, FeedReadOutcome.OK, 100);
+		read(journal, KEY, 49 * HOUR, FeedReadOutcome.FAILED, 0);
+		read(journal, fnac, 2 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, fnac, 37 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, once, 3 * HOUR, FeedReadOutcome.OK, 10);
+
+		read(journal, fnac, 50 * HOUR, FeedReadOutcome.OK, 10);
+		String failing = FeedKeys.of("failing.yml", "https://failing.example/feed.csv");
+		read(journal, failing, 4 * HOUR, FeedReadOutcome.FAILED, 0);
+
+		FeedReadJournalReport report = journal.report();
+
+		long now = NOW.toEpochMilli();
+		assertThat(report.generatedAt()).isEqualTo(now);
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::feedKey).containsExactly(KEY, failing, fnac, once);
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::okGapMs).containsExactly(24 * HOUR, null, 13 * HOUR, null);
+		// The largest gap over the kept OK reads, not only the last one
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::maxOkGapMs).containsExactly(24 * HOUR, null, 35 * HOUR, null);
+		// A feed no longer read OK shows by the age of its last OK read
+		assertThat(report.feeds()).extracting(FeedReadJournalReport.Feed::lastOkAgeMs)
+				.containsExactly(now - 25 * HOUR, null, now - 50 * HOUR, now - 3 * HOUR);
+		assertThat(report.maxOkGapMs()).isEqualTo(35 * HOUR);
+		assertThat(report.maxOkGapFeedKey()).isEqualTo(fnac);
+		assertThat(report.maxLastOkAgeMs()).isEqualTo(now - 3 * HOUR);
+		assertThat(report.maxLastOkAgeFeedKey()).isEqualTo(once);
+	}
+
+	@Test
+	void theJournalNeverHoldsTheFeedUrl() throws Exception {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+
+		assertThat(Files.readString(file, StandardCharsets.UTF_8)).contains("darty.yml | https://productdata.awin.com/<redacted> #")
+				.doesNotContain(SECRET).doesNotContain("/apikey/");
+		assertThat(journal.report().toString()).doesNotContain(SECRET);
+	}
+
+	/**
+	 * An unreadable file is moved aside, kept for analysis, and the journal starts empty without overwriting it.
+	 */
+	@Test
+	void anUnreadableFileIsMovedAsideAndTheJournalStartsEmpty() throws Exception {
+		Path file = folder.resolve("journal.json");
+		Files.writeString(file, "not json", StandardCharsets.UTF_8);
+
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+
+		assertThat(journal.histories()).isEmpty();
+		assertThat(file).doesNotExist();
+		assertThat(folder.resolve("journal.json.corrupt-" + NOW.toEpochMilli())).hasContent("not json");
+		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
+		assertThat(file).exists();
+	}
+
+	/**
+	 * A null URL (Awin line without the URL column) or no URL set never stops the ordering: such datasources rank as
+	 * never read.
+	 */
+	@Test
+	void readOrderToleratesNullUrlsAndNoUrlSet() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties nullUrl = datasource("a-null.yml");
+		nullUrl.getCsvDatasource().setDatasourceUrls(new HashSet<>(Arrays.asList((String) null)));
+		DataSourceProperties noUrlSet = datasource("b-no-set.yml");
+		noUrlSet.getCsvDatasource().setDatasourceUrls(null);
+		DataSourceProperties noCsv = datasource("c-no-csv.yml");
+		noCsv.setCsvDatasource(null);
+		DataSourceProperties never = datasource("d-never.yml", "https://never.example/feed.csv");
+		DataSourceProperties read = datasource("e-read.yml", "https://read.example/feed.csv");
+		read(journal, key(read), 1 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(read, never, noCsv, noUrlSet, nullUrl)))
+				.containsExactly(nullUrl, noUrlSet, noCsv, never, read);
+	}
+
+	/**
+	 * The oldest last OK read first, a feed never read OK at the head, whatever its failed or interrupted reads.
+	 */
+	@Test
+	void readOrderFollowsTheLastOkRead() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties recent = datasource("recent.yml", "https://recent.example/feed.csv");
+		DataSourceProperties old = datasource("old.yml", "https://old.example/feed.csv");
+		DataSourceProperties failing = datasource("failing.yml", "https://failing.example/feed.csv");
+		DataSourceProperties never = datasource("zzz-never.yml", "https://never.example/feed.csv");
+		read(journal, key(recent), 20 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, key(old), 1 * HOUR, FeedReadOutcome.OK, 10);
+		// Read later than "old", but only its OK reads count
+		read(journal, key(old), 30 * HOUR, FeedReadOutcome.INTERRUPTED, 5);
+		read(journal, key(failing), 25 * HOUR, FeedReadOutcome.FAILED, 0);
+
+		List<DataSourceProperties> order = journal.readOrder(List.of(recent, old, failing, never));
+
+		assertThat(order).containsExactly(failing, never, old, recent);
+	}
+
+	/**
+	 * A datasource reads its URLs in turn: one URL never read OK puts it at the head; otherwise its oldest URL ranks
+	 * it.
+	 */
+	@Test
+	void aDatasourceIsRankedByItsOldestUrl() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties twoUrls = datasource("two.yml", "https://two.example/a.csv", "https://two.example/b.csv");
+		DataSourceProperties single = datasource("single.yml", "https://single.example/feed.csv");
+		read(journal, FeedKeys.of("two.yml", "https://two.example/a.csv"), 10 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, key(single), 5 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(single, twoUrls))).containsExactly(twoUrls, single);
+
+		read(journal, FeedKeys.of("two.yml", "https://two.example/b.csv"), 2 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(single, twoUrls))).containsExactly(twoUrls, single);
+
+		read(journal, FeedKeys.of("two.yml", "https://two.example/b.csv"), 11 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(twoUrls, single))).containsExactly(single, twoUrls);
+	}
+
+	/**
+	 * Ties (feeds never read, same last OK read) are broken by feed key: the order no longer depends on the order of
+	 * the datasources given, which comes from a HashSet.
+	 */
+	@Test
+	void tiesAreBrokenByFeedKey() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties b = datasource("b.yml", "https://b.example/feed.csv");
+		DataSourceProperties a = datasource("a.yml", "https://a.example/feed.csv");
+		DataSourceProperties noUrl = datasource("c.yml");
+		DataSourceProperties d = datasource("d.yml", "https://d.example/feed.csv");
+		DataSourceProperties e = datasource("e.yml", "https://e.example/feed.csv");
+		read(journal, key(e), 3 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, key(d), 3 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(e, noUrl, d, b, a))).containsExactly(a, b, noUrl, d, e);
+		assertThat(journal.readOrder(List.of(a, b, d, e, noUrl))).containsExactly(a, b, noUrl, d, e);
+	}
+
+	private static String key(DataSourceProperties datasource) {
+		return FeedKeys.of(datasource.getDatasourceConfigName(),
+				datasource.getCsvDatasource().getDatasourceUrls().iterator().next());
+	}
+
+	private static DataSourceProperties datasource(String configName, String... urls) {
+		DataSourceProperties ds = new DataSourceProperties();
+		ds.setName(configName);
+		ds.setDatasourceConfigName(configName);
+		CsvDataSourceProperties csv = new CsvDataSourceProperties();
+		csv.setDatasourceUrls(new LinkedHashSet<>(List.of(urls)));
+		ds.setCsvDatasource(csv);
+		return ds;
+	}
+
+	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome, long indexed) {
+		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt);
+		journal.readEnded(key, startedAt, outcome, indexed, indexed);
+	}
+}

@@ -103,6 +103,9 @@ public class BatchService {
 	/** File present while a full batch runs, read by the beta deployment (GOU-2106). */
 	private BatchRunningMarker batchRunningMarker;
 
+	/** Journal of the feed reads, giving the reading order of the feeds (GOU-4801); {@code null} keeps the order given. */
+	private FeedReadJournalService feedReadJournal;
+
 	/** Realtime offers written during the batch, merged into the batch products before they are queued. */
 	private final BatchOfferMerger offerMerger;
 
@@ -136,6 +139,15 @@ public class BatchService {
 	 */
 	public void setBatchRunningMarker(BatchRunningMarker batchRunningMarker) {
 		this.batchRunningMarker = batchRunningMarker;
+	}
+
+	/**
+	 * Sets the feed read journal that orders the feeds of a pass (GOU-4801).
+	 *
+	 * @param feedReadJournal the journal
+	 */
+	public void setFeedReadJournal(FeedReadJournalService feedReadJournal) {
+		this.feedReadJournal = feedReadJournal;
 	}
 
 	/**
@@ -1152,7 +1164,9 @@ public class BatchService {
     }
 
     /**
-     * Fetches feeds from a single affiliation provider when requested, or all feeds otherwise.
+     * Fetches feeds from a single affiliation provider when requested, or all feeds otherwise. The feeds are queued
+     * from the oldest last successful read to the most recent, never read first ({@link FeedReadJournalService#readOrder},
+     * GOU-4801), so each feed is read at a steady interval; a feed already queued or being read is not queued again.
      *
      * @param providerName optional affiliation provider name filter
      */
@@ -1160,19 +1174,28 @@ public class BatchService {
         logger.info("Initiating full feed fetching process.");
         Set<DataSourceProperties> datasources = feedService.getFeedsUrl(providerName);
 
-        List<DataSourceProperties> datasourceList = new ArrayList<>(datasources);
-        long seed = System.nanoTime();
-        java.util.Collections.shuffle(datasourceList, new java.util.Random(seed));
+        List<DataSourceProperties> datasourceList;
+        try {
+            datasourceList = feedReadJournal == null ? new ArrayList<>(datasources) : feedReadJournal.readOrder(datasources);
+        } catch (RuntimeException e) {
+            // The pass must run whatever the journal holds
+            logger.error("Cannot order the feeds by their last read, they are queued unordered", e);
+            datasourceList = new ArrayList<>(datasources);
+        }
 
         logger.info("Total feeds to fetch: {}", datasourceList.size());
+        int queued = 0;
         for (DataSourceProperties ds : datasourceList) {
             try {
                 logger.info("Fetching feed: {}", ds);
-                feedIndexingService.start(ds, ds.getDatasourceConfigName());
+                if (feedIndexingService.start(ds, ds.getDatasourceConfigName())) {
+                    queued++;
+                }
             } catch (Exception e) {
                 logger.error("Error fetching feed {}: ", ds, e);
             }
         }
+        logger.info("Feeds queued: {} of {}, the others are already queued or being read", queued, datasourceList.size());
     }
 
 

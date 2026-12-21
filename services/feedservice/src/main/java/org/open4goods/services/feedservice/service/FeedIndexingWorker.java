@@ -45,12 +45,14 @@ import org.open4goods.model.rating.Rating;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.util.ManufacturerPartNumbers;
 import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import tools.jackson.databind.MappingIterator;
 import tools.jackson.databind.ObjectReader;
@@ -317,6 +319,9 @@ public class FeedIndexingWorker implements Runnable {
 	/** Datasource and feed label of the import in progress, {@code null} between imports. */
 	private volatile String currentFeed;
 
+	/** Read of the feed URL in progress, {@code null} between reads and once its end is reported (GOU-4801). */
+	private final AtomicReference<CurrentRead> currentRead = new AtomicReference<>();
+
 	/** Number of SHA-256 hexadecimal characters identifying a feed URL in logs. */
 	private static final int FEED_URL_HASH_LENGTH = 12;
 
@@ -477,12 +482,20 @@ public class FeedIndexingWorker implements Runnable {
 	public void run() {
 		while (true) {
 			try {
+				if (csvService.isStopping()) {
+					// The api stops: no new feed is read (GOU-4801)
+					logger.info("Api shutdown: the feed indexing worker stops");
+					return;
+				}
 				if (!csvService.getQueue().isEmpty()) {
 					// There is data to consume and queue consummation is enabled
 
 					FeedIndexingService.QueuedFeed feed = csvService.take();
 					DataSourceProperties ds = feed.datasource();
 					try {
+						if (csvService.isStopping()) {
+							continue;
+						}
 						logger.info("will index {}", ds.getDatasourceConfigName());
 						fetch(ds);
 						logger.info("indexed {}", ds.getDatasourceConfigName());
@@ -548,6 +561,13 @@ public class FeedIndexingWorker implements Runnable {
 			boolean xmlColumnsLogged = false;
 			currentFeedLogger = dedicatedLogger;
 			currentFeed = dsConfName + " - " + feedLabel;
+			// Read journal (GOU-4801): FAILED unless the file is read to its end
+			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), stats.getStartDate());
+			currentRead.set(read);
+			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt());
+			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
+			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
+			int readerErrors = 0;
 			try {
 				try {
 					destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
@@ -573,12 +593,20 @@ public class FeedIndexingWorker implements Runnable {
 					try {
 
 						// NOTE : can raise exception if further line is invalid
-						boolean hasNext = rows.hasNext();
+						boolean hasNext;
+						try {
+							hasNext = rows.hasNext();
+							if (hasNext) {
+								line = rows.next();
+							}
+						} catch (RuntimeException e) {
+							readerErrors++;
+							throw e;
+						}
 						if (!hasNext) {
 							break;
 						}
 
-						line = rows.next();
 						// Count only after a successful read so stats match actual rows attempted
 						stats.incrementLines();
 						if (line == null) {
@@ -635,6 +663,13 @@ public class FeedIndexingWorker implements Runnable {
 					}
 				}
 
+				// OK only when read to its end and with offers: a file without offers (a header alone, an error page)
+				// or cut by a reader error gives no picture of the feed
+				outcome = readerErrors == 0 && stats.getIndexed() > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
+				if (outcome == FeedReadOutcome.FAILED) {
+					dedicatedLogger.warn("Read FAILED in the feed read journal: {} lines read, {} offers indexed, {} reader errors - {}",
+							stats.getProcessed(), stats.getIndexed(), readerErrors, feedLabel);
+				}
 				dedicatedLogger.info("Removing fetched feed file at {}", destFile);
 
 			} catch (Exception | Error e) {
@@ -649,6 +684,10 @@ public class FeedIndexingWorker implements Runnable {
 				// Saving the feed state specifically
 				stats.terminate();
 				csvService.finished(stats, dsProperties);
+				// Not reported when the api shutdown already reported this read as INTERRUPTED
+				if (currentRead.compareAndSet(read, null)) {
+					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, stats.getProcessed(), stats.getIndexed());
+				}
 				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
 				currentFeed = null;
@@ -695,13 +734,19 @@ public class FeedIndexingWorker implements Runnable {
 
 	/**
 	 * Logs, in the main log and in the feed log, the import this worker runs when the api shuts down. The JVM stops
-	 * before the import ends: without this line the feed log stops with no error (GOU-3118). Does nothing between
-	 * imports.
+	 * before the import ends: without this line the feed log stops with no error (GOU-3118). The read in progress is
+	 * reported {@link FeedReadOutcome#INTERRUPTED} to the read listener, and its own end, if the JVM still reaches it,
+	 * is no longer reported (GOU-4801). Does nothing between imports.
 	 */
 	void logImportInterruptedByShutdown() {
 		Logger feedLogger = currentFeedLogger;
 		String feed = currentFeed;
 		FeedIndexingJobStat current = stats();
+		CurrentRead read = currentRead.getAndSet(null);
+		if (read != null) {
+			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED,
+					current == null ? 0 : current.getProcessed(), current == null ? 0 : current.getIndexed());
+		}
 		if (feedLogger == null || feed == null) {
 			return;
 		}
@@ -1990,4 +2035,10 @@ public class FeedIndexingWorker implements Runnable {
 		return stats;
 	}
 
+
+	/**
+	 * Read of a feed URL in progress: its {@link FeedKeys} key and its start (epoch ms), which identifies it.
+	 */
+	private record CurrentRead(String feedKey, long startedAt) {
+	}
 }

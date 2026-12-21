@@ -20,6 +20,7 @@ import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,12 +45,27 @@ public class FeedIndexingService implements HealthIndicator {
     private final AtomicLong feedNoUrls = new AtomicLong(0L);
     private final Set<String> brokenCsvFiles = Collections.synchronizedSet(new HashSet<>());
     private final List<FeedIndexingWorker> feedWorkers = new ArrayList<>();
+    /** Queue keys ({@link #queueKey}) of the datasources queued or being read (GOU-4801). */
+    private final Set<String> queuedOrRead = ConcurrentHashMap.newKeySet();
     private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
+    private volatile FeedReadListener readListener = FeedReadListener.NONE;
+    /** Set by {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
+    private volatile boolean stopping;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
             String logsFolder) {
-        int workers = Math.max(1, properties.getConcurrentFetcherTask());
+        this(properties, completionService, dataFragmentIndexer, remoteFileCachingService, logsFolder,
+                Math.max(1, properties.getConcurrentFetcherTask()));
+    }
+
+    /**
+     * Creates the service with the given number of worker threads, none in tests that take the queued feeds
+     * themselves.
+     */
+    FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
+            DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
+            String logsFolder, int workers) {
         for (int i = 0; i < workers; i++) {
             FeedIndexingWorker worker = new FeedIndexingWorker(this, completionService, dataFragmentIndexer,
                     properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService);
@@ -70,16 +86,89 @@ public class FeedIndexingService implements HealthIndicator {
         this.activityListener = activityListener == null ? FeedIndexingActivityListener.NONE : activityListener;
     }
 
-    public void start(final DataSourceProperties config, final String datasourceConfName) {
+    /**
+     * Registers the listener told when the read of each feed URL starts and ends (GOU-4801).
+     *
+     * @param readListener the listener, {@code null} to remove it
+     */
+    public void setReadListener(FeedReadListener readListener) {
+        this.readListener = readListener == null ? FeedReadListener.NONE : readListener;
+    }
+
+    /**
+     * Tells the read listener that the read of a feed URL starts. The listener never stops an import.
+     */
+    void feedReadStarted(String feedKey, String datasourceConfigName, long startedAt) {
+        try {
+            readListener.readStarted(feedKey, datasourceConfigName, startedAt);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed read listener failed at the start of {}", feedKey, e);
+        }
+    }
+
+    /**
+     * Tells the read listener that the read of a feed URL ended. The listener never stops an import. A read that
+     * ends once the api stops is {@link FeedReadOutcome#INTERRUPTED}: its offers may not reach the index.
+     */
+    void feedReadEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+        FeedReadOutcome ending = stopping ? FeedReadOutcome.INTERRUPTED : outcome;
+        try {
+            readListener.readEnded(feedKey, startedAt, ending, linesRead, offersIndexed);
+        } catch (RuntimeException e) {
+            LOGGER.error("Feed read listener failed at the end of {}", feedKey, e);
+        }
+    }
+
+    /**
+     * Queues a datasource for indexing, unless it is already queued or being read (GOU-4801): a pass that starts
+     * before the previous one ends does not read it twice.
+     *
+     * @param config             the datasource
+     * @param datasourceConfName its configuration name, used when the datasource has none
+     * @return true when queued, false when already queued or being read, when the api stops, or when interrupted
+     */
+    public boolean start(final DataSourceProperties config, final String datasourceConfName) {
+        if (stopping) {
+            LOGGER.info("Api shutdown: feed {} not queued", datasourceConfName);
+            return false;
+        }
+        String queueKey = queueKey(config, datasourceConfName);
+        if (!queuedOrRead.add(queueKey)) {
+            LOGGER.info("Feed {} is already queued or being read, not queued again", datasourceConfName);
+            return false;
+        }
         FeedIndexingActivityListener listener = activityListener;
         notify(listener, true);
         try {
-            queue.put(new QueuedFeed(config, listener));
+            queue.put(new QueuedFeed(config, listener, queueKey));
+            return true;
         } catch (InterruptedException e) {
+            queuedOrRead.remove(queueKey);
             notify(listener, false);
             Thread.currentThread().interrupt();
             LOGGER.error("Error while putting CSV feed indexing job in queue", e);
+            return false;
         }
+    }
+
+    /**
+     * Key of a datasource in the queue: its configuration name and the {@link FeedKeys} keys of its URLs. Several
+     * datasources of a network can share a configuration name (one per feed of a merchant), their URLs tell them
+     * apart.
+     */
+    static String queueKey(DataSourceProperties config, String datasourceConfName) {
+        String name = config.getDatasourceConfigName() != null ? config.getDatasourceConfigName() : datasourceConfName;
+        Set<String> urls = config.getCsvDatasource() == null || config.getCsvDatasource().getDatasourceUrls() == null
+                ? Set.of() : config.getCsvDatasource().getDatasourceUrls();
+        return urls.stream().filter(StringUtils::isNotBlank).map(url -> FeedKeys.of(name, url)).sorted()
+                .collect(Collectors.joining("\n", String.valueOf(name) + "\n", ""));
+    }
+
+    /**
+     * @return true once the api stops ({@link #destroy()}): workers take no new feed
+     */
+    boolean isStopping() {
+        return stopping;
     }
 
     /**
@@ -93,6 +182,7 @@ public class FeedIndexingService implements HealthIndicator {
      * Ends the import of a feed taken by {@link #take()}, whatever its outcome.
      */
     void ended(QueuedFeed feed) {
+        queuedOrRead.remove(feed.queueKey());
         notify(feed.listener(), false);
     }
 
@@ -150,10 +240,13 @@ public class FeedIndexingService implements HealthIndicator {
 
     /**
      * Logs, in the main log and in the feed log, the imports cut by the api shutdown and the feeds left in the
-     * queue: a stopped JVM never reaches the end of the import (GOU-3118).
+     * queue: a stopped JVM never reaches the end of the import (GOU-3118). The read listener records the reads in
+     * progress as {@link FeedReadOutcome#INTERRUPTED}, and so is any read ending afterwards; workers take no new feed
+     * and the queued feeds are removed from the queue and ended (GOU-4801).
      */
     @PreDestroy
     public void destroy() {
+        stopping = true;
         for (FeedIndexingWorker worker : feedWorkers) {
             worker.logImportInterruptedByShutdown();
         }
@@ -161,15 +254,19 @@ public class FeedIndexingService implements HealthIndicator {
         if (queued > 0) {
             LOGGER.error("Api shutdown: {} queued feeds will not be imported before the next feed indexation", queued);
         }
+        // No worker takes them any more: they end now, releasing the deployment marker (GOU-3118) and their queue key
+        List<QueuedFeed> left = new ArrayList<>();
+        queue.drainTo(left);
+        left.forEach(this::ended);
         for (final String provider : runningJobs.keySet().stream().collect(Collectors.toSet())) {
             stop(provider);
         }
     }
 
     /**
-     * A queued feed, with the listener told when it was queued.
+     * A queued feed, with the listener told when it was queued and its {@link #queueKey}.
      */
-    record QueuedFeed(DataSourceProperties datasource, FeedIndexingActivityListener listener) {
+    record QueuedFeed(DataSourceProperties datasource, FeedIndexingActivityListener listener, String queueKey) {
     }
 
     public synchronized void incrementFeedNoUrls() {

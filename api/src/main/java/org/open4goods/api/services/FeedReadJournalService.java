@@ -1,0 +1,342 @@
+package org.open4goods.api.services;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+import org.apache.commons.lang3.StringUtils;
+import org.open4goods.api.dto.FeedReadJournalReport;
+import org.open4goods.api.model.FeedRead;
+import org.open4goods.api.model.FeedReadHistory;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.feedservice.service.FeedReadListener;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Journal of the reads of each feed URL (GOU-4801): start, end, outcome, lines read and offers indexed of the last
+ * read, and the last {@code OK} reads. The feed indexing workers feed it through {@link FeedReadListener}; the feed
+ * key ({@code FeedKeys}) is the datasource configuration and a label of the URL, never the URL, which can carry an
+ * API key.
+ * <p>
+ * The journal is written to a JSON file at every start and end of a read (through a temporary file renamed over it),
+ * so the outcome of a read survives any stop of the api, and read back at startup. A read still running in the file
+ * (the JVM stopped without reporting it) is read back as {@link FeedReadOutcome#INTERRUPTED}.
+ * </p>
+ * <p>
+ * The expiry of offers by feed read (GOU-4803) reads {@link #lastRead(String)}, {@link #okReads(String)},
+ * {@link #previousOkReads(String)} and {@link #okReadsBefore(String, long)}; {@code GET /feeds/reads} serves
+ * {@link #report()}; the feed indexation pass queues the datasources in {@link #readOrder(Collection)}.
+ * </p>
+ * <p>
+ * Two limits for GOU-4803:
+ * </p>
+ * <ul>
+ * <li>{@code OK} is set at the end of the parsing, while fragments of the read can still wait in the memory queue of
+ * {@code DataFragmentStoreService}: an api restart at that moment loses them, the read staying {@code OK}.</li>
+ * <li>{@code offersIndexed} counts the fragments given to {@code DataFragmentStoreService.queueDataFragment}, which
+ * then drops silently the fragments without a numeric GTIN and the brand fragments. It compares a feed from one night
+ * to the next; it is not the exact count of offers written to the index.</li>
+ * </ul>
+ */
+public class FeedReadJournalService implements FeedReadListener {
+
+	private static final Logger logger = LoggerFactory.getLogger(FeedReadJournalService.class);
+
+	/** {@code OK} reads whose median judges the volume of the next read (GOU-4803). */
+	public static final int MEDIAN_OK_READS = 3;
+
+	/**
+	 * {@code OK} reads kept per feed: the last two can each be judged against the {@link #MEDIAN_OK_READS} before
+	 * them, so that a read judged later (deferred sweep) still has its median when a newer read ended {@code OK}.
+	 */
+	public static final int KEPT_OK_READS = MEDIAN_OK_READS + 2;
+
+	private static final JsonMapper JSON = JsonMapper.builder()
+			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+			.build();
+
+	/** JSON file holding the journal. */
+	private final Path journalFile;
+
+	/** Gives the end date of the reads. */
+	private final Clock clock;
+
+	/** Reads per feed key, guarded by {@code this}. */
+	private final Map<String, FeedReadHistory> histories = new HashMap<>();
+
+	/**
+	 * Creates the journal and reads back its file. A missing file starts an empty journal; an unreadable one is
+	 * renamed {@code <name>.corrupt-<epoch ms>} first, so that it is kept for analysis and not overwritten.
+	 *
+	 * @param journalFile JSON file of the journal, its folder is created when missing
+	 * @param clock       clock giving the end date of the reads
+	 */
+	public FeedReadJournalService(Path journalFile, Clock clock) {
+		this.journalFile = Objects.requireNonNull(journalFile, "journalFile");
+		this.clock = Objects.requireNonNull(clock, "clock");
+		readPersisted();
+	}
+
+	@Override
+	public synchronized void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+		if (StringUtils.isBlank(feedKey)) {
+			return;
+		}
+		FeedReadHistory previous = histories.get(feedKey);
+		if (previous != null && previous.lastRead().running()) {
+			logger.warn("Feed read of {} started at {} never ended, replaced by the read started at {}", feedKey,
+					previous.lastRead().startedAt(), startedAt);
+		}
+		histories.put(feedKey, new FeedReadHistory(feedKey, datasourceConfigName, new FeedRead(startedAt, null, null, 0, 0),
+				previous == null ? List.of() : previous.okReads()));
+		persist();
+	}
+
+	/**
+	 * Records the end of the running read of a feed. The end of another read (a read already reported
+	 * {@link FeedReadOutcome#INTERRUPTED} by the api shutdown, then ending anyway) is ignored: a read ends once.
+	 */
+	@Override
+	public synchronized void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead,
+			long offersIndexed) {
+		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
+		if (history == null || !history.lastRead().running() || history.lastRead().startedAt() != startedAt) {
+			logger.info("Ignored the end ({}) of the feed read of {} started at {}: not its running read", outcome, feedKey,
+					startedAt);
+			return;
+		}
+		FeedReadOutcome ending = outcome == null ? FeedReadOutcome.FAILED : outcome;
+		FeedRead ended = new FeedRead(startedAt, clock.millis(), ending, linesRead, offersIndexed);
+		List<FeedRead> okReads = history.okReads();
+		if (ending == FeedReadOutcome.OK) {
+			List<FeedRead> kept = new ArrayList<>(KEPT_OK_READS);
+			kept.add(ended);
+			okReads.stream().limit(KEPT_OK_READS - 1L).forEach(kept::add);
+			okReads = kept;
+		}
+		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(), ended, okReads));
+		logger.info("Feed read of {} ended {}: {} lines read, {} offers indexed", feedKey, ending, linesRead, offersIndexed);
+		persist();
+	}
+
+	/**
+	 * @param feedKey key of the feed
+	 * @return the last read started for the feed, running ({@link FeedRead#running()}) or ended
+	 */
+	public synchronized Optional<FeedRead> lastRead(String feedKey) {
+		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
+		return history == null ? Optional.empty() : Optional.of(history.lastRead());
+	}
+
+	/**
+	 * @param feedKey key of the feed
+	 * @return the last {@code OK} reads of the feed, newest first, at most {@link #KEPT_OK_READS}
+	 */
+	public synchronized List<FeedRead> okReads(String feedKey) {
+		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
+		return history == null ? List.of() : history.okReads();
+	}
+
+	/**
+	 * Returns the {@code OK} reads before the last read, whose median judges the volume of the last read (GOU-4803).
+	 *
+	 * @param feedKey key of the feed
+	 * @return at most {@link #MEDIAN_OK_READS} {@code OK} reads started before the last read, newest first
+	 */
+	public synchronized List<FeedRead> previousOkReads(String feedKey) {
+		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
+		return history == null ? List.of() : okReadsBefore(feedKey, history.lastRead().startedAt());
+	}
+
+	/**
+	 * Returns the {@code OK} reads started strictly before a read, whose median judges the volume of that read
+	 * (GOU-4803), even when newer reads ended since: the judged read never enters its own median.
+	 *
+	 * @param feedKey   key of the feed
+	 * @param startedAt start of the judged read (epoch ms)
+	 * @return at most {@link #MEDIAN_OK_READS} {@code OK} reads started before {@code startedAt}, newest first
+	 */
+	public synchronized List<FeedRead> okReadsBefore(String feedKey, long startedAt) {
+		FeedReadHistory history = feedKey == null ? null : histories.get(feedKey);
+		if (history == null) {
+			return List.of();
+		}
+		return history.okReads().stream().filter(read -> read.startedAt() < startedAt).limit(MEDIAN_OK_READS).toList();
+	}
+
+	/**
+	 * Orders the datasources of a feed indexation pass (GOU-4801): the oldest last {@code OK} read first, a
+	 * datasource with a URL never read {@code OK} (or without URL) at the head, ties broken by feed key. A datasource
+	 * reads its URLs in turn: it is ranked by the oldest last {@code OK} read of its URLs. The order is the same from
+	 * one pass to the next, and puts a feed skipped, failed or interrupted by a restart back at the head.
+	 *
+	 * @param datasources datasources to read
+	 * @return the datasources in reading order
+	 */
+	public synchronized List<DataSourceProperties> readOrder(Collection<DataSourceProperties> datasources) {
+		return datasources.stream().map(this::rank)
+				.sorted(Comparator.comparing(ReadRank::lastOkStart, Comparator.nullsFirst(Comparator.<Long>naturalOrder()))
+						.thenComparing(ReadRank::key, Comparator.nullsFirst(Comparator.<String>naturalOrder())))
+				.map(ReadRank::datasource).toList();
+	}
+
+	private ReadRank rank(DataSourceProperties datasource) {
+		String name = datasource.getDatasourceConfigName();
+		// A network can give a null URL (Awin line without the URL column) or no URL set
+		List<String> keys = datasource.getCsvDatasource() == null || datasource.getCsvDatasource().getDatasourceUrls() == null
+				? List.of()
+				: datasource.getCsvDatasource().getDatasourceUrls().stream().filter(StringUtils::isNotBlank)
+						.map(url -> FeedKeys.of(name, url)).sorted().toList();
+		if (keys.isEmpty()) {
+			return new ReadRank(datasource, null, String.valueOf(name));
+		}
+		Long oldest = Long.MAX_VALUE;
+		for (String key : keys) {
+			FeedReadHistory history = histories.get(key);
+			if (history == null || history.okReads().isEmpty()) {
+				oldest = null;
+				break;
+			}
+			oldest = Math.min(oldest, history.okReads().get(0).startedAt());
+		}
+		return new ReadRank(datasource, oldest, keys.get(0));
+	}
+
+	/**
+	 * Rank of a datasource in {@link #readOrder(Collection)}.
+	 *
+	 * @param datasource  the datasource
+	 * @param lastOkStart oldest start of the last {@code OK} read of its URLs, {@code null} when one was never read
+	 *                    {@code OK}
+	 * @param key         smallest feed key of its URLs, breaking ties
+	 */
+	private record ReadRank(DataSourceProperties datasource, Long lastOkStart, String key) {
+	}
+
+	/**
+	 * @return the reads of every feed of the journal, sorted by key
+	 */
+	public synchronized List<FeedReadHistory> histories() {
+		return histories.values().stream().sorted(Comparator.comparing(FeedReadHistory::feedKey)).toList();
+	}
+
+	/**
+	 * @return the journal with, per feed, the time between the starts of its two last {@code OK} reads, the largest
+	 *         such time over its kept {@code OK} reads and the age of its last {@code OK} read, and the largest of them
+	 *         over the journal
+	 */
+	public FeedReadJournalReport report() {
+		long now = clock.millis();
+		List<FeedReadJournalReport.Feed> feeds = histories().stream()
+				.map(h -> new FeedReadJournalReport.Feed(h.feedKey(), h.datasourceConfigName(), h.lastRead(), h.okReads(),
+						h.okReads().size() < 2 ? null : h.okReads().get(0).startedAt() - h.okReads().get(1).startedAt(),
+						maxOkGap(h.okReads()), h.okReads().isEmpty() ? null : now - h.okReads().get(0).startedAt()))
+				.toList();
+		FeedReadJournalReport.Feed maxGap = largest(feeds, FeedReadJournalReport.Feed::maxOkGapMs);
+		FeedReadJournalReport.Feed maxAge = largest(feeds, FeedReadJournalReport.Feed::lastOkAgeMs);
+		return new FeedReadJournalReport(now, maxGap == null ? null : maxGap.maxOkGapMs(),
+				maxGap == null ? null : maxGap.feedKey(), maxAge == null ? null : maxAge.lastOkAgeMs(),
+				maxAge == null ? null : maxAge.feedKey(), feeds);
+	}
+
+	private static Long maxOkGap(List<FeedRead> okReads) {
+		Long max = null;
+		for (int i = 1; i < okReads.size(); i++) {
+			long gap = okReads.get(i - 1).startedAt() - okReads.get(i).startedAt();
+			max = max == null ? gap : Math.max(max, gap);
+		}
+		return max;
+	}
+
+	private static FeedReadJournalReport.Feed largest(List<FeedReadJournalReport.Feed> feeds,
+			java.util.function.Function<FeedReadJournalReport.Feed, Long> value) {
+		return feeds.stream().filter(f -> value.apply(f) != null).max(Comparator.comparing(value)).orElse(null);
+	}
+
+	/**
+	 * Writes the journal through a temporary file renamed over the journal file. A failure is logged; the journal is
+	 * written again at the next event.
+	 */
+	private void persist() {
+		Path tmp = journalFile.resolveSibling(journalFile.getFileName() + ".tmp");
+		try {
+			Path folder = journalFile.toAbsolutePath().getParent();
+			if (folder != null) {
+				Files.createDirectories(folder);
+			}
+			Files.writeString(tmp, JSON.writeValueAsString(new JournalFile(histories())), StandardCharsets.UTF_8);
+			Files.move(tmp, journalFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException | JacksonException e) {
+			logger.error("Cannot write the feed read journal to {}", journalFile, e);
+		}
+	}
+
+	/**
+	 * Reads back the journal file. A read still running in it is read back as {@link FeedReadOutcome#INTERRUPTED}.
+	 */
+	private void readPersisted() {
+		JournalFile persisted;
+		try {
+			persisted = JSON.readValue(Files.readString(journalFile, StandardCharsets.UTF_8), JournalFile.class);
+		} catch (NoSuchFileException e) {
+			logger.info("No feed read journal at {}, the journal starts empty", journalFile);
+			return;
+		} catch (IOException | JacksonException e) {
+			Path corrupt = journalFile.resolveSibling(journalFile.getFileName() + ".corrupt-" + clock.millis());
+			try {
+				Files.move(journalFile, corrupt, StandardCopyOption.REPLACE_EXISTING);
+				logger.error("Cannot read the feed read journal from {}, moved to {}: the journal starts empty", journalFile,
+						corrupt, e);
+			} catch (IOException moveFailure) {
+				logger.error("Cannot read the feed read journal from {} nor move it: the journal starts empty", journalFile, e);
+			}
+			return;
+		}
+		if (persisted == null || persisted.feeds() == null) {
+			return;
+		}
+		int interrupted = 0;
+		for (FeedReadHistory history : persisted.feeds()) {
+			if (history == null || StringUtils.isBlank(history.feedKey()) || history.lastRead() == null) {
+				continue;
+			}
+			FeedRead last = history.lastRead();
+			if (last.running()) {
+				// The JVM stopped during the read without reporting it (killed, out of memory)
+				last = new FeedRead(last.startedAt(), null, FeedReadOutcome.INTERRUPTED, last.linesRead(), last.offersIndexed());
+				interrupted++;
+			}
+			histories.put(history.feedKey(),
+					new FeedReadHistory(history.feedKey(), history.datasourceConfigName(), last, history.okReads()));
+		}
+		logger.info("Read back the reads of {} feeds from {}, {} running reads recorded as INTERRUPTED", histories.size(),
+				journalFile, interrupted);
+	}
+
+	/**
+	 * Content of the journal file.
+	 *
+	 * @param feeds reads of every feed, sorted by key
+	 */
+	record JournalFile(List<FeedReadHistory> feeds) {
+	}
+}

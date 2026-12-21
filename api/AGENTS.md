@@ -720,6 +720,64 @@ chemins (mise à jour partielle et agrégation complète ; rien si l'agrégation
   datasourceName, lastOfferSeen }] }`. front-api le lit toutes les heures pour compter les domaines marchands actifs
   (`MerchantDomainsService`, voir `front-api/README.md`). Ne pas renommer ce chemin sans mettre à jour ce client.
 
+## Journal des lectures de flux (GOU-4801)
+
+Lot 1 de GOU-4800. `FeedReadJournalService` garde, par flux, la dernière lecture et les dernières lectures `OK`. Les
+workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedIndexingService` dans `ApiConfig`).
+
+- **Clé de flux** : `FeedKeys` (feedservice), soit `datasourceConfigName`, ` | `, puis le libellé de l'URL
+  (`loggableFeedUrl` : schéma, hôte, port et 12 caractères du SHA-256 de l'URL). Jamais l'URL, qui peut porter une
+  clé d'API, ni le nom affiché (`darty.com` peut venir de plusieurs flux). Une `DataSourceProperties` lit ses URL à la
+  suite : une entrée par URL. Ne pas confondre avec `DataSourceProperties.getFeedKey()` (clé catalogue d'un réseau).
+- **Par flux** : `lastRead` (début, fin, issue, lignes lues, offres indexées ; issue `null` pendant la lecture) et
+  `okReads`, les 5 dernières lectures `OK`, la plus récente d'abord : chacune des deux dernières a ainsi les 3
+  lectures `OK` d'avant, dont la médiane juge son volume (GOU-4803), même quand le balayage est reporté.
+- **Issues** (`FeedReadOutcome`) :
+  - `OK` : fichier téléchargé et lu jusqu'au bout sans erreur du lecteur, avec au moins une offre.
+  - `FAILED` : téléchargement en échec ; fichier absent ou vide ; erreur du lecteur lui-même, par exemple un
+    guillemet jamais fermé qui arrête la lecture d'un CSV avant sa fin ; exception ou `Error` qui arrête la lecture
+    (décompression, ouverture, flux XML) ; aucune offre (en-tête seul, page d'erreur servie en HTTP 200, clé
+    refusée), sans quoi la lecture ferait tomber la médiane du lot 3 à 0. Une erreur sur une ligne (validation,
+    mapping) n'en fait pas un échec. Le log du flux dit pourquoi (`Read FAILED in the feed read journal: ...`).
+  - `INTERRUPTED` : l'api s'arrête pendant la lecture (`FeedIndexingService.destroy`). La fin que le worker atteint
+    ensuite est ignorée : une lecture se termine une fois. Une lecture qui se termine une fois l'arrêt lancé est aussi
+    `INTERRUPTED`. Les workers ne prennent plus de flux : ceux encore en file sont retirés et terminés sans lecture
+    (ils relâchent le marqueur de déploiement, GOU-3118), et aucun flux n'est plus mis en file. Une lecture encore en
+    cours dans le fichier relu au démarrage (JVM tuée sans arrêt propre) est relue `INTERRUPTED`.
+- **Fichier** : `feed-read-journal-file` (défaut `<root-folder>/batch-reports/feed-read-journal.json`), écrit à
+  chaque début et fin de lecture par un `.tmp` renommé, relu au démarrage. Un fichier illisible est renommé
+  `<nom>.corrupt-<epoch ms>` (log `ERROR`) et le journal repart vide. Pas de purge : une clé qui n'est plus lue reste
+  dans le fichier.
+- **Lecture par GOU-4803** : `lastRead(clé)`, `okReads(clé)`, `previousOkReads(clé)` (au plus 3 lectures `OK`
+  commencées avant la dernière lecture) et `okReadsBefore(clé, début)` (au plus 3 lectures `OK` commencées avant un
+  début donné : une lecture jugée plus tard n'entre jamais dans sa propre médiane).
+- **Limites pour GOU-4803** : `OK` est posé à la fin du parsing, alors que des fragments de la lecture peuvent encore
+  attendre dans la file mémoire de `DataFragmentStoreService` ; un redémarrage à ce moment les perd, la lecture restant
+  `OK`. `offersIndexed` compte les fragments passés à `queueDataFragment`, qui écarte ensuite sans bruit les GTIN non
+  numériques et les fragments de marque : c'est un indicateur d'une nuit à l'autre, pas le compte exact des offres
+  écrites dans l'index.
+- `GET /feeds/reads` (rôle admin, comme les autres routes de `FeedController`) renvoie `{ generatedAt, maxOkGapMs,
+  maxOkGapFeedKey, maxLastOkAgeMs, maxLastOkAgeFeedKey, feeds: [{ feedKey, datasourceConfigName, lastRead, okReads,
+  okGapMs, maxOkGapMs, lastOkAgeMs }] }`, dates et durées en ms. Par flux : `okGapMs`, l'écart entre les débuts des
+  deux dernières lectures `OK` ; `maxOkGapMs`, le plus grand écart entre deux lectures `OK` gardées successives ;
+  `lastOkAgeMs`, le temps depuis le début de la dernière lecture `OK` (un flux qui n'est plus lu `OK` s'y voit). Au
+  niveau du journal, le plus grand de chacun. `maxOkGapMs` est la mesure de GOU-4800 (avant : environ 35 h ; cible :
+  26 h au plus).
+- **Ordre de lecture** : `BatchService.fetchFeeds` (cron `feed.indexation.cron`, ou `POST /feeds`) ne mélange plus
+  les flux (`Collections.shuffle` retiré). `FeedReadJournalService.readOrder` met en file les datasources de la plus
+  ancienne dernière lecture `OK` à la plus récente ; une datasource lit ses URL à la suite et prend la plus ancienne
+  de ses URL. Une URL jamais lue `OK`, ou une datasource sans URL utilisable (URL nulle ou blanche, pas de jeu d'URL),
+  met sa datasource en tête. Départage par clé de flux : l'ordre ne dépend plus du `HashSet` de
+  `FeedService.getFeedsUrl`. Il converge vers un ordre fixe d'une nuit à l'autre (écart entre deux lectures d'un flux
+  proche de 24 h) et remet en tête un flux sauté, en échec ou interrompu. Si le tri lève, la passe met tout en file
+  sans ordre (log `ERROR`).
+- **Pas de doublon en file** : `FeedIndexingService.start` ne remet pas en file une datasource déjà en file ou en
+  lecture (log `INFO`, `false` rendu ; la ligne `Feeds queued: N of M` résume la passe). Clé de file : nom de
+  configuration et clés `FeedKeys` de ses URL, car un réseau donne une datasource par flux d'un marchand sous le même
+  nom. Vaut aussi pour les déclenchements manuels (`POST /feeds/by-key`...).
+- **Limite** : la clé change avec l'URL ou le nom de configuration. Une rotation de la clé Awin ou Effinity (portée
+  par l'URL) ou un programme renommé par le réseau ouvrent une nouvelle entrée, lue comme jamais lue.
+
 ## Marchands avec offre par verticale (GOU-4686)
 
 `price.datasources` (`keyword`) porte les noms des datasources des offres courantes de la fiche. Recalculé avec

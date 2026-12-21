@@ -1,0 +1,45 @@
+package org.open4goods.services.feedservice.service;
+
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
+
+/**
+ * Told when the read of a feed URL starts and ends, so that the owning application can keep a journal of the reads
+ * per feed (GOU-4801). Feeds are identified by their {@link FeedKeys} key, never by their URL, which can carry an API
+ * key.
+ *
+ * <p>Each {@link #readStarted} is followed by at most one {@link #readEnded} with the same key and start date: none
+ * when the JVM stops before the end of the read.
+ */
+public interface FeedReadListener {
+
+	/** Listener that does nothing, used when the application registers none. */
+	FeedReadListener NONE = new FeedReadListener() {
+		@Override
+		public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+		}
+
+		@Override
+		public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+		}
+	};
+
+	/**
+	 * Called before the download of a feed URL.
+	 *
+	 * @param feedKey              key of the feed ({@link FeedKeys})
+	 * @param datasourceConfigName datasource configuration of the feed
+	 * @param startedAt            start of the read (epoch ms), which identifies it
+	 */
+	void readStarted(String feedKey, String datasourceConfigName, long startedAt);
+
+	/**
+	 * Called once the read of a feed URL ends, or when the api stops during it ({@link FeedReadOutcome#INTERRUPTED}).
+	 *
+	 * @param feedKey       key of the feed ({@link FeedKeys})
+	 * @param startedAt     start of the read, as given to {@link #readStarted}
+	 * @param outcome       outcome of the read
+	 * @param linesRead     lines read from the file
+	 * @param offersIndexed offers sent to indexation
+	 */
+	void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed);
+}

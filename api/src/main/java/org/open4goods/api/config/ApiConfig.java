@@ -20,6 +20,7 @@ import org.open4goods.api.services.EprelMatchMetrics;
 import org.open4goods.api.services.ImpactScoreBatchGuard;
 import org.open4goods.api.services.CompletionFacadeService;
 import org.open4goods.api.services.DatasourceOfferActivityService;
+import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.backfill.BackfillEngine;
 import org.open4goods.api.services.backfill.BackfillService;
@@ -271,9 +272,10 @@ public class ApiConfig {
 
 	@Bean
 	BatchService batchService(BatchRunningMarker batchRunningMarker, ImpactScoreBatchGuard impactScoreBatchGuard, EprelMatchMetrics eprelMatchMetrics, AggregationFacadeService aggregationFacadeService, CompletionFacadeService completionFacadeService, VerticalsConfigService verticalsConfigService, ProductRepository productRepository, FeedIndexingService feedIndexingService, FeedService feedService, SerialisationService serialisationService, ResourceService resourceService, ImpactScoreSnapshotRepository impactScoreSnapshotRepository,
-			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget) {
+			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String reindexTarget, FeedReadJournalService feedReadJournalService) {
 		BatchService batchService = new BatchService(aggregationFacadeService, completionFacadeService, verticalsConfigService, productRepository,  feedIndexingService, feedService, serialisationService, resourceService, apiProperties);
 		batchService.setBatchRunningMarker(batchRunningMarker);
+		batchService.setFeedReadJournal(feedReadJournalService);
 		batchService.setImpactScoreGuard(impactScoreBatchGuard);
 		batchService.setEprelMatchMetrics(eprelMatchMetrics);
 		batchService.setImpactScoreSnapshotRepository(impactScoreSnapshotRepository);
@@ -638,6 +640,11 @@ public class ApiConfig {
 	}
 
 	@Bean
+	FeedReadJournalService feedReadJournalService() {
+		return new FeedReadJournalService(Path.of(apiProperties.getFeedReadJournalFile()), Clock.systemUTC());
+	}
+
+	@Bean
 	DataFragmentStoreService dataFragmentStoreService(final ApiProperties config, @Autowired StandardiserService standardiserService, @Autowired AggregationFacadeService generationService, @Autowired ProductRepository aggregatedDataRepository, @Autowired BarcodeValidationService barcodeValidationService, DatasourceOfferActivityService datasourceOfferActivityService) {
 		return new DataFragmentStoreService(standardiserService, generationService, aggregatedDataRepository, barcodeValidationService, config.getIndexationConfig(), datasourceOfferActivityService);
 	}
@@ -712,11 +719,15 @@ public class ApiConfig {
 	@Bean
 	FeedIndexingService feedIndexingService(FeedIndexingProperties feedIndexingProperties,
 			DataFragmentCompletionService completionService, DataFragmentIndexer dataFragmentIndexer,
-			RemoteFileCachingService remoteFileCachingService, BatchRunningMarker batchRunningMarker) {
+			RemoteFileCachingService remoteFileCachingService, BatchRunningMarker batchRunningMarker,
+			FeedReadJournalService feedReadJournalService) {
 		FeedIndexingService feedIndexingService = new FeedIndexingService(feedIndexingProperties, completionService,
 				dataFragmentIndexer, remoteFileCachingService, apiProperties.logsFolder());
 		// A deployment defers the api restart while feeds are queued or imported (GOU-3118)
 		feedIndexingService.setActivityListener(batchRunningMarker.feedIndexingActivity());
+		// Journal of the reads per feed URL (GOU-4801). As a dependency of this bean, it is destroyed after it, so the
+		// reads cut by the shutdown are written as INTERRUPTED
+		feedIndexingService.setReadListener(feedReadJournalService);
 		return feedIndexingService;
 	}
 
