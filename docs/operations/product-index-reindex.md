@@ -87,6 +87,13 @@ to `product-mappings-lean.json` (`enabled: false` for a legacy object) by a Dev
 PR, delete `<new>`, `products-next` and `products-next-replay` (nothing is
 copied yet), and start again at step 3 with the new release.
 
+This check reads root fields only. A release deployed between step 3 and the
+switch that adds a field under an existing object (GOU-4802:
+`price.offerFeedKeys` and `price.minPrice.feedKey`) puts it on `<old>` at the
+`api` restart, never on `<new>`, which already exists: put it on `<new>` before
+that restart, or deploy the release after the switch ("Deploy order for a new
+field" in [product-index-mapping.md](product-index-mapping.md)).
+
 ### 3. Property and api restart
 
 1. Stop the backfills and check that none runs: they write without the writer.

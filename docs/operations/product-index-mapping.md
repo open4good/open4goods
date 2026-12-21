@@ -128,7 +128,7 @@ it logs an ERROR and stops starting. Check on beta, read only, that a new key
 adds no field: the number of fields of `GET products/_mapping` before and
 after a batch that writes it.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -147,8 +147,23 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword,
    `.../_mapping/field/sourceAttributions` for the `sourceAttributions`
    object, `.../_mapping/field/price.datasources` for the `price.datasources`
-   keyword).
+   keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
+   for the two feed key keywords). The vertical indexes get the same
+   additive fields at the same startup (`VerticalIndexManager`, action
+   `MAPPING_UPDATED`): check one with
+   `GET products-v-tv/_mapping/field/price.offerFeedKeys`.
 4. Only then let the batch run. On beta first, then production.
+
+During a clean reindex ([product-index-reindex.md](product-index-reindex.md)),
+the new global index already created is **not** given a new field at the
+`api` startup: `GlobalReindexService` creates it only when absent. A release
+that adds a field to documents (GOU-4802: every product write carries
+`price.offerFeedKeys`) would then have its double writes to `products-next`
+refused by the `strict` mapping (counted and logged at ERROR, not replayed),
+and the `_reindex` copy would stop on the first source document holding the
+field. Either deploy such a release after the switch, or put the field on the
+new index first (`PUT <new>/_mapping` with the new properties, index admin
+account), then restart the `api`.
 
 If step 2 fails, the batch rejects every product it scores until the next
 successful `api` restart: restart the `api` (see "After an ERROR") before the
