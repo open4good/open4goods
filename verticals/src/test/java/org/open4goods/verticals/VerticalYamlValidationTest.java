@@ -828,6 +828,24 @@ class VerticalYamlValidationTest {
     }
 
     /**
+     * GOU-4735: a derived criterion has no attribute of its key, its composite comes from its own
+     * {@code participateInScores} only. Without it, the product page ranks it under "Divers"
+     * ({@code OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT}, beta of 2026-12-20).
+     */
+    @Test
+    void everyDerivedCriterionParticipatesInAComposite() {
+        assertThat(scoredVerticals()).allSatisfy(config -> config.getAttributesConfig().getConfigs().stream()
+            .filter(attribute -> attribute.isAsScore() && attribute.isDerivedScore())
+            .forEach(attribute -> assertThat(attribute.getParticipateInScores())
+                .as("participateInScores of the derived criterion %s.%s", config.getId(), attribute.getKey())
+                .isNotEmpty()));
+
+        AttributeConfig oven = verticalsConfigService.getConfigById("oven").getAttributesConfig()
+            .getAttributeConfigByKey("OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT");
+        assertThat(oven.getParticipateInScores()).containsExactly("ENERGY_CONSUMPTION");
+    }
+
+    /**
      * GOU-1884, gate 3 (GOU-2186): the tv V2 matrix rates energy per screen area and in raw SDR watts.
      * {@code DIAGONALE_POUCES} and the HDR watts leave it (weights checked by {@link #everyRealVerticalHasAV2MatrixWithoutDataQuality()}); the energy block keeps its V1
      * weight, before renormalisation.

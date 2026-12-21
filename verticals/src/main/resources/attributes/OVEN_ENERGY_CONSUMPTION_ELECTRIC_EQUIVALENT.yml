@@ -45,5 +45,8 @@ scoreDescription:
 scoreUtility:
   fr: "Compare la consommation des fours électriques et au gaz sur la même base : un four au gaz n'est plus noté sur ses kWh de gaz face aux kWh d'électricité des autres."
   en: "Compares electric and gas ovens on the same basis: a gas oven is no longer rated on its gas kWh against the electric kWh of the others."
+# GOU-4735: grouped with the consumption it replaces, not under "Divers" on the product page.
+participateInScores:
+  - ENERGY_CONSUMPTION
 participateInACV:
   - USE

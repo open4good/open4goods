@@ -1959,6 +1959,7 @@
         "upperCase" : true
       },
       "participateInACV" : [ "USE" ],
+      "participateInScores" : [ "ENERGY_CONSUMPTION" ],
       "preferredSources" : [ "eprel", "icecat.biz" ],
       "referentials" : {
         "empty" : true

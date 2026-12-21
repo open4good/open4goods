@@ -303,6 +303,7 @@ import {
   resolveImpactCriterionLabel,
 } from '~/utils/_impact-score-brand-part'
 import type { ScoreView } from '~/components/product/impact/impact-types'
+import { resolveComputedCriterionValue } from '~/components/product/impact/impact-criterion-value'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
 import {
   isBackendNotFoundError,
@@ -1273,9 +1274,10 @@ const impactScores = computed(() => {
     const attribute = normalizedScoreId
       ? findIndexedAttribute(normalizedScoreId)
       : null
+    // A computed criterion has no indexed attribute of its key: its value is the score's (GOU-4735).
     const attributeValue = attribute
       ? resolveIndexedAttributeValue(attribute)
-      : null
+      : resolveComputedCriterionValue(score, attributeConfig)
     const attributeSourcing = attribute?.sourcing ?? null
     const attributeSuffix = attributeConfig?.suffix ?? null
     const aggregates =
