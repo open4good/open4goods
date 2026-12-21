@@ -30,7 +30,8 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ]
 const SEARCH_BANNER_MAX_HEIGHT = 213
-// Without a query, the longer title takes two lines in the 1 200 px page column (measured, GOU-4010).
+// Without a query, measured with the v1 title on two lines in the 1 200 px page column (GOU-4010). The v2 title,
+// on by default since GOU-4820, takes one line: 209 px.
 const SEARCH_NO_QUERY_BANNER_MAX_HEIGHT = 259
 
 test.use({ baseURL: DESIGN_V1_URL })
@@ -174,7 +175,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 /**
  * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
- * content edge of `search-page__results` (1 200 px column, 16 px gutter), 136 px at 1440 px. Under 1 216 px
+ * content edge of the page column (1 200 px, 16 px gutter), 136 px at 1440 px. Under 1 216 px
  * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
  * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages
  * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). The search page v2, on by default since

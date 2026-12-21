@@ -2761,8 +2761,8 @@ const clearAllFilters = () => {
     max-width: none
     padding-inline: var(--category-page-gutter)
 
-  // DA v1 (GOU-4020): the page column of the search results, so the content edge meets the one of the page
-  // banner, 136 px at 1440 px. Under it, the fluid gutter still sets the edge, as before.
+  // DA v1 (GOU-4020): the page column (`--layout-content-max-width`), so the content edge meets the one of the
+  // page banner, 136 px at 1440 px. Under it, the fluid gutter still sets the edge, as before.
   &__container--column
     max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16) + 2 * var(--category-page-gutter))
 
