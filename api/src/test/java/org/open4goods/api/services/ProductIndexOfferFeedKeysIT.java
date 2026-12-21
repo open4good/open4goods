@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -58,9 +59,9 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * {@link VerticalIndexManager}) from the production {@code product-mappings.json}:
  * <ul>
  * <li>on new indexes, the field is a searchable {@code keyword}, and {@code price.minPrice.feedKey} a stored one;</li>
- * <li>on indexes made before GOU-4802 (the production mapping without these two fields), a product carrying them is
- * refused by the {@code strict} mapping, then the next api startup adds them by {@code PUT _mapping}, without
- * reindexing nor rebuilding the vertical index;</li>
+ * <li>on indexes made before GOU-4802 (the production mapping without these two fields), every product is refused by
+ * the {@code strict} mapping, even one without feed key (its empty list is written), then the next api startup adds
+ * them by {@code PUT _mapping}, without reindexing nor rebuilding the vertical index;</li>
  * <li>a product written by a full save (Spring Data converter) and one given its offers by the partial price update
  * of the aggregation (Jackson) are found by a {@code term} query on the key of their feed, in both indexes.</li>
  * </ul>
@@ -152,6 +153,15 @@ class ProductIndexOfferFeedKeysIT {
         // The strict root refuses the field until the api has put the mapping: deploy the api first
         assertThatThrownBy(() -> operations.save(fromFeeds)).hasMessageContaining("strict_dynamic_mapping_exception")
                 .hasMessageMatching("(?s).*dynamic introduction of \\[(feedKey|offerFeedKeys)\\] within \\[price.*");
+        // So is a product without any feed key, its empty list included, by a full write and by a partial update
+        assertThatThrownBy(() -> operations.save(product(4L, prices(offer("ldlc.com", 999.0, null)))))
+                .hasMessageContaining("dynamic introduction of [offerFeedKeys] within [price]");
+        client.index(i -> i.index(Product.DEFAULT_REPO).id("5").withJson(new StringReader("{\"id\": 5}")));
+        ProductPartialUpdateHolder withoutFeed = new ProductPartialUpdateHolder(5L, null);
+        withoutFeed.addChange(ProductPartialUpdateField.PRICE, prices(offer("ldlc.com", 999.0, null)));
+        assertThatThrownBy(() -> new ProductRepository(operations, List.of(VERTICAL))
+                .bulkUpdateDocument(List.of(withoutFeed)))
+                .hasMessageContaining("dynamic introduction of [offerFeedKeys] within [price]");
 
         // Next api startup: the field is added to both live indexes, no new vertical index
         assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
