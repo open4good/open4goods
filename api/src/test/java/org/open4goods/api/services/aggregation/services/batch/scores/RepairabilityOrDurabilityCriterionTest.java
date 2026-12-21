@@ -13,12 +13,19 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
 import org.open4goods.brand.service.BrandService;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.Attribute;
 import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
@@ -36,6 +43,10 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
  * {@code DURABILITY_INDEX} when it is filled in, else {@code REPAIRABILITY_INDEX}, on a fixed 0-10 scale, and is
  * absent, its weight redistributed, without any of them. Runs the real scoring chain, in production order, on the
  * real configurations and on one real product per vertical.
+ * <p>
+ * GOU-4668: the durability index is legal for tv and washing-machine only. The dishwasher matrix does not list
+ * {@code DURABILITY_INDEX}, so there the criterion is the official repairability index alone, whatever a merchant
+ * states.
  */
 class RepairabilityOrDurabilityCriterionTest {
 
@@ -49,21 +60,30 @@ class RepairabilityOrDurabilityCriterionTest {
     private static final long BOTH = 3L;
     private static final long NONE = 4L;
     private static final long UNPARSEABLE_DURABILITY = 5L;
+    private static final long MERCHANT_DURABILITY = 6L;
+    private static final long INDEXED_DURABILITY = 7L;
 
     private static final String FIXTURES = "impactscore/repairability-or-durability-products.properties";
 
     static Stream<VerticalConfig> verticals() throws Exception {
+        return Stream.of("tv", "washing-machine", "dishwasher").map(RepairabilityOrDurabilityCriterionTest::vertical);
+    }
+
+    /** The verticals where the durability index is legal, the only ones whose matrix lists it. */
+    static Stream<VerticalConfig> durabilityVerticals() throws Exception {
+        return Stream.of("tv", "washing-machine").map(RepairabilityOrDurabilityCriterionTest::vertical);
+    }
+
+    private static VerticalConfig vertical(String id) {
         VerticalsConfigService service = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
-        return Stream.of("tv", "washing-machine", "dishwasher").map(id -> {
-            VerticalConfig vertical = service.getConfigById(id);
-            assertThat(vertical).as("vertical %s", id).isNotNull();
-            return vertical;
-        });
+        VerticalConfig vertical = service.getConfigById(id);
+        assertThat(vertical).as("vertical %s", id).isNotNull();
+        return vertical;
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("verticals")
+    @MethodSource("durabilityVerticals")
     void v2TakesTheDurabilityIndexElseTheRepairabilityIndexOnAFixedScale(VerticalConfig vertical) throws Exception {
         Properties fixtures = fixtures();
         long realId = Long.parseLong(fixtures.getProperty(vertical.getId() + ".gtin"));
@@ -115,6 +135,45 @@ class RepairabilityOrDurabilityCriterionTest {
         Score composite = real.getScores().get(COMPOSITE);
         assertThat(composite).isNotNull();
         assertThat(composite.getAggregates()).containsKey(CRITERION).doesNotContainKey(REPAIRABILITY);
+    }
+
+    @Test
+    void onADishwasherAMerchantDurabilityIndexNeverReplacesTheOfficialRepairabilityIndex() throws Exception {
+        VerticalConfig dishwasher = vertical("dishwasher");
+        assertThat(dishwasher.getAttributesConfig().getAttributeConfigByKey(DURABILITY)).isNull();
+        Properties fixtures = fixtures();
+        long realId = Long.parseLong(fixtures.getProperty("dishwasher.gtin"));
+
+        // The real aggregation: an official repairability index and a merchant durability index
+        Product merchant = new Product(MERCHANT_DURABILITY);
+        addRaw(merchant, "Indice de réparabilité", "6", "fr-indice-reparabilite");
+        addRaw(merchant, "Indice de durabilité", "9", "some-merchant.com");
+        aggregation().onProduct(merchant, dishwasher);
+        assertThat(merchant.getAttributes().getIndexed()).containsKey(REPAIRABILITY).doesNotContainKey(DURABILITY);
+        realProduct(fixtures, "dishwasher.", MERCHANT_DURABILITY).getAttributes().getIndexed().forEach(
+                (key, value) -> merchant.getAttributes().getIndexed().putIfAbsent(key, value));
+
+        // The same raw attributes on a washing machine, where the durability index is legal: unchanged
+        Product washingMachine = new Product(MERCHANT_DURABILITY);
+        addRaw(washingMachine, "Indice de réparabilité", "6", "fr-indice-reparabilite");
+        addRaw(washingMachine, "Indice de durabilité", "9", "some-merchant.com");
+        aggregation().onProduct(washingMachine, vertical("washing-machine"));
+        assertThat(washingMachine.getAttributes().getIndexed().get(DURABILITY).getValue()).isEqualTo("9");
+
+        List<Product> products = new ArrayList<>();
+        products.add(realProduct(fixtures, "dishwasher.", realId));
+        products.add(merchant);
+        // An indexed durability index kept from an aggregation before the matrix change: skipped as well
+        products.add(withIndices(realProduct(fixtures, "dishwasher.", INDEXED_DURABILITY), "9", "6"));
+        products.add(withIndices(realProduct(fixtures, "dishwasher.", DURABILITY_ONLY), "7", null));
+
+        withV2(dishwasher, () -> score(dishwasher, products));
+
+        assertDerived(product(products, MERCHANT_DURABILITY), 6.0, REPAIRABILITY);
+        assertDerived(product(products, INDEXED_DURABILITY), 6.0, REPAIRABILITY);
+        Product durabilityOnly = product(products, DURABILITY_ONLY);
+        assertThat(durabilityOnly.getScores()).doesNotContainKey(CRITERION);
+        assertThat(durabilityOnly.getImpactScoreMeta().getRealCriteria()).doesNotContain(CRITERION, DURABILITY);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -182,6 +241,19 @@ class RepairabilityOrDurabilityCriterionTest {
             indexed.put(REPAIRABILITY, new IndexedAttribute(REPAIRABILITY, repairability));
         }
         return product;
+    }
+
+    private static AttributeRealtimeAggregationService aggregation() {
+        return new AttributeRealtimeAggregationService(mock(BrandService.class),
+                LoggerFactory.getLogger(RepairabilityOrDurabilityCriterionTest.class), mock(IcecatFeatureResolver.class),
+                ShippedSourceClasses.RESOLVER);
+    }
+
+    private static void addRaw(Product product, String name, String value, String datasource) {
+        ProductAttribute attribute = new ProductAttribute();
+        attribute.setName(name);
+        attribute.addSourceAttribute(new SourcedAttribute(new Attribute(name, value), datasource));
+        product.getAttributes().getAll().put(name, attribute);
     }
 
     private static void score(VerticalConfig vertical, List<Product> products) {

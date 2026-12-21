@@ -9,6 +9,9 @@
 # It is never read from merchant data (no synonym) and is computed only while
 # a matrix weights it: the V2 matrices of tv, washing-machine and dishwasher
 # (GOU-3309). V1 keeps REPAIRABILITY_INDEX (MINMAX_OBSERVED).
+# A source missing from the attribute matrix of the vertical is skipped: the
+# dishwasher matrix does not list DURABILITY_INDEX, so there the criterion is
+# the repairability index only (GOU-4668).
 # ============================================================================
 
 key: "REPAIRABILITY_OR_DURABILITY_INDEX"

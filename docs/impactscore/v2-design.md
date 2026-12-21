@@ -324,7 +324,11 @@ matrices of `tv` and `washing-machine` therefore weight a single derived
 criterion, `REPAIRABILITY_OR_DURABILITY_INDEX`, with the former weight of
 `REPAIRABILITY_INDEX`. The `dishwasher` V2 follows (GOU-3309), with the
 activation of the data.gouv repairability index (`fr-indice-reparabilite`):
-the fixed 0-10 scale reads the legal score as is.
+the fixed 0-10 scale reads the legal score as is. The durability index is legal
+for TV and washing machines only, so the `dishwasher` attribute matrix does not
+list `DURABILITY_INDEX` (GOU-4668): a merchant value is never indexed, the
+source without configuration is skipped, and the criterion is the repairability
+index alone.
 
 | Vertical | V2 weight | V1 |
 |---|---|---|

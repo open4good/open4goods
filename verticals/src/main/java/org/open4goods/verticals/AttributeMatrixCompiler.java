@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.open4goods.model.attribute.SourcableAttribute;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -16,6 +18,7 @@ import org.open4goods.model.vertical.matrix.MatrixSource;
 import org.open4goods.model.vertical.matrix.MatrixStatus;
 import org.open4goods.model.vertical.matrix.SourceClass;
 import org.open4goods.model.vertical.referential.IcecatFeatureReferential;
+import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -36,6 +39,10 @@ import tools.jackson.databind.ObjectMapper;
  * <li>{@code referentials.icecat}: the Icecat features of the {@code ICECAT} sources, in matrix order;</li>
  * <li>{@code numericMapping}: the catalogue scale of the vertical when {@code numericMappingByVertical} has one;</li>
  * <li>{@code governance}: the admitted source classes and values, read by the aggregation.</li>
+ * <li>{@code scoreSources} of a {@link ScoreDerivationMethod#FIRST_AVAILABLE} derived attribute: the catalogue
+ * sources the matrix lists, in catalogue order, so that a vertical where a source is not legal never reads it
+ * (GOU-4668: no {@code DURABILITY_INDEX} on a dishwasher). A source missing from the catalogue is kept for the
+ * validation to refuse, and so is the whole list when the matrix lists none of them.</li>
  * </ul>
  */
 final class AttributeMatrixCompiler {
@@ -64,6 +71,16 @@ final class AttributeMatrixCompiler {
 		List<AttributeConfig> configs = new ArrayList<>();
 		for (MatrixAttribute attribute : matrix.getAttributes()) {
 			configs.add(compile(matrix, attribute));
+		}
+		Set<String> listed = configs.stream().map(AttributeConfig::getKey).collect(Collectors.toSet());
+		for (AttributeConfig config : configs) {
+			if (config.isDerivedScore() && config.scoreDerivationMethod() == ScoreDerivationMethod.FIRST_AVAILABLE) {
+				List<String> sources = config.getScoreSources().stream()
+						.filter(source -> listed.contains(source) || !catalog.containsKey(source)).toList();
+				if (sources.stream().anyMatch(listed::contains)) {
+					config.setScoreSources(new ArrayList<>(sources));
+				}
+			}
 		}
 		AttributesConfig attributesConfig = new AttributesConfig(configs);
 		LinkedHashSet<String> featuredValues = new LinkedHashSet<>();
