@@ -177,7 +177,11 @@ never expose coordinates or a distance. The press articles (`news`, GOU-4474) co
 checked again before serving (`BrandNews.rejectionReason()`, `https`), last 12 months on an injected clock, 5 at most,
 never the `review`: never a controversy, never part of a score. `GET /brands/slugs` (GOU-4660) lists the brands
 `GET /brands/{slug}` serves, from the same `BrandPageService.servedBrands()`: never a second rule nor another source
-for the sitemap or the links. Rules in README "Brand pages endpoints".
+for the sitemap or the links. The product page link (`identity.brandSlug`, GOU-4661) comes from
+`BrandPageService.servedSlug` only (raw brand through `BrandService.resolve`, same `servedBrands()`): `null` when the
+brand page would answer 404, never a slug computed by the frontend. It reads the score cache only
+(`BrandScoreService.cachedScores`) and never computes: never call `scores()` from a product page path; the scheduled
+`refreshEnabledVerticals` fills the cache. Rules in README "Brand pages endpoints".
 
 Global search relevance is configured via `front.global-search.*` mapped by
 `GlobalSearchProperties` (accessory terms, ranking weights, long tail filter).

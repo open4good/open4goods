@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -102,7 +105,7 @@ class BrandsControllerTest {
                   "synonyms": [], "sources": [], "official-domains": ["samsung.com"] },
                 { "canonicalName": "CONTINENTAL EDISON", "normalizedName": "CONTINENTAL EDISON",
                   "company-id": null, "status": "reviewed",
-                  "synonyms": [], "sources": [], "official-domains": [] },
+                  "synonyms": ["Edison TV"], "sources": [], "official-domains": [] },
                 { "canonicalName": "BRANDT", "normalizedName": "BRANDT",
                   "company-id": null, "status": "reviewed",
                   "synonyms": [], "sources": [], "official-domains": ["brandt.com"] },
@@ -202,6 +205,7 @@ class BrandsControllerTest {
     private BrandScoreService brandScoreService;
     private BrandRecallService brandRecallService;
     private VerticalsConfigService verticals;
+    private BrandPageService brandPageService;
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -254,9 +258,9 @@ class BrandsControllerTest {
 
     private MockMvc mockMvc(BrandService brandService) {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        BrandPageService service = new BrandPageService(brandScoreService, brandService, verticals,
+        brandPageService = new BrandPageService(brandScoreService, brandService, verticals,
                 brandRecallService, properties, new ImpactScoreBrandSourceService(brandService, clock), clock);
-        return MockMvcBuilders.standaloneSetup(new BrandsController(service, properties))
+        return MockMvcBuilders.standaloneSetup(new BrandsController(brandPageService, properties))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
     }
@@ -948,6 +952,75 @@ class BrandsControllerTest {
         mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void servedSlug_isGivenIfAndOnlyIfTheBrandPageAnswers() throws Exception {
+        // GOU-4661: the raw brand of a product goes through BrandService.resolve (case, accents, synonyms) as in
+        // BrandScoreService; BOSCH and PROLINE are below the threshold but served; LIEBHERR is rated only in a
+        // disabled vertical; ACME has no rated product.
+        when(brandScoreService.scores("wine-cooler")).thenReturn(Optional.of(new VerticalBrandScores("wine-cooler", 8,
+                12.0, 1, List.of(new BrandScore("LIEBHERR", 8, 12.0, 1, List.of("LIEBHERR"))))));
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("SAMSUNG", "samsung");
+        expected.put("Samsung", "samsung");
+        expected.put(" samsung ", "samsung");
+        expected.put("Edison TV", "continental-edison");
+        expected.put("Continental Édison", "continental-edison");
+        expected.put("BOSCH", "bosch");
+        expected.put("proline", "proline");
+        expected.put("LIEBHERR", null);
+        expected.put("ACME", null);
+        expected.put("***", null);
+        expected.put("", null);
+        warmCache();
+
+        for (Map.Entry<String, String> entry : expected.entrySet()) {
+            assertThat(brandPageService.servedSlug(entry.getKey())).as(entry.getKey())
+                    .isEqualTo(Optional.ofNullable(entry.getValue()));
+        }
+        for (String slug : List.of("samsung", "continental-edison", "bosch", "proline")) {
+            mockMvc.perform(get("/brands/" + slug).param("domainLanguage", "fr")).andExpect(status().isOk());
+        }
+        for (String slug : List.of("liebherr", "acme")) {
+            mockMvc.perform(get("/brands/" + slug).param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void servedSlug_followsTheCachedScores() {
+        warmCache();
+        assertThat(brandPageService.servedSlug("BRANDT")).contains("brandt");
+
+        // Refreshed scores: BRANDT has no rated product any more, oven is no longer cached.
+        when(brandScoreService.cachedScores("tv")).thenReturn(Optional.of(new VerticalBrandScores("tv", 30, 13.5, 1,
+                List.of(new BrandScore("SAMSUNG", 30, 13.5, 1, List.of("SAMSUNG"))))));
+        when(brandScoreService.cachedScores("oven")).thenReturn(Optional.empty());
+        assertThat(brandPageService.servedSlug("BRANDT")).isEmpty();
+        assertThat(brandPageService.servedSlug("SAMSUNG")).contains("samsung");
+    }
+
+    @Test
+    void servedSlug_coldCache_isEmptyWithoutComputingTheScores() {
+        // GOU-4661: the product page reads the cache only; the brand page would compute and answer 200, the product
+        // page gives no link meanwhile, never a link to a 404.
+        assertThat(brandPageService.servedSlug("SAMSUNG")).isEmpty();
+        assertThat(brandPageService.servedSlug("BRANDT")).isEmpty();
+        verify(brandScoreService, never()).scores(anyString());
+    }
+
+    /** Cache filled by the scheduled refresh: the cached scores are the ones the brand pages read. */
+    private void warmCache() {
+        when(brandScoreService.cachedScores(anyString()))
+                .thenAnswer(invocation -> brandScoreService.scores(invocation.getArgument(0)));
+    }
+
+    @Test
+    void servedSlug_disabledFlag_isEmptyWithoutReadingScores() {
+        properties.setEnabled(false);
+
+        assertThat(brandPageService.servedSlug("SAMSUNG")).isEmpty();
+        verifyNoInteractions(brandScoreService);
     }
 
     @Test

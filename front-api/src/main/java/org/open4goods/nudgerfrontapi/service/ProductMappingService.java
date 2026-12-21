@@ -154,6 +154,7 @@ public class ProductMappingService {
     private final AmazonSearchLinkService amazonSearchLinkService;
     private final DatasourceAttributionService datasourceAttributionService;
     private final MerchantDomainsService merchantDomainsService;
+    private final BrandPageService brandPageService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -169,7 +170,8 @@ public class ProductMappingService {
             DatasourceAttributionService datasourceAttributionService,
             ProductFactualSummaryService productFactualSummaryService,
             ProductDuplicateGroupService productDuplicateGroupService,
-            MerchantDomainsService merchantDomainsService) {
+            MerchantDomainsService merchantDomainsService,
+            BrandPageService brandPageService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -185,6 +187,7 @@ public class ProductMappingService {
         this.amazonSearchLinkService = amazonSearchLinkService;
         this.datasourceAttributionService = datasourceAttributionService;
         this.merchantDomainsService = merchantDomainsService;
+        this.brandPageService = brandPageService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -511,10 +514,8 @@ public class ProductMappingService {
     }
 
     /**
-     * Map identity information such as alternate brand/model names.
-     */
-    /**
-     * Map identity information such as alternate brand/model names.
+     * Map identity information such as alternate brand/model names, and the slug of the brand page when
+     * {@link BrandPageService#servedSlug(String)} serves it (GOU-4661).
      *
      * @param product product being mapped
      * @param domainLanguage requested domain language
@@ -532,8 +533,10 @@ public class ProductMappingService {
                 ? Collections.emptySet()
                 : new LinkedHashSet<>(product.getAkaModels());
 
+        String brand = product.brand();
         return new ProductIdentityDto(
-                product.brand(),
+                brand,
+                brandPageService.servedSlug(brand).orElse(null),
                 product.model(),
                 resolvePreferredName(product, domainLanguage, locale),
                 safeCall(product::randomModel),
