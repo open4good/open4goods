@@ -13,6 +13,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.services.FeedReadJournalService.SettledRead;
@@ -52,10 +53,14 @@ import co.elastic.clients.json.JsonData;
  * ({@link PriceExpirySweepService#UPDATE_SCRIPT}: {@code noop} when {@code lastChange} moved since the read). In dry
  * run nothing is written.
  *
+ * <p>Each page read from the index takes the newer offer states still in the indexation queues: a settled read has
+ * handed its products to these queues, which may not have written them yet.
+ *
  * <p>Measure, one INFO line and one {@link FeedSweep} per feed ({@code GET /feeds/expiry}). {@code cameBack} counts
  * the products whose offer of the feed was expired at the previous sweep of the feed (in this JVM) and that the read
- * gave again: an upper bound of the wrong expiries, whatever their cause (failed aggregation batch, update lost by an
- * aggregation reading the index before an earlier write, merchant listing an offer again).
+ * gave again: an upper bound of the wrong expiries, whatever their cause (failed aggregation batch, product lookup
+ * failed, products rejected by Elasticsearch, update lost by an aggregation reading the index before an earlier write,
+ * merchant listing an offer again).
  */
 public class FeedReadSweepService {
 
@@ -89,8 +94,9 @@ public class FeedReadSweepService {
 	 * @param mode            {@code DRY_RUN}: counted only; {@code ON}: expired offers removed
 	 * @param products        products holding an offer of the feed
 	 * @param offers          offers of the feed within 48 h, shown or kept apart
-	 * @param expired         those seen before the start of the read
-	 * @param expiredShown    those of {@code price.offers}, shown on the site
+	 * @param offersShown     those of {@code price.offers}, shown on the site
+	 * @param expired         offers of the feed within 48 h seen before the start of the read
+	 * @param expiredShown    those of {@code price.offers}
 	 * @param updated         products written (mode on)
 	 * @param noop            products left as they were: changed since the read, or deleted (mode on)
 	 * @param failed          updates that failed (mode on)
@@ -100,8 +106,8 @@ public class FeedReadSweepService {
 	 * @param sweptAt         end of the sweep, epoch ms
 	 * @param durationMs      duration of the sweep
 	 */
-	public record FeedSweep(String feedKey, long readStartedAt, Mode mode, long products, long offers, long expired,
-			long expiredShown, long updated, long noop, long failed, long previousExpired, long cameBack, long sweptAt,
+	public record FeedSweep(String feedKey, long readStartedAt, Mode mode, long products, long offers,
+			long offersShown, long expired, long expiredShown, long updated, long noop, long failed, long previousExpired, long cameBack, long sweptAt,
 			long durationMs) {
 	}
 
@@ -134,7 +140,7 @@ public class FeedReadSweepService {
 			initialDelayString = "${api.offer-expiry.sweep-interval:PT5M}")
 	public void scheduledSweep() {
 		try {
-			sweepSettledReads(System.currentTimeMillis());
+			sweepSettledReads(System::currentTimeMillis);
 		} catch (RuntimeException e) {
 			logger.error("Sweep of the offers by feed read failed", e);
 		}
@@ -143,17 +149,17 @@ public class FeedReadSweepService {
 	/**
 	 * Settles the reads whose fragments are aggregated, then sweeps the feed of each one that is its last valid read.
 	 *
-	 * @param now current time, epoch millis
+	 * @param clock current time, epoch millis, read for each feed: a sweep can take a while
 	 * @return the sweeps run
 	 */
-	public List<FeedSweep> sweepSettledReads(long now) {
+	public List<FeedSweep> sweepSettledReads(LongSupplier clock) {
 		journal.settleReads();
 		List<FeedSweep> sweeps = new ArrayList<>();
 		for (SettledRead read : journal.drainSettledReads()) {
 			OptionalLong valid = offerExpiry.validReadStart(read.feedKey());
 			if (valid.isPresent() && valid.getAsLong() == read.startedAt()) {
 				try {
-					sweeps.add(sweep(read.feedKey(), read.startedAt(), now));
+					sweeps.add(sweep(read.feedKey(), read.startedAt(), clock.getAsLong()));
 				} catch (RuntimeException e) {
 					// Elasticsearch unavailable: the next valid read of the feed sweeps it, the other feeds go on
 					logger.error("Sweep of feed {} (read started at {}) failed: deferred to its next read",
@@ -168,7 +174,11 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * Sweeps the offers of a feed against a valid read of it.
+	 * Sweeps the offers of a feed against a valid read of it. Each page read from the index first gets the newest offer
+	 * state of its products still in the indexation queues ({@link ProductRepository#applyNewerOfferStates}): a read is
+	 * settled once its fragments are handed to these queues, not written. The products are not changed between the read
+	 * and this call, as the method requires, and a product taking a queued state takes its {@code lastChange} too, so
+	 * its update in mode on stays {@code noop} until the queued write is indexed.
 	 *
 	 * @param feedKey   key of the feed
 	 * @param readStart start of the read: the offers of the feed seen before it have expired
@@ -180,15 +190,20 @@ public class FeedReadSweepService {
 		long aliveSince = now - ProductRepository.VALID_UNTIL_DURATION;
 		Set<Long> previous = expiredProducts.getOrDefault(feedKey, Set.of());
 		Set<Long> expiredNow = new HashSet<>();
-		long products = 0, offers = 0, expired = 0, expiredShown = 0, updated = 0, noop = 0, failed = 0, cameBack = 0;
+		long products = 0, offers = 0, offersShown = 0, expired = 0, expiredShown = 0, updated = 0, noop = 0, failed = 0;
+		long cameBack = 0;
 		String firstFailure = null;
 		List<Object> after = null;
 		while (true) {
 			SearchHits<Product> hits = productRepository.search(query(feedKey, after), index);
 			List<ScriptedUpdate> updates = new ArrayList<>();
+			List<Product> page = new ArrayList<>();
 			for (SearchHit<Product> hit : hits.getSearchHits()) {
 				after = hit.getSortValues();
-				Product product = hit.getContent();
+				page.add(hit.getContent());
+			}
+			productRepository.applyNewerOfferStates(page);
+			for (Product product : page) {
 				products++;
 				List<AggregatedPrice> ofFeed = new ArrayList<>();
 				product.getPrice().getOffers().stream().filter(o -> feedKey.equals(o.getFeedKey())).forEach(ofFeed::add);
@@ -203,6 +218,7 @@ public class FeedReadSweepService {
 						continue;
 					}
 					offers++;
+					offersShown += i < shown ? 1 : 0;
 					fresh |= offer.getTimeStamp() >= readStart;
 					if (offer.getTimeStamp() < readStart) {
 						stale.add(offer);
@@ -244,12 +260,14 @@ public class FeedReadSweepService {
 			}
 		}
 		expiredProducts.put(feedKey, expiredNow);
-		FeedSweep sweep = new FeedSweep(feedKey, readStart, mode, products, offers, expired, expiredShown, updated, noop,
+		FeedSweep sweep = new FeedSweep(feedKey, readStart, mode, products, offers, offersShown, expired, expiredShown,
+				updated, noop,
 				failed, previous.size(), cameBack, System.currentTimeMillis(), System.currentTimeMillis() - started);
 		lastSweeps.put(feedKey, sweep);
-		logger.info("Sweep of feed {} ({}, read started at {}): {} products, {} offers, {} expired ({} shown), "
+		logger.info("Sweep of feed {} ({}, read started at {}): {} products, {} offers ({} shown), {} expired ({} shown), "
 				+ "{} updated, {} noop, {} failed, {} of {} previously expired came back in {} ms{}", feedKey, mode,
-				readStart, products, offers, expired, expiredShown, updated, noop, failed, cameBack, previous.size(),
+				readStart, products, offers, offersShown, expired, expiredShown, updated, noop, failed, cameBack,
+				previous.size(),
 				sweep.durationMs(), firstFailure == null ? "" : ", first failure: " + firstFailure);
 		return sweep;
 	}
@@ -262,10 +280,13 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * Removes the expired offers from the product, recomputes its prices and builds their guarded update.
+	 * Removes the expired offers from the product, recomputes its prices and builds their guarded update, on the
+	 * {@code lastChange} read from the index or taken from the queue.
 	 */
 	private ScriptedUpdate expire(Product product, Set<AggregatedPrice> stale, long now) {
 		long readVersion = product.getLastChange();
+		// A queued state shares its prices with the product waiting in the queue: change a copy
+		product.setPrice(BatchOfferMerger.copyOf(product.getPrice()));
 		product.getPrice().getOffers().removeIf(stale::contains);
 		product.getPrice().getFeedOffers().removeIf(stale::contains);
 		priceAggregation.refreshPrices(product, now);

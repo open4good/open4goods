@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -23,6 +24,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
+import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
@@ -30,12 +32,10 @@ import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
 import org.springframework.data.elasticsearch.client.elc.rest5_client.Rest5Clients;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
-import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.springframework.data.elasticsearch.core.query.Query;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -49,11 +49,12 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
  * GOU-4803: the sweep of the offers of a feed after a valid read of it, against a real Elasticsearch with the
- * production {@code product-mappings.json}. The products are found by {@code price.offerFeedKeys}, the offers of the
- * feed filtered in memory in {@code price.offers} and {@code price.feedOffers}. A dry run counts and writes nothing; in
- * mode on the expired offers leave the products, whose prices are recomputed and written by the guarded script, which
- * leaves a product changed between the read and the write as it is. The offers of another feed of the same merchant are
- * never touched. Run it with {@code mvn -pl api -am test -Dtest=FeedReadSweepServiceIT
+ * production {@code product-mappings.json}. The products are found by {@code price.offerFeedKeys}, then take the newer
+ * offer state still in the indexation queue, and the offers of the feed are filtered in memory in {@code price.offers}
+ * and {@code price.feedOffers}. A dry run counts and writes nothing; in mode on the expired offers leave the products,
+ * whose prices are recomputed and written by the guarded script, which leaves a product changed between the read and
+ * the write as it is, and a product whose newer state still waits in the queue too. The offers of another feed of the
+ * same merchant are never touched. Run it with {@code mvn -pl api -am test -Dtest=FeedReadSweepServiceIT
  * -Dsurefire.failIfNoSpecifiedTests=false} (Docker required).
  */
 @Testcontainers
@@ -63,17 +64,24 @@ class FeedReadSweepServiceIT {
 	private static final long STALE = 3_000_000_000_031L;
 	/** Offer of feed A seen during its read. */
 	private static final long FRESH = 3_000_000_000_032L;
-	/** Offer of feed A seen before its read, but the ingestion aggregates the product between the read and the write. */
+	/** Offer of feed A seen before its read, but the ingestion writes the product between the read and the write. */
 	private static final long CHANGED_MEANWHILE = 3_000_000_000_033L;
 	/** Offer of feed B of the same merchant, seen before the read of feed A: not selected. */
 	private static final long OTHER_FEED = 3_000_000_000_034L;
 	/** Offer of feed A seen before its read, kept apart; the fresh offer of feed B shown. */
 	private static final long KEPT_APART = 3_000_000_000_035L;
+	/** Offer of feed A seen before its read in the index, during it in the state waiting in the queue. */
+	private static final long QUEUED_FRESH = 3_000_000_000_036L;
+	/** Offer of feed A seen before its read, in the index and in a newer state waiting in the queue. */
+	private static final long QUEUED_STALE = 3_000_000_000_037L;
+	/** Offer of feed A seen before its read, shown; the fresh offer of feed B kept apart takes its place. */
+	private static final long REPLACED = 3_000_000_000_038L;
 
 	private static final long HOUR = Duration.ofHours(1).toMillis();
 	private static final long NOW = System.currentTimeMillis();
 	private static final long READ = NOW - 2 * HOUR;
 	private static final long LAST_CHANGE = NOW - HOUR;
+	private static final long QUEUED_LAST_CHANGE = NOW - HOUR / 4;
 	private static final long CONCURRENT_LAST_CHANGE = NOW - HOUR / 60;
 
 	private static final String FEED_A = FeedKeys.of("darty.yml", "https://feeds.example.org/darty.csv?key=secret");
@@ -102,22 +110,55 @@ class FeedReadSweepServiceIT {
 		operations = new ElasticsearchTemplate(client, converter);
 		operations.indexOps(Product.class).createWithMapping();
 
-		Product keptApart = product(KEPT_APART, offer("darty.com", 489.0, NOW - HOUR, FEED_B));
+		Product keptApart = product(KEPT_APART, LAST_CHANGE, offer("darty.com", 489.0, NOW - HOUR, FEED_B));
 		keptApart.getPrice().getFeedOffers().add(offer("darty.com", 479.0, NOW - 20 * HOUR, FEED_A));
 		keptApart.getPrice().refreshDatasources();
+		Product replaced = product(REPLACED, LAST_CHANGE, offer("darty.com", 479.0, NOW - 20 * HOUR, FEED_A));
+		replaced.getPrice().getFeedOffers().add(offer("darty.com", 489.0, NOW - HOUR, FEED_B));
+		replaced.getPrice().refreshDatasources();
 		operations.save(List.of(
-				product(STALE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A), offer("fnac.com", 649.0, NOW - HOUR, null)),
-				product(FRESH, offer("darty.com", 599.0, NOW - HOUR, FEED_A)),
-				product(CHANGED_MEANWHILE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A),
+				product(STALE, LAST_CHANGE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A),
 						offer("fnac.com", 649.0, NOW - HOUR, null)),
-				product(OTHER_FEED, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_B)), keptApart),
-				IndexCoordinates.of(Product.INDEX_ALIAS));
+				product(FRESH, LAST_CHANGE, offer("darty.com", 599.0, NOW - HOUR, FEED_A)),
+				product(CHANGED_MEANWHILE, LAST_CHANGE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A),
+						offer("fnac.com", 649.0, NOW - HOUR, null)),
+				product(OTHER_FEED, LAST_CHANGE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_B)), keptApart,
+				product(QUEUED_FRESH, LAST_CHANGE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A)),
+				product(QUEUED_STALE, LAST_CHANGE, offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A),
+						offer("fnac.com", 649.0, NOW - HOUR, null)),
+				replaced), IndexCoordinates.of(Product.INDEX_ALIAS));
 		refresh();
 	}
 
 	@Test
-	void aDryRunCountsThenOnExpiresTheOffersOfTheFeedAndKeepsConcurrentChanges() throws Exception {
+	void aDryRunCountsThenOnExpiresTheOffersOfTheFeedAndKeepsConcurrentAndQueuedChanges() throws Exception {
 		FeedReadJournalService journal = journal();
+		// The realtime aggregation queued newer states of two products, not indexed yet (no worker)
+		Product queuedFresh = product(QUEUED_FRESH, QUEUED_LAST_CHANGE,
+				offer("darty.com", 589.0, NOW - HOUR / 2, FEED_A));
+		Product queuedStale = product(QUEUED_STALE, QUEUED_LAST_CHANGE,
+				offer("darty.com", 599.0, NOW - 20 * HOUR, FEED_A), offer("fnac.com", 639.0, NOW - HOUR / 2, null));
+		// Reads like the production repository; once armed, the ingestion writes CHANGED_MEANWHILE once, after the
+		// page that read it took the queued states and before its bulk
+		AtomicBoolean armed = new AtomicBoolean();
+		AtomicBoolean changed = new AtomicBoolean();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations) {
+			@Override
+			public int applyNewerOfferStates(Collection<Product> products) {
+				int replacedCount = super.applyNewerOfferStates(products);
+				boolean readIt = products.stream().anyMatch(product -> product.getId() == CHANGED_MEANWHILE);
+				if (readIt && armed.get() && changed.compareAndSet(false, true)) {
+					try {
+						client.update(u -> u.index(Product.INDEX_ALIAS).id(String.valueOf(CHANGED_MEANWHILE))
+								.doc(Map.of("lastChange", CONCURRENT_LAST_CHANGE, "offersCount", 7)), Map.class);
+					} catch (Exception e) {
+						throw new IllegalStateException(e);
+					}
+				}
+				return replacedCount;
+			}
+		};
+		repository.addToFullindexationQueue(List.of(queuedFresh, queuedStale));
 
 		// Dry run: the counts, nothing written, one INFO line without the feed URL
 		Logger sweepLogger = (Logger) LoggerFactory.getLogger(FeedReadSweepService.class);
@@ -127,7 +168,7 @@ class FeedReadSweepServiceIT {
 		sweepLogger.setLevel(Level.INFO);
 		List<FeedSweep> dryRun;
 		try {
-			dryRun = service(new ProductRepository(operations), journal, Mode.DRY_RUN).sweepSettledReads(NOW);
+			dryRun = service(repository, journal, Mode.DRY_RUN).sweepSettledReads(() -> NOW);
 		} finally {
 			sweepLogger.detachAppender(logs);
 			sweepLogger.setLevel(null);
@@ -135,45 +176,29 @@ class FeedReadSweepServiceIT {
 		assertThat(logs.list).extracting(ILoggingEvent::getFormattedMessage)
 				.filteredOn(line -> line.startsWith("Sweep of feed "))
 				.singleElement().asString()
-				.contains(FEED_A, "4 products, 4 offers, 3 expired (2 shown)").doesNotContain("secret");
+				.contains(FEED_A, "7 products, 7 offers (6 shown), 5 expired (4 shown)").doesNotContain("secret");
 
+		// QUEUED_FRESH counts its queued fresh offer, not the expired one of the index
 		assertThat(dryRun).singleElement().satisfies(sweep -> {
 			assertThat(sweep.feedKey()).isEqualTo(FEED_A);
 			assertThat(sweep.readStartedAt()).isEqualTo(READ);
-			assertThat(List.of(sweep.products(), sweep.offers(), sweep.expired(), sweep.expiredShown()))
-					.containsExactly(4L, 4L, 3L, 2L);
+			assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(),
+					sweep.expiredShown())).containsExactly(7L, 7L, 6L, 5L, 4L);
 			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(0L, 0L, 0L);
 		});
 		assertThat(get(STALE).getPrice().getOffers()).hasSize(2);
 		assertThat(get(KEPT_APART).getPrice().getFeedOffers()).hasSize(1);
 
-		// On: reads like the production repository, then lets the ingestion aggregate CHANGED_MEANWHILE once, right
-		// after the page that read it and before its bulk
-		AtomicBoolean changed = new AtomicBoolean();
-		ProductRepository repository = new ProductRepository(operations) {
-			@Override
-			public SearchHits<Product> search(Query query, String indexName) {
-				SearchHits<Product> hits = super.search(query, indexName);
-				boolean readIt = hits.getSearchHits().stream()
-						.anyMatch(hit -> hit.getContent().getId() == CHANGED_MEANWHILE);
-				if (readIt && changed.compareAndSet(false, true)) {
-					try {
-						client.update(u -> u.index(indexName).id(String.valueOf(CHANGED_MEANWHILE))
-								.doc(Map.of("lastChange", CONCURRENT_LAST_CHANGE, "offersCount", 7)), Map.class);
-					} catch (Exception e) {
-						throw new IllegalStateException(e);
-					}
-				}
-				return hits;
-			}
-		};
+		// On
+		armed.set(true);
 		FeedReadSweepService on = service(repository, journal, Mode.ON);
 		FeedSweep sweep = on.sweep(FEED_A, READ, NOW);
 
-		assertThat(List.of(sweep.products(), sweep.offers(), sweep.expired(), sweep.expiredShown()))
-				.containsExactly(4L, 4L, 3L, 2L);
+		assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(), sweep.expiredShown()))
+				.containsExactly(7L, 7L, 6L, 5L, 4L);
 		assertThat(changed).isTrue();
-		assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(2L, 1L, 0L);
+		// STALE, KEPT_APART and REPLACED written; CHANGED_MEANWHILE and QUEUED_STALE left as they were
+		assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(3L, 2L, 0L);
 		Product stale = get(STALE);
 		assertThat(stale.getLastChange()).isEqualTo(LAST_CHANGE);
 		assertThat(stale.getOffersCount()).isEqualTo(1);
@@ -183,9 +208,27 @@ class FeedReadSweepServiceIT {
 		assertThat(keptApart.getPrice().getFeedOffers()).isEmpty();
 		assertThat(keptApart.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_B);
 		assertThat(keptApart.getPrice().getOfferFeedKeys()).containsExactly(FEED_B);
+		// The offer of feed B kept apart takes the place of the expired offer of feed A
+		Product replaced = get(REPLACED);
+		assertThat(replaced.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_B);
+		assertThat(replaced.getPrice().getFeedOffers()).isEmpty();
+		assertThat(replaced.getPrice().getMinPrice().getPrice()).isEqualTo(489.0);
+		assertThat(replaced.getPrice().getOfferFeedKeys()).containsExactly(FEED_B);
 		// The guard saw the new lastChange: the concurrent write is kept
 		assertThat(get(CHANGED_MEANWHILE).getOffersCount()).isEqualTo(7);
 		assertThat(get(CHANGED_MEANWHILE).getPrice().getOffers()).hasSize(2);
+		// Newer state in the queue: the update carried its lastChange, so the guard left the index as it was until the
+		// queue writes it; the queued product itself is not changed
+		Product queuedStaleIndexed = get(QUEUED_STALE);
+		assertThat(queuedStaleIndexed.getLastChange()).isEqualTo(LAST_CHANGE);
+		assertThat(queuedStaleIndexed.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey)
+				.containsExactlyInAnyOrder(FEED_A, null);
+		assertThat(queuedStale.getPrice().getOffers()).hasSize(2);
+		// Fresh offer of the feed in the queue: neither counted nor removed
+		assertThat(get(QUEUED_FRESH).getLastChange()).isEqualTo(LAST_CHANGE);
+		assertThat(get(QUEUED_FRESH).getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey)
+				.containsExactly(FEED_A);
+		assertThat(queuedFresh.getPrice().getOffers()).hasSize(1);
 		// Fresh offer of the feed, offer of another feed of the same merchant: untouched
 		assertThat(get(FRESH).getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_A);
 		assertThat(get(OTHER_FEED).getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_B);
@@ -198,8 +241,16 @@ class FeedReadSweepServiceIT {
 		operations.save(cameBack, IndexCoordinates.of(Product.INDEX_ALIAS));
 		refresh();
 		FeedSweep next = on.sweep(FEED_A, NOW - 3 * HOUR / 2, NOW);
-		assertThat(next.previousExpired()).isEqualTo(3);
+		assertThat(next.previousExpired()).isEqualTo(5);
 		assertThat(next.cameBack()).isEqualTo(1);
+	}
+
+	/** Indexation queues without workers: what is queued stays there. */
+	private static IndexationConfig withoutWorkers() {
+		IndexationConfig config = new IndexationConfig();
+		config.setProductWorkers(0);
+		config.setPartialProductWorkers(0);
+		return config;
 	}
 
 	/**
@@ -233,9 +284,9 @@ class FeedReadSweepServiceIT {
 				new OfferExpiryByFeedRead(mode, 0.7, journal));
 	}
 
-	private static Product product(long id, AggregatedPrice... offers) {
+	private static Product product(long id, long lastChange, AggregatedPrice... offers) {
 		Product product = new Product(id);
-		product.setLastChange(LAST_CHANGE);
+		product.setLastChange(lastChange);
 		product.getGtinInfos().setNormalizedGtin14(String.format("%014d", id));
 		for (AggregatedPrice offer : offers) {
 			product.getPrice().getOffers().add(offer);

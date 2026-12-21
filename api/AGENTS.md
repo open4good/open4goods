@@ -883,31 +883,48 @@ valeur liée : `off`, et le booléen YAML `off`, ne créent pas le bean ; rien n
    (lecture plus ancienne réglée dans le même passage, chute de volume, pas de lecture d'avant) : log `INFO`, rien.
    Un balayage en échec (Elasticsearch indisponible) est loggé en `ERROR` ; le flux attend sa lecture valide suivante,
    les autres flux passent.
-3. Balayage d'un flux : `term` sur `price.offerFeedKeys`, pages `search_after` (tri `stableSortTieBreak`), mêmes
-   champs lus que `PriceExpirySweepService`. En mémoire, les offres du flux dans `price.offers` et `price.feedOffers`
-   encore dans les 2 jours, et parmi elles celles vues avant le début de la lecture (expirées).
-4. En `on`, une fiche qui a une offre expirée la perd, `refreshPrices` recalcule ses prix (règle `on` complète) et le
-   script de `PriceExpirySweepService` (`UPDATE_SCRIPT`, garde sur `lastChange`) écrit `price` et `offersCount` :
-   `noop` si la fiche a changé depuis la lecture, l'agrégation suivante appliquant la même règle. En `dry-run`, rien
-   n'est écrit.
+3. Balayage d'un flux, à l'heure courante du flux : `term` sur `price.offerFeedKeys`, pages `search_after` (tri
+   `stableSortTieBreak`), mêmes champs lus que `PriceExpirySweepService`. Chaque page prend ensuite l'état d'offres
+   plus récent encore dans les files d'indexation (`applyNewerOfferStates`, GOU-1709, avec son `lastChange`) : une
+   lecture est réglée quand ses fiches sont remises à ces files (jusqu'à 5 000 chacune), pas écrites. Sans cela, une
+   fiche dont l'offre fraîche attend dans la file serait lue avec celle de la veille. La précondition de la méthode
+   tient : rien ne change la fiche entre sa lecture et l'appel. En mémoire, les offres du flux dans `price.offers` et
+   `price.feedOffers` encore dans les 2 jours, et parmi elles celles vues avant le début de la lecture (expirées).
+4. En `on`, une fiche qui a une offre expirée la perd (sur une copie des prix : ceux d'un état en file sont partagés
+   avec la fiche en file), `refreshPrices` recalcule ses prix (règle `on` complète) et le script de
+   `PriceExpirySweepService` (`UPDATE_SCRIPT`, garde sur `lastChange`) écrit `price` et `offersCount`. `noop` si la
+   fiche a changé depuis la lecture, ou si son état vient de la file : la mise à jour porte le `lastChange` de la file,
+   que l'index n'a pas tant que la file n'a pas écrit ; l'agrégation suivante applique la même règle. En `dry-run`,
+   rien n'est écrit.
 
-Mesure, en `dry-run` comme en `on` : une ligne `INFO` par flux (`Sweep of feed ... : N products, N offers, N expired
-(N shown), N updated, N noop, N failed, N of N previously expired came back`) et `GET /feeds/expiry` (rôle admin,
-`FeedController`), la dernière mesure de chaque flux dans cette JVM, triée par clé : `[{ feedKey, readStartedAt, mode,
-products, offers, expired, expiredShown, updated, noop, failed, previousExpired, cameBack, sweptAt, durationMs }]`,
-liste vide en `off`. `expiredShown` compte les expirées de `price.offers` (affichées). `cameBack` compte les fiches dont
-l'offre du flux était expirée au balayage d'avant du flux (au plus 10 000 fiches gardées par flux) et que la lecture a
-redonnée : une borne haute des expirations à tort, toutes causes confondues (lot en échec, mise à jour perdue, offre
-retirée puis remise par le marchand). Mesure en mémoire seulement : un redémarrage la vide, `cameBack` demande deux
-balayages du flux sans redémarrage entre eux. Lecture et décision :
+Mesure, en `dry-run` comme en `on` : une ligne `INFO` par flux (`Sweep of feed ... : N products, N offers (N shown),
+N expired (N shown), N updated, N noop, N failed, N of N previously expired came back`) et `GET /feeds/expiry` (rôle
+admin, `FeedController`), la dernière mesure de chaque flux dans cette JVM, triée par clé : `[{ feedKey, readStartedAt,
+mode, products, offers, offersShown, expired, expiredShown, updated, noop, failed, previousExpired, cameBack, sweptAt,
+durationMs }]`, liste vide en `off`. `offers` compte les offres du flux de `price.offers` et `price.feedOffers`,
+`offersShown` celles de `price.offers` seules (affichées) ; `expiredShown` les expirées de `price.offers`. La part des
+offres affichées qui expirent est `expiredShown / offersShown`. `cameBack` compte les fiches dont l'offre du flux était
+expirée au balayage d'avant du flux (au plus 10 000 fiches gardées par flux) et que la lecture a redonnée : une borne
+haute des expirations à tort, toutes causes confondues (lot en échec, `product lookup failed`, fiches rejetées par
+Elasticsearch, mise à jour perdue, offre retirée puis remise par le marchand). Mesure en mémoire seulement : un
+redémarrage la vide, `cameBack` demande deux balayages du flux sans redémarrage entre eux. Lecture et décision :
 [runbook](../docs/operations/offer-expiry-by-feed-read.md).
 
 Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService` : le balayage d'un gros flux occupe un
 des 5 fils du `TaskScheduler` de `ApiConfig` le temps de lire toutes ses fiches.
 
 Avant de passer en `on` :
-- Changer de mode demande un redémarrage, qui perd les lectures en attente de réglage : l'expiration part de la
-  première lecture terminée après lui.
+- Mesure : au moins deux nuits de lecture sans redémarrage de l'api entre elles, pour que `cameBack` ait un balayage
+  d'avant par flux (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
+  à un redémarrage ; la garder à côté du fichier du journal est un suivi, pas fait ici.
+- Charge : plafonner les fiches par passage ou donner au balayage un exécuteur dédié, pour qu'un gros flux n'occupe
+  pas un fil du `TaskScheduler` partagé pendant toute sa lecture.
+- Changer de mode demande un redémarrage, qui perd les lectures en attente de réglage, et le balayage ne part que des
+  lectures réglées après lui (la liste à balayer n'est pas écrite). Les lectures réglées avant restent dans le fichier
+  du journal avec leur `settledAt` : `dry-run` règle et écrit les lectures comme `on`, `off` jamais. De `dry-run` à
+  `on`, l'agrégation applique donc tout de suite la dernière lecture valide réglée en `dry-run` à chaque fiche qu'elle
+  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première lecture réglée après le
+  redémarrage.
 - `isExpired` interroge le journal (méthodes `synchronized`) pour chaque offre à chaque agrégation : à mémoriser par
   flux avant d'activer.
 - Mise à jour perdue, antérieure à GOU-4803 : `multiGetForAggregation` ne lit que l'index, pas les files d'indexation.

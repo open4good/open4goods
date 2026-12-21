@@ -56,7 +56,7 @@ class FeedControllerExpiryTest {
 	@WithMockUser(roles = "ADMIN")
 	void servesTheLastSweepOfEachFeed() throws Exception {
 		when(sweepService.lastSweeps()).thenReturn(
-				List.of(new FeedSweep(KEY, 1_000L, Mode.DRY_RUN, 40, 38, 5, 3, 0, 0, 0, 6, 2, 9_000L, 120L)));
+				List.of(new FeedSweep(KEY, 1_000L, Mode.DRY_RUN, 40, 38, 30, 5, 3, 0, 0, 0, 6, 2, 9_000L, 120L)));
 
 		mockMvc.perform(get("/feeds/expiry"))
 				.andExpect(status().isOk())
@@ -64,6 +64,7 @@ class FeedControllerExpiryTest {
 				.andExpect(jsonPath("$[0].readStartedAt").value(1_000L))
 				.andExpect(jsonPath("$[0].mode").value("DRY_RUN"))
 				.andExpect(jsonPath("$[0].offers").value(38))
+				.andExpect(jsonPath("$[0].offersShown").value(30))
 				.andExpect(jsonPath("$[0].expired").value(5))
 				.andExpect(jsonPath("$[0].expiredShown").value(3))
 				.andExpect(jsonPath("$[0].cameBack").value(2));
