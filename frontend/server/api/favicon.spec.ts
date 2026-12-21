@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Route /api/favicon (GOU-4636), mounted on a real H3 app as Nitro registers a
 // route file without a method suffix, and called over HTTP.
 import { once } from 'node:events'

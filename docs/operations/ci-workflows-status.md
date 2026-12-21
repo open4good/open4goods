@@ -464,6 +464,10 @@ Notes :
   - `checks` : `pnpm lint`, `pnpm lint:design` (compteur de la règle de lint
     de la DA dans le résumé du job, avertissements non bloquants, GOU-3880,
     `docs/design/outils/lint/README.md`), `pnpm typecheck`, `pnpm test --run`.
+  - Vitest (GOU-4808) : trois projets sur la même config Vite de Nuxt, `node`,
+    `happy-dom` et `nuxt`, choisis par dossier ou par suffixe (`*.dom.spec.ts`,
+    `*.nuxt.spec.ts`, `frontend/AGENTS.md`). Seul `nuxt` démarre l'app Nuxt
+    avant chaque fichier.
   - `build` : notes de version, `pnpm build`, budgets, ABI, bundle `.output`,
     smoke SSR et Playwright.
   - Plus de `pnpm generate` : il prérendait aussi `200.html`, `404.html` et les

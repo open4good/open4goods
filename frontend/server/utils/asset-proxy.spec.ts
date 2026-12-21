@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Routes /api/icon/[datasourceName] and /api/logo/[partnerName] (GOU-4599),
 // mounted on a real H3 app as Nitro registers a route file without a method
 // suffix, and called over HTTP with the raw request path.
