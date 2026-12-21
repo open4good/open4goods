@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.util.LinkedHashSet;
@@ -20,6 +21,7 @@ import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributesConfig;
@@ -41,6 +43,12 @@ class ProductSeoMetaServiceTest {
     private final ProductSeoMetaService service = new ProductSeoMetaService(
             new OfferFreshnessService(new OfferFreshnessProperties()),
             new ProductCommercialNameService(new CommercialNameProperties()));
+
+    /** Commercial name from the offers in the smartphones vertical, colour suffix of the shared titles (GOU-4033). */
+    private final ProductTitleCollisionService collisions = mock(ProductTitleCollisionService.class);
+    private final ProductSeoMetaService smartphoneService = new ProductSeoMetaService(
+            new OfferFreshnessService(new OfferFreshnessProperties()),
+            new ProductCommercialNameService(smartphoneCommercialNames()), collisions);
 
     @Test
     void regulatoryCommercialLabelOnlyForRegulatoryModelWithCommercialName() {
@@ -227,14 +235,15 @@ class ProductSeoMetaServiceTest {
     }
 
     @Test
-    void titleKeepsKeyFeatureWithShortSuffixWhenLongSuffixDoesNotFit() {
+    void titleDropsTheFeaturesBeforeTheLongSuffix() {
         Product product = product("HISENSE", "WD3I8043BBF2");
         index(product, "WASHING_CAPACITY", "8");
         index(product, "SPIN_SPEED", "1400");
 
         String title = service.buildMetaTitle(product, null, washingMachineConfig(), DomainLanguage.fr);
 
-        assertThat(title).isEqualTo("Hisense WD3I8043BBF2 : lave-linge 8 kg – avis et prix");
+        // GOU-4775: "… lave-linge 8 kg – avis, prix et impact" would need 64 characters
+        assertThat(title).isEqualTo("Hisense WD3I8043BBF2 : lave-linge – avis, prix et impact");
     }
 
     @Test
@@ -286,8 +295,151 @@ class ProductSeoMetaServiceTest {
 
         String title = service.buildMetaTitle(product, null, washingMachineConfig(), DomainLanguage.en);
 
-        // "… washing machine 8 kg – reviews and prices" would need 63 characters.
-        assertThat(title).isEqualTo("Hisense WD3I8043BBF2: washing machine – reviews and prices");
+        // "… washing machine – reviews, prices and impact" would need 66 characters.
+        assertThat(title).isEqualTo("Hisense WD3I8043BBF2: washing machine – prices and impact");
+    }
+
+    /** GOU-4775, Thomson CTH337NFWH in production: the feature goes before « impact ». */
+    @Test
+    void fridgeTitleDropsItsFeatureToKeepTheLongSuffix() {
+        Product product = product("THOMSON", "CTH337NFWH");
+        number(product, "TOTAL_VOLUME", 337);
+
+        // "… réfrigérateur 337 L – avis, prix et impact" would need 63 characters
+        assertThat(service.buildMetaTitle(product, null, fridgeConfig(), DomainLanguage.fr))
+                .isEqualTo("Thomson CTH337NFWH : réfrigérateur – avis, prix et impact");
+        // "… refrigerator – reviews, prices and impact" would need 61 characters
+        assertThat(service.buildMetaTitle(product, null, fridgeConfig(), DomainLanguage.en))
+                .isEqualTo("Thomson CTH337NFWH: refrigerator – prices and impact");
+    }
+
+    /** GOU-4775, Samsung Galaxy A57 in production: the capacity of the label is not repeated. */
+    @Test
+    void smartphoneTitleNeverRepeatsTheCapacityOfItsLabel() {
+        Product product = product("SAMSUNG", "SM-A576B/DS");
+        number(product, "STORAGE_CAPACITY", 128);
+        product.setOfferNames(new LinkedHashSet<>(List.of("Samsung Galaxy A57 - 128 Go - Bleu marine",
+                "Smartphone Samsung Galaxy A57 128 Go Bleu Marine naval", "Samsung Galaxy A57 Noir 128 Go")));
+
+        String fr = smartphoneService.buildMetaTitle(product, null, smartphoneConfig(), DomainLanguage.fr);
+        String en = smartphoneService.buildMetaTitle(product, null, smartphoneConfig(), DomainLanguage.en);
+
+        // "… smartphone – avis, prix et impact" would need 61 characters
+        assertThat(fr).isEqualTo("Samsung Galaxy A57 128 Go : smartphone – prix et impact");
+        assertThat(en).isEqualTo("Samsung Galaxy A57 128 GB: smartphone – prices and impact");
+    }
+
+    @Test
+    void featureAlreadyInTheLabelGivesWayToTheNextOne() {
+        Product product = product("FAIRPHONE", null);
+        number(product, "STORAGE_CAPACITY", 128);
+        number(product, "RAM_CAPACITY", 8);
+
+        // "8 Go" is not the end of "128 Go"
+        assertThat(service.buildMetaTitle(product, "Fairphone 5 128 Go", smartphoneConfig(), DomainLanguage.fr))
+                .isEqualTo("Fairphone 5 128 Go : smartphone 8 Go – avis, prix et impact");
+    }
+
+    /** GOU-4775, Motorola Edge 50 Neo in production: the colour goes first, then the features, never the suffix. */
+    @Test
+    void sharedTitleDropsItsColourFirst() {
+        VerticalConfig smartphones = smartphoneConfig();
+        Product motorola = coloured(product("MOTOROLA", null), "BLEU", smartphones);
+        number(motorola, "STORAGE_CAPACITY", 256);
+        number(motorola, "RAM_CAPACITY", 8);
+        Product redmi = coloured(product("XIAOMI", null), "NOIR", smartphones);
+        number(redmi, "STORAGE_CAPACITY", 128);
+        Product xiaomi = coloured(product("XIAOMI", null), "NOIR", smartphones);
+
+        assertThat(smartphoneService.withColorSuffix(motorola, smartphones, DomainLanguage.fr,
+                "Motorola Edge 50 Neo 5G 256 Go")).isEqualTo("Motorola Edge 50 Neo 5G 256 Go Bleu");
+        assertThat(smartphoneService.buildMetaTitle(motorola, "MOTOROLA Edge 50 Neo 5G 256 Go", smartphones,
+                DomainLanguage.fr)).isEqualTo("Motorola Edge 50 Neo 5G 256 Go : smartphone – prix et impact")
+                .hasSize(ProductSeoMetaService.MAX_TITLE_LENGTH);
+        // "Xiaomi Redmi 15C Noir : smartphone 128 Go – avis, prix et impact" would need 64 characters
+        assertThat(smartphoneService.buildMetaTitle(redmi, "Xiaomi Redmi 15C", smartphones, DomainLanguage.fr))
+                .isEqualTo("Xiaomi Redmi 15C : smartphone 128 Go – avis, prix et impact");
+        assertThat(smartphoneService.buildMetaTitle(xiaomi, "Xiaomi 15", smartphones, DomainLanguage.fr))
+                .isEqualTo("Xiaomi 15 Noir : smartphone – avis, prix et impact");
+    }
+
+    /**
+     * GOU-4775: at most 60 characters whatever the length of the name, never « avis et prix », and a suffix whenever
+     * « <label> : <type> – prix et impact » fits.
+     */
+    @Test
+    void titleKeepsASuffixWheneverTheShortOneFits() {
+        for (int length = 1; length <= 70; length++) {
+            String model = "X".repeat(length);
+            Product product = product("LG", model);
+            number(product, "WASHING_CAPACITY", 8);
+            number(product, "SPIN_SPEED", 1400);
+            for (DomainLanguage language : List.of(DomainLanguage.fr, DomainLanguage.en)) {
+                boolean fr = language == DomainLanguage.fr;
+                String typed = "LG " + model + (fr ? " : lave-linge" : ": washing machine");
+                String shortSuffix = fr ? " – prix et impact" : " – prices and impact";
+
+                String title = service.buildMetaTitle(product, null, washingMachineConfig(), language);
+
+                assertThat(title).as(title).hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_TITLE_LENGTH)
+                        .doesNotContain("avis et prix", "reviews and prices");
+                if ((typed + shortSuffix).length() <= ProductSeoMetaService.MAX_TITLE_LENGTH) {
+                    assertThat(title).as(title).startsWith(typed).endsWith(" impact");
+                }
+            }
+        }
+    }
+
+    /** GOU-4775, Electrolux E62LB200S in production: the range of the JSON-LD AggregateOffer, not of every offer. */
+    @Test
+    void descriptionPriceRangeIsTheRangeOfTheHeadlineConditionBucket() {
+        Product product = product("ELECTROLUX", "E62LB200S 911572124");
+        // Every offer: 412,99 to 723,69 €. The headline offer is second-hand: its bucket goes from 412,99 to 479 €.
+        withOffers(product, offer(412.99, ProductCondition.OCCASION), offer(479, ProductCondition.REFURBISHED),
+                offer(454.99, ProductCondition.NEW), offer(723.69, ProductCondition.NEW));
+
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+                .isEqualTo("Electrolux E62LB200S, lave-vaisselle : prix de 412,99 à 479 €. Comparez les offres sur Nudger.");
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
+                .isEqualTo("Electrolux E62LB200S, dishwasher: prices from €412.99 to €479. Compare offers on Nudger.");
+
+        // Without second-hand offer, the headline offer is new: the new offers only
+        withOffers(product, offer(454.99, ProductCondition.NEW), offer(723.69, ProductCondition.NEW));
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+                .contains("prix de 454,99 à 723,69 €");
+    }
+
+    @Test
+    void descriptionPriceRangeLeavesOutTheOffersTheJsonLdLeavesOut() {
+        Product product = product("ELECTROLUX", "E62LB200S");
+        AggregatedPrice outOfStock = offer(399, ProductCondition.OCCASION);
+        outOfStock.setQuantityInStock(0);
+        AggregatedPrice withoutUrl = offer(405, ProductCondition.OCCASION);
+        withoutUrl.setUrl(null);
+        withOffers(product, outOfStock, withoutUrl, offer(412.99, ProductCondition.OCCASION),
+                offer(479, ProductCondition.REFURBISHED), offer(723.69, ProductCondition.NEW));
+
+        assertThat(service.buildMetaDescription(product, null, null, DomainLanguage.fr))
+                .isEqualTo("Electrolux E62LB200S : prix de 412,99 à 479 €. Comparez les offres sur Nudger.");
+
+        // The page lists no offer without condition: no price, as no AggregateOffer
+        withOffers(product, offer(499, null));
+        assertThat(service.buildMetaDescription(product, null, null, DomainLanguage.fr))
+                .isEqualTo("Electrolux E62LB200S : avis, prix et caractéristiques. Comparez les offres sur Nudger.");
+    }
+
+    /** GOU-4775: « 13,8/20 » in French, « 13.8/20 » in English. */
+    @Test
+    void descriptionScoreUsesTheDecimalSeparatorOfTheLanguage() {
+        Product product = product("ELECTROLUX", "E62LB200S");
+        product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.8)));
+        offers(product, 499);
+
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.fr))
+                .isEqualTo("Electrolux E62LB200S, lave-vaisselle : score impact 13,8/20, prix : 499 €. "
+                        + "Comparez les offres sur Nudger.");
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), DomainLanguage.en))
+                .isEqualTo("Electrolux E62LB200S, dishwasher: impact score 13.8/20, price: €499. Compare offers on Nudger.");
     }
 
     @Test
@@ -643,20 +795,31 @@ class ProductSeoMetaServiceTest {
         product.getAttributes().getIndexed().put(key, new IndexedAttribute(key, value));
     }
 
+    /** New offers, listed by the page: with a condition and a URL. */
     private static void offers(Product product, double... prices) {
-        Set<AggregatedPrice> offers = new LinkedHashSet<>();
-        for (double price : prices) {
-            AggregatedPrice offer = new AggregatedPrice();
-            offer.setPrice(price);
-            offer.setCurrency(Currency.EUR);
-            offer.setDatasourceName("shop-" + price);
-            offer.setTimeStamp(System.currentTimeMillis());
-            offers.add(offer);
+        AggregatedPrice[] offers = new AggregatedPrice[prices.length];
+        for (int i = 0; i < prices.length; i++) {
+            offers[i] = offer(prices[i], ProductCondition.NEW);
         }
+        withOffers(product, offers);
+    }
+
+    private static void withOffers(Product product, AggregatedPrice... offers) {
         AggregatedPrices aggregatedPrices = new AggregatedPrices();
-        aggregatedPrices.setOffers(offers);
+        aggregatedPrices.setOffers(new LinkedHashSet<>(List.of(offers)));
         product.setPrice(aggregatedPrices);
-        product.setOffersCount(offers.size());
+        product.setOffersCount(offers.length);
+    }
+
+    private static AggregatedPrice offer(double price, ProductCondition condition) {
+        AggregatedPrice offer = new AggregatedPrice();
+        offer.setPrice(price);
+        offer.setCurrency(Currency.EUR);
+        offer.setProductState(condition);
+        offer.setDatasourceName("shop-" + price);
+        offer.setUrl("https://shop-" + price + ".example/offer");
+        offer.setTimeStamp(System.currentTimeMillis());
+        return offer;
     }
 
     private static AggregatedPrice staleOffer(double price) {
@@ -675,6 +838,38 @@ class ProductSeoMetaServiceTest {
                         attribute("INSTALLATION_TYPE", null, null)));
         config.setId("dishwasher");
         return config;
+    }
+
+    private static VerticalConfig fridgeConfig() {
+        VerticalConfig config = verticalConfig("|| réfrigérateur | refrigerateur | frigo ||",
+                "|| refrigerator | fridge ||", List.of("TOTAL_VOLUME", "COOLING_SYSTEM", "DOOR_COUNT"),
+                List.of(attribute("TOTAL_VOLUME", "L", "L"), attribute("COOLING_SYSTEM", null, null),
+                        attribute("DOOR_COUNT", null, null)));
+        config.setId("refrigerator");
+        return config;
+    }
+
+    private static VerticalConfig smartphoneConfig() {
+        VerticalConfig config = verticalConfig("|| smartphone | telephone-mobile | telephone-portable ||",
+                "|| smartphone | mobile-phone ||",
+                List.of("STORAGE_CAPACITY", "RAM_CAPACITY", "MOBILE_NETWORK_GENERATION"),
+                List.of(attribute("STORAGE_CAPACITY", "Go", "GB"), attribute("RAM_CAPACITY", "Go", "GB"),
+                        attribute("MOBILE_NETWORK_GENERATION", null, null)));
+        config.setId("smartphones");
+        return config;
+    }
+
+    private static CommercialNameProperties smartphoneCommercialNames() {
+        CommercialNameProperties properties = new CommercialNameProperties();
+        properties.getEnabledVerticals().add("smartphones");
+        return properties;
+    }
+
+    /** A colour variant whose page title is shared by another product of the vertical (GOU-4033). */
+    private Product coloured(Product product, String colour, VerticalConfig vConfig) {
+        index(product, "COLOR", colour);
+        when(collisions.isSharedTitle(product, vConfig)).thenReturn(true);
+        return product;
     }
 
     private static VerticalConfig washingMachineConfig() {

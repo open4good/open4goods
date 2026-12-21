@@ -17,6 +17,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * Single freshness filter for the offers exposed by front-api.
@@ -207,6 +208,33 @@ public class OfferFreshnessService {
      */
     private static boolean sameBucket(ProductCondition offer, ProductCondition headline) {
         return offer == null || headline == null ? offer == headline : offer.bucket() == headline.bucket();
+    }
+
+    /**
+     * Offers summarised by the price range of the product page (GOU-4775): the {@code AggregateOffer} of its JSON-LD
+     * ({@code aggregatedOffers} of {@code frontend/app/utils/product-jsonld.ts}) and its meta description give the
+     * same range. They are the offers of the headline offer's condition bucket ({@link #headlineConditionOffers}) that
+     * the page lists: with a condition, a price and a URL, in the currency of the headline offer when it has one.
+     * Offers known to be out of stock are left out, unless every offer of the bucket is: the range then holds them all.
+     * The Google CSS input reads the same bucket without that fallback ({@code CssEligibilityService#sentOffers}).
+     *
+     * @param fresh fresh prices of the product ({@link #freshPrices(Product)}), may be {@code null}
+     * @return the offers of the range in {@link AggregatedPrice#DISPLAY_ORDER}, cheapest first; empty without headline
+     *         offer or when it has no condition, since the page lists no offer without condition
+     */
+    public static List<AggregatedPrice> priceRangeOffers(AggregatedPrices fresh) {
+        AggregatedPrice headline = headlineOffer(fresh);
+        if (headline == null || headline.getProductState() == null) {
+            return List.of();
+        }
+        List<AggregatedPrice> bucket = headlineConditionOffers(fresh, headline).stream()
+                .filter(offer -> offer.getPrice() != null && StringUtils.hasText(offer.getUrl()))
+                .filter(offer -> headline.getCurrency() == null || offer.getCurrency() == headline.getCurrency())
+                .toList();
+        List<AggregatedPrice> available = bucket.stream()
+                .filter(offer -> offer.getQuantityInStock() == null || offer.getQuantityInStock() > 0)
+                .toList();
+        return available.isEmpty() ? bucket : available;
     }
 
     /**

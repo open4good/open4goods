@@ -556,7 +556,7 @@ class ProductCommercialNameServiceTest {
                     .contains(label(product)).doesNotContain(product.model());
         }
         assertThat(seoMetaService.buildMetaTitle(a57, null, smartphones, DomainLanguage.fr))
-                .isEqualTo("Samsung Galaxy A57 5G 128 Go SM-A576B/DS – avis et prix");
+                .isEqualTo("Samsung Galaxy A57 5G 128 Go SM-A576B/DS – prix et impact");
         assertThat(seoMetaService.buildMetaTitle(s26Ultra, null, smartphones, DomainLanguage.fr))
                 .isEqualTo("Samsung Galaxy S26 Ultra 5G 512 Go SM-S948B/DS");
     }

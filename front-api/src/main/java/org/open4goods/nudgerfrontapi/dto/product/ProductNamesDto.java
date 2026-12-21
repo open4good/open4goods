@@ -18,7 +18,7 @@ public record ProductNamesDto(
         @Schema(description = "Backend-computed SEO title (at most 60 characters, never ellipsed): brand, model "
                 + "without manufacturer reference, product type, key features and a suffix, degraded when too long. "
                 + "Single source of truth for the product page <title>.",
-                example = "Hisense WD3I8043BBF2 : lave-linge 8 kg – avis et prix")
+                example = "Thomson CTH337NFWH : réfrigérateur – avis, prix et impact")
         String metaTitle,
         @Schema(description = "Backend-computed meta description (at most 160 characters): impact score out of 20, "
                 + "two key features and the price range of the current offers, each omitted when missing. Falls back "

@@ -469,7 +469,7 @@ class ProductMappingServiceTest {
         assertThat(dto.names()).isNotNull();
         assertThat(dto.names().metaTitle()).isEqualTo("Fairphone 6 : smartphone – avis, prix et impact");
         assertThat(dto.names().metaDescription())
-                .isEqualTo("Fairphone 6, smartphone : score impact 14.3/20. Historique de prix et Impact Score sur Nudger.");
+                .isEqualTo("Fairphone 6, smartphone : score impact 14,3/20. Historique de prix et Impact Score sur Nudger.");
     }
 
     private Product brandModelProduct(long gtin, String vertical, String... offers) {

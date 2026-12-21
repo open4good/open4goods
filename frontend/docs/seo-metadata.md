@@ -31,13 +31,21 @@ product `<title>` and meta description; the page renders them as-is.
   suffix (`8 kg`, `44 dB`). The manufacturer reference number some sources
   append to the model (`E62LB200S 911572124`) is removed, and brands written in
   capitals are title-cased (`ELECTROLUX` → `Electrolux`, acronyms such as `LG`
-  are kept). Degradation order when too long: second feature, long suffix
-  (`- avis et prix`), first feature, type, suffix. Examples:
+  are kept). A feature the label already shows is not repeated: `Samsung Galaxy
+  A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
+  (GOU-4775): colour of the label, features from the last, long suffix for the
+  short one (`- prix et impact`, EN `- prices and impact`), suffix last. The type
+  is only left out when even `<label> : <type>` is too long. Examples:
   `Electrolux E62LB200S : lave-vaisselle - avis, prix et impact`,
-  `Hisense WD3I8043BBF2 : lave-linge 8 kg - avis et prix`.
-- **Description**, at most 160 characters: impact score out of 20, two key
-  features and the price range of the current offers
-  (`prix de 454,99 à 699,99 €`). A missing score, feature or offer is omitted,
+  `Thomson CTH337NFWH : réfrigérateur - avis, prix et impact`,
+  `Motorola Edge 50 Neo 5G 256 Go : smartphone - prix et impact`.
+- **Description**, at most 160 characters: impact score out of 20 (`13,8/20`
+  in French, `13.8/20` in English), key features and the price range of the
+  offers summarised by the JSON-LD `AggregateOffer`: the offers of the headline
+  offer's condition bucket (`OfferFreshnessService.priceRangeOffers`, mirror of
+  `aggregatedOffers` in `app/utils/product-jsonld.ts`, GOU-4562 and GOU-4775), so
+  the meta and `lowPrice`/`highPrice` agree
+  (`prix de 412,99 à 479 €`). A missing score, feature or offer is omitted,
   never invented; facts are dropped from the end when too long. It closes on
   `Comparez les offres sur Nudger.` only with a fresh offer; without offer, on
   `Historique de prix et Impact Score sur Nudger.` when the product has a
