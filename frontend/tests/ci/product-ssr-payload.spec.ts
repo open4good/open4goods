@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 /**
@@ -75,4 +76,30 @@ test('the product page payload keeps the vertical config and the release body ou
   })
   // The vertical config fields never reach the payload (`attributesConfig` is its largest part).
   expect(rawPayload).not.toContain('"attributesConfig"')
+})
+
+test('the Product JSON-LD description is the meta description alone (GOU-4776)', async ({
+  page,
+}) => {
+  const fixture = JSON.parse(
+    readFileSync(new URL('./fixtures/product-tv.json', import.meta.url), 'utf8')
+  ) as { body: { names: { metaDescription: string } } }
+  const response = await page.goto(PRODUCT_PATH)
+  expect(response?.status()).toBe(200)
+
+  const blocks = await page
+    .locator('script[type="application/ld+json"]')
+    .allTextContents()
+  const nodes = blocks.flatMap(block => {
+    const parsed = JSON.parse(block) as {
+      '@graph'?: Array<Record<string, unknown>>
+    } | null
+    return (
+      parsed?.['@graph'] ?? (parsed ? [parsed as Record<string, unknown>] : [])
+    )
+  })
+  const product = nodes.find(node => node['@type'] === 'Product')
+  // The meta description of the fixture, with no generated sentence joined by « - ».
+  expect(product?.description).toBe(fixture.body.names.metaDescription)
+  expect(product?.description).not.toContain(' - Comparez')
 })

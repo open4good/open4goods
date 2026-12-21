@@ -137,6 +137,7 @@ export interface ProductJsonLdInput {
   site: ProductJsonLdSiteInfo
   category?: string | null
   imageUrls?: string[]
+  /** Fallback of the Product description, used only without a meta description. */
   punchline?: string | null
   impactScore?: number | null
   labels?: ProductJsonLdLabels
@@ -903,14 +904,14 @@ export const buildProductJsonLdGraph = (
     '@id': productId,
     url: input.canonicalUrl,
     name: productTitle,
+    // One text only (GOU-4776): the meta description, else the generated
+    // punchline, the same text as the page's <meta name="description">.
+    // Joining them gave a redundant « … - Comparez … » description. The Open
+    // Graph description is left out: some products still store a placeholder
+    // there (`productMetaOpenGraphDescription`).
     description:
-      [
-        normalizeString(product.names?.metaDescription) ??
-          normalizeString(product.names?.ogDescription),
-        normalizeString(input.punchline),
-      ]
-        .filter(isNonEmptyString)
-        .join(' - ') || undefined,
+      normalizeString(product.names?.metaDescription) ??
+      normalizeString(input.punchline),
     image: images,
     category:
       normalizeString(input.category) ??

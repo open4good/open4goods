@@ -172,7 +172,8 @@ paragraph, ancestors included).
 - `tests/ci/product-ssr-payload.spec.ts` (GOU-3610) opens a TV product page (fixture
   `product-tv.json`) and fails when its `__NUXT_DATA__` carries the vertical config
   (`categories-current`, `attributesConfig`) or more than the name of the latest release, or when
-  the H1, canonical or Product JSON-LD is missing.
+  the H1, canonical or Product JSON-LD is missing, or when the Product JSON-LD description is not
+  the meta description alone (GOU-4776).
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
@@ -400,8 +401,7 @@ Every downstream call should be wrapped in a thin service that:
   only overrides `jwtSecret` at runtime via `NUXT_JWT_SECRET`. **The
   `frontend-ssr` deployment must set `FRONT_SECURITY_JWT_SECRET` in its
   runtime environment, with the same value as front-api's
-  `front.security.jwt-secret`** - otherwise every admin request fails with a
-  500. Once the `FRONT_API_JWT_SECRET` GitHub Environment secret is set,
+  `front.security.jwt-secret`** - otherwise every admin request fails with a 500. Once the `FRONT_API_JWT_SECRET` GitHub Environment secret is set,
   `scripts/deploy/render-service-secrets.sh` renders it into both
   (`/etc/open4goods/frontend.env` line and front-api config tree, GOU-1041,
   GOU-1694).
