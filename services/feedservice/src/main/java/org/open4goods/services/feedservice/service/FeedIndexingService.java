@@ -49,6 +49,8 @@ public class FeedIndexingService implements HealthIndicator {
     private final Set<String> queuedOrRead = ConcurrentHashMap.newKeySet();
     private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
     private volatile FeedReadListener readListener = FeedReadListener.NONE;
+    /** Set by {@link #destroy()}: workers take no new feed, and reads ending afterwards are INTERRUPTED (GOU-4801). */
+    private volatile boolean stopping;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
@@ -105,11 +107,13 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
-     * Tells the read listener that the read of a feed URL ended. The listener never stops an import.
+     * Tells the read listener that the read of a feed URL ended. The listener never stops an import. A read that
+     * ends once the api stops is {@link FeedReadOutcome#INTERRUPTED}: its offers may not reach the index.
      */
     void feedReadEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+        FeedReadOutcome ending = stopping ? FeedReadOutcome.INTERRUPTED : outcome;
         try {
-            readListener.readEnded(feedKey, startedAt, outcome, linesRead, offersIndexed);
+            readListener.readEnded(feedKey, startedAt, ending, linesRead, offersIndexed);
         } catch (RuntimeException e) {
             LOGGER.error("Feed read listener failed at the end of {}", feedKey, e);
         }
@@ -150,9 +154,17 @@ public class FeedIndexingService implements HealthIndicator {
      */
     static String queueKey(DataSourceProperties config, String datasourceConfName) {
         String name = config.getDatasourceConfigName() != null ? config.getDatasourceConfigName() : datasourceConfName;
-        Set<String> urls = config.getCsvDatasource() == null ? Set.of() : config.getCsvDatasource().getDatasourceUrls();
-        return urls.stream().map(url -> FeedKeys.of(name, url)).sorted()
+        Set<String> urls = config.getCsvDatasource() == null || config.getCsvDatasource().getDatasourceUrls() == null
+                ? Set.of() : config.getCsvDatasource().getDatasourceUrls();
+        return urls.stream().filter(StringUtils::isNotBlank).map(url -> FeedKeys.of(name, url)).sorted()
                 .collect(Collectors.joining("\n", String.valueOf(name) + "\n", ""));
+    }
+
+    /**
+     * @return true once the api stops ({@link #destroy()}): workers take no new feed
+     */
+    boolean isStopping() {
+        return stopping;
     }
 
     /**
@@ -225,10 +237,12 @@ public class FeedIndexingService implements HealthIndicator {
     /**
      * Logs, in the main log and in the feed log, the imports cut by the api shutdown and the feeds left in the
      * queue: a stopped JVM never reaches the end of the import (GOU-3118). The read listener records the reads in
-     * progress as {@link FeedReadOutcome#INTERRUPTED} (GOU-4801).
+     * progress as {@link FeedReadOutcome#INTERRUPTED}, and so is any read ending afterwards; workers take no new feed
+     * (GOU-4801).
      */
     @PreDestroy
     public void destroy() {
+        stopping = true;
         for (FeedIndexingWorker worker : feedWorkers) {
             worker.logImportInterruptedByShutdown();
         }

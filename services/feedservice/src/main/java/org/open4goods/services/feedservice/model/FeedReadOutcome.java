@@ -5,16 +5,17 @@ package org.open4goods.services.feedservice.model;
  */
 public enum FeedReadOutcome {
 
-	/** The file was downloaded and read to its end, with at least one line. */
+	/** The file was downloaded and read to its end without any reader error, and gave at least one offer. */
 	OK,
 
 	/**
-	 * The read gave no usable picture of the feed: download failure, missing or empty file (no line read, a header
-	 * alone included), or an exception or {@link Error} that stopped the read (decompression, opening, XML stream).
-	 * Errors on single lines do not fail the read.
+	 * The read gave no usable picture of the feed: download failure, missing or empty file, an exception of the reader
+	 * itself (an unclosed quote ends the reading of a CSV file before its end), an exception or {@link Error} that
+	 * stopped the read (decompression, opening, XML stream), or no offer at all (a header alone, an error page served
+	 * with HTTP 200, a refused key). Errors on single lines (validation, mapping) do not fail the read.
 	 */
 	FAILED,
 
-	/** The api stopped during the read (download or parsing). */
+	/** The api stopped during the read (download or parsing), or the read ended once the api was stopping. */
 	INTERRUPTED
 }

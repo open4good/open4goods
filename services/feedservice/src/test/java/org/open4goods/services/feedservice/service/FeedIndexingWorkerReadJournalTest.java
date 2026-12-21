@@ -70,6 +70,17 @@ class FeedIndexingWorkerReadJournalTest {
                 + "a;10;https://shop.example/a\n"
                 + "b;11;https://shop.example/b\n"));
         server.createContext("/header/", exchange -> answer(exchange, "name;price;productURL\n"));
+        // An opening quote never closed: the CSV reader stops at it, the next lines are lost
+        server.createContext("/unclosed/", exchange -> answer(exchange, "name;price;productURL\n"
+                + "a;10;https://shop.example/a\n"
+                + "b;11;https://shop.example/b\n"
+                + "\"c;12;https://shop.example/c\n"
+                + "d;13;https://shop.example/d\n"
+                + "e;14;https://shop.example/e\n"));
+        // Lines, but no offer (here unknown conditions; an error page served with HTTP 200 alike)
+        server.createContext("/no-offer/", exchange -> answer(exchange, "name;price;productURL;condition\n"
+                + "a;10;https://shop.example/a;ZORGLUB\n"
+                + "b;11;https://shop.example/b;ZORGLUB\n"));
         server.createContext("/slow/", exchange -> {
             slowRequested.countDown();
             try {
@@ -124,6 +135,36 @@ class FeedIndexingWorkerReadJournalTest {
         newWorker().fetch(datasource(url));
 
         verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
+                eq(0L));
+    }
+
+    /**
+     * The CSV reader stops at an unclosed quote in the middle of the file: the read is FAILED, not OK with the lines
+     * read before.
+     */
+    @Test
+    void aReadCutByAnUnclosedQuoteIsFailed() {
+        String url = baseUrl() + "/unclosed/feed.csv";
+
+        newWorker().fetch(datasource(url));
+
+        ArgumentCaptor<Long> lines = ArgumentCaptor.forClass(Long.class);
+        verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED),
+                lines.capture(), eq(2L));
+        assertThat(lines.getValue()).isEqualTo(2L);
+    }
+
+    /**
+     * A file read to its end without any offer gives no picture of the feed: FAILED, so that it never lowers the
+     * median of the OK reads (GOU-4803).
+     */
+    @Test
+    void aReadWithoutAnyOfferIsFailed() {
+        String url = baseUrl() + "/no-offer/feed.csv";
+
+        newWorker().fetch(datasource(url));
+
+        verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(2L),
                 eq(0L));
     }
 

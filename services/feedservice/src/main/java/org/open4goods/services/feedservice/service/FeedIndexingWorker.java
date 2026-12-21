@@ -479,12 +479,20 @@ public class FeedIndexingWorker implements Runnable {
 	public void run() {
 		while (true) {
 			try {
+				if (csvService.isStopping()) {
+					// The api stops: no new feed is read (GOU-4801)
+					logger.info("Api shutdown: the feed indexing worker stops");
+					return;
+				}
 				if (!csvService.getQueue().isEmpty()) {
 					// There is data to consume and queue consummation is enabled
 
 					FeedIndexingService.QueuedFeed feed = csvService.take();
 					DataSourceProperties ds = feed.datasource();
 					try {
+						if (csvService.isStopping()) {
+							continue;
+						}
 						logger.info("will index {}", ds.getDatasourceConfigName());
 						fetch(ds);
 						logger.info("indexed {}", ds.getDatasourceConfigName());
@@ -554,6 +562,8 @@ public class FeedIndexingWorker implements Runnable {
 			currentRead.set(read);
 			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt());
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
+			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
+			int readerErrors = 0;
 			try {
 				try {
 					destFile = remoteFileCachingService.downloadToTmpFile(url, safeName);
@@ -579,12 +589,20 @@ public class FeedIndexingWorker implements Runnable {
 					try {
 
 						// NOTE : can raise exception if further line is invalid
-						boolean hasNext = rows.hasNext();
+						boolean hasNext;
+						try {
+							hasNext = rows.hasNext();
+							if (hasNext) {
+								line = rows.next();
+							}
+						} catch (RuntimeException e) {
+							readerErrors++;
+							throw e;
+						}
 						if (!hasNext) {
 							break;
 						}
 
-						line = rows.next();
 						// Count only after a successful read so stats match actual rows attempted
 						stats.incrementLines();
 						if (line == null) {
@@ -641,8 +659,13 @@ public class FeedIndexingWorker implements Runnable {
 					}
 				}
 
-				// A file without any line (a header alone) gives no picture of the feed
-				outcome = stats.getProcessed() > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
+				// OK only when read to its end and with offers: a file without offers (a header alone, an error page)
+				// or cut by a reader error gives no picture of the feed
+				outcome = readerErrors == 0 && stats.getIndexed() > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
+				if (outcome == FeedReadOutcome.FAILED) {
+					dedicatedLogger.warn("Read FAILED in the feed read journal: {} lines read, {} offers indexed, {} reader errors - {}",
+							stats.getProcessed(), stats.getIndexed(), readerErrors, feedLabel);
+				}
 				dedicatedLogger.info("Removing fetched feed file at {}", destFile);
 
 			} catch (Exception | Error e) {

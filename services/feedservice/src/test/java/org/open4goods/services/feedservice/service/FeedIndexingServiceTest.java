@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -115,6 +117,68 @@ class FeedIndexingServiceTest {
 
         assertThat(events).containsExactly("started shop.yml | https://shop.example #abc 12",
                 "ended shop.yml | https://shop.example #abc OK 3 2");
+    }
+
+    /**
+     * A datasource with a null URL (Awin line without the URL column) or without URL set is still queued.
+     */
+    @Test
+    void datasourcesWithANullUrlOrNoUrlSetAreQueued() {
+        DataSourceProperties nullUrl = datasource("null-url.yml", "https://shop.example/feed.csv");
+        nullUrl.getCsvDatasource().setDatasourceUrls(new HashSet<>(Arrays.asList(null, " ", "https://shop.example/feed.csv")));
+        DataSourceProperties noUrlSet = datasource("no-url-set.yml", "https://shop.example/feed.csv");
+        noUrlSet.getCsvDatasource().setDatasourceUrls(null);
+
+        assertThat(service.start(nullUrl, "null-url.yml")).isTrue();
+        assertThat(service.start(noUrlSet, "no-url-set.yml")).isTrue();
+
+        assertThat(service.getQueue()).containsExactly(nullUrl, noUrlSet);
+        assertThat(FeedIndexingService.queueKey(nullUrl, "null-url.yml"))
+                .isEqualTo("null-url.yml\n" + FeedKeys.of("null-url.yml", "https://shop.example/feed.csv"));
+    }
+
+    /**
+     * Once the api stops, a read that still ends is INTERRUPTED: its offers may never reach the index.
+     */
+    @Test
+    void aReadEndingOnceTheApiStopsIsInterrupted() {
+        List<FeedReadOutcome> outcomes = new ArrayList<>();
+        service.setReadListener(new FeedReadListener() {
+            @Override
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+            }
+
+            @Override
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+                outcomes.add(outcome);
+            }
+        });
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 1L, FeedReadOutcome.OK, 3, 2);
+
+        service.destroy();
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 2L, FeedReadOutcome.OK, 3, 2);
+        service.feedReadEnded("shop.yml | https://shop.example #abc", 3L, FeedReadOutcome.FAILED, 0, 0);
+
+        assertThat(outcomes).containsExactly(FeedReadOutcome.OK, FeedReadOutcome.INTERRUPTED, FeedReadOutcome.INTERRUPTED);
+    }
+
+    /**
+     * Once the api stops, a worker takes no new feed and ends: the queued feeds wait for the next pass.
+     */
+    @Test
+    void workersTakeNoNewFeedOnceTheApiStops() throws Exception {
+        DataSourceProperties darty = datasource("darty.yml", "https://darty.example/feed.csv");
+        service.start(darty, "darty.yml");
+        service.destroy();
+        FeedIndexingWorker worker = new FeedIndexingWorker(service, mock(DataFragmentCompletionService.class),
+                mock(DataFragmentIndexer.class), 10, "logs", mock(RemoteFileCachingService.class));
+
+        Thread thread = new Thread(worker);
+        thread.start();
+        thread.join(5_000);
+
+        assertThat(thread.isAlive()).isFalse();
+        assertThat(service.getQueue()).containsExactly(darty);
     }
 
     private static DataSourceProperties datasource(String configName, String url) {
