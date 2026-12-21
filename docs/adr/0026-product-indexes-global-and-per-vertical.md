@@ -261,3 +261,8 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   from the new index the recorded ids that the old index no longer holds. A product written in the few milliseconds
   between the read of the replay and its write to the new index can keep the version read; its next write corrects
   it.
+- 2026-12-21 (GOU-4802): a field added by a release deployed during the reindex was put on the old index at the api
+  restart, never on the new one, whose `strict` mapping then refused every double write and stopped the copy. At each
+  api startup, `GlobalReindexService` now puts the lean mapping on a new index that exists already and is lean (a
+  failure is logged at ERROR, the alias is put anyway). It runs once the singletons are created
+  (`SmartInitializingSingleton`), before the web server and the scheduled tasks start, so before any double write.

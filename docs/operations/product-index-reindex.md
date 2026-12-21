@@ -20,7 +20,10 @@ with its date (`products-20270115`). Reads use the Ops read-only account
   the api at startup creates `<new>` with `product-settings.json`, the codec
   `product-index.reindex-codec` when set, and the lean mapping, then the alias
   `products-next` over it and the index `products-next-replay`, each when
-  absent (`GlobalReindexService`).
+  absent (`GlobalReindexService`). A lean `<new>` that exists already gets the
+  lean mapping again (`PUT _mapping`, GOU-4802): a field added by a release
+  since reaches it at the same restart as `<old>`. This runs before the web
+  server and the scheduled tasks start, so before any double write.
 - `ProductIndexWriter` writes every product to `products` and `products-next`
   in the same bulk (`require_alias`). An update of a product not copied yet
   (`document_missing`) and every delete record the id in
@@ -87,12 +90,52 @@ to `product-mappings-lean.json` (`enabled: false` for a legacy object) by a Dev
 PR, delete `<new>`, `products-next` and `products-next-replay` (nothing is
 copied yet), and start again at step 3 with the new release.
 
-This check reads root fields only. A release deployed between step 3 and the
-switch that adds a field under an existing object (GOU-4802:
-`price.offerFeedKeys` and `price.minPrice.feedKey`) puts it on `<old>` at the
-`api` restart, never on `<new>`, which already exists: put it on `<new>` before
-that restart, or deploy the release after the switch ("Deploy order for a new
-field" in [product-index-mapping.md](product-index-mapping.md)).
+#### Fields added during the reindex
+
+This check runs once, after step 3. A release deployed later, before the
+switch, that adds a field to `product-mappings.json`, at the root or under an
+existing object (GOU-4802: `price.offerFeedKeys` and `price.minPrice.feedKey`),
+needs the field on `<new>` too: until then every double write carrying it is
+refused there, and the copy stops on the first document of `<old>` holding it.
+The `api` restart of that release puts it on both: on `<old>` by
+`ProductIndexMappingRunner`, on `<new>` by `GlobalReindexService`, first.
+Check after the restart:
+
+- the api log has `Clean reindex: lean mapping put on the existing index
+  <new>`;
+- `GET <new>/_mapping/field/<field>` lists the field (read-only account).
+
+Two cases need Ops:
+
+- WARN `index <new> exists but is not lean`: `<new>` was not created by the
+  api. Put the new properties on it by hand (`PUT <new>/_mapping` with them,
+  index admin account) before restarting the api with the release.
+- ERROR `lean mapping not put on the existing index <new>`: the alias
+  `products-next` is put anyway and the double writes carrying the field are
+  refused. Read the cause in the ERROR, fix it, then restart the api or put the
+  properties by hand, and recover the refused writes as below.
+
+Recovering refused double writes: a write refused by `<new>` for another
+reason than a product not copied yet is not recorded in `products-next-replay`.
+Its id is only in the ERROR line `... vertical or new global index items
+refused by Elasticsearch, global writes kept: {products-next/<id>=...}` of the
+api log. Once `<new>` maps the field, record these ids for the replay of
+step 5, which copies them again from `products`:
+
+```bash
+zgrep -h 'items refused by Elasticsearch' <api log files> \
+  | grep -o 'products-next/[0-9]*' | cut -d/ -f2 | sort -u > /tmp/refused-ids.txt
+wc -l /tmp/refused-ids.txt
+awk -v at="$(date +%s%3N)" '{print "{\"index\":{\"_index\":\"products-next-replay\",\"_id\":\"" $1 "\"}}";
+  print "{\"at\":" at "}"}' /tmp/refused-ids.txt > /tmp/replay-records.ndjson
+curl -s -K /etc/open4goods/ops-es-index-admin.curlrc -H 'Content-Type: application/x-ndjson' \
+  -X POST 'http://<es>:9200/_bulk' --data-binary @/tmp/replay-records.ndjson | jq '.errors'
+# Expected: false (skip the bulk when the file is empty)
+```
+
+If the copy stopped on such a document (step 4, `response.failures`), run the
+same copy again first. A refused write is never lost from `products`: the
+global write of the same bulk is kept.
 
 ### 3. Property and api restart
 
@@ -109,10 +152,12 @@ field" in [product-index-mapping.md](product-index-mapping.md)).
    configuration of the environment, outside the batch window (13:00), then
    restart the api.
 3. Check the api log:
-   `Clean reindex: index <new> created with the lean mapping`, then
+   `Clean reindex: index <new> created with the lean mapping` (at a later
+   restart: `lean mapping put on the existing index <new>`), then
    `Clean reindex: product writes go to <new> too`. An ERROR
    `index <new> or alias products-next not created` stops the procedure: remove
-   the property and restart.
+   the property and restart. An ERROR `lean mapping not put`: see "Fields added
+   during the reindex" in step 2.
 4. Check Elasticsearch:
 
    ```bash
@@ -234,6 +279,17 @@ The applications read and write `products`: no restart for `ui` and
 `front-api`. Until step 8, the api still sends its writes to `products-next`,
 now absent: they are refused (`require_alias`, WARN `Index products-next
 missing`), the writes to `products` are kept.
+
+Do not restart the api between steps 7 and 8 with the property still set: the
+startup puts `products-next` back on `<new>`, which `products` now points to
+as well, and every write goes twice to the same index. If it happens (crash,
+deployment), remove that alias at once, then do step 8:
+
+```bash
+curl -s -K /etc/open4goods/ops-es-index-admin.curlrc -H 'Content-Type: application/json' \
+  -X POST http://<es>:9200/_aliases -d '{"actions":[
+    {"remove":{"index":"<new>","alias":"products-next"}}]}'
+```
 
 Residual deletes: a product deleted between the last replay and the switch is
 still in `<new>`. Its id is in `products-next-replay`; delete from `<new>` the
