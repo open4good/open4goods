@@ -675,6 +675,36 @@ excludingTokensFromCategoriesMatching:
   - FESTNETZ
   - SCHNURLOS
 
+# Title rule (GOU-3313, GOU-4695): the vertical is dropped when more than half of the distinct offer names (upper case,
+# no accent) match one of these Java regular expressions, unless the EPREL group is smartphonestablets20231669. The
+# merchant categories of these products are smartphone ones (Cdiscount "TELEPHONE PORTABLE", "SMARTPHONE ANDROID"):
+# only the titles tell. Out: feature, senior and mini phones (outside Regulation 2023/1669, as the tokens above),
+# landline and cordless phones, spare parts, cases and screen protectors sold alone, tablets, watches and the other
+# products filed there. The feature phone patterns start with a guard: a title naming a smartphone, Android, 5G, an
+# iPhone, a Galaxy, a foldable or a RAM + storage pair is never read as a feature phone. Bundles ("+ coque", "avec
+# chargeur") stay. Generic brand smartphones stay: they are smartphones. \x22 and \x27 are the inch marks " and '.
+# Replay on the production export of 2026-12-21: verticals/README.md.
+excludingPatternsFromTitles:
+  # Feature phones by type
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(\bA (TOUCHES|CLAPET|FONCTIONNALITES|FONCTIONS|BOUTONS?)\b|\bCLAPET\b|FEATURE PHONE|\bBASIQUES?\b|MOVIL BASICO|NON-INTELLIGENT|GROSS?ES? TOUCHES?|GRANDES TOUCHES|GROS BOUTONS|\bKAIOS\b|\b2G\b)'
+  # Senior and mini phones
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(POUR (LES )?SENIORS?\b|PERSONNES AGEES|\bTELEPHONE (PORTABLE |MOBILE )?(POUR )?SENIORS?\b|MOVIL SENIOR|MINI[ -]?TELEPHONE|MINI PHONE|\bBM(10|30|70)\b|L8STAR|LONG-CZ)'
+  # Screen under 3 inches: 2.4", 2,4'', 2 4 POUCES, 24 POUCES, 177 POUCES, ECRAN 24
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*((?<![\d.,])[0-2]([.,]\d{1,2})? ?(POUCES?|\x22|\x27|``)|(?<![\d.,])[0-2] \d{1,2} ?(POUCES?|\x22)|\b(1\d{1,2}|2\d) ?POUCES?|ECRAN (TFT |IPS |LCD )?([12] ?\d|[12]\d{2})\b(?! ?(GO|GB|MP|MM|MAH|HZ|W|MO)))'
+  # Feature phone ranges of the brands found in the vertical
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(\bGIGASET (- )?GLX? ?\d|\bGL(30|40|390|395|590|695|795|7)(\b|[A-Z])|\bMAXCOM (- )?(MM|COMFORT|CLASSIC|STRONG|SENIORA|GSM)|\bMM ?\d{3}|\bDORO (PRIMO|[1-7]\d{2,3}\b)|\bPRIMO \d{3}\b|\bLOGICOM (FLEEP|POSH|XTREM|E45|NANOMOBILE)|\bFLEEP|\bPOSH (\d|S\d)|\bXTREM[ -]?\d|NANOMOBILE|\bKX-?T[UGF] ?\d|\bMYPHONE (HALO|TANGO|RUMBA|\d{4})|\bHALO (C|EASY|3|4)\b)'
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(\bARTFONE (C1|A400|CS)|\bKONROW (SENIOR|MOBY|STONE)|\bHAMMER (ROCK|6|BOW|FORGE|POWER|HORIZON|LUMEN)|\bHAMMER H\b|TRADESMAN|\bSAMSUNG (XCOVER )?(B2710|B550|C3520|XCOVER 550|XCOVER 271)|\bNOKIA (ORIGINAL )?(1\d{2,3}|2\d{2,3}|3\d{2,3}|5310|6\d{2,3}I?|7\d{3}|8\d{3}|C2-0\d|N95|2720 FLIP|3310)\b|\bALCATEL (1066|1068|20\.|30\.|10\.)|ONE ?TOUCH 10\.|SONY ERICSSON)'
+  - '^(?!.*(SMARTPHONE|ANDROID|IPHONE|GALAXY|RAZR|Z ?FLIP|\b5G\b|\d ?(GO|GB) ?[+/] ?\d{2,4} ?(GO|GB))).*(BASIC SYMPA|MOBIHO|\bEVELATUS\b|\bTTFONE\b|\bBUNDY\b|\bDANEW (K\d|KONNECT)|\bOLYMPIA\b|SWISSTONE|AMPLICOMMS|\bEMPORIA\b|\bGEEMARC\b|\bBEAFON\b|\bENERGIZER (E\d|PHONE E)|\bESTAR (DIGNI|STONE)|\bAGM M\d+\b|KRUGER&MATZ IRON|\bSIMVALLEY\b|\bUNIWA V\d|\bHAMTOD\b|\bNOSHEIR\b|\bYEEMI\b|\bANTCOOL\b|SAUT-BAR|BAR PHONE)'
+  # Landline and cordless phones
+  - 'TELEPHONE (FIXE|FILAIRE|FILIAIRE|DE BUREAU|AMPLIFIE)|\bDECT\b|CORDLESS|TELEFONO FISSO'
+  # Another product named first: spare part, case, screen protector, charger, SIM card, bag, headset, watch...
+  - '^(COQUE|ETUI|HOUSSE|PROTECTION|PROTEGE|VERRE TREMPE|FILM|CHARGEUR|CABLE|ADAPTATEUR|SUPPORT|BATTERIE|ECRAN|MODULE|CARTE SIM|SAC|CASQUE|ECOUTEURS?|OREILLETTE|MONTRE|BALANCE|LAMPE|CLAVIER|BABYPHONE|STYLET|LICENCE|CAMERA|THERMOMETRE|PNEU|MINI-THERMOMETRE|MINI-ENREGISTREUR|ENREGISTREUR|IMPEDANCEMETRE|ELECTROSTIMULATEUR|CEINTURE|MAQUETTE|BALISE)\b'
+  - 'CARTE SIM PREPAYEE|\bSAC (POUR )?TELEPHONE|DE REMPLACEMENT|JEU D.?IMITATION|\bFACTICE\b|SPARE PART|INREACH|KIDICOM|\bLEXIBOOK\b'
+  # A case or screen protector anywhere, unless sold with the phone
+  - '^(?!.*(\+|\bAVEC\b|\bPACK\b|\bOFFERT)).*\b(COQUE|ETUI|VERRE TREMPE|PROTECTION ECRAN|PROTEGE[ -]ECRAN)\b'
+  # Tablets and watches, unless sold with a smartphone
+  - '^(?!.*(SMARTPHONE|\+|\bAVEC\b|\bPACK\b)).*\b(IPAD|TABLETTE|SMARTWATCH|MONTRE)\b'
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
