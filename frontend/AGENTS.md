@@ -442,6 +442,9 @@ Every downstream call should be wrapped in a thin service that:
   key raw in `Authorization`. A success stays one hour in the Nitro cache (`defineCachedFunction`, no SWR); a
   missing key (503) or an upstream failure, non-JSON body included (502), throws, so it is never cached, and the
   page writes "Indisponible" with the name of the source (`components/metriks/MetriksSourceFrame.vue`), never 0.
+  Plurals of the Search Console page take their choice from `pluralChoice` (`app/utils/_metriks-format.ts`), since
+  vue-i18n 11 applies the English rule to every locale ("0 jours"). The Google CSS page names a vertical from the
+  `useCategories()` list the footer already loaded, without fetching it, the id as fallback (GOU-4828).
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by

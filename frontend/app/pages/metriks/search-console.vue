@@ -10,13 +10,12 @@ import {
   useMetriksEvents,
 } from '~/composables/useMetriksLive'
 import { formatNumber } from '~/utils/_metriks-events'
-import { formatDay, formatDelta } from '~/utils/_metriks-format'
-import { relativeChange } from '~/utils/_metriks-overview'
+import { formatDay, formatDelta, pluralChoice } from '~/utils/_metriks-format'
 import {
   GSC_TOPS,
   buildGscTemplates,
   buildGscView,
-  gscChangeIsGood,
+  gscDelta,
   type GscTotal,
 } from '~/utils/_metriks-gsc'
 
@@ -47,35 +46,16 @@ const formatTotal = (total: GscTotal, value: number): string => {
   return formatNumber(value, locale.value)
 }
 
-/** Clicks, impressions and pages change in %, CTR in points, position in places (lower is better). */
 const deltaOf = (total: GscTotal) => {
-  if (total.value === null || total.previous === null) return null
-  const difference = total.value - total.previous
-  let text: string | null
-  if (total.key === 'ctr' || total.key === 'position') {
-    text = t(
-      `metriks.searchConsole.delta.${total.key}`,
-      {
-        value: new Intl.NumberFormat(locale.value, {
-          signDisplay: 'exceptZero',
-          maximumFractionDigits: total.key === 'ctr' ? 2 : 1,
-        }).format(difference),
-      },
-      Math.abs(difference)
-    )
-  } else {
-    const change = relativeChange(total.value, total.previous)
-    text = change === null ? null : formatDelta(change, 'percent', locale.value)
-  }
-  if (text === null) return null
+  const delta = gscDelta(total, locale.value)
+  if (!delta) return null
+  const { value, choice, tone } = delta
   return {
-    text,
-    tone:
-      difference === 0
-        ? ('neutral' as const)
-        : gscChangeIsGood(total.key, difference)
-          ? ('up' as const)
-          : ('down' as const),
+    text:
+      total.key === 'ctr' || total.key === 'position'
+        ? t(`metriks.searchConsole.delta.${total.key}`, { value }, choice)
+        : value,
+    tone,
   }
 }
 
@@ -111,7 +91,11 @@ const lagLine = computed(() => {
   const lagDays = view.value.window?.lagDays
   return lagDays === null || lagDays === undefined
     ? null
-    : t('metriks.searchConsole.lag', { days: lagDays }, lagDays)
+    : t(
+        'metriks.searchConsole.lag',
+        { days: lagDays },
+        pluralChoice(lagDays, locale.value)
+      )
 })
 
 const dailyCharts = computed(() => {
@@ -228,6 +212,13 @@ const count = (value: number | null) =>
                 message: templateView.error || t('metriks.missingMeasure'),
               })
             }}
+          </p>
+          <p
+            v-else-if="!templateView.rows.length"
+            class="metriks-gsc__window text-body-small"
+            data-testid="metriks-gsc-templates-empty"
+          >
+            {{ t('metriks.searchConsole.templates.empty') }}
           </p>
           <div v-else class="metriks-gsc__scroll">
             <v-table density="compact">

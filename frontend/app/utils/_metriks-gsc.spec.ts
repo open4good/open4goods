@@ -1,9 +1,14 @@
+import { createI18n } from 'vue-i18n'
 import { describe, expect, it } from 'vitest'
 import type { MetriksEvent } from '~~/shared/types/metriks-events'
+import enUS from '../../i18n/locales/en-US.json'
+import frFR from '../../i18n/locales/fr-FR.json'
+import { pluralChoice } from './_metriks-format'
 import {
   buildGscTemplates,
   buildGscView,
   gscChangeIsGood,
+  gscDelta,
   shortPageUrl,
   topClicksDelta,
 } from './_metriks-gsc'
@@ -128,6 +133,85 @@ describe('gscChangeIsGood', () => {
   })
 })
 
+describe('changes of the totals (GOU-4828)', () => {
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'fr-FR',
+    messages: { 'fr-FR': frFR, 'en-US': enUS },
+  })
+  const position = (difference: number) => ({
+    key: 'position' as const,
+    value: difference,
+    previous: 0,
+    error: null,
+  })
+  const placesText = (difference: number, locale: 'fr-FR' | 'en-US') => {
+    const delta = gscDelta(position(difference), locale)!
+    return String(
+      i18n.global.t(
+        'metriks.searchConsole.delta.position',
+        { value: delta.value },
+        { plural: delta.choice, locale }
+      )
+    ).replace('−', '-')
+  }
+
+  it.each([
+    [-0.4, '-0,4 place', '-0.4 places'],
+    [0, '0 place', '0 places'],
+    [1, '+1 place', '+1 place'],
+    [-1, '-1 place', '-1 place'],
+    [1.5, '+1,5 place', '+1.5 places'],
+    // Written « 2 »: the plural follows the number shown.
+    [-1.96, '-2 places', '-2 places'],
+    [2, '+2 places', '+2 places'],
+  ])('writes a change of %s place in both languages', (value, fr, en) => {
+    expect(placesText(value, 'fr-FR')).toBe(fr)
+    expect(placesText(value, 'en-US')).toBe(en)
+  })
+
+  it.each([
+    [0, '0 jour de retard', '0 days late'],
+    [1, '1 jour de retard', '1 day late'],
+    [3, '3 jours de retard', '3 days late'],
+  ])('writes a delay of %s day in both languages', (days, fr, en) => {
+    const lag = (locale: 'fr-FR' | 'en-US') =>
+      i18n.global.t(
+        'metriks.searchConsole.lag',
+        { days },
+        { plural: pluralChoice(days, locale), locale }
+      )
+    expect(lag('fr-FR')).toContain(fr)
+    expect(lag('en-US')).toContain(en)
+  })
+
+  it.each([0.04, -0.04, 0])(
+    'is neutral, without sign, when a change of %s place reads 0',
+    difference => {
+      expect(gscDelta(position(difference), 'fr-FR')).toEqual({
+        value: '0',
+        choice: 1,
+        tone: 'neutral',
+      })
+    }
+  )
+
+  it('keeps its tone from 0.05 place, a lower position being good news', () => {
+    expect(gscDelta(position(-0.06), 'fr-FR')?.tone).toBe('up')
+    expect(gscDelta(position(0.06), 'fr-FR')?.tone).toBe('down')
+  })
+
+  it('writes clicks in %, and nothing without a previous value', () => {
+    const clicks = { key: 'clicks' as const, value: 114, error: null }
+    expect(gscDelta({ ...clicks, previous: 100 }, 'en-US')).toMatchObject({
+      value: '+14%',
+      tone: 'up',
+    })
+    expect(gscDelta({ ...clicks, previous: null }, 'en-US')).toBeNull()
+    expect(gscDelta({ ...clicks, previous: 0 }, 'en-US')).toBeNull()
+  })
+})
+
 describe('topClicksDelta', () => {
   const row = {
     rank: 1,
@@ -207,6 +291,14 @@ describe('buildGscTemplates', () => {
       alert: true,
       lossRatio: 0.62,
     })
+  })
+
+  it('has no row and no error when Search Console answered without template', () => {
+    const result = buildGscTemplates(
+      seo([ok('seo.gsc.templates.daily', 0, { rows: [] })])
+    )
+    expect(result.rows).toEqual([])
+    expect(result.error).toBeNull()
   })
 
   it('is unavailable when Search Console failed', () => {

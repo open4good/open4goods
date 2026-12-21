@@ -2,6 +2,7 @@ import type {
   MetriksEvent,
   MetriksEventsResponse,
 } from '~~/shared/types/metriks-events'
+import type { VerticalConfigDto } from '~~/shared/api-client'
 import {
   eventError,
   eventRows,
@@ -82,6 +83,8 @@ export interface CssVerdict {
   approvedPer100: number | null
   quotaMax: number | null
   issues: CssIssue[]
+  /** Cause of a failed read (`params.failure`), e.g. `PERMISSION_DENIED`; `null` when the read did not fail. */
+  failure: string | null
   error: string | null
 }
 
@@ -207,6 +210,7 @@ const buildVerdict = (
     approvedPer100: value('css.verdict.approved_per_100'),
     quotaMax: value('css.verdict.quota_usage_max'),
     issues,
+    failure: eventStringParam(products, 'failure')?.trim() || null,
     error: eventError(products),
   }
 }
@@ -218,6 +222,38 @@ export const buildCssView = (
   sync: buildSync(response),
   verdict: buildVerdict(response),
 })
+
+/** Causes with their own text, under `metriks.googleCss.verdict.failures`. */
+export const CSS_FAILURES = [
+  'PERMISSION_DENIED',
+  'UNAUTHENTICATED',
+  'RESOURCE_EXHAUSTED',
+  'UNAVAILABLE',
+  'DEADLINE_EXCEEDED',
+  'INTERNAL',
+  'INVALID_ARGUMENT',
+  'NOT_FOUND',
+  'SIMULATED_FAILURE',
+] as const
+
+/**
+ * i18n key of the cause of a failed read. front-api sends an open set (gRPC status of Google, or the class of any
+ * exception, `CssVerdictService`): a cause without text of its own reads as an unexpected error, with its code.
+ */
+export const cssFailureKey = (failure: string): string =>
+  `metriks.googleCss.verdict.failures.${
+    (CSS_FAILURES as readonly string[]).includes(failure) ? failure : 'other'
+  }`
+
+/** Name of a vertical in the categories of the site (`tv` → `Téléviseurs`), its id when they do not have it. */
+export const cssVerticalLabel = (
+  id: string,
+  categories: ReadonlyArray<
+    Readonly<Pick<VerticalConfigDto, 'id' | 'verticalHomeTitle'>>
+  >
+): string =>
+  categories.find(category => category.id === id)?.verticalHomeTitle?.trim() ||
+  id
 
 /** States without figures that are not a failure: nothing has been read yet in this environment. */
 export const CSS_NOT_READ_STATES = new Set([

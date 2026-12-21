@@ -4291,6 +4291,7 @@
         "baseline": "Baseline",
         "alert": "Alert",
         "loss": "{share} impressions",
+        "empty": "No data over the period.",
         "names": {
           "fiche": "Product pages",
           "categorie": "Categories",
@@ -4324,7 +4325,20 @@
         "approvedPer100": "Approved per 100 held",
         "quota": "Google quota used",
         "readAt": "Read on {date} for country {country} · {products} products held according to Google, {noStatus} without status for the country",
-        "issues": "Most frequent issues"
+        "issues": "Most frequent issues",
+        "failed": "Last read failed, {cause} ({code})",
+        "failures": {
+          "PERMISSION_DENIED": "access denied by Google",
+          "UNAUTHENTICATED": "credentials refused by Google",
+          "RESOURCE_EXHAUSTED": "Google quota used up",
+          "UNAVAILABLE": "Google service unavailable",
+          "DEADLINE_EXCEEDED": "Google took too long to answer",
+          "INTERNAL": "internal error at Google",
+          "INVALID_ARGUMENT": "request refused by Google",
+          "NOT_FOUND": "account or resource not found at Google",
+          "SIMULATED_FAILURE": "simulated failure",
+          "other": "unexpected error"
+        }
       },
       "eligibility": {
         "title": "Eligibility per vertical",
@@ -4363,6 +4377,7 @@
         "title": "Synchronisation of the last 24 h",
         "lastRunAt": "Last run on {date}",
         "noRun": "No finished run",
+        "warning": "Alert",
         "lines": {
           "held": "Products held by Google",
           "expiring_24h": "Products expiring within 24 h",

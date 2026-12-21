@@ -9,7 +9,13 @@ import {
   useMetriksEvents,
 } from '~/composables/useMetriksLive'
 import { formatInstant, formatNumber } from '~/utils/_metriks-events'
-import { CSS_NOT_READ_STATES, buildCssView } from '~/utils/_metriks-css'
+import { useCategories } from '~/composables/categories/useCategories'
+import {
+  CSS_NOT_READ_STATES,
+  buildCssView,
+  cssFailureKey,
+  cssVerticalLabel,
+} from '~/utils/_metriks-css'
 
 definePageMeta({
   // Per-visitor page: kept out of shared caches (GOU-2700).
@@ -35,6 +41,9 @@ const reasonLabel = (reason: { reason: string; label: string }) => {
   const key = `metriks.googleCss.eligibility.excluded.${reason.reason}`
   return te(key) ? t(key) : reason.label
 }
+
+// List state the footer fills during SSR: read as is, never fetched here (GOU-4828).
+const { categories } = useCategories()
 
 const count = (value: number | null) =>
   value === null ? '—' : formatNumber(value, locale.value)
@@ -74,6 +83,17 @@ const verdictCards = computed(() => {
     label: t(`metriks.googleCss.verdict.${card.key}`),
     value: verdict.error === null ? card.value : null,
   }))
+})
+
+/** A failed read names its cause; the other errors keep the message of front-api. */
+const verdictError = computed(() => {
+  const { error, failure } = view.value.verdict
+  return error !== null && failure
+    ? t('metriks.googleCss.verdict.failed', {
+        cause: t(cssFailureKey(failure)),
+        code: failure,
+      })
+    : error
 })
 
 const verdictLine = computed(() => {
@@ -125,7 +145,7 @@ const verdictNotRead = computed(
               :key="card.key"
               :label="card.label"
               :value="card.value"
-              :error-message="view.verdict.error"
+              :error-message="verdictError"
               :source-name="sourceName"
               :test-id="`metriks-css-${card.key}`"
             />
@@ -236,7 +256,7 @@ const verdictNotRead = computed(
                     :key="row.vertical"
                   >
                     <th scope="row" class="metriks-css__cell">
-                      {{ row.vertical }}
+                      {{ cssVerticalLabel(row.vertical, categories) }}
                     </th>
                     <td class="metriks-css__num">{{ count(row.examined) }}</td>
                     <td class="metriks-css__num">{{ count(row.eligible) }}</td>
@@ -308,6 +328,8 @@ const verdictNotRead = computed(
                     'metriks-css__number',
                     { 'metriks-css__number--warning': line.warning },
                   ]"
+                  ><template v-if="line.warning"
+                    >{{ t('metriks.googleCss.sync.warning') }} · </template
                   >{{ count(line.value) }}</span
                 >
               </li>

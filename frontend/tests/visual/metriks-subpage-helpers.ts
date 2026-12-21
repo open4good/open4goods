@@ -28,14 +28,19 @@ export const ok = (
   extra: Record<string, unknown> = {}
 ) => ({ id, name, value, unit: 'count', status: 'ok', params, ...extra })
 
-export const failed = (id: string, name: string, errorMessage: string) => ({
+export const failed = (
+  id: string,
+  name: string,
+  errorMessage: string,
+  params: Record<string, unknown> = {}
+) => ({
   id,
   name,
   value: null,
   unit: 'count',
   status: 'error',
   errorMessage,
-  params: {},
+  params,
 })
 
 /** Mocks `/api/metriks/<source>` with `routes[source]`; a `failing` source answers 503 (key missing). */
