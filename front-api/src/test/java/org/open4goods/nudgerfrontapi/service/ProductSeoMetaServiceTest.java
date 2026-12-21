@@ -462,7 +462,7 @@ class ProductSeoMetaServiceTest {
         String description = service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr);
 
         assertThat(description)
-                .startsWith("Liebherr WKT 4552, cave à vin : 465 L, Éclairage LED : Oui, G, prix : 899")
+                .startsWith("Liebherr WKT 4552, cave à vin : 465 L, Éclairage LED : Oui, Classe énergétique : G, prix : 899")
                 .endsWith(". Comparez les offres sur Nudger.")
                 .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
         assertNoBareBoolean(description);
@@ -479,7 +479,7 @@ class ProductSeoMetaServiceTest {
 
         List<String> features = service.resolveFeatures(product, wineCoolerConfig(), DomainLanguage.fr, false, 10);
 
-        assertThat(features).containsExactly("465 L", "Éclairage LED : Oui", "G");
+        assertThat(features).containsExactly("465 L", "Éclairage LED : Oui", "Classe énergétique : G");
         assertThat(service.resolveFeatures(product, wineCoolerConfig(), DomainLanguage.fr, true, 10))
                 .containsExactly("465 L");
         assertNoBareBoolean(service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr));
@@ -497,6 +497,32 @@ class ProductSeoMetaServiceTest {
 
         assertThat(service.resolveFeatures(product, config, DomainLanguage.fr, false, 10))
                 .containsExactly("465 L", "inox");
+    }
+
+    @Test
+    void shortCodeIsNamedAndLongValueStaysBare() {
+        // GOU-4754: "200 L, G, prix : 949,90 €" on beta wine coolers
+        Product product = product("LIEBHERR", "WKT 4552");
+        number(product, "TOTAL_VOLUME", 200);
+        index(product, "CLASSE_ENERGY", "G");
+        index(product, "FINISH", "Froid statique");
+        index(product, "UNNAMED", "E");
+        VerticalConfig config = wineCoolerConfig();
+        config.setPopularAttributes(List.of("TOTAL_VOLUME", "CLASSE_ENERGY", "FINISH", "UNNAMED"));
+        List<AttributeConfig> attributes = new java.util.ArrayList<>(config.getAttributesConfig().getConfigs());
+        attributes.add(attribute("UNNAMED", null, null));
+        config.getAttributesConfig().setConfigs(attributes);
+
+        assertThat(service.resolveFeatures(product, config, DomainLanguage.fr, false, 10))
+                .containsExactly("200 L", "Classe énergétique : G", "Froid statique");
+        assertThat(service.resolveFeatures(product, config, DomainLanguage.en, false, 10))
+                .containsExactly("200 L", "Energy class: G", "Froid statique");
+        offers(product, 949.90);
+        for (DomainLanguage language : List.of(DomainLanguage.fr, DomainLanguage.en)) {
+            assertThat(service.buildMetaDescription(product, null, config, language))
+                    .doesNotContainPattern(", [A-Z],|, [A-Z]\\.")
+                    .hasSizeLessThanOrEqualTo(ProductSeoMetaService.MAX_DESCRIPTION_LENGTH);
+        }
     }
 
     @Test
