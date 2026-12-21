@@ -276,7 +276,9 @@ curl -s -K /etc/open4goods/ops-es-readonly.curlrc http://<es>:9200/_alias/produc
 ```
 
 The applications read and write `products`: no restart for `ui` and
-`front-api`. Until step 8, the api still sends its writes to `products-next`,
+`front-api`. The agents' read connector ("Elasticsearch lecture") reads the
+alias `products` too, never `<old>` by name, which stops changing at the
+switch: see [elasticsearch-read-access.md](elasticsearch-read-access.md). Until step 8, the api still sends its writes to `products-next`,
 now absent: they are refused (`require_alias`, WARN `Index products-next
 missing`), the writes to `products` are kept.
 
