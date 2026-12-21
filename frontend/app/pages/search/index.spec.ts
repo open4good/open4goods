@@ -249,21 +249,39 @@ describe('search page', () => {
     }
   })
 
-  // GOU-4709: search results of the DA phase 4, lot 5a, behind searchPageV2Enabled.
+  // GOU-4709: search results of the DA phase 4, lot 5a, behind searchPageV2Enabled, on by default since GOU-4820.
   describe('searchPageV2Enabled', () => {
-    const mountV2 = async (...args: Parameters<typeof mountWith>) => {
-      const config = useRuntimeConfig().public
-      config.searchPageV2Enabled = true
-      try {
-        return (await mountWith(...args)).wrapper
-      } finally {
-        config.searchPageV2Enabled = false
+    /** Mounts the page with the flag set, then puts back the value of the configuration. */
+    const mountFlagged =
+      (enabled: boolean) =>
+      async (...args: Parameters<typeof mountWith>) => {
+        const config = useRuntimeConfig().public
+        const configured = config.searchPageV2Enabled
+        config.searchPageV2Enabled = enabled
+        try {
+          return (await mountWith(...args)).wrapper
+        } finally {
+          config.searchPageV2Enabled = configured
+        }
       }
-    }
+    const mountV1 = mountFlagged(false)
+    const mountV2 = mountFlagged(true)
     const notes = '[data-testid="results-note-ranking-link"]'
 
+    // GOU-4820: the default configuration renders the v2, without NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED.
+    it('allumé par défaut', async () => {
+      expect(useRuntimeConfig().public.searchPageV2Enabled).toBe(true)
+      const { wrapper } = await mountWith('zzqxwvk', [], [], [])
+      expect(wrapper.get('h1').text()).toBe(
+        'Aucun résultat pour \u00AB\u00A0zzqxwvk\u00A0\u00BB'
+      )
+      expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
+        true
+      )
+    })
+
     it('éteint, garde le bandeau, les panneaux et la barre de la DA v1', async () => {
-      const { wrapper } = await mountWith('lave-linge', [], [group(2)])
+      const wrapper = await mountV1('lave-linge', [], [group(2)])
       expect(wrapper.get('h1').text()).toBe('Résultats pour "lave-linge"')
       expect(wrapper.find('.search-page--v2').exists()).toBe(false)
       expect(wrapper.find('.search-page__panels').exists()).toBe(true)
@@ -373,7 +391,7 @@ describe('search page', () => {
     })
 
     it('éteint, garde l’état vide de la DA v1', async () => {
-      const { wrapper } = await mountWith('zzqxwvk', [], [], [])
+      const wrapper = await mountV1('zzqxwvk', [], [], [])
       expect(wrapper.get('h1').text()).toBe('Résultats pour "zzqxwvk"')
       expect(wrapper.find('.search-page__no-results').exists()).toBe(true)
       expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
@@ -431,7 +449,7 @@ describe('search page', () => {
     }
 
     it('éteint, sans requête, garde les textes de la DA v1', async () => {
-      const { wrapper } = await mountWith('', [], [], [], noQuery)
+      const wrapper = await mountV1('', [], [], [], noQuery)
       expect(wrapper.get('h1').text()).toBe(
         'Recherchez un produit, comparez les prix des marchands partenaires'
       )

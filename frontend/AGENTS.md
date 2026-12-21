@@ -91,9 +91,10 @@
   the meta reads "plus de 20 produits notés", without rated product it reads "N produits non notés" alone. A group
   counts the products it shows (4 or 8, under the limit). The accessories take the `compact` header. Without a query:
   "Rechercher un produit", the catalogue counts in the same format, and "Produits les plus proposés" over the list
-  (sorted by offers, rated or not). `tests/ci/search-page-v2.spec.ts` checks it on the CI server with the flag on.
+  (sorted by offers, rated or not). `tests/ci/search-page-v2.spec.ts` checks it on the default CI server.
 - Search results v2 (DA phase 4, lot 5a, GOU-4709): behind `runtimeConfig.public.searchPageV2Enabled`
-  (`NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`, off by default, beta only; removed by lot 5c). `pages/search/index.vue` keeps
+  (`NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`, on by default since GOU-4820, `false` brings the previous page back;
+  removed by lot 5c). `pages/search/index.vue` keeps
   its banner, search field and h1 (the LCP element), with French guillemets around the query (`search.hero.resultsHeading`: vue-i18n
   literal interpolation `{'\u00AB\u00A0'}`, since `text_replacements.py` forbids the guillemets in JSON) and the counts
   of the results as meta (rated, then not rated, none without results). Each category group is a `SearchResultGroup`
@@ -213,13 +214,15 @@ paragraph, ancestors included).
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
   italic, not preloaded; weights are 400, 600 and 700 only (`docs/design/typographie.md`).
 - The default CI server renders the DA v1 (GOU-4203) and sets `NUXT_CATEGORY_HUBS_PREVIEW=true`, as beta.
-- A second CI server runs the same build with `NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=true` (port 4106,
-  `CI_APP_SEARCH_V2_PORT`), for `tests/ci/search-page-v2.spec.ts` (GOU-4710) until the flag is on by default. The spec
-  fails when the first product of `lave-linge` is below 320 px at 390 px or 360 px at 1440 px, when the ranking
-  criteria link is not under the list, when the accessories lose their compact header, when the empty state of
-  `zzqxwvk` does not show a link per rated category in the first screen at 390 px or loses the h1 as LCP element at
-  1440 px, on a CLS of 0.1 or more, and on a text of the empty state, the group headers or the ranking note under AA,
-  light and dark.
+- `tests/ci/search-page-v2.spec.ts` (GOU-4710) runs on the default CI server, without
+  `NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`: the search page v2 is on by default since GOU-4820, which removed the second
+  server that set the flag. The spec fails when the first product of `lave-linge` is below 320 px at 390 px or 360 px
+  at 1440 px, when the ranking criteria link is not under the list, when the accessories lose their compact header,
+  when the empty state of `zzqxwvk` does not give its tip and a link per rated category in the first screen at 390 px
+  or loses the h1 as LCP element at 1440 px, on a CLS of 0.1 or more, and on a text of the empty state, the group
+  headers or the ranking note under AA, light and dark. `tests/ci/page-banner-v1.spec.ts` reads the counts of the
+  results in the meta of `/rechercher?q=lave-linge`, and its full width (choice B of GOU-4593): the banner and the
+  results on the banner padding, 24 px at 1440 px.
 - `tests/ci/vuetify-theme-stylesheet.spec.ts` (GOU-4319): on the home page, the reference article and `/televiseurs`, light and dark, it fails when the server theme sheet is outside `<head>`, over 60 000 characters, carries another theme than `nudger-v1` and `dark-v1`, or lacks a colour class an element of the page carries; after hydration, when the client sheet is not the full one, in the same element.
 - `tests/ci/theme-color-scheme.spec.ts` (GOU-3961): it fails when a dark system without cookie leaves the home page or `/televiseurs` (390 and
   1440 px) with another theme class on `.v-application` or a `--v-theme-background` different from
