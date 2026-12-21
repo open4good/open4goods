@@ -76,13 +76,21 @@ public class ProductSeoMetaService {
     /** Maximum SERP-safe meta description length. */
     public static final int MAX_DESCRIPTION_LENGTH = 160;
 
-    /** A trailing all-digit token of 6+ digits, separated by a space or an underscore. */
     /** Regulatory model numbers such as Apple {@code A3090}: not a commercial name. */
     private static final Pattern REGULATORY_MODEL = Pattern.compile("^A\\d{4}[A-Z]?$");
     private static final Pattern IPHONE_NAME = Pattern.compile(
             "\\biphone\\s+(SE|XS|XR|X|\\d{1,2}e?)(\\s+(?:Pro\\s+Max|Pro|Plus|Max|Mini))?(?![\\p{L}\\d])",
             Pattern.CASE_INSENSITIVE);
-    private static final Pattern TRAILING_REFERENCE = Pattern.compile("^(.*?[^\\s_])[\\s_]+(\\d{6,})$");
+    /**
+     * A trailing all-digit token of 6+ digits, separated by spaces or underscores: model (group 1), separator
+     * (group 2), reference (group 3). See {@link #cleanModel} for the short codes it never cuts.
+     */
+    private static final Pattern TRAILING_REFERENCE = Pattern.compile("^(.*?[^\\s_])([\\s_]+)(\\d{6,})$");
+    /**
+     * Longest model left by an underscore cut that is a code shared by a whole range ({@code EU01} of Cecotec
+     * {@code EU01_109604}), not a model: the number is then kept (GOU-4753).
+     */
+    private static final int MAX_SHORT_CODE_LENGTH = 4;
 
     /** A word written in capitals that is long enough to be prose rather than an acronym. */
     private static final Pattern SHOUTED_WORD = Pattern.compile("\\p{Lu}{5,}");
@@ -757,8 +765,16 @@ public class ProductSeoMetaService {
     }
 
     /**
-     * Remove a trailing manufacturer reference from a model ({@code E62LB200S 911572124}
-     * gives {@code E62LB200S}).
+     * Remove a trailing manufacturer reference from a model: a number of 6 digits or more after a space or an
+     * underscore ({@code E62LB200S 911572124} gives {@code E62LB200S}, {@code EFMH65N1_8011281} gives
+     * {@code EFMH65N1}).
+     * <p>
+     * The number is kept when only underscores separate it from a model of at most
+     * {@value #MAX_SHORT_CODE_LENGTH} characters: that model is a code shared by a whole range, and the number names
+     * the product (Cecotec {@code EU01_109604} stays {@code EU01_109604}, never {@code EU01}, GOU-4753). A space
+     * separator is always cut, and so is an underscore after a longer model ({@code RBSFD 5221_994984251} gives
+     * {@code RBSFD 5221}).
+     * </p>
      *
      * @param model raw model, may be {@code null}
      * @return model without reference
@@ -767,12 +783,12 @@ public class ProductSeoMetaService {
         if (!StringUtils.hasText(model)) {
             return model;
         }
-        Matcher matcher = TRAILING_REFERENCE.matcher(model.trim());
-        return matcher.matches() ? matcher.group(1).trim() : model.trim();
+        Matcher matcher = trailingReference(model);
+        return matcher != null ? matcher.group(1).trim() : model.trim();
     }
 
     /**
-     * Extract the trailing manufacturer reference of a model, if any.
+     * Extract the trailing manufacturer reference of a model, if any, with the rule of {@link #cleanModel}.
      *
      * @param model raw model
      * @return reference digits or {@code null}
@@ -781,8 +797,21 @@ public class ProductSeoMetaService {
         if (!StringUtils.hasText(model)) {
             return null;
         }
+        Matcher matcher = trailingReference(model);
+        return matcher != null ? matcher.group(3) : null;
+    }
+
+    /**
+     * Match the trailing manufacturer reference of a model, or {@code null} when it has none or when the reference
+     * names the product after a short range code ({@link #cleanModel}).
+     */
+    private static Matcher trailingReference(String model) {
         Matcher matcher = TRAILING_REFERENCE.matcher(model.trim());
-        return matcher.matches() ? matcher.group(2) : null;
+        if (!matcher.matches()) {
+            return null;
+        }
+        boolean underscoresOnly = matcher.group(2).chars().allMatch(c -> c == '_');
+        return underscoresOnly && matcher.group(1).trim().length() <= MAX_SHORT_CODE_LENGTH ? null : matcher;
     }
 
     /**
