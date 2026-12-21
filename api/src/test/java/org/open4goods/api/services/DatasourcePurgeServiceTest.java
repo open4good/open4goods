@@ -433,6 +433,24 @@ class DatasourcePurgeServiceTest {
 		assertThat(partialUpdates()).extracting(ProductPartialUpdateHolder::getProductId).containsExactly(1L);
 	}
 
+	/** GOU-4803: the offers of the datasource kept for another of its feeds go too, and so do their feed keys. */
+	@Test
+	void offersScopeRemovesTheOffersKeptForAnotherFeedOfTheDatasource() {
+		Product product = product(1L, offer(OTHER, 12.0, ProductCondition.NEW));
+		product.getPrice().getFeedOffers().add(offer(RAKUTEN, 11.0, ProductCondition.NEW));
+		product.getPrice().refreshDatasources();
+		index.add(product);
+
+		DatasourcePurgeReport report = service.purge(RAKUTEN, DatasourcePurgeScope.OFFERS, false);
+
+		assertThat(report.touchedProducts()).isEqualTo(1);
+		assertThat(report.removedOffers()).isEqualTo(1);
+		assertThat(product.getPrice().getFeedOffers()).isEmpty();
+		assertThat(product.getPrice().getOfferFeedKeys()).containsExactly(feedKey(OTHER));
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName).containsExactly(OTHER);
+		assertThat(partialUpdates()).extracting(ProductPartialUpdateHolder::getProductId).containsExactly(1L);
+	}
+
 	@Test
 	void secondOffersRunTouchesNoProduct() {
 		index.addAll(List.of(mixedProduct(1L), product(2L, offer(OTHER, 5.0, ProductCondition.NEW))));

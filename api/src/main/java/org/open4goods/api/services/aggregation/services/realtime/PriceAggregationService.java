@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -54,11 +55,14 @@ import org.slf4j.Logger;
  *       publish placeholder prices, e.g. 1 EUR, on out-of-stock rows).</li>
  *   <li>Record per condition when an offer was last seen
  *       ({@link AggregatedPrices#getLastOfferSeen()}), kept after the offers expire.</li>
- *   <li>Filter out offers older than {@code ProductRepository.VALID_UNTIL_DURATION}.</li>
+ *   <li>Filter out offers older than {@code ProductRepository.VALID_UNTIL_DURATION}, and those older than the last
+ *       valid read of their feed when {@link OfferExpiryByFeedRead} is on (GOU-4803).</li>
  *   <li>Keep one offer per (datasource, product-state) pair: among the offers of the
  *       latest feed run of the pair (seen within {@link #FEED_RUN_WINDOW} of its most
  *       recent offer), the lowest price, the most recent one on equal prices. An offer
- *       of an earlier run is superseded, even when it was cheaper.</li>
+ *       of an earlier run is superseded, even when it was cheaper. Unless the expiry by feed read is off, the same
+ *       per feed first; the offers of the other feeds of a pair are kept in {@code price.feedOffers}, candidates
+ *       again at the next aggregation.</li>
  *   <li>On a product of a vertical, drop the aberrant offers: facade, high and low prices against the median of the
  *       other offers of the same condition ({@link #dropOutlierOffers}, GOU-4683), and purge their history
  *       entries.</li>
@@ -101,6 +105,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	/** Reads the attribute values of the offer titles; {@code null} when no offer is dropped for its title. */
 	private final AttributeRealtimeAggregationService titleReader;
 
+	/** Expiry of offers by feed read (GOU-4803), {@link OfferExpiryByFeedRead#OFF} by default. */
+	private final OfferExpiryByFeedRead feedReadExpiry;
+
 	/**
 	 * Builds a price aggregation that drops no offer for its title.
 	 *
@@ -119,8 +126,21 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 *                    drops no offer
 	 */
 	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader) {
+		this(logger, titleReader, OfferExpiryByFeedRead.OFF);
+	}
+
+	/**
+	 * Builds a price aggregation that also applies the expiry of offers by feed read (GOU-4803).
+	 *
+	 * @param logger         logger dedicated to aggregation diagnostics
+	 * @param titleReader    reads an attribute in the offer titles; {@code null} drops no offer for its title
+	 * @param feedReadExpiry expiry of offers by feed read, {@code null} read as {@link OfferExpiryByFeedRead#OFF}
+	 */
+	public PriceAggregationService(final Logger logger, final AttributeRealtimeAggregationService titleReader,
+			final OfferExpiryByFeedRead feedReadExpiry) {
 		super(logger);
 		this.titleReader = titleReader;
+		this.feedReadExpiry = feedReadExpiry == null ? OfferExpiryByFeedRead.OFF : feedReadExpiry;
 	}
 
 	@Override
@@ -247,8 +267,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	/**
 	 * Recomputes the prices of a product from its offers, as of {@code now}: drops the offers whose title contradicts
 	 * the product ({@link #dropMismatchedOffers}), then the offers older than
-	 * {@code ProductRepository.VALID_UNTIL_DURATION}, keeps one offer per (datasource, condition) pair
-	 * ({@link #currentOffer}), drops the aberrant ones ({@link #dropOutlierOffers}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
+	 * {@code ProductRepository.VALID_UNTIL_DURATION} or expired by a read of their feed ({@link OfferExpiryByFeedRead}),
+	 * keeps one offer per (datasource, condition) pair ({@link #currentOffer}; per feed too when the expiry stores one
+	 * offer per feed, the others in {@code price.feedOffers}), drops the aberrant ones ({@link #dropOutlierOffers}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
 	 * {@code offersCount}, the price history, the trends, {@code price.conditions}, {@code price.datasources} and
 	 * {@code price.offerFeedKeys} (the feed keys of the kept offers, GOU-4802). It reads and writes
 	 * {@code price} and {@code offersCount} only.
@@ -261,6 +282,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * @param now   current time, epoch millis
 	 */
 	public void refreshPrices(Product data, VerticalConfig vConf, long now) {
+
+		// The offers of the other feeds of a datasource name are candidates as well (GOU-4803)
+		poolFeedOffers(data.getPrice());
 
 		///////////////////
 		// Filtering :
@@ -281,15 +305,32 @@ public class PriceAggregationService extends AbstractAggregationService {
 			if (now - ProductRepository.VALID_UNTIL_DURATION > df.getTimeStamp()) {
 				dedicatedLogger.info("price too old for datafragment {}, removing it", df);
 
+			} else if (feedReadExpiry.isExpired(df)) {
+				// Its feed ended a valid read without it since it was seen (GOU-4803)
+				dedicatedLogger.info("offer of feed {} absent from the last valid read of its feed, removing it", df.getFeedKey());
 			} else {
 				offersByMerchant.computeIfAbsent(pricMerchanteKey(df), key -> new ArrayList<>()).add(df);
 			}
 		}
 
-		// One offer per (provider, condition) pair: the lowest of its latest feed run
-		final Set<AggregatedPrice> prices = new HashSet<>();
+		// One offer per (provider, condition) pair, or per (provider, condition, feed) (GOU-4803): the lowest of its
+		// latest feed run
+		Set<AggregatedPrice> prices = new HashSet<>();
 		for (List<AggregatedPrice> merchantOffers : offersByMerchant.values()) {
 			prices.add(currentOffer(merchantOffers));
+		}
+		// One offer per (provider, condition) pair for the display, the best price and the count: the offers of the
+		// other feeds of the pair are kept apart
+		Set<AggregatedPrice> feedOffers = new HashSet<>();
+		if (feedReadExpiry.storesOfferPerFeed()) {
+			Map<String, List<AggregatedPrice>> byName = prices.stream()
+					.collect(Collectors.groupingBy(PriceAggregationService::nameAndCondition));
+			prices = new HashSet<>();
+			for (List<AggregatedPrice> feeds : byName.values()) {
+				AggregatedPrice shown = currentOffer(feeds);
+				prices.add(shown);
+				feeds.stream().filter(offer -> offer != shown).forEach(feedOffers::add);
+			}
 		}
 
 		// Facade, high and low prices against the other offers of the same condition (GOU-4683)
@@ -316,6 +357,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 
 		// Reseting prices (reducing)
 		data.getPrice().setOffers(prices);
+		data.getPrice().setFeedOffers(feedOffers);
 
 		// Computing / incrementing history
 		computePriceHistory(aggPrices, ProductCondition.OCCASION);
@@ -740,14 +782,36 @@ public class PriceAggregationService extends AbstractAggregationService {
 	}
 
 	/**
-	 * Add a key for a aprice and a marketplace.
+	 * Key of the offers among which one is kept: datasource name and condition, plus the feed key when the expiry by
+	 * feed read stores one offer per feed (GOU-4803), so that two feeds of the same name keep their own offer.
 	 *
-	 * @param df
-	 * @return
+	 * @param df an offer
+	 * @return its key
 	 */
 	private String pricMerchanteKey(final AggregatedPrice df) {
 		// Not hashing offerdame bypass the sellers (nice for min price logic)
+		String key = nameAndCondition(df);
+		return feedReadExpiry.storesOfferPerFeed() ? key + "\n" + df.getFeedKey() : key;
+	}
+
+	/**
+	 * @return datasource name and condition of an offer, one offer of each shown
+	 */
+	private static String nameAndCondition(final AggregatedPrice df) {
 		return df.getDatasourceName() + (df.getProductState() == null ? "" : df.getProductState());
+	}
+
+	/**
+	 * Moves the offers kept apart for another feed of their datasource name ({@link AggregatedPrices#getFeedOffers()},
+	 * GOU-4803) back among the offers, so that the aggregation chooses again among all of them.
+	 *
+	 * @param prices the product prices, updated in place
+	 */
+	private static void poolFeedOffers(AggregatedPrices prices) {
+		if (prices.getFeedOffers() != null && !prices.getFeedOffers().isEmpty()) {
+			prices.getOffers().addAll(prices.getFeedOffers());
+			prices.getFeedOffers().clear();
+		}
 	}
 
 	/**

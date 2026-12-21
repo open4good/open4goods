@@ -51,11 +51,15 @@ public class DataFragmentAggregationWorker implements Runnable {
 					// There is data to consume and queue consummation is enabled
 					final Set<DataFragment> buffer = new HashSet<>();	
 					
-					service.getQueue().drainTo(buffer, dequeuePageSize);
+					long batch = service.takeBatch(buffer, dequeuePageSize);
 					
-					if (!buffer.isEmpty()) {
-						// Aggregating
-						service.aggregateAndstore(buffer);
+					if (batch >= 0) {
+						try {
+							// Aggregating
+							service.aggregateAndstore(buffer);
+						} finally {
+							service.batchAggregated(batch);
+						}
 						logger.info("{} has handled {} DataFragments. {} Remaining in queue", workerName, buffer.size(), service.getQueue().size());
 					}
 

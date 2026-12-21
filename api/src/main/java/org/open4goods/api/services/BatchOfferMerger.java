@@ -1,10 +1,12 @@
 package org.open4goods.api.services;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.commons.exceptions.AggregationSkipException;
@@ -118,16 +120,22 @@ final class BatchOfferMerger {
 	/**
 	 * @param product a batch product
 	 * @param loaded  its {@code lastChange} at load time
-	 * @return its offers dated after its load: the offers the batch added
+	 * @return its offers dated after its load, those kept for another feed of their name included (GOU-4803): the
+	 *         offers the batch added
 	 */
 	static List<AggregatedPrice> offersAddedSince(Product product, long loaded) {
 		List<AggregatedPrice> added = new ArrayList<>();
-		if (product.getPrice() == null || product.getPrice().getOffers() == null) {
+		if (product.getPrice() == null) {
 			return added;
 		}
-		for (AggregatedPrice offer : product.getPrice().getOffers()) {
-			if (offer != null && offer.getTimeStamp() != null && offer.getTimeStamp() > loaded) {
-				added.add(offer);
+		for (Set<AggregatedPrice> offers : Arrays.asList(product.getPrice().getOffers(), product.getPrice().getFeedOffers())) {
+			if (offers == null) {
+				continue;
+			}
+			for (AggregatedPrice offer : offers) {
+				if (offer != null && offer.getTimeStamp() != null && offer.getTimeStamp() > loaded) {
+					added.add(offer);
+				}
 			}
 		}
 		return added;
@@ -144,6 +152,9 @@ final class BatchOfferMerger {
 		AggregatedPrices copy = new AggregatedPrices();
 		if (prices.getOffers() != null) {
 			copy.setOffers(new HashSet<>(prices.getOffers()));
+		}
+		if (prices.getFeedOffers() != null) {
+			copy.setFeedOffers(new HashSet<>(prices.getFeedOffers()));
 		}
 		copy.setMinPrice(prices.getMinPrice());
 		if (prices.getNewPricehistory() != null) {

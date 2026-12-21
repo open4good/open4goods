@@ -98,6 +98,9 @@ public class AggregationFacadeService {
 	/** Price service of {@link #standardAggregator}, also run alone on an unchanged fragment ({@link #updatePrices}). */
 	private final PriceAggregationService priceAggregation;
 
+	/** Expiry of offers by feed read applied by {@link #priceAggregation} (GOU-4803). */
+	private final OfferExpiryByFeedRead offerExpiry;
+
 	public AggregationFacadeService(final ProductRepository aggregatedDataRepository,
 			final ApiProperties apiProperties,
 			final Gs1PrefixService gs1prefixService,
@@ -124,6 +127,29 @@ public class AggregationFacadeService {
 			final BarcodeForensicsService barcodeForensicsService,
 			final SourceClassResolver sourceClassResolver,
 			final BrandReliabilityFlag brandReliabilityFlag) {
+		this(aggregatedDataRepository, apiProperties, gs1prefixService, configService, barcodeValidationService,
+				brandService, blablaService, icecatFeatureResolver, barcodeForensicsService, sourceClassResolver,
+				brandReliabilityFlag, OfferExpiryByFeedRead.OFF);
+	}
+
+	/**
+	 * Builds the aggregation chains, whose price aggregation applies the expiry of offers by feed read (GOU-4803).
+	 *
+	 * @param offerExpiry expiry of offers by feed read, {@code null} read as {@link OfferExpiryByFeedRead#OFF}
+	 */
+	public AggregationFacadeService(final ProductRepository aggregatedDataRepository,
+			final ApiProperties apiProperties,
+			final Gs1PrefixService gs1prefixService,
+			final VerticalsConfigService configService,
+			final BarcodeValidationService barcodeValidationService,
+			final BrandService brandService,
+			final BlablaService blablaService,
+			final IcecatFeatureResolver icecatFeatureResolver,
+			final BarcodeForensicsService barcodeForensicsService,
+			final SourceClassResolver sourceClassResolver,
+			final BrandReliabilityFlag brandReliabilityFlag,
+			final OfferExpiryByFeedRead offerExpiry) {
+		this.offerExpiry = offerExpiry == null ? OfferExpiryByFeedRead.OFF : offerExpiry;
 		this.brandReliabilityFlag = brandReliabilityFlag;
 		this.dataRepository = aggregatedDataRepository;
 		this.apiProperties = apiProperties;
@@ -134,7 +160,7 @@ public class AggregationFacadeService {
 		AttributeRealtimeAggregationService attributeAggregation = new AttributeRealtimeAggregationService(
 				brandService, standardLog, icecatFeatureResolver, sourceClassResolver);
 		// Reads the offer titles as the attributes do, to drop an offer of another model (GOU-4045)
-		this.priceAggregation = new PriceAggregationService(standardLog, attributeAggregation);
+		this.priceAggregation = new PriceAggregationService(standardLog, attributeAggregation, this.offerExpiry);
 		this.standardAggregator = new StandardAggregator(List.of(
 				new IdentityAggregationService(standardLog, gs1prefixService, barcodeValidationService, barcodeForensicsService),
 				new TaxonomyRealTimeAggregationService(standardLog, configService),
@@ -437,6 +463,13 @@ public class AggregationFacadeService {
 	 * @param data existing product; its {@code price} and {@code offersCount} are updated in place
 	 * @throws AggregationSkipException never thrown by the price service, declared by its contract
 	 */
+	/**
+	 * @return the expiry of offers by feed read of the price aggregation (GOU-4803)
+	 */
+	public OfferExpiryByFeedRead getOfferExpiry() {
+		return offerExpiry;
+	}
+
 	public void updatePrices(final DataFragment df, final Product data) throws AggregationSkipException {
 		priceAggregation.onDataFragment(df, data, verticalConfigService.getConfigByIdOrDefault(data.getVertical()));
 	}
