@@ -3387,6 +3387,7 @@
         "links": {
           "legal": "Mentions légales",
           "openData": "Open data",
+          "relay": "Relayer Nudger",
           "openSource": "Open Source",
           "rankingPolicy": "Classement et référencement",
           "privacy": "Politique de confidentialité"
@@ -4194,6 +4195,56 @@
           "visits": "Visites",
           "pageviews": "Pages vues"
         }
+      }
+    }
+  },
+  "relayNudger": {
+    "seo": {
+      "title": "Relayer Nudger : liens, texte à copier et données ouvertes {'|'} Nudger",
+      "description": "Vous voulez parler de Nudger ou réutiliser ses données ? Liens à partager, texte de présentation à copier, données ouvertes sous licence ODbL 1.0 et contact."
+    },
+    "hero": {
+      "title": "Relayer Nudger",
+      "subtitle": "Liens, texte de présentation et données ouvertes pour parler de Nudger."
+    },
+    "intro": "Nudger est un comparateur de produits qui classe les offres selon leur impact environnemental (ImpactScore), pas seulement selon le prix. Le service est gratuit, sans publicité ciblée, et les données qui le nourrissent sont ouvertes.",
+    "share": {
+      "title": "Parler de Nudger",
+      "homeLabel": "Lien simple :",
+      "categoryLabel": "Lien vers une catégorie (exemple : lave-vaisselle) :",
+      "categoryHint": "À remplacer par la catégorie qui parle à votre public.",
+      "copyHint": "Texte de présentation à copier : voir le bloc ci-dessous.",
+      "utmLabel": "Pour que nous sachions d'où viennent les visites, ajoutez à vos liens vers nudger.fr :",
+      "utmPattern": "?utm_source=<nom-du-relais>&utm_medium=relais",
+      "utmHint": "en remplaçant <nom-du-relais> par le nom de votre site ou de votre association."
+    },
+    "data": {
+      "title": "Réutiliser les données ouvertes",
+      "text": "Nudger publie chaque semaine deux exports, sous licence ODbL 1.0 : le catalogue GTIN/EAN et l'export ISBN. Vous pouvez les télécharger, les croiser avec vos données et les republier à condition de citer Nudger, de conserver la même licence pour les données dérivées et de partager vos modifications sous ODbL.",
+      "downloadLabel": "Téléchargement, colonnes, empreintes SHA-256 et exemples :",
+      "downloadLink": "nudger.fr/opendata",
+      "attributionLabel": "Mention à placer :",
+      "attribution": "Données : Nudger (nudger.fr), licence ODbL 1.0"
+    },
+    "contact": {
+      "title": "Nous écrire",
+      "text": "Vous relayez Nudger ou vous réutilisez les données ? Dites-le-nous, nous le mentionnerons.",
+      "link": "Nous contacter"
+    },
+    "copy": {
+      "title": "Texte de présentation à copier",
+      "button": "Copier",
+      "copied": "Texte copié.",
+      "failed": "La copie n'a pas fonctionné : sélectionnez le texte et copiez-le.",
+      "citedPages": "Pages citées :",
+      "opendataLink": "Open data",
+      "opensourceLink": "Open Source",
+      "lines": {
+        "l1": "Nudger (nudger.fr) est un comparateur de produits éco-responsable : il classe les offres selon leur impact environnemental.",
+        "l2": "Chaque produit reçoit un ImpactScore, avec les critères affichés (réparabilité, consommation, durabilité).",
+        "l3": "Le service est gratuit, sans publicité ciblée ; Nudger touche une commission d'affiliation quand vous achetez chez un marchand.",
+        "l4": "Le catalogue GTIN/EAN et l'export ISBN sont publiés chaque semaine en données ouvertes (ODbL 1.0) : nudger.fr/opendata.",
+        "l5": "Le code est ouvert (nudger.fr/opensource) : vous pouvez vérifier la méthode et la réutiliser."
       }
     }
   },

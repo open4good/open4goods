@@ -32,4 +32,16 @@ describe('TheMainFooterContent', () => {
     expect(logo!.props('cover')).toBe(false)
     expect(logo!.attributes('style')).toContain('width: 40px')
   })
+  it('links the relay page next to open data (GOU-4791)', async () => {
+    const wrapper = await mountSuspended(TheMainFooterContent, {
+      global: { stubs: { LatestReleaseBadge: true } },
+    })
+    await flushPromises()
+
+    const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
+    const openData = hrefs.indexOf('/opendata')
+
+    expect(openData).toBeGreaterThanOrEqual(0)
+    expect(hrefs[openData + 1]).toBe('/relayer-nudger')
+  })
 })

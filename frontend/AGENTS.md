@@ -426,6 +426,14 @@ Every downstream call should be wrapped in a thin service that:
 
 - `getPriceVerdict` (`app/utils/_product-verdict.ts`) compares the shown price with the usual price of `calculateUsualPrice`: the median of the shown offer's merchant in `offers.newMerchantHistory` (each merchant's prices, best or not) when it has 3 records there, uncapped (GOU-3215); otherwise, in `offers.newHistory` (best price), the median of the shown offer's merchant when it has 3 records, capped by the median of all records. Same cases as the MCP server in `app/utils/_usual-price-cases.json`. Without those records, no verdict ("Données insuffisantes", the price card is hidden): the median of all records is mostly marketplace placeholders. This rule sits behind `runtimeConfig.public.usualPriceMerchantOnly`, off by default (`NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true` on beta only): it hides about 99.9 % of the verdicts until the history records each merchant's prices. Off, the usual price falls back on the median of all records, then on front-api's average (#3914). Same rule as `ProductViewMapper.usualPrice` and `mcp.usual-price-merchant-only` on the MCP server (on by default): change both together.
 
+## Relay page (GOU-4791)
+
+- Page `/relayer-nudger` (`app/pages/relay-nudger/index.vue`, route `relay-nudger` of `LOCALIZED_ROUTE_PATHS`, so in the
+  main-pages sitemap), linked from the footer next to "Open data". Static text of Growth (`relayNudger.*`), five lines
+  to copy in `components/domains/relay/RelayCopyBlock.vue` (Clipboard API; the lines stay selectable when the copy
+  fails). No catalogue volume in the text: `/opendata` carries the figures; `index.spec.ts` fails on a hard-coded
+  "millions".
+
 ## Visitor questions funnel (ADR 0023, GOU-2818)
 
 - Pages `/questions` (hub and form) and `/questions/suivi/{token}` (tracking), "Poser ma question" button on category and product pages. All of it sits behind `runtimeConfig.public.questionsEnabled` (`NUXT_PUBLIC_QUESTIONS_ENABLED=true`, beta only; same switch as `front.questions.enabled` on front-api: both must be enabled together, otherwise the front shows pages the API refuses). When `questionsEnabled` is false, the questions sitemap lists no URL. Routes `server/api/questions/**` proxy the generated `QuestionsApi` and forward the client IP.

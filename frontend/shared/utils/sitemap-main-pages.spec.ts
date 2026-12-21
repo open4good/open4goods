@@ -26,6 +26,8 @@ describe('getMainPagePathsForDomainLanguage', () => {
     expect(paths).toContain('/opendata/gtin')
     expect(paths).toContain('/opendata/isbn')
     expect(paths).toContain('/opensource')
+    expect(paths).toContain('/relayer-nudger')
+    expect(paths).not.toContain('/relay-nudger')
     expect(paths).not.toContain('/offline')
   })
 
