@@ -340,6 +340,15 @@ pas.
 - **Durée** : en local, les IT prennent environ 6 min (`services`) et 3 min 30
   (`apps`), surtout le démarrage d'Elasticsearch par classe ; cache Maven de
   `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
+- **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
+  `pom.xml`), au run de `main` qui la manque, en pratique
+  `testAndPublishBeta.yml`, et ne le complète jamais ensuite. Ce run ne lance
+  pas le profil `it` : une étape y résout `maven-failsafe-plugin` et ses
+  dépendances quand le cache est créé. Sans elle, chaque jambe téléchargeait
+  failsafe sur Maven Central et tombait sur des 429 (18 runs du 07/12 au
+  21/12/2026). Une entrée déjà écrite sans failsafe ne se corrige qu'au
+  changement suivant d'un `pom.xml`, ou en la supprimant
+  (`gh cache delete <clé>`) avant un run bêta.
 - **En local** :
   `mvn -Pit verify -pl services/product-repository -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`
   (Docker requis ; `-Dit.test=<Classe>` pour une seule classe). Avec `-am`,

@@ -60,6 +60,7 @@ jobs:
       # 2. Set up JDK 21 (avec cache Maven intégré)
       ############################################
       - name: Set up JDK 21
+        id: setup-java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: "temurin"
@@ -77,6 +78,22 @@ jobs:
       ############################################
       - name: Build and Test with Maven
         run: mvn --batch-mode --update-snapshots install
+
+      ############################################
+      # 5a. Complete the Maven cache with the plugins of the `it` profile
+      ############################################
+      # setup-java saves ~/.m2 once, at the end of the run that misses its key (hash of the pom.xml files), and never
+      # completes it on a hit. On main this job creates that cache, which every PR gate job restores. Without the `it`
+      # profile Maven never loads maven-failsafe-plugin, so each "Integration tests" leg fetched it from Maven Central
+      # and failed on a 429 (18 PR gate runs from 07/12 to 21/12/2026). Only failsafe and its dependencies: without the
+      # filter the goal also fetches every report plugin, which no job runs. After `install`, so the reactor resolves.
+      # Best effort: a failure only leaves a thinner cache, never blocks the beta deploy.
+      - name: Complete the Maven cache with the it profile plugins
+        if: steps.setup-java.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: >-
+          mvn --batch-mode --no-transfer-progress -Pit dependency:resolve-plugins
+          -DincludeArtifactIds=maven-failsafe-plugin
 
       ############################################
       # 5b. Bundle markdown/prompt resources into classpath JARs
