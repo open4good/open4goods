@@ -381,7 +381,12 @@ Every downstream call should be wrapped in a thin service that:
 - `/metriks` (GOU-4575) reads its figures live from api through `server/api/metriks/live.get.ts`, which
   sends `runtimeConfig.metriksApiKey` raw in `Authorization` to `metriksApiUrl` (server only); the page
   fetches it client-side, computes the cards in `app/utils/_metriks-overview.ts` and keeps the period in
-  `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs).
+  `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs,
+  loader and load error). `/metriks/revenus` and `/metriks/trafic` (GOU-4576) read the same response through
+  `app/utils/_metriks-revenue.ts` and `_metriks-traffic.ts`: the total of the network table comes from
+  `buildOverviewCards`, so it equals the overview card; a network in error reads "Indisponible" and is left out
+  of the total with a mention. Their tables render through `components/metriks/MetriksTable.vue` (scrolls inside
+  its card at 390 px).
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by

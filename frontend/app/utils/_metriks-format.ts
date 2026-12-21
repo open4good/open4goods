@@ -33,6 +33,13 @@ export const formatShare = (value: number, locale: string): string =>
     maximumFractionDigits: 1,
   }).format(value)
 
+/** Ratio with one decimal (2.46 → `2,5`): pages per visit, visits per visitor. */
+export const formatRatio = (value: number, locale: string): string =>
+  new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value)
+
 /**
  * Signed change: euros (`+165 €`, cents kept under 10 € so that a small change is not `+0 €`), units (`−1`)
  * or percent (`+8 %`).
@@ -81,3 +88,28 @@ export const formatShortDay = (day: string, locale: string): string =>
 /** Whole minutes elapsed since an instant, never negative. */
 export const minutesSince = (instant: string, now: number): number =>
   Math.max(0, Math.floor((now - Date.parse(instant)) / 60_000))
+
+/** Column of a `MetriksTable`. */
+export interface MetriksTableColumn {
+  label: string
+  /** Numbers are right-aligned and never wrap. */
+  numeric?: boolean
+}
+
+/** Row of a `MetriksTable`: the label, then the formatted cells. */
+export interface MetriksTableRow {
+  key: string
+  label: string
+  /** Second line under the label (network of a merchant, note of a network). */
+  sub?: string | null
+  /** Site path the label links to. */
+  href?: string | null
+  cells: string[]
+}
+
+/**
+ * A path of the site (`/televiseurs/…`) as a link target; anything else is not linked: full or protocol-relative
+ * URL (`//host`, and `/\host`, which browsers read as `//host`), `(none)`, whitespace (`/\t/host`).
+ */
+export const sitePath = (value: string | null): string | null =>
+  value && /^\/(?![/\\])[^\s\\]*$/.test(value) ? value : null
