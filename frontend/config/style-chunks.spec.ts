@@ -23,6 +23,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/pages/blog/[slug].vue`,
       `${APP}/pages/guides/[...slug].vue`,
       `${APP}/pages/search/index.vue`,
+      `${APP}/pages/metriks/index.vue`,
     ],
   ],
   [`${APP}/assets/sass/main.sass`]: [[], []],
@@ -110,6 +111,25 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [],
   ],
   [style(`${APP}/components/shared/ImpactScore.vue`)]: [[], []],
+  // /metriks (GOU-4792): its own styles, a Vuetify style only it uses, and one it shares with the search page.
+  [`${APP}/pages/metriks/index.vue`]: [
+    [
+      `${APP}/components/metriks/MetriksShell.vue`,
+      `${VUETIFY}/VDataTable/VDataTable.js`,
+      `${VUETIFY}/VCheckbox/VCheckbox.js`,
+    ],
+    [],
+  ],
+  [`${APP}/components/metriks/MetriksShell.vue`]: [
+    [style(`${APP}/components/metriks/MetriksShell.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/metriks/MetriksShell.vue`)]: [[], []],
+  [`${VUETIFY}/VDataTable/VDataTable.js`]: [
+    ['vuetify-styles/lib/components/VDataTable/VDataTable.sass'],
+    [],
+  ],
+  'vuetify-styles/lib/components/VDataTable/VDataTable.sass': [[], []],
   [`${APP}/pages/index.vue`]: [
     [`${APP}/components/shared/ImpactScore.vue`],
     [],
@@ -240,6 +260,19 @@ describe('createStyleChunkResolver', () => {
     expect(chunkOf(style(`${APP}/components/shared/ImpactScore.vue`))).toBe(
       'styles-core'
     )
+  })
+
+  it('keeps the styles only /metriks renders off the content sheet the home and the blog link (GOU-4792)', () => {
+    expect(chunkOf(style(`${APP}/components/metriks/MetriksShell.vue`))).toBe(
+      'styles-admin'
+    )
+    expect(
+      chunkOf('vuetify-styles/lib/components/VDataTable/VDataTable.sass')
+    ).toBe('styles-admin')
+    // Shared with another page: that page's rule applies.
+    expect(
+      chunkOf('vuetify-styles/lib/components/VCheckbox/VCheckbox.sass')
+    ).toBe('styles-core')
   })
 
   it('keeps app styles shared by content pages and the category page off the core sheet', () => {
