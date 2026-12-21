@@ -295,6 +295,15 @@ release. Pour renvoyer une liste à la main, ou la voir sans l'envoyer (sans
 node frontend/scripts/indexnow.mjs --from v1.0.107 --to v1.0.108 --submit
 ```
 
+## Graphe de dépendances Maven
+
+`mavenDependencyGraph.yml` envoie à GitHub l'arbre Maven résolu de `main`, à
+chaque changement d'un `pom.xml` ou à la main (dispatch). Ce graphe alimente
+les alertes Dependabot, donc les PR de sécurité de Renovate. Garder
+`correlator: deploy` : c'est la clé de l'ancien envoi, que GitHub garderait
+sinon à côté du nouveau. Le workflow lit le cache Maven de `main` sans jamais
+l'écrire.
+
 ## Contrôles de PR : `PR gate` (GOU-3081)
 
 Un seul workflow, `.github/workflows/pr-gate.yml`, tourne sur **toute** PR vers
@@ -464,6 +473,10 @@ Notes :
   - `checks` : `pnpm lint`, `pnpm lint:design` (compteur de la règle de lint
     de la DA dans le résumé du job, avertissements non bloquants, GOU-3880,
     `docs/design/outils/lint/README.md`), `pnpm typecheck`, `pnpm test --run`.
+  - Vitest (GOU-4808) : trois projets sur la même config Vite de Nuxt, `node`,
+    `happy-dom` et `nuxt`, choisis par dossier ou par suffixe (`*.dom.spec.ts`,
+    `*.nuxt.spec.ts`, `frontend/AGENTS.md`). Seul `nuxt` démarre l'app Nuxt
+    avant chaque fichier.
   - `build` : notes de version, `pnpm build`, budgets, ABI, bundle `.output`,
     smoke SSR et Playwright.
   - Plus de `pnpm generate` : il prérendait aussi `200.html`, `404.html` et les

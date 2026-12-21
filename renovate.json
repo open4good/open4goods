@@ -5,7 +5,6 @@
   "schedule": ["* 0-5 * * *"],
   "updateNotScheduled": false,
   "prConcurrentLimit": 8,
-  "branchConcurrentLimit": 8,
   "prCreation": "immediate",
   "ignorePaths": ["ui/**"],
   "automerge": false,
