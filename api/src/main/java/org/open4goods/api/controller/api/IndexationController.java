@@ -37,6 +37,8 @@ public class IndexationController {
 	@PostMapping(path = UrlConstants.API_INDEXATION_ENDPOINT)
 	//TODO(perf,0.75, p2) : could optimize with bulk indexing
 	public IndexationResponse index(@RequestBody final DataFragment data) throws ValidationException {
+		// The feed key is set by the feed worker only (GOU-4802): a pushed fragment does not come from a feed
+		data.setFeedKey(null);
 		storeService.queueDataFragment(data);
 		return new IndexationResponse();
 	}
