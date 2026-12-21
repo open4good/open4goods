@@ -12,10 +12,6 @@
 
   <artifactId>contribution</artifactId>
 
-  <properties>
-    <testcontainers.version>1.21.4</testcontainers.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>org.open4goods</groupId>
@@ -45,17 +41,11 @@
       <optional>true</optional>
     </dependency>
 
-    <!-- Testcontainers, for a real Elasticsearch in AffiliationClickStatsServiceIT -->
+    <!-- Real Elasticsearch for the *IT classes: one container per test JVM (GOU-4811) -->
     <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>junit-jupiter</artifactId>
-      <version>${testcontainers.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>elasticsearch</artifactId>
-      <version>${testcontainers.version}</version>
+      <groupId>org.open4goods</groupId>
+      <artifactId>test-support</artifactId>
+      <version>${global.version}</version>
       <scope>test</scope>
     </dependency>
     <!-- Compile-time only: Spring Data Elasticsearch's ElasticsearchClients references the legacy

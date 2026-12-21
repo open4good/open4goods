@@ -24,6 +24,8 @@ import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.StandardEnvironment;
@@ -39,10 +41,6 @@ import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchC
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.mock.env.MockEnvironment;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -69,17 +67,11 @@ import co.elastic.clients.elasticsearch.indices.IndicesBlockOptions;
  * C1 (the repository proxy ui built at startup) went with {@code ElasticProductRepository}, which had no caller
  * (GOU-4647).
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl api -Dit.test=ProductIndexMappingRunnerIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl api -am -Dit.test=ProductIndexMappingRunnerIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class ProductIndexMappingRunnerIT {
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     private static final String REFERENCE_INDEX = "products-reference";
     /** Settings Elasticsearch generates per index, which cannot match between two indices. */
@@ -98,7 +90,7 @@ class ProductIndexMappingRunnerIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         operations = operations(concreteEnvironment());

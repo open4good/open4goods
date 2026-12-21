@@ -27,8 +27,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * read over several pages, against a real Elasticsearch with the production {@code product-settings.json} (10 shards)
  * and {@code product-mappings.json}. The failed shards are covered by {@link CompleteProductReaderTest}.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryVerticalReadIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryVerticalReadIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryVerticalReadIT {

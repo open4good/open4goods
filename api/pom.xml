@@ -142,17 +142,11 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Real Elasticsearch for ProductIndexMappingRunnerIT (GOU-1835), same version as product-repository -->
+        <!-- Real Elasticsearch for the *IT classes: one container per test JVM (GOU-4811) -->
         <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>1.21.4</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>elasticsearch</artifactId>
-            <version>1.21.4</version>
+            <groupId>org.open4goods</groupId>
+            <artifactId>test-support</artifactId>
+            <version>${global.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

@@ -27,8 +27,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * GOU-3413: the products without vertical holding a matching category of a vertical, whatever the datasource the
  * category is listed under, are found, and only them, against a real Elasticsearch with the production
  * {@code product-mappings.json}. Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryUnclassifiedCategoriesIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryUnclassifiedCategoriesIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryUnclassifiedCategoriesIT {

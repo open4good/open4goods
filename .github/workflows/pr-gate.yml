@@ -94,6 +94,7 @@ jobs:
                 | services/opendata/src/* | services/opendata/pom.xml \
                 | services/brand/src/* | services/brand/pom.xml \
                 | services/prompt/src/* | services/prompt/pom.xml \
+                | services/reference-datasets/src/* | services/reference-datasets/pom.xml \
                 | services/feedservice/src/* | services/feedservice/pom.xml \
                 | services/contribution/src/* | services/contribution/pom.xml \
                 | services/icecat/src/* | services/icecat/pom.xml \

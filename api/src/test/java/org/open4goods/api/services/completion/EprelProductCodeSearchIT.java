@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -18,10 +20,6 @@ import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * GOU-3639: the search of a model followed by a product code on a real Elasticsearch; GOU-3640: the search with a dot
@@ -36,18 +34,12 @@ import org.testcontainers.utility.DockerImageName;
  * Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl api -am -Dit.test=EprelProductCodeSearchIT
  * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker).
  */
-@Testcontainers
+@SharedElasticsearch
 class EprelProductCodeSearchIT {
 
 	private static final List<String> WASHING_MACHINES = List.of("washingmachines2019", "washingmachines");
 
 	private static final List<String> SMARTPHONES = List.of("smartphonestablets20231669");
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	static EprelSearchService search;
 
@@ -62,7 +54,7 @@ class EprelProductCodeSearchIT {
 		converter.afterPropertiesSet();
 		ElasticsearchOperations operations = new ElasticsearchTemplate(ElasticsearchClients.createImperative(
 				Rest5Clients.getRest5Client(ClientConfiguration.builder()
-						.connectedTo(ELASTICSEARCH.getHttpHostAddress()).build())), converter);
+						.connectedTo(SharedElasticsearchContainer.httpHostAddress()).build())), converter);
 		IndexOperations index = operations.indexOps(EprelProduct.class);
 		index.createWithMapping();
 		operations.save(List.of(record("2640635", "TW 621 SILENCE FR 859991737740"),

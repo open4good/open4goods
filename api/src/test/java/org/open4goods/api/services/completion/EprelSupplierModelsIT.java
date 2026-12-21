@@ -11,6 +11,8 @@ import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -19,10 +21,6 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -32,19 +30,13 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * index): case-insensitive supplier spellings, group filter, withdrawn records left out, reduced source, and no list
  * beyond the limit, the default limit within the {@code index.max_result_window} of Elasticsearch. Not picked up by
  * surefire (IT suffix): the PR CI runs it in "Integration tests (apps)". Run it locally with
- * {@code mvn -pl api test -Dtest=EprelSupplierModelsIT -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
- * required).
+ * {@code mvn -Pit verify -pl api -am -Dit.test=EprelSupplierModelsIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class EprelSupplierModelsIT {
 
     private static final String SMARTPHONES = "smartphonestablets20231669";
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     static ElasticsearchOperations operations;
     static EprelSearchService service;
@@ -52,7 +44,7 @@ class EprelSupplierModelsIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(
                 Rest5Clients.getRest5Client(clientConfiguration));

@@ -29,8 +29,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * GOU-2133: the products holding scores outside the batched verticals are found, cleared, and only them, against a
  * real Elasticsearch with the production {@code product-mappings.json}.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryScoreCleanupIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryScoreCleanupIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryScoreCleanupIT {

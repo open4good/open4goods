@@ -6,6 +6,10 @@ import java.io.StringReader;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -175,6 +179,48 @@ class ProductIndexWriterIT {
 		assertThat(holds("products-v-tv", notYetInItsIndex)).as("added by the batch, not by a partial update").isFalse();
 		assertThat(offersCount(Product.INDEX_ALIAS, unclassified)).isEqualTo(5);
 		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+	}
+
+	@Test
+	void queuedProductsAreWrittenByTheWorkerThreadOfTheRepository() throws Exception {
+		IndexationConfig config = new IndexationConfig();
+		config.setProductWorkers(1);
+		config.setPartialProductWorkers(0);
+		config.setPauseDuration(50);
+		Set<Thread> workers = ConcurrentHashMap.newKeySet();
+		AtomicBoolean stopped = new AtomicBoolean();
+		ProductRepository repository = new ProductRepository(config, operations, List.of("tv")) {
+			/** Read by the worker only. Its loop has no exit and logs every exception: an error ends its thread. */
+			@Override
+			public BlockingQueue<Product> getFullProductQueue() {
+				workers.add(Thread.currentThread());
+				if (stopped.get()) {
+					Thread.currentThread().setUncaughtExceptionHandler((thread, end) -> { });
+					throw new Error("worker stopped by the test");
+				}
+				return super.getFullProductQueue();
+			}
+		};
+		try {
+			// Two pages in a row: the thread goes on after a write
+			for (Product product : List.of(product("tv"), product("tv"))) {
+				repository.addToFullindexationQueue(List.of(product));
+				for (int i = 0; i < 300 && !(holds(Product.INDEX_ALIAS, product) && holds("products-v-tv", product)); i++) {
+					Thread.sleep(100);
+				}
+				assertThat(holds(Product.INDEX_ALIAS, product)).isTrue();
+				assertThat(holds("products-v-tv", product)).isTrue();
+			}
+			assertThat(workers).hasSize(1).doesNotContain(Thread.currentThread());
+			assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+		} finally {
+			// No thread may outlive the class on the cluster shared by the JVM
+			stopped.set(true);
+			for (Thread worker : workers) {
+				worker.join(10_000);
+			}
+		}
+		assertThat(workers).noneMatch(Thread::isAlive);
 	}
 
 	@Test

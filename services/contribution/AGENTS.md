@@ -14,4 +14,4 @@ reader, api) form the contract shared by front-api and api. See
 **ip/ua purge**: `ContributionVoteIpUaPurgeService` removes the historical
 `ip`/`ua` keys from `contribution-votes` (one-shot, idempotent, run by
 front-api at startup, GOU-1230); covered by `ContributionVoteIpUaPurgeServiceIT`
-(Testcontainers, not run by the CI reactor).
+(Testcontainers, PR job "Integration tests").

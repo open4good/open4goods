@@ -26,6 +26,8 @@ import org.open4goods.model.vertical.AttributesConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -38,10 +40,6 @@ import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomCo
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.Refresh;
@@ -51,17 +49,12 @@ import co.elastic.clients.elasticsearch._types.mapping.Property;
  * Vertical index manager against a real Elasticsearch (ADR 0026, lots 2a and 3): creation with both aliases, filled
  * from the global index before its alias exists, additive mapping, idempotent restart, rebuild with atomic alias
  * switch, and nothing created for an empty list.
- * Run by failsafe: {@code mvn -Pit verify -pl api -Dit.test=VerticalIndexManagerIT -Dtest=NONE
- * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * Run by failsafe:
+ * {@code mvn -Pit verify -pl api -am -Dit.test=VerticalIndexManagerIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class VerticalIndexManagerIT {
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	static ElasticsearchClient client;
 	static ElasticsearchOperations operations;
@@ -74,7 +67,7 @@ class VerticalIndexManagerIT {
 	@BeforeAll
 	static void connect() {
 		ClientConfiguration configuration = ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress()).build();
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress()).build();
 		client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(configuration));
 		ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
 		SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();

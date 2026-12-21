@@ -31,6 +31,8 @@ import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.Agg;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto.AggType;
 import org.open4goods.nudgerfrontapi.dto.search.AggregationResponseDto;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
@@ -45,10 +47,6 @@ import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchC
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.data.elasticsearch.core.query.Query;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -56,21 +54,15 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * GOU-4751: the admin aggregation of the exclusion causes asks Elasticsearch for no hit ({@code size: 0}), while
  * still counting the excluded products; the page and its other aggregations are unchanged. Against a real
  * Elasticsearch with the production {@code product-mappings.json}. Run by failsafe (profile {@code it}):
- * {@code mvn -Pit verify -pl front-api -Dit.test=SearchServiceExcludedAggregationIT -Dtest=NONE
- * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl front-api -am -Dit.test=SearchServiceExcludedAggregationIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class SearchServiceExcludedAggregationIT {
 
     private static final long LISTED_1 = 3_000_000_000_201L;
     private static final long LISTED_2 = 3_000_000_000_202L;
     private static final long EXCLUDED = 3_000_000_000_203L;
-
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
 
     static ElasticsearchOperations operations;
 
@@ -81,7 +73,7 @@ class SearchServiceExcludedAggregationIT {
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         ElasticsearchClient client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

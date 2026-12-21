@@ -26,6 +26,8 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
@@ -36,10 +38,6 @@ import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomCo
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -54,10 +52,11 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * and {@code price.feedOffers}. A dry run counts and writes nothing; in mode on the expired offers leave the products,
  * whose prices are recomputed and written by the guarded script, which leaves a product changed between the read and
  * the write as it is, and a product whose newer state still waits in the queue too. The offers of another feed of the
- * same merchant are never touched. Run it with {@code mvn -pl api -am test -Dtest=FeedReadSweepServiceIT
- * -Dsurefire.failIfNoSpecifiedTests=false} (Docker required).
+ * same merchant are never touched. Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -am -Dit.test=FeedReadSweepServiceIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class FeedReadSweepServiceIT {
 
 	/** Offer of feed A seen before its read, a fresh offer of fnac.com without feed. */
@@ -87,19 +86,13 @@ class FeedReadSweepServiceIT {
 	private static final String FEED_A = FeedKeys.of("darty.yml", "https://feeds.example.org/darty.csv?key=secret");
 	private static final String FEED_B = FeedKeys.of("darty-awin.yml", "https://productdata.awin.com/fid/1/feed.csv");
 
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
-
 	static ElasticsearchClient client;
 	static ElasticsearchOperations operations;
 
 	@BeforeAll
 	static void connect() {
 		ClientConfiguration configuration = ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress()).build();
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress()).build();
 		client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(configuration));
 		ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
 		SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();

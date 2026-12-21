@@ -9,6 +9,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,21 @@ class SharedElasticsearchIT {
 
 		assertThat(SharedElasticsearchContainer.userIndices()).isEmpty();
 		assertThat(status("GET", "/_alias/products-verticals-it")).isEqualTo(404);
+	}
+
+	/** Elasticsearch answers 400 to a request line over 4 KB ({@code http.max_initial_line_length}) */
+	@Test
+	void deleteIndicesRemovesMoreIndicesThanOneRequestLineCanName() throws Exception {
+		List<String> names = IntStream.range(0, 25).mapToObj(i -> "products-v-" + "x".repeat(200) + "-" + i).toList();
+		assertThat(String.join(",", names).length()).isGreaterThan(4096);
+		for (String name : names) {
+			send("PUT", "/" + name, "{\"settings\":{\"index.number_of_replicas\":0}}");
+		}
+		assertThat(SharedElasticsearchContainer.userIndices()).containsAll(names);
+
+		SharedElasticsearchContainer.deleteIndices();
+
+		assertThat(SharedElasticsearchContainer.userIndices()).isEmpty();
 	}
 
 	@Test

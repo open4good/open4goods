@@ -13,6 +13,8 @@ import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -23,10 +25,6 @@ import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomCo
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.data.elasticsearch.core.query.Query;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -34,12 +32,12 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 /**
  * GOU-3099: the expired price sweep against a real Elasticsearch with the production {@code product-mappings.json}:
  * the painless update replaces {@code price} and {@code offersCount} and keeps {@code lastChange}, its guard leaves a
- * product changed between the read and the write as it is, and the selection skips healthy and dead products. Not
- * picked up by surefire (IT suffix) and no failsafe execution is bound, so it is not part of the PR CI. Run it with
- * {@code mvn -pl api test -Dtest=PriceExpirySweepServiceIT -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker
- * required).
+ * product changed between the read and the write as it is, and the selection skips healthy and dead products. Run by
+ * failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl api -am -Dit.test=PriceExpirySweepServiceIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
-@Testcontainers
+@SharedElasticsearch
 class PriceExpirySweepServiceIT {
 
     /** Best offer expired, a fresh more expensive offer of another merchant. */
@@ -59,19 +57,13 @@ class PriceExpirySweepServiceIT {
     private static final long LAST_CHANGE = NOW - Duration.ofHours(2).toMillis();
     private static final long CONCURRENT_LAST_CHANGE = NOW - Duration.ofMinutes(1).toMillis();
 
-    @Container
-    static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-            .withEnv("xpack.security.enabled", "false")
-            .withEnv("discovery.type", "single-node");
-
     static ElasticsearchClient client;
     static ElasticsearchOperations operations;
 
     @BeforeAll
     static void connect() {
         ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-                .connectedTo(ELASTICSEARCH.getHttpHostAddress())
+                .connectedTo(SharedElasticsearchContainer.httpHostAddress())
                 .build();
         client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
         ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

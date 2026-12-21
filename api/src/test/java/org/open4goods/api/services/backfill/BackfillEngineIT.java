@@ -20,6 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.product.Product;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -29,10 +31,6 @@ import org.springframework.data.elasticsearch.core.IndexOperations;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.Refresh;
@@ -43,17 +41,11 @@ import co.elastic.clients.elasticsearch._types.Refresh;
  * is identical), the restore puts the document back as it was, and a stopped run resumes from its cursor.
  *
  * <p>Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl api -Dit.test=BackfillEngineIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (Docker required, one Docker test at a time on the shared host).
+ * {@code mvn -Pit verify -pl api -am -Dit.test=BackfillEngineIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (Docker required, one Docker test at a time on the shared host).
  */
-@Testcontainers
+@SharedElasticsearch
 class BackfillEngineIT {
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	private static final String INDEX = Product.INDEX_ALIAS;
 
@@ -69,7 +61,7 @@ class BackfillEngineIT {
 	@BeforeAll
 	static void connect() {
 		ClientConfiguration clientConfiguration = ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress())
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress())
 				.build();
 		client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(clientConfiguration));
 		ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());

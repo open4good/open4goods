@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.LongStream;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.productindex.GlobalReindexService;
@@ -20,6 +21,8 @@ import org.open4goods.model.product.Score;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
+import org.open4goods.testsupport.SharedElasticsearch;
+import org.open4goods.testsupport.SharedElasticsearchContainer;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -30,10 +33,6 @@ import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomCo
 import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchConverter;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
-import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.Conflicts;
@@ -47,16 +46,11 @@ import co.elastic.clients.json.JsonData;
  * throttled {@code _reindex} in progress while the {@link ProductIndexWriter} deletes, updates and rewrites products
  * not copied yet, then the replay, then the api startup on the lean index after the switch.
  * <p>
- * {@code mvn -Pit verify -pl api -Dit.test=GlobalReindexIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false}
+ * {@code mvn -Pit verify -pl api -am -Dit.test=GlobalReindexIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false}
  */
-@Testcontainers
+@SharedElasticsearch
 class GlobalReindexIT {
-
-	@Container
-	static final ElasticsearchContainer ELASTICSEARCH = new ElasticsearchContainer(
-			DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.1"))
-			.withEnv("xpack.security.enabled", "false")
-			.withEnv("discovery.type", "single-node");
 
 	private static final String OLD = "products-old";
 
@@ -73,7 +67,7 @@ class GlobalReindexIT {
 	@BeforeAll
 	static void connect() {
 		client = ElasticsearchClients.createImperative(Rest5Clients.getRest5Client(ClientConfiguration.builder()
-				.connectedTo(ELASTICSEARCH.getHttpHostAddress()).build()));
+				.connectedTo(SharedElasticsearchContainer.httpHostAddress()).build()));
 		ElasticsearchCustomConversions conversions = new ElasticsearchCustomConversions(List.of());
 		SimpleElasticsearchMappingContext mappingContext = new SimpleElasticsearchMappingContext();
 		mappingContext.setSimpleTypeHolder(conversions.getSimpleTypeHolder());
@@ -82,6 +76,12 @@ class GlobalReindexIT {
 		converter.afterPropertiesSet();
 		operations = new ElasticsearchTemplate(client, converter);
 		operations.setRefreshPolicy(RefreshPolicy.IMMEDIATE);
+	}
+
+	/** A failure before the end of the throttled copy leaves its task running on the cluster shared by the JVM. */
+	@AfterEach
+	void cancelTheCopy() throws IOException {
+		client.tasks().cancel(c -> c.actions("*reindex").waitForCompletion(true));
 	}
 
 	@Test

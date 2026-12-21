@@ -376,16 +376,16 @@ pas.
   de ses index (sauf ceux dont le nom commence par un point) avant chaque
   classe. Failsafe garde ses défauts (`forkCount=1`, `reuseForks=true`) : un
   conteneur par module, un par fork si un module en forke plusieurs.
-  Migré : `services/product-repository`. Encore un conteneur par classe :
-  `api`, `front-api`, `services/contribution`, `services/icecat`. Un module
-  l'adopte en suivant [test-support/AGENTS.md](../../test-support/AGENTS.md) ;
-  un nouveau `*IT` sur Elasticsearch l'utilise.
+  Migré : tous les modules à `*IT` sur Elasticsearch
+  (`services/product-repository`, `services/contribution`, `services/icecat`,
+  `api`, `front-api`). Un nouveau `*IT` sur Elasticsearch l'utilise, en suivant
+  [test-support/AGENTS.md](../../test-support/AGENTS.md).
 - **Chemins** (`integration_tests`) : `src/**` et `pom.xml` des modules à
   `*IT` et de tous les modules dont ils dépendent
   (`mvn -pl <modules à IT> -am`) : `model`, `commons`, `test-support`, `verticals` (hors
   `guides/`), `services/serialisation`, `remotefilecaching`, `evaluation`,
   `product-repository`, `image-processing`, `embedding-djl`, `eprel-service`,
-  `wikidata-service`, `opendata`, `brand`, `prompt`, `feedservice`,
+  `wikidata-service`, `opendata`, `brand`, `prompt`, `reference-datasets`, `feedservice`,
   `contribution`, `icecat`, `favicon`, `captcha`, `github-feedback`,
   `api`, `front-api` ; plus le `pom.xml` racine,
   `integration-tests.yml` et `pr-gate.yml`. Hors périmètre : `frontend/**`,
@@ -398,13 +398,14 @@ pas.
   d'échecs, d'erreurs et de tests sautés, puis les tests en échec ; les
   rapports failsafe sont en artefact `failsafe-reports-<jambe>` (7 jours).
   Un IT rouge fait échouer le job, donc `PR gate`.
-- **Durée** : un module encore à un conteneur par classe paie 17 à 28 s de
-  démarrage d'Elasticsearch par classe. Avec le conteneur partagé, les IT de
-  `services/product-repository` passent de 373 s à 55 s en local et de 352 s
-  à 30 s de temps de classes en CI ; la jambe `services` passe d'une médiane
-  de 486 s (30 runs du 21/12) à 207 s sur la PR de GOU-4811, cache Maven
-  manquant. Cache Maven de `setup-java`, dont les SNAPSHOT `org.open4goods`
-  sont retirés en fin de job.
+- **Durée** : un conteneur par classe coûtait 17 à 28 s de démarrage
+  d'Elasticsearch par classe. Avec le conteneur partagé (GOU-4811), le temps
+  des classes de `services/product-repository` passe de 352 s à 30 s en CI ; en
+  local, celui d'`api` passe de 356 s à 79 s, de `front-api` de 184 s à 43 s,
+  de `services/contribution` de 68 s à 29 s. La jambe `services` passe d'une
+  médiane de 486 s (30 runs du 21/12) à environ 210 s, la jambe `apps` de 798 s
+  à 202 s (runs 50904893332 et 50919961471). Cache Maven de
+  `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
 - **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
   `pom.xml`), au run de `main` qui la manque, et ne le complète jamais
   ensuite. Le seul workflow sur `push` vers `main` qui l'écrit est
@@ -448,8 +449,9 @@ pas.
     avant un run bêta.
 - **En local** :
   `mvn -Pit verify -pl services/product-repository -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`
-  (Docker requis ; `-Dit.test=<Classe>` pour une seule classe). Avec `-am`,
-  les `*IT` des modules amont tournent aussi.
+  (Docker requis). Avec `-am`, les `*IT` des modules amont tournent aussi ; pour
+  une seule classe, ajouter
+  `-Dit.test=<Classe> -Dfailsafe.failIfNoSpecifiedTests=false`.
 
 Notes :
 
