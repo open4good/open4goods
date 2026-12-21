@@ -256,6 +256,9 @@ curl -s -K /etc/open4goods/ops-es-readonly.curlrc 'http://<es>:9200/<new>/_count
   against ~1,550 in `<old>`.
 - A search and a category page of beta answer from `<new>` once the alias
   moves; on beta, check them right after step 7.
+- Prod only: an agent (CTO, Dev or QA) checks that `list_indices` with
+  `target: prod` lists `products`; otherwise the agents read a frozen copy from
+  step 7 on.
 
 Any doubt stops the procedure here: remove the property, restart the api, and
 `<old>` stays the index, untouched.
@@ -279,8 +282,6 @@ The applications read and write `products`: no restart for `ui` and
 `front-api`. The agents read the alias `products` through their connector
 ("Elasticsearch lecture"), never `<old>` by name: `<old>` gets no write after
 the switch (see [elasticsearch-read-access.md](elasticsearch-read-access.md)).
-In prod, check before the switch that `list_indices` with `target: prod` lists
-`products`; otherwise the agents read a frozen copy from the switch on.
 
 Until step 8, the api still sends its writes to `products-next`,
 now absent: they are refused (`require_alias`, WARN `Index products-next

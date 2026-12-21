@@ -31,10 +31,10 @@ of a concrete name that is no longer behind the alias reads a frozen copy: on be
 
 - Read `products`. `list_indices` shows, for each alias, the concrete index behind it.
 - The connector allows the alias `products` once the change of GOU-4824 in the
-  `paperclip-es-readonly` service of 1box is deployed (update this section then). Until then it refuses `products`
-  (`index not allowed`): on beta, use the beta site, the beta api or Ops
-  (`ops_readonly` on `nudger-beta`) for current product data; in prod, `products-moustik`
-  is still the index behind `products` until the prod reindex.
+  `paperclip-es-readonly` service of 1box is deployed (update this section then).
+  Until then it refuses `products` (`index not allowed`): on beta, use the beta site,
+  the beta api or Ops (`ops_readonly` on `nudger-beta`) for current product data; in
+  prod, `products-moustik` is still the index behind `products` until the prod reindex.
 
 ## Which access for which check
 
@@ -49,4 +49,5 @@ of a concrete name that is no longer behind the alias reads a frozen copy: on be
 
 Each answer of the connector starts with `"target"` and each error with `<target>: `: quote
 it in the proof. Quick check of the cluster read: the TV count of `products` differs between
-the two (on 2026-12-04: 13,641 in prod, 6,288 in beta).
+the two (on 2026-12-04, on `products-moustik`: 13,641 in prod, 6,288 in beta). Until the
+connector allows `products`, run it through Ops, or on `products-moustik` in prod.
