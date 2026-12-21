@@ -175,7 +175,8 @@ paragraph, ancestors included).
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
-  filters column and the view toggle.
+  filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
+  narrower than 200 px (130 px at 390 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
 - `tests/ci/font-loading.spec.ts` (GOU-3881) opens `/televiseurs` and fails unless the only font
   requested is the preloaded variable Hanken Grotesk (`HankenGrotesk-var-400-700.woff2`, 28 KiB at
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
