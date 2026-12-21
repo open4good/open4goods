@@ -2,13 +2,14 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices"],
   "timezone": "Europe/Paris",
-  "schedule": ["* 0-5 * * 1"],
+  "schedule": ["* 0-5 * * *"],
   "updateNotScheduled": false,
-  "prConcurrentLimit": 4,
-  "branchConcurrentLimit": 4,
+  "prConcurrentLimit": 8,
+  "branchConcurrentLimit": 8,
   "prCreation": "immediate",
   "ignorePaths": ["ui/**"],
   "automerge": false,
+  "osvVulnerabilityAlerts": true,
   "dependencyDashboard": {
     "enabled": true
   },
@@ -31,17 +32,22 @@
 
   "packageRules": [
     {
+      "description": "Not on Maven Central (reactor modules, withdrawn paapi5): every run asked for them again, and one 429 put all groups in error",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["org.open4goods:**", "com.amazon.paapi5:paapi5-java-sdk"],
+      "enabled": false
+    },
+    {
+      "description": "Look up Maven versions on Google's mirror of Maven Central: Central rate-limits (429) the shared IPs of the Mend app",
+      "matchDatasources": ["maven"],
+      "registryUrls": ["https://maven-central.storage-download.googleapis.com/maven2/"]
+    },
+    {
       "description": "Keep major upgrades ungrouped and approved from the Dependency Dashboard",
       "matchUpdateTypes": ["major"],
       "automerge": false,
       "dependencyDashboardApproval": true,
       "groupName": null
-    },
-    {
-      "description": "Use npmInstallTwice only when updating frontend npm lock files",
-      "matchFileNames": ["frontend/**"],
-      "matchManagers": ["npm"],
-      "postUpdateOptions": ["npmInstallTwice"]
     },
     {
       "description": "Group non-major frontend npm updates",
@@ -61,6 +67,20 @@
       "groupName": "frontend nuxt toolchain",
       "groupSlug": "frontend-nuxt-toolchain",
       "labels": ["squad:ux", "dependencies:npm"]
+    },
+    {
+      "description": "Hold the Nuxt toolchain behind a Dependency Dashboard approval until the Nuxt 4.5 migration",
+      "matchFileNames": ["frontend/**"],
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["nuxt", "@nuxt/test-utils", "vitest", "@vitest/**"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "vuetify 4.3 exceeds the entry chunk budget (#3695)",
+      "matchFileNames": ["frontend/**"],
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["vuetify"],
+      "allowedVersions": "<4.3.0"
     },
     {
       "description": "Keep frontend lock-file maintenance in its own reviewable pull request",

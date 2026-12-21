@@ -524,6 +524,10 @@
         "breadcrumbAriaLabel": "Fil d'Ariane de la navigation par catégories",
         "childDescription": "Explorez les sous-catégories et les sélections associées aux {category}.",
         "description": "Découvrez toutes les familles de produits analysées et accédez directement à la plus pertinente.",
+        "ratedSummary": {
+          "one": "{count} catégorie notée",
+          "other": "{count} catégories notées"
+        },
         "resultsSummary": {
           "one": "{count} résultat affiché",
           "other": "{count} résultats affichés"
@@ -535,6 +539,9 @@
         "title": "Toutes les catégories de produits"
       },
       "loading": "Chargement de la navigation des catégories",
+      "rated": {
+        "title": "Catégories notées"
+      },
       "verticals": {
         "eyebrow": "",
         "openVertical": "Ouvrir le guide {category}",
@@ -4331,6 +4338,54 @@
           "capped_24h": "Passages plafonnés (24 h)",
           "errors_24h": "Produits et verticales sautés sur une erreur (24 h)",
           "deletes_withheld_24h": "Passages aux suppressions retenues (24 h)"
+        }
+      }
+    },
+    "catalog": {
+      "title": "Metriks - Catalogue {'|'} Nudger",
+      "source": "api (catalogue)",
+      "note": "Lu en direct dans l'index des produits, mis en cache une heure.",
+      "ratedShare": "{share} des produits en base",
+      "measures": {
+        "products": "Produits en base",
+        "rated": "Produits notés (ImpactScore)",
+        "feeds": "Flux de données",
+        "partners": "Partenaires d'affiliation"
+      },
+      "details": {
+        "products": "Index principal Elasticsearch",
+        "rated": "Score de la méthode en vigueur de la verticale",
+        "feeds": "Flux marchands configurés",
+        "partners": "Marchands et réseaux configurés"
+      }
+    },
+    "technical": {
+      "title": "Metriks - Technique {'|'} Nudger",
+      "server": "Serveur de l'api",
+      "systemSource": "api (système)",
+      "disk": {
+        "label": "Disque occupé",
+        "detail": "{used} Go utilisés sur {total} Go · {free} Go libres"
+      },
+      "elastic": {
+        "label": "Documents produits",
+        "detail": "Index des produits Elasticsearch"
+      },
+      "psi": {
+        "title": "PageSpeed Insights (mobile)",
+        "source": "PageSpeed Insights",
+        "none": "aucun relevé enregistré",
+        "measuredAt": "Relevé du {date}, chaque lundi à 4 h 15",
+        "page": "Page",
+        "note": "Labo : mesure Lighthouse du relevé. Terrain : 75e centile des visiteurs Chrome (CrUX), quand Google en a.",
+        "columns": {
+          "performance": "Score (/100)",
+          "lcp": "LCP labo (s)",
+          "cls": "CLS labo",
+          "tbt": "TBT labo (ms)",
+          "field_lcp": "LCP terrain (s)",
+          "field_inp": "INP terrain (ms)",
+          "field_cls": "CLS terrain"
         }
       }
     }

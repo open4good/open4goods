@@ -645,6 +645,10 @@
         "breadcrumbAriaLabel": "Category navigation breadcrumb trail",
         "childDescription": "Explore the subcategories and curated selections inside {category}.",
         "description": "Discover every product family we analyse and jump directly to the most relevant section.",
+        "ratedSummary": {
+          "one": "{count} rated category",
+          "other": "{count} rated categories"
+        },
         "resultsSummary": {
           "one": "{count} result visible",
           "other": "{count} results visible"
@@ -656,6 +660,9 @@
         "title": "All product categories"
       },
       "loading": "Loading category navigation",
+      "rated": {
+        "title": "Rated categories"
+      },
       "verticals": {
         "eyebrow": "Highlighted guides",
         "openVertical": "Open the {category} guide",
@@ -4375,6 +4382,54 @@
           "capped_24h": "Capped runs (24 h)",
           "errors_24h": "Products and verticals skipped on an error (24 h)",
           "deletes_withheld_24h": "Runs with deletions withheld (24 h)"
+        }
+      }
+    },
+    "catalog": {
+      "title": "Metriks - Catalogue {'|'} Nudger",
+      "source": "api (catalogue)",
+      "note": "Read live from the product index, cached one hour.",
+      "ratedShare": "{share} of the products",
+      "measures": {
+        "products": "Products",
+        "rated": "Rated products (ImpactScore)",
+        "feeds": "Data feeds",
+        "partners": "Affiliation partners"
+      },
+      "details": {
+        "products": "Main Elasticsearch index",
+        "rated": "Score of the current method of the vertical",
+        "feeds": "Configured merchant feeds",
+        "partners": "Configured merchants and networks"
+      }
+    },
+    "technical": {
+      "title": "Metriks - Technical {'|'} Nudger",
+      "server": "api server",
+      "systemSource": "api (system)",
+      "disk": {
+        "label": "Disk used",
+        "detail": "{used} GB used of {total} GB · {free} GB free"
+      },
+      "elastic": {
+        "label": "Product documents",
+        "detail": "Elasticsearch product index"
+      },
+      "psi": {
+        "title": "PageSpeed Insights (mobile)",
+        "source": "PageSpeed Insights",
+        "none": "no snapshot stored",
+        "measuredAt": "Snapshot of {date}, every Monday at 4:15",
+        "page": "Page",
+        "note": "Lab: Lighthouse measure of the snapshot. Field: 75th percentile of Chrome visitors (CrUX), when Google has some.",
+        "columns": {
+          "performance": "Score (/100)",
+          "lcp": "Lab LCP (s)",
+          "cls": "Lab CLS",
+          "tbt": "Lab TBT (ms)",
+          "field_lcp": "Field LCP (s)",
+          "field_inp": "Field INP (ms)",
+          "field_cls": "Field CLS"
         }
       }
     }
