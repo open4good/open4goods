@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import {
   checkSubPage,
   mockMetriks,
+  failed,
   ok,
   openSubPage,
   response,
@@ -166,5 +167,22 @@ test.describe('metriks search console', () => {
     await expect(
       page.getByTestId('metriks-source-unavailable').first()
     ).toContainText('Search Console', { timeout: 60_000 })
+  })
+
+  test('answers 200 with every event in error (credentials missing): charts read « Indisponible », not an empty grid', async ({
+    page,
+  }) => {
+    const ids = SEO.events.map(event => event.id)
+    await mockMetriks(page, {
+      ...ROUTES,
+      seo: response(
+        ids.map(id => failed(id, id, 'clé Search Console absente'))
+      ),
+    })
+    await page.goto('/metriks/search-console')
+    await expect(
+      page.getByTestId('metriks-chart-unavailable').first()
+    ).toContainText('Indisponible', { timeout: 60_000 })
+    await expect(page.getByTestId('metriks-chart-unavailable')).toHaveCount(2)
   })
 })
