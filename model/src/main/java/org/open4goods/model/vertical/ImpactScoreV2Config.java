@@ -72,6 +72,12 @@ public class ImpactScoreV2Config {
 	 */
 	private Map<String, ImpactScoreCriterionValueTable> criteriaValueTables = new HashMap<>();
 
+	/**
+	 * Post-batch checks of the criteria, keyed by criterion (GOU-4773): plausible range of the raw value and expected
+	 * official source. Read by the api guard only, never by the scoring nor the methodology revision. Empty by default.
+	 */
+	private Map<String, ImpactScoreCriterionCheck> criteriaChecks = new HashMap<>();
+
 	public Map<String, Double> getCriteriasPonderation() {
 		return criteriasPonderation;
 	}
@@ -150,5 +156,13 @@ public class ImpactScoreV2Config {
 
 	public void setCriteriaValueTables(Map<String, ImpactScoreCriterionValueTable> criteriaValueTables) {
 		this.criteriaValueTables = criteriaValueTables;
+	}
+
+	public Map<String, ImpactScoreCriterionCheck> getCriteriaChecks() {
+		return criteriaChecks;
+	}
+
+	public void setCriteriaChecks(Map<String, ImpactScoreCriterionCheck> criteriaChecks) {
+		this.criteriaChecks = criteriaChecks;
 	}
 }

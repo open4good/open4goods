@@ -75,6 +75,21 @@ v2:
         params:
           fixedMin: 0.0
           fixedMax: 1.0
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: neither the scoring nor methodologyRevision
+  # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
+  # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
+  criteriaChecks:
+    # Index of Regulation 2019/2017 (A up to 32, G from 62); the index of the 2010 label, on its own scale, falls in
+    # the same range.
+    ENERGY_EFFICIENCY_INDEX: {min: 15.0, max: 120.0, officialSource: true}
+    # L/cycle: 4.5 to 12.9 on 13/11/2026.
+    WATER_CONSUMPTION: {min: 3.0, max: 25.0, officialSource: true}
+    # W: up to 2.5 (standby) and 0.5 (off) on 13/11/2026.
+    POWER_CONSUMPTION_STANDBY: {min: 0.0, max: 5.0, officialSource: true}
+    POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
+    REPAIRABILITY_OR_DURABILITY_INDEX: {min: 0.0, max: 10.0, officialSource: true}
+    NOISE_LEVEL: {officialSource: true}
+    CLASSE_ENERGY: {officialSource: true}
 yamlPrompt: "---\nkey: \"impactscore-generation\"\naiService: \"GEMINI\"\nsystemPrompt: \"Tu es un agent expert en évaluation\
   \ environnementale des produits électriques et electroniques.\\nAdopte une démarche d'expert en analyse du cycle de vie\
   \ des produits.\\nNous allons travailler sur des Lave-vaisselles\\nNe fournir en réponse que du JSON, conformément à la\

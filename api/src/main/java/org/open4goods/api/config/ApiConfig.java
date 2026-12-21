@@ -285,9 +285,9 @@ public class ApiConfig {
 	 * Post-batch ImpactScore checks, also exposed as the {@code impactScoreGuard} health component (GOU-1895).
 	 */
 	@Bean
-	ImpactScoreBatchGuard impactScoreGuard(MeterRegistry meterRegistry) {
+	ImpactScoreBatchGuard impactScoreGuard(MeterRegistry meterRegistry, SourceClassResolver sourceClassResolver) {
 		return new ImpactScoreBatchGuard(apiProperties.getImpactScoreGuard(), meterRegistry,
-				java.nio.file.Path.of(apiProperties.getRootFolder(), "impactscore-guard"));
+				java.nio.file.Path.of(apiProperties.getRootFolder(), "impactscore-guard"), sourceClassResolver);
 	}
 
 	/**

@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionCheck;
 import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
@@ -357,18 +358,22 @@ class VerticalYamlValidationTest {
      * PR of laptop; until then, a change of one of these files updates its fingerprint here, citing its decision.
      */
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
-        // GOU-4406: v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12)
-        Map.entry("verticals/impactscores/air-conditioner.yml", "b3c5b48ad1f598d8b8a473cc89067ad81169672c5a9928fcd5d3a49175fd60de"),
-        // GOU-4668: comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12)
-        Map.entry("verticals/impactscores/dishwasher.yml", "ccb210efa9e8f4f9685fe23c003f426a177a9673adae43cb254114af1c0d7deb"),
-        Map.entry("verticals/impactscores/freezer.yml", "560d41318734bab4497bf46c81a7f4c80e6cb12d79bd7d93236098c6ec0776d0"),
-        // GOU-4622: OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12)
-        Map.entry("verticals/impactscores/oven.yml", "5170bf8e35919442f68255bac46fdb460a960dab2d97697206112a6ec5b21712"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "4f68dc10937077eacb51092f834d322af6d0a47a17178921dbce6c79d805b4ce"),
-        Map.entry("verticals/impactscores/smartphones.yml", "92e77c280bca73b6cd32b7263e3a29bfbe76bed675d837dfcb94f2db0b56d486"),
-        Map.entry("verticals/impactscores/tv.yml", "f09e53417565eacb959f7d239ae2c968a07b5b7ad4baf508378af173607677d8"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "be1e5e2f85881a8fbe0642a763214294f3683910f182819441be8c825dde8377"),
-        Map.entry("verticals/impactscores/wine-cooler.yml", "99e5f01b9242b7cf0efec5afa58b6241c221669f35dfaaf9994fd2cee1709735"),
+        // Last change of every ImpactScore file below: GOU-4773, v2.criteriaChecks read by the post-batch guard only (no
+        // score, no methodologyRevision change). Earlier changes are noted on their file.
+        // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
+        Map.entry("verticals/impactscores/air-conditioner.yml", "5823ca5c16b3969c5204ddebe831df04537b51c86c27f045653745b07cce5b50"),
+        // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
+        // GOU-4773
+        Map.entry("verticals/impactscores/dishwasher.yml", "a4704e96ee113f738e106c839cbe699a48a2fcc9b5ab70f9af22b82c6abe23ed"),
+        Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
+        // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
+        // GOU-4773
+        Map.entry("verticals/impactscores/oven.yml", "a7566b59b3d0448b767edbbaf59d3e34a119881088e2f59c7162a0425f834c6c"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "39e2518ba85d8fcc444d05905560438e76432b8009dabd6262b1fae394d934b3"),
+        Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
+        Map.entry("verticals/impactscores/tv.yml", "bbdba2edeb9181c1bd88409781eb55909d1446905868d70014071c11ee98593e"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "fce834f625e3c5d321ece0adb37a949ae48671f899a482b4657d3ff82564fbe0"),
+        Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
         // GOU-4402: German synonym GEWICHT
         Map.entry("attributes/WEIGHT.yml", "bf9193d52c30475ddcc71d581c151f56d0835b8a887c8502270ecccd5277f787"),
         Map.entry("attributes/REPAIRABILITY_INDEX.yml", "ecfd81498e245aa8be265234b9d5c15462ff5d1acddd06aade36c0470ca5cd27"));
@@ -970,6 +975,35 @@ class VerticalYamlValidationTest {
                 v2.getCriteriasPonderation().get("REPAIRABILITY_OR_DURABILITY_INDEX") - 0.01);
             v2.getCriteriasPonderation().put("DURABILITY_INDEX", 0.01);
         }, "weights both REPAIRABILITY_OR_DURABILITY_INDEX and its source DURABILITY_INDEX");
+    }
+
+    /**
+     * GOU-4773: a post-batch check names a weighted criterion, checks something and has min up to max. Its errors are
+     * never blocking: the checks feed the guard only, and a wrong one must not stop the api. They are not errors of a
+     * dormant v2 block either, so the start-up log does not call an active V2 "not active".
+     */
+    @Test
+    void invalidCriteriaChecksAreReportedWithoutBlocking() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+        ImpactScoreConfig config = impactScoreWithV2(tv, v2 -> {
+            ImpactScoreCriterionCheck inverted = new ImpactScoreCriterionCheck();
+            inverted.setMin(3.0);
+            inverted.setMax(1.0);
+            v2.getCriteriaChecks().put("POWER_CONSUMPTION_SDR", inverted);
+            v2.getCriteriaChecks().put("POWER_CONSUMPTION_OFF", new ImpactScoreCriterionCheck());
+            ImpactScoreCriterionCheck official = new ImpactScoreCriterionCheck();
+            official.setOfficialSource(true);
+            v2.getCriteriaChecks().put("NOT_WEIGHTED", official);
+        });
+        config.setMethodologyVersion(2);
+        assertThat(ImpactScoreMethodology.validate(config, tv)).containsExactlyInAnyOrder(
+            "v2.criteriaChecks POWER_CONSUMPTION_SDR: min 3.0 is above max 1.0",
+            "v2.criteriaChecks POWER_CONSUMPTION_OFF checks nothing",
+            "v2.criteriaChecks NOT_WEIGHTED is not weighted by v2.criteriasPonderation");
+        assertThat(ImpactScoreMethodology.blockingErrors(config, tv)).isEmpty();
+        assertThat(ImpactScoreMethodology.dormantV2Errors(config, tv)).isEmpty();
+        assertThat(ImpactScoreMethodology.criteriaCheckErrors(config.getV2()))
+            .containsExactlyInAnyOrderElementsOf(ImpactScoreMethodology.validate(config, tv));
     }
 
     @Test

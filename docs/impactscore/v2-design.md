@@ -127,6 +127,8 @@ v2:
     REFRIGERANT_GWP:           # air-conditioner only (GOU-3096)
       source: REFRIGERANT_NAME
       values: { R32: 675, R290: 3, R410A: 2088 }
+  criteriaChecks:              # post-batch guard only, no score, not in the revision (GOU-4773)
+    POWER_CONSUMPTION_SDR: { min: 3.0, max: 600.0, officialSource: true }
 ```
 
 Accessors on `ImpactScoreConfig` (all code goes through them; no direct
@@ -145,6 +147,8 @@ Accessors on `ImpactScoreConfig` (all code goes through them; no direct
   (`lowCoverageExclusion: false` skips it too, GOU-4532, section 3);
 - `minRealWeightCoverage()`, `minRealCriteriaCount()` (`null` in V1), `positionLabels()`, `criteriaScoring(key)`,
   `criterionValueTable(key)` (2.9);
+- `criteriaChecks()`: `v2.criteriaChecks` in V2, empty in V1, read by `ImpactScoreBatchGuard` only
+  (`docs/ImpactScore_Computation.md`, section 6, GOU-4773);
 - `excludedEprelCategories()`: `v2.excludedEprelCategories` in V1 and V2, a scope
   rule of the vertical (3, GOU-3490);
 - `minRatedForPositionLabel()` (`null` in V1) and `positionLevel(betterThan, ratedCount)`, the label rule of 2.4.

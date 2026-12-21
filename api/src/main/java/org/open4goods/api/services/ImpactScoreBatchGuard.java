@@ -5,19 +5,36 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties.Thresholds;
+import org.open4goods.api.services.aggregation.services.batch.scores.Attribute2ScoreAggregationService;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.AttributeConfig;
+import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.ImpactScoreCriterionValueTable;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.model.vertical.matrix.SourceClass;
+import org.open4goods.model.vertical.matrix.SourceKind;
+import org.open4goods.model.vertical.scoring.ScoreDerivationMethod;
+import org.open4goods.verticals.SourceClassResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.health.contributor.Health;
@@ -41,6 +58,10 @@ import io.micrometer.core.instrument.Tags;
  * ImpactScore (non-empty {@code aggregates}); compressed scale (p95 - p5 under the floor).</li>
  * <li>Warning: median shift, mean real-weight coverage shift (the imputed share is its complement), drop of the
  * rated or scored count, drop of the EPREL-matched count.</li>
+ * <li>Warning, per criterion of {@code v2.criteriaChecks} (GOU-4773): rated products whose raw value is outside the
+ * plausible range, or whose criterion expected from EPREL or a registry was scored from another source while an
+ * official value exists (on the attribute read, or on another source of a first-available derived criterion). These
+ * checks only read the products: no score changes. Unlike the trend warnings, they hold as long as the data does.</li>
  * </ul>
  *
  * <p>Alert channels: structured {@code ERROR} log (one line per violation), Micrometer gauges
@@ -58,6 +79,8 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 	/** The relative score is the value on a 0-5 scale: value / 4. */
 	static final double RELATIV_DIVISOR = 4.0;
 	private static final double EPSILON = 1e-6;
+	/** Most GTINs given as examples by a criterion check. */
+	static final int MAX_EXAMPLES = 5;
 
 	static final Status STATUS_ALERT = new Status("ALERT");
 	static final Status STATUS_WARN = new Status("WARN");
@@ -102,6 +125,7 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 	private final Map<String, Snapshot> previous = new ConcurrentHashMap<>();
 	private final Map<String, Report> lastReports = new ConcurrentHashMap<>();
 	private final Map<String, AtomicInteger> gauges = new ConcurrentHashMap<>();
+	private final SourceClassResolver sourceClasses;
 
 	/**
 	 * @param properties thresholds, defaults are used when null
@@ -118,9 +142,21 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 	 *        keep the reference in memory only
 	 */
 	public ImpactScoreBatchGuard(ImpactScoreGuardProperties properties, MeterRegistry meterRegistry, Path stateFolder) {
+		this(properties, meterRegistry, stateFolder, null);
+	}
+
+	/**
+	 * @param properties thresholds, defaults are used when null
+	 * @param meterRegistry optional metrics registry
+	 * @param stateFolder folder holding the accepted snapshot of each vertical, null to keep it in memory only
+	 * @param sourceClasses source class of a datasource, for the official source check; null knows EPREL only
+	 */
+	public ImpactScoreBatchGuard(ImpactScoreGuardProperties properties, MeterRegistry meterRegistry, Path stateFolder,
+			SourceClassResolver sourceClasses) {
 		this.stateFolder = stateFolder;
 		this.properties = properties == null ? new ImpactScoreGuardProperties() : properties;
 		this.meterRegistry = meterRegistry;
+		this.sourceClasses = sourceClasses == null ? new SourceClassResolver(Set.of()) : sourceClasses;
 	}
 
 	/**
@@ -134,12 +170,34 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 	 * @return the report
 	 */
 	public Report verify(String verticalId, Collection<Product> scored) {
+		return verify(verticalId, null, scored);
+	}
+
+	/**
+	 * {@link #verify(String, Collection)}, plus the warnings of the criteria declared in {@code v2.criteriaChecks} of
+	 * the vertical (GOU-4773).
+	 *
+	 * @param vertical the vertical, with its ImpactScore and attributes configuration
+	 * @param scored the products handed to scoring (after scoring)
+	 * @return the report
+	 */
+	public Report verify(VerticalConfig vertical, Collection<Product> scored) {
+		return verify(vertical.getId(), vertical, scored);
+	}
+
+	private Report verify(String verticalId, VerticalConfig vertical, Collection<Product> scored) {
 		if (!properties.isEnabled()) {
 			return new Report(verticalId, new Snapshot(scored.size(), 0, null, null, null, null, 0), List.of());
 		}
 		Thresholds t = properties.forVertical(verticalId);
 		Snapshot snapshot = snapshot(scored);
 		List<Violation> violations = new ArrayList<>(checkAbsolute(scored, snapshot, t));
+		try {
+			violations.addAll(checkCriteria(vertical, scored));
+		} catch (RuntimeException e) {
+			// The criterion checks only warn: their failure must not hide the other checks
+			logger.error("impactscore_guard vertical={} criterion checks could not run", verticalId, e);
+		}
 		Snapshot before = previous.computeIfAbsent(verticalId, this::load);
 		if (before != null) {
 			violations.addAll(checkTrend(before, snapshot, t));
@@ -237,6 +295,158 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 		return out;
 	}
 
+	/**
+	 * Warnings on the criteria of {@code v2.criteriaChecks} (GOU-4773), over the rated products and their real
+	 * (non-virtual) criterion scores: a raw value outside the plausible range ({@code IMPLAUSIBLE_VALUE}), and a
+	 * criterion expected from an official source but scored from another one while the product holds an official
+	 * value for it ({@code OFFICIAL_OVERRIDDEN}). One violation per criterion and rule, with the product count and at
+	 * most {@value #MAX_EXAMPLES} GTINs.
+	 */
+	private List<Violation> checkCriteria(VerticalConfig vertical, Collection<Product> scored) {
+		ImpactScoreConfig config = vertical == null ? null : vertical.getImpactScoreConfig();
+		if (config == null || config.criteriaChecks().isEmpty()) {
+			return List.of();
+		}
+		List<Violation> out = new ArrayList<>();
+		new TreeMap<>(config.criteriaChecks()).forEach((criterion, check) -> {
+			if (check == null) {
+				return;
+			}
+			List<String> implausible = new ArrayList<>();
+			List<String> overridden = new ArrayList<>();
+			for (Product p : scored) {
+				Score score = isRated(p) ? p.getScores().get(criterion) : null;
+				Double raw = score == null || Boolean.TRUE.equals(score.getVirtual()) ? null : rawValue(score);
+				if (raw == null) {
+					continue;
+				}
+				if (check.isOutOfRange(raw)) {
+					implausible.add(p.gtin() + "=" + raw);
+				}
+				String skipped = check.isOfficialSource() ? overriddenOfficialValue(p, criterion, score, vertical, config)
+						: null;
+				if (skipped != null) {
+					overridden.add(p.gtin() + " (" + skipped + ")");
+				}
+			}
+			if (!implausible.isEmpty()) {
+				out.add(warning("IMPLAUSIBLE_VALUE", criterion + ": " + implausible.size() + " rated products outside ["
+						+ check.getMin() + ", " + check.getMax() + "], e.g. " + examples(implausible)));
+			}
+			if (!overridden.isEmpty()) {
+				out.add(warning("OFFICIAL_OVERRIDDEN", criterion + ": " + overridden.size() + " rated products scored "
+						+ "from a non-official source over an EPREL or registry value, e.g. " + examples(overridden)));
+			}
+		});
+		return out;
+	}
+
+	/**
+	 * The score of a criterion read from a value no official source gave, while the product holds an official value
+	 * for it: on the attribute read, or, for a {@link ScoreDerivationMethod#FIRST_AVAILABLE} derived criterion, on
+	 * another of its sources it did not read (a merchant durability index over the official repairability index,
+	 * GOU-4614). The sources of another derivation are inputs, not other values of the criterion (the volume and the
+	 * energy type of an oven). The attributes read are the criterion itself, the source of its value table, or, for a
+	 * derived criterion, the keys of its {@code source} metadata among its {@code scoreSources}. An attribute whose
+	 * provenance cannot be read is never reported.
+	 *
+	 * @return {@code KEY=CLASS over [KEY=]CLASS}, the attribute read and its source class over the official one;
+	 *         {@code null} when no official value was skipped
+	 */
+	private String overriddenOfficialValue(Product p, String criterion, Score score, VerticalConfig vertical,
+			ImpactScoreConfig config) {
+		AttributeConfig attribute = vertical.getAttributesConfig() == null ? null
+				: vertical.getAttributesConfig().getAttributeConfigByKey(criterion);
+		List<String> read;
+		List<String> alternatives = List.of();
+		if (attribute != null && attribute.isDerivedScore()) {
+			String source = score.getMetadatas().get(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA);
+			Set<String> keys = source == null ? Set.of()
+					: Arrays.stream(source.split(",")).map(String::trim).collect(Collectors.toSet());
+			read = attribute.getScoreSources().stream().filter(keys::contains).toList();
+			if (attribute.scoreDerivationMethod() == ScoreDerivationMethod.FIRST_AVAILABLE) {
+				alternatives = attribute.getScoreSources().stream().filter(key -> !read.contains(key)).toList();
+			}
+		} else {
+			ImpactScoreCriterionValueTable table = config.criterionValueTable(criterion);
+			read = List.of(table != null && table.getSource() != null ? table.getSource() : criterion);
+		}
+		Map<String, IndexedAttribute> indexed = p.getAttributes().getIndexed();
+		for (String key : read) {
+			IndexedAttribute value = indexed.get(key);
+			SourceClass retained = value == null ? null : retainedClass(value);
+			if (retained == null || isOfficial(retained)) {
+				continue;
+			}
+			SourceClass official = officialClass(value);
+			if (official != null) {
+				return key + "=" + retained + " over " + official;
+			}
+			for (String alternative : alternatives) {
+				official = officialClass(indexed.get(alternative));
+				if (official != null) {
+					return key + "=" + retained + " over " + alternative + "=" + official;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @return the source class of the retained value of the attribute, from its provenance, else from the datasources
+	 *         holding it (an official one first); {@code null} when neither tells
+	 */
+	private SourceClass retainedClass(IndexedAttribute attribute) {
+		ValueProvenance provenance = attribute.getProvenance();
+		if (provenance != null && provenance.sourceClass() != null) {
+			try {
+				return SourceClass.parse(provenance.sourceClass());
+			} catch (IllegalArgumentException e) {
+				// Unreadable class: the datasources holding the value tell
+			}
+		}
+		List<SourceClass> classes = attribute.sourcesOfValue(attribute.getValue()).stream().map(sourceClasses::resolve)
+				.toList();
+		return classes.stream().filter(ImpactScoreBatchGuard::isOfficial).findFirst()
+				.orElse(classes.isEmpty() ? null : classes.get(0));
+	}
+
+	/**
+	 * @return the class of an official source that gave the attribute a value that parsed (a rejected one is blank),
+	 *         {@code null} when none did
+	 */
+	private SourceClass officialClass(IndexedAttribute attribute) {
+		if (attribute == null || attribute.getSource() == null) {
+			return null;
+		}
+		for (SourcedAttribute source : attribute.getSource()) {
+			String value = source.getCleanedValue() != null ? source.getCleanedValue() : source.getValue();
+			SourceClass sourceClass = sourceClasses.resolve(source.getDataSourcename());
+			if (StringUtils.isNotBlank(value) && isOfficial(sourceClass)) {
+				return sourceClass;
+			}
+		}
+		return null;
+	}
+
+	private static boolean isOfficial(SourceClass sourceClass) {
+		return sourceClass.kind() == SourceKind.EPREL || sourceClass.kind() == SourceKind.REGISTRY;
+	}
+
+	/** @return the raw value of a criterion score (before any transform), null when missing */
+	private static Double rawValue(Score score) {
+		Double raw = score.getAbsolute() != null && score.getAbsolute().getValue() != null ? score.getAbsolute().getValue()
+				: score.getValue();
+		return raw == null || raw.isNaN() ? null : raw;
+	}
+
+	/** @return true when the product carries a real ImpactScore, as counted by {@link Snapshot#rated()} */
+	private static boolean isRated(Product p) {
+		Score score = p.ecoscore();
+		return score != null && !Boolean.TRUE.equals(score.getVirtual()) && score.getValue() != null
+				&& !score.getValue().isNaN();
+	}
+
 	private List<Violation> checkTrend(Snapshot b, Snapshot s, Thresholds t) {
 		List<Violation> out = new ArrayList<>();
 		if (b.median() != null && s.median() != null && Math.abs(s.median() - b.median()) > t.getMaxMedianShift()) {
@@ -278,10 +488,8 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 			if (p.getEprelDatas() != null) {
 				eprel++;
 			}
-			Score score = p.ecoscore();
-			if (score != null && !Boolean.TRUE.equals(score.getVirtual()) && score.getValue() != null
-					&& !score.getValue().isNaN()) {
-				values.add(score.getValue());
+			if (isRated(p)) {
+				values.add(p.ecoscore().getValue());
 			}
 			ImpactScoreMeta meta = p.getImpactScoreMeta();
 			if (meta != null && meta.getRealWeightCoverage() != null) {
@@ -363,6 +571,11 @@ public class ImpactScoreBatchGuard implements HealthIndicator {
 
 	private static String sample(List<String> items) {
 		return String.join(", ", items.subList(0, Math.min(3, items.size())));
+	}
+
+	/** @return at most {@value #MAX_EXAMPLES} items, sorted so that the message does not depend on the batch order */
+	private static String examples(List<String> items) {
+		return String.join(", ", items.stream().sorted().limit(MAX_EXAMPLES).toList());
 	}
 
 	private static double round(double d) {

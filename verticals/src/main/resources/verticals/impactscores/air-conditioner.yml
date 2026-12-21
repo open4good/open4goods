@@ -49,3 +49,11 @@ v2:
         R32: 675
         R290: 3
         R410A: 2088
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: neither the scoring nor methodologyRevision
+  # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
+  # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
+  criteriaChecks:
+    # W since GOU-2315 (the kWh/60 min of EPREL read as W): about 600 to 1,400 W; a value left in kWh is outside.
+    POWER_CONSUMPTION_TYPICAL: {min: 100.0, max: 5000.0, officialSource: true}
+    POWER_CONSUMPTION_OFF: {min: 0.0, max: 3.0, officialSource: true}
+    CLASSE_ENERGY: {officialSource: true}

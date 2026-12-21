@@ -8,19 +8,42 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.function.IntToDoubleFunction;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ImpactScoreGuardProperties;
 import org.open4goods.api.services.ImpactScoreBatchGuard.Report;
+import org.open4goods.api.services.ImpactScoreBatchGuard.Severity;
 import org.open4goods.api.services.ImpactScoreBatchGuard.Violation;
+import org.open4goods.api.services.aggregation.AbstractAggregationService;
+import org.open4goods.api.services.aggregation.aggregator.ScoringBatchedAggregator;
+import org.open4goods.api.services.aggregation.services.batch.scores.Attribute2ScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.BrandScoresAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.CleanScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.DataCompletion2ScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.EcoScoreAggregationService;
+import org.open4goods.api.services.aggregation.services.batch.scores.ParticipatingScoresAggregationService;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
+import org.open4goods.brand.service.BrandService;
 import org.open4goods.commons.services.ResourceService;
+import org.open4goods.icecat.services.IcecatFeatureResolver;
+import org.open4goods.model.attribute.Attribute;
+import org.open4goods.model.attribute.IndexedAttribute;
+import org.open4goods.model.attribute.ProductAttribute;
+import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.attribute.ValueProvenance;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -31,15 +54,27 @@ import org.open4goods.services.feedservice.service.FeedIndexingService;
 import org.open4goods.services.feedservice.service.FeedService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.health.contributor.Status;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * Rules of {@link ImpactScoreBatchGuard} (GOU-1895), one test per rule, plus the capped "air conditioners" batch.
+ * Rules of {@link ImpactScoreBatchGuard} (GOU-1895), one test per rule, plus the capped "air conditioners" batch, and
+ * the criterion checks of {@code v2.criteriaChecks} on the real vertical configurations (GOU-4773).
  */
 class ImpactScoreBatchGuardTest {
 
-	private final ImpactScoreBatchGuard guard = new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null);
+	private static final String OVEN_KWH = "OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT";
+	private static final String NIKKEI_SN554WE = "8022015020288";
+	private static final String BEKO_CSS42014FS = "8690842043529";
+	private static final String INDEX = "REPAIRABILITY_OR_DURABILITY_INDEX";
+	private static final VerticalsConfigService VERTICALS = new VerticalsConfigService(new SerialisationService(),
+			mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver());
+
+	private final ImpactScoreBatchGuard guard = new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null, null,
+			ShippedSourceClasses.RESOLVER);
 
 	@Test
 	void healthyBatchRaisesNothing() {
@@ -200,6 +235,278 @@ class ImpactScoreBatchGuardTest {
 				new ApiProperties());
 		batch.batch(vertical);
 		verify(repository).addToFullindexationQueue(anyCollection());
+	}
+
+	/**
+	 * GOU-4589, data of 19/12/2026: the NIKKEI SN554WE and the BEKO CSS42014FS, electric cookers of class A, were
+	 * rated 20/20 on 0.01 kWh per cycle. Scored by the real chain on the real oven configuration (an electric oven
+	 * keeps its kWh as electric equivalent), they are reported by the range of {@code v2.criteriaChecks}: a warning
+	 * with the count and their GTINs, the batch is not blocked and no score changes.
+	 */
+	@Test
+	void theCookersRatedOnOneHundredthOfAKilowattHourOn19DecemberAreReported() {
+		VerticalConfig oven = VERTICALS.getConfigById("oven");
+		List<Product> ovens = new ArrayList<>();
+		ovens.add(oven(Long.parseLong(NIKKEI_SN554WE), "0.01", "A"));
+		ovens.add(oven(Long.parseLong(BEKO_CSS42014FS), "0.01", "A"));
+		for (int i = 0; i < 30; i++) {
+			ovens.add(oven(3_000_000_000_000L + i, String.valueOf(0.52 + i * 0.02), i % 2 == 0 ? "A+" : "A"));
+		}
+		score(oven, ovens);
+		Map<Long, Double> before = new HashMap<>();
+		ovens.forEach(p -> before.put(p.getId(), p.ecoscore().getValue()));
+		assertThat(ovens.get(0).getScores().get(OVEN_KWH).getValue()).isEqualTo(0.01);
+
+		Report report = guard.verify(oven, ovens);
+
+		assertThat(report.violations()).filteredOn(v -> v.rule().equals("IMPLAUSIBLE_VALUE")).singleElement()
+				.satisfies(v -> {
+					assertThat(v.severity()).isEqualTo(Severity.WARNING);
+					assertThat(v.message()).startsWith(OVEN_KWH + ": 2 rated products outside [0.2, 3.0], e.g. ")
+							.contains(NIKKEI_SN554WE + "=0.01", BEKO_CSS42014FS + "=0.01");
+				});
+		assertThat(report.blocking()).isFalse();
+		assertThat(ovens).allSatisfy(p -> assertThat(p.ecoscore().getValue()).isEqualTo(before.get(p.getId())));
+		assertThat(guard.health().getStatus()).isEqualTo(ImpactScoreBatchGuard.STATUS_WARN);
+	}
+
+	@Test
+	void theExamplesStopAtFiveGtinsAndSkipVirtualOrUnratedScores() {
+		VerticalConfig oven = VERTICALS.getConfigById("oven");
+		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
+		for (int i = 0; i < cohort.size(); i++) {
+			withCriterion(cohort.get(i), OVEN_KWH, i < 7 ? 9.1 : 0.9);
+		}
+		cohort.get(7).getScores().get(OVEN_KWH).setValue(0.01);
+		cohort.get(7).getScores().get(OVEN_KWH).getAbsolute().setValue(0.01);
+		cohort.get(7).getScores().get(OVEN_KWH).setVirtual(true);
+		withCriterion(cohort.get(8), OVEN_KWH, 0.01).getScores().remove("ECOSCORE");
+
+		Violation violation = guard.verify(oven, cohort).violations().stream()
+				.filter(v -> v.rule().equals("IMPLAUSIBLE_VALUE")).findFirst().orElseThrow();
+
+		assertThat(violation.message()).startsWith(OVEN_KWH + ": 7 rated products outside [0.2, 3.0], e.g. ")
+				.contains("1000=9.1", "1004=9.1").doesNotContain("1005=", "1006=", "=0.01");
+		assertThat(violation.message().split("=9\\.1", -1)).hasSize(ImpactScoreBatchGuard.MAX_EXAMPLES + 1);
+	}
+
+	@Test
+	void anAbsurdValueStillLetsTheBatchIndex() {
+		VerticalConfig oven = VERTICALS.getConfigById("oven");
+		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
+		cohort.forEach(p -> withCriterion(p, OVEN_KWH, p.getId() == 1000L ? 0.01 : 0.9).setVertical("oven"));
+		ProductRepository repository = mock(ProductRepository.class);
+		when(repository.getProductsMatchingVerticalId(oven)).thenAnswer(i -> cohort.stream());
+		BatchService batch = new BatchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
+				mock(VerticalsConfigService.class), repository, mock(FeedIndexingService.class),
+				mock(FeedService.class), mock(SerialisationService.class), mock(ResourceService.class),
+				new ApiProperties());
+		ImpactScoreBatchGuard batchGuard = new ImpactScoreBatchGuard(new ImpactScoreGuardProperties(), null);
+		batch.setImpactScoreGuard(batchGuard);
+
+		batch.batch(oven);
+
+		verify(repository).addToFullindexationQueue(anyCollection());
+		assertThat(batchGuard.health().getDetails().get("oven")).asString().contains("WARNING IMPLAUSIBLE_VALUE");
+	}
+
+	/**
+	 * GOU-4614 on washing-machine, where the matrix still lets a merchant durability index in: the criterion read from
+	 * it while the product holds the official repairability index is reported; a registry durability index, or a
+	 * merchant one without any official index, is not.
+	 */
+	@Test
+	void aMerchantDurabilityIndexOverTheOfficialRepairabilityIndexIsReported() {
+		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
+		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
+		Product merchant = indexDerived(cohort.get(0), "DURABILITY_INDEX", "9", "some-merchant.com");
+		indexed(merchant, "REPAIRABILITY_INDEX", "6", "fr-indice-reparabilite");
+		Product registry = indexDerived(cohort.get(1), "DURABILITY_INDEX", "9", "fr-indice-durabilite");
+		indexed(registry, "REPAIRABILITY_INDEX", "6", "fr-indice-reparabilite");
+		indexDerived(cohort.get(2), "DURABILITY_INDEX", "9", "some-merchant.com");
+
+		Report report = guard.verify(washingMachine, cohort);
+
+		assertThat(report.violations()).filteredOn(v -> v.rule().equals("OFFICIAL_OVERRIDDEN")).singleElement()
+				.satisfies(v -> assertThat(v.message()).isEqualTo(INDEX + ": 1 rated products scored from a "
+						+ "non-official source over an EPREL or registry value, e.g. " + merchant.gtin() + " ("
+						+ "DURABILITY_INDEX=MERCHANT over REPAIRABILITY_INDEX=REGISTRY:fr-indice-reparabilite)"));
+		assertThat(report.blocking()).isFalse();
+	}
+
+	@Test
+	void anEprelValueBeatenByAMerchantValueIsReported() {
+		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
+		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
+		IndexedAttribute merchantWins = indexed(withCriterion(cohort.get(0), "ENERGY_EFFICIENCY_INDEX", 48.0),
+				"ENERGY_EFFICIENCY_INDEX", "48", "some-merchant.com");
+		merchantWins.getSource().add(new SourcedAttribute(new Attribute("energyEfficiencyIndex", "52"), "eprel"));
+		IndexedAttribute eprelWins = indexed(withCriterion(cohort.get(1), "ENERGY_EFFICIENCY_INDEX", 52.0),
+				"ENERGY_EFFICIENCY_INDEX", "52", "eprel");
+		eprelWins.getSource().add(new SourcedAttribute(new Attribute("EEI", "48"), "some-merchant.com"));
+
+		assertThat(guard.verify(washingMachine, cohort).violations()).extracting(Violation::message)
+				.containsExactly("ENERGY_EFFICIENCY_INDEX: 1 rated products scored from a non-official source over an "
+						+ "EPREL or registry value, e.g. " + cohort.get(0).gtin() + " (ENERGY_EFFICIENCY_INDEX=MERCHANT over EPREL)");
+	}
+
+	/**
+	 * Review of #4527: an electric oven scored on an Icecat kWh, EPREL giving its volume and energy type but no kWh
+	 * (dropped when incoherent, GOU-4622), is not reported: the volume and the type are inputs of the electric
+	 * equivalent, not other values of it. An Icecat kWh retained over a parsed EPREL kWh still is.
+	 */
+	@Test
+	void anIcecatKilowattHourBesideAnEprelVolumeAndTypeIsNotReported() {
+		VerticalConfig oven = VERTICALS.getConfigById("oven");
+		List<Product> ovens = new ArrayList<>();
+		for (int i = 0; i < 30; i++) {
+			Product p = oven(3_000_000_000_000L + i, String.valueOf(0.52 + i * 0.02), i % 2 == 0 ? "A+" : "A");
+			sourced(p, "OVEN_ENERGY_CONSUMPTION_CYCLE", "icecat.biz", "ICECAT");
+			sourced(p, "OVEN_CAPACITY", "eprel", "EPREL");
+			sourced(p, "OVEN_ENERGY_TYPE", "eprel", "EPREL");
+			ovens.add(p);
+		}
+		Product beaten = ovens.get(1);
+		beaten.getAttributes().getIndexed().get("OVEN_ENERGY_CONSUMPTION_CYCLE").getSource()
+				.add(new SourcedAttribute(new Attribute("energyConsumption", "0.95"), "eprel"));
+		score(oven, ovens);
+		assertThat(ovens.get(0).getScores().get(OVEN_KWH).getMetadatas())
+				.containsEntry(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA, "OVEN_ENERGY_CONSUMPTION_CYCLE");
+
+		assertThat(guard.verify(oven, ovens).violations()).filteredOn(v -> v.rule().equals("OFFICIAL_OVERRIDDEN"))
+				.singleElement().satisfies(v -> assertThat(v.message()).startsWith(OVEN_KWH + ": 1 rated products ")
+						.contains(beaten.gtin()).doesNotContain(ovens.get(0).gtin()));
+	}
+
+	/**
+	 * The production path (review of #4527): raw attributes aggregated by the real
+	 * {@link AttributeRealtimeAggregationService}, which records the provenance of each elected value, then the real
+	 * scoring chain. The merchant durability index elected beside the registry repairability index is reported.
+	 */
+	@Test
+	void aMerchantDurabilityIndexAggregatedForRealIsReported() throws Exception {
+		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
+		Properties fixtures = new Properties();
+		try (InputStream input = getClass().getClassLoader()
+				.getResourceAsStream("impactscore/repairability-or-durability-products.properties")) {
+			fixtures.load(new InputStreamReader(input, StandardCharsets.UTF_8));
+		}
+		AttributeRealtimeAggregationService aggregation = new AttributeRealtimeAggregationService(mock(BrandService.class),
+				LoggerFactory.getLogger(ImpactScoreBatchGuardTest.class), mock(IcecatFeatureResolver.class),
+				ShippedSourceClasses.RESOLVER);
+		List<Product> machines = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			Product p = new Product(4_000_000_000_000L + i);
+			addRaw(p, "Indice de réparabilité", String.valueOf(5 + i % 4), "fr-indice-reparabilite");
+			if (i == 0) {
+				addRaw(p, "Indice de durabilité", "9", "some-merchant.com");
+			}
+			aggregation.onProduct(p, washingMachine);
+			fixtures.stringPropertyNames().stream().filter(n -> n.startsWith("washing-machine.") && !n.endsWith(".gtin"))
+					.map(n -> n.substring("washing-machine.".length())).forEach(key -> p.getAttributes().getIndexed()
+							.putIfAbsent(key, new IndexedAttribute(key, fixtures.getProperty("washing-machine." + key))));
+			machines.add(p);
+		}
+		Map<String, IndexedAttribute> merchant = machines.get(0).getAttributes().getIndexed();
+		assertThat(merchant.get("DURABILITY_INDEX").getProvenance().sourceClass()).isEqualTo("MERCHANT");
+		assertThat(merchant.get("REPAIRABILITY_INDEX").getProvenance().sourceClass())
+				.isEqualTo("REGISTRY:fr-indice-reparabilite");
+		score(washingMachine, machines);
+
+		assertThat(guard.verify(washingMachine, machines).violations())
+				.filteredOn(v -> v.rule().equals("OFFICIAL_OVERRIDDEN")).extracting(Violation::message)
+				.containsExactly(INDEX + ": 1 rated products scored from a non-official source over an EPREL or "
+						+ "registry value, e.g. " + machines.get(0).gtin() + " (DURABILITY_INDEX=MERCHANT over "
+						+ "REPAIRABILITY_INDEX=REGISTRY:fr-indice-reparabilite)");
+	}
+
+	/**
+	 * The class of the provenance is read first: a merchant one is reported even when no contribution holds the value.
+	 * An unreadable class falls back to the datasources holding the value; without either, nothing is reported.
+	 */
+	@Test
+	void theProvenanceClassIsReadFirstAndAnUnreadableOneFallsBackToTheDatasources() {
+		VerticalConfig washingMachine = VERTICALS.getConfigById("washing-machine");
+		List<Product> cohort = cohort(100, i -> i * 0.19, 0.8);
+		for (int i = 0; i < 3; i++) {
+			indexDerived(cohort.get(i), "DURABILITY_INDEX", "9", "some-merchant.com");
+			indexed(cohort.get(i), "REPAIRABILITY_INDEX", "6", "fr-indice-reparabilite");
+		}
+		IndexedAttribute unreadable = cohort.get(0).getAttributes().getIndexed().get("DURABILITY_INDEX");
+		unreadable.setProvenance(new ValueProvenance("NOT_A_CLASS", "some-merchant.com", null, null, null, null));
+		IndexedAttribute fromProvenance = cohort.get(1).getAttributes().getIndexed().get("DURABILITY_INDEX");
+		fromProvenance.getSource().clear();
+		fromProvenance.setProvenance(new ValueProvenance("MERCHANT", "some-merchant.com", null, null, null, null));
+		cohort.get(2).getAttributes().getIndexed().get("DURABILITY_INDEX").getSource().clear();
+
+		assertThat(guard.verify(washingMachine, cohort).violations()).extracting(Violation::message).singleElement()
+				.asString().startsWith(INDEX + ": 2 rated products ")
+				.contains(cohort.get(0).gtin() + " (DURABILITY_INDEX=MERCHANT", cohort.get(1).gtin() + " (")
+				.doesNotContain(cohort.get(2).gtin());
+	}
+
+	private static void addRaw(Product product, String name, String value, String datasource) {
+		ProductAttribute attribute = new ProductAttribute();
+		attribute.setName(name);
+		attribute.addSourceAttribute(new SourcedAttribute(new Attribute(name, value), datasource));
+		product.getAttributes().getAll().put(name, attribute);
+	}
+
+	private static Product withCriterion(Product product, String criterion, double value) {
+		Score score = new Score(criterion, value);
+		score.setAbsolute(new Cardinality());
+		score.getAbsolute().setValue(value);
+		product.getScores().put(criterion, score);
+		return product;
+	}
+
+	/** The derived index criterion read from the given attribute, as the scoring records it. */
+	private static Product indexDerived(Product product, String key, String value, String datasource) {
+		withCriterion(product, INDEX, Double.parseDouble(value)).getScores().get(INDEX).getMetadatas()
+				.put(Attribute2ScoreAggregationService.SCORE_SOURCE_METADATA, key);
+		indexed(product, key, value, datasource);
+		return product;
+	}
+
+	private static IndexedAttribute indexed(Product product, String key, String value, String datasource) {
+		IndexedAttribute attribute = new IndexedAttribute(key, value);
+		attribute.getSource().add(new SourcedAttribute(new Attribute(key, value), datasource));
+		product.getAttributes().getIndexed().put(key, attribute);
+		return attribute;
+	}
+
+	/** One contribution of the datasource holding the indexed value, and the provenance the aggregation records. */
+	private static IndexedAttribute sourced(Product product, String key, String datasource, String sourceClass) {
+		IndexedAttribute attribute = product.getAttributes().getIndexed().get(key);
+		attribute.getSource().add(new SourcedAttribute(new Attribute(key, attribute.getValue()), datasource));
+		attribute.setProvenance(new ValueProvenance(sourceClass, datasource, key, null, null, null));
+		return attribute;
+	}
+
+	/** An electric oven whose indexed values are those of its EPREL record. */
+	private static Product oven(long gtin, String kwh, String energyClass) {
+		Product product = new Product(gtin);
+		product.setVertical("oven");
+		product.setOffersCount(1);
+		Map<String, IndexedAttribute> indexed = product.getAttributes().getIndexed();
+		indexed.put("OVEN_ENERGY_CONSUMPTION_CYCLE", new IndexedAttribute("OVEN_ENERGY_CONSUMPTION_CYCLE", kwh));
+		indexed.put("OVEN_ENERGY_TYPE", new IndexedAttribute("OVEN_ENERGY_TYPE", "ELECTRIC"));
+		indexed.put("OVEN_CAPACITY", new IndexedAttribute("OVEN_CAPACITY", "48"));
+		indexed.put("CLASSE_ENERGY", new IndexedAttribute("CLASSE_ENERGY", energyClass));
+		return product;
+	}
+
+	/** The scoring chain of the batch, in production order. */
+	private static void score(VerticalConfig vertical, List<Product> products) {
+		org.slf4j.Logger logger = LoggerFactory.getLogger(ImpactScoreBatchGuardTest.class);
+		List<AbstractAggregationService> services = new ArrayList<>();
+		services.add(new CleanScoreAggregationService(logger));
+		services.add(new Attribute2ScoreAggregationService(logger));
+		services.add(new BrandScoresAggregationService(logger, mock(BrandService.class)));
+		services.add(new DataCompletion2ScoreAggregationService(logger));
+		services.add(new EcoScoreAggregationService(logger));
+		services.add(new ParticipatingScoresAggregationService(logger));
+		new ScoringBatchedAggregator(services).score(products, vertical);
 	}
 
 	private static List<String> rules(Report report) {

@@ -397,6 +397,13 @@ v2:
     - level: poor
       minBetterThan: 0.0
   criteriaScoring: {}
+  # Post-batch checks (GOU-4773), read by ImpactScoreBatchGuard only: neither the scoring nor methodologyRevision
+  # reads them, and a failed check is a WARNING that changes no score. min / max: plausible raw value, in the unit
+  # of the criterion; officialSource: expected from EPREL or a registry. Measures: lot1b-distribution-2026-11.md, 4.2.
+  criteriaChecks:
+    # No consumption criterion in the V2 matrix (the class carries it): no range.
+    CLASSE_ENERGY: {officialSource: true}
+    NOISE_LEVEL: {officialSource: true}
 yamlPrompt: "---\naiService: \"GEMINI\"\njsonSchema: \"{\\n  \\\"$schema\\\" : \\\"https://json-schema.org/draft/2020-12/schema\\\
   \",\\n  \\\"type\\\" : \\\"object\\\",\\n  \\\"properties\\\" : {\\n    \\\"available_criterias\\\" : {\\n      \\\"type\\\
   \" : \\\"array\\\",\\n      \\\"items\\\" : {\\n        \\\"type\\\" : \\\"string\\\"\\n      }\\n    },\\n    \\\"criteria_weights\\\

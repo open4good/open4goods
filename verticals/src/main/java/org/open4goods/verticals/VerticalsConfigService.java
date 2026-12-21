@@ -346,10 +346,15 @@ public class VerticalsConfigService {
 				throw new IllegalStateException("ImpactScore methodology of vertical " + vertical.getId()
 						+ " is unusable: " + String.join("; ", errors));
 			}
-			List<String> warnings = ImpactScoreMethodology.validate(impactScoreConfig, vertical);
-			if (!warnings.isEmpty()) {
+			List<String> dormant = ImpactScoreMethodology.dormantV2Errors(impactScoreConfig, vertical);
+			if (!dormant.isEmpty()) {
 				logger.warn("ImpactScore v2 block of vertical {} is invalid (not active): {}", vertical.getId(),
-						String.join("; ", warnings));
+						String.join("; ", dormant));
+			}
+			List<String> checks = ImpactScoreMethodology.criteriaCheckErrors(impactScoreConfig.getV2());
+			if (!checks.isEmpty()) {
+				logger.warn("ImpactScore v2.criteriaChecks of vertical {} are invalid (post-batch guard only, not "
+						+ "blocking, no score change): {}", vertical.getId(), String.join("; ", checks));
 			}
 			impactScoreConfig.refreshMethodologyRevision();
 			if (impactScoreConfig.getMethodologyVersionOverride() != null) {

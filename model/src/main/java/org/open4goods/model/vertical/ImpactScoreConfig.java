@@ -347,6 +347,19 @@ public class ImpactScoreConfig {
 	}
 
 	/**
+	 * The post-batch checks of the criteria in the effective version (GOU-4773), read by the api guard only: no score
+	 * and no {@link #getMethodologyRevision()} depends on them.
+	 *
+	 * @return {@code v2.criteriaChecks} in V2, empty in V1 or without checks
+	 */
+	public Map<String, ImpactScoreCriterionCheck> criteriaChecks() {
+		if (!isV2Active() || v2 == null || v2.getCriteriaChecks() == null) {
+			return Map.of();
+		}
+		return v2.getCriteriaChecks();
+	}
+
+	/**
 	 * Short SHA-256 fingerprint (8 hex characters) of the active methodology: the effective version and the active
 	 * matrix, entries sorted by criterion, then, in V2, the value tables of the criteria, if any. Stored on every assessed product ({@code impactScoreMeta}) to trace the
 	 * matrix that produced a score. Computed at load time by {@link #refreshMethodologyRevision()}, and on first read

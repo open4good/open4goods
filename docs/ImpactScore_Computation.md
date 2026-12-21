@@ -210,9 +210,37 @@ reloaded after a restart; a missing or unreadable file means no reference, so on
 | `COVERAGE_SHIFT` | warning | mean real-weight coverage (`1 - imputed share`, V1 and V2) moves by more than Y | `maxCoverageShift` (0.10) |
 | `RATED_DROP` / `SCORED_DROP` | warning | rated or scored count drops by more than Z | `maxCountDrop` (0.20) |
 | `EPREL_DROP` | warning | EPREL-matched count drops by more than Z | `maxEprelDrop` (0.20) |
+| `IMPLAUSIBLE_VALUE` | warning | a rated product holds a real criterion score whose raw value is outside its plausible range (GOU-4773) | `v2.criteriaChecks.<criterion>.min` / `max` |
+| `OFFICIAL_OVERRIDDEN` | warning | a criterion expected from EPREL or a registry was scored from another source while the product holds an official value for it (GOU-4773) | `v2.criteriaChecks.<criterion>.officialSource` |
 
 Starting values are conservative and to be tuned per vertical from the GOU-1876 distributions;
 `impactScoreGuard.enabled=false` switches the checks off.
+
+**Criterion checks (GOU-4773).** `v2.criteriaChecks` of `verticals/impactscores/<vertical>.yml` declares, per
+weighted criterion, a plausible range of its raw value (`min`, `max`, in the unit of the criterion, either may be
+absent) and `officialSource: true` when the criterion is expected from EPREL or a reference dataset
+(`REGISTRY:<id>`). The block is passive: neither the aggregation nor the scoring reads it, and
+`methodologyRevision` does not hash it, so a check changes no score; unlike `parsers.bounds`, a value outside the
+range is still indexed and scored. The guard reads the rated products only (non-virtual ImpactScore) and their
+real criterion scores (`absolute.value`, the raw value). The official source check reads the provenance of the
+attribute the score was read from (the criterion itself, the source of its value table, or, for a derived
+criterion, the attribute named by the `source` metadata among its `scoreSources`): `provenance.sourceClass`, else
+the datasources holding the retained value, classed by `SourceClassResolver`. It reports the product when that value
+is not official while an official source gave a value, on that attribute or, for a first-available derived
+criterion (`FIRST_AVAILABLE`), on another of its `scoreSources` (a merchant durability index over the official
+repairability index, GOU-4614). The sources of another derivation are inputs, not other values of the criterion: an
+electric oven scored on an Icecat kWh beside an EPREL volume and energy type is not reported. An attribute whose
+provenance cannot be read is never reported. One violation per criterion and rule, with the product count and at
+most 5 GTINs (`IMPLAUSIBLE_VALUE` gives each value, `OFFICIAL_OVERRIDDEN` the attribute read and its source class
+over the official one, e.g. `DURABILITY_INDEX=MERCHANT over REPAIRABILITY_INDEX=REGISTRY:fr-indice-reparabilite`).
+
+By design, a tv or washing-machine product rated on a merchant durability index while the registry gives its
+repairability index is reported at every batch: the matrix still lets a merchant durability index in (source `ANY`
+of `DURABILITY_INDEX`), the case GOU-4614 asks to watch. These warnings, like `IMPLAUSIBLE_VALUE`, hold as long as
+the data does, unlike the trend warnings that compare two batches, so `impactScoreGuard` may stay `WARN` on a
+vertical: read its details, not its status. Invalid checks (criterion not weighted, nothing checked, `min` above
+`max`) are reported by `ImpactScoreMethodology.validate` and `VerticalYamlValidationTest`, and logged as `WARN` at
+start-up, never blocking.
 
 Alert: one structured `ERROR` log line per violation (`impactscore_guard vertical=... severity=... rule=... message=...
 action=indexation_blocked|none`), Micrometer gauge `impactscore.guard.violations{vertical,severity}`, and the
