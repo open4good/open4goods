@@ -389,6 +389,7 @@ public class CssMetriksService {
             case CATALOGUE_EXCLUDED -> "produit exclu du catalogue";
             case UNUSABLE_HEADLINE_OFFER -> "offre principale sans prix, sans lien ou en rupture";
             case STALE_HEADLINE_OFFER -> "offre principale trop ancienne";
+            case SINGLE_OFFER_IN_HEADLINE_CONDITION -> "une seule offre dans l'état de l'offre principale";
             case PLACEHOLDER_IMAGE -> "icône « pas d'image »";
             case COVER_SIZE_UNKNOWN -> "couverture de dimensions inconnues";
             case COVER_TOO_SMALL -> "couverture sous 500 × 500 px";

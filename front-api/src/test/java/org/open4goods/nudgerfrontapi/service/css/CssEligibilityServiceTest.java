@@ -10,11 +10,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
 import org.open4goods.model.vertical.MasterCanonicalConfig;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 
 class CssEligibilityServiceTest {
 
@@ -57,8 +60,8 @@ class CssEligibilityServiceTest {
     void staleOffersDoNotCount() {
         var stale = offer("boulanger.com", 120);
         stale.setTimeStamp(1L);
-        assertThat(evaluate(product(offer("darty.com", 100), stale)).reasons())
-                .containsExactly(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS);
+        assertThat(evaluate(product(offer("darty.com", 100), stale)).reasons()).containsExactly(
+                CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS, CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION);
         assertThat(evaluate(product(stale)).reasons()).containsExactly(CssExclusionReason.NO_FRESH_OFFER);
     }
 
@@ -94,6 +97,51 @@ class CssEligibilityServiceTest {
         headline.setQuantityInStock(0);
         assertThat(evaluate(product(headline, offer("boulanger.com", 120))).reasons())
                 .containsExactly(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
+    }
+
+    /**
+     * GOU-4732: a lone occasion offer at the top of the page, next to several new offers, would go out with
+     * {@code number_of_offers} = 1, which Google refuses. The headline offer and its bucket stay those of the page.
+     */
+    @Test
+    void loneOccasionHeadlineOfferNextToNewOffersIsExcluded() {
+        AggregatedPrice occasion = offer("backmarket.fr", 300);
+        occasion.setProductState(ProductCondition.OCCASION);
+        Product p = product(offer("darty.com", 500), offer("fnac.com", 520), occasion);
+
+        assertThat(service.headlineOffer(p)).isSameAs(occasion);
+        assertThat(service.sentOffers(p, occasion)).containsExactly(occasion);
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION);
+    }
+
+    /** GOU-4732: an out-of-stock offer or one in another currency does not make the second offer of the bucket. */
+    @Test
+    void offersLeftOutOfTheSentCountDoNotMakeTheSecondOffer() {
+        AggregatedPrice occasion = offer("backmarket.fr", 300);
+        occasion.setProductState(ProductCondition.OCCASION);
+        AggregatedPrice outOfStock = offer("rakuten.fr", 310);
+        outOfStock.setProductState(ProductCondition.OCCASION);
+        outOfStock.setQuantityInStock(0);
+        AggregatedPrice otherCurrency = offer("ebay.fr", 320);
+        otherCurrency.setProductState(ProductCondition.OCCASION);
+        otherCurrency.setCurrency(Currency.USD);
+        Product p = product(offer("darty.com", 500), occasion, outOfStock, otherCurrency);
+
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION);
+    }
+
+    /** GOU-4732: two occasion offers make the bucket sent to Google, whatever the new offers. */
+    @Test
+    void twoOffersInTheHeadlineConditionAreEligible() {
+        AggregatedPrice occasion = offer("backmarket.fr", 300);
+        occasion.setProductState(ProductCondition.OCCASION);
+        AggregatedPrice otherOccasion = offer("rakuten.fr", 340);
+        otherOccasion.setProductState(ProductCondition.OCCASION);
+        Product p = product(offer("darty.com", 500), occasion, otherOccasion);
+
+        assertThat(evaluate(p).eligible()).isTrue();
+        assertThat(CssTestFixtures.mapper(new CssProperties(), java.time.Clock.systemUTC())
+                .map(p, CssTestFixtures.vertical()).getAttributes().getNumberOfOffers()).isEqualTo(2);
     }
 
     @Test

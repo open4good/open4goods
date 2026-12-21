@@ -44,6 +44,14 @@ public enum CssExclusionReason {
      */
     STALE_HEADLINE_OFFER,
 
+    /**
+     * The condition bucket of the headline offer holds fewer than 2 offers in its currency
+     * ({@link CssEligibilityService#sentOffers}): Google refuses {@code number_of_offers} = 1
+     * ({@code integer_out_of_range}, GOU-4732), for instance a lone occasion offer at the top of a page with new
+     * offers. The headline offer and the count stay those of the page.
+     */
+    SINGLE_OFFER_IN_HEADLINE_CONDITION,
+
     /** The cover is the « no image » icon the batch sets when no image fits ({@code /icons/no-image.png}, GOU-4566). */
     PLACEHOLDER_IMAGE,
 

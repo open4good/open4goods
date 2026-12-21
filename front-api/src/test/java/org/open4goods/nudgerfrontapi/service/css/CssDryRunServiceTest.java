@@ -21,7 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.product.ProductCondition;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.service.MerchantDomainsService;
 import org.open4goods.services.productrepository.services.ProductRepository;
@@ -105,6 +107,28 @@ class CssDryRunServiceTest {
             assertThat(input.getAttributes().getCppLink()).isEqualTo(
                     "https://nudger.fr/televisions/acme-x-100-4006381333931?utm_source=google&utm_medium=css");
             assertThat(input.getAttributes().getHeadlineOfferLink()).doesNotContain("utm_");
+        });
+    }
+
+    /** GOU-4732: a lone occasion headline offer is counted under its reason and never written to the files. */
+    @Test
+    void reportCountsTheSingleOfferInHeadlineConditionAndNoFileCarriesOneOffer() throws Exception {
+        AggregatedPrice occasion = CssTestFixtures.offer("shop-c.fr", 50);
+        occasion.setProductState(ProductCondition.OCCASION);
+        Product single = flagged(false);
+        single.getPrice().getOffers().add(occasion);
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(single, flagged(false)));
+
+        CssDryRunReport report = service().run();
+
+        CssDryRunReport.VerticalReport tv = report.verticals().values().iterator().next();
+        assertThat(tv.eligible()).isEqualTo(1);
+        assertThat(tv.exclusions()).containsEntry(CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION, 1L);
+        List<String> lines = Files.readAllLines(tmp.resolve(CssTestFixtures.vertical().getId() + ".ndjson"));
+        assertThat(lines).hasSize(1).allSatisfy(line -> {
+            CssProductInput.Builder input = CssProductInput.newBuilder();
+            JsonFormat.parser().merge(line, input);
+            assertThat(input.getAttributes().getNumberOfOffers()).isGreaterThanOrEqualTo(2);
         });
     }
 
