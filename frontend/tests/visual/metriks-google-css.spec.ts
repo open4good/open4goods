@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import {
   checkSubPage,
+  failed,
   mockMetriks,
   ok,
   openSubPage,
@@ -142,6 +143,52 @@ test.describe('metriks google css', () => {
     await expect(page.getByTestId('metriks-css-not-read')).toBeVisible({
       timeout: 60_000,
     })
+  })
+
+  test('names the cause of a failed read next to « Indisponible » (GOU-4828)', async ({
+    page,
+  }) => {
+    const failedWith = (failure: string) =>
+      response(
+        CSS.events.map(event =>
+          event.id.startsWith('css.verdict.')
+            ? failed(
+                event.id,
+                event.name,
+                'Dernière lecture du verdict Google CSS en échec (cause dans params.failure)',
+                { ...verdictParams, state: 'failed', failure }
+              )
+            : event
+        )
+      )
+    await mockMetriks(page, { css: failedWith('PERMISSION_DENIED') })
+    await openSubPage(page, '/metriks/google-css', 'metriks-css-verdict')
+    const card = page.getByTestId('metriks-css-approved')
+    await expect(card).toContainText('Indisponible')
+    await expect(card).toContainText(
+      'Dernière lecture en échec, accès refusé par Google (PERMISSION_DENIED)'
+    )
+
+    // The class of any exception can come too: never a missing key.
+    await page.unroute('**/api/metriks/css')
+    await page.route('**/api/metriks/css', route =>
+      route.fulfill({ json: failedWith('UncheckedIOException') })
+    )
+    await openSubPage(page, '/metriks/google-css', 'metriks-css-verdict')
+    await expect(card).toContainText('erreur inattendue (UncheckedIOException)')
+    await expect(card).not.toContainText('metriks.')
+  })
+
+  test('marks a sync counter in alert with a word, not only a colour (GOU-4828)', async ({
+    page,
+  }) => {
+    await mockMetriks(page, { css: CSS })
+    await openSubPage(page, '/metriks/google-css', 'metriks-css-verdict')
+    const lines = page.getByTestId('metriks-css-sync').getByRole('listitem')
+    await expect(
+      lines.filter({ hasText: 'Passages interrompus' })
+    ).toContainText(/Alerte · 1$/)
+    await expect(lines.filter({ hasText: 'Alerte' })).toHaveCount(1)
   })
 
   test('names front-api instead of showing 0', async ({ page }) => {

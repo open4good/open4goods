@@ -161,6 +161,53 @@ test.describe('metriks search console', () => {
     )
   })
 
+  test('writes small changes in the singular, a change that reads 0 as neutral, and no empty table (GOU-4828)', async ({
+    page,
+  }) => {
+    const seoWith = (position: number) =>
+      response(
+        SEO.events.map(event =>
+          event.id === 'seo.gsc.position'
+            ? { ...event, value: position }
+            : event
+        )
+      )
+    // 18.9 before: -0.4 place, then -0.04.
+    await mockMetriks(page, {
+      seo: seoWith(18.5),
+      'seo-templates': response([
+        ok('seo.gsc.templates.daily', 'Série', 0, { rows: [] }),
+      ]),
+    })
+    await openSubPage(page, '/metriks/search-console', 'metriks-gsc-clicks')
+    const delta = page
+      .getByTestId('metriks-gsc-position')
+      .getByTestId('metriks-delta')
+    await expect(delta).toHaveText(/▲\s*[-−]0,4 place$/)
+    await expect(page.getByTestId('metriks-gsc-templates-empty')).toHaveText(
+      'Aucune donnée sur la période.'
+    )
+    await expect(
+      page.getByTestId('metriks-gsc-templates').locator('table')
+    ).toHaveCount(0)
+    // The tops are at the level of the charts before them: no h3 under the h2 of the last chart.
+    await expect(
+      page.getByTestId('metriks-gsc-top-queries').getByRole('heading', {
+        level: 2,
+        name: 'Requêtes en tête',
+      })
+    ).toBeVisible()
+    await expect(page.locator('.metriks-shell h3')).toHaveCount(0)
+
+    await page.unroute('**/api/metriks/seo')
+    await page.route('**/api/metriks/seo', route =>
+      route.fulfill({ json: seoWith(18.86) })
+    )
+    await openSubPage(page, '/metriks/search-console', 'metriks-gsc-clicks')
+    await expect(delta).toHaveText(/=\s*0 place$/)
+    await expect(delta).toHaveClass(/--neutral/)
+  })
+
   test('names Search Console instead of showing 0', async ({ page }) => {
     await mockMetriks(page, ROUTES, ['seo'])
     await page.goto('/metriks/search-console')

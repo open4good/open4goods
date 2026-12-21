@@ -71,7 +71,9 @@ describe('buildPsiTable', () => {
       ])
     )
     expect(table.rows[0]).toMatchObject({
-      path: '/blog',
+      // No URL in the event: the key, not a path rebuilt from it.
+      path: 'blog',
+      url: null,
       error: 'PSI API HTTP 500',
     })
     expect(table.rows[0]!.values.performance).toBeNull()
@@ -90,5 +92,39 @@ describe('buildPsiTable', () => {
     )
     expect(none.snapshotError).toBe('metriks.psi.api-key is not set')
     expect(none.rows).toEqual([])
+  })
+
+  it('reads the path of a failed URL from the event when it has one', () => {
+    const table = buildPsiTable(
+      response([
+        {
+          ...psi('televiseurs', 'performance', 0, 'percent'),
+          value: null,
+          status: 'error',
+          errorMessage: 'PSI API HTTP 500',
+        },
+      ])
+    )
+    expect(table.rows[0]).toMatchObject({
+      path: '/televiseurs',
+      error: 'PSI API HTTP 500',
+    })
+  })
+
+  it('leaves the cell of another metric in error empty, and the row readable (GOU-4828)', () => {
+    const table = buildPsiTable(
+      response([
+        psi('home', 'performance', 72, 'percent'),
+        {
+          ...psi('home', 'lcp', 0, 'ms'),
+          value: null,
+          status: 'error',
+          errorMessage: 'metric absent from the PSI response',
+        },
+      ])
+    )
+    expect(table.rows).toHaveLength(1)
+    expect(table.rows[0]!.error).toBeNull()
+    expect(table.rows[0]!.values).toMatchObject({ performance: 72, lcp: null })
   })
 })

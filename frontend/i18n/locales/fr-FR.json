@@ -4254,6 +4254,7 @@
         "baseline": "Référence",
         "alert": "Alerte",
         "loss": "{share} d'impressions",
+        "empty": "Aucune donnée sur la période.",
         "names": {
           "fiche": "Fiches produits",
           "categorie": "Catégories",
@@ -4287,7 +4288,20 @@
         "approvedPer100": "Approuvées pour 100 détenues",
         "quota": "Quota Google consommé",
         "readAt": "Lu le {date} pour le pays {country} · {products} fiches détenues selon Google, dont {noStatus} sans statut pour le pays",
-        "issues": "Anomalies les plus fréquentes"
+        "issues": "Anomalies les plus fréquentes",
+        "failed": "Dernière lecture en échec, {cause} ({code})",
+        "failures": {
+          "PERMISSION_DENIED": "accès refusé par Google",
+          "UNAUTHENTICATED": "identifiants refusés par Google",
+          "RESOURCE_EXHAUSTED": "quota Google épuisé",
+          "UNAVAILABLE": "service de Google indisponible",
+          "DEADLINE_EXCEEDED": "délai de réponse de Google dépassé",
+          "INTERNAL": "erreur interne de Google",
+          "INVALID_ARGUMENT": "requête refusée par Google",
+          "NOT_FOUND": "compte ou ressource introuvable chez Google",
+          "SIMULATED_FAILURE": "panne simulée",
+          "other": "erreur inattendue"
+        }
       },
       "eligibility": {
         "title": "Éligibilité par verticale",
@@ -4295,22 +4309,22 @@
         "generatedAt": "dernier mode à blanc du {date}",
         "reasons": "Motifs d'exclusion",
         "excluded": {
-          "NO_FRESH_OFFER": "aucune offre fraîche",
-          "AFFILIATION_NETWORK_ONLY": "offres de réseaux d'affiliation seulement",
-          "UNRESOLVED_MERCHANT_DOMAIN": "domaine marchand inconnu",
-          "NOT_ENOUGH_MERCHANT_DOMAINS": "pas assez de domaines marchands",
-          "NO_IMAGE": "sans image",
-          "NO_REAL_TITLE": "sans vrai titre",
+          "NO_FRESH_OFFER": "Aucune offre fraîche",
+          "AFFILIATION_NETWORK_ONLY": "Offres de réseaux d'affiliation seulement",
+          "UNRESOLVED_MERCHANT_DOMAIN": "Domaine marchand inconnu",
+          "NOT_ENOUGH_MERCHANT_DOMAINS": "Pas assez de domaines marchands",
+          "NO_IMAGE": "Sans image",
+          "NO_REAL_TITLE": "Sans vrai titre",
           "INVALID_GTIN": "GTIN invalide",
-          "NO_CANONICAL_URL": "sans URL canonique",
-          "CATALOGUE_EXCLUDED": "produit exclu du catalogue",
-          "UNUSABLE_HEADLINE_OFFER": "offre principale sans prix, sans lien ou en rupture",
-          "STALE_HEADLINE_OFFER": "offre principale trop ancienne",
-          "SINGLE_OFFER_IN_HEADLINE_CONDITION": "une seule offre dans l'état de l'offre principale",
-          "PLACEHOLDER_IMAGE": "icône \"pas d'image\"",
-          "COVER_SIZE_UNKNOWN": "couverture de dimensions inconnues",
-          "COVER_TOO_SMALL": "couverture sous 500 x 500 px",
-          "NON_MASTER_DUPLICATE": "doublon non maître"
+          "NO_CANONICAL_URL": "Sans URL canonique",
+          "CATALOGUE_EXCLUDED": "Produit exclu du catalogue",
+          "UNUSABLE_HEADLINE_OFFER": "Offre principale sans prix, sans lien ou en rupture",
+          "STALE_HEADLINE_OFFER": "Offre principale trop ancienne",
+          "SINGLE_OFFER_IN_HEADLINE_CONDITION": "Une seule offre dans l'état de l'offre principale",
+          "PLACEHOLDER_IMAGE": "Icône \"pas d'image\"",
+          "COVER_SIZE_UNKNOWN": "Couverture de dimensions inconnues",
+          "COVER_TOO_SMALL": "Couverture sous 500 x 500 px",
+          "NON_MASTER_DUPLICATE": "Doublon non maître"
         }
       },
       "columns": {
@@ -4326,6 +4340,7 @@
         "title": "Synchro des dernières 24 h",
         "lastRunAt": "Dernier passage le {date}",
         "noRun": "Aucun passage terminé",
+        "warning": "Alerte",
         "lines": {
           "held": "Fiches détenues par Google",
           "expiring_24h": "Fiches qui expirent sous 24 h",

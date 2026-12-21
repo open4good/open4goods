@@ -11,6 +11,12 @@ import {
   eventValue,
   findEvent,
 } from '~/utils/_metriks-events'
+import {
+  formatDelta,
+  pluralChoice,
+  roundAsShown,
+} from '~/utils/_metriks-format'
+import { relativeChange } from '~/utils/_metriks-overview'
 
 /**
  * Search Console view of /metriks/search-console (GOU-4577), from api `GET /api/metriks/seo` and
@@ -150,6 +156,49 @@ export const buildGscView = (
 /** Lower is better for the average position: its change is good news when negative. */
 export const gscChangeIsGood = (key: GscTotalKey, delta: number): boolean =>
   key === 'position' ? delta < 0 : delta > 0
+
+/** Decimals of the changes written in points (CTR) and in places (position). */
+const DELTA_DIGITS = { ctr: 2, position: 1 } as const
+
+export interface GscDelta {
+  /** Signed change: `+14 %`, or the bare number of the changes in points and places. */
+  value: string
+  /** Choice of the plural message of the changes in points and places. */
+  choice: 1 | 2
+  tone: 'up' | 'down' | 'neutral'
+}
+
+/**
+ * Change of a total: clicks, impressions and pages in %, CTR in points, position in places (lower is better).
+ * Points and places are judged on the rounded number shown: less than 0.05 place is neutral (GOU-4828).
+ */
+export const gscDelta = (total: GscTotal, locale: string): GscDelta | null => {
+  if (total.value === null || total.previous === null) return null
+  let difference = total.value - total.previous
+  let value: string
+  if (total.key === 'ctr' || total.key === 'position') {
+    const digits = DELTA_DIGITS[total.key]
+    difference = roundAsShown(difference, digits)
+    value = new Intl.NumberFormat(locale, {
+      signDisplay: 'exceptZero',
+      maximumFractionDigits: digits,
+    }).format(difference)
+  } else {
+    const change = relativeChange(total.value, total.previous)
+    if (change === null) return null
+    value = formatDelta(change, 'percent', locale)
+  }
+  return {
+    value,
+    choice: pluralChoice(difference, locale),
+    tone:
+      difference === 0
+        ? 'neutral'
+        : gscChangeIsGood(total.key, difference)
+          ? 'up'
+          : 'down',
+  }
+}
 
 /** Change of clicks of a top row; `null` when the previous value is null or missing (never `NaN`). */
 export const topClicksDelta = (row: GscTopRow): number | null => {

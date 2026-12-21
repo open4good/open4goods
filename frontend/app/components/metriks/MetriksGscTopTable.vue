@@ -41,7 +41,7 @@ const rows = computed(() =>
 
 <template>
   <v-card class="metriks-top" flat :data-testid="testId">
-    <h3 class="metriks-top__title text-label-large">{{ title }}</h3>
+    <h2 class="metriks-top__title text-label-large">{{ title }}</h2>
 
     <p
       v-if="table.error !== null"

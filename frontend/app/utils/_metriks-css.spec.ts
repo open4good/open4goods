@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { MetriksEvent } from '~~/shared/types/metriks-events'
 import frFR from '../../i18n/locales/fr-FR.json'
 import enUS from '../../i18n/locales/en-US.json'
-import { buildCssView } from './_metriks-css'
+import {
+  CSS_FAILURES,
+  buildCssView,
+  cssFailureKey,
+  cssVerticalLabel,
+} from './_metriks-css'
 
 // Shapes of front-api CssMetriksService (GOU-4498, GOU-4497, GOU-4496): French names starting with `CSS : `.
 const event = (
@@ -184,7 +189,7 @@ describe('buildCssView', () => {
             `css.verdict.${id}`,
             id,
             null,
-            { state: 'failed' },
+            { state: 'failed', failure: 'PERMISSION_DENIED' },
             'error',
             'Dernière lecture du verdict Google CSS en échec'
           )
@@ -193,12 +198,25 @@ describe('buildCssView', () => {
     )
     expect(failed.verdict).toMatchObject({
       state: 'failed',
+      failure: 'PERMISSION_DENIED',
       approved: null,
       error: 'Dernière lecture du verdict Google CSS en échec',
     })
 
     // front-api before GOU-4496: no verdict event at all.
     expect(buildCssView(response(eligibility)).verdict.state).toBe('absent')
+  })
+
+  it('has no cause when the read did not fail, or came without one', () => {
+    const verdict = (params: Record<string, unknown>) =>
+      buildCssView(
+        response([
+          event('css.verdict.products', 'x', null, params, 'error', 'y'),
+        ])
+      ).verdict
+
+    expect(verdict({ state: 'stale' }).failure).toBeNull()
+    expect(verdict({ state: 'failed', failure: ' ' }).failure).toBeNull()
   })
 
   it('marks eligibility and sync unavailable when their files cannot be read', () => {
@@ -273,9 +291,48 @@ describe('translations of the front-api labels (GOU-4793)', () => {
     }
   )
 
+  // Causes of front-api CssVerdictService: gRPC status of Google, or the class of any exception.
+  it.each([
+    ['fr-FR', frFR],
+    ['en-US', enUS],
+  ])('has a text per cause of a failed read in %s', (_l, messages) => {
+    const { failures } = messages.metriks.googleCss.verdict
+    expect(Object.keys(failures)).toEqual([...CSS_FAILURES, 'other'])
+    expect(Object.values(failures).every(Boolean)).toBe(true)
+  })
+
+  it('reads a cause without text of its own as an unexpected error', () => {
+    const base = 'metriks.googleCss.verdict.failures'
+    expect(cssFailureKey('PERMISSION_DENIED')).toBe(`${base}.PERMISSION_DENIED`)
+    expect(cssFailureKey('UncheckedIOException')).toBe(`${base}.other`)
+    expect(cssFailureKey('DATA_LOSS')).toBe(`${base}.other`)
+  })
+
+  it('starts the French exclusion reasons with a capital', () => {
+    for (const label of Object.values(
+      frFR.metriks.googleCss.eligibility.excluded
+    )) {
+      expect(label).toMatch(/^\p{Lu}/u)
+    }
+  })
+
   it('keeps the same reasons in both languages', () => {
     expect(Object.keys(enUS.metriks.googleCss.eligibility.excluded)).toEqual(
       Object.keys(frFR.metriks.googleCss.eligibility.excluded)
     )
+  })
+})
+
+describe('cssVerticalLabel (GOU-4828)', () => {
+  const categories = [
+    { id: 'tv', verticalHomeTitle: ' Téléviseurs ' },
+    { id: 'oven', verticalHomeTitle: '' },
+  ]
+
+  it('names a vertical like the categories of the site, its id as fallback', () => {
+    expect(cssVerticalLabel('tv', categories)).toBe('Téléviseurs')
+    expect(cssVerticalLabel('oven', categories)).toBe('oven')
+    expect(cssVerticalLabel('laptop', categories)).toBe('laptop')
+    expect(cssVerticalLabel('tv', [])).toBe('tv')
   })
 })

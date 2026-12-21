@@ -41,7 +41,7 @@ export const PSI_DISPLAY: Record<
 
 export interface PsiRow {
   key: string
-  /** Path of the measured URL (`/televiseurs`), the full URL in `url`. */
+  /** Path of the measured URL (`/televiseurs`), the full URL in `url`; the key as is when api sent no URL. */
   path: string
   url: string | null
   values: Record<PsiMetric, number | null>
@@ -62,7 +62,8 @@ const isMetric = (value: string): value is PsiMetric =>
   (PSI_METRICS as readonly string[]).includes(value)
 
 const pathOf = (url: string | null, key: string): string => {
-  if (!url) return key === 'home' ? '/' : `/${key}`
+  // A path rebuilt from the key could name a page that was not measured (GOU-4828).
+  if (!url) return key
   try {
     return new URL(url).pathname
   } catch {
@@ -99,7 +100,7 @@ export const buildPsiTable = (
       rows.set(key, row)
     }
     if (event.status === 'error') {
-      // A failed URL has one event, its performance score; a metric absent from the response has its own.
+      // A failed URL has one event, its performance score; another metric in error leaves its own cell empty.
       if (metric === 'performance') row.error = event.errorMessage ?? ''
       continue
     }
