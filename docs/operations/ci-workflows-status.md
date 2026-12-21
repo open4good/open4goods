@@ -481,6 +481,10 @@ Notes :
     avant chaque fichier.
   - `build` : notes de version, `pnpm build`, budgets, ABI, bundle `.output`,
     smoke SSR et Playwright.
+  - Playwright (`pnpm test:ci:browser`, GOU-4809) : 4 workers sur un seul
+    serveur de test, sans `retries` ; un fichier tourne dans un worker, sauf
+    `page-matrix.spec.ts`, dont les tests se répartissent. Le navigateur ne
+    joint que `127.0.0.1` et `static.nudger.fr`.
   - Plus de `pnpm generate` : il prérendait aussi `200.html`, `404.html` et les
     sitemaps, mais `pnpm build` vide `.output` avant d'écrire, et aucune
     étape ne lisait ces fichiers.

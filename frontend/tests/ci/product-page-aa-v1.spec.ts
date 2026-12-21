@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
  * GOU-3894): price verdict card, occasion chip of the offers table, method link, not-rated block, breadcrumb,
  * affiliate disclosure and the "no new offer" block, which also stayed light in dark A. Measured in light and
  * dark, at 390 and 1440 px, against the worst stop of a gradient background (the verdict card is one), which
- * tests/ci/dark-theme-v1.spec.ts does not measure.
+ * tests/ci/page-matrix.spec.ts does not measure.
  */
 // The default CI server renders the DA v1 (GOU-4203).
 const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
