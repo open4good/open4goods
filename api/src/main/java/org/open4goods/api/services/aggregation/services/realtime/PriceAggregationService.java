@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
@@ -31,6 +32,7 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeTitleExtractionConfig;
+import org.open4goods.model.vertical.PriceOutliersConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
@@ -57,6 +59,9 @@ import org.slf4j.Logger;
  *       latest feed run of the pair (seen within {@link #FEED_RUN_WINDOW} of its most
  *       recent offer), the lowest price, the most recent one on equal prices. An offer
  *       of an earlier run is superseded, even when it was cheaper.</li>
+ *   <li>On a product of a vertical, drop the aberrant offers: facade, high and low prices against the median of the
+ *       other offers of the same condition ({@link #dropOutlierOffers}, GOU-4683), and purge their history
+ *       entries.</li>
  *   <li>Compute the estimated nudger contribution for each offer.</li>
  *   <li>Update min-price, offer count, and available product conditions.</li>
  *   <li>Maintain and trim a price history per condition bucket, new and second-hand
@@ -243,7 +248,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 	 * Recomputes the prices of a product from its offers, as of {@code now}: drops the offers whose title contradicts
 	 * the product ({@link #dropMismatchedOffers}), then the offers older than
 	 * {@code ProductRepository.VALID_UNTIL_DURATION}, keeps one offer per (datasource, condition) pair
-	 * ({@link #currentOffer}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
+	 * ({@link #currentOffer}), drops the aberrant ones ({@link #dropOutlierOffers}), then sets the best offer ({@code price.minPrice}, null when no offer is left),
 	 * {@code offersCount}, the price history, the trends, {@code price.conditions} and {@code price.datasources}. It reads and writes
 	 * {@code price} and {@code offersCount} only.
 	 *
@@ -286,6 +291,9 @@ public class PriceAggregationService extends AbstractAggregationService {
 			prices.add(currentOffer(merchantOffers));
 		}
 
+		// Facade, high and low prices against the other offers of the same condition (GOU-4683)
+		dropOutlierOffers(data, prices, vConf);
+
 		////////////////////////////
 		// Set the contribution amount
 		////////////////////////////
@@ -320,6 +328,98 @@ public class PriceAggregationService extends AbstractAggregationService {
 		aggPrices.refreshDatasources();
 	}
 
+
+	/**
+	 * Drops from the prices of a product of a vertical the offers whose price is aberrant against the other offers of
+	 * the same condition bucket ({@link ProductCondition#bucket()}), one offer per merchant and condition, with the
+	 * thresholds of {@link VerticalConfig#getPriceOutliers()} (GOU-4683), in three steps:
+	 * <ol>
+	 *   <li>a facade price: a price of {@code facadePrices} (Fnac and Rue du Commerce list unavailable used iPhones at
+	 *       9,999 EUR) above {@code highRatio} times the median of at least one other offer that is not a facade price,
+	 *       so that two facade prices on a product do not keep each other;</li>
+	 *   <li>a high price: above {@code highRatio} times the median of at least {@code highMinOtherOffers} others;</li>
+	 *   <li>then, among the offers left, so that the facade prices no longer raise the median, a low price: below
+	 *       {@code lowRatio} times the median of at least {@code lowMinOtherOffers} others (an offer of another product
+	 *       on the GTIN, as a battery at 44.99 EUR on an iPhone 15).</li>
+	 * </ol>
+	 * Each step compares every offer with the same set, then drops its offers together. A dropped offer no longer
+	 * gives the best price, the headline offer, the price range or the history: it leaves the offers of the product,
+	 * its history entries are purged ({@link #purgeHistory}), and it is logged once, at INFO, with its reason. It
+	 * comes back with its next feed row, and is checked again. Between two offers alone, the price does not say which
+	 * one is wrong: both are kept.
+	 *
+	 * @param data   the product, its history updated in place
+	 * @param offers the offers of the product, one per merchant and condition, updated in place
+	 * @param vConf  configuration of the vertical of the product; {@code null} drops no offer
+	 */
+	void dropOutlierOffers(Product data, Collection<AggregatedPrice> offers, VerticalConfig vConf) {
+		if (data.getVertical() == null || vConf == null || vConf.getPriceOutliers() == null) {
+			return;
+		}
+		PriceOutliersConfig conf = vConf.getPriceOutliers();
+		List<AggregatedPrice> dropped = new ArrayList<>();
+		if (conf.getHighRatio() > 0) {
+			Predicate<AggregatedPrice> facade = offer -> conf.isFacadePrice(offer.getPrice());
+			dropped.addAll(dropOutliers(data, offers, facade, facade.negate(), conf.getHighRatio(),
+					1, true, "a facade price"));
+			dropped.addAll(dropOutliers(data, offers, offer -> true, offer -> true, conf.getHighRatio(),
+					Math.max(1, conf.getHighMinOtherOffers()), true, "a high price"));
+		}
+		if (conf.getLowRatio() > 0) {
+			dropped.addAll(dropOutliers(data, offers, offer -> true, offer -> true, conf.getLowRatio(),
+					Math.max(1, conf.getLowMinOtherOffers()), false, "a low price"));
+		}
+		purgeHistory(data.getPrice(), dropped);
+	}
+
+	/**
+	 * One step of {@link #dropOutlierOffers}: drops the candidate offers above (or below) {@code ratio} times the median
+	 * of the other reference offers of their condition bucket, when there are at least {@code minOthers} of them.
+	 *
+	 * @return the dropped offers
+	 */
+	private List<AggregatedPrice> dropOutliers(Product data, Collection<AggregatedPrice> offers,
+			Predicate<AggregatedPrice> candidate, Predicate<AggregatedPrice> reference, double ratio, int minOthers,
+			boolean above, String reason) {
+		List<AggregatedPrice> outliers = new ArrayList<>();
+		for (AggregatedPrice offer : offers) {
+			if (offer.getPrice() == null || !candidate.test(offer)) {
+				continue;
+			}
+			List<Double> others = offers.stream()
+					.filter(other -> other != offer && other.getPrice() != null
+							&& bucket(other) == bucket(offer) && reference.test(other))
+					.map(AggregatedPrice::getPrice).sorted().toList();
+			if (others.size() < minOthers) {
+				continue;
+			}
+			double median = median(others);
+			if (above ? offer.getPrice() > ratio * median : offer.getPrice() < ratio * median) {
+				dedicatedLogger.info("Offer of {} dropped from {}: its price {} is {}, {} {} times the median {} of the {} other {} offers ({})",
+						offer.getDatasourceName(), data.gtin(), offer.getPrice(), reason, above ? "above" : "below", ratio,
+						median, others.size(), bucket(offer), offer.getOfferName());
+				outliers.add(offer);
+			}
+		}
+		offers.removeIf(offer -> outliers.stream().anyMatch(outlier -> outlier == offer));
+		return outliers;
+	}
+
+	/**
+	 * @return the condition bucket of the offer (new, or used and refurbished together), null when unknown
+	 */
+	private static ProductCondition bucket(AggregatedPrice offer) {
+		return offer.getProductState() == null ? null : offer.getProductState().bucket();
+	}
+
+	/**
+	 * @param sorted values in ascending order, not empty
+	 * @return their median, the mean of the two middle values for an even count
+	 */
+	private static double median(List<Double> sorted) {
+		int middle = sorted.size() / 2;
+		return sorted.size() % 2 == 1 ? sorted.get(middle) : (sorted.get(middle - 1) + sorted.get(middle)) / 2;
+	}
 
 	/**
 	 * Drops the offers whose title gives another value than the one indexed on their product, for each attribute of

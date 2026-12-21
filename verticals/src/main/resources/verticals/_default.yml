@@ -164,6 +164,27 @@ natureNeutralCategoryFragments:
 offerNeutralCategoryFragments:
   - "& ACCESSOIRES"
 
+# Aberrant offers dropped from the prices of a product of a vertical (GOU-4683): best price, headline offer, price
+# range and history. Each offer is compared with the median of the other offers of the same condition (new, or
+# used), one per merchant: first a facade price (a price of facadePrices above highRatio times the median of at least
+# one other offer that is not a facade price), then a high price (above highRatio times the median of at least highMinOtherOffers others), then,
+# among the offers left, a low price (below lowRatio times the median of at least lowMinOtherOffers others).
+# Replayed on production (connector, 2026-12-21, 13,853 products of a vertical but laptop with 2 offers or more):
+# 16 facade and 23 high offers dropped, no low one. Measured choices:
+# - 9999 is an exact value, not a floor: "9 999 EUR or more" would drop the real prices of 98" TVs, ovens and
+#   washing machines (11,999 EUR at three merchants), and 9,999 EUR is a real price of some TVs (kept by the ratio).
+# - highMinOtherOffers 2: with one other offer, the mirror at 59.99 EUR would drop the mini fridge at 359.99 EUR.
+# - lowRatio 0.12, not 0.25: 0.25 drops a fair 249 EUR iPhone 12 mini (Rue du Commerce) under two 999 EUR offers and
+#   a fair 1,099.90 EUR LG 75" TV (Cdiscount, 0.148) under three offers at 7,350 to 7,450 EUR. A battery at 44.99
+#   EUR on an iPhone 15 (0.108 of the median) is still dropped.
+priceOutliers:
+  facadePrices:
+    - 9999
+  highRatio: 3
+  highMinOtherOffers: 2
+  lowRatio: 0.12
+  lowMinOtherOffers: 2
+
 # Minimum share (0 to 1) of a product's distinct categories that must carry a marker for the nature
 # to be set. 0.5: at least half of them. Chosen after the production dry-run of the recovery (GOU-2284):
 # 0 marked 380 806 more products (5.8 %), nearly all false positives.

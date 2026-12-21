@@ -119,6 +119,12 @@ or spare part rows (Fnac "ACCESSOIRE TELEPHONIE", Darty "ACCESSOIRE POUR TELEPHO
 "ACCESSOIRE TELEPHONE > ...", the Certideal battery); without `& ACCESSOIRES`, 130 real smartphones of JPG would lose
 an offer.
 
+`priceOutliers` (`_default.yml`, GOU-4683) sets the thresholds of the aberrant offers that the price aggregation drops
+from a product of a vertical: `facadePrices` (exact values, `9999`), `highRatio` (3) and `highMinOtherOffers` (2),
+`lowRatio` (0.12) and `lowMinOtherOffers` (2), each against the median of the other offers of the same condition. A
+vertical overrides any of them under its own `priceOutliers` block; `highRatio: 0` or `lowRatio: 0` turns a step off.
+The rule is in `api/AGENTS.md`, the production replay behind the values in the comment of `_default.yml`.
+
 Choices made at review (GOU-2317):
 
 - **Another vertical votes against.** The card only counts marked categories against V. Counting the votes
