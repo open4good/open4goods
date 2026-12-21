@@ -380,7 +380,7 @@ paragraph, ancestors included).
   `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
 - "Top rated" inset of DA lot 3 (GOU-4526 variant B, GOU-4641): after the standfirst (first top-level paragraph) of
   articles and guides, the top of the Impact Score ranking of the page's category, behind
-  `runtimeConfig.public.topRatedInsetEnabled` (`NUXT_PUBLIC_TOP_RATED_INSET_ENABLED`, off by default; removed once the
+  `runtimeConfig.public.topRatedInsetEnabled` (`NUXT_PUBLIC_TOP_RATED_INSET_ENABLED`, on by default since GOU-4643, `false` hides it; removed once the
   lab check after its release is clean). `shared/utils/top-rated-inset.ts` gives the insertion point and the category:
   the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a
   guide; no category, no inset. It reuses `GuideProductGrid` with `trackingPlacement="top-rated-inset"`, sent as
