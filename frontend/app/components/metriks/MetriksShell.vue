@@ -2,8 +2,8 @@
 /**
  * Common frame of the /metriks pages (GOU-4575, maquette of GOU-4553): title, period selector
  * (Hier | 7 jours | 28 jours, kept in `?periode=`), the dates of the period and of its comparison, the age of
- * the live figures, then the tabs. Pages render their content in the default slot; a visitor without admin
- * access gets the login prompt instead.
+ * the live figures, then the tabs. Pages render their content in the default slot once the live figures are
+ * loaded (loader and error with retry are common); a visitor without admin access gets the login prompt instead.
  */
 import type { MetriksLiveResponse } from '~~/shared/types/metriks-live'
 import {
@@ -21,7 +21,11 @@ import {
 const props = defineProps<{
   /** Live response, for the dates and the age of the figures; `null` while it loads. */
   live: MetriksLiveResponse | null
+  /** Status of the `useMetriksLive` fetch. */
+  status: 'idle' | 'pending' | 'success' | 'error'
 }>()
+
+defineEmits<{ retry: [] }>()
 
 const { t, locale } = useI18n()
 const isAdmin = useMetriksAccess()
@@ -157,7 +161,34 @@ const updatedLine = computed(() => {
         </v-tab>
       </v-tabs>
 
-      <slot />
+      <div
+        v-if="status === 'pending' || (status === 'idle' && !live)"
+        class="metriks-shell__loading"
+      >
+        <v-progress-circular
+          indeterminate
+          size="40"
+          color="primary"
+          :aria-label="t('metriks.loading')"
+        />
+      </div>
+
+      <v-alert
+        v-else-if="status === 'error' || !live"
+        color="state-error-bg"
+        variant="flat"
+        class="mb-4"
+        data-testid="metriks-load-error"
+      >
+        {{ t('metriks.loadError') }}
+        <template #append>
+          <v-btn variant="text" @click="$emit('retry')">{{
+            t('metriks.retry')
+          }}</v-btn>
+        </template>
+      </v-alert>
+
+      <slot v-else />
     </template>
   </v-container>
 </template>
@@ -205,6 +236,11 @@ const updatedLine = computed(() => {
 .metriks-shell__tabs
   border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
   margin-bottom: var(--space-16, 16px)
+
+.metriks-shell__loading
+  display: flex
+  justify-content: center
+  padding: var(--space-48, 48px) 0
 
 .metriks-shell__tab
   color: rgb(var(--v-theme-text-secondary))

@@ -17,6 +17,8 @@ const PLURAL_KEYS = new Set([
   'common.count.years',
   'components.impactScore.v2.criteria',
   'home.hero.search.partnerLinkLabel',
+  'metriks.revenue.merchants.withoutSale',
+  'metriks.revenue.origins.withoutSale',
   'product.docs.pageCount',
   'product.hero.buyBox.compareOffers',
   'product.hero.offersCountLabel',

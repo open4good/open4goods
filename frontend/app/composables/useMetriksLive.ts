@@ -57,3 +57,26 @@ export const useMetriksLive = (enabled: Ref<boolean>) => {
   })
   return live
 }
+
+/** Proper names of the sources; the outbound clicks and « other » are translated. */
+const SOURCE_NAMES: Record<string, string> = {
+  plausible: 'Plausible',
+  awin: 'Awin',
+  effiliation: 'Effiliation',
+  kwanko: 'Kwanko',
+  tradetracker: 'TradeTracker',
+  timeone: 'TimeOne',
+  materielnet: 'Materiel.net',
+  amazon: 'Amazon',
+}
+
+/** Names of the sources and networks of `/api/metriks/live`, an unknown id as is. */
+export const useMetriksSourceNames = () => {
+  const { t } = useI18n()
+  const sourceName = (id: string): string =>
+    id === 'clicks' || id === 'other'
+      ? t(`metriks.sources.${id}`)
+      : (SOURCE_NAMES[id] ?? id)
+  const sourceNames = (ids: string[]): string => ids.map(sourceName).join(', ')
+  return { sourceName, sourceNames }
+}

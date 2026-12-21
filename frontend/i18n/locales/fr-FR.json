@@ -4080,7 +4080,11 @@
         "commissions": "Commissions générées",
         "sales": "Ventes",
         "clicks": "Clics sortants",
-        "visitors": "Visiteurs"
+        "visitors": "Visiteurs",
+        "validated": "Validées",
+        "pending": "En attente",
+        "visits": "Visites",
+        "pageviews": "Pages vues"
       },
       "provisional": "Provisoire",
       "comparedTo": "comparé à {value}",
@@ -4089,7 +4093,9 @@
         "commissions": "dont validées : {validated} · en attente : {pending}",
         "sales": "Transformation clic → vente : {conversion}",
         "clicks": "Revenu par clic : {revenuePerClick}",
-        "visitors": "{pageviews} pages vues · clics par visiteur : {clicksPerVisitor}"
+        "visitors": "{pageviews} pages vues · clics par visiteur : {clicksPerVisitor}",
+        "visits": "Visites par visiteur : {visitsPerVisitor}",
+        "pageviews": "Pages par visite : {pagesPerVisit}"
       },
       "charts": {
         "visitors": "Visiteurs par jour",
@@ -4097,6 +4103,87 @@
         "clicks": "Clics sortants"
       },
       "note": "Commissions générées = en attente + validées, à la date de vente, refusées exclues. Le dernier jour reste provisoire. Lu en direct, mis en cache une heure."
+    },
+    "revenue": {
+      "seo": {
+        "title": "Metriks - Revenus {'|'} Nudger",
+        "description": "Commissions générées, validées et en attente de nudger.fr, par réseau, par marchand et par page d'origine."
+      },
+      "details": {
+        "share": "soit {share} des commissions générées",
+        "sales": "Commission moyenne : {averageCommission}"
+      },
+      "noSale": "Aucune vente sur la période.",
+      "networks": {
+        "title": "Par réseau",
+        "columns": {
+          "network": "Réseau",
+          "generated": "Générées",
+          "validated": "dont validées",
+          "sales": "Ventes",
+          "clicks": "Clics",
+          "revenuePerClick": "Revenu par clic",
+          "previous": {
+            "1j": "Générées, la veille",
+            "7j": "Générées, 7 j préc.",
+            "28j": "Générées, 28 j préc."
+          }
+        },
+        "materielnetAndOthers": "Materiel.net et autres",
+        "other": "Autres réseaux",
+        "total": "Total",
+        "totalExcluding": "hors {networks}, indisponible",
+        "notes": {
+          "error": "indisponible, exclu du total",
+          "activating": "revenus en cours d'activation",
+          "disabled": "réseau non activé",
+          "amazon": "clics seulement, revenus non lus",
+          "clicksOnly": "clics seulement"
+        }
+      },
+      "merchants": {
+        "title": "Par marchand",
+        "columns": {
+          "merchant": "Marchand",
+          "commission": "Commissions",
+          "sales": "Ventes",
+          "clicks": "Clics",
+          "conversion": "Clic → vente"
+        },
+        "withoutSale": "{count} autre marchand a des clics sans vente mesurée. | {count} autres marchands ont des clics sans vente mesurée."
+      },
+      "origins": {
+        "title": "Par page d'origine",
+        "columns": {
+          "page": "Page",
+          "sales": "Ventes",
+          "commission": "Commissions",
+          "clicks": "Clics"
+        },
+        "noPath": "Clic sans page d'origine",
+        "unattached": "Non rattachées",
+        "unattachedNote": "réseau sans identifiant de clic",
+        "total": "Total",
+        "withoutSale": "{count} autre page a des clics sans vente. | {count} autres pages ont des clics sans vente."
+      }
+    },
+    "traffic": {
+      "seo": {
+        "title": "Metriks - Trafic {'|'} Nudger",
+        "description": "Visiteurs, visites et pages vues de nudger.fr, meilleures sources et pages."
+      },
+      "tops": {
+        "sources": "Meilleures sources",
+        "pages": "Meilleures pages",
+        "empty": "Aucune visite sur la période.",
+        "columns": {
+          "source": "Source",
+          "page": "Page",
+          "visitors": "Visiteurs",
+          "visits": "Visites",
+          "pageviews": "Pages vues"
+        }
+      }
     }
   },
   "rankingPolicy": {

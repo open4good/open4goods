@@ -39,7 +39,7 @@ const PERIOD_DAYS: Record<MetriksPeriod, number> = {
 }
 
 /** Window keys of the period in `windows` of the response (Plausible aggregates). */
-const PERIOD_WINDOWS: Record<
+export const PERIOD_WINDOWS: Record<
   MetriksPeriod,
   { current: MetriksWindowKey; previous: MetriksWindowKey }
 > = {
@@ -85,11 +85,13 @@ export const periodSpans = (
   }
 }
 
-const inSpan = (date: string, span: MetriksSpan): boolean =>
+export const inSpan = (date: string, span: MetriksSpan): boolean =>
   date >= span.start && date <= span.end
 
-/** Commissions générées of a day: pending + validated, `null` when either is unknown. */
-export const generatedCommission = (day: MetriksLiveDay): number | null =>
+/** Commissions générées of a day (all networks or one): pending + validated, `null` when either is unknown. */
+export const generatedCommission = (
+  day: Pick<MetriksLiveDay, 'commissionPending' | 'commissionValidated'>
+): number | null =>
   day.commissionPending === null || day.commissionValidated === null
     ? null
     : day.commissionPending + day.commissionValidated
@@ -98,10 +100,10 @@ export const generatedCommission = (day: MetriksLiveDay): number | null =>
  * Sum of a measure over a span. `null` when one day of the span is `null` or missing: a partial sum would
  * look like a real (lower) figure.
  */
-export const sumOverSpan = (
-  days: MetriksLiveDay[],
+export const sumOverSpan = <T extends { date: string }>(
+  days: T[],
   span: MetriksSpan,
-  pick: (day: MetriksLiveDay) => number | null
+  pick: (day: T) => number | null
 ): number | null => {
   const expected = Math.round(
     (Date.parse(`${span.end}T00:00:00Z`) -
@@ -121,7 +123,7 @@ export const sumOverSpan = (
   return seen === expected ? total : null
 }
 
-const ratio = (numerator: number | null, denominator: number | null) =>
+export const ratio = (numerator: number | null, denominator: number | null) =>
   numerator === null || denominator === null || denominator === 0
     ? null
     : numerator / denominator
@@ -138,7 +140,15 @@ export const relativeChange = (
 const difference = (value: number | null, previous: number | null) =>
   value === null || previous === null ? null : value - previous
 
-export type MetriksCardId = 'commissions' | 'sales' | 'clicks' | 'visitors'
+export type MetriksCardId =
+  | 'commissions'
+  | 'sales'
+  | 'clicks'
+  | 'visitors'
+  | 'validated'
+  | 'pending'
+  | 'visits'
+  | 'pageviews'
 
 /**
  * How the change is shown: in euros for the commissions and in units for the sales (decision 5 of Goulven:
@@ -153,11 +163,20 @@ export type MetriksCardDetail =
   | 'revenuePerClick'
   | 'pageviews'
   | 'clicksPerVisitor'
+  | 'share'
+  | 'averageCommission'
+  | 'visitsPerVisitor'
+  | 'pagesPerVisit'
 
 export interface MetriksCardModel {
   id: MetriksCardId
   value: number | null
+  valueKind: 'money' | 'count'
   previous: number | null
+  /** `false`: no comparison line (validated and pending revenue, whose validation takes weeks). */
+  comparable?: boolean
+  /** i18n key of the detail line, `metriks.overview.details.<id>` by default. */
+  detailKey?: string
   /** Difference (money, count) or relative change (percent); `null` when it cannot be computed. */
   delta: number | null
   deltaKind: MetriksDeltaKind
@@ -168,7 +187,7 @@ export interface MetriksCardModel {
   details: Partial<Record<MetriksCardDetail, number | null>>
 }
 
-const failedSourcesOf = (
+export const failedSourcesOf = (
   sources: MetriksLiveSource[],
   match: (source: MetriksLiveSource) => boolean
 ): string[] =>
@@ -220,6 +239,7 @@ export const buildOverviewCards = (
       previous: commissionsBefore,
       delta: difference(commissions, commissionsBefore),
       deltaKind: 'money',
+      valueKind: 'money',
       provisional,
       failedSources: revenueFailures,
       details: {
@@ -233,6 +253,7 @@ export const buildOverviewCards = (
       previous: salesBefore,
       delta: difference(sales, salesBefore),
       deltaKind: 'count',
+      valueKind: 'count',
       provisional,
       failedSources: revenueFailures,
       details: { conversion: ratio(sales, clicks) },
@@ -243,6 +264,7 @@ export const buildOverviewCards = (
       previous: clicksBefore,
       delta: relativeChange(clicks, clicksBefore),
       deltaKind: 'percent',
+      valueKind: 'count',
       provisional: false,
       failedSources: clickFailures,
       details: { revenuePerClick: ratio(commissions, clicks) },
@@ -253,6 +275,7 @@ export const buildOverviewCards = (
       previous: visitorsBefore,
       delta: relativeChange(visitors, visitorsBefore),
       deltaKind: 'percent',
+      valueKind: 'count',
       provisional: false,
       failedSources: trafficFailures,
       details: {

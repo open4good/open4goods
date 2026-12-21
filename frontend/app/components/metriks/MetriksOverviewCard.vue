@@ -9,6 +9,7 @@ import {
   formatCount,
   formatDelta,
   formatMoney,
+  formatRatio,
   formatShare,
 } from '~/utils/_metriks-format'
 
@@ -24,7 +25,7 @@ const DASH = '—'
 
 const formatValue = (value: number | null): string => {
   if (value === null) return DASH
-  return props.card.id === 'commissions'
+  return props.card.valueKind === 'money'
     ? formatMoney(value, locale.value)
     : formatCount(value, locale.value)
 }
@@ -52,14 +53,23 @@ const detail = computed(() => {
     v === null || v === undefined ? DASH : formatShare(v, locale.value)
   const count = (v: number | null | undefined) =>
     v === null || v === undefined ? DASH : formatCount(v, locale.value)
-  return t(`metriks.overview.details.${props.card.id}`, {
-    validated: money(details.validated),
-    pending: money(details.pending),
-    conversion: share(details.conversion),
-    revenuePerClick: money(details.revenuePerClick),
-    pageviews: count(details.pageviews),
-    clicksPerVisitor: share(details.clicksPerVisitor),
-  })
+  const decimal = (v: number | null | undefined) =>
+    v === null || v === undefined ? DASH : formatRatio(v, locale.value)
+  return t(
+    props.card.detailKey ?? `metriks.overview.details.${props.card.id}`,
+    {
+      validated: money(details.validated),
+      pending: money(details.pending),
+      conversion: share(details.conversion),
+      revenuePerClick: money(details.revenuePerClick),
+      pageviews: count(details.pageviews),
+      clicksPerVisitor: share(details.clicksPerVisitor),
+      share: share(details.share),
+      averageCommission: money(details.averageCommission),
+      visitsPerVisitor: decimal(details.visitsPerVisitor),
+      pagesPerVisit: decimal(details.pagesPerVisit),
+    }
+  )
 })
 
 const unavailableLine = computed(() =>
@@ -106,7 +116,10 @@ const unavailableLine = computed(() =>
       >
         {{ value }}
       </p>
-      <div class="metriks-card__compare text-body-small">
+      <div
+        v-if="card.comparable !== false"
+        class="metriks-card__compare text-body-small"
+      >
         <span
           v-if="deltaText"
           :class="['metriks-card__delta', `metriks-card__delta--${deltaTone}`]"

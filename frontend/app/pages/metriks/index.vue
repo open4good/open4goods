@@ -14,6 +14,7 @@ import {
   useMetriksAccess,
   useMetriksLive,
   useMetriksPeriod,
+  useMetriksSourceNames,
 } from '~/composables/useMetriksLive'
 
 definePageMeta({
@@ -30,28 +31,8 @@ useHead({
 
 const isAdmin = useMetriksAccess()
 const { period } = useMetriksPeriod()
-const { data: live, error, status, refresh } = useMetriksLive(isAdmin)
-
-/** Proper names of the sources; the outbound clicks and « other » are translated. */
-const SOURCE_NAMES: Record<string, string> = {
-  plausible: 'Plausible',
-  awin: 'Awin',
-  effiliation: 'Effiliation',
-  kwanko: 'Kwanko',
-  tradetracker: 'TradeTracker',
-  timeone: 'TimeOne',
-  materielnet: 'Materiel.net',
-  amazon: 'Amazon',
-}
-
-const sourceNames = (ids: string[]): string =>
-  ids
-    .map(id =>
-      id === 'clicks' || id === 'other'
-        ? t(`metriks.sources.${id}`)
-        : (SOURCE_NAMES[id] ?? id)
-    )
-    .join(', ')
+const { data: live, status, refresh } = useMetriksLive(isAdmin)
+const { sourceNames } = useMetriksSourceNames()
 
 const cards = computed(() =>
   live.value ? buildOverviewCards(live.value, period.value) : []
@@ -82,84 +63,50 @@ const sideCharts = computed(() => charts.value.slice(1))
 </script>
 
 <template>
-  <MetriksShell :live="live ?? null">
-    <div
-      v-if="status === 'pending' || (status === 'idle' && !live)"
-      class="metriks-overview__loading"
+  <MetriksShell :live="live ?? null" :status="status" @retry="refresh()">
+    <section
+      class="metriks-overview__cards"
+      :aria-label="t('metriks.overview.cardsLabel')"
     >
-      <v-progress-circular
-        indeterminate
-        size="40"
-        color="primary"
-        :aria-label="t('metriks.loading')"
+      <MetriksOverviewCard
+        v-for="card in cards"
+        :key="card.id"
+        :card="card"
+        :failed-source-names="sourceNames(card.failedSources)"
       />
-    </div>
+    </section>
 
-    <v-alert
-      v-else-if="error || !live"
-      color="state-error-bg"
-      variant="flat"
-      class="mb-4"
-      data-testid="metriks-load-error"
-    >
-      {{ t('metriks.loadError') }}
-      <template #append>
-        <v-btn variant="text" @click="refresh()">{{
-          t('metriks.retry')
-        }}</v-btn>
-      </template>
-    </v-alert>
-
-    <template v-else>
-      <section
-        class="metriks-overview__cards"
-        :aria-label="t('metriks.overview.cardsLabel')"
-      >
-        <MetriksOverviewCard
-          v-for="card in cards"
-          :key="card.id"
-          :card="card"
-          :failed-source-names="sourceNames(card.failedSources)"
-        />
-      </section>
-
-      <section class="metriks-overview__charts">
+    <section class="metriks-overview__charts">
+      <MetriksDailyChart
+        v-if="mainChart"
+        :key="`${mainChart.measure}-${period}`"
+        :title="mainChart.title"
+        :points="mainChart.points"
+        :kind="mainChart.kind"
+        :failed-source-names="mainChart.failedSourceNames"
+        :height="256"
+      />
+      <div class="metriks-overview__side-charts">
         <MetriksDailyChart
-          v-if="mainChart"
-          :key="`${mainChart.measure}-${period}`"
-          :title="mainChart.title"
-          :points="mainChart.points"
-          :kind="mainChart.kind"
-          :failed-source-names="mainChart.failedSourceNames"
-          :height="256"
+          v-for="chart in sideCharts"
+          :key="`${chart.measure}-${period}`"
+          :title="chart.title"
+          :points="chart.points"
+          :kind="chart.kind"
+          :failed-source-names="chart.failedSourceNames"
+          :height="88"
+          compact
         />
-        <div class="metriks-overview__side-charts">
-          <MetriksDailyChart
-            v-for="chart in sideCharts"
-            :key="`${chart.measure}-${period}`"
-            :title="chart.title"
-            :points="chart.points"
-            :kind="chart.kind"
-            :failed-source-names="chart.failedSourceNames"
-            :height="88"
-            compact
-          />
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <p class="metriks-overview__note text-body-small">
-        {{ t('metriks.overview.note') }}
-      </p>
-    </template>
+    <p class="metriks-overview__note text-body-small">
+      {{ t('metriks.overview.note') }}
+    </p>
   </MetriksShell>
 </template>
 
 <style scoped lang="sass">
-.metriks-overview__loading
-  display: flex
-  justify-content: center
-  padding: var(--space-48, 48px) 0
-
 .metriks-overview__cards
   display: grid
   grid-template-columns: minmax(0, 1fr)
