@@ -226,9 +226,17 @@ class ProductIndexOfferFeedKeysIT {
         assertThat(exists(NEW, 1L)).isFalse();
 
         // Restart: the lean mapping is put on the new index, which stays lean
-        new GlobalReindexService(operations, client, NEW, "").createTarget();
+        GlobalReindexService service = new GlobalReindexService(operations, client, NEW, "");
+        service.createTarget();
         assertThat(GlobalReindexService.isLean(operations.indexOps(IndexCoordinates.of(NEW)).getMapping())).isTrue();
         assertSearchableKeyword(NEW);
+
+        // Recovery of the refused write (runbook): its id, read in the ERROR line, recorded by hand, then replayed
+        client.index(i -> i.index(ProductIndexWriter.REPLAY_INDEX).id("1")
+                .document(Map.of("at", System.currentTimeMillis())));
+        assertThat(service.replay()).isEqualTo(new GlobalReindexService.Replay(1, 0, 0));
+        client.indices().refresh(r -> r.index(NEW));
+        assertThat(idsWithFeed(NEW, FEED_A)).containsExactly("1");
 
         writer.index(product(2L, prices(offer("darty.com", 489.0, FEED_B), offer("boulanger.com", 509.0, null))),
                 global);
