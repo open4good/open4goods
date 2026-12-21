@@ -1,7 +1,11 @@
 <template>
-  <div v-if="subsets.length" class="category-fast-filters">
+  <div
+    v-if="subsets.length"
+    class="category-fast-filters"
+    :class="{ 'category-fast-filters--compact': compact }"
+  >
     <v-btn
-      v-if="canScrollPrev"
+      v-if="canScrollPrev && !compact"
       icon
       variant="text"
       color="action-secondary"
@@ -18,11 +22,16 @@
         <article
           v-for="group in groupedSubsets"
           :key="group.key"
-          class="category-fast-filters__group category-fast-filters__group--column"
+          class="category-fast-filters__group"
+          :class="{ 'category-fast-filters__group--column': !compact }"
           :aria-label="group.label"
         >
           <span
-            class="text-body-small font-weight-bold text-center w-100 text-uppercase"
+            :class="
+              compact
+                ? 'category-fast-filters__group-label text-body-medium'
+                : 'text-body-small font-weight-bold text-center w-100 text-uppercase'
+            "
           >
             {{ group.label }}
           </span>
@@ -54,7 +63,7 @@
                     :value="subset.id"
                     :color="getSubsetStyle(group.key, subset).color"
                     :variant="getSubsetStyle(group.key, subset).variant"
-                    rounded="lg"
+                    :rounded="chipRounded"
                     class="category-fast-filters__chip"
                   >
                     <span class="category-fast-filters__chip-label">
@@ -69,7 +78,7 @@
                 :value="subset.id"
                 :color="getSubsetStyle(group.key, subset).color"
                 :variant="getSubsetStyle(group.key, subset).variant"
-                rounded="lg"
+                :rounded="chipRounded"
                 class="category-fast-filters__chip"
               >
                 <span class="category-fast-filters__chip-label">
@@ -83,7 +92,7 @@
     </div>
 
     <v-btn
-      v-if="canScrollNext"
+      v-if="canScrollNext && !compact"
       icon
       variant="text"
       color="action-secondary"
@@ -103,10 +112,18 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { VerticalSubsetDto } from '~~/shared/api-client'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps<{
-  subsets: VerticalSubsetDto[]
-  activeSubsetIds: string[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    subsets: VerticalSubsetDto[]
+    activeSubsetIds: string[]
+    /**
+     * DA phase 4 (GOU-4708): one row without card or arrows, each group title
+     * left of its pill chips; scrolls on mobile, wraps from 960 px.
+     */
+    compact?: boolean
+  }>(),
+  { compact: false }
+)
 
 const emit = defineEmits<{
   'toggle-subset': [subsetId: string, active: boolean]
@@ -121,6 +138,8 @@ const subsets = computed(() => props.subsets ?? [])
 const activeSubsetIds = computed(() => props.activeSubsetIds ?? [])
 
 const DEFAULT_GROUP_KEY = 'ungrouped'
+
+const chipRounded = computed(() => (props.compact ? 'pill' : 'lg'))
 
 const subsetMap = computed(() => {
   return subsets.value.reduce<Record<string, VerticalSubsetDto>>(
@@ -495,4 +514,43 @@ watch(groupedSubsets, () => {
 
     &__chip-group
       flex-wrap: wrap
+
+// Compact row (GOU-4708), after the mobile rules so that it wins at every width.
+.category-fast-filters--compact
+  gap: 0
+  padding: 0
+  background: transparent
+  border-radius: 0
+  box-shadow: none
+
+  .category-fast-filters__scroller
+    padding: var(--space-4) 0
+
+  .category-fast-filters__inner
+    margin: 0
+    gap: var(--space-16)
+
+  .category-fast-filters__group,
+  .category-fast-filters__chip-group
+    flex-wrap: nowrap
+
+  .category-fast-filters__group
+    gap: var(--space-8)
+
+  .category-fast-filters__group-label
+    white-space: nowrap
+    color: rgb(var(--v-theme-text-secondary))
+
+  .category-fast-filters__chip.v-chip--variant-outlined
+    border-color: rgb(var(--v-theme-border-control))
+
+@media (min-width: 960px)
+  .category-fast-filters--compact
+    .category-fast-filters__scroller
+      overflow: visible
+
+    .category-fast-filters__inner
+      flex-wrap: wrap
+      row-gap: var(--space-8)
+      column-gap: var(--space-24)
 </style>

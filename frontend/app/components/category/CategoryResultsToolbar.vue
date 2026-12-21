@@ -1,5 +1,8 @@
 <template>
-  <div class="category-results-toolbar">
+  <div
+    class="category-results-toolbar"
+    :class="{ 'category-results-toolbar--compact': compact }"
+  >
     <v-progress-linear
       v-if="loading"
       class="category-results-toolbar__loading"
@@ -102,7 +105,7 @@
       </div>
 
       <NuxtLink
-        v-if="showSort"
+        v-if="showSort && !compact"
         class="category-results-toolbar__ranking-link"
         :to="rankingPolicyPath"
         data-testid="results-toolbar-ranking-link"
@@ -113,7 +116,7 @@
     </div>
 
     <div
-      v-if="showSearch"
+      v-if="showSearch && !compact"
       class="category-results-toolbar__section category-results-toolbar__section--center"
     >
       <div
@@ -239,6 +242,12 @@ const props = withDefaults(
     filtersCount?: number
     activeFiltersCount?: number
     loading?: boolean
+    /**
+     * DA phase 4 list bar (GOU-4708): one line (filters, count, sort), no search
+     * field and no ranking link. The page then renders `CategoryResultsNote`
+     * under the list, which carries that link (art. D111-6 C. conso).
+     */
+    compact?: boolean
   }>(),
   {
     desktopBreakpoint: 'lg',
@@ -250,6 +259,7 @@ const props = withDefaults(
     filtersCount: 0,
     activeFiltersCount: 0,
     loading: false,
+    compact: false,
   }
 )
 
@@ -453,6 +463,60 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
 
   .category-results-toolbar__active-filters
     max-width: 100%
+
+// Compact bar (GOU-4708): one line on an opaque page surface, a rule under it.
+.category-results-toolbar--compact
+  flex-direction: row
+  flex-wrap: wrap
+  align-items: center
+  gap: var(--space-8)
+  margin-bottom: var(--space-12)
+  padding: var(--space-8) var(--space-12)
+  background: rgb(var(--v-theme-surface-page))
+  border: 0
+  border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
+  border-radius: 0
+  box-shadow: none
+  backdrop-filter: none
+
+  .category-results-toolbar__section--left
+    flex: 1 1 auto
+    flex-wrap: nowrap
+    gap: var(--space-8)
+    min-width: 0
+
+  :deep(.category-page__results-count)
+    white-space: nowrap
+
+@media (min-width: 960px)
+  .category-results-toolbar--compact
+    grid-template-columns: minmax(0, 1fr) auto
+
+  // The search column is gone: the select takes a width that shows "Score d'impact".
+  .category-results-toolbar--compact .category-results-toolbar__sort-select
+    flex-basis: 260px
+
+// Mobile: Filters, count and sort fit 360 px; the order toggle and the clear
+// icon of the select stay on the desktop bar, as on the approved mock-up (GOU-4593).
+@media (max-width: 959px)
+  .category-results-toolbar--compact .category-results-toolbar__sort
+    flex: 0 1 168px
+    margin-inline-start: auto
+
+  .category-results-toolbar--compact .category-results-toolbar__sort-select
+    min-width: 0
+
+  .category-results-toolbar--compact .category-results-toolbar__sort-order,
+  .category-results-toolbar--compact .category-results-toolbar__sort-select :deep(.v-field__clearable)
+    display: none
+
+  // Active filters, when the page gives them, go on a second line.
+  .category-results-toolbar--compact .category-results-toolbar__section--right
+    flex: 1 1 100%
+
+  .category-results-toolbar--compact [data-testid='results-toolbar-filter-button']
+    min-width: 0
+    padding-inline: var(--space-12)
 
 :deep(.category-results-toolbar__sort-menu .v-list-subheader)
   font-size: 0.7rem

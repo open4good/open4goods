@@ -319,4 +319,41 @@ describe('CategoryResultsToolbar', () => {
       wrapper.find('[data-testid="results-toolbar-loading"]').exists()
     ).toBe(true)
   })
+
+  it('renders the default bar with its search field and ranking link', () => {
+    const wrapper = mountComponent()
+
+    expect(wrapper.classes()).not.toContain('category-results-toolbar--compact')
+    expect(
+      wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
+    ).toBe(true)
+    expect(
+      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
+    ).toBe(true)
+  })
+
+  it('renders the compact bar on one line without search nor ranking link (GOU-4708)', async () => {
+    const wrapper = mountComponent()
+    await wrapper.setProps({ compact: true })
+
+    expect(wrapper.classes()).toContain('category-results-toolbar--compact')
+    expect(
+      wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
+    ).toBe(false)
+    expect(
+      wrapper.find('.category-results-toolbar__section--center').exists()
+    ).toBe(false)
+    expect(
+      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
+    ).toBe(false)
+
+    const left = wrapper.find('.category-results-toolbar__section--left')
+    expect(
+      left.find('[data-testid="results-toolbar-filter-button"]').exists()
+    ).toBe(true)
+    expect(left.find('.category-results-count-stub').text()).toBe('12')
+    expect(
+      left.find('[data-testid="results-toolbar-sort-select"]').exists()
+    ).toBe(true)
+  })
 })
