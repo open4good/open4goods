@@ -1233,6 +1233,14 @@
         "titlePatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\b4 PORTES\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
         "value" : "NC"
       }, {
+        "attributePatterns" : [ "^\\s*([4-9]|[1-9][0-9])\\b" ],
+        "attributes" : [ "DOOR_COUNT" ],
+        "categoryPatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
+        "minTitles" : 1,
+        "overrides" : [ "SIDE_BY_SIDE" ],
+        "titlePatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\b[4-9] PORTES\\b", "\\bQUATRE PORTES\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
+        "value" : "NC"
+      }, {
         "minTitles" : 1,
         "overrides" : [ "AMERICAN_STYLE" ],
         "titlePatterns" : [ "\\bCONGELATEUR (EN )?(HAUT|BAS)\\b", "\\b(TOP|BOTTOM)[- ]?FREEZER", "\\bDOUBLE[- ]PORTES?\\b" ],

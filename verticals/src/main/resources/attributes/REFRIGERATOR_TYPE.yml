@@ -131,6 +131,28 @@ valueDerivations:
       - "\\bFRENCH[- ]?DOOR\\b"
       - "\\bPORTES? FRANCAISES?\\b"
       - "\\bCROSS[- ]?DOOR\\b"
+  # A multi-door fridge, four doors or more, is not side-by-side: the Icecat "side-by-side refrigerator" title is put
+  # on every "américain" (GOU-4701)
+  - value: "NC"
+    overrides:
+      - "SIDE_BY_SIDE"
+    minTitles: 1
+    attributes:
+      - "DOOR_COUNT"
+    attributePatterns:
+      - "^\\s*([4-9]|[1-9][0-9])\\b"
+    categoryPatterns:
+      - "\\bMULTI[- ]?PORTES?\\b"
+      - "\\bFRENCH[- ]?DOOR\\b"
+      - "\\bPORTES? FRANCAISES?\\b"
+      - "\\bCROSS[- ]?DOOR\\b"
+    titlePatterns:
+      - "\\bMULTI[- ]?PORTES?\\b"
+      - "\\b[4-9] PORTES\\b"
+      - "\\bQUATRE PORTES\\b"
+      - "\\bFRENCH[- ]?DOOR\\b"
+      - "\\bPORTES? FRANCAISES?\\b"
+      - "\\bCROSS[- ]?DOOR\\b"
   # A fridge with the freezer on top or at the bottom, or a "double porte" one, is not "américain" (GOU-4533)
   - value: "NC"
     overrides:
