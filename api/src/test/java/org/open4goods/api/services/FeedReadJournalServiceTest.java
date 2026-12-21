@@ -8,11 +8,15 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.model.FeedRead;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 
@@ -180,6 +184,84 @@ class FeedReadJournalServiceTest {
 		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
 
 		assertThat(journal.histories()).isEmpty();
+	}
+
+	/**
+	 * The oldest last OK read first, a feed never read OK at the head, whatever its failed or interrupted reads.
+	 */
+	@Test
+	void readOrderFollowsTheLastOkRead() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties recent = datasource("recent.yml", "https://recent.example/feed.csv");
+		DataSourceProperties old = datasource("old.yml", "https://old.example/feed.csv");
+		DataSourceProperties failing = datasource("failing.yml", "https://failing.example/feed.csv");
+		DataSourceProperties never = datasource("zzz-never.yml", "https://never.example/feed.csv");
+		read(journal, key(recent), 20 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, key(old), 1 * HOUR, FeedReadOutcome.OK, 10);
+		// Read later than "old", but only its OK reads count
+		read(journal, key(old), 30 * HOUR, FeedReadOutcome.INTERRUPTED, 5);
+		read(journal, key(failing), 25 * HOUR, FeedReadOutcome.FAILED, 0);
+
+		List<DataSourceProperties> order = journal.readOrder(List.of(recent, old, failing, never));
+
+		assertThat(order).containsExactly(failing, never, old, recent);
+	}
+
+	/**
+	 * A datasource reads its URLs in turn: one URL never read OK puts it at the head; otherwise its oldest URL ranks
+	 * it.
+	 */
+	@Test
+	void aDatasourceIsRankedByItsOldestUrl() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties twoUrls = datasource("two.yml", "https://two.example/a.csv", "https://two.example/b.csv");
+		DataSourceProperties single = datasource("single.yml", "https://single.example/feed.csv");
+		read(journal, FeedKeys.of("two.yml", "https://two.example/a.csv"), 10 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, key(single), 5 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(single, twoUrls))).containsExactly(twoUrls, single);
+
+		read(journal, FeedKeys.of("two.yml", "https://two.example/b.csv"), 2 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(single, twoUrls))).containsExactly(twoUrls, single);
+
+		read(journal, FeedKeys.of("two.yml", "https://two.example/b.csv"), 11 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(twoUrls, single))).containsExactly(single, twoUrls);
+	}
+
+	/**
+	 * Ties (feeds never read, same last OK read) are broken by feed key: the order no longer depends on the order of
+	 * the datasources given, which comes from a HashSet.
+	 */
+	@Test
+	void tiesAreBrokenByFeedKey() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
+		DataSourceProperties b = datasource("b.yml", "https://b.example/feed.csv");
+		DataSourceProperties a = datasource("a.yml", "https://a.example/feed.csv");
+		DataSourceProperties noUrl = datasource("c.yml");
+		DataSourceProperties d = datasource("d.yml", "https://d.example/feed.csv");
+		DataSourceProperties e = datasource("e.yml", "https://e.example/feed.csv");
+		read(journal, key(e), 3 * HOUR, FeedReadOutcome.OK, 10);
+		read(journal, key(d), 3 * HOUR, FeedReadOutcome.OK, 10);
+
+		assertThat(journal.readOrder(List.of(e, noUrl, d, b, a))).containsExactly(a, b, noUrl, d, e);
+		assertThat(journal.readOrder(List.of(a, b, d, e, noUrl))).containsExactly(a, b, noUrl, d, e);
+	}
+
+	private static String key(DataSourceProperties datasource) {
+		return FeedKeys.of(datasource.getDatasourceConfigName(),
+				datasource.getCsvDatasource().getDatasourceUrls().iterator().next());
+	}
+
+	private static DataSourceProperties datasource(String configName, String... urls) {
+		DataSourceProperties ds = new DataSourceProperties();
+		ds.setName(configName);
+		ds.setDatasourceConfigName(configName);
+		CsvDataSourceProperties csv = new CsvDataSourceProperties();
+		csv.setDatasourceUrls(new LinkedHashSet<>(List.of(urls)));
+		ds.setCsvDatasource(csv);
+		return ds;
 	}
 
 	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome, long indexed) {

@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +20,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.FeedReadHistory;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedReadListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +43,8 @@ import tools.jackson.databind.json.JsonMapper;
  * </p>
  * <p>
  * The expiry of offers by feed read (GOU-4803) reads {@link #lastRead(String)} and {@link #previousOkReads(String)};
- * {@code GET /feeds/reads} serves {@link #report()}.
+ * {@code GET /feeds/reads} serves {@link #report()}; the feed indexation pass queues the datasources in
+ * {@link #readOrder(Collection)}.
  * </p>
  */
 public class FeedReadJournalService implements FeedReadListener {
@@ -150,6 +154,52 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		long lastStart = history.lastRead().startedAt();
 		return history.okReads().stream().filter(read -> read.startedAt() < lastStart).limit(KEPT_OK_READS - 1L).toList();
+	}
+
+	/**
+	 * Orders the datasources of a feed indexation pass (GOU-4801): the oldest last {@code OK} read first, a
+	 * datasource with a URL never read {@code OK} (or without URL) at the head, ties broken by feed key. A datasource
+	 * reads its URLs in turn: it is ranked by the oldest last {@code OK} read of its URLs. The order is the same from
+	 * one pass to the next, and puts a feed skipped, failed or interrupted by a restart back at the head.
+	 *
+	 * @param datasources datasources to read
+	 * @return the datasources in reading order
+	 */
+	public synchronized List<DataSourceProperties> readOrder(Collection<DataSourceProperties> datasources) {
+		return datasources.stream().map(this::rank)
+				.sorted(Comparator.comparing(ReadRank::lastOkStart, Comparator.nullsFirst(Comparator.<Long>naturalOrder()))
+						.thenComparing(ReadRank::key))
+				.map(ReadRank::datasource).toList();
+	}
+
+	private ReadRank rank(DataSourceProperties datasource) {
+		String name = datasource.getDatasourceConfigName();
+		List<String> keys = datasource.getCsvDatasource() == null ? List.of()
+				: datasource.getCsvDatasource().getDatasourceUrls().stream().map(url -> FeedKeys.of(name, url)).sorted().toList();
+		if (keys.isEmpty()) {
+			return new ReadRank(datasource, null, String.valueOf(name));
+		}
+		Long oldest = Long.MAX_VALUE;
+		for (String key : keys) {
+			FeedReadHistory history = histories.get(key);
+			if (history == null || history.okReads().isEmpty()) {
+				oldest = null;
+				break;
+			}
+			oldest = Math.min(oldest, history.okReads().get(0).startedAt());
+		}
+		return new ReadRank(datasource, oldest, keys.get(0));
+	}
+
+	/**
+	 * Rank of a datasource in {@link #readOrder(Collection)}.
+	 *
+	 * @param datasource  the datasource
+	 * @param lastOkStart oldest start of the last {@code OK} read of its URLs, {@code null} when one was never read
+	 *                    {@code OK}
+	 * @param key         smallest feed key of its URLs, breaking ties
+	 */
+	private record ReadRank(DataSourceProperties datasource, Long lastOkStart, String key) {
 	}
 
 	/**

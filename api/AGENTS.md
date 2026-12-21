@@ -750,6 +750,17 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   maxOkGapFeedKey, feeds: [{ feedKey, datasourceConfigName, lastRead, okReads, okGapMs }] }`, dates en epoch ms.
   `okGapMs` est l'écart entre les débuts des deux dernières lectures `OK` du flux, `maxOkGapMs` le plus grand du
   journal : c'est la mesure de GOU-4800 (avant : environ 35 h ; cible : 26 h au plus).
+- **Ordre de lecture** : `BatchService.fetchFeeds` (cron `feed.indexation.cron`, ou `POST /feeds`) ne mélange plus
+  les flux (`Collections.shuffle` retiré). `FeedReadJournalService.readOrder` met en file les datasources de la plus
+  ancienne dernière lecture `OK` à la plus récente ; une datasource lit ses URL à la suite et prend la plus ancienne
+  de ses URL. Une URL jamais lue `OK` (ou une datasource sans URL) met sa datasource en tête. Départage par clé de
+  flux : l'ordre ne dépend plus du `HashSet` de `FeedService.getFeedsUrl`. Il converge vers un ordre fixe d'une nuit
+  à l'autre (écart entre deux lectures d'un flux proche de 24 h) et remet en tête un flux sauté, en échec ou
+  interrompu.
+- **Pas de doublon en file** : `FeedIndexingService.start` ne remet pas en file une datasource déjà en file ou en
+  lecture (log `INFO`, `false` rendu ; la ligne `Feeds queued: N of M` résume la passe). Clé de file : nom de
+  configuration et clés `FeedKeys` de ses URL, car un réseau donne une datasource par flux d'un marchand sous le même
+  nom. Vaut aussi pour les déclenchements manuels (`POST /feeds/by-key`...).
 - **Limite** : la clé change avec l'URL ou le nom de configuration. Une rotation de la clé Awin ou Effinity (portée
   par l'URL) ou un programme renommé par le réseau ouvrent une nouvelle entrée, lue comme jamais lue.
 

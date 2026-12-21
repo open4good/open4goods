@@ -97,7 +97,12 @@ URL. The outcome (`FeedReadOutcome`) is:
 - `INTERRUPTED`: reported by `FeedIndexingService.destroy()` for the read in progress at the api shutdown; the end of
   that read, if the JVM still reaches it, is not reported.
 
-The api keeps the journal in a file (`FeedReadJournalService`, see `api/AGENTS.md`).
+The api keeps the journal in a file (`FeedReadJournalService`, see `api/AGENTS.md`) and queues the feeds of each
+pass from the oldest last `OK` read to the most recent.
+
+`FeedIndexingService.start` does not queue a datasource already queued or being read (INFO log, returns `false`).
+The queue key is the configuration name and the `FeedKeys` keys of its URLs: networks give one datasource per feed
+of a merchant under the same configuration name.
 
 ## Build & Test
 

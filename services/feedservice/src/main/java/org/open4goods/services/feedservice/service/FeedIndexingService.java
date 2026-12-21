@@ -45,13 +45,25 @@ public class FeedIndexingService implements HealthIndicator {
     private final AtomicLong feedNoUrls = new AtomicLong(0L);
     private final Set<String> brokenCsvFiles = Collections.synchronizedSet(new HashSet<>());
     private final List<FeedIndexingWorker> feedWorkers = new ArrayList<>();
+    /** Queue keys ({@link #queueKey}) of the datasources queued or being read (GOU-4801). */
+    private final Set<String> queuedOrRead = ConcurrentHashMap.newKeySet();
     private volatile FeedIndexingActivityListener activityListener = FeedIndexingActivityListener.NONE;
     private volatile FeedReadListener readListener = FeedReadListener.NONE;
 
     public FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
             DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
             String logsFolder) {
-        int workers = Math.max(1, properties.getConcurrentFetcherTask());
+        this(properties, completionService, dataFragmentIndexer, remoteFileCachingService, logsFolder,
+                Math.max(1, properties.getConcurrentFetcherTask()));
+    }
+
+    /**
+     * Creates the service with the given number of worker threads, none in tests that take the queued feeds
+     * themselves.
+     */
+    FeedIndexingService(FeedIndexingProperties properties, DataFragmentCompletionService completionService,
+            DataFragmentIndexer dataFragmentIndexer, RemoteFileCachingService remoteFileCachingService,
+            String logsFolder, int workers) {
         for (int i = 0; i < workers; i++) {
             FeedIndexingWorker worker = new FeedIndexingWorker(this, completionService, dataFragmentIndexer,
                     properties.getWorkerPauseDurationMs(), logsFolder, remoteFileCachingService);
@@ -103,16 +115,44 @@ public class FeedIndexingService implements HealthIndicator {
         }
     }
 
-    public void start(final DataSourceProperties config, final String datasourceConfName) {
+    /**
+     * Queues a datasource for indexing, unless it is already queued or being read (GOU-4801): a pass that starts
+     * before the previous one ends does not read it twice.
+     *
+     * @param config             the datasource
+     * @param datasourceConfName its configuration name, used when the datasource has none
+     * @return true when queued, false when already queued or being read, or when interrupted
+     */
+    public boolean start(final DataSourceProperties config, final String datasourceConfName) {
+        String queueKey = queueKey(config, datasourceConfName);
+        if (!queuedOrRead.add(queueKey)) {
+            LOGGER.info("Feed {} is already queued or being read, not queued again", datasourceConfName);
+            return false;
+        }
         FeedIndexingActivityListener listener = activityListener;
         notify(listener, true);
         try {
-            queue.put(new QueuedFeed(config, listener));
+            queue.put(new QueuedFeed(config, listener, queueKey));
+            return true;
         } catch (InterruptedException e) {
+            queuedOrRead.remove(queueKey);
             notify(listener, false);
             Thread.currentThread().interrupt();
             LOGGER.error("Error while putting CSV feed indexing job in queue", e);
+            return false;
         }
+    }
+
+    /**
+     * Key of a datasource in the queue: its configuration name and the {@link FeedKeys} keys of its URLs. Several
+     * datasources of a network can share a configuration name (one per feed of a merchant), their URLs tell them
+     * apart.
+     */
+    static String queueKey(DataSourceProperties config, String datasourceConfName) {
+        String name = config.getDatasourceConfigName() != null ? config.getDatasourceConfigName() : datasourceConfName;
+        Set<String> urls = config.getCsvDatasource() == null ? Set.of() : config.getCsvDatasource().getDatasourceUrls();
+        return urls.stream().map(url -> FeedKeys.of(name, url)).sorted()
+                .collect(Collectors.joining("\n", String.valueOf(name) + "\n", ""));
     }
 
     /**
@@ -126,6 +166,7 @@ public class FeedIndexingService implements HealthIndicator {
      * Ends the import of a feed taken by {@link #take()}, whatever its outcome.
      */
     void ended(QueuedFeed feed) {
+        queuedOrRead.remove(feed.queueKey());
         notify(feed.listener(), false);
     }
 
@@ -201,9 +242,9 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
-     * A queued feed, with the listener told when it was queued.
+     * A queued feed, with the listener told when it was queued and its {@link #queueKey}.
      */
-    record QueuedFeed(DataSourceProperties datasource, FeedIndexingActivityListener listener) {
+    record QueuedFeed(DataSourceProperties datasource, FeedIndexingActivityListener listener, String queueKey) {
     }
 
     public synchronized void incrementFeedNoUrls() {
