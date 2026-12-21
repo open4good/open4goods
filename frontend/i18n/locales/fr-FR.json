@@ -4218,6 +4218,54 @@
       "title": "Metriks - Rapports hebdo {'|'} Nudger",
       "source": "Rapport hebdo",
       "empty": "Aucun rapport hebdo n'est encore publié."
+    },
+    "catalog": {
+      "title": "Metriks - Catalogue {'|'} Nudger",
+      "source": "api (catalogue)",
+      "note": "Lu en direct dans l'index des produits, mis en cache une heure.",
+      "ratedShare": "{share} des produits en base",
+      "measures": {
+        "products": "Produits en base",
+        "rated": "Produits notés (ImpactScore)",
+        "feeds": "Flux de données",
+        "partners": "Partenaires d'affiliation"
+      },
+      "details": {
+        "products": "Index principal Elasticsearch",
+        "rated": "Score de la méthode en vigueur de la verticale",
+        "feeds": "Flux marchands configurés",
+        "partners": "Marchands et réseaux configurés"
+      }
+    },
+    "technical": {
+      "title": "Metriks - Technique {'|'} Nudger",
+      "server": "Serveur de l'api",
+      "systemSource": "api (système)",
+      "disk": {
+        "label": "Disque occupé",
+        "detail": "{used} Go utilisés sur {total} Go · {free} Go libres"
+      },
+      "elastic": {
+        "label": "Documents produits",
+        "detail": "Index des produits Elasticsearch"
+      },
+      "psi": {
+        "title": "PageSpeed Insights (mobile)",
+        "source": "PageSpeed Insights",
+        "none": "aucun relevé enregistré",
+        "measuredAt": "Relevé du {date}, chaque lundi à 4 h 15",
+        "page": "Page",
+        "note": "Labo : mesure Lighthouse du relevé. Terrain : 75e centile des visiteurs Chrome (CrUX), quand Google en a.",
+        "columns": {
+          "performance": "Score (/100)",
+          "lcp": "LCP labo (s)",
+          "cls": "CLS labo",
+          "tbt": "TBT labo (ms)",
+          "field_lcp": "LCP terrain (s)",
+          "field_inp": "INP terrain (ms)",
+          "field_cls": "CLS terrain"
+        }
+      }
     }
   },
   "relayNudger": {
