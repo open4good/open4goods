@@ -384,6 +384,15 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   of other merchants outvotes them. "Refrigerateur armoire" and "table top" stay, and so do the mini-bars of CHR brands
   registered in EPREL under Regulation 2019/2016. Replay of 2026-12-03 on the 4,955 `refrigerator` products of
   `products-moustik`: 54 leave, none of them a household fridge, none moves to `freezer`.
+- `smartphones` (GOU-4695) excludes the phones outside Regulation 2023/1669 that merchants file as smartphones
+  (Cdiscount "TELEPHONE PORTABLE", "SMARTPHONE ANDROID"): keypad, flip, senior and mini phones, by type, by a screen
+  under 3 inches or by feature phone range (Nokia 105 to 8210, Doro, Maxcom, Gigaset GL, Logicom Fleep...), landline
+  and cordless phones, and the other products filed there when named first or sold alone (spare part, case, screen
+  protector, charger, SIM card, bag, tablet, watch). A guard keeps any title naming a smartphone, Android, 5G, an
+  iPhone, a Galaxy, a foldable or a RAM + storage pair out of the feature phone patterns. Bundles ("+ coque", "avec
+  chargeur"), generic brand smartphones (Yonis, Oukitel, Blackview) and the old Nokia Symbian smartphones stay. Replay
+  of 2026-12-21 on the 13,136 `smartphones` products with offers of `products-moustik` (prod): 698 of 13,096 leave
+  (vertical of the categories), none publishable, none registered in EPREL; tests: `SmartphoneTitleExclusionTest`.
 
 Replay of 2026-12-01 on the `products-moustik` products of both verticals whose offer names hold one of these words
 (1,820 products; the others cannot match a pattern): 175 of 334 air conditioners and 975 of 1,358 refrigerators (vertical
