@@ -40,9 +40,9 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * price update of the aggregation (Jackson), and a {@code terms} aggregation on {@code vertical} gives the number of
  * merchants with an offer per vertical ({@code cardinality}) and the products with an offer of each merchant
  * ({@code terms}): the reading recipe of the quality indicator. Run by failsafe (profile {@code it}, PR job
- * "Integration tests"): {@code mvn -Pit verify -pl services/product-repository
- * -Dit.test=ProductRepositoryOfferDatasourcesIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless
- * Docker required).
+ * "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryOfferDatasourcesIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryOfferDatasourcesIT {

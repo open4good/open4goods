@@ -34,9 +34,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * {@code product-mappings.json}, whose root is {@code "dynamic": "strict"}. The field is stored and read back, its
  * content is not indexed ({@code "dynamic": false}), and an index created before the field gets it by the additive
  * {@code PUT _mapping} the api runs at startup, without reindexing. Run by failsafe (profile {@code it}, PR job
- * "Integration tests"): {@code mvn -Pit verify -pl services/product-repository
- * -Dit.test=ProductRepositorySourceAttributionsIT -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless
- * Docker required).
+ * "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositorySourceAttributionsIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositorySourceAttributionsIT {

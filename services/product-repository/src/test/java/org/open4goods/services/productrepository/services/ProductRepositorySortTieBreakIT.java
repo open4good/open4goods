@@ -32,8 +32,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * real Elasticsearch with the production {@code product-mappings.json}. The former tie-break on {@code id} (mapped
  * without doc values) made every sorted product search fail with a 500.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositorySortTieBreakIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositorySortTieBreakIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositorySortTieBreakIT {

@@ -82,6 +82,4 @@ mvn -Pit verify -pl <module> -am -Dit.test=<class> -Dtest=NONE \
 ```
 
 The last property is required with `-am`: no `*IT` of the upstream modules
-matches `<class>`. The Javadocs of `services/product-repository` still give the
-command without `-am`, which resolves `test-support` from `~/.m2`: use the one
-above.
+matches `<class>`.

@@ -33,8 +33,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * GOU-1744, GOU-1882: runs {@link ProductRepository#exportVerticalForSitemap(String, int, String)} against a real
  * Elasticsearch with the production {@code product-mappings.json}.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositorySitemapExportIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositorySitemapExportIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositorySitemapExportIT {

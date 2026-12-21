@@ -30,8 +30,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * ({@link ProductRepository#getRandomProducts(String, ImpactScoreConfig, int)}) only take a score of the vertical's
  * current methodology, against a real Elasticsearch with the production {@code product-mappings.json}.
  * Run by failsafe (profile {@code it}):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryCurrentImpactScoreCountIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryCurrentImpactScoreCountIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryCurrentImpactScoreCountIT {

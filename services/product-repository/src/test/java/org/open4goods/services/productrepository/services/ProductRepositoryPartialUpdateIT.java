@@ -41,10 +41,9 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * GOU-1784: runs {@link ProductRepository#bulkUpdateDocument(java.util.Collection)} against a
  * real Elasticsearch with the production {@code product-mappings.json}, through the JSON mappers
  * Spring Boot may give the client ({@link Jackson3JsonpMapper} in production). Both omit null
- * properties. Not picked up by surefire (IT suffix) and no failsafe execution is bound, so it is
- * not part of the PR CI. Run it with {@code mvn -pl services/product-repository test
- * -Dtest=ProductRepositoryPartialUpdateIT -DargLine="--add-opens java.base/java.math=ALL-UNNAMED
- * --add-opens java.base/java.util=ALL-UNNAMED"} (rootless Docker required).
+ * properties. Run by failsafe (profile {@code it}, PR job "Integration tests"):
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryPartialUpdateIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryPartialUpdateIT {

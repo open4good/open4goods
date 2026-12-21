@@ -49,8 +49,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * To see which index answered, each vertical index holds one rated product more than the global index (id 4 for tv,
  * 12 for oven); the vertical index mapping is the production {@code product-mappings.json} with {@code scores}
  * generated, as the api's manager does. Run by failsafe (profile {@code it}):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryVerticalIndexReadIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryVerticalIndexReadIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryVerticalIndexReadIT {

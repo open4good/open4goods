@@ -30,8 +30,8 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * and the skip are covered by {@link AdaptiveExportReaderTest}. GOU-4106: the projection of the laptop coverage report
  * keeps what its family key reads.
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
- * {@code mvn -Pit verify -pl services/product-repository -Dit.test=ProductRepositoryAdaptiveExportIT
- * -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryAdaptiveExportIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryAdaptiveExportIT {

@@ -32,9 +32,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * {@code product-mappings.json}. The provenance is stored and read back, never typed by dynamic mapping (template
  * {@code disable_indexed_provenance}: an {@code enabled: false} object), a document written before it reads back
  * without it, and an index created before the template gets it by the additive {@code PUT _mapping} the api runs at
- * startup, without reindexing. Run by failsafe (profile {@code it}): {@code mvn -Pit verify -pl
- * services/product-repository -Dit.test=ProductRepositoryValueProvenanceIT -Dtest=NONE
- * -Dsurefire.failIfNoSpecifiedTests=false} (rootless Docker required).
+ * startup, without reindexing. Run by failsafe (profile {@code it}):
+ * {@code mvn -Pit verify -pl services/product-repository -am -Dit.test=ProductRepositoryValueProvenanceIT -Dtest=NONE
+ * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false} (rootless Docker required).
  */
 @SharedElasticsearch
 class ProductRepositoryValueProvenanceIT {
