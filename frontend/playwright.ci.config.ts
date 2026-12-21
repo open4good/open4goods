@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test'
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
+// Same build with the search page of the DA phase 4 on (GOU-4710), read by tests/ci/search-page-v2.spec.ts until
+// the flag is on by default.
+const SEARCH_V2_APP_PORT = Number(process.env.CI_APP_SEARCH_V2_PORT ?? 4106)
 
 export default defineConfig({
   testDir: 'tests/ci',
@@ -46,6 +49,22 @@ export default defineConfig({
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
         // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
         NUXT_CATEGORY_HUBS_PREVIEW: 'true',
+      },
+    },
+    {
+      command:
+        'mkdir -p test-results && node .output/server/index.mjs > test-results/ci-app-search-v2-server.log 2>&1',
+      url: `http://127.0.0.1:${SEARCH_V2_APP_PORT}/robots.txt`,
+      reuseExistingServer: false,
+      timeout: 60000,
+      env: {
+        HOST: '127.0.0.1',
+        PORT: String(SEARCH_V2_APP_PORT),
+        NODE_ENV: 'production',
+        NITRO_CLUSTER_WORKERS: '1',
+        NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
+        NUXT_CATEGORY_HUBS_PREVIEW: 'true',
+        NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED: 'true',
       },
     },
   ],
