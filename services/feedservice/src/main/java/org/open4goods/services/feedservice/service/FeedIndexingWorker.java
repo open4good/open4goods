@@ -683,7 +683,7 @@ public class FeedIndexingWorker implements Runnable {
 			} finally {
 				// Saving the feed state specifically
 				stats.terminate();
-				csvService.finished(stats, dsProperties);
+				csvService.finished(stats, read.feedKey());
 				// Not reported when the api shutdown already reported this read as INTERRUPTED
 				if (currentRead.compareAndSet(read, null)) {
 					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, stats.getProcessed(), stats.getIndexed());
