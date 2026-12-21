@@ -23,7 +23,11 @@
         >
           {{ title }}
         </component>
-        <p v-if="meta" class="page-banner__meta text-body-medium">
+        <p
+          v-if="meta"
+          class="page-banner__meta text-body-medium"
+          :aria-live="metaLive ? 'polite' : undefined"
+        >
           {{ meta }}
         </p>
         <div v-if="$slots.intro" class="page-banner__intro text-body-large">
@@ -80,6 +84,8 @@ withDefaults(
     breadcrumbs?: Array<{ title: string; link?: string }>
     breadcrumbAriaLabel?: string
     meta?: string | null
+    // The meta counts what a filter of the page keeps (`/categories` v2, GOU-4715): announced when it changes.
+    metaLive?: boolean
     chips?: PageBannerChip[]
     chipsAriaLabel?: string
   }>(),
@@ -90,6 +96,7 @@ withDefaults(
     breadcrumbs: () => [],
     breadcrumbAriaLabel: '',
     meta: null,
+    metaLive: false,
     chips: () => [],
     chipsAriaLabel: '',
   }

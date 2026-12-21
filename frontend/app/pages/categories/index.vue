@@ -1,6 +1,40 @@
 <template>
   <div class="categories-page" data-testid="categories-index-page">
+    <!-- DA phase 4, lot 4a (GOU-4715): white banner with a rule, the count of the rated categories as meta and
+         the category search as its action. -->
+    <PageBanner
+      v-if="categoryPagesV2Enabled"
+      :title="heroTitle"
+      heading-id="categories-index-title"
+      :breadcrumbs="breadcrumbs"
+      :breadcrumb-aria-label="
+        t('categories.navigation.hero.breadcrumbAriaLabel')
+      "
+      :meta="ratedSummary"
+      meta-live
+    >
+      <template #intro>
+        <p>{{ heroDescription }}</p>
+      </template>
+      <template #action>
+        <div class="categories-page__search" role="search">
+          <v-text-field
+            v-model="searchTerm"
+            :label="t('categories.navigation.hero.searchLabel')"
+            :placeholder="t('categories.navigation.hero.searchPlaceholder')"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="comfortable"
+            clearable
+            hide-details
+            autocomplete="off"
+            @click:clear="clearSearch"
+          />
+        </div>
+      </template>
+    </PageBanner>
     <CategoryNavigationHero
+      v-else
       v-model="searchTerm"
       :title="heroTitle"
       :description="heroDescription"
@@ -51,6 +85,20 @@
       </v-btn>
     </v-container>
 
+    <v-container
+      v-if="categoryPagesV2Enabled && ratedVerticals.length"
+      tag="section"
+      class="pt-6 pb-0 px-4"
+      max-width="xl"
+      aria-labelledby="categories-rated-title"
+      data-testid="categories-rated"
+    >
+      <h2 id="categories-rated-title" class="text-title-large mb-3">
+        {{ t('categories.navigation.rated.title') }}
+      </h2>
+      <CategoryIllustratedGrid :verticals="ratedVerticals" />
+    </v-container>
+
     <CategoryNavigationGrid
       v-if="navigationData"
       :categories="filteredCategories"
@@ -77,12 +125,17 @@ import type {
 import CategoryNavigationGrid from '~/components/category/navigation/CategoryNavigationGrid.vue'
 import CategoryNavigationHero from '~/components/category/navigation/CategoryNavigationHero.vue'
 import CategoryNavigationVerticalHighlights from '~/components/category/navigation/CategoryNavigationVerticalHighlights.vue'
+import PageBanner from '~/components/shared/hero/PageBanner.vue'
+import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
 import { useDocsContent, type DocsDoc } from '~/composables/useDocsContent'
 
 const { t } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
 const route = useRoute()
+// Banner and grid of the DA phase 4, lot 4a (GOU-4715); off, the current page.
+const categoryPagesV2Enabled =
+  useRuntimeConfig().public.categoryPagesV2Enabled === true
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
@@ -222,6 +275,29 @@ const highlightedVerticals = computed(() => {
   )
 })
 
+// Rated categories of the v2 grid among those the search keeps: enabled, with a home page, as
+// `CategoryIllustratedGrid` shows them, so that the meta counts its cards.
+const ratedVerticals = computed(() =>
+  highlightedVerticals.value.flatMap(category => {
+    const vertical = category.vertical
+    return vertical &&
+      vertical.enabled !== false &&
+      vertical.verticalHomeUrl?.trim() &&
+      vertical.verticalHomeTitle?.trim()
+      ? [vertical]
+      : []
+  })
+)
+
+const ratedSummary = computed(() =>
+  navigationData.value
+    ? translatePlural(
+        'categories.navigation.hero.ratedSummary',
+        ratedVerticals.value.length
+      )
+    : null
+)
+
 const resultSummary = computed(() =>
   translatePlural(
     'categories.navigation.hero.resultsSummary',
@@ -333,5 +409,12 @@ useHead(() => ({
 .categories-page__skeleton-card {
   border-radius: 16px;
   overflow: hidden;
+}
+
+/* Vuetify dims the placeholder (0.38 light, 0.5 dark: under AA in the v1 themes, GOU-4147): the secondary text
+   role at full opacity, once the label floats (before, Vuetify hides the placeholder under the label). */
+.categories-page__search :deep(.v-field--active input::placeholder) {
+  color: rgb(var(--v-theme-text-secondary));
+  opacity: 1;
 }
 </style>

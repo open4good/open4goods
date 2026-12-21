@@ -524,6 +524,10 @@
         "breadcrumbAriaLabel": "Fil d'Ariane de la navigation par catégories",
         "childDescription": "Explorez les sous-catégories et les sélections associées aux {category}.",
         "description": "Découvrez toutes les familles de produits analysées et accédez directement à la plus pertinente.",
+        "ratedSummary": {
+          "one": "{count} catégorie notée",
+          "other": "{count} catégories notées"
+        },
         "resultsSummary": {
           "one": "{count} résultat affiché",
           "other": "{count} résultats affichés"
@@ -535,6 +539,9 @@
         "title": "Toutes les catégories de produits"
       },
       "loading": "Chargement de la navigation des catégories",
+      "rated": {
+        "title": "Catégories notées"
+      },
       "verticals": {
         "eyebrow": "",
         "openVertical": "Ouvrir le guide {category}",
