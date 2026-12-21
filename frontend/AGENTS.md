@@ -492,7 +492,9 @@ Every downstream call should be wrapped in a thin service that:
   A brand criterion has no attribute config: its row in the details table, its card and its radar axis take their
   label from `components.impactScore.brandPart.criteria.<id>` (`resolveImpactCriterionLabel`, by criterion id), never
   its key; a new brand criterion adds its label in every locale. Without value, its row reads "Pas de donnée de
-  marque" (`components.impactScore.brandPart.noValue`), not "Non renseigné" (GOU-4469).
+  marque" (`components.impactScore.brandPart.noValue`), not "Non renseigné" (GOU-4469). Its row and its card show
+  the same score on 20, `brandCriterion.valueOn20` (14,6), never the `on20` the api rounds (15), through
+  `resolveBrandCriterionScore`; the mean of the DIVERS group averages that value (GOU-4675).
   Brand page: one line per criterion under the method sentence of `BrandVerticalCard` (source, edition, weight, link
   to the "Part marque" section), apart from `BrandServiceBarometerSection`; the method sentence then no longer says
   that no brand criterion enters the score. A brand of `barometerPublisherBrand`, or without reliability note of the

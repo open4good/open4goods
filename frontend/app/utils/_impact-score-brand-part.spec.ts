@@ -5,6 +5,7 @@ import {
   barometerEditionYear,
   formatBrandPartShare,
   resolveBrandCriterion,
+  resolveBrandCriterionScore,
   resolveBrandPartGap,
   resolveImpactCriterionLabel,
 } from './_impact-score-brand-part'
@@ -32,6 +33,54 @@ describe('resolveBrandCriterion', () => {
       resolveBrandCriterion({ status: 'RATED' }, 'BRAND_RELIABILITY')
     ).toBeNull()
     expect(resolveBrandCriterion(null, 'BRAND_RELIABILITY')).toBeNull()
+  })
+})
+
+// GOU-4675: the row of the details table and the brand card show the same score.
+describe('resolveBrandCriterionScore', () => {
+  const valued = {
+    criterion: 'BRAND_RELIABILITY',
+    status: 'VALUED',
+    value: 146,
+    valueOn20: 14.6,
+  } as const
+
+  it('reads the value on 20 of the brand criterion, not the rounded on20', () => {
+    expect(
+      resolveBrandCriterionScore({ on20: 15, brandCriterion: valued })
+    ).toEqual({ criterion: valued, on20: 14.6 })
+  })
+
+  it('falls back on on20 for a brand criterion without value', () => {
+    const noValue = {
+      criterion: 'BRAND_RELIABILITY',
+      status: 'NO_VALUE',
+      valueOn20: null,
+    } as const
+    expect(
+      resolveBrandCriterionScore({ on20: 15, brandCriterion: noValue })
+    ).toEqual({ criterion: noValue, on20: 15 })
+    expect(
+      resolveBrandCriterionScore({ on20: null, brandCriterion: noValue })
+    ).toEqual({ criterion: noValue, on20: null })
+  })
+
+  it('keeps on20 without brand criterion (product criterion, V1 matrix)', () => {
+    expect(resolveBrandCriterionScore({ on20: 11 })).toEqual({
+      criterion: null,
+      on20: 11,
+    })
+    expect(
+      resolveBrandCriterionScore({ on20: 15, brandCriterion: null })
+    ).toEqual({ criterion: null, on20: 15 })
+    expect(resolveBrandCriterionScore({ on20: Number.NaN })).toEqual({
+      criterion: null,
+      on20: null,
+    })
+    expect(resolveBrandCriterionScore({})).toEqual({
+      criterion: null,
+      on20: null,
+    })
   })
 })
 
