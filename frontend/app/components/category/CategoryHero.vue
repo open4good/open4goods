@@ -1,6 +1,7 @@
 <template>
   <PageBanner
     class="category-hero--v1"
+    :class="{ 'category-hero--compact': compact }"
     data-testid="category-hero"
     :tone="banner"
     :title="title"
@@ -29,10 +30,28 @@
         >
           {{ rightInfoCard.title }}
         </h2>
+        <button
+          v-if="compact && rightInfoCard?.body"
+          type="button"
+          class="category-hero__info-toggle"
+          :aria-expanded="infoExpanded"
+          :aria-controls="infoBodyId"
+          :aria-label="t('category.hero.infoCardToggle')"
+          data-testid="category-hero-info-toggle"
+          @click="infoExpanded = !infoExpanded"
+        >
+          <v-icon
+            class="category-hero__info-toggle-icon"
+            icon="mdi-chevron-down"
+            size="20"
+          />
+        </button>
       </div>
       <div
         v-if="rightInfoCard?.body"
+        :id="compact ? infoBodyId : undefined"
         class="category-hero__info-body text-body-medium"
+        :class="{ 'category-hero__info-body--expanded': infoExpanded }"
       >
         <MDC :value="rightInfoCard.body" />
       </div>
@@ -41,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   CategoryBreadcrumbItemDto,
@@ -68,6 +87,9 @@ const props = withDefaults(
     // The page picks the gradient, never the component for all its uses.
     banner?: 'plain' | 'gradient'
     meta?: string | null
+    // DA phase 4, lot 4b (GOU-4714), under 600 px: the visible trail stops at the parent page (HTML and JSON-LD
+    // keep it whole) and the info card folds to 2 lines, opened by a toggle of its heading row.
+    compact?: boolean
   }>(),
   {
     description: null,
@@ -77,10 +99,14 @@ const props = withDefaults(
     parentUrl: null,
     banner: 'plain',
     meta: null,
+    compact: false,
   }
 )
 
 const headingId = useId()
+// Derived, not a second useId(): the ids of the page stay those of the DA v1 render when `compact` is off.
+const infoBodyId = `${headingId}-info`
+const infoExpanded = ref(false)
 const { t } = useI18n()
 
 const breadcrumbs = computed(() => props.breadcrumbs ?? [])
@@ -161,6 +187,47 @@ defineExpose({ headingId, t })
     -webkit-line-clamp: 3
     -webkit-box-orient: vertical
     color: rgb(var(--v-theme-text-secondary))
+
+// DA phase 4, lot 4b (GOU-4714), `compact`: the toggle only shows under 600 px, where the card folds to 2 lines.
+.category-hero__info-toggle
+  display: none
+  align-items: center
+  justify-content: center
+  min-width: 24px
+  min-height: 24px
+  margin-inline-start: auto
+  padding: 0
+  border: 0
+  border-radius: var(--radius-pill, 999px)
+  background: transparent
+  color: rgb(var(--v-theme-text-link))
+
+  &:focus-visible
+    outline: 2px solid rgb(var(--v-theme-focus-ring))
+    outline-offset: 2px
+
+  &[aria-expanded='true'] .category-hero__info-toggle-icon
+    transform: rotate(180deg)
+
+@media (max-width: 599.98px)
+  .category-hero--compact
+    // The current page of a trail of 3 items or more, and the divider before it.
+    :deep(.category-navigation-breadcrumbs__item:nth-child(n + 3):last-child),
+    :deep(.category-navigation-breadcrumbs__item:nth-child(n + 2):nth-last-child(2) .category-navigation-breadcrumbs__divider)
+      display: none
+
+    :deep(.page-banner__aside)
+      padding: var(--space-12)
+
+    .category-hero__info-toggle
+      display: inline-flex
+
+    .category-hero__info-body
+      -webkit-line-clamp: 2
+
+    .category-hero__info-body--expanded
+      display: block
+      overflow: visible
 
 // Rules of the former hero that still style the sub-category card (colours: the block above).
 .category-hero__info-icon
