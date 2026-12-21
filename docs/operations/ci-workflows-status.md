@@ -348,9 +348,13 @@ pas.
   d'échecs, d'erreurs et de tests sautés, puis les tests en échec ; les
   rapports failsafe sont en artefact `failsafe-reports-<jambe>` (7 jours).
   Un IT rouge fait échouer le job, donc `PR gate`.
-- **Durée** : en local, les IT prennent environ 6 min (`services`) et 3 min 30
-  (`apps`), surtout le démarrage d'Elasticsearch par classe ; cache Maven de
-  `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
+- **Durée** : un module encore à un conteneur par classe paie 17 à 28 s de
+  démarrage d'Elasticsearch par classe. Avec le conteneur partagé, les IT de
+  `services/product-repository` passent de 373 s à 55 s en local et de 352 s
+  à 30 s de temps de classes en CI ; la jambe `services` passe d'une médiane
+  de 486 s (30 runs du 21/12) à 207 s sur la PR de GOU-4811, cache Maven
+  manquant. Cache Maven de `setup-java`, dont les SNAPSHOT `org.open4goods`
+  sont retirés en fin de job.
 - **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
   `pom.xml`), au run de `main` qui la manque, en pratique
   `testAndPublishBeta.yml`, et ne le complète jamais ensuite. Ce run ne lance
