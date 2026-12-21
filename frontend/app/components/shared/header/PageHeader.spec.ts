@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import PageHeader from './PageHeader.vue'
 
@@ -108,6 +108,29 @@ describe('PageHeader', () => {
       )
       expect(banner.find('.page-banner__intro').exists()).toBe(false)
       expect(banner.find('.page-banner__action').exists()).toBe(false)
+    })
+    // `/comparer` adds its back link once the products load: the banner must render a slot that appears late (GOU-4690).
+    it('renders an action slot added after the first render', async () => {
+      const showAction = ref(false)
+      const Host = defineComponent({
+        setup: () => () =>
+          h(
+            PageHeader,
+            { title: 'Comparateur' },
+            showAction.value
+              ? { actions: () => h('a', { class: 'late-action' }, 'Retour') }
+              : {}
+          ),
+      })
+      const wrapper = await mountSuspended(Host)
+      expect(wrapper.find('.page-banner__action').exists()).toBe(false)
+
+      showAction.value = true
+      await nextTick()
+
+      expect(wrapper.get('.page-banner__action .late-action').text()).toBe(
+        'Retour'
+      )
     })
   })
 })

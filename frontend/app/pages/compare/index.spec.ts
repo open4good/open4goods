@@ -344,9 +344,7 @@ describe('Compare page hero', () => {
     )
   })
 
-  // Skipped: the v1 banner of PageHeader reads `hasBannerAction` from `useSlots()`, which is not reactive, so the
-  // `#actions` slot that appears once the products load (onMounted) is never rendered.
-  it.skip('renders the back link to the vertical', async () => {
+  it('renders the back link to the vertical', async () => {
     loadProductsMock.mockResolvedValue([
       createEntry({ verticalId: 'vertical-1' }),
     ])
