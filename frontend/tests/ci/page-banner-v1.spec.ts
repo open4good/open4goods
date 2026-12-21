@@ -58,6 +58,19 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(banner.locator('h1')).toHaveCount(1)
         await expect(page.locator('h1:visible')).toHaveCount(1)
 
+        // Every crumb, "Accueil" first, is a 24 px target at least (WCAG 2.5.8, GOU-4713).
+        const crumbHeights = await banner
+          .locator('.category-navigation-breadcrumbs__link')
+          .evaluateAll(links =>
+            links.map(link => link.getBoundingClientRect().height)
+          )
+        if (path !== NOT_FOUND_PATH) {
+          expect(crumbHeights.length).toBeGreaterThan(1)
+        }
+        for (const height of crumbHeights) {
+          expect(height).toBeGreaterThanOrEqual(24)
+        }
+
         const box = await banner.boundingBox()
         if (path.startsWith('/rechercher')) {
           // Counts from the stats fixture, measured with the banner.
