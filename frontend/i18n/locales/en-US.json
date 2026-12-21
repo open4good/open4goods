@@ -3412,31 +3412,6 @@
           "withoutImpactVertical": "Compare {productName} ({brandModel}) in {verticalTitle} for best prices, manuals and key specs on Nudger.",
           "withoutImpactVerticalNoBrand": "Compare {productName} in {verticalTitle} for best prices, manuals and key specs on Nudger."
         }
-      },
-      "social": {
-        "title": {
-          "withImpact": {
-            "full": "{productName} rated {score}/20: prices, highlights and alternatives",
-            "compact": "{productName}: rated {score}/20 on Nudger",
-            "minimal": "{productName}: {score}/20"
-          },
-          "withoutImpact": {
-            "full": "{productName}: pricing, key specs, and alternatives on Nudger",
-            "compact": "{productName}: compare prices and key specs",
-            "minimal": "{productName}"
-          },
-          "noCategory": {
-            "full": "{productName} : Best prices and history",
-            "compact": "{productName} : Best prices and history",
-            "minimal": "{productName} : Best prices and history"
-          }
-        },
-        "description": {
-          "withImpact": "See {productName} at a glance with impact score ({score}/20), best prices and key buying insights.",
-          "withImpactVertical": "Explore {productName} in {verticalTitle} with impact score ({score}/20), prices and key buying insights.",
-          "withoutImpact": "Explore {productName} with best prices, useful highlights and alternatives to choose with confidence.",
-          "withoutImpactVertical": "Explore {productName} in {verticalTitle} with best prices, useful highlights and alternatives."
-        }
       }
     },
     "schema": {
