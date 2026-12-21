@@ -11,6 +11,9 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.IndexedAttribute;
@@ -811,6 +814,63 @@ class ProductSeoMetaServiceTest {
         assertThat(ProductSeoMetaService.cleanModel("EFMH65N1_8011281")).isEqualTo("EFMH65N1");
         assertThat(ProductSeoMetaService.cleanModel("QE55Q60D 2024")).isEqualTo("QE55Q60D 2024");
         assertThat(ProductSeoMetaService.cleanModel("911572124")).isEqualTo("911572124");
+    }
+
+    /** GOU-4753: the trailing reference of washing machines, dishwashers and fridges is still removed. */
+    @ParameterizedTest
+    @CsvSource({
+            "E62LB200S 911572124, E62LB200S",
+            // Beta sample of 21/12/2026: washing machines, then fridges
+            "EW7FI4814DG 914495003, EW7FI4814DG",
+            "EW5F8512AB 914917725, EW5F8512AB",
+            "EW7FI494AD 914565001, EW7FI494AD",
+            "KNA7CD18S 925555066, KNA7CD18S",
+            "RBSFD 5221_994984251, RBSFD 5221",
+            // Narrowest rule: a space is always cut, an underscore after five characters too
+            "EU01 109604, EU01",
+            "ABCDE_109604, ABCDE" })
+    void cleanModelStillRemovesTheTrailingReference(String model, String expected) {
+        assertThat(ProductSeoMetaService.cleanModel(model)).isEqualTo(expected);
+    }
+
+    /** GOU-4753: the model of six Cecotec wine coolers was cut to the range code {@code EU01}. */
+    @ParameterizedTest
+    @ValueSource(strings = { "EU01_100098", "EU01_100099", "EU01_100135", "EU01_109604", "EU01_109605",
+            "EU01_109980", "EU01__109604" })
+    void cleanModelKeepsTheNumberAfterAShortRangeCode(String model) {
+        assertThat(ProductSeoMetaService.cleanModel(model)).isEqualTo(model);
+        assertThat(service.stripManufacturerReference("CECOTEC " + model, product("CECOTEC", model)))
+                .isEqualTo("CECOTEC " + model);
+    }
+
+    @Test
+    void cecotecWineCoolersGetDistinctMetaTitlesAndDescriptions() {
+        // GOU-4753: beta EAN 8435771903250, 8435771903267, 8435771906794, 8447420006489, 8447420006496, 8447420021109
+        Map<String, Integer> volumes = new java.util.LinkedHashMap<>();
+        volumes.put("EU01_100098", 34);
+        volumes.put("EU01_100099", 34);
+        volumes.put("EU01_100135", 39);
+        volumes.put("EU01_109604", 23);
+        volumes.put("EU01_109605", 31);
+        volumes.put("EU01_109980", 31);
+        Set<String> titles = new LinkedHashSet<>();
+        Set<String> descriptions = new LinkedHashSet<>();
+        volumes.forEach((model, volume) -> {
+            Product product = product("CECOTEC", model);
+            number(product, "TOTAL_VOLUME", volume);
+            index(product, "CLASSE_ENERGY", "E");
+            offers(product, 209.0);
+            String title = service.buildMetaTitle(product, null, wineCoolerConfig(), DomainLanguage.fr);
+            String description = service.buildMetaDescription(product, null, wineCoolerConfig(), DomainLanguage.fr);
+
+            assertThat(title).startsWith("Cecotec " + model + " : cave à vin");
+            assertThat(description).startsWith("Cecotec " + model + ", cave à vin : " + volume + " L");
+            titles.add(title);
+            descriptions.add(description);
+        });
+
+        assertThat(titles).hasSize(6).noneMatch(title -> title.startsWith("Cecotec EU01 "));
+        assertThat(descriptions).hasSize(6).noneMatch(description -> description.startsWith("Cecotec EU01,"));
     }
 
     @Test

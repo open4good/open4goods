@@ -39,20 +39,6 @@ export const getImpactLevel = (score: number): VerdictLevel => {
   return 'insufficient'
 }
 
-export const getImpactColor = (level: VerdictLevel): string => {
-  switch (level) {
-    case 'excellent':
-    case 'good':
-      return 'success'
-    case 'fair':
-    case 'poor':
-      return 'warning'
-    case 'insufficient':
-    default:
-      return 'error'
-  }
-}
-
 export const calculateMedianPrice = (
   entries?: ProductPriceHistoryEntryDto[]
 ): number | null => {

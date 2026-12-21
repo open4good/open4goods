@@ -29,7 +29,7 @@ describe('PageHeader', () => {
           subtitle: 'Parmi 11 264 produits évalués',
           meta: '3 produits comparés',
           background: 'image',
-          backgroundImageAssetKey: 'searchBackground',
+          backgroundImageAssetKey: 'contactBackground',
           primaryCta: {
             label: 'Comparer',
             href: '/comparer',

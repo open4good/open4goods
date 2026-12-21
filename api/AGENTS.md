@@ -775,6 +775,10 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   `lastOkAgeMs`, le temps depuis le début de la dernière lecture `OK` (un flux qui n'est plus lu `OK` s'y voit). Au
   niveau du journal, le plus grand de chacun. `maxOkGapMs` est la mesure de GOU-4800 (avant : environ 35 h ; cible :
   26 h au plus).
+- `GET /feed/queue` (rôle admin, GOU-4819) renvoie les datasources en file, dans l'ordre de la file (celles en lecture
+  n'y sont plus) : `[{ datasourceConfigName, feedKeys, queuedAt }]`, `feedKeys` étant les clés `FeedKeys` de ses URL
+  (triées, comme dans `GET /feeds/reads`) et `queuedAt` la date de mise en file en ms. Jamais la datasource ni ses URL,
+  qui portent les clés d'API Awin et Effinity.
 - **Ordre de lecture** : `BatchService.fetchFeeds` (cron `feed.indexation.cron`, ou `POST /feeds`) ne mélange plus
   les flux (`Collections.shuffle` retiré). `FeedReadJournalService.readOrder` met en file les datasources de la plus
   ancienne dernière lecture `OK` à la plus récente ; une datasource lit ses URL à la suite et prend la plus ancienne

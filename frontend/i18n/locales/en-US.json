@@ -859,6 +859,14 @@
           "title": "Independence",
           "body": "The Impact Score calculation does not use affiliate commissions: no merchant can influence a score."
         }
+      },
+      "brands": {
+        "title": "Brands rated in this category",
+        "navigation": "Rated brands",
+        "intro": "A brand's score is the mean ImpactScore of its rated products in the category. Brands are listed from the best score to the lowest; two brands with the same score share the same rank. No commission or merchant takes part in this ranking.",
+        "threshold": "A brand is ranked from {min} rated products.",
+        "score": "{score}/20",
+        "listLabel": "Brands ranked by score"
       }
     },
     "fastFilters": {
@@ -1150,7 +1158,6 @@
           "fair": "Below the median",
           "poor": "Among the lowest ranked"
         },
-        "positionUnavailable": "Position in the category not available",
         "betterThan": "Ranked better than {percent}% of the products rated by Nudger in the {items} category",
         "productsFallback": "products",
         "onlyRated": "Only rated product in its category",
@@ -1582,7 +1589,6 @@
     },
     "title": "Method version history",
     "intro": "The Impact Score evolves. Each method version is dated; a score is only compared with scores of the same version.",
-    "backLink": "← The Impact Score",
     "noDate": "Since the beginning",
     "partial": "In force by category; version 1 remains in force for the others",
     "scopeLabel": "Categories concerned:",
@@ -3411,31 +3417,6 @@
           "withoutImpactNoBrand": "Compare {productName} for best prices, manuals and key specs on Nudger.",
           "withoutImpactVertical": "Compare {productName} ({brandModel}) in {verticalTitle} for best prices, manuals and key specs on Nudger.",
           "withoutImpactVerticalNoBrand": "Compare {productName} in {verticalTitle} for best prices, manuals and key specs on Nudger."
-        }
-      },
-      "social": {
-        "title": {
-          "withImpact": {
-            "full": "{productName} rated {score}/20: prices, highlights and alternatives",
-            "compact": "{productName}: rated {score}/20 on Nudger",
-            "minimal": "{productName}: {score}/20"
-          },
-          "withoutImpact": {
-            "full": "{productName}: pricing, key specs, and alternatives on Nudger",
-            "compact": "{productName}: compare prices and key specs",
-            "minimal": "{productName}"
-          },
-          "noCategory": {
-            "full": "{productName} : Best prices and history",
-            "compact": "{productName} : Best prices and history",
-            "minimal": "{productName} : Best prices and history"
-          }
-        },
-        "description": {
-          "withImpact": "See {productName} at a glance with impact score ({score}/20), best prices and key buying insights.",
-          "withImpactVertical": "Explore {productName} in {verticalTitle} with impact score ({score}/20), prices and key buying insights.",
-          "withoutImpact": "Explore {productName} with best prices, useful highlights and alternatives to choose with confidence.",
-          "withoutImpactVertical": "Explore {productName} in {verticalTitle} with best prices, useful highlights and alternatives."
         }
       }
     },

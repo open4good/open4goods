@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, useSlots } from 'vue'
 import HeroEducationCard from '~/components/shared/ui/HeroEducationCard.vue'
 import TextContent from '~/components/domains/content/TextContent.vue'
-import type { PageHeaderProps, PageHeaderEmits } from './types'
+import type { PageHeaderProps } from './types'
 import { useHeaderSeo } from './composables/useHeaderSeo'
 import { useHeaderA11y } from './composables/useHeaderA11y'
 import { useHeaderLayout } from './composables/useHeaderLayout'
@@ -60,8 +60,6 @@ const props = withDefaults(defineProps<PageHeaderProps>(), {
   ariaLabel: undefined,
   ariaDescribedBy: undefined,
 })
-
-const emit = defineEmits<PageHeaderEmits>()
 
 // === Composables ===
 const { headingLabelId } = useHeaderA11y({
@@ -121,11 +119,6 @@ const hasBannerMedia = () =>
   hasMediaColumn.value &&
   (Boolean(slots.media) ||
     (props.mediaType === 'card' && Boolean(props.heroCard)))
-
-// === Event Handlers ===
-const handlePrimaryCta = () => {
-  emit('cta:primary')
-}
 </script>
 
 <template>
@@ -161,7 +154,6 @@ const handlePrimaryCta = () => {
           :rel="primaryCta.rel"
           color="primary"
           variant="flat"
-          @click="handlePrimaryCta"
         >
           {{ primaryCta.label }}
         </v-btn>
