@@ -61,9 +61,13 @@ defineProps<{
       <tbody>
         <tr v-for="row in rows" :key="row.key" data-testid="metriks-table-row">
           <th scope="row" class="metriks-table__label">
-            <a v-if="row.href" :href="row.href" class="metriks-table__link">{{
-              row.label
-            }}</a>
+            <NuxtLink
+              v-if="row.href"
+              :to="row.href"
+              :prefetch="false"
+              class="metriks-table__link"
+              >{{ row.label }}</NuxtLink
+            >
             <template v-else>{{ row.label }}</template>
             <span v-if="row.sub" class="metriks-table__sub text-body-small">{{
               row.sub

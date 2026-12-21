@@ -4176,7 +4176,7 @@
         "materielnetAndOthers": "Materiel.net and others",
         "other": "Other networks",
         "total": "Total",
-        "totalExcluding": "excluding {networks}, unavailable",
+        "totalExcluding": "excluding {networks}, unavailable | excluding {networks}, unavailable",
         "notes": {
           "error": "unavailable, left out of the total",
           "activating": "revenue being activated",

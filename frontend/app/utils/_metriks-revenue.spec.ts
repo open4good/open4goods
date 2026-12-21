@@ -84,6 +84,13 @@ const REVENUE = ['awin', 'effiliation', 'kwanko', 'tradetracker']
 
 const cents = (value: number) => Math.round(value * 100) / 100
 
+const ALL_REVENUE_IN_ERROR: Partial<Record<string, MetriksSourceStatus>> = {
+  awin: 'error',
+  effiliation: 'error',
+  kwanko: 'error',
+  tradetracker: 'error',
+}
+
 /**
  * Response built as api does (GOU-4573): `days[]` = the networks read, each day rounded to the cent; any
  * revenue network in error leaves the revenue of every day `null`; a network in error has `null` revenue.
@@ -313,6 +320,33 @@ describe('buildNetworkTable', () => {
     )
   })
 
+  it('gives no revenue total, never 0, when no revenue network is read', () => {
+    const table = buildNetworkTable(live(ALL_REVENUE_IN_ERROR), '7j')
+    expect(table.excluded).toEqual([
+      'awin',
+      'effiliation',
+      'kwanko',
+      'tradetracker',
+    ])
+    expect(table.total.generated).toBeNull()
+    expect(table.total.validated).toBeNull()
+    expect(table.total.sales).toBeNull()
+    expect(table.total.previousGenerated).toBeNull()
+    expect(table.total.revenuePerClick).toBeNull()
+    // Clicks still read: those of the rows left (Amazon 21, Materiel.net and others 14).
+    expect(table.total.clicks).toBe(35)
+  })
+
+  it('reads the fallback response of api, every source in error, as unavailable', () => {
+    const table = buildNetworkTable(
+      live({ ...ALL_REVENUE_IN_ERROR, clicks: 'error' }),
+      '28j'
+    )
+    expect(Object.values(table.total).every(value => value === null)).toBe(true)
+    expect(table.rows.every(r => r.generated === null)).toBe(true)
+    expect(table.clicksFailed).toBe(true)
+  })
+
   it('reads unavailable clicks when the outbound clicks are in error', () => {
     const table = buildNetworkTable(live({ clicks: 'error' }), '7j')
     expect(table.clicksFailed).toBe(true)
@@ -454,6 +488,44 @@ describe('buildMerchantTable', () => {
     expect(table?.withoutSale).toBe(0)
   })
 
+  it('names a network in error, whose sales api cannot list', () => {
+    // api sends the clicks of a merchant of a network in error, without commission nor sales.
+    const withKwankoInError = merchantDays.map(day =>
+      day.network === 'kwanko' ? { ...day, commission: null, sales: null } : day
+    )
+    const table = buildMerchantTable(
+      live({ kwanko: 'error' }, { merchantDays: withKwankoInError }),
+      '7j'
+    )
+    expect(table?.excluded).toEqual(['kwanko'])
+    expect(table?.unavailable).toBe(false)
+    expect(table?.rows.map(r => r.merchant)).toEqual([
+      'fnac.com',
+      'cdiscount.com',
+      'ubaldi.com',
+    ])
+  })
+
+  it('is unavailable, not « no sale », when no revenue network is read', () => {
+    const clicksOnly = merchantDays.map(day => ({
+      ...day,
+      commission: null,
+      sales: null,
+    }))
+    const table = buildMerchantTable(
+      live(ALL_REVENUE_IN_ERROR, { merchantDays: clicksOnly }),
+      '7j'
+    )
+    expect(table?.unavailable).toBe(true)
+    expect(table?.excluded).toEqual([
+      'awin',
+      'effiliation',
+      'kwanko',
+      'tradetracker',
+    ])
+    expect(table?.rows).toEqual([])
+  })
+
   it('is unavailable without the merchant list', () => {
     expect(
       buildMerchantTable(live({}, { merchantDays: null }), '7j')
@@ -514,6 +586,30 @@ describe('buildOriginTable', () => {
     expect(buildOriginTable(live({}, { sales: null }), '7j')).toBeNull()
   })
 
+  it('names a network in error, whose sales are missing from the total', () => {
+    const table = buildOriginTable(
+      live({ kwanko: 'error' }, { sales, originClicks }),
+      '7j'
+    )
+    expect(table?.excluded).toEqual(['kwanko'])
+    expect(table?.unavailable).toBe(false)
+    expect(table?.total).toEqual({ sales: 6, commission: 226.2, clicks: 15 })
+  })
+
+  it('gives unknown sales and commissions, never 0, when no revenue network is read', () => {
+    // api lists the sales of the networks read only: none here.
+    const table = buildOriginTable(
+      live(ALL_REVENUE_IN_ERROR, { sales: [], originClicks }),
+      '7j'
+    )
+    expect(table?.unavailable).toBe(true)
+    expect(table?.rows).toEqual([])
+    expect(table?.unattached.sales).toBeNull()
+    expect(table?.unattached.commission).toBeNull()
+    expect(table?.total.sales).toBeNull()
+    expect(table?.total.commission).toBeNull()
+  })
+
   it('keeps an empty unattached row as a real 0', () => {
     const table = buildOriginTable(live(), '1j')
     expect(table?.rows).toEqual([])
@@ -564,5 +660,9 @@ describe('sitePath', () => {
     expect(sitePath('//evil.example')).toBeNull()
     expect(sitePath('javascript:alert(1)')).toBeNull()
     expect(sitePath(null)).toBeNull()
+    // Browsers read `/\\host` and `/<tab>/host` as `//host`, another site.
+    expect(sitePath('/\\evil.com')).toBeNull()
+    expect(sitePath('/\t/evil.com')).toBeNull()
+    expect(sitePath('/a b')).toBeNull()
   })
 })

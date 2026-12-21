@@ -85,6 +85,20 @@ const networkNote = (row: MetriksNetworkRow) =>
         `metriks.revenue.networks.notes.${row.kind === 'clicksOnly' && row.id === 'amazon' ? 'amazon' : row.kind}`
       )
 
+/** A total that cannot be known (networks in error) reads « Indisponible », never 0 or a dash. */
+const known = (value: number | null, shown: string) =>
+  value === null ? t('metriks.unavailable') : shown
+
+/** « hors Awin, Kwanko, indisponibles »: revenue networks in error, left out of a total or a table. */
+const excludedMention = (excluded: string[]) =>
+  excluded.length
+    ? t(
+        'metriks.revenue.networks.totalExcluding',
+        { networks: sourceNames(excluded) },
+        excluded.length
+      )
+    : null
+
 const networkCells = (row: Omit<MetriksNetworkRow, 'id' | 'kind'>) => [
   money(row.generated),
   money(row.validated),
@@ -112,15 +126,22 @@ const networkRows = computed<MetriksTableRow[]>(() =>
 const networkTotal = computed<MetriksTableRow | null>(() => {
   const table = networks.value
   if (!table) return null
+  const { total } = table
   return {
     key: 'total',
     label: t('metriks.revenue.networks.total'),
-    sub: table.excluded.length
-      ? t('metriks.revenue.networks.totalExcluding', {
-          networks: sourceNames(table.excluded),
-        })
-      : null,
-    cells: networkCells(table.total),
+    sub: excludedMention(table.excluded),
+    cells: [
+      known(total.generated, money(total.generated)),
+      known(total.validated, money(total.validated)),
+      known(total.sales, count(total.sales)),
+      known(total.clicks, count(total.clicks)),
+      known(
+        total.generated === null ? null : total.clicks,
+        money(total.revenuePerClick)
+      ),
+      known(total.previousGenerated, money(total.previousGenerated)),
+    ],
   }
 })
 
@@ -188,19 +209,20 @@ const originRows = computed<MetriksTableRow[]>(() => {
   ]
 })
 
-const originTotal = computed<MetriksTableRow | null>(() =>
-  origins.value
-    ? {
-        key: 'total',
-        label: t('metriks.revenue.origins.total'),
-        cells: [
-          count(origins.value.total.sales),
-          money(origins.value.total.commission),
-          count(origins.value.total.clicks),
-        ],
-      }
-    : null
-)
+const originTotal = computed<MetriksTableRow | null>(() => {
+  const total = origins.value?.total
+  if (!total) return null
+  return {
+    key: 'total',
+    label: t('metriks.revenue.origins.total'),
+    sub: excludedMention(origins.value?.excluded ?? []),
+    cells: [
+      known(total.sales, count(total.sales)),
+      known(total.commission, money(total.commission)),
+      count(total.clicks),
+    ],
+  }
+})
 
 const withoutSaleNote = (
   table: 'merchants' | 'origins',
@@ -208,10 +230,38 @@ const withoutSaleNote = (
 ) =>
   count ? t(`metriks.revenue.${table}.withoutSale`, { count }, count) : null
 
-/** Name of the outbound clicks when a sparse list is missing (api lists it only with the clicks read). */
-const unavailableDetail = computed(() =>
-  t('metriks.unavailableSources', { sources: sourceName('clicks') })
+// No note under an unavailable table: its sales are unknown, « clicks without a sale » would be wrong.
+const merchantNote = computed(() =>
+  !merchants.value || merchants.value.unavailable
+    ? null
+    : [
+        excludedMention(merchants.value.excluded),
+        withoutSaleNote('merchants', merchants.value.withoutSale),
+      ]
+        .filter(Boolean)
+        .join(' · ') || null
 )
+
+const originNote = computed(() =>
+  !origins.value || origins.value.unavailable
+    ? null
+    : withoutSaleNote('origins', origins.value.withoutSale)
+)
+
+/**
+ * Why a merchant or origin table is not shown: the outbound clicks in error (api then sends no list), or no
+ * revenue network read while some are in error (no sale known, which is not « no sale »).
+ */
+const tableUnavailable = (
+  table: { unavailable: boolean; excluded: string[] } | null
+) =>
+  !table
+    ? t('metriks.unavailableSources', { sources: sourceName('clicks') })
+    : table.unavailable
+      ? t('metriks.unavailableSources', {
+          sources: sourceNames(table.excluded),
+        })
+      : null
 </script>
 
 <template>
@@ -243,9 +293,9 @@ const unavailableDetail = computed(() =>
         :title="t('metriks.revenue.merchants.title')"
         :columns="merchantColumns"
         :rows="merchantRows"
-        :unavailable="merchants ? null : unavailableDetail"
+        :unavailable="tableUnavailable(merchants)"
         :empty="t('metriks.revenue.noSale')"
-        :note="withoutSaleNote('merchants', merchants?.withoutSale)"
+        :note="merchantNote"
       />
       <MetriksTable
         data-testid="metriks-origins"
@@ -253,8 +303,8 @@ const unavailableDetail = computed(() =>
         :columns="originColumns"
         :rows="originRows"
         :footer="originTotal"
-        :unavailable="origins ? null : unavailableDetail"
-        :note="withoutSaleNote('origins', origins?.withoutSale)"
+        :unavailable="tableUnavailable(origins)"
+        :note="originNote"
       />
     </div>
 

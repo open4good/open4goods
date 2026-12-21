@@ -107,6 +107,9 @@ export interface MetriksTableRow {
   cells: string[]
 }
 
-/** A path of the site (`/televiseurs/…`) as a link target; anything else (full URL, `(none)`) is not linked. */
+/**
+ * A path of the site (`/televiseurs/…`) as a link target; anything else is not linked: full or protocol-relative
+ * URL (`//host`, and `/\host`, which browsers read as `//host`), `(none)`, whitespace (`/\t/host`).
+ */
 export const sitePath = (value: string | null): string | null =>
-  value && /^\/(?!\/)/.test(value) ? value : null
+  value && /^\/(?![/\\])[^\s\\]*$/.test(value) ? value : null

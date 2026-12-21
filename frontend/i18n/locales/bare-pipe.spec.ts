@@ -18,6 +18,7 @@ const PLURAL_KEYS = new Set([
   'components.impactScore.v2.criteria',
   'home.hero.search.partnerLinkLabel',
   'metriks.revenue.merchants.withoutSale',
+  'metriks.revenue.networks.totalExcluding',
   'metriks.revenue.origins.withoutSale',
   'product.docs.pageCount',
   'product.hero.buyBox.compareOffers',

@@ -115,6 +115,19 @@ const revenueKind = (source: MetriksLiveSource): MetriksNetworkRowKind =>
         ? 'activating'
         : 'disabled'
 
+/**
+ * Revenue networks in error, and whether any revenue network was read: api builds `sales[]` and the amounts
+ * of `merchantDays` from the networks read only, so the three tables name the same excluded networks.
+ */
+export const revenueReading = (live: MetriksLiveResponse) => ({
+  excluded: live.sources
+    .filter(source => source.kind === 'revenue' && source.status === 'error')
+    .map(source => source.id),
+  read: live.sources.some(
+    source => source.kind === 'revenue' && source.status === 'ok'
+  ),
+})
+
 const overviewCard = (cards: MetriksCardModel[], id: MetriksCardId) => {
   const card = cards.find(candidate => candidate.id === id)
   if (!card) throw new Error(`metriks: no overview card ${id}`)
@@ -177,10 +190,11 @@ export const buildNetworkTable = (
       previousGenerated: commissions.previous,
     }
   } else {
-    // `days[]` has no revenue while a network is in error: the total adds the networks read.
+    // `days[]` has no revenue while a network is in error: the total adds the networks read, and is unknown
+    // (never 0) when none is read, e.g. the fallback response of api where every source is in error.
     const read = rows.filter(row => row.kind === 'revenue')
     const sum = (pick: (row: MetriksNetworkRow) => number | null) => {
-      const value = addAll(read.map(pick))
+      const value = read.length === 0 ? null : addAll(read.map(pick))
       return value === null ? null : roundCents(value)
     }
     const generated = sum(row => row.generated)
@@ -260,6 +274,10 @@ export interface MetriksMerchantTable {
   rows: MetriksMerchantRow[]
   /** Other merchants clicked over the period, without a sale measured. */
   withoutSale: number
+  /** Revenue networks in error: their sales and commissions are missing from the table. */
+  excluded: string[]
+  /** No revenue network read while some are in error: the sales are unknown, not « none ». */
+  unavailable: boolean
 }
 
 /** `null` when api could not list the merchants (`merchantDays` null). */
@@ -269,6 +287,7 @@ export const buildMerchantTable = (
 ): MetriksMerchantTable | null => {
   if (!live.merchantDays) return null
   const { current } = periodSpans(live.lastDay, period)
+  const { excluded, read } = revenueReading(live)
   const byMerchant = new Map<string, MetriksMerchantRow>()
   for (const day of live.merchantDays) {
     if (!inSpan(day.date, current)) continue
@@ -304,13 +323,15 @@ export const buildMerchantTable = (
       ),
     withoutSale: merchants.filter(row => !sold(row) && (row.clicks ?? 0) > 0)
       .length,
+    excluded,
+    unavailable: excluded.length > 0 && !read,
   }
 }
 
 export interface MetriksOriginRow {
   /** `contentPath` or `originPath` of the click of the sales, `(none)` without path, `null` without click. */
   origin: string | null
-  sales: number
+  sales: number | null
   commission: number | null
   clicks: number | null
 }
@@ -320,9 +341,17 @@ export interface MetriksOriginTable {
   rows: MetriksOriginRow[]
   /** Sales without a click (« Non rattachées »: network without click id). */
   unattached: MetriksOriginRow
-  total: { sales: number; commission: number | null; clicks: number | null }
+  total: {
+    sales: number | null
+    commission: number | null
+    clicks: number | null
+  }
   /** Other pages of origin clicked over the period, without a sale. */
   withoutSale: number
+  /** Revenue networks in error: their sales are missing from the table and its total. */
+  excluded: string[]
+  /** No revenue network read while some are in error: sales and commissions unknown, never 0. */
+  unavailable: boolean
 }
 
 /** `null` when api could not attach the sales to their clicks (`sales` null). */
@@ -332,6 +361,8 @@ export const buildOriginTable = (
 ): MetriksOriginTable | null => {
   if (!live.sales) return null
   const { current } = periodSpans(live.lastDay, period)
+  const { excluded, read } = revenueReading(live)
+  const unavailable = excluded.length > 0 && !read
   const clicksOf = new Map<string, number>()
   for (const day of live.originClicks ?? []) {
     if (inSpan(day.date, current))
@@ -346,7 +377,7 @@ export const buildOriginTable = (
       commission: 0,
       clicks: null,
     }
-    row.sales += 1
+    row.sales = (row.sales ?? 0) + 1
     row.commission = add(row.commission, sale.commission)
     byOrigin.set(sale.origin, row)
   }
@@ -360,12 +391,15 @@ export const buildOriginTable = (
       ...rounded(row),
       clicks: live.originClicks ? (clicksOf.get(row.origin ?? '') ?? 0) : null,
     }))
-    .sort((a, b) => b.sales - a.sales || descending(a.commission, b.commission))
+    .sort(
+      (a, b) =>
+        descending(a.sales, b.sales) || descending(a.commission, b.commission)
+    )
   const unattached = rounded(
     byOrigin.get(null) ?? {
       origin: null,
-      sales: 0,
-      commission: 0,
+      sales: unavailable ? null : 0,
+      commission: unavailable ? null : 0,
       clicks: null,
     }
   )
@@ -374,12 +408,14 @@ export const buildOriginTable = (
     rows,
     unattached,
     total: {
-      sales: rows.reduce((total, row) => total + row.sales, unattached.sales),
+      sales: addAll([...rows, unattached].map(row => row.sales)),
       commission: commission === null ? null : roundCents(commission),
       clicks: live.originClicks ? addAll(rows.map(row => row.clicks)) : null,
     },
     withoutSale: [...clicksOf.entries()].filter(
       ([origin, clicks]) => clicks > 0 && !byOrigin.has(origin)
     ).length,
+    excluded,
+    unavailable,
   }
 }
