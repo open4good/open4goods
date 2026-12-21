@@ -73,10 +73,12 @@ jobs:
               frontend/*) ;;
               *) backend=true ;;
             esac
-            # docs/*: Nuxt renders docs/** (docs collection of frontend/content.config.ts), and the build after merge
-            # no longer lints nor tests it (GOU-4807).
+            # The paths of frontend-ci.yml, whose build after merge no longer lints nor tests (GOU-4807): docs/* (Nuxt
+            # renders docs/**, docs collection of frontend/content.config.ts) and scripts/deploy/* (the vitest
+            # rendered-secrets-env.spec.ts checks the frontend env lines of render-service-secrets.sh).
             case "$f" in
-              frontend/* | verticals/src/main/resources/guides/* | docs/* | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
+              frontend/* | verticals/src/main/resources/guides/* | docs/* | scripts/deploy/* \
+                | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
                 frontend=true ;;
             esac
             case "$f" in

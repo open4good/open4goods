@@ -286,19 +286,22 @@ le workflow ni ce job.
 | ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- |
 | (toujours)          | toute PR                                                                                     | `lint-suite.yml`                 |
 | `backend`           | tout sauf `frontend/**` (`docs/**` compris : un test Maven lit `docs/architecture/`)         | `ci-pr.yml` (build Maven)        |
-| `frontend`          | `frontend/**`, `docs/**` (collection `docs` de Nuxt), `verticals/src/main/resources/guides/**`, `frontend-pr.yml`, `frontend-ci.yml` | `frontend-pr.yml`                |
+| `frontend`          | `frontend/**`, `docs/**` (collection `docs` de Nuxt), `scripts/deploy/**`, `verticals/src/main/resources/guides/**`, `frontend-pr.yml`, `frontend-ci.yml` | `frontend-pr.yml`                |
 | `config`            | tout `*.yml`, `*.yaml`, `*.json`, `*.xml`                                                    | `validate-config-files.yml`      |
 | `agent_runner`      | `agent-runner/**`, `pom.xml` racine, son workflow                                            | `agent-runner-image.yml`         |
 | `integration_tests` | sources et `pom.xml` des modules à `*IT` et de leurs dépendances, `pom.xml` racine, son workflow (détail ci-dessous) | `integration-tests.yml`          |
 
 Une modification de `pr-gate.yml` lance tous les workflows.
 
-- `docs/**` lance le job frontend (GOU-4807) : Nuxt rend les docs, et le
-  build d'après merge ne passe plus ni lint ni tests dessus.
-- `scripts/deploy/**` lance `lint-suite.yml` (shellcheck, comme toute PR) et
-  le job backend, dont les `RenderedSecretsConfigTreeTest` lisent
-  `render-service-secrets.sh` ; rien d'autre ne les teste, avant comme après
-  le merge.
+- Le filtre `frontend` couvre tous les chemins de `frontend-ci.yml`, dont le
+  build d'après merge ne passe plus ni lint ni tests (GOU-4807) : `docs/**`
+  (Nuxt rend les docs) et `scripts/deploy/**`.
+- `scripts/deploy/**` lance donc trois jobs : `lint-suite.yml` (shellcheck,
+  `scripts/tests/infra-secrets.test.sh` et `push-remote-file.test.sh`), le
+  job backend (les `RenderedSecretsConfigTreeTest` des services JVM
+  vérifient les lignes `tree` de `render-service-secrets.sh`) et le job
+  frontend (`frontend/server/utils/rendered-secrets-env.spec.ts` vérifie ses
+  lignes `frontend ... env NUXT_*` contre `runtimeConfig`).
 - Plus de job `verticals` ni de `vertical-config-validation.yml` (GOU-4807) :
   ils relançaient `VerticalYamlValidationTest`, que le job backend joue déjà,
   et chacun de leurs chemins lance le job backend (tout sauf `frontend/**`).
