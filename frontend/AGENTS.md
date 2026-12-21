@@ -190,7 +190,7 @@ paragraph, ancestors included).
   category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
   names the rightmost elements.
-- `tests/ci/page-matrix.spec.ts` (GOU-4809) loads each page × viewport × theme state once and plays all its checks,
+- `tests/ci/page-matrix.spec.ts` (GOU-4809) loads each page x viewport x theme state once and plays all its checks,
   one step per check; the checks are in `page-matrix-checks.ts`. To cover a page, add it to the `paths` of a check in
   `COVERAGE`; a check that changes the page goes after the ones that read it in `CHECKS`. It fails:
   - App bar corners, at scroll 0, light and dark, 390 and 1440 px: when the rounded corners (`--app-bar-radius`) show

@@ -16,7 +16,7 @@ import {
 
 /**
  * One sweep of the pages for the checks of the DA v1 (GOU-4809): banner, app bar corners, dark theme, automatic
- * theme. `COVERAGE` says which check covers which pages, viewports and theme states; each page × viewport × state
+ * theme. `COVERAGE` says which check covers which pages, viewports and theme states; each page x viewport x state
  * is loaded once and plays all its checks, each in its own step, in the order of `CHECKS`. A failed check does not
  * hide the next ones. To cover a page, add it to the list of a check: the load is shared by itself.
  */
@@ -220,7 +220,7 @@ for (const entry of COVERAGE) {
   for (const path of entry.paths) {
     for (const viewport of entry.viewports) {
       for (const state of entry.states) {
-        const title = `${path} (${state}, ${viewport.width} × ${viewport.height} px)`
+        const title = `${path} (${state}, ${viewport.width} x ${viewport.height} px)`
         const load = loads.get(title) ?? {
           path,
           viewport,
