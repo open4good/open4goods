@@ -66,7 +66,7 @@ const ROUTES = [
     siteRoute: '/api/products/8718863046678',
   },
   {
-    // Counts of the search banner meta line (tests/ci/page-banner-v1.spec.ts, GOU-3887).
+    // Counts of the search banner meta line (tests/ci/page-matrix.spec.ts, GOU-3887).
     file: 'stats-categories.json',
     route: '/stats/categories',
     siteRoute: '/api/stats/categories',

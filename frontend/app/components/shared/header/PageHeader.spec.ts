@@ -61,7 +61,7 @@ describe('PageHeader', () => {
       expect(wrapper.find('img').exists()).toBe(false)
 
       // Every block sits in the page column, `.page-banner__inner`, centred in the 1 200 px column of the
-      // page while the banner background stays full width (GOU-4010; measured by tests/ci/page-banner-v1).
+      // page while the banner background stays full width (GOU-4010; measured by tests/ci/page-matrix).
       const column = banner.get('.page-banner__inner')
       expect(column.element.parentElement).toBe(banner.element)
       for (const block of [

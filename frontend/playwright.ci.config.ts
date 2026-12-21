@@ -13,13 +13,20 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   timeout: 30000,
   retries: 0,
-  workers: 1,
+  // One app server and one stub for all of them (GOU-4809). A file runs in one worker, except page-matrix.spec.ts.
+  workers: 4,
   forbidOnly: !!process.env.CI,
   outputDir: 'test-results/ci',
   use: {
     baseURL: APP_URL,
     headless: true,
     trace: 'retain-on-failure',
+    launchOptions: {
+      // The browser reaches the app server only (GOU-4809): `load` and `networkidle` waited forever for the barcode
+      // image of the product page when bwipjs-api.metafloor.com did not answer. The images of static.nudger.fr go
+      // through `/_ipx/` on the app server, which still fetches them.
+      args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+    },
   },
   webServer: [
     {

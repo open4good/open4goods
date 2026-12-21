@@ -1,0 +1,1139 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { expect, test, type Page, type Route } from '@playwright/test'
+
+/**
+ * Checks of page-matrix.spec.ts (GOU-4809): one function per check of the four specs it replaces (page banner,
+ * dark theme, theme switch, app bar corners), assertions unchanged. A check stops at its first failed assertion;
+ * the matrix still runs the next ones. The contrast readings differ on purpose (exclusions, opacity, gradients).
+ */
+export type Theme = 'light' | 'dark'
+
+export interface Visit {
+  page: Page
+  path: string
+  width: number
+  /** Theme the page must end up in. */
+  theme: Theme
+  status: number | undefined
+  /** Server HTML, read only for the checks that declare `readsHtml`. */
+  html: string
+}
+
+export interface Check {
+  title: string
+  run: (visit: Visit) => Promise<void>
+  readsHtml?: boolean
+}
+
+export const THEME_COOKIE = 'open4goods-preferred-theme'
+export const NOT_FOUND_PATH = '/cette-page-nexiste-pas-gou4007'
+export const PRODUCT_PATH =
+  '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+
+const THEME_CLASSES = {
+  light: 'v-theme--nudger-v1',
+  dark: 'v-theme--dark-v1',
+} as const
+
+// ---------------------------------------------------------------------------------------------------------------
+// Theme of the page (GOU-3961, GOU-4089)
+
+// Theme class of the root, and the background variable seen by the root and by `:root`: a mixed page
+// has the class of one theme and the `:root` variables of the other.
+const readTheme = (page: Page) =>
+  page.evaluate(() => {
+    const app = document.querySelector('.v-application')!
+    const variable = (element: Element) =>
+      getComputedStyle(element).getPropertyValue('--v-theme-background').trim()
+    return {
+      classes: [...app.classList].filter(name => name.startsWith('v-theme--')),
+      appBackground: variable(app),
+      rootBackground: variable(document.documentElement),
+    }
+  })
+
+export const expectWholePage = async (page: Page, theme: Theme) => {
+  await expect
+    .poll(async () => (await readTheme(page)).classes)
+    .toEqual([THEME_CLASSES[theme]])
+  const { appBackground, rootBackground } = await readTheme(page)
+  expect(appBackground).toBe(rootBackground)
+}
+
+export const switchTheme = (page: Page, theme: Theme) =>
+  page.evaluate(
+    value => {
+      const app = (
+        document.querySelector('#__nuxt') as Element & {
+          __vue_app__: {
+            config: {
+              globalProperties: {
+                $vuetify: { theme: { global: { name: { value: string } } } }
+              }
+            }
+          }
+        }
+      ).__vue_app__
+      app.config.globalProperties.$vuetify.theme.global.name.value = value
+    },
+    THEME_CLASSES[theme].replace('v-theme--', '')
+  )
+
+// Theme classes inside the alternatives section, scrolled into view so that it hydrates: sections hydrated on
+// scroll (`hydrateOnVisible`) keep the server HTML until then (GOU-4089).
+export const expectAlternativesTheme = async (page: Page, theme: Theme) => {
+  const section = page.locator('#alternatives')
+  await section.scrollIntoViewIfNeeded()
+  await expect(section.locator('.v-card').first()).toBeVisible()
+  await expect
+    .poll(() =>
+      section.evaluate(element => [
+        ...new Set(
+          [element, ...element.querySelectorAll('[class*="v-theme--"]')]
+            .flatMap(node => [...node.classList])
+            .filter(name => name.startsWith('v-theme--'))
+        ),
+      ])
+    )
+    .toEqual([THEME_CLASSES[theme]])
+}
+
+const themeCookie = async (page: Page) =>
+  (await page.context().cookies()).find(cookie => cookie.name === THEME_COOKIE)
+    ?.value ?? null
+
+export const expectServerTheme = (html: string, theme: Theme) =>
+  expect(/class="v-application([^"]*)"/.exec(html)?.[1] ?? '').toContain(
+    THEME_CLASSES[theme]
+  )
+
+// Navigates and returns the HTML the server sent for the document. The body is kept from the
+// intercepted fetch, not read from the browser afterwards: Chromium drops the body of a document the
+// page has navigated away from, and `response.text()` after `networkidle` then fails (GOU-3995).
+export const gotoAndReadHtml = async (page: Page, path: string) => {
+  let html: string | undefined
+  const handler = async (route: Route) => {
+    const request = route.request()
+    if (
+      html !== undefined ||
+      !request.isNavigationRequest() ||
+      request.frame() !== page.mainFrame()
+    ) {
+      return route.fallback()
+    }
+    const response = await route.fetch()
+    html = await response.text()
+    await route.fulfill({ response })
+  }
+  const matcher = (url: URL) => url.pathname === path
+  await page.route(matcher, handler)
+  try {
+    const response = await page.goto(path, { waitUntil: 'networkidle' })
+    if (html === undefined) {
+      throw new Error(
+        `The navigation to ${path} was not intercepted (from service worker: ${response?.fromServiceWorker()})`
+      )
+    }
+    return { status: response?.status(), html }
+  } finally {
+    await page.unroute(matcher, handler)
+  }
+}
+
+/** The server cannot know the system preference: it renders the first page light, the client switches it. */
+const darkSystem = async ({ page, path, width, status, html }: Visit) => {
+  expect(status).toBe(200)
+  expectServerTheme(html, 'light')
+  await expectWholePage(page, 'dark')
+  expect(await themeCookie(page)).toBe('dark')
+  await test.info().attach(`dark${path.replace(/\W/g, '-')}${width}`, {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  })
+}
+
+/** The cookie stored by the first page gets the next one rendered dark by the server, without any switch. */
+const nextPageDark = async ({ page, path }: Visit) => {
+  const next = await gotoAndReadHtml(page, path)
+  expect(next.status).toBe(200)
+  expectServerTheme(next.html, 'dark')
+  await expectWholePage(page, 'dark')
+}
+
+const lightSystem = async ({ page }: Visit) => {
+  await expectWholePage(page, 'light')
+  expect(await themeCookie(page)).toBeNull()
+}
+
+const cookieWins = async ({ page, theme, html }: Visit) => {
+  expectServerTheme(html, theme)
+  await expectWholePage(page, theme)
+  expect(await themeCookie(page)).toBe(theme)
+}
+
+const alternatives = async ({ page }: Visit) => {
+  await expectWholePage(page, 'dark')
+  await expectAlternativesTheme(page, 'dark')
+}
+
+// Scope attributes (`data-v-…`) of the scoped styles that apply to an element.
+const scopeIds = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate(element =>
+      element.getAttributeNames().filter(name => name.startsWith('data-v-'))
+    )
+
+/**
+ * A section rendered through a fragment (`VThemeProvider`) loses the scope attribute of the page on its root
+ * element, and with it the page styles of that root (GOU-4087).
+ */
+const lateScopes = async ({ page }: Visit) => {
+  const pageScope = await scopeIds(page, '.category-page__filters-cta')
+  expect(pageScope).toHaveLength(1)
+  expect(await scopeIds(page, '.category-page__assistant-cta')).toEqual(
+    expect.arrayContaining(pageScope)
+  )
+  await expect(
+    page.locator('.category-page__assistant-cta').first()
+  ).not.toHaveCSS('box-shadow', 'none')
+  expect(await scopeIds(page, '.category-page__pagination')).toEqual(
+    expect.arrayContaining(pageScope)
+  )
+
+  const sidebarScope = await scopeIds(page, '.category-page__filters-extra')
+  expect(sidebarScope).toHaveLength(1)
+  expect(await scopeIds(page, '.category-page__documentation-block')).toEqual(
+    expect.arrayContaining(sidebarScope)
+  )
+}
+
+// WCAG contrast of each visible category chip under the home search: computed text colour over the chip
+// fills, composited down to the first opaque one.
+const chipContrasts = (page: Page) =>
+  page.locator('.category-badges-row__chip:visible').evaluateAll(chips => {
+    // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
+    const rgba = (value: string) => {
+      const scale = value.startsWith('color(srgb') ? 255 : 1
+      const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+        Number
+      )
+      return { rgb: [r, g, b].map(c => c * scale), a }
+    }
+    const mix = (top: number[], under: number[], a: number) =>
+      top.map((c, i) => c * a + under[i]! * (1 - a))
+    const luminance = (rgb: number[]) =>
+      rgb
+        .map(c => c / 255)
+        .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+
+    return chips.map(chip => {
+      const fills: Array<ReturnType<typeof rgba>> = []
+      for (
+        let node: Element | null = chip;
+        node && (fills.at(-1)?.a ?? 0) <= 0.99;
+        node = node.parentElement
+      ) {
+        const fill = rgba(getComputedStyle(node).backgroundColor)
+        if (fill.a > 0) fills.push(fill)
+      }
+      const background = fills.reduceRight(
+        (under, fill) => mix(fill.rgb, under, fill.a),
+        [255, 255, 255]
+      )
+      const text = rgba(getComputedStyle(chip).color)
+      const [high, low] = [
+        luminance(mix(text.rgb, background, text.a)),
+        luminance(background),
+      ].sort((x, y) => y - x)
+      return {
+        label: chip.textContent?.trim(),
+        ratio: Number(((high! + 0.05) / (low! + 0.05)).toFixed(2)),
+      }
+    })
+  })
+
+const underAA = (contrasts: Array<{ label?: string; ratio: number }>) =>
+  contrasts.filter(({ ratio }) => ratio < 4.5)
+
+/**
+ * Category chips under the home search: `text-neutral-secondary` is no Vuetify class, so "Toutes les catégories"
+ * kept #000000 on #0F172A in dark (1.18:1, GOU-3989) and #EEEEEE on #F4F4F4 in light (1.05:1); the other chips
+ * were #00A1C2 on #F4F4F4 in light (2.78:1, GOU-4135). At rest, then with the last chip hovered.
+ */
+const homeChips = async ({ page, theme }: Visit) => {
+  await expectWholePage(page, theme)
+
+  const chips = page.locator('.category-badges-row__chip:visible')
+  await expect(chips.last()).toBeVisible()
+  const atRest = await chipContrasts(page)
+  expect(atRest.length).toBeGreaterThan(1)
+  expect(underAA(atRest)).toEqual([])
+
+  await chips.last().hover()
+  await expect(chips.last()).toHaveClass(/category-badges-row__chip--lifted/)
+  expect(underAA(await chipContrasts(page))).toEqual([])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Dark A complete (docs/design/mode-sombre.md, choices 2 and 4, GOU-3893)
+
+// Light surfaces kept on purpose: the action colour (couleurs.md rule 2), the white frame of product photos
+// (mockup `carte-produit.html`), energy classes, note pastilles and score bars, the active chip on the gradient
+// (couleurs.md § 4.2) and loaders.
+const KEPT_LIGHT = [
+  '.product-card__media-wrapper',
+  '.product-gallery-wrapper',
+  '.energy-class-arrow',
+  '.impact-score-note__dot',
+  '.impact-score-panel__fill',
+  '.page-banner__chip',
+  '.v-progress-linear',
+].join(', ')
+
+const { themes: COLOUR_ROLES } = JSON.parse(
+  readFileSync(
+    resolve(process.cwd(), '../docs/design/outils/couleurs-roles.json'),
+    'utf8'
+  )
+) as { themes: Record<string, Record<string, string>> }
+const ACTION_FILLS = [
+  COLOUR_ROLES['sombre-a']!['action.bg']!,
+  COLOUR_ROLES['sombre-a']!['action.bg-hover']!,
+]
+
+// Lazy sections and reveal animations render once scrolled into view.
+const scrollThrough = async (page: Page) => {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+      window.scrollTo(0, y)
+      await new Promise(done => setTimeout(done, 80))
+    }
+    window.scrollTo(0, 0)
+  })
+  await page.waitForTimeout(800)
+}
+
+// An entrance transition measured half way (snackbar, reveal on scroll) blends the text with the page under it:
+// wait for the running finite animations and transitions to end (GOU-4148). Loaders run forever and are skipped.
+const settleAnimations = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          animation =>
+            animation.playState === 'running' &&
+            Number.isFinite(
+              Number(animation.effect?.getComputedTiming().endTime ?? Infinity)
+            )
+        )
+        .map(animation => animation.finished.catch(() => undefined))
+    )
+  )
+
+// Fails on a light surface (relative luminance over 0.25) or a visible text under the WCAG 2.x AA threshold.
+const expectDarkA = async (page: Page) => {
+  await settleAnimations(page)
+  const { result: failures, measured } = await page.evaluate(
+    ({ keptLight, actionFills }) => {
+      // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
+      const rgba = (value: string) => {
+        const scale = value.startsWith('color(srgb') ? 255 : 1
+        const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+          Number
+        )
+        return { rgb: [r, g, b].map(c => c * scale), a }
+      }
+      const mix = (top: number[], under: number[], a: number) =>
+        top.map((c, i) => c * a + under[i]! * (1 - a))
+      const luminance = (rgb: number[]) =>
+        rgb
+          .map(c => c / 255)
+          .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+      const hex = (rgb: number[]) =>
+        `#${rgb.map(c => Math.round(c).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+      const opacity = (element: Element) => {
+        let value = 1
+        for (
+          let node: Element | null = element;
+          node;
+          node = node.parentElement
+        ) {
+          value *= Number(getComputedStyle(node).opacity)
+        }
+        return value
+      }
+      const shown = (element: Element) =>
+        element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== 'hidden' &&
+        opacity(element) > 0.35
+      const label = (element: Element) =>
+        `${element.tagName.toLowerCase()}.${[...element.classList].slice(0, 3).join('.')}`
+      const result: string[] = []
+      let measured = 0
+
+      for (const element of document.body.querySelectorAll('*')) {
+        if (
+          element.closest(
+            `svg, img, picture, video, iframe, canvas, ${keptLight}`
+          )
+        ) {
+          continue
+        }
+        const style = getComputedStyle(element)
+        const box = element.getBoundingClientRect()
+        if (box.width < 6 || box.height < 6 || box.width * box.height < 150) {
+          continue
+        }
+
+        // Light surface: a fill, or a stop of a gradient, that a dark theme should not paint.
+        const fills = [
+          style.backgroundColor,
+          ...(style.backgroundImage.match(/rgba?\([^)]+\)/g) ?? []),
+        ].map(rgba)
+        const light = fills.find(
+          fill =>
+            fill.a >= 0.35 &&
+            luminance(fill.rgb) > 0.25 &&
+            !actionFills.includes(hex(fill.rgb))
+        )
+        if (light && shown(element)) {
+          result.push(`surface ${label(element)} ${hex(light.rgb)}`)
+        }
+
+        // Text: its colour blended with the opacity of its nodes, over its fills down to the first opaque one.
+        const text = [...element.childNodes]
+          .filter(node => node.nodeType === Node.TEXT_NODE)
+          .map(node => node.textContent?.trim())
+          .join('')
+        if (
+          !text ||
+          !shown(element) ||
+          element.closest(
+            '[aria-hidden="true"], :disabled, [aria-disabled="true"]'
+          )
+        ) {
+          continue
+        }
+        const fg = rgba(style.color)
+        fg.a *= opacity(element)
+        const layers: Array<ReturnType<typeof rgba>> = []
+        let onImage = false
+        for (
+          let node: Element | null = element;
+          node && (layers.at(-1)?.a ?? 0) <= 0.99;
+          node = node.parentElement
+        ) {
+          const nodeStyle = getComputedStyle(node)
+          // A gradient or a photo is measured stop by stop elsewhere (contraste-degrade.mjs).
+          if (nodeStyle.backgroundImage !== 'none') onImage = true
+          const fill = rgba(nodeStyle.backgroundColor)
+          if (fill.a > 0) layers.push(fill)
+        }
+        if (onImage) continue
+        measured += 1
+        const bg = layers.reduceRight(
+          (under, fill) => mix(fill.rgb, under, fill.a),
+          [255, 255, 255]
+        )
+        const [high, low] = [
+          luminance(mix(fg.rgb, bg, fg.a)),
+          luminance(bg),
+        ].sort((x, y) => y - x)
+        const ratio = (high! + 0.05) / (low! + 0.05)
+        const size = parseFloat(style.fontSize)
+        const large =
+          size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
+        if (ratio < (large ? 3 : 4.5)) {
+          result.push(
+            `text ${label(element)} "${text.slice(0, 40)}" ${ratio.toFixed(2)}:1`
+          )
+        }
+      }
+      return { result, measured }
+    },
+    { keptLight: KEPT_LIGHT, actionFills: ACTION_FILLS }
+  )
+  expect(failures).toEqual([])
+  // The texts are read: a page left on a gradient or an error would pass with nothing measured.
+  expect(measured).toBeGreaterThan(20)
+}
+
+const darkA = async ({ page }: Visit) => {
+  await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark-v1/)
+  await scrollThrough(page)
+  await expectDarkA(page)
+}
+
+/**
+ * Dark system, no cookie (GOU-4086): the server renders the light theme and the client switches once
+ * hydrated. A section hydrated on scroll (`hydrateOnVisible`) hydrates afterwards, and Vue does not patch
+ * classes at hydration: it kept the light theme class of the server HTML, like the icons of the published
+ * editorial block of `/televiseurs` (`CategoryHubEditorial`, hydrated on scroll, GOU-4605). The filtered
+ * listing covers the lazily hydrated filters sidebar (GOU-4088).
+ */
+const darkSystemHydration = async ({ page, path }: Visit) => {
+  await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark-v1/)
+  await scrollThrough(page)
+
+  if (path === '/televiseurs') {
+    const hubIcons = page.locator('.category-hub__link .v-icon')
+    await expect(hubIcons.first()).toBeAttached()
+    for (const icon of await hubIcons.all()) {
+      await expect(icon).toHaveClass(/v-theme--dark-v1/)
+    }
+  }
+  const lightThemed = await page.evaluate(() =>
+    [...document.querySelectorAll('.v-theme--nudger-v1')].map(
+      element =>
+        `${element.tagName.toLowerCase()}.${[...element.classList].slice(0, 3).join('.')}`
+    )
+  )
+  expect(lightThemed).toEqual([])
+  await expectDarkA(page)
+}
+
+// GOU-4137: the offline-ready snackbar shows once the service worker has cached the app, too late or too early
+// for the page checks above depending on the run. It is forced here, through the state the service worker sets
+// (`useState('pwa-offline-ready')`), and must keep the state surface of couleurs.md: no light surface in dark A.
+// GOU-4139: the client error toast of `app.vue` (`useState('client-error-toast')`) shows only on an error; it is
+// forced the same way and takes the error state surface.
+const stateSnackbar =
+  (snackbarCase: {
+    selector: string
+    stateKey: string
+    value: boolean | string
+    state: 'success' | 'error'
+  }) =>
+  async ({ page, theme }: Visit) => {
+    await expect(page.locator('.v-application')).toHaveClass(
+      new RegExp(THEME_CLASSES[theme])
+    )
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#__nuxt') as
+        | (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } })
+        | null
+      return root?.__vue_app__?.$nuxt?.isHydrating === false
+    })
+    await page.evaluate(({ stateKey: key, value }) => {
+      const root = document.querySelector('#__nuxt') as Element & {
+        __vue_app__: {
+          $nuxt: { payload: { state: Record<string, unknown> } }
+        }
+      }
+      root.__vue_app__.$nuxt.payload.state[key] = value
+    }, snackbarCase)
+
+    const snackbar = page.locator(snackbarCase.selector)
+    await expect(snackbar).toBeVisible()
+    const roles = COLOUR_ROLES[theme === 'dark' ? 'sombre-a' : 'clair']!
+    const rgb = (hex: string) =>
+      `rgb(${[1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+    await expect(snackbar).toHaveCSS(
+      'background-color',
+      rgb(roles[`state.${snackbarCase.state}.bg`]!)
+    )
+    await expect(snackbar).toHaveCSS(
+      'color',
+      rgb(roles[`state.${snackbarCase.state}.text`]!)
+    )
+    // The colours are final before the entrance transition ends: the text is measured once fully opaque.
+    await expect
+      .poll(() =>
+        snackbar.evaluate(element => {
+          let value = 1
+          for (
+            let node: Element | null = element;
+            node;
+            node = node.parentElement
+          ) {
+            value *= Number(getComputedStyle(node).opacity)
+          }
+          return value
+        })
+      )
+      .toBe(1)
+    if (theme === 'dark') {
+      await expectDarkA(page)
+    }
+  }
+
+const offlineSnackbar = async (visit: Visit) => {
+  const selector = '[data-test="pwa-offline-ready"] .v-snackbar__wrapper'
+  await stateSnackbar({
+    selector,
+    stateKey: '$spwa-offline-ready',
+    value: true,
+    state: 'success',
+  })(visit)
+  // It closes by itself (4 s) and would be measured with the error toast, forced next on the same page.
+  await visit.page.locator(selector).waitFor({ state: 'hidden' })
+}
+
+const errorToast = stateSnackbar({
+  selector: '[data-test="client-error-toast"] .v-snackbar__wrapper',
+  stateKey: '$sclient-error-toast',
+  value: 'Erreur de test (GOU-4139)',
+  state: 'error',
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Page banner of the DA v1 (docs/design/bandeau-en-tete.md, choice 9 A, GOU-3887)
+
+const SEARCH_BANNER_MAX_HEIGHT = 213
+// Without a query, measured with the v1 title on two lines in the 1 200 px page column (GOU-4010). The v2 title,
+// on by default since GOU-4820, takes one line: 209 px.
+const SEARCH_NO_QUERY_BANNER_MAX_HEIGHT = 259
+
+/**
+ * White banner with a rule: one banner, one h1, no background image, the 213 px of the mockup at 1440 px on the
+ * search, and every text of the banner (on the 404, of the content under it too) at AA.
+ */
+const banner = async ({ page, path, width }: Visit) => {
+  const banner = page.getByTestId('page-banner')
+  await expect(banner).toHaveCount(1)
+  await expect(banner).toHaveClass(/page-banner--plain/)
+  await expect(banner.locator('h1')).toHaveCount(1)
+  await expect(page.locator('h1:visible')).toHaveCount(1)
+
+  // Every crumb, "Accueil" first, is a 24 px target at least (WCAG 2.5.8, GOU-4713).
+  const crumbHeights = await banner
+    .locator('.category-navigation-breadcrumbs__link')
+    .evaluateAll(links =>
+      links.map(link => link.getBoundingClientRect().height)
+    )
+  if (path !== NOT_FOUND_PATH) {
+    expect(crumbHeights.length).toBeGreaterThan(1)
+  }
+  for (const height of crumbHeights) {
+    expect(height).toBeGreaterThanOrEqual(24)
+  }
+
+  const box = await banner.boundingBox()
+  if (path.startsWith('/rechercher')) {
+    // Without a query, the catalogue counts of the stats fixture; with one, the counts of its results
+    // (search v2, on by default since GOU-4820).
+    await expect(banner.locator('.page-banner__meta')).toContainText(
+      path === '/rechercher' ? /11\s876/ : /910 non notés/
+    )
+  }
+  // The 213 px of bandeau-en-tete.md are measured on the " lave-linge " search (GOU-4010).
+  if (path === '/rechercher?q=lave-linge' && width === 1440) {
+    expect(box!.height).toBeLessThanOrEqual(SEARCH_BANNER_MAX_HEIGHT)
+  }
+  if (path === '/rechercher' && width === 1440) {
+    expect(box!.height).toBeLessThanOrEqual(SEARCH_NO_QUERY_BANNER_MAX_HEIGHT)
+  }
+
+  // Every visible text of the banner (WCAG 2.x), its colour blended with its alpha and the opacity of
+  // the nodes up to its first fill, over its translucent fills composited down to the first opaque one.
+  // On the 404, the content under the banner too: category chips and buttons (GOU-4141).
+  const scope =
+    path === NOT_FOUND_PATH
+      ? page.locator('[data-testid="page-banner"], .error-page-v1')
+      : banner
+  if (path === NOT_FOUND_PATH) {
+    await expect(scope).toHaveCount(2)
+  }
+  const failures = await scope.evaluateAll(roots => {
+    const rgba = (value: string) => {
+      const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+        Number
+      )
+      return { rgb: [r, g, b], a }
+    }
+    const mix = (top: number[], under: number[], a: number) =>
+      top.map((c, i) => c * a + under[i]! * (1 - a))
+    const luminance = (rgb: number[]) =>
+      rgb
+        .map(c => c / 255)
+        .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+    const result: string[] = []
+    for (const element of roots.flatMap(root => [
+      root,
+      ...root.querySelectorAll('*'),
+    ])) {
+      const style = getComputedStyle(element)
+      const text = [...element.childNodes]
+        .filter(node => node.nodeType === Node.TEXT_NODE)
+        .map(node => node.textContent?.trim())
+        .join('')
+      if (
+        !text ||
+        !element.getClientRects().length ||
+        style.visibility === 'hidden'
+      ) {
+        continue
+      }
+      const fg = rgba(style.color)
+      const fills: Array<ReturnType<typeof rgba>> = []
+      for (
+        let node: Element | null = element;
+        node && (fills.at(-1)?.a ?? 0) <= 0.99;
+        node = node.parentElement
+      ) {
+        const fill = rgba(getComputedStyle(node).backgroundColor)
+        fg.a *=
+          fills.length || fill.a > 0
+            ? 1
+            : Number(getComputedStyle(node).opacity)
+        if (fill.a > 0) fills.push(fill)
+      }
+      const bg = fills.reduceRight(
+        (under, fill) => mix(fill.rgb, under, fill.a),
+        [255, 255, 255]
+      )
+      const [high, low] = [
+        luminance(mix(fg.rgb, bg, fg.a)),
+        luminance(bg),
+      ].sort((x, y) => y - x)
+      const ratio = (high! + 0.05) / (low! + 0.05)
+      const size = parseFloat(style.fontSize)
+      const large =
+        size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
+      if (fg.a > 0 && ratio < (large ? 3 : 4.5)) {
+        result.push(
+          `${element.className || element.tagName} "${text.slice(0, 40)}" ${ratio.toFixed(2)}:1`
+        )
+      }
+    }
+    return result
+  })
+  expect(failures).toEqual([])
+}
+
+/**
+ * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
+ * content edge of the page column (1 200 px, 16 px gutter), 136 px at 1440 px. Under 1 216 px
+ * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
+ * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages
+ * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). Two pages are full width (choice B of
+ * GOU-4593): the category page v2 (GOU-4714, on by default since GOU-4715) and the search page v2 (on by default
+ * since GOU-4820); their edge is the banner padding at every width. Fails when a block of the banner, or from
+ * 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls sideways.
+ */
+const COLUMN_WIDTH = 1200
+const COLUMN_GUTTER = 16
+// Fluid content, no page column: comparison table.
+const FLUID_CONTENT_PAGES = ['/comparer']
+// Full width: the page column is the window (`--layout-content-max-width: 100vw`). Category page v2 (GOU-4715)
+// and search page v2 (GOU-4820).
+const FULL_WIDTH_PAGES = ['/televiseurs', '/rechercher?q=lave-linge']
+const BANNER_BLOCKS = [
+  '.page-banner__breadcrumbs .category-navigation-breadcrumbs__link',
+  '.page-banner__title',
+  '.page-banner__meta',
+  '.page-banner__intro',
+  // The one action: the sub-category chips of the category banner, or the action slot.
+  '.page-banner__chip',
+  '.page-banner__action > *',
+]
+const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
+const contentEdge = (width: number, fullWidth = false) =>
+  fullWidth
+    ? paddingEdge(width)
+    : Math.max(paddingEdge(width), (width - COLUMN_WIDTH) / 2 + COLUMN_GUTTER)
+
+const bannerColumn = async ({ page, path }: Visit) => {
+  const layout = await page.evaluate(blocks => {
+    const banner = document.querySelector<HTMLElement>('.page-banner')!
+    const results = document.querySelector<HTMLElement>(
+      '.search-page__results, .category-page__container, .page-column'
+    )
+    return {
+      viewport: document.documentElement.clientWidth,
+      overflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      banner: banner.getBoundingClientRect().toJSON(),
+      blocks: blocks.flatMap(selector => {
+        const element = banner.querySelector(selector)
+        return element
+          ? [{ selector, left: element.getBoundingClientRect().left }]
+          : []
+      }),
+      results: results
+        ? results.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(results).paddingLeft)
+        : null,
+    }
+  }, BANNER_BLOCKS)
+
+  expect(layout.overflow).toBeLessThanOrEqual(0)
+  expect(layout.banner.left).toBe(0)
+  expect(layout.banner.width).toBe(layout.viewport)
+  expect(layout.blocks.map(block => block.selector)).toEqual(
+    expect.arrayContaining(
+      path === '/televiseurs'
+        ? [...BANNER_BLOCKS.slice(0, 2), '.page-banner__chip']
+        : BANNER_BLOCKS.slice(0, 2)
+    )
+  )
+  const edge = contentEdge(layout.viewport, FULL_WIDTH_PAGES.includes(path))
+  for (const block of layout.blocks) {
+    expect(
+      Math.abs(block.left - edge),
+      `${block.selector} at ${block.left} px`
+    ).toBeLessThanOrEqual(1)
+  }
+  if (!FLUID_CONTENT_PAGES.includes(path)) {
+    expect(layout.results, 'page content container').not.toBeNull()
+  }
+  if (layout.results !== null && layout.viewport >= 1216) {
+    expect(Math.abs(layout.results - edge)).toBeLessThanOrEqual(1)
+  }
+}
+
+/**
+ * Wide layout of the accessibility mode (`applyAccessibilityLayout`): the containers take the window minus twice
+ * the gap, the banner follows them, the category banner (GOU-4020) as the plain one (GOU-4021). Fails when the
+ * title of the banner and the content edge of the page are more than 1 px apart, or when the page scrolls sideways.
+ * It changes the page: it runs last on its load.
+ */
+const wideLayout = async ({ page }: Visit) => {
+  const layout = await page.evaluate(() => {
+    const root = document.documentElement
+    root.style.fontSize = '120%'
+    root.classList.add('accessibility-layout', 'accessibility-layout--wide')
+    const container = document.querySelector<HTMLElement>(
+      '.search-page__results, .category-page__container, .page-column'
+    )!
+    return {
+      overflow: root.scrollWidth - root.clientWidth,
+      title: document
+        .querySelector('.page-banner .page-banner__title')!
+        .getBoundingClientRect().left,
+      content:
+        container.getBoundingClientRect().left +
+        parseFloat(getComputedStyle(container).paddingLeft),
+    }
+  })
+
+  expect(layout.overflow).toBeLessThanOrEqual(0)
+  expect(Math.abs(layout.title - layout.content)).toBeLessThanOrEqual(1)
+}
+
+/**
+ * List view of the category page in the page column (GOU-4073), rendered by the list card B since GOU-4362
+ * (`ListProductCard`). Fails when no card renders (stubbed `/products/cards`), when a card is wider than its
+ * box or its grid cell, or when a price or the compare button leaves the card or its price box: they would be cut.
+ */
+const listCards = async ({ page }: Visit) => {
+  const cards = page.locator('.list-product-card')
+  await expect(cards.first()).toBeVisible()
+
+  const layout = await cards.evaluateAll(elements => {
+    const failures: string[] = []
+    elements.forEach((card, index) => {
+      const box = card.getBoundingClientRect()
+      const cell = card
+        .closest('.list-product-grid__cell')!
+        .getBoundingClientRect()
+      const outside = (inner: DOMRect, outer: DOMRect) =>
+        inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5
+      if (card.scrollWidth > card.clientWidth) {
+        failures.push(
+          `card ${index}: ${card.scrollWidth - card.clientWidth} px wider than its box`
+        )
+      }
+      if (outside(box, cell)) failures.push(`card ${index}: out of its cell`)
+      for (const part of card.querySelectorAll(
+        '.product-price-rows__amount, .list-product-card__compare'
+      )) {
+        const rect = part.getBoundingClientRect()
+        const priceBox = part.closest('.product-price-rows')
+        if (
+          outside(rect, box) ||
+          (priceBox && outside(rect, priceBox.getBoundingClientRect())) ||
+          part.scrollWidth > part.clientWidth
+        ) {
+          failures.push(`card ${index}: ${part.className} cut`)
+        }
+      }
+    })
+    return {
+      cards: elements.length,
+      prices: elements.filter(card =>
+        card.querySelector('.product-price-rows__amount')
+      ).length,
+      failures,
+    }
+  })
+
+  expect(layout.cards).toBeGreaterThan(0)
+  // The stubbed cards all carry a new offer: a card without its price would hide a cut.
+  expect(layout.prices).toBe(layout.cards)
+  expect(layout.failures).toEqual([])
+}
+
+/**
+ * Error page of the DA v1 (GOU-4007): a 404 keeps its status in SSR, its search field becomes the action of
+ * the banner and the category links follow the banner. Fails when the search or the categories move, when
+ * the old status card is still rendered, or when the hydrated app bar hides the title of the banner, or when the
+ * categories leave its content edge.
+ */
+const notFoundLayout = async ({ page, status }: Visit) => {
+  expect(status).toBe(404)
+
+  const banner = page.getByTestId('page-banner')
+  await expect(banner.locator('h1')).toHaveText(
+    'Nous ne trouvons pas cette page'
+  )
+  await expect(
+    banner.locator('.page-banner__action').getByTestId('error-page-search')
+  ).toHaveAttribute('action', '/rechercher')
+  await expect(page.locator('.error-page__status-card')).toHaveCount(0)
+
+  const categories = page.getByTestId('error-page-categories')
+  expect(await categories.locator('a').count()).toBeGreaterThan(0)
+  await expect(
+    banner.locator('[data-testid="error-page-categories"]')
+  ).toHaveCount(0)
+  const [appBarBox, titleBox, bannerBox, categoriesBox] = await Promise.all([
+    page.locator('.main-menu-app-bar').boundingBox(),
+    banner.locator('h1').boundingBox(),
+    banner.boundingBox(),
+    categories.boundingBox(),
+  ])
+  expect(titleBox!.y).toBeGreaterThanOrEqual(appBarBox!.y + appBarBox!.height)
+  expect(categoriesBox!.y).toBeGreaterThanOrEqual(
+    bannerBox!.y + bannerBox!.height
+  )
+  expect(Math.abs(categoriesBox!.x - titleBox!.x)).toBeLessThanOrEqual(1)
+}
+
+/**
+ * Placeholder of the 404 search (GOU-4147): Vuetify dims it to 0.38 (light) and 0.5 (dark), 1.85:1 and
+ * 3.29:1 in the v1 themes. Fails when the placeholder of the focused, empty field, its colour blended with its
+ * alpha and opacity over the fills of the field composited down to the first opaque one, is under 4.5:1, or
+ * when the placeholder shows under the label of the field before the focus.
+ */
+const notFoundPlaceholder = async ({ page }: Visit) => {
+  const input = page.locator(
+    '[data-testid="error-page-search"] input[name="q"]'
+  )
+  // Before the focus the label sits in the field: Vuetify hides the placeholder under it.
+  expect(
+    await input.evaluate(
+      element => getComputedStyle(element, '::placeholder').opacity
+    )
+  ).toBe('0')
+  await input.click()
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('')
+
+  const { ratio, opacity } = await input.evaluate(element => {
+    const rgba = (value: string) => {
+      const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+        Number
+      )
+      return { rgb: [r, g, b], a }
+    }
+    const mix = (top: number[], under: number[], a: number) =>
+      top.map((c, i) => c * a + under[i]! * (1 - a))
+    const luminance = (rgb: number[]) =>
+      rgb
+        .map(c => c / 255)
+        .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+    const placeholder = getComputedStyle(element, '::placeholder')
+    const fg = rgba(placeholder.color)
+    fg.a *= Number(placeholder.opacity)
+    const fills: Array<ReturnType<typeof rgba>> = []
+    for (
+      let node: Element | null = element;
+      node && (fills.at(-1)?.a ?? 0) <= 0.99;
+      node = node.parentElement
+    ) {
+      const fill = rgba(getComputedStyle(node).backgroundColor)
+      if (fill.a > 0) fills.push(fill)
+    }
+    const bg = fills.reduceRight(
+      (under, fill) => mix(fill.rgb, under, fill.a),
+      [255, 255, 255]
+    )
+    const [high, low] = [luminance(mix(fg.rgb, bg, fg.a)), luminance(bg)].sort(
+      (x, y) => y - x
+    )
+    return {
+      ratio: (high! + 0.05) / (low! + 0.05),
+      opacity: Number(placeholder.opacity),
+    }
+  })
+
+  expect(opacity).toBe(1)
+  expect(ratio).toBeGreaterThanOrEqual(4.5)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rounded bottom corners of the app bar, at scroll 0
+
+// Largest gap of a channel. The gradient and the image of `/categories` move by 5 at most over the 20 px
+// compared; the page background and the white banner are 11 apart, in light and in dark.
+const TOLERANCE = 6
+
+type Point = [x: number, y: number]
+
+const readPixels = async (page: Page, points: Point[]) => {
+  const { width } = page.viewportSize()!
+  const png = await page.screenshot({
+    clip: { x: 0, y: 0, width, height: 200 },
+    animations: 'disabled',
+  })
+  // Decoded in a blank page, out of the CSP of the app.
+  const decoder = await page.context().newPage()
+  const pixels = await decoder.evaluate(
+    async ({ base64, points }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${base64}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      return points.map(([x, y]) => [
+        ...context.getImageData(x, y, 1, 1).data.slice(0, 3),
+      ])
+    },
+    { base64: png.toString('base64'), points }
+  )
+  await decoder.close()
+  return pixels
+}
+
+const distance = (a: number[], b: number[]) =>
+  Math.max(...a.map((channel, i) => Math.abs(channel - b[i]!)))
+
+/**
+ * Fails when a corner shows another colour than the surface just under the bar (the grey page background over the
+ * gradient of the home page, for instance). Read on pixels: a shadow or a border image painted outside the box is
+ * not in the DOM geometry.
+ */
+const appBarCorners = async ({ page }: Visit) => {
+  // The server HTML of the home page holds a fallback without background, the hero comes at hydration.
+  await expect(page.locator('.home-hero-fallback')).toHaveCount(0)
+  // The shadow of the bar darkens the surface by a varying amount, the reading progress of a
+  // guide draws a line under the bar.
+  const style = await page.addStyleTag({
+    content: `.main-menu-app-bar { box-shadow: none !important }
+            .v-progress-linear { visibility: hidden !important }`,
+  })
+
+  try {
+    const bar = (await page.locator('.main-menu-app-bar').boundingBox())!
+    const bottom = bar.y + bar.height
+    // Outside the 40 px radius, and above the content, which starts 8 px higher than the bottom of the bar
+    // at 390 px.
+    const corner = bottom - 12
+    const right = await page.evaluate(
+      () => document.documentElement.clientWidth - 3
+    )
+    const [left, underLeft, rightCorner, underRight] = await readPixels(page, [
+      [2, corner],
+      [2, bottom + 8],
+      [right, corner],
+      [right, bottom + 8],
+    ])
+    expect(distance(left!, underLeft!)).toBeLessThanOrEqual(TOLERANCE)
+    expect(distance(rightCorner!, underRight!)).toBeLessThanOrEqual(TOLERANCE)
+  } finally {
+    // The next checks of this load read the page without it.
+    await style.evaluate(element => (element as Element).remove())
+  }
+}
+
+/** A banner that is not flush with the bar (inside the article card, the docs column, a container) has no shadow. */
+const detachedBanner = async ({ page }: Visit) => {
+  await expect(page.getByTestId('page-banner')).toHaveCSS('box-shadow', 'none')
+}
+
+/**
+ * In the order they run on a shared load: the server HTML and the theme, the readings at scroll 0, the checks that
+ * scroll, those that change the page (hover, focus, forced state, wide layout), then the second navigation.
+ */
+export const CHECKS = {
+  cookieWins: {
+    title: 'the cookie wins over the system',
+    run: cookieWins,
+    readsHtml: true,
+  },
+  darkSystem: {
+    title: 'a dark system without cookie gets a dark page throughout',
+    run: darkSystem,
+    readsHtml: true,
+  },
+  lightSystem: {
+    title: 'a light system stays light, no cookie stored',
+    run: lightSystem,
+  },
+  lateScopes: {
+    title: 'sections hydrated late keep the scoped styles of the page',
+    run: lateScopes,
+  },
+  banner: { title: 'white banner with a rule, texts at AA', run: banner },
+  bannerColumn: {
+    title: 'banner content on the page column',
+    run: bannerColumn,
+  },
+  listCards: {
+    title: 'each list card fits in the page column',
+    run: listCards,
+  },
+  notFoundLayout: {
+    title: '404 search in the banner, categories under it',
+    run: notFoundLayout,
+  },
+  detachedBanner: {
+    title: 'detached banner without shadow',
+    run: detachedBanner,
+  },
+  appBarCorners: {
+    title: 'the page runs under the corners of the app bar',
+    run: appBarCorners,
+  },
+  alternatives: {
+    title: 'alternatives hydrated on scroll are dark',
+    run: alternatives,
+  },
+  darkSystemHydration: {
+    title: 'no light theme left once scrolled, no text under AA',
+    run: darkSystemHydration,
+  },
+  darkA: {
+    title: 'no light surface nor text under AA in dark A',
+    run: darkA,
+  },
+  homeChips: {
+    title: 'category chips at AA, at rest and hovered',
+    run: homeChips,
+  },
+  notFoundPlaceholder: {
+    title: '404 search placeholder at AA',
+    run: notFoundPlaceholder,
+  },
+  offlineSnackbar: {
+    title: 'offline-ready snackbar on its state surface',
+    run: offlineSnackbar,
+  },
+  errorToast: {
+    title: 'client error toast on its state surface',
+    run: errorToast,
+  },
+  wideLayout: {
+    title: 'banner on the content edge in the wide layout',
+    run: wideLayout,
+  },
+  nextPageDark: {
+    title: 'the next page is rendered dark by the server',
+    run: nextPageDark,
+  },
+} satisfies Record<string, Check>
+
+export type CheckName = keyof typeof CHECKS

@@ -57,7 +57,7 @@ Relevé sur le build de production, DA v1 servie, cookie sombre, à 390 et 1440 
 - Boutons à dégradé de l'accueil : couleur d'action (règles 2, 3 et 7 de [`couleurs.md`](couleurs.md)).
 - Sous-titres translucides (liste des sous-catégories) et bouton " Ajouté " de la comparaison : opaques.
 
-Clair gardé exprès en sombre : couleur d'action, cadre blanc des photos produit (comme la maquette `carte-produit.html`), classes énergie, pastilles et barres de note, puce active sur le dégradé ([`couleurs.md`](couleurs.md) § 4.2). Garde-fou : `frontend/tests/ci/dark-theme-v1.spec.ts`.
+Clair gardé exprès en sombre : couleur d'action, cadre blanc des photos produit (comme la maquette `carte-produit.html`), classes énergie, pastilles et barres de note, puce active sur le dégradé ([`couleurs.md`](couleurs.md) § 4.2). Garde-fou : `frontend/tests/ci/page-matrix.spec.ts`.
 
 ### Fiche produit, clair et sombre (GOU-4090)
 
