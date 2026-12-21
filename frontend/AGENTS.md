@@ -394,11 +394,20 @@ Every downstream call should be wrapped in a thin service that:
   sends `runtimeConfig.metriksApiKey` raw in `Authorization` to `metriksApiUrl` (server only); the page
   fetches it client-side, computes the cards in `app/utils/_metriks-overview.ts` and keeps the period in
   `?periode=1j|7j|28j`. Sub-pages render inside `components/metriks/MetriksShell.vue` (header, period, tabs,
-  loader and load error). `/metriks/revenus` and `/metriks/trafic` (GOU-4576) read the same response through
+  loader and load error of `/live` through `components/metriks/MetriksSourceFrame.vue`). A sub-page that does
+  not read `/live` passes neither `live` nor `status` and `:period-selector="false"` when its figures have their
+  own window. The tabs are not `exact`: Vuetify then compares the query too, and a URL without `?periode=`
+  selected no tab (GOU-4577). `/metriks/revenus` and `/metriks/trafic` (GOU-4576) read the same response through
   `app/utils/_metriks-revenue.ts` and `_metriks-traffic.ts`: the total of the network table comes from
   `buildOverviewCards`, so it equals the overview card; a network in error reads "Indisponible" and is left out
   of the total with a mention. Their tables render through `components/metriks/MetriksTable.vue` (scrolls inside
-  its card at 390 px).
+  its card at 390 px); the other sub-pages reuse it.
+- The other `/metriks` sub-pages (GOU-4577) read the Metriks schema 2.0 events through
+  `server/utils/metriks-events.ts`: `/api/metriks/{seo,seo-templates,functional,system,psi}` from api
+  (`metriksApiUrl`, `metriksApiKey`) and `/api/metriks/css` from front-api (`apiUrl`, `metriksFrontApiKey`),
+  key raw in `Authorization`. A success stays one hour in the Nitro cache (`defineCachedFunction`, no SWR); a
+  missing key (503) or an upstream failure, non-JSON body included (502), throws, so it is never cached, and the
+  page writes "Indisponible" with the name of the source (`components/metriks/MetriksSourceFrame.vue`), never 0.
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by
