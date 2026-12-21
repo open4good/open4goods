@@ -19,6 +19,10 @@ jobs:
           distribution: "temurin"
           java-version: "21"
           cache: "maven"
+          # Logs each artifact fetched from Maven Central (setup-java adds -ntp otherwise): with a complete cache,
+          # `Downloading from central` never appears (GOU-4807).
+          show-download-progress: true
 
+      # -T 1C, like the release (GOU-4807).
       - name: Build and Test
-        run: mvn --batch-mode --update-snapshots install
+        run: mvn --batch-mode --update-snapshots -T 1C install

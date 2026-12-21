@@ -15,10 +15,13 @@ automatiques sans bloquer un correctif livré à la main.
 
 Les deux workflows sont `active`. Chacun a trois jobs :
 
-1. `build` : build et tests (Maven ; ou lint,
-   generate, tests et build Nuxt avec les contrôles ABI et `.output`). Il ne
-   lit aucun secret. Il publie le livrable en artefact (archive tar, gardée
-   3 jours).
+1. `build` : build seul (GOU-4807). Maven
+   `-T 1C install -DskipTests`, ou `pnpm build` Nuxt avec les budgets (chunk
+   d'entrée, feuilles CSS), les contrôles ABI et `.output` et le smoke SSR.
+   Les tests ont déjà tourné sur le même commit dans le `PR gate` de la PR
+   puis dans la merge queue (`merge_group`) ; la release les relance tous
+   (`releaseDeployProd.yml`, inchangé). Il ne lit aucun secret. Il publie le
+   livrable en artefact (archive tar, gardée 3 jours).
 2. `deploy` (`needs: build`, `environment: beta`) : récupère l'artefact,
    rend les secrets de l'environnement `beta` sur l'hôte et publie.
 3. `beta-smoke` (`needs: deploy`, `environment: beta`) : contrôle de fiches
@@ -67,7 +70,7 @@ déploiement backend.
 Variable de dépôt (Settings > Secrets and variables > Actions > Variables),
 posée par Ops au besoin :
 
-- `true` : un `push` sur `main` lance toujours `build` (build et tests),
+- `true` : un `push` sur `main` lance toujours `build` (build seul),
   mais le job `deploy` est `skipped`. Une annotation et le résumé du run
   indiquent "Beta deploy freeze".
 - absente ou toute autre valeur : déploiement normal au merge.
@@ -217,7 +220,7 @@ node frontend/scripts/release-notes.mjs --all --since v1.0.54 \
 - **Bêta** (`frontend-ci.yml`) : checkout `fetch-depth: 0`,
   `filter: blob:none` et `fetch-tags: true` (historique et tags, sans le
   contenu des fichiers hors de l'arbre extrait), puis `--all` avant
-  `pnpm generate` et `pnpm build`. Aucun autre chemin ne construit le frontend
+  `pnpm build`. Aucun autre chemin ne construit le frontend
   de la bêta : `testAndPublishBeta.yml` exclut `frontend/**`, et aucun
   Dockerfile ne construit le frontend. Un push de tag ne lance pas
   `frontend-ci.yml` : la bêta affiche un nouveau tag au déploiement frontend
@@ -312,13 +315,25 @@ le workflow ni ce job.
 | ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- |
 | (toujours)          | toute PR                                                                                     | `lint-suite.yml`                 |
 | `backend`           | tout sauf `frontend/**` (`docs/**` compris : un test Maven lit `docs/architecture/`)         | `ci-pr.yml` (build Maven)        |
-| `frontend`          | `frontend/**`, `verticals/src/main/resources/guides/**`, `frontend-pr.yml`, `frontend-ci.yml` | `frontend-pr.yml`                |
-| `verticals`         | YAML de `verticals/src/main/resources/`, tests Java de `verticals`, modèle `vertical`, son workflow | `vertical-config-validation.yml` |
+| `frontend`          | `frontend/**`, `docs/**` (collection `docs` de Nuxt), `scripts/deploy/**`, `verticals/src/main/resources/guides/**`, `frontend-pr.yml`, `frontend-ci.yml` | `frontend-pr.yml`                |
 | `config`            | tout `*.yml`, `*.yaml`, `*.json`, `*.xml`                                                    | `validate-config-files.yml`      |
 | `agent_runner`      | `agent-runner/**`, `pom.xml` racine, son workflow                                            | `agent-runner-image.yml`         |
 | `integration_tests` | sources et `pom.xml` des modules à `*IT` et de leurs dépendances, `pom.xml` racine, son workflow (détail ci-dessous) | `integration-tests.yml`          |
 
 Une modification de `pr-gate.yml` lance tous les workflows.
+
+- Le filtre `frontend` couvre tous les chemins de `frontend-ci.yml`, dont le
+  build d'après merge ne passe plus ni lint ni tests (GOU-4807) : `docs/**`
+  (Nuxt rend les docs) et `scripts/deploy/**`.
+- `scripts/deploy/**` lance donc trois jobs : `lint-suite.yml` (shellcheck,
+  `scripts/tests/infra-secrets.test.sh` et `push-remote-file.test.sh`), le
+  job backend (les `RenderedSecretsConfigTreeTest` des services JVM
+  vérifient les lignes `tree` de `render-service-secrets.sh`) et le job
+  frontend (`frontend/server/utils/rendered-secrets-env.spec.ts` vérifie ses
+  lignes `frontend ... env NUXT_*` contre `runtimeConfig`).
+- Plus de job `verticals` ni de `vertical-config-validation.yml` (GOU-4807) :
+  ils relançaient `VerticalYamlValidationTest`, que le job backend joue déjà,
+  et chacun de leurs chemins lance le job backend (tout sauf `frontend/**`).
 
 3. Job `PR gate` (`if: always()`) : rouge si un job est `failure` ou
    `cancelled`, ou `skipped` alors que ses chemins ont changé ; un job sauté
@@ -367,14 +382,46 @@ pas.
   (`apps`), surtout le démarrage d'Elasticsearch par classe ; cache Maven de
   `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
 - **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
-  `pom.xml`), au run de `main` qui la manque, en pratique
-  `testAndPublishBeta.yml`, et ne le complète jamais ensuite. Ce run ne lance
-  pas le profil `it` : une étape y résout `maven-failsafe-plugin` et ses
-  dépendances quand le cache est créé. Sans elle, chaque jambe téléchargeait
-  failsafe sur Maven Central et tombait sur des 429 (18 runs du 07/12 au
-  21/12/2026). Une entrée déjà écrite sans failsafe ne se corrige qu'au
-  changement suivant d'un `pom.xml`, ou en la supprimant
-  (`gh cache delete <clé>`) avant un run bêta.
+  `pom.xml`), au run de `main` qui la manque, et ne le complète jamais
+  ensuite. Le seul workflow sur `push` vers `main` qui l'écrit est
+  `testAndPublishBeta.yml` (`vertical-config-validation.yml`, qui pouvait
+  écrire le premier un cache réduit à `-pl verticals -am`, est supprimé,
+  GOU-4807). À la main, un `workflow_dispatch` sur `main` de
+  `integration-tests.yml` écrirait un cache réduit à ses modules s'il passait
+  avant le run bêta d'une clé neuve ; la release tourne sur un tag, son cache
+  reste dans la portée du tag.
+  - Le run bêta construit sans tests (`install -DskipTests`, GOU-4807) : les
+    classes de test compilent, donc les dépendances de test entrent dans le
+    cache. Quand le cache est créé (`cache-hit` faux), l'étape suivante y
+    ajoute ce que seul un run de tests résout :
+    - `maven-failsafe-plugin` et ses dépendances (profil `it`, que ce run ne
+      lance pas). Sans lui, chaque jambe téléchargeait failsafe sur Maven
+      Central et tombait sur des 429 (18 runs du 07/12 au 21/12/2026) ;
+    - ce que surefire et failsafe résolvent dans chaque module au moment de
+      forker : leur provider JUnit avec ses propres dépendances
+      (`junit-platform-launcher` 1.14.4 pour la 3.6.1) et les moteurs que
+      demande le classpath de test du module (`junit-vintage-engine` là où
+      JUnit 4 arrive par transitivité). Aucune liste fixe ne suit : les deux
+      plugins passent donc sur chaque module avec un filtre de tag
+      (`-Dgroups`) qu'aucun test ne porte. Chacun forke là où il trouve des
+      classes de test, mais aucun test ne tourne, aucun Elasticsearch ne
+      démarre, et rien n'est réempaqueté (goals
+      `surefire:test failsafe:integration-test` appelés directement).
+  - Preuve (GOU-4807) : un dépôt local vide, rempli par les deux étapes du
+    run bêta seules, suffit hors ligne (`mvn --offline`) à `ci-pr` (une
+    classe de test par module) et aux deux jambes IT. Avec `resolve-plugins`
+    seul, les deux échouent sur `junit-platform-launcher:jar:1.14.4` ; avec
+    le provider ajouté à la main, `ui` échoue encore sur
+    `junit-vintage-engine:jar:6.1.3`.
+  - `ci-pr.yml` et `integration-tests.yml` passent
+    `show-download-progress: true` à `setup-java` (qui ajoute sinon `-ntp`
+    dans `MAVEN_ARGS`) : chaque artefact pris sur Maven Central laisse une
+    ligne `Downloading from central` dans le log. Cache complet : aucun
+    artefact de test ni de plugin dans ces lignes. `io.grpc:grpc-bom:1.85.1.pom`
+    y revient à chaque run, pour une raison sans rapport avec le cache.
+  - Une entrée déjà écrite sans failsafe ne se corrige qu'au changement
+    suivant d'un `pom.xml`, ou en la supprimant (`gh cache delete <clé>`)
+    avant un run bêta.
 - **En local** :
   `mvn -Pit verify -pl services/product-repository -am -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false`
   (Docker requis ; `-Dit.test=<Classe>` pour une seule classe). Avec `-am`,
