@@ -52,6 +52,9 @@ The `verticals` module stores YAML configuration describing product verticals.
   `ovenEnergyConsumptionCycle`, the lower oven mode checked against the efficiency index, GOU-4622).
 - The catalogue keeps names, synonyms, parser, mappings, scoring and comparison rules. `preferredSources` and
   `referentials.icecat` are refused there; EPREL, ETIM and Wikidata referentials stay.
+- A score that the api batch sets and no matrix lists (`BRAND_RELIABILITY`) still has its catalogue entry, without
+  synonym: front-api reads its `scoreTitle` there for the sort and filter menus, else the menu shows the raw key
+  (GOU-4705).
 - `featuredValues` and `exclusions` of `matrices/_default.yml` apply to every vertical, before those of its matrix.
   The attributes of `_default.yml` do not: each matrix lists all its attributes.
 - `sources` are ranked, first wins a conflict. Source classes: `REGISTRY:{dataset}` (a reference dataset declared

@@ -1,0 +1,37 @@
+# ============================================================================
+# BRAND_RELIABILITY — Brand reliability (Fiabilité de la marque)
+# Maintained: 2026-12-21 (GOU-4705)
+# Type: NUMERIC
+# Purpose: Reliability note of the Baromètre SAV Fnac Darty, set by the api batch on the products of
+#          impactscore.brand-reliability-verticals (GOU-4405) and weighted by brandCriteriasPonderation (GOU-4406).
+# Note: Score only, never extracted from a feed: no synonym, listed in no matrix. This entry gives the labels of
+#       scores.BRAND_RELIABILITY.value (sort and filter menus of the category page).
+# ============================================================================
+
+key: "BRAND_RELIABILITY"
+userBetterIs: "GREATER"
+impactBetterIs: "GREATER"
+faIcon: "mdi-shield-check"
+name:
+  default: "Brand reliability"
+  fr: "Fiabilité de la marque"
+filteringType: "NUMERIC"
+asScore: true
+# Same scoring as BrandReliabilityAggregationService#SCORING of the api: 0-200 scale of the barometer onto 0-5
+scoring:
+  scale:
+    min: 0.0
+    max: 5.0
+  normalization:
+    method: "MINMAX_FIXED"
+    params:
+      fixedMin: 0.0
+      fixedMax: 200.0
+  missingValuePolicy: "NEUTRAL"
+  degenerateDistributionPolicy: "FALLBACK"
+scoreTitle:
+  fr: "Fiabilité de la marque"
+  en: "Brand reliability"
+scoreDescription:
+  fr: "Note de fiabilité de la marque au Baromètre SAV Fnac Darty"
+  en: "Brand reliability note of the Fnac Darty after-sales barometer"

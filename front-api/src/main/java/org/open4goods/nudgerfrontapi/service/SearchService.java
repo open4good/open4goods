@@ -527,6 +527,10 @@ public class SearchService {
             AttributeConfig attributeConfig = config.getAttributesConfig() == null
                     ? null
                     : config.getAttributesConfig().getAttributeConfigByKey(normalizedKey);
+            if (attributeConfig == null) {
+                // A score listed in no matrix (BRAND_RELIABILITY) takes its labels from the catalogue (GOU-4705).
+                attributeConfig = verticalsConfigService.getCatalogAttributeConfig(normalizedKey);
+            }
 
             // Titles and descriptions now rely on attribute metadata when available.
             String title = resolveImpactScoreTitle(attributeConfig, normalizedKey, domainLanguage);
