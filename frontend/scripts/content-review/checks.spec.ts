@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { evaluateChecks, type PageObservation } from './checks'
 import { slugify } from './report'

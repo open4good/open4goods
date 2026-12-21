@@ -402,6 +402,10 @@ Notes :
   `pnpm lint:design` écrit le compteur de la règle de lint de la DA dans le
   résumé du job ; ses avertissements ne bloquent pas (GOU-3880,
   `docs/design/outils/lint/README.md`).
+- `pnpm test --run` (Vitest, GOU-4808) : trois projets sur la même config Vite
+  de Nuxt, `node`, `happy-dom` et `nuxt`, choisis par dossier ou par suffixe
+  (`*.dom.spec.ts`, `*.nuxt.spec.ts`, `frontend/AGENTS.md`). Seul `nuxt` démarre
+  l'app Nuxt avant chaque fichier.
 - Node 24 (GOU-394) : `frontend-ci.yml` et `frontend-pr.yml` fixent
   `actions/setup-node` en `node-version: "24"`, la version du conteneur
   `frontend-ssr` (`node:24`, ABI 137). `pnpm install` compile `better-sqlite3`

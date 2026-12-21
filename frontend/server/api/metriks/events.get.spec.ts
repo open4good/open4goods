@@ -1,4 +1,3 @@
-// @vitest-environment node
 // Routes of the /metriks sub-pages (GOU-4577), mounted on a real H3 app and called over HTTP: api routes send the
 // api Metriks key, the CSS route the front-api one, neither comes back to the browser, and only a success is cached.
 import { once } from 'node:events'
