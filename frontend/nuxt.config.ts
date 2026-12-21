@@ -817,9 +817,9 @@ export default defineNuxtConfig({
       // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
-      // "Top rated" inset after the standfirst of articles and guides (DA lot 3, GOU-4641). Off by default;
-      // NUXT_PUBLIC_TOP_RATED_INSET_ENABLED=true at the train after the merge, removed once the lab check is clean.
-      topRatedInsetEnabled: false,
+      // "Top rated" inset after the standfirst of articles and guides (DA lot 3, GOU-4641). On by default
+      // (GOU-4643); NUXT_PUBLIC_TOP_RATED_INSET_ENABLED=false hides it, flag removed once the lab check is clean.
+      topRatedInsetEnabled: true,
       // Search results of the DA phase 4, lot 5a (GOU-4709): reduced banner, one-line group headers, compact list bar,
       // full width. Off by default (current page); NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=true on beta only, removed by 5c.
       searchPageV2Enabled: false,
