@@ -252,7 +252,7 @@ prod.
 et dans `offersCount` jusqu'à la prochaine agrégation : il n'y a pas de `price.oldestOfferAt` (option C1 de GOU-2987,
 non retenue). `get_category_stats` n'est pas modifié.
 
-`PriceExpirySweepServiceIT` (Testcontainers, job de PR « Integration tests ») se lance avec la commande de sa Javadoc.
+`PriceExpirySweepServiceIT` (Testcontainers, job de PR "Integration tests") se lance avec la commande de sa Javadoc.
 Il couvre la meilleure offre périmée remplacée par une offre fraîche plus chère, la fiche dont toutes les offres ont
 expiré, le `noop` d'une fiche agrégée entre la lecture et l'écriture, et les fiches saines ou mortes non sélectionnées.
 
@@ -573,7 +573,7 @@ curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/ba
 curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/batch/backfill/decitre-purge/restore?backupFile=decitre-purge-20261116T220000Z.jsonl"
 ```
 
-Le test d'intégration `BackfillEngineIT` (Testcontainers, job de PR « Integration tests ») se lance avec la commande de
+Le test d'intégration `BackfillEngineIT` (Testcontainers, job de PR "Integration tests") se lance avec la commande de
 sa Javadoc. Il couvre le dry-run, l'écriture (le reste du `_source` est identique), la restauration,
 l'arrêt suivi de la reprise et le PIT expiré.
 
@@ -627,7 +627,7 @@ curl -H "Authorization: $O4G_INTERNAL_API_KEY" https://api.nudger.fr/batch/backf
 curl -X POST -H "Authorization: $O4G_INTERNAL_API_KEY" "https://api.nudger.fr/batch/backfill/nature?dryRun=false"
 ```
 
-`NatureBackfillIT` (Testcontainers, job de PR « Integration tests ») couvre :
+`NatureBackfillIT` (Testcontainers, job de PR "Integration tests") couvre :
 - le dry-run (comptes par seuil et exemple) ;
 - l'écriture (seul `nature` change, et seulement sur les produits du périmètre) ;
 - le second passage, qui n'écrit rien ;
