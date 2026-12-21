@@ -4,21 +4,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 import org.open4goods.api.config.yml.OfferExpiryProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.services.FeedReadJournalService;
+import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
+import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+
 /**
  * GOU-4803: the expiry of offers by feed read is off without configuration, and its three modes bind, including the
- * YAML {@code off} and {@code on} that YAML reads as booleans.
+ * YAML {@code off} and {@code on} that YAML reads as booleans. The sweep by feed read exists in dry run and on only.
  */
 class OfferExpiryConfigTest {
 
@@ -28,7 +34,23 @@ class OfferExpiryConfigTest {
 	private ApplicationContextRunner runner() {
 		return new ApplicationContextRunner().withUserConfiguration(OfferExpiryConfig.class)
 				.withBean(FeedReadJournalService.class,
-						() -> new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC()));
+						() -> new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC()))
+				.withBean(ProductRepository.class, () -> Mockito.mock(ProductRepository.class))
+				.withBean(ElasticsearchClient.class, () -> Mockito.mock(ElasticsearchClient.class));
+	}
+
+	/** In off nothing runs: no sweep bean, whatever way off is written. */
+	@Test
+	void theSweepExistsInDryRunAndOnOnly() {
+		runner().run(context -> assertThat(context).doesNotHaveBean(FeedReadSweepService.class));
+		for (String off : new String[] { "off", "false", "OFF" }) {
+			runner().withPropertyValues("api.offer-expiry.by-feed-read=" + off)
+					.run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(FeedReadSweepService.class));
+		}
+		for (String on : new String[] { "dry-run", "on", "true" }) {
+			runner().withPropertyValues("api.offer-expiry.by-feed-read=" + on, "api.offer-expiry.sweep-page-size=200")
+					.run(context -> assertThat(context).hasSingleBean(FeedReadSweepService.class));
+		}
 	}
 
 	@Test
@@ -36,6 +58,9 @@ class OfferExpiryConfigTest {
 		runner().run(context -> {
 			assertThat(context.getBean(OfferExpiryProperties.class).getByFeedRead()).isEqualTo(Mode.OFF);
 			assertThat(context.getBean(OfferExpiryProperties.class).getMinVolumeRatio()).isEqualTo(0.7);
+			assertThat(context.getBean(OfferExpiryProperties.class).getSettleTimeout()).isEqualTo(Duration.ofHours(6));
+			assertThat(context.getBean(OfferExpiryProperties.class).getSweepInterval()).isEqualTo(Duration.ofMinutes(5));
+			assertThat(context.getBean(OfferExpiryProperties.class).getSweepPageSize()).isEqualTo(500);
 			assertThat(context.getBean(OfferExpiryByFeedRead.class).storesOfferPerFeed()).isFalse();
 		});
 	}

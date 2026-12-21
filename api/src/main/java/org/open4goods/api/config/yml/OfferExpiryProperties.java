@@ -1,5 +1,7 @@
 package org.open4goods.api.config.yml;
 
+import java.time.Duration;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -29,6 +31,18 @@ public class OfferExpiryProperties {
 	 */
 	private double minVolumeRatio = 0.7;
 
+	/**
+	 * Longest wait, after the end of an {@code OK} read, for its fragments to be aggregated: past it, the read is never
+	 * settled and its offers expire with the next valid read of the feed.
+	 */
+	private Duration settleTimeout = Duration.ofHours(6);
+
+	/** Delay between two checks of the settled reads, whose valid ones are swept (dry run and on). */
+	private Duration sweepInterval = Duration.ofMinutes(5);
+
+	/** Products read, and updated in mode on, per page of the sweep of a feed. */
+	private int sweepPageSize = 500;
+
 	public Mode getByFeedRead() {
 		return byFeedRead;
 	}
@@ -43,5 +57,29 @@ public class OfferExpiryProperties {
 
 	public void setMinVolumeRatio(double minVolumeRatio) {
 		this.minVolumeRatio = minVolumeRatio;
+	}
+
+	public Duration getSettleTimeout() {
+		return settleTimeout;
+	}
+
+	public void setSettleTimeout(Duration settleTimeout) {
+		this.settleTimeout = settleTimeout;
+	}
+
+	public Duration getSweepInterval() {
+		return sweepInterval;
+	}
+
+	public void setSweepInterval(Duration sweepInterval) {
+		this.sweepInterval = sweepInterval;
+	}
+
+	public int getSweepPageSize() {
+		return sweepPageSize;
+	}
+
+	public void setSweepPageSize(int sweepPageSize) {
+		this.sweepPageSize = sweepPageSize;
 	}
 }

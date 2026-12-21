@@ -7,6 +7,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -94,6 +95,15 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	private final Map<String, List<PendingRead>> pendingReads = new HashMap<>();
 
+	/** Settled reads kept until drained. */
+	private static final int MAX_SETTLED_READS = 1_000;
+
+	/** Reads settled since the last {@link #drainSettledReads()}, guarded by {@code this}. */
+	private final List<SettledRead> settledReads = new ArrayList<>();
+
+	/** Longest wait for the fragments of a read; {@code null}: no limit. */
+	private volatile Duration settleTimeout;
+
 	/**
 	 * Creates the journal and reads back its file. A missing file starts an empty journal; an unreadable one is
 	 * renamed {@code <name>.corrupt-<epoch ms>} first, so that it is kept for analysis and not overwritten.
@@ -143,7 +153,7 @@ public class FeedReadJournalService implements FeedReadListener {
 			FragmentProgress progress = fragmentProgress;
 			if (progress != null) {
 				List<PendingRead> pending = pendingReads.computeIfAbsent(feedKey, key -> new ArrayList<>());
-				pending.add(new PendingRead(startedAt, progress.queuedFragments()));
+				pending.add(new PendingRead(startedAt, ended.endedAt(), progress.queuedFragments()));
 				// A read no longer among the kept OK reads has nothing left to settle
 				if (pending.size() > KEPT_OK_READS) {
 					pending.remove(0);
@@ -171,8 +181,19 @@ public class FeedReadJournalService implements FeedReadListener {
 	}
 
 	/**
+	 * Bounds the wait for the fragments of a read (GOU-4803): a read not settled within this time after its end never
+	 * is, its offers expire with the next valid read of its feed.
+	 *
+	 * @param settleTimeout the longest wait, {@code null} for no limit
+	 */
+	public void setSettleTimeout(Duration settleTimeout) {
+		this.settleTimeout = settleTimeout;
+	}
+
+	/**
 	 * Settles the {@code OK} reads whose fragments, queued before their end, are all aggregated (GOU-4803): they get
-	 * {@link FeedRead#settledAt()}, written to the journal file. Only a settled read can make offers expire.
+	 * {@link FeedRead#settledAt()}, written to the journal file. Only a settled read can make offers expire. A read
+	 * waiting longer than {@link #setSettleTimeout} is given up.
 	 */
 	public synchronized void settleReads() {
 		FragmentProgress progress = fragmentProgress;
@@ -189,6 +210,11 @@ public class FeedReadJournalService implements FeedReadListener {
 				if (read.queuedThrough() <= aggregatedThrough) {
 					reads.remove();
 					settled |= settle(entry.getKey(), read.startedAt(), now);
+				} else if (settleTimeout != null && now - read.endedAt() > settleTimeout.toMillis()) {
+					reads.remove();
+					logger.warn("Feed read of {} started at {} not settled {} after its end ({} fragments left before "
+							+ "it): deferred to the next read of the feed", entry.getKey(), read.startedAt(),
+							settleTimeout, read.queuedThrough() - aggregatedThrough);
 				}
 			}
 			if (entry.getValue().isEmpty()) {
@@ -216,8 +242,25 @@ public class FeedReadJournalService implements FeedReadListener {
 				.map(read -> read.startedAt() == startedAt ? read.settled(now) : read).toList();
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(),
 				last.startedAt() == startedAt && !last.running() ? last.settled(now) : last, okReads));
+		settledReads.add(new SettledRead(feedKey, startedAt));
+		// Nobody drains them in off
+		if (settledReads.size() > MAX_SETTLED_READS) {
+			settledReads.remove(0);
+		}
 		logger.info("Feed read of {} started at {} settled: its fragments are aggregated", feedKey, startedAt);
 		return true;
+	}
+
+	/**
+	 * Takes the reads settled since the last call (GOU-4803), whoever settled them: the sweep of each valid one runs
+	 * once.
+	 *
+	 * @return the reads settled since the last call, in settling order
+	 */
+	public synchronized List<SettledRead> drainSettledReads() {
+		List<SettledRead> drained = List.copyOf(settledReads);
+		settledReads.clear();
+		return drained;
 	}
 
 	/**
@@ -418,9 +461,19 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * An {@code OK} read waiting for its fragments to be aggregated.
 	 *
 	 * @param startedAt     start of the read
+	 * @param endedAt       end of the read
 	 * @param queuedThrough fragments queued at its end ({@link FragmentProgress#queuedFragments()})
 	 */
-	private record PendingRead(long startedAt, long queuedThrough) {
+	private record PendingRead(long startedAt, long endedAt, long queuedThrough) {
+	}
+
+	/**
+	 * An {@code OK} read whose fragments are aggregated (GOU-4803).
+	 *
+	 * @param feedKey   key of the feed
+	 * @param startedAt start of the read
+	 */
+	public record SettledRead(String feedKey, long startedAt) {
 	}
 
 	/**

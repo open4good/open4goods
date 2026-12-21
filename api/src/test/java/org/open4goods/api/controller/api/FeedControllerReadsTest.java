@@ -101,4 +101,11 @@ class FeedControllerReadsTest {
 
 		assertThat(body).contains("https://api.effinity.fr/<redacted> #").doesNotContain(SECRET).doesNotContain("apiv3");
 	}
+
+	/** GOU-4803: no sweep by feed read in off, the route answers an empty list. */
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void servesNoSweepInOff() throws Exception {
+		mockMvc.perform(get("/feeds/expiry")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+	}
 }

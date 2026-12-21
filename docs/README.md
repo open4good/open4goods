@@ -42,6 +42,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Open data generation in the api: schedule, manual run, monitoring (GOU-2248)](operations/opendata-generation.md)
 - [Open data mirrors: data.gouv.fr sync from the public manifest (GOU-2241)](operations/opendata-mirrors.md)
 - [Reference datasets snapshot: GET /reference-datasets as an artifact, beta (GOU-3356)](operations/reference-datasets-snapshot.md)
+- [Offer expiry by feed read: read the measure, decide on `on` (GOU-4803)](operations/offer-expiry-by-feed-read.md)
 - [ADR index](adr/README.md)
 - [Icecat reference data](architecture/icecat-reference-data.md)
 - [Open data: generation, manifests, distribution (GOU-2237)](architecture/opendata.md)
