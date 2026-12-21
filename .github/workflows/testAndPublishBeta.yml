@@ -1,6 +1,8 @@
 # Beta deployment runs on every merge on `main` that touches the backend (GOU-1036).
-# Set the repository variable BETA_DEPLOY_FREEZE=true to freeze beta during acceptance: a push still builds and
-# tests, but the deploy job is skipped. A manual dispatch on `main` still deploys, to ship a blocking fix.
+# Build only (GOU-4807): the unit tests ran in ci-pr.yml and the *IT in integration-tests.yml, in the PR gate of the
+# PR and again in the merge queue on the same commit; the release runs them all once more.
+# Set the repository variable BETA_DEPLOY_FREEZE=true to freeze beta during acceptance: a push still builds,
+# but the deploy job is skipped. A manual dispatch on `main` still deploys, to ship a blocking fix.
 # A running full batch of the api is never killed (GOU-2106): the JARs are published and the other services restart,
 # but the api restarts on the server after `End of batch` (nudger-api-deferred-restart.service, publish-jars.sh of
 # open4goods-config). A manual dispatch with `restart_api_now` restarts it at once and the batch is lost.
@@ -43,7 +45,7 @@ jobs:
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             message="BETA_DEPLOY_FREEZE=true: beta is frozen, but this manual dispatch deploys anyway."
           else
-            message="BETA_DEPLOY_FREEZE=true: beta is frozen for acceptance. Build and tests run; the deploy job is skipped."
+            message="BETA_DEPLOY_FREEZE=true: beta is frozen for acceptance. The build runs; the deploy job is skipped."
             message="${message} Dispatch the workflow on main to ship a blocking fix."
           fi
           echo "::notice title=Beta deploy freeze::${message}"
@@ -74,26 +76,36 @@ jobs:
       #    uses: advanced-security/maven-dependency-submission-action@v5.0.0
 
       ############################################
-      # 5. Build and Test with Maven
+      # 5. Build with Maven (no tests, GOU-4807)
       ############################################
-      - name: Build and Test with Maven
-        run: mvn --batch-mode --update-snapshots install
+      # -DskipTests, not -Dmaven.test.skip: the test classes still compile, so the cache this run writes holds the
+      # test dependencies. The next step adds what only a test run resolves.
+      - name: Build
+        run: mvn --batch-mode --update-snapshots -T 1C install -DskipTests
 
       ############################################
-      # 5a. Complete the Maven cache with the plugins of the `it` profile
+      # 5a. Complete the Maven cache with what only a test run resolves
       ############################################
       # setup-java saves ~/.m2 once, at the end of the run that misses its key (hash of the pom.xml files), and never
       # completes it on a hit. On main this job creates that cache, which every PR gate job restores. Without the `it`
       # profile Maven never loads maven-failsafe-plugin, so each "Integration tests" leg fetched it from Maven Central
       # and failed on a 429 (18 PR gate runs from 07/12 to 21/12/2026). Only failsafe and its dependencies: without the
       # filter the goal also fetches every report plugin, which no job runs. After `install`, so the reactor resolves.
+      # Surefire and failsafe also resolve, in each module and only when they fork, their JUnit provider with its own
+      # dependencies and the engines that the module's test classpath calls for (junit-platform-launcher 1.14.4,
+      # junit-vintage-engine where JUnit 4 comes in transitively). A build without tests fetches none of them, and no
+      # fixed list keeps up (GOU-4807, offline replay). So both plugins fork in every module with a tag filter that no
+      # test carries: they resolve what ci-pr and the IT legs resolve, and run no test (no Elasticsearch either).
+      # Goals invoked directly: nothing is packaged again, the JARs of the Build step stay as they are.
       # Best effort: a failure only leaves a thinner cache, never blocks the beta deploy.
-      - name: Complete the Maven cache with the it profile plugins
+      - name: Complete the Maven cache with what only a test run resolves
         if: steps.setup-java.outputs.cache-hit != 'true'
         continue-on-error: true
-        run: >-
-          mvn --batch-mode --no-transfer-progress -Pit dependency:resolve-plugins
-          -DincludeArtifactIds=maven-failsafe-plugin
+        run: |
+          set -euo pipefail
+          mvn --batch-mode --no-transfer-progress -Pit dependency:resolve-plugins -DincludeArtifactIds=maven-failsafe-plugin
+          mvn --batch-mode --no-transfer-progress -T 1C surefire:test failsafe:integration-test \
+            -Dgroups=maven-cache-warmup-no-test
 
       ############################################
       # 5b. Bundle markdown/prompt resources into classpath JARs

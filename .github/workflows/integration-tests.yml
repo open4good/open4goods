@@ -53,13 +53,16 @@ jobs:
           distribution: "temurin"
           java-version: "21"
           cache: "maven"
+          # Logs each artifact fetched from Maven Central (setup-java adds -ntp otherwise): with a complete cache,
+          # `Downloading from central` never appears (GOU-4807).
+          show-download-progress: true
 
       - name: Install the upstream modules (no tests)
-        run: mvn --batch-mode --no-transfer-progress install -DskipTests -pl "${{ matrix.modules }}" -am
+        run: mvn --batch-mode install -DskipTests -pl "${{ matrix.modules }}" -am
 
       - name: Run the integration tests
         run: >-
-          mvn --batch-mode --no-transfer-progress -Pit verify -pl "${{ matrix.modules }}"
+          mvn --batch-mode -Pit verify -pl "${{ matrix.modules }}"
           -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false
 
       - name: Summarize the failsafe reports

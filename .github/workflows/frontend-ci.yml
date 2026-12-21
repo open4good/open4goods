@@ -1,8 +1,9 @@
 name: Frontend CI & Deploy
 # Beta deployment runs on every merge on `main` that touches the Nuxt frontend or its content (GOU-1036).
-# PR checks live in frontend-pr.yml. Set the repository variable BETA_DEPLOY_FREEZE=true to freeze beta during
-# acceptance: a push still lints, tests and builds, but the deploy job is skipped. A manual dispatch on `main`
-# still deploys, to ship a blocking fix.
+# Build only (GOU-4807): lint, typecheck, generate and the unit tests ran in frontend-pr.yml, in the PR gate of the PR
+# and again in the merge queue on the same commit. The build keeps the budgets, the ABI and bundle checks and the SSR
+# smoke. Set the repository variable BETA_DEPLOY_FREEZE=true to freeze beta during acceptance: a push still builds,
+# but the deploy job is skipped. A manual dispatch on `main` still deploys, to ship a blocking fix.
 on:
   push:
     branches: [main]
@@ -33,7 +34,7 @@ jobs:
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             message="BETA_DEPLOY_FREEZE=true: beta is frozen, but this manual dispatch deploys anyway."
           else
-            message="BETA_DEPLOY_FREEZE=true: beta is frozen for acceptance. Lint, tests and build run; the deploy job is skipped."
+            message="BETA_DEPLOY_FREEZE=true: beta is frozen for acceptance. The build runs; the deploy job is skipped."
             message="${message} Dispatch the workflow on main to ship a blocking fix."
           fi
           echo "::notice title=Beta deploy freeze::${message}"
@@ -49,15 +50,6 @@ jobs:
         with:
           version: 10.34.9
       - run: pnpm install --frozen-lockfile
-        working-directory: frontend
-      - run: pnpm lint
-        working-directory: frontend
-      # Types of app, server, shared and nuxt.config: 0 error since GOU-3178.
-      - run: pnpm typecheck
-        working-directory: frontend
-      - run: pnpm generate
-        working-directory: frontend
-      - run: pnpm test --run
         working-directory: frontend
       - name: Verify production build
         run: pnpm build
