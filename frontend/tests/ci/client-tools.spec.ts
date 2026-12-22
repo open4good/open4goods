@@ -49,6 +49,13 @@ test.describe('on a phone', () => {
 
   test('the barcode scanner opens', async ({ page }) => {
     await page.goto('/', { waitUntil: 'load' })
+    // The button is in the server HTML: a click before the hydration is lost, `load` does not wait for it.
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#__nuxt') as
+        | (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } })
+        | null
+      return root?.__vue_app__?.$nuxt?.isHydrating === false
+    })
     await page.locator('[data-test="search-scanner-button"]').first().click()
 
     // No BarcodeDetector in this Chromium: the scanner of `vue-barcode-reader`.
