@@ -24,6 +24,9 @@ Additional properties configure token generation:
 - `front.security.access-token-expiry` - duration before an access token expires (default `PT30M`).
 - `front.security.refresh-token-expiry` - duration before a refresh token expires (default `P7D`).
 
+Only access tokens carry the claim `token_use=access`, and `POST /auth/refresh` answers 401 to any token that holds it:
+a stolen access token cannot become a longer session (GOU-4884). A refresh token never carries it.
+
 The Metriks workflow reads `/api/metriks/**` with its own key, `front.security.metriks-key` (GOU-4498), sent raw in
 the `Authorization` header (`curl -H "Authorization: $KEY" .../api/metriks/<segment>`). The key grants
 `ROLE_METRIKS` alone and only on `/api/metriks/<segment>`; anywhere else it authenticates nothing (401). The

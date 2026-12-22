@@ -19,6 +19,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -85,6 +86,18 @@ class JwtServiceTest {
         Authentication refreshed = jwtService.validateRefreshToken(refresh);
 
         assertThat(authorityNames(refreshed)).containsExactly("ROLE_SITEEDITOR");
+    }
+
+    @Test
+    void refreshOfServiceSessionIsRefusedEvenWithoutTheAccessTokenClaim() {
+        var serviceAuth = new UsernamePasswordAuthenticationToken("qa-service", "N/A",
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN_READ")));
+        serviceAuth.setDetails(JwtService.AMR_SERVICE);
+        String refresh = jwtService.generateRefreshToken(serviceAuth);
+
+        assertThatThrownBy(() -> jwtService.validateRefreshToken(refresh))
+                .isInstanceOf(BadJwtException.class)
+                .hasMessageContaining("service session");
     }
 
     private static UsernamePasswordAuthenticationToken ssoAuth(String email, String... roles) {
