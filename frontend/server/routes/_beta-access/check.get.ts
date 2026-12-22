@@ -58,7 +58,7 @@ export default defineEventHandler((event: H3Event) => {
     getRequestHeader(event, 'x-forwarded-uri')
   )
 
-  // A forged or foreign-key token is not renewed: only a missing or expired
+  // A forged, foreign-key or refresh token is not renewed: only a missing or expired
   // one, as front-api's refresh token outlives the 15 min access token.
   if (
     (access.status === 'expired' || access.status === 'missing') &&

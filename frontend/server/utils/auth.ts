@@ -19,10 +19,14 @@ interface AccessTokenPayload {
   exp?: number
   /** How the session was opened (front-api `JwtService`): `pwd`, `google-sso` or `service`. */
   amr?: string
+  /** `access` on the access tokens alone: front-api signs the refresh tokens with the same key and the same roles. */
+  token_use?: string
 }
 
 /** `amr` of the read-only service session, issued by front-api on the beta only (GOU-4879). */
 const SERVICE_SESSION_AMR = 'service'
+
+const ACCESS_TOKEN_USE = 'access'
 
 const READ_METHODS = new Set(['GET', 'HEAD'])
 
@@ -32,7 +36,9 @@ const base64UrlDecode = (value: string): Buffer =>
 /**
  * Outcome of an access token check, without throwing: `expired` is only
  * returned for a correctly signed token whose `exp` has passed, so a caller
- * can renew it with the refresh token instead of starting a new login.
+ * can renew it with the refresh token instead of starting a new login. A
+ * token without `token_use=access`, a refresh token above all, is `invalid`
+ * whatever its expiry (GOU-4893).
  */
 export type AccessTokenCheck =
   | { status: 'valid'; payload: AccessTokenPayload }
@@ -73,6 +79,8 @@ export const checkAccessToken = (
     const payload = JSON.parse(
       base64UrlDecode(payloadB64).toString('utf-8')
     ) as AccessTokenPayload
+
+    if (payload.token_use !== ACCESS_TOKEN_USE) return { status: 'invalid' }
 
     if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
       return { status: 'expired' }

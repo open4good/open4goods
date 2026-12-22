@@ -49,12 +49,14 @@ public class JwtService {
 
     /**
      * Claim carried by the access tokens alone (GOU-4884): both tokens are otherwise signed with the same claims, so
-     * {@link #validateRefreshToken(String)} refuses any token holding it. Refresh tokens stay without it: requiring a
-     * value on them would log out every session opened before the claim existed.
+     * {@link #validateRefreshToken(String)} refuses any token holding it, and the resource server refuses any bearer
+     * token whose value is not {@value #TOKEN_USE_ACCESS} (GOU-4893). Refresh tokens stay without it: requiring a value
+     * on them would log out every session opened before the claim existed.
      */
     public static final String TOKEN_USE_CLAIM = "token_use";
 
-    private static final String TOKEN_USE_ACCESS = "access";
+    /** Value of {@link #TOKEN_USE_CLAIM} on every access token, the service session included. */
+    public static final String TOKEN_USE_ACCESS = "access";
 
     private static final String AMR_PASSWORD = "pwd";
 

@@ -194,6 +194,33 @@ describe('GET /auth/google/callback', () => {
     consoleErrorSpy.mockRestore()
   })
 
+  it('does not leak the ID token nor the nonce when front-api refuses the identity', async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {})
+    const fetchError = new FetchError('Request failed')
+    Object.assign(fetchError, {
+      response: { status: 401 },
+      options: { body: { idToken: 'google-id-token', nonce: 'nonce-xyz' } },
+    })
+    fetchMock
+      .mockResolvedValueOnce({ id_token: 'google-id-token' })
+      .mockRejectedValueOnce(fetchError)
+
+    const caught = await handler(fakeEvent).catch((err: unknown) => err)
+
+    expect(caught).toMatchObject({ statusCode: 401 })
+    // Without a cause, h3 keeps the input of createError there: the status only.
+    const { cause } = caught as Error
+    expect(cause).not.toBe(fetchError)
+    expect(JSON.stringify([cause, consoleErrorSpy.mock.calls])).not.toMatch(
+      /google-id-token|nonce-xyz/u
+    )
+    expect(setCookieMock).not.toHaveBeenCalled()
+
+    consoleErrorSpy.mockRestore()
+  })
+
   it('exchanges the code, verifies the identity with front-api and sets session cookies', async () => {
     fetchMock
       .mockResolvedValueOnce({ id_token: 'google-id-token' })
