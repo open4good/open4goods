@@ -645,6 +645,11 @@
         "breadcrumbAriaLabel": "Category navigation breadcrumb trail",
         "childDescription": "Explore the subcategories and curated selections inside {category}.",
         "description": "Discover every product family we analyse and jump directly to the most relevant section.",
+        "foundNone": "No category found",
+        "foundSummary": {
+          "one": "{count} category found",
+          "other": "{count} categories found"
+        },
         "ratedSummary": {
           "one": "{count} rated category",
           "other": "{count} rated categories"

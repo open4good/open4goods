@@ -524,6 +524,11 @@
         "breadcrumbAriaLabel": "Fil d'Ariane de la navigation par catégories",
         "childDescription": "Explorez les sous-catégories et les sélections associées aux {category}.",
         "description": "Découvrez toutes les familles de produits analysées et accédez directement à la plus pertinente.",
+        "foundNone": "Aucune catégorie trouvée",
+        "foundSummary": {
+          "one": "{count} catégorie trouvée",
+          "other": "{count} catégories trouvées"
+        },
         "ratedSummary": {
           "one": "{count} catégorie notée",
           "other": "{count} catégories notées"
