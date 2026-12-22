@@ -755,7 +755,11 @@ page read it.
   bucket must hold at least 2 offers in its currency (`SINGLE_OFFER_IN_HEADLINE_CONDITION`, GOU-4732): Google refuses
   `number_of_offers` = 1 (`integer_out_of_range`), for instance a lone occasion offer at the top of a page with new
   offers. `CssEligibilityService#sentOffers` gives both this count and the `numberOfOffers` of the mapping, so they
-  never diverge; the headline offer and the count stay those of the page. Offers are read
+  never diverge; the headline offer and the count stay those of the page. With
+  `front.css.require-confirmed-stock` (GOU-4907, `false` by default), the headline offer must also be announced in
+  stock (`stockStatus` = `INSTOCK`): unknown, out of stock or never read (offer indexed before GOU-4896) gives
+  `UNCONFIRMED_HEADLINE_STOCK`. The rule is about the headline offer only, `sentOffers` does not change, and a known
+  quantity of 0 stays `UNUSABLE_HEADLINE_OFFER`. Offers are read
   through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
   The cover (GOU-4566) must not be the "no image" icon of the batch (`PLACEHOLDER_IMAGE`), its resource must carry
@@ -804,6 +808,15 @@ page read it.
   `report.json` / `report.md` (per vertical: examined, eligible, count by exclusion reason; a product failing several
   rules counts once per reason; for the eligible products, covers with added text, images removed and images not
   analysed yet: the first two are partial until the third reaches 0).
+- Stock of the headline offers (GOU-4907): among the products that pass every other rule, the report counts per
+  vertical those whose headline offer is announced in stock, of unknown stock, out of stock or never read
+  (`headlineStock`), and by source (`datasourceName`) those not announced in stock (`unconfirmedBySource`). The counts
+  are the same with `front.css.require-confirmed-stock` on or off: `inStock` is the number of products left with it on.
+  Both are `null` (`-` in `report.md`) in a report written before them. Only the report names the sources (site editor
+  endpoint and files of the host), never Metriks.
+- **Before turning `front.css.require-confirmed-stock` on**: wait for a complete read of the feeds by an api that keeps
+  the stock state (GOU-4896), then read these counts. An offer not read since counts as never read, so its product is
+  refused, and the synchronisation deletes the refused products it holds with no guard ("Deletes" below).
 - Dry run at startup (GOU-4484): with `front.css.enabled=true` and `front.css.dry-run-on-startup=true` (default
   `false`, `FRONT_CSS_DRY_RUN_ON_STARTUP`), front-api starts **one** run in the background once the application is
   ready (`CssDryRunStartupRunner`, same path as `POST /admin/css/dry-run`, same files, no Google client). It needs no
@@ -860,10 +873,13 @@ page read it.
   and `css.verticals.errors`).
 - Deletes (GOU-4569, GOU-4897): sent last, once every vertical is read, in two groups. A vertical whose read fails
   gives no delete in either group.
-  1. **Headline offer**: the products read by the run whose reasons hold `NO_FRESH_OFFER`, `UNUSABLE_HEADLINE_OFFER` or
-     `STALE_HEADLINE_OFFER` (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place of this list), other reasons
-     or not. Always sent, whatever the guards: these reasons do not depend on the affiliation partners. Counted in
-     `offerDeleted` (part of `deleted`) of the report, Metriks `params.offerDeleted` of `css.sync.deleted_24h`.
+  1. **Headline offer**: the products read by the run whose reasons hold `NO_FRESH_OFFER`, `UNUSABLE_HEADLINE_OFFER`,
+     `STALE_HEADLINE_OFFER` or `UNCONFIRMED_HEADLINE_STOCK` (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place
+     of this list), other reasons or not. Always sent, whatever the guards: these reasons do not depend on the
+     affiliation partners. Counted in `offerDeleted` (part of `deleted`) of the report, Metriks `params.offerDeleted` of
+     `css.sync.deleted_24h`. When `offerDeleted` exceeds `max-delete-ratio` of the products held at the start of the
+     run, the run raises an alert that holds nothing back (GOU-4907): `WARN`, `offerDeleteAlert` in the report, Metriks
+     `css.sync.offer_deletes_alert_24h`. A simulated run raises it too; without held product there is none.
   2. **Others**: gone from the index, outside the closed list, any other reason. Sent only if two guards pass: the
      affiliation partners are loaded (after a restart with the api down, the merchant domains of their portals are
      unknown and products would wrongly fall under 2 merchants), and this group alone stays within `max-delete-ratio`
@@ -901,6 +917,9 @@ page read it.
   A run that throws is kept too (GOU-4496): `aborted`, `failure` = exception class or refusal reason (never its
   message, which may name a GTIN), counters reached before the failure; `lastRuns` also counts the `aborted` and
   `capped` runs and the failures by cause.
+  `headlineStock` (GOU-4907) gives the stock counts of the dry run for the products read by the run: the closed list
+  only when `gtins` is set. A run written before this field has `null`, never zeros. With `max-products-per-run`, a
+  capped run does not read every vertical: compare its counts with `examined`.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,
@@ -957,7 +976,8 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
     reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run), `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`,
     `css.sync.errors_24h` (products and verticals skipped on an error, `params.products`, `params.verticals`),
     `css.sync.deletes_withheld_24h` (runs in which a guard withheld deletes, `params.rows` by guard,
-    `params.deletesWithheld`; GOU-4569);
+    `params.deletesWithheld`; GOU-4569), `css.sync.offer_deletes_alert_24h` (runs whose deletes for the headline offer
+    exceeded `max-delete-ratio` of the held products, none withheld; GOU-4907);
   - verdict of Google (GOU-4496, `params.readAt`, `params.country`): `css.verdict.products`, `css.verdict.approved`,
     `css.verdict.pending`, `css.verdict.disapproved`, `css.verdict.no_status`, `css.verdict.approved_per_100`
     (unit `percent`, null with no product), `css.verdict.with_issues` (`params.rows`: top 20 issues),
@@ -972,7 +992,8 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
   these are `ok` events, marked in the name too, never red on `/metriks`. `unreadable`: a report, state or history
   file that exists but cannot be read (an unknown field included, as for the write side), or whose figures cannot be
   built, gives `status: error` on the events that depend on it (history: `inserted_24h`, `renewed_24h`,
-  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`, `errors_24h`, `deletes_withheld_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
+  `deleted_24h`, `rejected_24h`, `runs_24h`, `aborted_24h`, `capped_24h`, `errors_24h`, `deletes_withheld_24h`,
+  `offer_deletes_alert_24h`) with a fixed `errorMessage` (details, path included, in the `WARN` log
   only). A corrupt history is still replaced by the next sync run (GOU-4497), which clears the error; with
   `front.css.sync.enabled=false` no run appends, so the error stays until the file is fixed or removed.
 - Failed runs (GOU-4496): a dry run that fails keeps the previous report and its NDJSON files (new files are written

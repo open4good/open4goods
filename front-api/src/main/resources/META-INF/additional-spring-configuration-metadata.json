@@ -921,6 +921,13 @@
       "defaultValue": "24h"
     },
     {
+      "name": "front.css.require-confirmed-stock",
+      "type": "java.lang.Boolean",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Only sends a product whose headline offer is announced in stock: unknown, out of stock or never read (offer indexed before GOU-4896) is not eligible (UNCONFIRMED_HEADLINE_STOCK) and no other offer replaces it. The held products it refuses are deleted from Google with no guard: read the stock counts of the dry run report first (GOU-4907).",
+      "defaultValue": false
+    },
+    {
       "name": "front.css.sync.enabled",
       "type": "java.lang.Boolean",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
@@ -1025,7 +1032,7 @@
       "name": "front.css.sync.max-delete-ratio",
       "type": "java.lang.Double",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
-      "description": "Largest share of the held products a run may delete (0 to 1) for another cause than their headline offer; above it, none of these deletes is sent. The products rejected for their headline offer do not count and are always deleted (GOU-4897).",
+      "description": "Largest share of the held products a run may delete (0 to 1) for another cause than their headline offer; above it, none of these deletes is sent. The products rejected for their headline offer do not count and are always deleted (GOU-4897); above this same share on their own, they raise a warning and an alert on the Metriks page (GOU-4907).",
       "defaultValue": 0.1
     }
   ]

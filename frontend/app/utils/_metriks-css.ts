@@ -106,6 +106,7 @@ const SYNC_IDS = [
   'css.sync.capped_24h',
   'css.sync.errors_24h',
   'css.sync.deletes_withheld_24h',
+  'css.sync.offer_deletes_alert_24h',
 ]
 
 const SYNC_WARNINGS = new Set([
@@ -114,6 +115,7 @@ const SYNC_WARNINGS = new Set([
   'css.sync.capped_24h',
   'css.sync.errors_24h',
   'css.sync.deletes_withheld_24h',
+  'css.sync.offer_deletes_alert_24h',
 ])
 
 const stateOf = (event: MetriksEvent | null): string | null =>
