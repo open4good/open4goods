@@ -356,6 +356,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
   filter counts of a search (`search-*.json`) share their routes. The Nuxt server
   (port 4108) gets it through `NUXT_API_URL`: `API_URL` is only read at build time. Its log and the
   Playwright traces are in the `guide-render-traces` artifact when the step fails.
+- Scroll a page through `scrollThrough` (`tests/ci/scroll-through.ts`, GOU-4835), not with a local loop: a page that
+  stops answering for 10 s fails with its JavaScript stack and the CPU time of its renderer. A stack is a loop in our
+  code: fix it. No stack and a CPU near 0 is the known freeze of Chromium 158 and 159 on the product page: the main
+  thread waits in `window.scrollTo` for a compositor commit that never ends (`LayerTreeHost::WaitForCommitCompletion`).
 - `tests/ci/front-api-fixtures.test.ts` (Vitest) passes each fixture through the generated OpenAPI
   client and fails on a field the types do not know. In `tests/ci`, `*.spec.ts` are Playwright
   tests and `*.test.ts` Vitest tests.

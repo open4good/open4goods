@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { scrollThrough } from './scroll-through'
 
 /**
  * Open data pages under the DA v1 (GOU-4091), on the default CI build:
@@ -23,13 +24,7 @@ const open = async (page: Page, path: string, themeClass: RegExp) => {
     page.locator('.opendata-explore__category-link').first()
   ).toBeVisible()
   // Lazy sections render once scrolled into view.
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-      window.scrollTo(0, y)
-      await new Promise(done => setTimeout(done, 80))
-    }
-    window.scrollTo(0, 0)
-  })
+  await scrollThrough(page)
   await page.waitForTimeout(800)
 }
 
