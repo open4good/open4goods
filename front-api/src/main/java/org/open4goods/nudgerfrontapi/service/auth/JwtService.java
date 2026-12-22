@@ -47,6 +47,15 @@ public class JwtService {
      */
     public static final String AMR_SERVICE = "service";
 
+    /**
+     * Claim carried by the access tokens alone (GOU-4884): both tokens are otherwise signed with the same claims, so
+     * {@link #validateRefreshToken(String)} refuses any token holding it. Refresh tokens stay without it: requiring a
+     * value on them would log out every session opened before the claim existed.
+     */
+    public static final String TOKEN_USE_CLAIM = "token_use";
+
+    private static final String TOKEN_USE_ACCESS = "access";
+
     private static final String AMR_PASSWORD = "pwd";
 
     private final JwtEncoder encoder;
@@ -73,10 +82,10 @@ public class JwtService {
      * Generate an access token for the given authentication.
      *
      * @param auth authenticated principal
-     * @return signed JWT containing the principal username and authorities
+     * @return signed JWT containing the principal username and authorities, marked by {@value #TOKEN_USE_CLAIM}
      */
     public String generateAccessToken(Authentication auth) {
-        return issueToken(auth, properties.getAccessTokenExpiry());
+        return issueAccessToken(auth, properties.getAccessTokenExpiry());
     }
 
     /**
@@ -86,7 +95,7 @@ public class JwtService {
      * @return signed JWT usable to request a new access token
      */
     public String generateRefreshToken(Authentication auth) {
-        return issueToken(auth, properties.getRefreshTokenExpiry());
+        return sign(claims(auth, properties.getRefreshTokenExpiry()));
     }
 
     /**
@@ -97,21 +106,27 @@ public class JwtService {
      * @return signed JWT containing the principal name, its authorities and {@code amr=service}
      */
     String generateServiceAccessToken(Authentication auth, Duration validity) {
-        return issueToken(auth, validity);
+        return issueAccessToken(auth, validity);
     }
 
-    private String issueToken(Authentication auth, Duration validity) {
+    private String issueAccessToken(Authentication auth, Duration validity) {
+        return sign(claims(auth, validity).claim(TOKEN_USE_CLAIM, TOKEN_USE_ACCESS));
+    }
+
+    private JwtClaimsSet.Builder claims(Authentication auth, Duration validity) {
         Instant now = Instant.now();
-        JwsHeader header = JwsHeader.with(() -> "HS256").build();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        return JwtClaimsSet.builder()
                 .subject(auth.getName())
                 .claim("roles", auth.getAuthorities().stream()
                         .map(GrantedAuthority::getAuthority).toList())
                 .claim(AMR_CLAIM, amrOf(auth))
                 .issuedAt(now)
-                .expiresAt(now.plus(validity))
-                .build();
-        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+                .expiresAt(now.plus(validity));
+    }
+
+    private String sign(JwtClaimsSet.Builder claims) {
+        JwsHeader header = JwsHeader.with(() -> "HS256").build();
+        return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 
     private String amrOf(Authentication auth) {
@@ -129,15 +144,15 @@ public class JwtService {
      * Password sessions are not allowlist-backed, so their roles claim is trusted as-is.
      * </p>
      * <p>
-     * This method accepts any JWT signed by front-api, access tokens included: a service session
-     * ({@value #AMR_SERVICE}) is refused here, otherwise its access token sent as a refresh token would be exchanged
-     * for a session of several days (GOU-4879).
+     * An access token, recognised by its {@value #TOKEN_USE_CLAIM} claim, is refused: sent as a refresh token, it would
+     * be exchanged for a session of several days (GOU-4884). A service session ({@value #AMR_SERVICE}) is refused on
+     * its own claim too, whatever the token (GOU-4879).
      * </p>
      *
      * @param token refresh token value
      * @return authentication rebuilt from the token's subject and (possibly narrowed) roles claim
      * @throws GoogleIdentityVerificationException if a Google SSO session's email is no longer allowlisted
-     * @throws BadJwtException if the token belongs to a service session
+     * @throws BadJwtException if the token is an access token or belongs to a service session
      */
     public Authentication validateRefreshToken(String token) {
         Jwt jwt = decoder.decode(token);
@@ -148,6 +163,9 @@ public class JwtService {
 
         if (AMR_SERVICE.equals(amr)) {
             throw new BadJwtException("A service session cannot be refreshed");
+        }
+        if (jwt.hasClaim(TOKEN_USE_CLAIM)) {
+            throw new BadJwtException("An access token cannot be used as a refresh token");
         }
 
         List<String> effectiveRoles = tokenRoles;
