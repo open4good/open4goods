@@ -126,6 +126,12 @@ const headerLogo = async ({ page, theme, html }: Visit) => {
     LOGO_STOPS[serverTheme]
   )
 
+  // Hydrated, not only loaded: before that, the DOM is the server HTML itself.
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as
+      (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }) | null
+    return root?.__vue_app__?.$nuxt?.isHydrating === false
+  })
   await expectWholePage(page, theme)
   const logo = page.locator(LOGO_SELECTOR)
   await expect(logo).toHaveCount(1)
