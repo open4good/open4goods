@@ -30,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
@@ -122,6 +123,17 @@ class FeedIndexingWorkerTest {
                     + "TV Tcl 65P635 165 cm Reconditionné;10;https://shop.example/a\n"
                     + "TV Tcl 58P635 146 cm (Renewed);11;https://shop.example/b\n"
                     + "Reconditionneur de batterie;12;https://shop.example/c\n").getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        // A Shopify product export: a priced row, then a row without price holding a 10 kB cell
+        server.createContext("/shopify/", exchange -> {
+            byte[] body = ("ID,Handle,URL,Variant SKU,Variant Barcode,Variant Price,Variant Compare At Price,Metafield: details.large [string]\n"
+                    + "1,parasol,https://shop.example/parasol,222722,3760313249233,1079.90,1299.90,Parasol\n"
+                    + "2,table,https://shop.example/table,222723,3701741538728,,," + "x".repeat(10_000) + "\n")
+                    .getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(body);
@@ -374,6 +386,35 @@ class FeedIndexingWorkerTest {
         verify(indexer, org.mockito.Mockito.times(5)).index(fragments.capture(), anyString());
         assertThat(fragments.getAllValues()).filteredOn(f -> f.getProductState() == ProductCondition.REFURBISHED)
                 .extracting(DataFragment::getUrl).containsExactly("https://shop.example/a", "https://shop.example/b");
+    }
+
+    /**
+     * GOU-4853: a Shopify export gives its price in {@code Variant Price}, in the datasource currency as it has no
+     * currency column, and its GTIN in {@code Variant Barcode}, without which the offer joins no product. A row
+     * without price is still reported, in a bounded message without the row values.
+     */
+    @Test
+    void shopifyExportGivesPriceAndGtinAndReportsARowWithoutPriceBriefly() throws Exception {
+        when(csvService.detectSchema(any(File.class), any(Charset.class)))
+                .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(','));
+        DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
+        DataSourceProperties ds = datasource(baseUrl() + "/shopify/feed.csv");
+        ds.getCsvDatasource().setCurrency(Currency.EUR);
+
+        newWorker(indexer).fetch(ds);
+
+        ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
+        verify(indexer, org.mockito.Mockito.times(2)).index(fragments.capture(), anyString());
+        DataFragment priced = fragments.getAllValues().get(0);
+        assertThat(priced.getPrice().getPrice()).isEqualTo(1079.90);
+        assertThat(priced.getPrice().getCurrency()).isEqualTo(Currency.EUR);
+        assertThat(priced.getUrl()).isEqualTo("https://shop.example/parasol");
+        assertThat(priced.gtin()).isEqualTo("3760313249233");
+        assertThat(fragments.getAllValues().get(1).getPrice()).isNull();
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+                .filteredOn(message -> message.startsWith("No price extracted"))
+                .singleElement().satisfies(message -> assertThat(message)
+                        .contains("Variant Price").doesNotContain("xxxx").hasSizeLessThan(1000));
     }
 
     private FeedIndexingWorker newWorker() {
