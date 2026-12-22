@@ -2905,6 +2905,7 @@
       "loading": "Loading document preview...",
       "navigationAria": "Product documentation list",
       "pageCount": "{count} page | {count} pages",
+      "previewError": "The preview could not be displayed. Use the download link instead.",
       "previewPrompt": "Open the preview to view this document here.",
       "previewUnavailable": "Preview unavailable for this document. Use the download link instead.",
       "sidebarTitle": "Available documents",
