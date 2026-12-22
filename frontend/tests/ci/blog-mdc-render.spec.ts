@@ -287,11 +287,22 @@ test.describe('article page', () => {
   }) => {
     await page.goto(TV_SIZE)
     await waitForHydration(page)
-    await expect(
-      page.locator(
-        '[data-test="article-body"] [data-test="tv-size-calculator"]'
+    const body = page.locator('[data-test="article-body"]')
+    await expect(body.locator('[data-test="tv-size-calculator"]')).toBeVisible()
+
+    // GOU-4617: it comes before the first H2 of the text, so its title is an H2 (outline h1 → h2), at
+    // the size of an H3.
+    const title = body.locator('h1, h2, h3, h4, h5, h6').first()
+    await expect(title).toHaveAttribute('data-test', 'tv-size-title')
+    expect(await title.evaluate(({ tagName }) => tagName)).toBe('H2')
+    const fontSize = (element: Element) => getComputedStyle(element).fontSize
+    const textH3 = body.locator('h3[id]:not([id*="-v-"])').first()
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await title.evaluate(fontSize), `title size at ${width}px`).toBe(
+        await textH3.evaluate(fontSize)
       )
-    ).toBeVisible()
+    }
     await expect(page.locator('[data-test="article-body"]')).not.toContainText(
       '[assistant]'
     )
@@ -461,7 +472,7 @@ test.describe('without JavaScript', () => {
           headings.map(h => `${h.tagName.toLowerCase()} #${h.id}`)
         )
       // Ids of the widget headings come from Vue useId() (`…-v-0-1-4`) and follow the component
-      // tree: nobody links to them.
+      // tree: nobody links to them, and the table of contents leaves them out.
       const anchors = headings.map(anchor =>
         anchor.replace(/-v-\d+(-\d+)*$/, '-v-*')
       )
@@ -477,7 +488,11 @@ test.describe('without JavaScript', () => {
           .filter(link => link.depth === 2)
           .map(link => `h2 #${link.id}`),
         `${path} toc`
-      ).toEqual(anchors.filter(anchor => anchor.startsWith('h2 ')))
+      ).toEqual(
+        anchors.filter(
+          anchor => anchor.startsWith('h2 ') && !anchor.endsWith('-v-*')
+        )
+      )
     }
   })
 })

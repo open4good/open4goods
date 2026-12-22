@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import BlogArticleBody from '~/components/domains/blog/BlogArticleBody.vue'
 import TvSizeCalculator from './TvSizeCalculator.vue'
 
 const trackEventMock = vi.hoisted(() => vi.fn())
@@ -53,6 +54,58 @@ describe('TvSizeCalculator', () => {
     expect(wrapper.find('fieldset legend').exists()).toBe(true)
     expect(wrapper.findAll('input[type="radio"]')).toHaveLength(2)
   })
+
+  // GOU-4617: an article sets level 2 when the calculator comes before its first H2.
+  it.each([
+    { props: {}, tag: 'H3' },
+    { props: { headingLevel: 2 as const }, tag: 'H2' },
+  ])('renders its title as $tag with $props', async ({ props, tag }) => {
+    const wrapper = await mountSuspended(TvSizeCalculator, { props })
+    const headings = wrapper.findAll('h1, h2, h3, h4, h5, h6')
+    expect(headings.map(({ element }) => element.tagName)).toEqual([tag])
+    expect(headings[0]!.classes()).toContain('tv-size-calculator__title')
+    expect(headings[0]!.text()).not.toBe('')
+    expect(headings[0]!.attributes('id')).toBe(
+      wrapper
+        .get('[data-test="tv-size-calculator"]')
+        .attributes('aria-labelledby')
+    )
+  })
+
+  it.each([
+    { attrs: { 'heading-level': '2' }, tag: 'H2' },
+    { attrs: { 'heading-level': 2 }, tag: 'H2' },
+    { attrs: { 'heading-level': '1' }, tag: 'H3' },
+    { attrs: { 'heading-level': 'x' }, tag: 'H3' },
+    { attrs: {}, tag: 'H3' },
+  ])(
+    'renders its title as $tag in an article with $attrs',
+    async ({ attrs, tag }) => {
+      vi.useRealTimers()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const wrapper = await mountSuspended(BlogArticleBody, {
+        props: {
+          document: {
+            body: {
+              type: 'minimark',
+              value: [['tv-size-calculator', attrs]],
+            },
+          },
+          showAssistant: false,
+        },
+      })
+      const title = await vi.waitFor(() =>
+        wrapper.get('[data-test="tv-size-title"]')
+      )
+      const propWarnings = warn.mock.calls
+        .map(call => String(call[0]))
+        .filter(message => /prop/i.test(message))
+      warn.mockRestore()
+
+      expect(title.element.tagName).toBe(tag)
+      expect(propWarnings).toEqual([])
+    }
+  )
 
   it('recomputes and tracks one debounced calcul event on change', async () => {
     const wrapper = await mountSuspended(TvSizeCalculator)

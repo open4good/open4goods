@@ -41,17 +41,25 @@ describe('blog-product-widget', () => {
   })
 
   describe('toBlogTvSizeCalculator', () => {
-    it('reads the default distance and resolution', () => {
+    it('reads the default distance, the resolution and the heading level', () => {
       expect(
-        toBlogTvSizeCalculator({ distance: '2,5', resolution: 'full-hd' })
-      ).toEqual({ distance: 2.5, resolution: 'full-hd' })
+        toBlogTvSizeCalculator({
+          distance: '2,5',
+          resolution: 'full-hd',
+          headingLevel: '2',
+        })
+      ).toEqual({ distance: 2.5, resolution: 'full-hd', headingLevel: 2 })
     })
 
-    it('falls back to 3 m / 4K on missing or invalid values', () => {
-      const defaults = { distance: 3, resolution: '4k' }
+    it('falls back to 3 m / 4K / H3 on missing or invalid values', () => {
+      const defaults = { distance: 3, resolution: '4k', headingLevel: 3 }
       expect(toBlogTvSizeCalculator({})).toEqual(defaults)
       expect(
-        toBlogTvSizeCalculator({ distance: '99', resolution: '<x>' })
+        toBlogTvSizeCalculator({
+          distance: '99',
+          resolution: '<x>',
+          headingLevel: '1',
+        })
       ).toEqual(defaults)
     })
   })
