@@ -63,9 +63,12 @@ public final class ProductModelCandidateHelper {
     /**
      * Technical specification tokens that offer titles carry next to the model and that are never a model, whatever
      * the vertical (GOU-4316): memory ({@code DDR5-SDRAM}, {@code LPDDR5X}, {@code 16GBDDR4}, {@code PC4-25600},
-     * {@code 8192MO}), Wi-Fi ({@code 802.11AX}, {@code WIFI6E}), storage ({@code SSD512GO}, {@code 256SSD}),
-     * processor ({@code I5-6300U}, {@code CORE I7-1255U}, {@code RYZEN 7 7730U}, {@code R5-5500U}, {@code 7840HS},
-     * {@code 1135G7}, {@code N4020}), graphics ({@code RTX4060}, {@code GTX1650}, {@code UHD620}), connectors
+     * {@code 8192MO}), Wi-Fi ({@code 802.11AX}, {@code WIFI6E}), storage ({@code SSD512GO}, {@code 256SSD},
+     * {@code 1000GO}), processor ({@code I5-6300U}, {@code CORE I7-1255U}, {@code RYZEN 7 7730U},
+     * {@code R5-5500U}, {@code 7840HS},
+     * {@code 1135G7}, {@code N4020}, {@code 4800MQ}, {@code I3-N305}, {@code U5-226V}, {@code 7-7840HS},
+     * {@code X1P-26}, GOU-4881), screen ({@code FHD-16}, {@code 15.6IPS}), battery
+     * ({@code PRO-5000MAH}), graphics ({@code RTX4060}, {@code GTX1650}, {@code UHD620}), connectors
      * ({@code HDMI2.1}, {@code USB3.2}, {@code BT5.3}), frequency ({@code 4.7GHZ}), cores and threads
      * ({@code 14C/20T}) and operating system ({@code WIN11PRO}, {@code W11-PRO}). The whole candidate must match: a
      * model that only contains such a token is kept. See also {@link #TECHNICAL_SPEC_PREFIX_PATTERN}.
@@ -73,6 +76,7 @@ public final class ProductModelCandidateHelper {
     private static final Pattern TECHNICAL_SPEC_TOKEN_PATTERN = Pattern.compile("(?i)"
             // memory
             + "S?DRAM(?:[- ]?\\d+)?|RAM[- ]?\\d+(?:GO|GB|MO|MB)?|\\d{3,5}\\s?(?:MO|MB)"
+            + "|(?:RAM|STOCKAGE|EXTENSIBLE)[- ]?(?:DDR\\d-)?\\d+(?:GO|GB|TO|TB)|\\d{1,4}\\s?(?:GO|GB|TO|TB)"
             + "|\\d{1,3}\\s?(?:GO|GB)[- ]?(?:(?:LP)?DDR\\d[A-Z]?|S?DRAM|RAM)\\S*|PC[2-5]L?[- ]?\\d{4,5}[A-Z]?"
             // Wi-Fi and storage
             + "|WI-?FI[- ]?\\d[A-Z]?|(?:HDD|EMMC|NVME)[- ]?\\d+(?:[.,]\\d+)?\\s?(?:GO|GB|TO|TB)?"
@@ -83,7 +87,17 @@ public final class ProductModelCandidateHelper {
             + "|(?:INTEL[- ]?)?(?:CORE[- ]?)?ULTRA[- ]?[579][- ]?\\d{3}[A-Z]{1,2}"
             + "|(?:AMD[- ]?)?RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}[A-Z]{0,2})?"
             + "|R[3579][- ]\\d{4}[A-Z]{0,2}|\\d{4,5}(?:HX|HS|HK|HQ|H|U|P)|\\d{4}G[1-7]"
-            + "|N\\d{4}[A-Z]?|N(?:95|97|100|150|200|250|300|305|350|355)(?:/N\\d{3,4})*|X1[EP]-\\d{2}-\\d{3}"
+            // older mobile suffixes, Core i3 N series, short Core and Core Ultra names, truncated Ryzen and Snapdragon
+            + "|\\d{4}(?:MQ|QM|MX|XM|GE)|\\d{3}XM|(?:INTEL[- ]?)?(?:CORE[- ]?)?I3[- ]?N\\d{3}"
+            + "|(?:U|C|CORE[- ]?)[3579][- ]\\d{3}(?:HX|H|U|V)|[3579]-\\d{4}(?:HX|HS|H|U)"
+            + "|PRO-(?:\\d{3}[HUV]|\\d{4}U)|A\\d{1,2}-\\d{4}MX?|M[357]-\\dY\\d{2}|X[57]-[EZ]\\d{4}|E-2\\d{3}M"
+            + "|X[12][EP]-\\d{2}(?:-\\d{3})?|MTK?[68]\\d{3}|SNAPDRAGON[- ]?\\d{3}"
+            + "|CORE2DUO|INTEL\\d{4}[UY]|\\d{1,4}-CORE"
+            + "|N\\d{2,4}-(?:\\d{1,2}GO|WINDOWS\\d*)|N[3-5]\\d{3}(?:\\d{1,2}GO|/N\\d{4})|J\\d{4}/\\S+"
+            + "|N1\\d{2}N\\d{2}N\\d{4}|LAKE-N\\d{2,3}"
+            + "|N\\d{4}RAM|N\\d{2,3}-NVIDIA|I[3579](?:\\d{1,2}GO|-GEN|-LM\\d{3})|HX\\d{3}/\\d"
+            + "|R[3579]-\\d{4}[HU]\\d{1,2}G[BO]"
+            + "|N\\d{4}[A-Z]?|N(?:95|97|100|150|200|250|300|305|350|355)(?:/N\\d{3,4})*"
             + "|(?:INTEL[- ]?)?(?:CELERON|PENTIUM)(?:[- ]?(?:SILVER|GOLD))?[- ]?[A-Z]?\\d{3,4}[A-Z]{0,2}"
             + "|(?:AMD[- ]?)?ATHLON(?:[- ]?(?:SILVER|GOLD))?[- ]?\\d{3,4}[A-Z]{0,2}"
             // graphics
@@ -94,6 +108,9 @@ public final class ProductModelCandidateHelper {
             // connectors
             + "|HDMI[- ]?\\d(?:\\.\\d)?[A-Z]?|USB[- ]?(?:\\d(?:\\.\\d)?|[AC])(?:[- ]?(?:GEN[- ]?\\d(?:X\\d)?|[AC]))?"
             + "|(?:BT|BLUETOOTH)[- ]?\\d(?:\\.\\d)?|THUNDERBOLT[- ]?\\d|RJ[- ]?45"
+            // screen and battery
+            + "|(?:FHD|QHD|WUXGA)[- ]?\\d{1,4}(?:GO|GB)?|1[0-8](?:[.,]?\\d)?-?(?:IPS|INTEL|AMD|NVIDIA)(?:-\\S+)?"
+            + "|1[0-8][.,]\\d(?:PC|HD)|1080P-\\d{2}|1200(?:IPS|FHD)|(?:PRO-|EXTENSIBLE-)?\\d{4,5}MAH(?:-WINDOWS)?"
             // frequency, cores and threads, operating system
             + "|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d{1,2}C/\\d{1,2}T"
             + "|WIN(?:DOWS)?[- ]?(?:1[01]|[78])(?:[- ]?[A-Z]{1,8})?"
@@ -105,11 +122,20 @@ public final class ProductModelCandidateHelper {
      * follows ({@code DDR4-3200MHZ}, {@code LPDDR5X-8533MT/S}, {@code 802.11AX/BT5.2}, {@code SSD-M.2}). Neither is a
      * title fragment glued to a processor, cores and threads, frequency, battery, laptop screen or operating system
      * token ({@code I7-6600U-NVIDIA}, {@code 14C/20TJUSQU}, {@code 1.6GHZCORE}, {@code 64.98WH},
-     * {@code 15.6FHD-INTEL}, {@code 11PRO-RJ45-ORDINATEUR}, {@code WIN10PRO64}).
+     * {@code 15.6FHD-INTEL}, {@code 11PRO-RJ45-ORDINATEUR}, {@code WIN10PRO64}),
+     * nor a connector, Wi-Fi, storage or processor token glued to another word ({@code HDMI/USB3.2/JACK3.5},
+     * {@code WIFI5-WINDOWS}, {@code 256SSDW11}, {@code 6500Y-8GO}, GOU-4881).
      */
     private static final Pattern TECHNICAL_SPEC_PREFIX_PATTERN = Pattern.compile("(?i)(?:LP|G)?DDR|802[.\\- ]?11|SSD"
             + "|I[3579][-/]\\d|\\d{1,2}C[/-]\\d{1,2}T|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d+[.,]\\d+\\s?WH"
-            + "|1[1-8][.,]?\\d?\\s?(?:FHD|QHD|WUXGA)|\\d{0,2}PRO-RJ45|RJ45|WIN(?:DOWS)?-?1[01]PRO");
+            + "|1[1-8][.,]?\\d?\\s?(?:FHD|QHD|WUXGA)|\\d{0,2}PRO-RJ45|RJ45|WIN(?:DOWS)?-?1[01](?:PRO|\\d{4}MAH)"
+            + "|(?:MX)?\\d{3}-(?:WINDOWS|CLAVIER|LECTEUR|PROCESSEUR|INTEL|MICREAR)|M\\.2-(?:CLAVIER|PROCESSEUR)"
+            + "|GO/\\d|GHZ\\d"
+            + "|(?:PRO-)?HDMI/|WI-?FI[4-7]?E?/|WI-?FI[4-7]E?-|USB\\d\\.\\dBT|\\d?BT\\d\\.\\d|\\d\\.\\d-?(?:WI-?FI|RJ45)"
+            + "|1[01]PRO-?(?:AZERTY|SOURIS|TOUCH|WI?FI|BT\\d)|\\d{1,4}(?:GO|GB|TO|TB)?/?SSD"
+            + "|\\d{2,4}GO(?:CORE|WIFI|ROM)|\\d{0,3}OCTA-CORE|2-(?:EN|IN)-1(?:-|$)|FHD-I[3579]-"
+            + "|M[357]-\\d{4}Y-|\\d{4}[HUY][-/](?:\\d{1,3}(?:GO)?(?:/|$)|WINDOWS|DDR|\\d{4}[UY]/)"
+            + "|(?:PRO|GAMER|PORTABLE)-?1[0-8]\\.\\d|GAMER-1\\d{1,2}(?:FHD|-INTEL)");
     private static final Pattern NAMED_MODEL_PATTERN = Pattern.compile(
             "(?=.*\\p{L})[\\p{Alnum}][\\p{Alnum} ./_-]{3,31}");
     private static final Pattern URL_MODEL_TOKEN_PATTERN = Pattern.compile(

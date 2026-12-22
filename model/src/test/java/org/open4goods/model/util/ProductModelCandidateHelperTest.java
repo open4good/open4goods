@@ -248,7 +248,20 @@ class ProductModelCandidateHelperTest
             "156FHD", "11PRO-RJ45-ORDINATEUR", "PRO-RJ45-ORDINATEUR", "RJ45HDMI", "WIN10PRO64",
             // processor with the HQ suffix and bare graphics card, still elected on beta (GOU-4687)
             "7700HQ", "7820HQ", "6700HQ", "5070TI", "5070 TI", "4060TI", "4070SUPER", "7900XT", "RTX5070TI",
-            "GTX1050TI");
+            "GTX1050TI",
+            // processors, whole or truncated, still elected on beta (GOU-4881)
+            "4800MQ", "4810MQ", "2670QM", "4940MX", "920XM", "4750GE", "I3-N305", "I3-N355", "CORE I3-N305",
+            "U5-226V", "U9-185H", "U7-255U", "C9-270H", "CORE5-120U", "7-7840HS", "PRO-125H", "PRO-2500U",
+            "A4-3310MX", "M3-6Y30", "X5-Z8350", "E-2276M", "X1P-26", "X1P-42-100", "X2E-78-100", "MTK6769",
+            "INTEL6500Y", "CORE2DUO", "10-CORE", "6500Y-8GO", "6500Y-WINDOWS11", "7430U-16GO", "M3-8100Y-DDR3",
+            "N95-16GO", "N510516GO", "3500U/3200U/N150/N95", "N5095/N4200", "3200U-360", "GO/256", "6600H-16", "R3-3200U16GB", "I316GO",
+            "N95-NVIDIA",
+            // screen, storage, battery, connectors and Wi-Fi glued to another word (GOU-4881)
+            "FHD-16", "FHD-16GO", "FHD1920", "15.6IPS", "15.6-INTEL", "16-INTEL", "156-INTEL", "GAMER-156FHD",
+            "PORTABLE15.6FHD-INTEL", "1000GO", "512GO", "RAM1TB", "STOCKAGE512GO", "256SSDW11", "1TOSSDW11",
+            "256GB/SSD", "512GOROM", "PRO-5000MAH", "HDMI/USB3.2/JACK3.5", "PRO-HDMI/USB3.2/JACK3.5",
+            "WIFI5-WINDOWS", "WIFI/BT5.0/GPS", "USB3.2BT5WIFI5", "BT5.0HDMI", "11PROWIFI5HDMI", "11PRO-AZERTY",
+            "2-EN-1-INTEL");
 
     /** Real models close to the tokens, which must stay accepted. */
     private static final List<String> REAL_MODELS = List.of(
@@ -259,7 +272,11 @@ class ProductModelCandidateHelperTest
             "43FHD20", "UX3405CA", "X1704VA", "R5-SERIES", "N4020X1", "USB3BOX", "W1100-PRO",
             "QE55Q80C", "OLED55C3", "KD-65X85L", "SMS4HVI33E", "GF63 THIN 12VE",
             // neighbours of the GOU-4687 tokens
-            "83GW00HUFR", "FA608UMI", "FA608WV", "7J0V2EA", "8F0X5EA");
+            "83GW00HUFR", "FA608UMI", "FA608WV", "7J0V2EA", "8F0X5EA",
+            // neighbours of the GOU-4881 tokens, all read on beta or production except the last line
+            "X9-15P", "A315-54K-55YJ", "AG15-72P-5045", "S340-15API", "15IAN8", "16IRX10", "14-IIL", "PRO 14 PC14250",
+            "EP2-08256", "ZGM-00012", "98N87ET", "MT645 G8", "RX16-6900HX", "CORE-M5", "CORE-X5", "N17C8SL512S/1", "BT5X0EA",
+            "15.6-SERIES", "FHD-S240", "WIFI-C200", "4800MQX", "U5-SERIES", "X1P-SERIES");
 
     @Test
     void technicalTokensAreNeverModels()
