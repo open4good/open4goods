@@ -130,7 +130,7 @@ for (const viewport of VIEWPORTS) {
     // Targets of 24 px at least: crumbs, field, grid cards, and the clear button once the field holds a term.
     const input = banner.locator('[role="search"] input')
     await input.fill('four')
-    await expect(meta).toHaveText('1 catégorie trouvée')
+    await expect(meta).toHaveText('1 résultat')
     await expect(links).toHaveCount(1)
     await expect(links).toHaveAttribute('href', '/fours')
     for (const box of [
@@ -148,11 +148,11 @@ for (const viewport of VIEWPORTS) {
 
     // Found but not rated: no grid, one card under "Parcourir les catégories", counted by the meta.
     await input.fill('maison et jardin')
-    await expect(meta).toHaveText('1 catégorie trouvée')
+    await expect(meta).toHaveText('1 résultat')
     await expect(links).toHaveCount(0)
     await expect(page.locator('.category-navigation-grid__card')).toHaveCount(1)
     await input.fill('zzqxwvk')
-    await expect(meta).toHaveText('Aucune catégorie trouvée')
+    await expect(meta).toHaveText('Aucun résultat')
 
     await input.fill('')
     await expect(meta).toHaveText('7 catégories notées')
