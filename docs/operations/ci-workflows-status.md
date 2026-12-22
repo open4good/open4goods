@@ -337,11 +337,12 @@ Une modification de `pr-gate.yml` lance tous les workflows.
   build d'après merge ne passe plus ni lint ni tests (GOU-4807) : `docs/**`
   (Nuxt rend les docs) et `scripts/deploy/**`.
 - `scripts/deploy/**` lance donc trois jobs : `lint-suite.yml` (shellcheck,
-  `scripts/tests/infra-secrets.test.sh` et `push-remote-file.test.sh`), le
-  job backend (les `RenderedSecretsConfigTreeTest` des services JVM
-  vérifient les lignes `tree` de `render-service-secrets.sh`) et le job
-  frontend (`frontend/server/utils/rendered-secrets-env.spec.ts` vérifie ses
-  lignes `frontend ... env NUXT_*` contre `runtimeConfig`).
+  `scripts/tests/infra-secrets.test.sh`, `push-remote-file.test.sh` et
+  `frontend-assets.test.sh`), le job backend (les
+  `RenderedSecretsConfigTreeTest` des services JVM vérifient les lignes `tree`
+  de `render-service-secrets.sh`) et le job frontend
+  (`frontend/server/utils/rendered-secrets-env.spec.ts` vérifie ses lignes
+  `frontend ... env NUXT_*` contre `runtimeConfig`).
 - Plus de job `verticals` ni de `vertical-config-validation.yml` (GOU-4807) :
   ils relançaient `VerticalYamlValidationTest`, que le job backend joue déjà,
   et chacun de leurs chemins lance le job backend (tout sauf `frontend/**`).
