@@ -1,5 +1,5 @@
 /**
- * Authentication service handling login and token refresh calls.
+ * Authentication service handling the session state and the token refresh calls.
  */
 import { jwtDecode } from 'jwt-decode'
 
@@ -7,24 +7,30 @@ interface JwtPayload {
   roles?: string[]
   username?: string
   sub?: string
+  exp?: number
 }
 
-export interface AuthTokens {
-  accessToken: string
-  refreshToken: string
-}
-
+/** What a page knows of the session: the tokens stay in httpOnly cookies. */
 export interface AuthStatePayload {
   roles: string[]
   isLoggedIn: boolean
   username: string | null
+  /** Expiry of the access token, in milliseconds since the epoch; `null` when there is nothing to renew. */
+  expiresAt: number | null
 }
 
+const anonymousState = (): AuthStatePayload => ({
+  roles: [],
+  isLoggedIn: false,
+  username: null,
+  expiresAt: null,
+})
+
 const decodeAuthStateFromToken = (
-  tokenValue: string | null
+  tokenValue: string | null | undefined
 ): AuthStatePayload => {
   if (!tokenValue) {
-    return { roles: [], isLoggedIn: false, username: null }
+    return anonymousState()
   }
 
   try {
@@ -34,27 +40,44 @@ const decodeAuthStateFromToken = (
       roles: decoded.roles ?? [],
       isLoggedIn: true,
       username: decoded.username ?? decoded.sub ?? null,
+      expiresAt: typeof decoded.exp === 'number' ? decoded.exp * 1000 : null,
     }
-  } catch (err) {
-    console.error('Failed to decode JWT', err)
-    return { roles: [], isLoggedIn: false, username: null }
+  } catch {
+    // The error message can quote the content of the token.
+    console.error('Failed to decode JWT')
+    return anonymousState()
   }
+}
+
+const isExpired = ({ expiresAt }: Pick<AuthStatePayload, 'expiresAt'>) =>
+  expiresAt !== null && expiresAt <= Date.now()
+
+/**
+ * State rendered by the server (GOU-4887). An expired or missing access token with a refresh token keeps a past
+ * `expiresAt`, which makes the browser renew the session. Without a refresh token (`POST /auth/service`), nothing can
+ * renew an expired one: it is anonymous.
+ */
+const resolveSessionState = (
+  accessToken: string | null | undefined,
+  hasRefreshToken: boolean
+): AuthStatePayload => {
+  const state = decodeAuthStateFromToken(accessToken)
+
+  if (hasRefreshToken) {
+    return state.isLoggedIn ? state : { ...state, expiresAt: 0 }
+  }
+
+  return isExpired(state) ? anonymousState() : state
 }
 
 /**
- * Request a new access token using the refresh token cookie.
+ * Renews the session cookies with the refresh token cookie and returns the new state.
  */
-const refresh = async () => {
-  const tokens = await $fetch<AuthTokens>('/auth/refresh', {
+const refresh = () =>
+  $fetch<AuthStatePayload>('/auth/refresh', {
     method: 'POST',
     credentials: 'include',
   })
-
-  return {
-    tokens,
-    authState: decodeAuthStateFromToken(tokens.accessToken),
-  }
-}
 
 const logout = async () =>
   $fetch('/auth/logout', {
@@ -63,6 +86,8 @@ const logout = async () =>
 
 export const authService = {
   decodeAuthStateFromToken,
+  resolveSessionState,
+  isExpired,
   refresh,
   logout,
 }

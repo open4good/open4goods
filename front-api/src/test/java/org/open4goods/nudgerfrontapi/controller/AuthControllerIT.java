@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kohsuke.github.GHRepository;
@@ -32,6 +33,8 @@ import org.open4goods.nudgerfrontapi.service.exception.GoogleSsoDisabledExceptio
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpHeaders;
@@ -155,6 +158,21 @@ class AuthControllerIT {
 
         assertRefreshRefused(jwtService.generateAccessToken(auth));
         assertRefreshed(jwtService.generateRefreshToken(auth));
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void refreshWithoutRefreshTokenIsRefusedWithoutErrorLog(CapturedOutput output) throws Exception {
+        mockMvc.perform(post("/auth/refresh"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        assertRefreshRefused("");
+        // The browser cookie of the frontend has another name, which Nuxt translates (GOU-4887).
+        mockMvc.perform(post("/auth/refresh").cookie(new Cookie("refresh_token", "any")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+
+        assertThat(output).doesNotContain("refresh-token");
     }
 
     /** Tokens signed before GOU-4884: no {@code token_use} claim, and nobody must be logged out by its arrival. */
