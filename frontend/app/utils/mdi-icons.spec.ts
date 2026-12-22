@@ -35,6 +35,9 @@ describe('mdi icon table', () => {
         'front-api/src/main',
         'verticals/src/main/resources',
         ':!*.spec.ts',
+        // READMEs and release notes: prose, an icon named there is not rendered (GOU-4813).
+        ':!frontend/app/*.md',
+        ':!*/README.md',
         ':!frontend/app/utils/mdi-icons.ts',
       ],
       { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }

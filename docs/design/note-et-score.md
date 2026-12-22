@@ -192,8 +192,9 @@ Publié sur `/impact-score`, section `#colour` (`frontend/app/pages/impact-score
 clés `impactScorePage.colour.*` en `fr-FR` et `en-US`), illustré par `ImpactScoreNote`
 (quatre niveaux dans les lave-linge, puis la pastille neutre), en ligne depuis GOU-4203
 (étape 3 de GOU-4199).
-Le texte français reste celui-ci mot pour mot : `index.spec.ts` le compare au document,
-qui fait foi ; toute retouche se fait ici d'abord (ton : [`ton-editorial.md`](ton-editorial.md)) :
+Le texte français reste celui-ci mot pour mot : ce document fait foi, toute retouche se fait ici
+d'abord, puis se recopie à la main dans `fr-FR.json` (`impactScorePage.colour`), car aucun test ne
+compare les deux (ton : [`ton-editorial.md`](ton-editorial.md)) :
 
 > **Que dit la couleur de la note ?**
 >
