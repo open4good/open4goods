@@ -5,7 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
  * default), front-api answered by `category-navigation.json` (7 rated categories). Fails when the page loses the
  * white banner, its h1 or the count of the rated categories as meta, when the grid of the rated categories does
  * not follow the banner in the vertical order or starts below the first screen, when the category search of the
- * banner stops filtering the grid and its count, on a target under 24 px in the banner or the grid, on a CLS of 0.1
+ * banner stops filtering the grid, when its meta does not count what the search finds, rated or not (GOU-4833), on a
+ * hydration message in the console, on a target under 24 px in the banner or the grid, on a CLS of 0.1
  * or more, when the LCP element at 1440 px is not a text of the banner, and on a text of the banner or the grid, or
  * the placeholder of the focused search, under WCAG AA, light and dark.
  */
@@ -25,6 +26,8 @@ const RATED_CATEGORIES = [
   '/frigos',
   '/climatiseurs',
 ]
+
+const HYDRATION_MESSAGE = /hydrat/i
 
 test.use({ baseURL: APP_URL })
 
@@ -78,17 +81,29 @@ for (const viewport of VIEWPORTS) {
   test(`banner, grid of the rated categories and category search (${viewport.width} px)`, async ({
     page,
   }) => {
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('console', message => {
+      if (HYDRATION_MESSAGE.test(message.text())) errors.push(message.text())
+    })
     await observe(page)
     await page.setViewportSize(viewport)
     await page.goto(PATH, { waitUntil: 'networkidle' })
+
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#__nuxt') as
+        | (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } })
+        | null
+      return root?.__vue_app__?.$nuxt?.isHydrating === false
+    })
+    expect(errors, 'page errors and hydration messages').toEqual([])
 
     const banner = page.getByTestId('page-banner')
     await expect(banner).toHaveClass(/page-banner--plain/)
     await expect(page.locator('h1:visible')).toHaveCount(1)
     await expect(banner.locator('h1')).toHaveText('Catégories de produits')
-    await expect(banner.locator('.page-banner__meta')).toHaveText(
-      '7 catégories notées'
-    )
+    const meta = banner.locator('.page-banner__meta')
+    await expect(meta).toHaveText('7 catégories notées')
     await expect(page.locator('.category-navigation-hero')).toHaveCount(0)
 
     const links = page.locator('[data-testid="categories-rated"] a')
@@ -115,9 +130,7 @@ for (const viewport of VIEWPORTS) {
     // Targets of 24 px at least: crumbs, field, grid cards, and the clear button once the field holds a term.
     const input = banner.locator('[role="search"] input')
     await input.fill('four')
-    await expect(banner.locator('.page-banner__meta')).toHaveText(
-      '1 catégorie notée'
-    )
+    await expect(meta).toHaveText('1 résultat')
     await expect(links).toHaveCount(1)
     await expect(links).toHaveAttribute('href', '/fours')
     for (const box of [
@@ -133,7 +146,16 @@ for (const viewport of VIEWPORTS) {
       expect(box.height).toBeGreaterThanOrEqual(24)
     }
 
+    // Found but not rated: no grid, one card under "Parcourir les catégories", counted by the meta.
+    await input.fill('maison et jardin')
+    await expect(meta).toHaveText('1 résultat')
+    await expect(links).toHaveCount(0)
+    await expect(page.locator('.category-navigation-grid__card')).toHaveCount(1)
+    await input.fill('zzqxwvk')
+    await expect(meta).toHaveText('Aucun résultat')
+
     await input.fill('')
+    await expect(meta).toHaveText('7 catégories notées')
     await expect(links).toHaveCount(RATED_CATEGORIES.length)
   })
 }
