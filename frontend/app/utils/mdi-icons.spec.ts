@@ -42,7 +42,16 @@ describe('mdi icon table', () => {
       ],
       { cwd: repoRoot, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
     )
-    const used = new Set(output.split('\n').filter(Boolean))
+    // The docs pages render the `icon:` of their front matter; their prose stays out of the check.
+    const docsIcons = execFileSync(
+      'git',
+      ['grep', '-hE', '^icon: ', '--', 'docs/fr', 'docs/en'],
+      { cwd: repoRoot, encoding: 'utf8' }
+    ).matchAll(/mdi-[a-z0-9-]+/g)
+    const used = new Set([
+      ...output.split('\n').filter(Boolean),
+      ...[...docsIcons].map(([name]) => name),
+    ])
     // Names that look like icons but are not (e.g. the registry file name).
     const notIcons = new Set(['mdi-icons'])
     // An unregistered name renders an empty SVG, even when it does not exist in @mdi/js.
