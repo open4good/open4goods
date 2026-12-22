@@ -147,6 +147,8 @@ export default defineEventHandler(async (event: H3Event) => {
     return sendRedirect(event, redirectTarget, 302)
   } catch (err) {
     if (isOfetchError(err)) {
+      // FetchError.options carries the request body (so the ID token and the
+      // nonce): never attach it, via `cause` or otherwise, to the error we throw.
       const statusCode = err.response?.status ?? 401
       console.error('Google SSO fetch error', {
         statusCode,
@@ -155,7 +157,6 @@ export default defineEventHandler(async (event: H3Event) => {
       throw createError({
         statusCode: statusCode === 404 ? 404 : 401,
         statusMessage: 'Google SSO authentication failed',
-        cause: err,
       })
     }
 
