@@ -46,8 +46,11 @@ fi
 MAVEN_MINIMUM="3.9.0"
 maven_version_ok=true
 if command -v mvn >/dev/null 2>&1; then
-    MAVEN_VERSION=$(mvn --batch-mode --version 2>/dev/null | sed -n 's/^Apache Maven \([0-9][^ ]*\).*/\1/p')
-    if [[ "$(printf '%s\n' "${MAVEN_MINIMUM}" "${MAVEN_VERSION}" | sort -V | head -n1)" != "${MAVEN_MINIMUM}" ]]; then
+    MAVEN_VERSION=$(mvn --batch-mode --version 2>/dev/null | sed -n 's/^Apache Maven \([0-9][^ ]*\).*/\1/p' || true)
+    if [[ -z "${MAVEN_VERSION}" ]]; then
+        echo "[WARN] 'mvn --version' failed; check JAVA_HOME and the Maven installation."
+        maven_version_ok=false
+    elif [[ "$(printf '%s\n' "${MAVEN_MINIMUM}" "${MAVEN_VERSION}" | sort -V | head -n1)" != "${MAVEN_MINIMUM}" ]]; then
         echo "[WARN] Maven ${MAVEN_VERSION} detected. Please install Maven >= ${MAVEN_MINIMUM}."
         maven_version_ok=false
     else
