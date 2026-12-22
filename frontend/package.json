@@ -108,7 +108,7 @@
     "eslint": "10.14.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-vue": "10.12.1",
-    "happy-dom": "20.14.6",
+    "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "nuxt-site-config": "4.2.3",
     "postcss-html": "2.0.1",
