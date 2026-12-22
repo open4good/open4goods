@@ -35,6 +35,8 @@ logging:
     # never per product; without them only the failures show in nohup-api.log.
     org.open4goods.api.services.productindex: INFO
     org.open4goods.services.productrepository.services.ProductIndexWriter: INFO
+    # GOU-4873: the INFO line of the image text models loading (AddedTextDetector), once per load, never per image.
+    org.open4goods.api.services.imagetext: INFO
   file:
     max-history: 5
     max-size: 200MB

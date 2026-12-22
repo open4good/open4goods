@@ -12,6 +12,7 @@ import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.DatasourcePurgeService;
 import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.api.services.ProductIndexMappingRunner;
+import org.open4goods.api.services.imagetext.AddedTextDetector;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
@@ -62,6 +63,7 @@ class DatasourcePurgeLoggingConfigTest {
 			Logger mapping = (Logger) LoggerFactory.getLogger(ProductIndexMappingRunner.class);
 			Logger batch = (Logger) LoggerFactory.getLogger(BatchService.class);
 			Logger feedSweep = (Logger) LoggerFactory.getLogger(FeedReadSweepService.class);
+			Logger imageText = (Logger) LoggerFactory.getLogger(AddedTextDetector.class);
 			Logger batchTimings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
 
 			assertThat(purge.getEffectiveLevel()).isEqualTo(Level.INFO);
@@ -72,6 +74,8 @@ class DatasourcePurgeLoggingConfigTest {
 			assertThat(batchTimings.getEffectiveLevel()).isEqualTo(Level.INFO);
 			// GOU-4803: the counters of each feed sweep, read to decide on api.offer-expiry.by-feed-read
 			assertThat(feedSweep.getEffectiveLevel()).isEqualTo(Level.INFO);
+			// GOU-4873: the image text models loading line
+			assertThat(imageText.getEffectiveLevel()).isEqualTo(Level.INFO);
 			// The prod override is really applied: other services of the package stay at warn
 			assertThat(batch.getEffectiveLevel()).isEqualTo(Level.WARN);
 		}
