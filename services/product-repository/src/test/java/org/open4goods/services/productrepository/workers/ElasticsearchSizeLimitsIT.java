@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.ElasticsearchTestConverters;
@@ -41,7 +42,7 @@ import co.elastic.clients.transport.rest5_client.low_level.HttpAsyncResponseCons
 import co.elastic.clients.transport.rest5_client.low_level.RequestOptions;
 
 /**
- * GOU-4852: no product is lost when a bulk is above {@code http.max_content_length} or a lookup above the response
+ * GOU-4852, GOU-4860: no product is lost when a bulk is above {@code http.max_content_length} or a lookup above the response
  * buffer of the client, 100 MB each in production. Its own container, not the one of the JVM: the limit is a static
  * setting of the node, lowered to 1 MB here. The client buffer is lowered to 512 KB for the lookups.
  */
@@ -97,19 +98,21 @@ class ElasticsearchSizeLimitsIT {
 		logger.detachAppender(logs);
 	}
 
-	@ParameterizedTest(name = "vertical index: {0}")
-	@ValueSource(booleans = { false, true })
-	void bulkAboveTheLimitIsWrittenInHalvesInOrder(boolean verticalIndex) throws InterruptedException {
+	/** Far above the limit, Elasticsearch cuts the connection before the client reads the 413 (GOU-4860). */
+	@ParameterizedTest(name = "vertical index: {0}, products of {1} KB, the heaviest of {2} KB")
+	@CsvSource({ "false, 80, 300", "true, 80, 300", "false, 400, 450", "true, 400, 450" })
+	void bulkAboveTheLimitIsWrittenInHalvesInOrder(boolean verticalIndex, int size, int heaviestSize)
+			throws InterruptedException {
 		List<Product> products = new ArrayList<>();
 		for (int i = 0; i < 20; i++) {
-			products.add(product(80 * KB));
+			products.add(product(size * KB));
 		}
-		Product heaviest = product(300 * KB);
+		Product heaviest = product(heaviestSize * KB);
 		products.add(12, heaviest);
 		// The first product again at the end: its last version is in the other half
 		Product first = products.getFirst();
 		first.setOffersCount(1);
-		Product last = product(80 * KB);
+		Product last = product(size * KB);
 		last.setId(first.getId());
 		last.setOffersCount(2);
 		products.add(last);
@@ -131,7 +134,8 @@ class ElasticsearchSizeLimitsIT {
 	@ParameterizedTest(name = "vertical index: {0}")
 	@ValueSource(booleans = { false, true })
 	void productAboveTheLimitAloneIsCountedAndNamed(boolean verticalIndex) throws InterruptedException {
-		Product tooLarge = product(1100 * KB);
+		// Just above the limit with all its copies: the client has sent it all when Elasticsearch answers the 413
+		Product tooLarge = product((verticalIndex ? 515 : 1030) * KB);
 		List<Product> others = List.of(product(KB), product(KB), product(KB), product(KB));
 		List<Product> products = new ArrayList<>(others);
 		products.add(1, tooLarge);
