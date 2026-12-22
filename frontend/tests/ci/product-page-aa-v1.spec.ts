@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { scrollThrough } from './scroll-through'
 
 /**
  * Texts of the product page that stayed under WCAG 2.x AA with the DA v1 themes (GOU-4090, beta acceptance
@@ -63,13 +64,7 @@ for (const theme of THEMES) {
           new RegExp(`v-theme--${theme.vuetify}`)
         )
         // The price section and the offers table render once scrolled into view.
-        await page.evaluate(async () => {
-          for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-            window.scrollTo(0, y)
-            await new Promise(done => setTimeout(done, 80))
-          }
-          window.scrollTo(0, 0)
-        })
+        await scrollThrough(page)
         const { failures, measured } = await page.evaluate(targets => {
           // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
           const rgba = (value: string) => {

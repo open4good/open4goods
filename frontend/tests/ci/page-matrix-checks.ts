@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { scrollThrough } from './scroll-through'
 
 /**
  * Checks of page-matrix.spec.ts (GOU-4809): one function per check of the four specs it replaces (page banner,
@@ -305,15 +306,8 @@ const ACTION_FILLS = [
   COLOUR_ROLES['sombre-a']!['action.bg-hover']!,
 ]
 
-// Lazy sections and reveal animations render once scrolled into view.
-const scrollThrough = async (page: Page) => {
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-      window.scrollTo(0, y)
-      await new Promise(done => setTimeout(done, 80))
-    }
-    window.scrollTo(0, 0)
-  })
+const scrollAndSettle = async (page: Page) => {
+  await scrollThrough(page)
   await page.waitForTimeout(800)
 }
 
@@ -466,7 +460,7 @@ const expectDarkA = async (page: Page) => {
 
 const darkA = async ({ page }: Visit) => {
   await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark-v1/)
-  await scrollThrough(page)
+  await scrollAndSettle(page)
   await expectDarkA(page)
 }
 
@@ -479,7 +473,7 @@ const darkA = async ({ page }: Visit) => {
  */
 const darkSystemHydration = async ({ page, path }: Visit) => {
   await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark-v1/)
-  await scrollThrough(page)
+  await scrollAndSettle(page)
 
   if (path === '/televiseurs') {
     const hubIcons = page.locator('.category-hub__link .v-icon')
