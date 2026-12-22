@@ -197,7 +197,7 @@ class BatchRunningMarkerTest {
 				Thread.sleep(20);
 			}
 			assertThat(file).doesNotExist();
-			assertThat(feeds.getQueue()).isEmpty();
+			assertThat(feeds.isQueueEmpty()).isTrue();
 		} finally {
 			workerLogger.detachAppender(appender);
 			released.countDown();

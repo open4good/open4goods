@@ -2,7 +2,9 @@ package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,7 +31,7 @@ import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.product.ProductCondition;
-import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
+import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.LoggerFactory;
@@ -45,7 +47,7 @@ import com.sun.net.httpserver.HttpServer;
 
 /**
  * Ensures {@link FeedIndexingWorker} never writes a feed URL, which can carry an API key as a path segment (Effinity
- * {@code apiv3/{key}/...}, Awin), in its logs, job stats or health details.
+ * {@code apiv3/{key}/...}, Awin), in its logs, read journal or health details.
  */
 class FeedIndexingWorkerTest {
 
@@ -166,7 +168,7 @@ class FeedIndexingWorkerTest {
                 .contains("Exception while downloading feed")
                 .contains(FeedIndexingWorker.loggableFeedUrl(url)));
         assertNoSecretLogged();
-        assertNoSecretInStats();
+        assertNoSecretInFeedRead();
     }
 
     /**
@@ -185,7 +187,7 @@ class FeedIndexingWorkerTest {
         verify(csvService).brokenCsv(broken.capture());
         assertThat(broken.getValue()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(url)).doesNotContain(SECRET);
         assertNoSecretLogged();
-        assertNoSecretInStats();
+        assertNoSecretInFeedRead();
     }
 
     /**
@@ -204,7 +206,7 @@ class FeedIndexingWorkerTest {
                 .contains(FeedIndexingWorker.loggableFeedUrl(url)));
         assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage()).startsWith("Done:"));
         assertNoSecretLogged();
-        assertNoSecretInStats();
+        assertNoSecretInFeedRead();
     }
 
     /**
@@ -225,9 +227,8 @@ class FeedIndexingWorkerTest {
             assertThat(event.getThrowableProxy().getClassName()).isEqualTo(OutOfMemoryError.class.getName());
         });
         assertThat(appender.list).anySatisfy(event -> assertThat(event.getFormattedMessage()).startsWith("Done:"));
-        ArgumentCaptor<FeedIndexingJobStat> stats = ArgumentCaptor.forClass(FeedIndexingJobStat.class);
-        verify(csvService).finished(stats.capture(), any());
-        assertThat(stats.getValue().getFail()).isTrue();
+        verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.FAILED), eq(0L),
+                eq(0L));
         assertThat(tempDir.resolve("feeds")).isEmptyDirectory();
     }
 
@@ -409,9 +410,10 @@ class FeedIndexingWorkerTest {
         });
     }
 
-    private void assertNoSecretInStats() {
-        ArgumentCaptor<FeedIndexingJobStat> stats = ArgumentCaptor.forClass(FeedIndexingJobStat.class);
-        verify(csvService).finished(stats.capture(), any());
-        assertThat(stats.getValue().getUrl()).doesNotContain(SECRET);
+    private void assertNoSecretInFeedRead() {
+        ArgumentCaptor<String> feedKeys = ArgumentCaptor.forClass(String.class);
+        verify(csvService).feedReadStarted(feedKeys.capture(), anyString(), anyLong());
+        verify(csvService).feedReadEnded(feedKeys.capture(), anyLong(), any(), anyLong(), anyLong());
+        assertThat(feedKeys.getAllValues()).hasSize(2).allSatisfy(key -> assertThat(key).doesNotContain(SECRET));
     }
 }
