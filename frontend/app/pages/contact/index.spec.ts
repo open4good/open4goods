@@ -6,7 +6,10 @@ const runtimeConfig = vi.hoisted(() => ({
   public: { hcaptchaSiteKey: 'key' },
 }))
 
-mockNuxtImport('useRuntimeConfig', () => () => runtimeConfig)
+mockNuxtImport('useRuntimeConfig', original => () => {
+  const config = original()
+  return { ...config, public: { ...config.public, ...runtimeConfig.public } }
+})
 mockNuxtImport('useRoute', () => () => ({ query: {}, path: '/contact' }))
 mockNuxtImport('useRequestURL', () => () => new URL('https://nudger.test/'))
 mockNuxtImport('useSeoMeta', () => vi.fn())

@@ -12,13 +12,17 @@ type NavigationGuard = (to: {
 }) => boolean | undefined
 
 const guards = vi.hoisted((): NavigationGuard[] => [])
-mockNuxtImport('useRouter', () => () => ({
+mockNuxtImport('useRouter', original => () => ({
+  ...original(),
   beforeEach: (guard: NavigationGuard) => guards.push(guard),
 }))
 
 // Mock useCookie
 const useCookieMock = vi.hoisted(() => vi.fn())
-mockNuxtImport('useCookie', () => useCookieMock)
+// The real one while the app starts; each test resets it.
+mockNuxtImport('useCookie', original =>
+  useCookieMock.mockImplementation(original)
+)
 
 // Mock useRuntimeConfig
 const runtimeConfigMock = vi.hoisted(() => ({
@@ -33,10 +37,13 @@ const runtimeConfigMock = vi.hoisted(() => ({
     },
   },
 }))
-mockNuxtImport('useRuntimeConfig', () => () => runtimeConfigMock.value)
-
-// Mock defineNuxtPlugin (pass through)
-mockNuxtImport('defineNuxtPlugin', () => (plugin: unknown) => plugin)
+mockNuxtImport('useRuntimeConfig', original => () => {
+  const config = original()
+  return {
+    ...config,
+    public: { ...config.public, ...runtimeConfigMock.value.public },
+  }
+})
 
 const isDoNotTrackEnabledMock = vi.hoisted(() => vi.fn())
 const hotjarPlugin = vi.hoisted(() => ({ install: vi.fn() }))

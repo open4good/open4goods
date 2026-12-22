@@ -1,7 +1,15 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import GuideProductGrid from './GuideProductGrid.vue'
 import ListProductGrid from './ListProductGrid.vue'
 import { deserializeCategoryHashState } from '~/utils/_category-filter-state'
@@ -22,8 +30,14 @@ describe('GuideProductGrid', () => {
   const globalFetchMock = vi.fn(() =>
     Promise.reject(new Error('globalThis.$fetch must not be used'))
   )
-  const nuxtApp = useNuxtApp()
-  const originalFetch = nuxtApp.$fetch
+  // The app starts in a hook of the test environment: not available before it.
+  let nuxtApp: ReturnType<typeof useNuxtApp>
+  let originalFetch: typeof nuxtApp.$fetch
+
+  beforeAll(() => {
+    nuxtApp = useNuxtApp()
+    originalFetch = nuxtApp.$fetch
+  })
 
   beforeEach(() => {
     fetchMock.mockResolvedValue({ products: { data: [] } })

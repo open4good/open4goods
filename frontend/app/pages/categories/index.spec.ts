@@ -1,7 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { clearNuxtData, useNuxtApp, useRuntimeConfig } from '#imports'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import enUS from '../../../i18n/locales/en-US'
 import CategoriesPage from './index.vue'
 
@@ -133,11 +133,17 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
   ] as const)(
     'announced meta ($locale)',
     ({ locale, rated, oneRated, one, many, none }) => {
-      const i18n = useNuxtApp().$i18n as unknown as {
+      // The app starts in a hook of the test environment: not available before it.
+      let i18n: {
         locale: { value: string }
         setLocaleMessage: (locale: string, messages: unknown) => void
       }
-      const previous = i18n.locale.value
+      let previous: string
+
+      beforeAll(() => {
+        i18n = useNuxtApp().$i18n as unknown as typeof i18n
+        previous = i18n.locale.value
+      })
 
       beforeEach(() => {
         i18n.setLocaleMessage('en-US', enUS)

@@ -1,6 +1,14 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { useNuxtApp } from '#imports'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { createI18n } from 'vue-i18n'
 import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
 import ProductAlternatives from './ProductAlternatives.vue'
@@ -71,8 +79,14 @@ describe('ProductAlternatives', () => {
   const globalFetchMock = vi.fn(() =>
     Promise.reject(new Error('globalThis.$fetch must not be used'))
   )
-  const nuxtApp = useNuxtApp()
-  const originalFetch = nuxtApp.$fetch
+  // The app starts in a hook of the test environment: not available before it.
+  let nuxtApp: ReturnType<typeof useNuxtApp>
+  let originalFetch: typeof nuxtApp.$fetch
+
+  beforeAll(() => {
+    nuxtApp = useNuxtApp()
+    originalFetch = nuxtApp.$fetch
+  })
 
   beforeEach(() => {
     fetchMock.mockResolvedValue({ products: [] })

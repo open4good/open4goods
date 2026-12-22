@@ -8,7 +8,8 @@ import type { Component } from 'vue'
 import type { AttributeConfigDto, ProductDto } from '~~/shared/api-client'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
   useRouter: () => ({
     push: vi.fn(),
   }),

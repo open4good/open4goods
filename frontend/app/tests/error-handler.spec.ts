@@ -1,9 +1,5 @@
 import { useNuxtApp } from '#app'
-import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi, afterEach } from 'vitest'
-
-// Mock defineNuxtPlugin to just return the setup function
-mockNuxtImport('defineNuxtPlugin', () => (plugin: unknown) => plugin)
 
 const unregister = (hook: { mock: { results: { value: unknown }[] } }) => {
   for (const { value } of hook.mock.results) {

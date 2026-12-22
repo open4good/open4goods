@@ -4,17 +4,18 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fetchMock = vi.fn()
-let stateStore: Map<string, ReturnType<typeof ref>>
+let stateStore = new Map<string, ReturnType<typeof ref>>()
 const headersState = vi.hoisted(() => ({
   current: undefined as Record<string, string> | undefined,
 }))
 
 mockNuxtImport('useRequestHeaders', () => () => headersState.current)
 
-vi.mock('#imports', () => ({
-  useState: (key: string, init: () => unknown) => {
+vi.mock('#imports', async importOriginal => ({
+  ...(await importOriginal<typeof import('#imports')>()),
+  useState: (key: string, init?: () => unknown) => {
     if (!stateStore.has(key)) {
-      stateStore.set(key, ref(init()))
+      stateStore.set(key, ref(init?.()))
     }
 
     return stateStore.get(key)
@@ -22,10 +23,11 @@ vi.mock('#imports', () => ({
   useRequestHeaders: () => headersState.current,
 }))
 
-vi.mock('#app', () => ({
-  useState: (key: string, init: () => unknown) => {
+vi.mock('#app', async importOriginal => ({
+  ...(await importOriginal<typeof import('#app')>()),
+  useState: (key: string, init?: () => unknown) => {
     if (!stateStore.has(key)) {
-      stateStore.set(key, ref(init()))
+      stateStore.set(key, ref(init?.()))
     }
 
     return stateStore.get(key)

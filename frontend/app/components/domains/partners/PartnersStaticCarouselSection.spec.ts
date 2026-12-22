@@ -9,7 +9,8 @@ const displayMock = {
   smAndUp: { value: false },
 }
 
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useDisplay: () => displayMock,
 }))
 

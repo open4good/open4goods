@@ -19,7 +19,8 @@ mockNuxtImport(
   () => () => new URL('https://example.com/blog/test-article')
 )
 
-vi.mock('#i18n', () => ({
+vi.mock('#i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('#i18n')>()),
   useLocalePath: () => (input: unknown) =>
     typeof input === 'string' ? input : '/',
 }))
@@ -65,7 +66,8 @@ vi.mock('~/composables/useAuth', () => ({
   }),
 }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string, params: Record<string, unknown> = {}) => {
       switch (key) {
@@ -349,7 +351,10 @@ describe('TheArticle.vue', () => {
       expect(body.get('h2#un').text()).toBe('Un')
       expect(body.text()).toContain('Hello world!')
       expect(body.get('a[href="/blog/autre"]').text()).toBe('cet article')
-      const widgets = body.findAll('.guide-product-grid-stub')
+      // The widgets of the document, without the "top rated" inset, which renders the same grid.
+      const widgets = body.findAll(
+        '.guide-product-grid-stub.article-product-widget'
+      )
       expect(widgets).toHaveLength(2)
       expect(widgets[0]!.attributes()).toMatchObject({
         'data-vertical': 'tv',

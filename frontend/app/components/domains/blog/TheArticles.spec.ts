@@ -100,11 +100,13 @@ let requestUrl = new URL('https://example.com/blog')
 
 const displayState = vi.hoisted(() => ({ xs: { value: false } }))
 
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useDisplay: () => displayState,
 }))
 
-vi.mock('#imports', () => ({
+vi.mock('#imports', async importOriginal => ({
+  ...(await importOriginal<typeof import('#imports')>()),
   useHead: (...args: unknown[]) => useHeadMock(...args),
   useSeoMeta: (...args: unknown[]) => useSeoMetaMock(...args),
   useRequestURL: () => requestUrl,
@@ -116,7 +118,8 @@ vi.mock('#imports', () => ({
   },
 }))
 
-vi.mock('#i18n', () => ({
+vi.mock('#i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('#i18n')>()),
   useLocalePath: () => (input: unknown) =>
     typeof input === 'string' ? input : '/',
 }))
@@ -172,7 +175,8 @@ const translate = (key: string, params: TranslateParams = {}) => {
 
 const localeRef = ref('en')
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string, params: TranslateParams = {}) => translate(key, params),
     locale: localeRef,
@@ -203,7 +207,8 @@ const updateRouteQuery = (nextQuery: Record<string, unknown> | undefined) => {
   route.query = reactive(sanitizedQuery) as typeof route.query
 }
 
-vi.mock('#app', () => ({
+vi.mock('#app', async importOriginal => ({
+  ...(await importOriginal<typeof import('#app')>()),
   useRoute: () => route,
   useRouter: () => ({
     push: (to: unknown) => routerPush(to),
