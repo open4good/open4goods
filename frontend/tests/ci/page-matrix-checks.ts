@@ -712,10 +712,10 @@ const banner = async ({ page, path, width }: Visit) => {
  * Page column of the banner (GOU-4010): its background and rule span the window, its content sits on the
  * content edge of the page column (1 200 px, 16 px gutter), 136 px at 1440 px. Under 1 216 px
  * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
- * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages
- * (`.page-column`) from 1145 px, Vuetify's lg breakpoint (GOU-4021). Two pages are full width (choice B of
- * GOU-4593): the category page v2 (GOU-4714, on by default since GOU-4715) and the search page v2 (on by default
- * since GOU-4820); their edge is the banner padding at every width. Fails when a block of the banner, or from
+ * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages and the
+ * rated grid of `/categories` (GOU-4833), all `.page-column`, from 1145 px, Vuetify's lg breakpoint (GOU-4021).
+ * Two pages are full width (choice B of GOU-4593): the category page v2 (GOU-4714, on by default since GOU-4715)
+ * and the search page v2 (on by default since GOU-4820); their edge is the banner padding at every width. Fails when a block of the banner, or from
  * 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls sideways.
  */
 const COLUMN_WIDTH = 1200
