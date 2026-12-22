@@ -62,7 +62,9 @@ compile dependency: consumers declare it with `<scope>test</scope>`.
 
 Modules migrated: every module with `*IT` classes on Elasticsearch, namely
 `services/product-repository`, `services/contribution`, `services/icecat`,
-`api` and `front-api`.
+`api` and `front-api`. One exception: `ElasticsearchSizeLimitsIT`
+(`services/product-repository`) starts its own container, because it lowers
+`http.max_content_length`, a static setting of the node.
 
 ## Build and test
 

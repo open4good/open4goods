@@ -262,9 +262,9 @@ public class DataFragmentStoreService implements FragmentProgress {
 	 */
 	public void aggregateAndstore(Collection<DataFragment> buffer) {
 		
+		// Keying fragments by the id the aggregation will index them under
+		Map<DataFragment, Long> ids = new IdentityHashMap<>();
 		try {
-			// Keying fragments by the id the aggregation will index them under
-			Map<DataFragment, Long> ids = new IdentityHashMap<>();
 			for (DataFragment df : buffer) {
 				Long id = barcodeValidationService.toProductId(df.gtin());
 				if (null == id) {
@@ -364,7 +364,8 @@ public class DataFragmentStoreService implements FragmentProgress {
 			}
 			
 		} catch (final Exception e) {
-			logger.error("Error while dequeing DataFragments",e);
+			// Not queued again: the next read of their feeds brings them back (GOU-4852)
+			logger.error("Error while dequeing DataFragments : up to {} datafragments lost", ids.size(), e);
 		}	
 	}
 

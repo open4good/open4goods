@@ -82,7 +82,9 @@ A single component, `ProductIndexWriter` (product-repository), turns a write int
   writer.
 - **Failures.** A bulk is not atomic. An item that fails on a vertical index is counted in `IndexationRejections`
   and logged, like a global failure today; it does not fail the global write. The vertical index is repaired by
-  the batch (below), so a lost item is stale until the next nightly run at worst.
+  the batch (below), so a lost item is stale until the next nightly run at worst. A bulk refused as a whole with a
+  413 (above `http.max_content_length`, which each extra index brings closer) is sent again in halves, down to one
+  product, the operations of a product staying together (GOU-4852).
 - **Reconciliation.** The vertical batch already loads every product of the vertical from the global index and
   rewrites it in full, so each nightly run re-projects the whole vertical. After the run, the batch deletes from
   `products-v-v` every id whose global document no longer has `vertical: v` (both sides fit in memory: 107 k ids

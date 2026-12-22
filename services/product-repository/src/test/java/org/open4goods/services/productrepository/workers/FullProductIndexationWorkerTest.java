@@ -4,24 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.net.ConnectException;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.model.product.Product;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.data.elasticsearch.BulkFailureException;
 import org.springframework.data.elasticsearch.BulkFailureException.FailureDetails;
+import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import co.elastic.clients.transport.TransportException;
+import co.elastic.clients.transport.http.TransportHttpClient;
+
 /**
- * Counting of the documents Elasticsearch refuses in the bulks of the full indexation (GOU-4535).
+ * Counting of the documents not written by the bulks of the full indexation (GOU-4535, GOU-4852).
  */
 class FullProductIndexationWorkerTest {
 
@@ -71,6 +82,30 @@ class FullProductIndexationWorkerTest {
 		verify(operations).bulkIndex(anyList(), any(IndexCoordinates.class));
 		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
 		assertThat(repository.getFullIndexationRejections().snapshot().byCause()).isEmpty();
+	}
+
+	@ParameterizedTest
+	@MethodSource("failuresOfAWholeBulk")
+	void failureOfTheWholeBulkIsNotSplitAndCountsItsProducts(IOException error, String cause) throws InterruptedException {
+		queue(1L, 2L, 3L);
+		when(operations.bulkIndex(anyList(), any(IndexCoordinates.class)))
+				.thenThrow(new UncategorizedElasticsearchException("bulk failed", error));
+
+		worker.indexNextPage();
+
+		verify(operations, times(1)).bulkIndex(anyList(), any(IndexCoordinates.class));
+		IndexationRejections.Snapshot rejections = repository.getFullIndexationRejections().snapshot();
+		assertThat(rejections.total()).isEqualTo(3);
+		assertThat(rejections.byCause()).containsExactly(Map.entry(cause, 3L));
+	}
+
+	static Stream<Arguments> failuresOfAWholeBulk() {
+		TransportHttpClient.Response response = mock(TransportHttpClient.Response.class);
+		when(response.statusCode()).thenReturn(500);
+		TransportException serverError = new TransportException(response, "server error", "es/bulk");
+		return Stream.of(
+				Arguments.of(serverError, "TransportException " + serverError.getMessage()),
+				Arguments.of(new ConnectException("Connection refused"), "ConnectException Connection refused"));
 	}
 
 	private void queue(Long... ids) {
