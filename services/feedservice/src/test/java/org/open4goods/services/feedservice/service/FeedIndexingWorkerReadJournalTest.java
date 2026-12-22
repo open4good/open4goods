@@ -21,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -221,6 +222,41 @@ class FeedIndexingWorkerReadJournalTest {
         verify(csvService, times(1)).feedReadEnded(anyString(), anyLong(), any(), anyLong(), anyLong());
     }
 
+    /**
+     * The api shutdown in the middle of a file reports the lines read and the offers indexed so far, read from
+     * another thread than the worker's.
+     */
+    @Test
+    void aReadCutInTheMiddleOfTheFileIsInterruptedWithItsCounts() throws Exception {
+        String url = baseUrl() + "/ok/feed.csv";
+        CountDownLatch secondOffer = new CountDownLatch(1);
+        CountDownLatch released = new CountDownLatch(1);
+        AtomicInteger offers = new AtomicInteger();
+        FeedIndexingWorker worker = newWorker((fragment, datasource) -> {
+            if (offers.incrementAndGet() == 2) {
+                secondOffer.countDown();
+                try {
+                    released.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
+        Thread fetch = new Thread(() -> worker.fetch(datasource(url)));
+        fetch.start();
+        try {
+            assertThat(secondOffer.await(10, TimeUnit.SECONDS)).isTrue();
+
+            worker.logImportInterruptedByShutdown();
+
+            verify(csvService).feedReadEnded(eq(FeedKeys.of("shop.yml", url)), anyLong(), eq(FeedReadOutcome.INTERRUPTED),
+                    eq(2L), eq(1L));
+        } finally {
+            released.countDown();
+            fetch.join(10_000);
+        }
+    }
+
     private static void answer(com.sun.net.httpserver.HttpExchange exchange, String content) throws IOException {
         byte[] body = content.getBytes(StandardCharsets.UTF_8);
         exchange.sendResponseHeaders(200, body.length);
@@ -230,7 +266,11 @@ class FeedIndexingWorkerReadJournalTest {
     }
 
     private FeedIndexingWorker newWorker() {
-        return new FeedIndexingWorker(csvService, mock(DataFragmentCompletionService.class), mock(DataFragmentIndexer.class),
+        return newWorker(mock(DataFragmentIndexer.class));
+    }
+
+    private FeedIndexingWorker newWorker(DataFragmentIndexer indexer) {
+        return new FeedIndexingWorker(csvService, mock(DataFragmentCompletionService.class), indexer,
                 10, tempDir.resolve("logs").toString(), new RemoteFileCachingService(tempDir.resolve("cache").toString(),
                         new RemoteFileCachingProperties(), tempDir.resolve("feeds").toFile()));
     }

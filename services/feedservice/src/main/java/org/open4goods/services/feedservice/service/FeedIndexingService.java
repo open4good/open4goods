@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,7 +18,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.commons.helper.GenericFileLogger;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
-import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
@@ -33,7 +31,7 @@ import jakarta.annotation.PreDestroy;
 import tools.jackson.dataformat.csv.CsvSchema;
 
 /**
- * Owns CSV feed indexing queues, dialect detection, worker health, and feed run stats.
+ * Owns CSV feed indexing queues, dialect detection, and worker health.
  */
 public class FeedIndexingService implements HealthIndicator {
 
@@ -42,11 +40,6 @@ public class FeedIndexingService implements HealthIndicator {
 
     private final CsvDialectDetector csvDialectDetector = new CsvDialectDetector();
     private final BlockingQueue<QueuedFeed> queue = new LinkedBlockingQueue<>(JOBS_QUEUE_CAPACITY);
-    /**
-     * Stats of the last read of each feed URL, by {@link FeedKeys} key (GOU-4819): the datasources of a network share
-     * a configuration name, one per feed of a merchant.
-     */
-    private final Map<String, FeedIndexingJobStat> runningJobs = new ConcurrentHashMap<>();
     private final AtomicLong feedNoUrls = new AtomicLong(0L);
     private final Set<String> brokenCsvFiles = Collections.synchronizedSet(new HashSet<>());
     private final List<FeedIndexingWorker> feedWorkers = new ArrayList<>();
@@ -221,11 +214,10 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
-     * @return a snapshot of the feeds waiting in the queue. Their URLs can carry API keys: never serve them, see
-     *         {@link #queuedFeeds()}
+     * @return true when no feed waits in the queue; the feeds being read are no longer in it
      */
-    public List<DataSourceProperties> getQueue() {
-        return queue.stream().map(QueuedFeed::datasource).toList();
+    public boolean isQueueEmpty() {
+        return queue.isEmpty();
     }
 
     /**
@@ -239,22 +231,6 @@ public class FeedIndexingService implements HealthIndicator {
                 .toList();
     }
 
-    /**
-     * Forgets the stats of a feed URL.
-     *
-     * @param feedKey {@link FeedKeys} key of the feed URL
-     */
-    public void stop(final String feedKey) {
-        runningJobs.remove(feedKey);
-    }
-
-    /**
-     * @return the stats of the last read of each feed URL, by {@link FeedKeys} key
-     */
-    public Map<String, FeedIndexingJobStat> stats() {
-        return runningJobs;
-    }
-
     public CsvSchema detectSchema(File file, Charset charset) throws IOException {
         LOGGER.info("Autodetecting CSV schema for file {} (charset {})", file.getAbsolutePath(), charset);
         CsvSchema schema = csvDialectDetector.detectSchema(file, charset);
@@ -262,20 +238,6 @@ public class FeedIndexingService implements HealthIndicator {
                 schema.getQuoteChar() == -1 ? "none" : Character.toString((char) schema.getQuoteChar()),
                 schema.getColumnSeparator() == -1 ? "none" : Character.toString((char) schema.getColumnSeparator()));
         return schema;
-    }
-
-    /**
-     * Records the stats of a feed URL read that ended, under the key of the feed URL (GOU-4819): two datasources with
-     * the same configuration name keep one entry each.
-     *
-     * @param fetchingJobStats stats of the read
-     * @param feedKey          {@link FeedKeys} key of the feed URL, {@code null} (no URL) records nothing
-     */
-    public void finished(final FeedIndexingJobStat fetchingJobStats, final String feedKey) {
-        LOGGER.info("Feed read of {} is terminated", feedKey);
-        if (feedKey != null) {
-            runningJobs.put(feedKey, fetchingJobStats);
-        }
     }
 
     Logger createDatasourceLogger(final String datasourceConfigName, final DataSourceProperties datasourceConfig,
@@ -308,9 +270,6 @@ public class FeedIndexingService implements HealthIndicator {
         List<QueuedFeed> left = new ArrayList<>();
         queue.drainTo(left);
         left.forEach(this::ended);
-        for (final String provider : runningJobs.keySet().stream().collect(Collectors.toSet())) {
-            stop(provider);
-        }
     }
 
     /**
