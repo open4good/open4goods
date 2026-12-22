@@ -15,7 +15,6 @@ const SOURCE_EXTENSIONS = new Set([
   '.vue',
   '.ts',
   '.js',
-  '.md',
   '.json',
   '.sass',
   '.scss',
@@ -31,6 +30,8 @@ const THEME_PALETTES_FILE = join(FRONTEND_DIR, 'config/theme/palettes.ts')
 // Static files served as is, never rendered by Vuetify. The release workflow writes the release notes there
 // before the tests: a PR title naming a purged class (`pt-md-10`, #3851) failed the v1.0.94 release.
 const PUBLIC_DIR = join(FRONTEND_DIR, 'app/public')
+// The only Markdown scanned, rendered with MDC components: a README names a class without using it (GOU-4813).
+const BLOG_DIR = join(FRONTEND_DIR, 'content/blog')
 
 const listSourceFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -40,7 +41,9 @@ const listSourceFiles = (dir: string): string[] =>
         ? []
         : listSourceFiles(path)
     }
-    return SOURCE_EXTENSIONS.has(extname(entry.name)) &&
+    const extension = extname(entry.name)
+    return (SOURCE_EXTENSIONS.has(extension) ||
+      (extension === '.md' && dir.startsWith(BLOG_DIR))) &&
       !entry.name.includes('.spec.') &&
       !SETTINGS_FILES.has(path) &&
       path !== THEME_PALETTES_FILE

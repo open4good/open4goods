@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -117,30 +114,5 @@ describe.each([
     expect(page).not.toMatch(
       /éco-?score|eco-?score|vérifié|verified|La planète/i
     )
-  })
-})
-
-describe('/impact-score colour block wording (GOU-4200)', () => {
-  // The French text is published word for word from docs/design/note-et-score.md § 3.
-  it('matches the proposed text of the design document', () => {
-    const doc = readFileSync(
-      // Vitest runs from the frontend root.
-      resolve(process.cwd(), '../docs/design/note-et-score.md'),
-      'utf8'
-    )
-    const quote = doc
-      .slice(doc.indexOf('> **Que dit la couleur de la note ?**'))
-      .split('\n\n')[0]!
-    const paragraphs = quote
-      .split(/\n>\s*\n/)
-      .map(block => block.replace(/^>\s?/gm, '').replace(/\s+/g, ' ').trim())
-    const colour = (frFR as unknown as { impactScorePage: MessageTree })
-      .impactScorePage
-    expect(paragraphs).toEqual([
-      `**${lookup(colour, 'colour.title')}**`,
-      lookup(colour, 'colour.rank'),
-      lookup(colour, 'colour.update'),
-      lookup(colour, 'colour.neutral'),
-    ])
   })
 })

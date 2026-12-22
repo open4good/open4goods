@@ -403,7 +403,9 @@ pas.
 - **Durée** : effet du conteneur partagé (GOU-4811), lu dans trois runs du
   `PR gate` du 21/12/2026 (un seul run par colonne, donc un ordre de grandeur).
   Les quatre dernières lignes sont le temps cumulé des classes `*IT` ; `api`
-  en compte 15 dans le premier run, 17 dans les deux autres.
+  en compte 15 dans le premier run, 17 dans les deux autres. Le run 50904893332
+  n'avait pas de cache Maven : ses durées de job (210 s et 798 s) incluent les
+  téléchargements.
 
   | Mesure                                | Aucun module migré (run 50785296763) | `product-repository` migré (run 50904893332) | Tous migrés (run 50922263877) |
   | ------------------------------------- | -----------------------------------: | -------------------------------------------: | ----------------------------: |
