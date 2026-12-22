@@ -30,7 +30,7 @@ After regenerating assets run `pnpm lint` so the manifest import stays type-chec
 - Workbox runtime caches for API calls (`NetworkFirst`) and media (`StaleWhileRevalidate`).
 - A `NetworkOnly` navigation runtime rule that serves `server/routes/offline.get.ts` only when a page navigation actually fails.
 - That offline page is prerendered, then precached in one version for every visitor: static French, without script, as `fr-FR` is the only edition online. Its precache revision is the MD5 of the built file, computed by Workbox (`globPatterns`): a change of text or style reaches the installed workers at their next update, without any constant to bump.
-- No visited page is kept: without network, a navigation or a reload only shows the offline page. No text (offline page, `pwa.*` keys) may promise a content or a price offline.
+- No visited page is kept: without network, a document navigation or a reload only shows the offline page. No text (offline page, `pwa.*` keys) may promise a content or a price offline.
 - Workbox's app-shell `navigateFallback` is disabled so the runtime navigation rule is not shadowed.
 
 When touching caching rules adjust the `runtimeCaching` array near the top of `nuxt.config.ts`.

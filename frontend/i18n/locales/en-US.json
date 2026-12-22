@@ -3818,9 +3818,9 @@
     },
     "offline": {
       "title": "You are offline",
-      "description": "Pages and prices will load again once the connection is back.",
+      "description": "Pages and prices do not load without a connection.",
       "indicatorLabel": "Offline mode",
-      "mobileHelper": "Pages and prices will load again when you're back online.",
+      "mobileHelper": "Pages and prices do not load without a connection.",
       "cta": "Retry",
       "dismiss": "Dismiss"
     },

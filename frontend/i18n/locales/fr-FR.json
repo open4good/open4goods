@@ -3760,9 +3760,9 @@
     },
     "offline": {
       "title": "Vous êtes hors ligne",
-      "description": "Les pages et les prix se chargeront de nouveau dès que la connexion sera rétablie.",
+      "description": "Les pages et les prix ne se chargent pas sans connexion.",
       "indicatorLabel": "Mode hors ligne",
-      "mobileHelper": "Les pages et les prix se chargeront de nouveau au retour du réseau.",
+      "mobileHelper": "Les pages et les prix ne se chargent pas sans connexion.",
       "cta": "Réessayer",
       "dismiss": "Fermer"
     },
