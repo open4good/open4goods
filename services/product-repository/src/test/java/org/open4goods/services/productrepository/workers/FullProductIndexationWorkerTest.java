@@ -10,29 +10,37 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.productrepository.ElasticsearchTestConverters;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.elasticsearch.BulkFailureException;
 import org.springframework.data.elasticsearch.BulkFailureException.FailureDetails;
 import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
+import org.springframework.data.elasticsearch.core.query.IndexQuery;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import co.elastic.clients.transport.TransportException;
 import co.elastic.clients.transport.http.TransportHttpClient;
 
 /**
- * Counting of the documents not written by the bulks of the full indexation (GOU-4535, GOU-4852).
+ * Counting of the documents not written by the bulks of the full indexation (GOU-4535, GOU-4852, GOU-4860).
  */
 class FullProductIndexationWorkerTest {
 
@@ -47,6 +55,7 @@ class FullProductIndexationWorkerTest {
 	@BeforeEach
 	void productsIndex() {
 		when(operations.getIndexCoordinatesFor(Product.class)).thenReturn(IndexCoordinates.of(Product.DEFAULT_REPO));
+		when(operations.getElasticsearchConverter()).thenReturn(ElasticsearchTestConverters.springBootConverter());
 	}
 
 	@Test
@@ -106,6 +115,45 @@ class FullProductIndexationWorkerTest {
 		return Stream.of(
 				Arguments.of(serverError, "TransportException " + serverError.getMessage()),
 				Arguments.of(new ConnectException("Connection refused"), "ConnectException Connection refused"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "Broken pipe", "Connection reset by peer" })
+	void connectionCutOnSeveralProductsIsSentAgainInHalvesInOrder(String message) throws InterruptedException {
+		queue(1L, 2L, 3L, 4L, 5L);
+		List<String> written = new ArrayList<>();
+		when(operations.bulkIndex(anyList(), any(IndexCoordinates.class))).thenAnswer(sent -> {
+			List<IndexQuery> queries = sent.getArgument(0);
+			if (queries.size() > 2) {
+				throw connectionCut(message);
+			}
+			queries.forEach(query -> written.add(query.getId()));
+			return List.of();
+		});
+
+		worker.indexNextPage();
+
+		assertThat(written).containsExactly("1", "2", "3", "4", "5");
+		assertThat(repository.getFullIndexationRejections().snapshot().total()).isZero();
+	}
+
+	/** One product is not declared too large without a 413; 200 products cut at every send stop at the first one. */
+	@ParameterizedTest(name = "{0} products: {1} sends")
+	@CsvSource({ "1, 1", "200, 8" })
+	void connectionAlwaysCutStopsAtOneProductAndCountsTheProducts(int products, int sends) throws InterruptedException {
+		queue(LongStream.rangeClosed(1, products).boxed().toArray(Long[]::new));
+		when(operations.bulkIndex(anyList(), any(IndexCoordinates.class))).thenThrow(connectionCut("Broken pipe"));
+
+		new FullProductIndexationWorker(repository, 200, 1, "worker-test").indexNextPage();
+
+		verify(operations, times(sends)).bulkIndex(anyList(), any(IndexCoordinates.class));
+		IndexationRejections.Snapshot rejections = repository.getFullIndexationRejections().snapshot();
+		assertThat(rejections.byCause()).containsExactly(Map.entry("IOException Broken pipe", (long) products));
+	}
+
+	/** The error of the template when the server closes the connection while the client sends. */
+	private static RuntimeException connectionCut(String message) {
+		return new DataAccessResourceFailureException(message, new RuntimeException(message, new IOException(message)));
 	}
 
 	private void queue(Long... ids) {

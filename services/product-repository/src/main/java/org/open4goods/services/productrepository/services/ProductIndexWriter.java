@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 import org.open4goods.model.product.Product;
 import org.open4goods.model.util.SourceFilters;
@@ -84,6 +85,10 @@ import co.elastic.clients.transport.TransportException;
  * <b>Bulk above {@code http.max_content_length} (GOU-4852).</b> Elasticsearch refuses the whole request with a 413.
  * The bulk is then sent again in two halves, down to one product, in the same order and without separating the
  * operations of a product. A product refused alone joins the failures of the {@link BulkFailureException}.
+ * Elasticsearch closes the connection after its 413: when the client is still sending, it often gets a broken pipe
+ * instead of the answer, always so a few megabytes above the limit (GOU-4860). A bulk of several products whose
+ * connection is cut is therefore sent again in halves too, which is safe: each operation writes or deletes a whole
+ * document. A product cut alone throws the error, nothing proving that its size is the cause.
  */
 public class ProductIndexWriter {
 
@@ -114,7 +119,10 @@ public class ProductIndexWriter {
 	/** HTTP status of a request above {@code http.max_content_length} */
 	private static final int CONTENT_TOO_LARGE = 413;
 
-	/** Causes walked to recognize a 413 */
+	/** Messages of the {@link IOException} of a connection closed by the server while the client sends */
+	private static final List<String> CONNECTION_CUT = List.of("Broken pipe", "Connection reset");
+
+	/** Causes walked to recognize a 413 or a cut connection */
 	private static final int MAX_CAUSE_DEPTH = 20;
 
 	/** Products named in the log of a bulk refused as too large, the heaviest first */
@@ -425,8 +433,10 @@ public class ProductIndexWriter {
 	}
 
 	/**
-	 * Sends products in one bulk, or in two halves sent one after the other when Elasticsearch refuses it with a 413,
-	 * down to one product. Any other error is thrown at once: the parts sent before it are written.
+	 * Sends products in one bulk, or in two halves sent one after the other when Elasticsearch refuses it with a 413 or
+	 * cuts the connection, down to one product. Any other error, and a connection cut on one product, is thrown at
+	 * once: the parts sent before it are written. When every send is cut, the first halves alone are tried, down to one
+	 * product: 8 sends for {@value #PAGE_SIZE} products.
 	 *
 	 * @param parts what is sent for each product, in order
 	 * @param send sends one bulk and gives its refused products, by id
@@ -435,10 +445,15 @@ public class ProductIndexWriter {
 	 */
 	private static <T> Map<String, FailureDetails> sendInHalves(List<T> parts,
 			Function<List<T>, Map<String, FailureDetails>> send, Function<T, Weight> weigh) {
+		String reason;
 		try {
 			return send.apply(parts);
 		} catch (RuntimeException e) {
-			if (!tooLarge(e)) {
+			if (tooLarge(e)) {
+				reason = "above http.max_content_length (413)";
+			} else if (parts.size() > 1 && connectionCut(e)) {
+				reason = "cut while sent, probably above http.max_content_length (" + e.getMessage() + ")";
+			} else {
 				throw e;
 			}
 		}
@@ -450,9 +465,8 @@ public class ProductIndexWriter {
 			return Map.of(alone.id(), new FailureDetails(CONTENT_TOO_LARGE,
 					"product alone above http.max_content_length"));
 		}
-		logger.warn("Bulk of {} products ({} bytes, counted once per product) above http.max_content_length (413), sent "
-				+ "again in two halves; heaviest products: {}", parts.size(),
-				weights.stream().mapToLong(Weight::bytes).sum(),
+		logger.warn("Bulk of {} products ({} bytes, counted once per product) {}, sent again in two halves; heaviest "
+				+ "products: {}", parts.size(), weights.stream().mapToLong(Weight::bytes).sum(), reason,
 				weights.stream().sorted(Comparator.comparingLong(Weight::bytes).reversed()).limit(HEAVIEST_LOGGED)
 						.map(weight -> weight.id() + " (" + weight.bytes() + " bytes)").toList());
 		int half = parts.size() / 2;
@@ -471,9 +485,23 @@ public class ProductIndexWriter {
 
 	/** @return whether Elasticsearch refused the request with a 413, whatever the wrapping of the error */
 	static boolean tooLarge(Throwable error) {
+		return hasCause(error, cause -> cause instanceof TransportException transport
+				&& transport.statusCode() == CONTENT_TOO_LARGE);
+	}
+
+	/**
+	 * @return whether the connection was cut while the request was sent, whatever the wrapping of the error; a refused
+	 *         connection or a timeout is not
+	 */
+	static boolean connectionCut(Throwable error) {
+		return hasCause(error, cause -> cause instanceof IOException && cause.getMessage() != null
+				&& CONNECTION_CUT.stream().anyMatch(cause.getMessage()::contains));
+	}
+
+	private static boolean hasCause(Throwable error, Predicate<Throwable> expected) {
 		Throwable cause = error;
 		for (int depth = 0; cause != null && depth < MAX_CAUSE_DEPTH; depth++) {
-			if (cause instanceof TransportException transport && transport.statusCode() == CONTENT_TOO_LARGE) {
+			if (expected.test(cause)) {
 				return true;
 			}
 			cause = cause.getCause();
