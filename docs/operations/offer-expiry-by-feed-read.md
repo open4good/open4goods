@@ -16,7 +16,9 @@ deciding when to switch to `on`. It only reads.
 
 ## Where the measure is
 
-The api writes one INFO line per feed sweep, logger `FeedReadSweepService`:
+The api writes one INFO line per feed sweep, logger `FeedReadSweepService`
+(kept at INFO in beta and prod by the `logging.level` keys of the api
+`application.yml`, although `org.open4goods` is at WARN there):
 
 ```text
 Sweep of feed <feedKey> (DRY_RUN, read started at <epoch ms>): 1200 products, 1180 offers (1100 shown),
@@ -71,19 +73,43 @@ the URL), never by its URL, which can carry an API key.
 
   The count is per product. A product whose fresh offer of the feed is in
   another condition also counts.
-- A sweep happens only after a settled, valid read. A feed that has no line has
-  no valid read: either its read was not settled within `settle-timeout`
-  (`WARN ... deferred to the next read`), its volume dropped (`WARN ... makes no
-  offer expire`), or its read failed.
+- A sweep happens only after a settled, valid read, and a read is valid only
+  when the journal holds an earlier `OK` read of the same feed to judge its
+  volume against. A feed that has no `Sweep of feed` line is in one of these
+  cases:
+  - it is its first `OK` read in the journal: no WARN, only the INFO line `Feed
+    read of <feedKey> started at <epoch ms> settled but not the last valid read
+    of the feed: not swept`. In `GET /feeds/reads` (admin role), `okReads` of
+    the feed holds a single read and `okGapMs` is `null`. If the journal starts
+    empty, no feed is swept the first night: the first results come after the
+    second one;
+  - its read was not settled within `settle-timeout` (`WARN ... deferred to the
+    next read`), or the api restarted before it was;
+  - its volume dropped (`WARN ... makes no offer expire`, with the same INFO
+    line as above);
+  - its read failed or was interrupted (`lastRead.outcome` in
+    `GET /feeds/reads`);
+  - the sweep itself failed (`ERROR Sweep of feed ... failed: deferred to its
+    next read`).
 
 ## Deciding on `on`
 
 The measure lives in the api process only: a restart (each release) empties
 `GET /feeds/expiry` and the products remembered for `cameBack`. A feed gets a
-`cameBack` only after two sweeps with no restart in between, so `on` needs at
-least two nights of feed reads with no api restart between them, and only
-those cycles count. `previousExpired = 0` means no previous sweep to compare
-with, not a safe feed. Keeping the measure across restarts is a follow-up.
+`cameBack` only after two sweeps with no restart in between, and only those
+cycles count. `on` therefore needs, per feed:
+
+- two nights of valid reads when the journal already holds an earlier `OK` read
+  of the feed;
+- three nights when it does not: the first read is only the volume reference,
+  the second gives the first sweep, the third the first `cameBack`.
+
+The journal is a file, written in every mode (`off` included) and kept across
+restarts: a restart between the reference read and the first sweep costs
+nothing once that read has ended `OK`. `previousExpired = 0` means no previous
+sweep to compare with, or nothing expired at that sweep, not a safe feed.
+Keeping the measure across restarts is a follow-up.
+
 Then, per feed, compare `cameBack / previousExpired` with the ERROR lines
 listed above over the same window:
 
@@ -97,9 +123,9 @@ The sweep has no cap on products per pass and runs on the shared
 `TaskScheduler` (5 threads): cap it or give it its own executor before `on`.
 
 Switching modes needs a restart. Reads waiting to settle are lost on restart,
-and the first sweep after it comes from the first read settled after it. Reads
+and the first sweep after it comes from the first valid read settled after it. Reads
 settled before the restart stay settled in the journal file (`dry-run` settles
 reads like `on`, `off` never does): from `dry-run` to `on`, the aggregation
 applies the last valid read settled in `dry-run` at once, product by product,
-without a sweep for it; from `off` to `on`, expiry starts with the first read
-settled after the restart.
+without a sweep for it; from `off` to `on`, expiry starts with the first valid
+read settled after the restart.

@@ -913,8 +913,9 @@ Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService`
 des 5 fils du `TaskScheduler` de `ApiConfig` le temps de lire toutes ses fiches.
 
 Avant de passer en `on` :
-- Mesure : au moins deux nuits de lecture sans redémarrage de l'api entre elles, pour que `cameBack` ait un balayage
-  d'avant par flux (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
+- Mesure : au moins deux nuits de lecture valide sans redémarrage de l'api entre elles (trois nuits si le journal n'a pas
+  encore de lecture `OK` du flux : la première sert de référence de volume), pour que `cameBack` ait un balayage d'avant
+  par flux (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
   à un redémarrage ; la garder à côté du fichier du journal est un suivi, pas fait ici.
 - Charge : plafonner les fiches par passage ou donner au balayage un exécuteur dédié, pour qu'un gros flux n'occupe
   pas un fil du `TaskScheduler` partagé pendant toute sa lecture.
