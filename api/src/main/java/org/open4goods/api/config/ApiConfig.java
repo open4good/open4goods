@@ -321,26 +321,26 @@ public class ApiConfig {
 
 	@Bean
 	WikidataApiClient wikidataApiClient() {
-		return new RestWikidataApiClient(apiProperties.getWikidataConfig());
+		return new RestWikidataApiClient(apiProperties.getWikidata());
 	}
 
 	@Bean
 	WikidataParser wikidataParser() {
-		return new WikidataParser(apiProperties.getWikidataConfig().getLanguages());
+		return new WikidataParser(apiProperties.getWikidata().getLanguages());
 	}
 
 	@Bean
 	WikidataLookupService wikidataLookupService(WikidataApiClient wikidataApiClient,
 			WikidataEntityRepository wikidataEntityRepository, WikidataParser wikidataParser) {
 		return new WikidataLookupService(wikidataApiClient, wikidataEntityRepository, wikidataParser,
-				apiProperties.getWikidataConfig());
+				apiProperties.getWikidata());
 	}
 
 	@Bean
 	WikidataSearchService wikidataSearchService(WikidataApiClient wikidataApiClient,
 			WikidataEntityRepository wikidataEntityRepository, WikidataLookupService wikidataLookupService) {
 		return new WikidataSearchService(wikidataApiClient, wikidataEntityRepository, wikidataLookupService,
-				apiProperties.getWikidataConfig());
+				apiProperties.getWikidata());
 	}
 
 	@Bean
@@ -350,7 +350,7 @@ public class ApiConfig {
 			WikidataLookupService wikidataLookupService) {
 		return new WikidataCompletionService(productRepository, verticalConfigService, apiProperties,
 				dataSourceConfigService, aggregationFacade, wikidataSearchService, wikidataLookupService,
-				apiProperties.getWikidataConfig());
+				apiProperties.getWikidata());
 	}
 
 	@Bean

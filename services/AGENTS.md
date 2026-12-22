@@ -345,8 +345,8 @@ snapshot per source (ADR 0021). See [reference-datasets/AGENTS.md](reference-dat
 images, numerical attributes, and Wikipedia sitelinks.
 
 **Key Responsibilities**:
-- Search Wikidata by GTIN-13 (P3962) via SPARQL
-- Brand + model SPARQL fallback when no GTIN is found
+- Search by GTIN (P3962) in an in-memory table of every Wikidata GTIN, loaded by one SPARQL query a day (GOU-4862)
+- Brand + model SPARQL fallback when no GTIN is found, off by default
 - Cache fetched entities in Elasticsearch (`wikidata-entities` index) with configurable refresh
 - Parse: labels/aliases (multilingual), images (P18), videos (P10), official website (P856),
   release date (P577), numeric claims (width P2049, height P2048, mass P2067, depth P2660),
@@ -359,12 +359,15 @@ wikidata:
   user-agent: "myapp/1.0 (https://myapp.example; contact@myapp.example) Spring-RestClient"
   politeness-delay-ms: 300
   refresh-in-days: 30
+  gtin-index-refresh-in-hours: 24     # table of every Wikidata GTIN, one SPARQL query per load
   sparql-max-concurrent-queries: 4   # SPARQL queries in flight, all threads; WDQS accepts 5 per client
   connect-timeout-ms: 5000
   read-timeout-ms: 15000              # whole response; WDQS itself gives up after 60 s with a 502
   circuit-breaker-failure-threshold: 20   # consecutive failed products before skipping; 0 disables
   circuit-breaker-open-duration-ms: 600000
-  brand-model-fallback-enabled: true
+  # off: 0 product found in 25 995 searches. Turning it on brings the slowness back: up to 5 SPARQL queries per
+  # product, and the circuit breaker does not open while "not found" answers come between the failures (GOU-4862)
+  brand-model-fallback-enabled: false
   languages: [en, fr, de, es, it]
 ```
 

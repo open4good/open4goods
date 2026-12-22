@@ -1,12 +1,16 @@
 # Wikidata Service
 
-Fetches Wikidata entities by GTIN (P3962) or brand+model label, caches them in
+Fetches Wikidata entities by GTIN (P3962), or by brand+model label when enabled, caches them in
 Elasticsearch, and exposes services for product enrichment.
 
 ## Features
 
-- SPARQL search by GTIN-13 (P3962).
-- Brand + model SPARQL fallback when no GTIN is found.
+- Search by GTIN (P3962) in an in-memory table of every Wikidata GTIN, about 3 200 values loaded by a single
+  SPARQL query on first use, then every `gtin-index-refresh-in-hours` (GOU-4862). GTINs are compared without
+  leading zeros; non-numeric values are ignored. When a load fails, or answers without any usable GTIN, the previous
+  table keeps serving; without one, the search raises `WikidataUnavailableException`. The next attempt waits
+  `circuit-breaker-open-duration-ms`.
+- Brand + model SPARQL fallback when no GTIN is found, off by default.
 - ES-backed cache with configurable refresh interval.
 - Parses: labels/aliases, images (P18), videos (P10), website (P856),
   release date (P577), numeric claims (width, height, mass, depth),
@@ -24,12 +28,15 @@ wikidata:
   politeness-delay-ms: 300
   refresh-in-days: 30                 # plus a stable per-product offset below the period (GOU-3238)
   miss-refresh-in-days: 7             # same offset; a product not found waits 7 to 14 days
+  gtin-index-refresh-in-hours: 24     # table of every Wikidata GTIN, one SPARQL query per load
   sparql-max-concurrent-queries: 4   # SPARQL queries in flight, all threads; WDQS accepts 5 per client
   connect-timeout-ms: 5000
   read-timeout-ms: 15000              # whole response; WDQS itself gives up after 60 s with a 502
   circuit-breaker-failure-threshold: 20   # consecutive failed products before skipping; 0 disables
-  circuit-breaker-open-duration-ms: 600000
-  brand-model-fallback-enabled: true
+  circuit-breaker-open-duration-ms: 600000   # also the delay before a failed GTIN table load is retried
+  # off: 0 product found in 25 995 searches. Turning it on brings the slowness back: up to 5 SPARQL queries per
+  # product, and the circuit breaker does not open while "not found" answers come between the failures (GOU-4862)
+  brand-model-fallback-enabled: false
   languages:
     - en
     - fr

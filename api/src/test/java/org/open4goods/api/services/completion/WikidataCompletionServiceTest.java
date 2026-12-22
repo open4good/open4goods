@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,9 +26,11 @@ import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductRepository;
+import org.open4goods.services.wikidataservice.client.WikidataApiClient;
 import org.open4goods.services.wikidataservice.client.WikidataUnavailableException;
 import org.open4goods.services.wikidataservice.config.WikidataServiceProperties;
 import org.open4goods.services.wikidataservice.model.WikidataEntity;
+import org.open4goods.services.wikidataservice.repository.WikidataEntityRepository;
 import org.open4goods.services.wikidataservice.service.WikidataLookupService;
 import org.open4goods.services.wikidataservice.service.WikidataSearchService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -44,6 +47,7 @@ class WikidataCompletionServiceTest {
 
 	private WikidataCompletionService service;
 	private WikidataSearchService searchService;
+	private Function<WikidataSearchService, WikidataCompletionService> serviceFactory;
 	private final VerticalConfig vertical = new VerticalConfig();
 	private WikidataServiceProperties properties;
 	private Product product;
@@ -60,9 +64,10 @@ class WikidataCompletionServiceTest {
 		properties = new WikidataServiceProperties();
 		properties.setPolitenessDelayMs(0);
 
-		service = new WikidataCompletionService(mock(ProductRepository.class), mock(VerticalsConfigService.class),
-				apiProperties, mock(DataSourceConfigService.class), aggregationFacadeService, searchService,
-				mock(WikidataLookupService.class), properties);
+		serviceFactory = search -> new WikidataCompletionService(mock(ProductRepository.class),
+				mock(VerticalsConfigService.class), apiProperties, mock(DataSourceConfigService.class),
+				aggregationFacadeService, search, mock(WikidataLookupService.class), properties);
+		service = serviceFactory.apply(searchService);
 		product = new Product(3_760_000_000_017L);
 	}
 
@@ -171,6 +176,36 @@ class WikidataCompletionServiceTest {
 		assertThat(service.shouldProcess(vertical, product)).isTrue();
 	}
 
+	/**
+	 * An empty answer to the query loading every Wikidata GTIN must not date the whole catalogue as not found
+	 * (GOU-4862).
+	 */
+	@Test
+	void emptyGtinTableDoesNotMarkProductsAsMissing() {
+		WikidataApiClient client = mock(WikidataApiClient.class);
+		when(client.sparqlSelect(anyString())).thenReturn(List.of());
+		service = serviceFactory.apply(new WikidataSearchService(client, mock(WikidataEntityRepository.class),
+				mock(WikidataLookupService.class), properties));
+
+		for (long gtin = 3_760_000_000_000L; gtin < 3_760_000_000_010L; gtin++) {
+			Product other = withModel(gtin, "XR-100");
+			service.processProduct(vertical, other);
+			assertThat(other.getDatasourceCodes()).isEmpty();
+		}
+
+		verify(client, times(1)).sparqlSelect(anyString());
+	}
+
+	@Test
+	void brandAndModelAreNotSearchedByDefault() {
+		when(searchService.searchByGtin(anyString())).thenReturn(Optional.empty());
+
+		service.processProduct(vertical, withModel(3_760_000_000_024L, "XR-100"));
+
+		verify(searchService).searchByGtin(anyString());
+		verify(searchService, never()).searchByBrandModel(any(), anyList());
+	}
+
 	@Test
 	void openCircuitBreakerSkipsProductsWithoutCallingWikidata() {
 		properties.setCircuitBreakerFailureThreshold(2);
@@ -220,6 +255,7 @@ class WikidataCompletionServiceTest {
 	 */
 	@Test
 	void outcomesCountHowEachProductWasResolved() {
+		properties.setBrandModelFallbackEnabled(true);
 		WikidataCompletionService.Outcomes before = service.outcomes();
 		Product byGtin = new Product(3_760_000_000_024L);
 		Product byBrandModel = withModel(3_760_000_000_031L, "XR-100");

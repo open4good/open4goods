@@ -20,8 +20,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Search order:
  * <ol>
- *   <li>Elasticsearch cache by GTIN (avoids SPARQL call when already resolved).</li>
- *   <li>SPARQL query by GTIN ({@code P3962}).</li>
+ *   <li>Elasticsearch cache by GTIN.</li>
+ *   <li>In-memory table of every Wikidata GTIN ({@code P3962}), loaded by one SPARQL query a day (GOU-4862).</li>
  *   <li>Brand + model label search (when {@code brandModelFallbackEnabled}).</li>
  * </ol>
  */
@@ -33,6 +33,7 @@ public class WikidataSearchService {
     private final WikidataEntityRepository repository;
     private final WikidataLookupService lookupService;
     private final WikidataServiceProperties properties;
+    private final WikidataGtinIndex gtinIndex;
 
     public WikidataSearchService(
             WikidataApiClient apiClient,
@@ -43,14 +44,15 @@ public class WikidataSearchService {
         this.repository = repository;
         this.lookupService = lookupService;
         this.properties = properties;
+        this.gtinIndex = new WikidataGtinIndex(apiClient, properties);
     }
 
     /**
      * Searches for a Wikidata entity matching the given GTIN.
      *
-     * <p>Checks the ES cache first, then falls back to a SPARQL query.
+     * <p>Checks the ES cache first, then the in-memory table of Wikidata GTINs: no SPARQL query per product.
      *
-     * @param gtin the GTIN-13 value
+     * @param gtin the GTIN value, with or without leading zeros
      * @return matching entity, or empty when not found
      * @throws WikidataUnavailableException when Wikidata could not answer
      */
@@ -66,7 +68,7 @@ public class WikidataSearchService {
             return Optional.of(cached.get(0));
         }
 
-        List<String> qIds = sparqlSearchByGtin(normalized);
+        List<String> qIds = gtinIndex.findQids(normalized);
         if (qIds.isEmpty()) {
             LOGGER.info("No Wikidata match for GTIN {}", normalized);
             return Optional.empty();
@@ -127,22 +129,6 @@ public class WikidataSearchService {
         }
     }
 
-    private List<String> sparqlSearchByGtin(String gtin) {
-        String sparql = "SELECT ?item WHERE { ?item wdt:" + WikidataConstants.P_GTIN + " \"" + escapeSparql(gtin) + "\" . }";
-        List<Map<String, String>> rows = apiClient.sparqlSelect(sparql);
-        List<String> qIds = new ArrayList<>();
-        for (Map<String, String> row : rows) {
-            String itemUri = row.get("item");
-            if (itemUri != null) {
-                String qId = extractQid(itemUri);
-                if (qId != null) {
-                    qIds.add(qId);
-                }
-            }
-        }
-        return qIds;
-    }
-
     private List<String> sparqlSearchByBrandModel(String brand, String model) {
         if (model == null || model.isBlank()) {
             return Collections.emptyList();
@@ -174,7 +160,10 @@ public class WikidataSearchService {
         return qIds;
     }
 
-    private String extractQid(String uri) {
+    static String extractQid(String uri) {
+        if (uri == null) {
+            return null;
+        }
         int lastSlash = uri.lastIndexOf('/');
         if (lastSlash >= 0 && lastSlash < uri.length() - 1) {
             return uri.substring(lastSlash + 1);
