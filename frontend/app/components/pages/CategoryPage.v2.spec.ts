@@ -1,6 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { VLayout } from 'vuetify/components'
 import { flushPromises } from '@vue/test-utils'
 import { useNuxtApp, useRouter, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
@@ -323,5 +324,87 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
       [2, 'Téléviseurs', '/televiseurs'],
       [3, 'Téléviseurs 55 pouces', '/televiseurs/televiseur-55-pouces'],
     ])
+  })
+
+  // GOU-4911: the real drawer of Vuetify, which closes on every route change by default.
+  describe('panneau de filtres sur mobile', () => {
+    const drawerOpen = (wrapper: {
+      find: (selector: string) => { classes: () => string[] }
+    }) =>
+      wrapper
+        .find('.category-page__filters-drawer')
+        .classes()
+        .includes('v-navigation-drawer--active')
+
+    const openDrawer = async () => {
+      const wrapper = await mountSuspended(
+        defineComponent(
+          () => () => h(VLayout, () => h(CategoryPage, { slug: 'televiseurs' }))
+        ),
+        {
+          route: '/televiseurs',
+          global: { stubs: { VBottomSheet: true, VDialog: true } },
+        }
+      )
+      mounted.push(wrapper)
+      await flushPromises()
+      await wrapper
+        .find('[data-testid="results-toolbar-filter-button"]')
+        .trigger('click')
+      await vi.waitFor(() => expect(drawerOpen(wrapper)).toBe(true))
+      return wrapper
+    }
+    const pickBrand = async (
+      wrapper: Awaited<ReturnType<typeof openDrawer>>,
+      terms: string[]
+    ) => {
+      const previousHash = useRouter().currentRoute.value.hash
+      wrapper
+        .findComponent({ name: 'CategoryFiltersSidebar' })
+        .vm.$emit('update:filters', {
+          filters: [
+            {
+              field: 'attributes.referentielAttributes.BRAND',
+              operator: 'term',
+              terms,
+            },
+          ],
+        })
+      // Each filter is a route change.
+      await vi.waitFor(() =>
+        expect(useRouter().currentRoute.value.hash).not.toBe(previousHash)
+      )
+      await flushPromises()
+    }
+
+    it('reste ouvert à chaque filtre, puis se ferme par « Appliquer les filtres »', async () => {
+      const wrapper = await openDrawer()
+
+      for (const terms of [['LG'], ['LG', 'SONY']]) {
+        await pickBrand(wrapper, terms)
+        expect(drawerOpen(wrapper), terms.join()).toBe(true)
+      }
+
+      wrapper
+        .findComponent({ name: 'CategoryFiltersSidebar' })
+        .vm.$emit('apply-mobile')
+      await flushPromises()
+      expect(drawerOpen(wrapper)).toBe(false)
+    })
+
+    it('se ferme par « Retour » et par un lien vers une autre page', async () => {
+      const wrapper = await openDrawer()
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await flushPromises()
+      expect(drawerOpen(wrapper)).toBe(false)
+
+      await wrapper
+        .find('[data-testid="results-toolbar-filter-button"]')
+        .trigger('click')
+      await vi.waitFor(() => expect(drawerOpen(wrapper)).toBe(true))
+      await useRouter().push('/televiseurs/televiseur-55-pouces')
+      await flushPromises()
+      expect(drawerOpen(wrapper)).toBe(false)
+    })
   })
 })

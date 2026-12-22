@@ -130,8 +130,10 @@
       -->
       <template v-if="!isDesktop">
         <ClientOnly>
+          <!-- Each filter changes the URL hash: the drawer must not close on every route change (GOU-4911). -->
           <v-navigation-drawer
             v-model="filtersDrawer"
+            disable-route-watcher
             :width="360"
             location="start"
             class="category-page__filters-drawer"
@@ -2752,8 +2754,21 @@ const applyMobileFilters = () => {
   filtersDrawer.value = false
 }
 
+// The drawer ignores route changes (`disable-route-watcher`), as each filter is one. It still closes when the
+// visitor leaves the page through one of its links, or goes back or forward.
+watch(
+  () => router.currentRoute.value.path,
+  () => {
+    filtersDrawer.value = false
+  }
+)
+useEventListener('popstate', () => {
+  filtersDrawer.value = false
+})
+
 const handleNudgeNavigate = () => {
   isNudgeWizardOpen.value = false
+  filtersDrawer.value = false
 }
 
 const clearAllFilters = () => {
