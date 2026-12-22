@@ -7,7 +7,7 @@ import * as h3 from 'h3'
 import { vi } from 'vitest'
 
 /**
- * Helpers of the `/_beta-access/*` specs: real h3 events on node's
+ * Helpers of the `/_beta-access/*` and service login specs: real h3 events on node's
  * IncomingMessage/ServerResponse, so the specs read the status, Location
  * and Set-Cookie headers the route actually writes.
  */
@@ -63,15 +63,18 @@ export interface RouteResponse {
   location?: string
   setCookie: string[]
   cacheControl?: string
+  /** What the route threw, to check that it carries no secret. */
+  error?: unknown
 }
 
 export const callRoute = async (
   handler: EventHandler,
   url: string,
-  headers: Record<string, string> = {}
+  headers: Record<string, string> = {},
+  method = 'GET'
 ): Promise<RouteResponse> => {
   const req = new IncomingMessage(new Socket())
-  req.method = 'GET'
+  req.method = method
   req.url = url
   req.headers = Object.fromEntries(
     Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])
@@ -80,10 +83,12 @@ export const callRoute = async (
   const event = h3.createEvent(req, res)
 
   let status: number
+  let error: unknown
   try {
     await handler(event)
     status = res.statusCode
   } catch (err) {
+    error = err
     status = (err as { statusCode?: number }).statusCode ?? 500
   }
 
@@ -93,5 +98,6 @@ export const callRoute = async (
     location: res.getHeader('location') as string | undefined,
     setCookie: Array.isArray(setCookie) ? setCookie : [],
     cacheControl: res.getHeader('cache-control') as string | undefined,
+    error,
   }
 }

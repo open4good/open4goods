@@ -11,3 +11,10 @@ impactscore:
 # global index.
 product-index:
   vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+
+# GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered
+# front.security.service-login.token-sha256, POST /auth/service answers 404.
+front:
+  security:
+    service-login:
+      enabled: true

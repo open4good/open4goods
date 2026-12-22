@@ -526,6 +526,28 @@ reset_host
 run render_with GOOGLE_SSO_CLIENT_ID=client-id.apps.example O4G_MACHINE_TOKEN="${MACHINE_SENTINEL}+x" -- check prod front-api
 [[ ${status} -eq 0 ]] && pass "render: front-api takes any machine token value (tree)" \
   || ko "render front-api machine token (status ${status}): ${out}"
+# Beta-only secret (GOU-4879): rendered for beta, refused for prod before anything is written, silent when unset there.
+fingerprint_file="${FAKE_ROOT}/etc/open4goods/secrets/front-api/front.security.service-login.token-sha256"
+run render_with FRONT_API_SERVICE_LOGIN_TOKEN_SHA256="${FEED_SENTINEL}" -- --if-present apply prod front-api
+if [[ ${status} -ne 0 ]] && [[ "${out}" == *"FRONT_API_SERVICE_LOGIN_TOKEN_SHA256 is a beta-only secret"* ]] \
+  && [[ "${out}" != *"${FEED_SENTINEL}"* ]] && [[ ! -s "${FAKE_SSH_LOG}" ]] && [[ ! -e "${fingerprint_file}" ]]; then
+  pass "render: a beta-only secret set for prod fails before any SSH"
+else
+  ko "render beta-only secret in prod (status ${status}): ${out}"
+fi
+run render --if-present check prod front-api
+[[ ${status} -eq 0 ]] && [[ "${out}" != *FRONT_API_SERVICE_LOGIN_TOKEN_SHA256* ]] \
+  && pass "render: a beta-only secret is not reported missing in prod" \
+  || ko "render beta-only secret unset in prod (status ${status}): ${out}"
+run render_with FRONT_API_SERVICE_LOGIN_TOKEN_SHA256="${FEED_SENTINEL}" -- --if-present apply beta front-api
+[[ ${status} -eq 0 ]] && [[ "$(cat "${fingerprint_file}")" == "${FEED_SENTINEL}" ]] && [[ "${out}" != *"${FEED_SENTINEL}"* ]] \
+  && pass "render: a beta-only secret is rendered for beta" || ko "render beta-only secret in beta (status ${status}): ${out}"
+# A secret removed from the Environment keeps its previous render: revoking the token means replacing its fingerprint.
+run render --if-present apply beta front-api
+[[ ${status} -eq 0 ]] && [[ "$(cat "${fingerprint_file}")" == "${FEED_SENTINEL}" ]] \
+  && pass "render: a secret removed from the Environment keeps its previous render" \
+  || ko "render removed secret (status ${status}): ${out}"
+reset_host
 run render_with GOOGLE_SSO_CLIENT_ID=client-id.apps.example GOOGLE_SSO_CLIENT_SECRET=client-secret \
   O4G_MACHINE_TOKEN="${MACHINE_SENTINEL}+x" -- check prod frontend
 if [[ ${status} -ne 0 ]] && [[ "${out}" == *"O4G_MACHINE_TOKEN contains characters outside [A-Za-z0-9/._-]"* ]] \
@@ -550,6 +572,8 @@ for service, secret, need in re.findall(
     # `source` rows are only rendered with --source (infraSecrets.yml), which renders nothing else.
     (source if need == "source" else table).setdefault(service, set()).add(secret)
     table.setdefault(service, set())
+# A beta-only secret is mapped by the beta steps, never by a prod one; serviceSecrets.yml maps it for `beta` only.
+beta_only = set(re.search(r"(?m)^BETA_ONLY_SECRETS='([A-Z0-9_ ]+)'$", render.read_text()).group(1).split())
 errors, steps = [], 0
 for workflow in sorted(workflows.glob("*.yml")):
     for job in (yaml.safe_load(workflow.read_text()).get("jobs") or {}).values():
@@ -566,10 +590,14 @@ for workflow in sorted(workflows.glob("*.yml")):
                 loop = re.search(r"for svc in ([a-z2 -]+); do", script)
                 services = set(loop.group(1).split()) if loop else {script.split()[-1]}
             env = step.get("env") or {}
+            prod_step = re.search(r"render-service-secrets\.sh.* prod ", script) is not None
+            for secret in sorted(beta_only & set(env)):
+                if prod_step or ("${TARGET_ENV}" in script and "inputs.env == 'beta' &&" not in str(env[secret])):
+                    errors.append(f"{workflow.name} / {step.get('name')}: {secret} is beta-only but mapped for prod")
             for service in sorted(services):
                 # --source renders the `source` rows only; without it, every other row.
                 needed = source.get(service, set()) if "--source" in script else table[service]
-                for secret in sorted(needed):
+                for secret in sorted(needed - beta_only if prod_step else needed):
                     value = str(env.get(secret, ""))
                     # serviceSecrets.yml maps a secret only for the services listed in its contains(...).
                     listed = re.search(r"contains\(fromJSON\('(\[[^']*\])'\), inputs\.service\)", value)

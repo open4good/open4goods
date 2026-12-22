@@ -9,5 +9,6 @@ export default defineEventHandler(event => {
     return
   }
 
-  requireAdminAccess(event)
+  // Every /metriks page only reads: open to the read-only service session of the beta (GOU-4879).
+  requireAdminAccess(event, { allowReadOnlySession: true })
 })

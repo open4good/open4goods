@@ -231,6 +231,12 @@ front:
       #   role-allowlist:
       #     "[john.doe@example.com]": [ROLE_SITEEDITOR]
       role-allowlist: {}
+    # Read-only service login of the beta (GOU-4879, docs/operations/beta-service-login.md): off here, on in
+    # application-beta.yml, 404 anyway without the `beta` profile or with the `prod` one. token-sha256 is rendered by
+    # Ops, never here.
+    service-login:
+      enabled: false
+      token-sha256: ""
 
   affiliation-partners:
     api-base-url: ${FRONT_AFFILIATION_PARTNERS_API_BASE_URL:http://localhost:8080}

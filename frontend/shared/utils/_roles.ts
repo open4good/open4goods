@@ -1,5 +1,11 @@
 type RoleList = readonly (string | null | undefined)[]
 
+/**
+ * Read-only admin session of the beta service login (GOU-4879). It never counts as an editor role: a page or a route
+ * opens itself to it with `hasAdminReadAccess`, next to `hasAdminAccess`.
+ */
+const ADMIN_READ_ROLE = 'role_admin_read'
+
 const DEFAULT_EDIT_ROLES = ['ROLE_SITEEDITOR', 'XWIKIADMINGROUP']
 
 const normalizeRoles = (roles: RoleList) =>
@@ -45,3 +51,7 @@ export const hasAdminAccess = (
     return allowedRoles.includes(normalized)
   })
 }
+
+/** True for a session allowed to read the admin pages opened to it, and nothing else. */
+export const hasAdminReadAccess = (roles?: RoleList | null): boolean =>
+  normalizeRoles(roles ?? []).includes(ADMIN_READ_ROLE)

@@ -26,6 +26,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Public MCP server usage: Plausible (mcp.nudger.fr), Spring Boot Admin, Kibana](operations/mcp-usage.md)
 - [Google SSO OAuth clients](operations/google-sso-oauth-clients.md)
 - [Service secrets, beta and prod (render + restart)](operations/prod-service-secrets.md)
+- [Beta service login: read-only admin session for QA (GOU-4879)](operations/beta-service-login.md)
 - [Infrastructure secrets, beta and prod (wave 3 runbook)](operations/infra-secrets-rotation.md)
 - [Elasticsearch read access: which account reads which cluster](operations/elasticsearch-read-access.md)
 - [Frontend asset hardening](operations/frontend-asset-hardening.md)

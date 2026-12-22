@@ -65,6 +65,11 @@ The module exposes configurable security settings via
   `/api/metriks/<segment>` (strict pattern, constant-time comparison of the trimmed header with the trimmed key);
   `/api/metriks/**` requires `ROLE_METRIKS`.
   Blank (default): no Metriks key is accepted. Never commit or log it.
+- `front.security.service-login.*` - read-only service login of QA on the beta (`POST /auth/service`, GOU-4879,
+  `docs/operations/beta-service-login.md`): `enabled` (`application-beta.yml` only), `token-sha256`,
+  `session-duration` (30 minutes at most). `ServiceLoginService` answers 404 without the `beta` profile or with the
+  `prod` one, whatever the properties. Its session holds `ROLE_ADMIN_READ` alone: never accept that role in a
+  `@PreAuthorize` nor give it a refresh token. Never log the token nor its fingerprint.
 
 `impactscore.brand-reliability-verticals` (GOU-4406, GOU-4408) lists the verticals whose V2 matrix takes
 `BRAND_RELIABILITY`. It must equal the api value in every profile (`BrandCriteriaVerticalsParityTest`): the api

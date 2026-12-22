@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasAdminAccess } from './_roles'
+import { hasAdminAccess, hasAdminReadAccess } from './_roles'
 
 describe('hasAdminAccess', () => {
   it('returns false when roles are empty or undefined', () => {
@@ -32,5 +32,19 @@ describe('hasAdminAccess', () => {
     expect(
       hasAdminAccess(['content-editor'], { allowedRoles: ['ROLE_SITEEDITOR'] })
     ).toBe(false)
+  })
+})
+
+describe('hasAdminReadAccess', () => {
+  it('accepts the read-only admin role alone, which is never an editor role', () => {
+    expect(hasAdminReadAccess(['ROLE_ADMIN_READ'])).toBe(true)
+    expect(hasAdminAccess(['ROLE_ADMIN_READ'])).toBe(false)
+  })
+
+  it('refuses any other role', () => {
+    expect(hasAdminReadAccess()).toBe(false)
+    expect(hasAdminReadAccess(['ROLE_SITEEDITOR', 'ROLE_BETA_ACCESS'])).toBe(
+      false
+    )
   })
 })

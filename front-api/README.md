@@ -35,6 +35,12 @@ the config tree as `front.security.metriks-key` (GOU-4499, see `docs/operations/
 it in `application-active.yml` nor as `FRONT_SECURITY_METRIKS_KEY` on the hosts. It is a hex value without any
 `Bearer` or `Basic` prefix, which the other filters would take and refuse.
 
+QA opens the admin pages of the beta with `POST /auth/service` (GOU-4879): the `X-Service-Token` header is compared, by
+its SHA-256 and in constant time, with `front.security.service-login.token-sha256`, and the answer is one access token
+(`{"accessToken": ...}`: `amr=service`, `ROLE_ADMIN_READ` alone, 30 minutes at most, refused by `/auth/refresh`). It
+answers 404 unless `front.security.service-login.enabled` is on, the fingerprint is valid and the active profiles hold
+`beta` without `prod`. Hidden from the OpenAPI contract. Procedure: `docs/operations/beta-service-login.md`.
+
 With this configuration all calls stay on the same origin and the built-in CORS
 rules apply correctly.
 

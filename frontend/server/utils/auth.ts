@@ -4,7 +4,9 @@ import type { H3Event } from 'h3'
 import { createError, getCookie } from 'h3'
 import { useRuntimeConfig } from '#imports'
 
-import { hasAdminAccess } from '~~/shared/utils/_roles'
+import { hasAdminAccess, hasAdminReadAccess } from '~~/shared/utils/_roles'
+
+import { isBetaAccessEnabled } from './beta-access'
 
 /**
  * Server-side verification of the HS256 access tokens issued by front-api
@@ -15,7 +17,14 @@ import { hasAdminAccess } from '~~/shared/utils/_roles'
 interface AccessTokenPayload {
   roles?: string[]
   exp?: number
+  /** How the session was opened (front-api `JwtService`): `pwd`, `google-sso` or `service`. */
+  amr?: string
 }
+
+/** `amr` of the read-only service session, issued by front-api on the beta only (GOU-4879). */
+const SERVICE_SESSION_AMR = 'service'
+
+const READ_METHODS = new Set(['GET', 'HEAD'])
 
 const base64UrlDecode = (value: string): Buffer =>
   Buffer.from(value, 'base64url')
@@ -95,6 +104,11 @@ export const resolveJwtSecret = (config: { jwtSecret?: string }): string =>
 interface RequireAdminAccessOptions {
   cookieName?: string
   secret?: string
+  /**
+   * Also accepts a read-only admin session (`ROLE_ADMIN_READ`), for `GET` and `HEAD` only. Off by default: a route
+   * opens itself to it one by one (docs/operations/beta-service-login.md).
+   */
+  allowReadOnlySession?: boolean
 }
 
 /** Throws 401/403 unless the request carries a signature-verified admin access token. */
@@ -133,11 +147,25 @@ export const requireAdminAccess = (
     })
   }
 
-  if (
-    !hasAdminAccess(payload.roles, {
-      allowedRoles: config.public.editRoles,
+  // A service session is worth nothing outside the beta, even signed with the right key, and never edits, whatever
+  // its roles.
+  const isServiceSession = payload.amr === SERVICE_SESSION_AMR
+  if (isServiceSession && !isBetaAccessEnabled(config)) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'Invalid or expired session',
     })
-  ) {
+  }
+
+  const canEdit =
+    !isServiceSession &&
+    hasAdminAccess(payload.roles, { allowedRoles: config.public.editRoles })
+  const canRead =
+    options?.allowReadOnlySession === true &&
+    READ_METHODS.has(event.method) &&
+    hasAdminReadAccess(payload.roles)
+
+  if (!canEdit && !canRead) {
     throw createError({
       statusCode: 403,
       statusMessage: 'Forbidden',

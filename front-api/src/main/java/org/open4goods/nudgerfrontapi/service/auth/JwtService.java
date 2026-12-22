@@ -12,6 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -39,6 +40,12 @@ public class JwtService {
      * instead of trusting the roles embedded at login time.
      */
     public static final String AMR_GOOGLE_SSO = "google-sso";
+
+    /**
+     * Marks the read-only session of the beta service login ({@link ServiceLoginService}, GOU-4879): an access token
+     * alone, refused by {@link #validateRefreshToken(String)} so that it never becomes a longer session.
+     */
+    public static final String AMR_SERVICE = "service";
 
     private static final String AMR_PASSWORD = "pwd";
 
@@ -82,6 +89,17 @@ public class JwtService {
         return issueToken(auth, properties.getRefreshTokenExpiry());
     }
 
+    /**
+     * Generate the access token of a beta service session. No refresh token exists for it.
+     *
+     * @param auth     authenticated service principal, with {@link #AMR_SERVICE} as details
+     * @param validity validity of the session
+     * @return signed JWT containing the principal name, its authorities and {@code amr=service}
+     */
+    String generateServiceAccessToken(Authentication auth, Duration validity) {
+        return issueToken(auth, validity);
+    }
+
     private String issueToken(Authentication auth, Duration validity) {
         Instant now = Instant.now();
         JwsHeader header = JwsHeader.with(() -> "HS256").build();
@@ -97,7 +115,8 @@ public class JwtService {
     }
 
     private String amrOf(Authentication auth) {
-        return AMR_GOOGLE_SSO.equals(auth.getDetails()) ? AMR_GOOGLE_SSO : AMR_PASSWORD;
+        Object details = auth.getDetails();
+        return AMR_GOOGLE_SSO.equals(details) || AMR_SERVICE.equals(details) ? details.toString() : AMR_PASSWORD;
     }
 
     /**
@@ -109,10 +128,16 @@ public class JwtService {
      * for the refresh token's own expiry, and a reduced allowlist only grants the remaining roles.
      * Password sessions are not allowlist-backed, so their roles claim is trusted as-is.
      * </p>
+     * <p>
+     * This method accepts any JWT signed by front-api, access tokens included: a service session
+     * ({@value #AMR_SERVICE}) is refused here, otherwise its access token sent as a refresh token would be exchanged
+     * for a session of several days (GOU-4879).
+     * </p>
      *
      * @param token refresh token value
      * @return authentication rebuilt from the token's subject and (possibly narrowed) roles claim
      * @throws GoogleIdentityVerificationException if a Google SSO session's email is no longer allowlisted
+     * @throws BadJwtException if the token belongs to a service session
      */
     public Authentication validateRefreshToken(String token) {
         Jwt jwt = decoder.decode(token);
@@ -120,6 +145,10 @@ public class JwtService {
         List<String> roles = jwt.getClaimAsStringList("roles");
         List<String> tokenRoles = roles == null ? List.of() : roles;
         String amr = jwt.getClaimAsString(AMR_CLAIM);
+
+        if (AMR_SERVICE.equals(amr)) {
+            throw new BadJwtException("A service session cannot be refreshed");
+        }
 
         List<String> effectiveRoles = tokenRoles;
         if (AMR_GOOGLE_SSO.equals(amr)) {

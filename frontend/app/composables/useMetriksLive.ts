@@ -9,16 +9,20 @@ import {
   type MetriksPeriod,
 } from '~/utils/_metriks-overview'
 import { useAuth } from '~/composables/useAuth'
-import { hasAdminAccess } from '~~/shared/utils/_roles'
+import { hasAdminAccess, hasAdminReadAccess } from '~~/shared/utils/_roles'
 
-/** Admin access of the /metriks pages: the server routes check it again (`metriks-auth`). */
+/**
+ * Admin access of the /metriks pages, read-only service session of the beta included (GOU-4879): the server routes
+ * check it again (`metriks-auth`).
+ */
 export const useMetriksAccess = () => {
   const { isLoggedIn, roles } = useAuth()
   const { editRoles } = useRuntimeConfig().public
   return computed(
     () =>
       isLoggedIn.value &&
-      hasAdminAccess(roles.value, { allowedRoles: editRoles })
+      (hasAdminAccess(roles.value, { allowedRoles: editRoles }) ||
+        hasAdminReadAccess(roles.value))
   )
 }
 

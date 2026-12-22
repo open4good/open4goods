@@ -507,6 +507,11 @@ Every downstream call should be wrapped in a thin service that:
   `config.public.tokenCookieName`, verifies its HS256 signature, and checks
   `hasAdminAccess` on the `roles` claim, throwing 401/403 without a body
   otherwise.
+- Read-only service session of the beta (GOU-4879, `docs/operations/beta-service-login.md`): `POST /auth/service`
+  sets an access token with `ROLE_ADMIN_READ` and `amr=service`, without refresh token. It is refused everywhere
+  except on the routes that pass `requireAdminAccess(event, { allowReadOnlySession: true })` (`metriks-auth`), in `GET`
+  and `HEAD` only, and only while `betaAccessEnabled` is on. A page opens to it with `hasAdminReadAccess`
+  (`useMetriksAccess`), never by adding the role to `EDITOR_ROLES`.
 - `requireAdminAccess` needs the HS256 signing secret shared with front-api
   (`front.security.jwt-secret`). It reads `config.jwtSecret` (baked in at
   build time from `FRONT_SECURITY_JWT_SECRET`) and falls back to
@@ -657,5 +662,8 @@ Output: `<slug>-desktop.png`, `<slug>-mobile.png`, `<slug>-mobile-table-N.png`, 
 - Beta: export `BETA_ACCESS_TOKEN` (sent as the `X-Nudger-Beta-Access` header), the same secret as the smoke scripts;
   the beta no longer accepts Basic auth (GOU-3905). It goes only to `https://beta.nudger.fr`
   (`scripts/content-review/beta-access.ts`) and is never printed in logs or reports.
+- Beta admin pages (`/metriks`): export `NUDGER_BETA_SERVICE_TOKEN` too. `prepareBetaContext`
+  (`scripts/content-review/beta-session.ts`, reusable by a Playwright script) then opens the read-only service session
+  before the navigation, on the beta origin only (GOU-4879).
 - Mobile overflow compares `scrollWidth` to the profile width (390 px), not `innerWidth`, which grows with the content
   on a mobile profile. The cited element is the rightmost one within `scrollWidth` (clipped carousels are ignored).

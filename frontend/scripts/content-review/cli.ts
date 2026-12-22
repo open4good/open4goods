@@ -4,13 +4,8 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  chromium,
-  devices,
-  type BrowserContext,
-  type Page,
-} from '@playwright/test'
-import { betaAccess, isBetaUrl } from './beta-access.ts'
+import { chromium, devices, type Page } from '@playwright/test'
+import { prepareBetaContext } from './beta-session.ts'
 import { evaluateChecks, type PageObservation } from './checks.ts'
 import { navigate, networkIdleNote } from './navigation.ts'
 import { renderMarkdown, slugify, urlPassed, type UrlReport } from './report.ts'
@@ -26,18 +21,6 @@ const WIDGET_SELECTORS: Record<string, string> = {
     '.tv-size-calculator, [data-content-widget="tv-size-calculator"]',
 }
 const EMPTY_TEXT_RE = /aucun produit à afficher/i
-/** Adds the beta access headers to the requests sent to the beta origin only. */
-const routeBetaHeaders = async (
-  context: BrowserContext,
-  headers: Record<string, string>
-) => {
-  if (!Object.keys(headers).length) return
-  await context.route(
-    url => isBetaUrl(url.href),
-    route =>
-      route.continue({ headers: { ...route.request().headers(), ...headers } })
-  )
-}
 
 const parseArgs = (argv: string[]) => {
   const urls: string[] = []
@@ -143,14 +126,12 @@ const reviewUrl = async (
     return status
   }
 
-  const { headers: betaHeaders } = betaAccess()
-
   // Desktop
   const desktop = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   })
   try {
-    await routeBetaHeaders(desktop, betaHeaders)
+    await prepareBetaContext(desktop, url)
     const page = await desktop.newPage()
     await open(page, 'desktop')
     if (screenshots) {
@@ -166,7 +147,7 @@ const reviewUrl = async (
   const { defaultBrowserType: _ignored, ...iphone } = devices['iPhone 13']!
   const mobile = await browser.newContext({ ...iphone })
   try {
-    await routeBetaHeaders(mobile, betaHeaders)
+    await prepareBetaContext(mobile, url)
     const page = await mobile.newPage()
     const status = await open(page, 'mobile')
     const viewportWidth = page.viewportSize()?.width ?? iphone.viewport.width

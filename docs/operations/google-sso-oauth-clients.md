@@ -251,7 +251,7 @@ cookie with `FRONT_SECURITY_JWT_SECRET`, as `/api/metriks` does.
 
 | App      | Variable (runtime, pose this) | Default            | Purpose                                         |
 | -------- | ----------------------------- | ------------------ | ----------------------------------------------- |
-| frontend | `NUXT_BETA_ACCESS_ENABLED`    | `false`            | Turns `/_beta-access/*` on. Beta only.          |
+| frontend | `NUXT_BETA_ACCESS_ENABLED`    | `false`            | Turns `/_beta-access/*` on, and accepts the [service session](beta-service-login.md). Beta only. |
 | frontend | `NUXT_BETA_ACCESS_ROLES`      | `ROLE_BETA_ACCESS` | Comma separated roles that open the beta.       |
 
 Both keys are server-only (not under `runtimeConfig.public`) and are set in
