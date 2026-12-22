@@ -1,14 +1,19 @@
 import { defineEventHandler, setHeader } from 'h3'
 
+/**
+ * Page shown by the service worker when a navigation has no network. It is prerendered and precached in one
+ * version for every visitor, so it speaks the language of the only edition online, `fr-FR`; a second edition
+ * (ADR 0025) needs a version of its own. Nothing a visitor opened is kept: the text must not promise it.
+ */
 export default defineEventHandler(event => {
   setHeader(event, 'Content-Type', 'text/html; charset=UTF-8')
 
   return `<!doctype html>
-  <html lang="en">
+  <html lang="fr">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>Nudger – Offline</title>
+      <title>Hors ligne | Nudger</title>
       <style>
         body {
           font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -42,8 +47,8 @@ export default defineEventHandler(event => {
     </head>
     <body>
       <div class="card">
-        <h1>You are offline</h1>
-        <p>The latest comparison you opened stays available, but live prices need a connection. Please reconnect and refresh Nudger.</p>
+        <h1>Vous êtes hors ligne</h1>
+        <p>Nudger a besoin d'une connexion pour afficher les pages et les prix. Vérifiez votre réseau, puis rechargez la page.</p>
       </div>
     </body>
   </html>`
