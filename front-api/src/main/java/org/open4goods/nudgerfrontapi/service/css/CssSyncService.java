@@ -254,6 +254,8 @@ public class CssSyncService implements DisposableBean {
         long examined, inserted, renewed, deleted, unchanged, expired, calls, sinceSave, callNanos;
         long productErrors, verticalErrors, deletesWithheld, offerDeleted;
         String deleteGuard;
+        boolean offerDeleteAlert;
+        CssHeadlineStock headlineStock = CssHeadlineStock.NONE;
         /** Deletes of the products no longer eligible, sent once every vertical is read. */
         final List<Call> deletes = new ArrayList<>();
         int consecutiveFailures, inFlight;
@@ -342,6 +344,13 @@ public class CssSyncService implements DisposableBean {
             }
         }
 
+        /** @param failure short cause of a run that failed, null when it ended */
+        CssSyncReport report(String failure) {
+            return new CssSyncReport(examined, inserted, renewed, deleted, unchanged, expired, new TreeMap<>(rejected),
+                    capped, aborted || failure != null, failure, productErrors, verticalErrors, deletesWithheld,
+                    deleteGuard, offerDeleted, offerDeleteAlert, headlineStock);
+        }
+
         void failed(String reason, String message, String id) {
             rejected.merge(reason, 1L, Long::sum);
             meterRegistry.counter("css.products.rejected", "reason", reason).increment();
@@ -386,9 +395,7 @@ public class CssSyncService implements DisposableBean {
     private void recordFailure(Run run, Exception e) {
         String cause = e instanceof CssClientException c ? c.reason() : e.getClass().getSimpleName();
         CssSyncReport report = run == null ? new CssSyncReport(0, 0, 0, 0, 0, 0, Map.of(), false, true, cause)
-                : new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged, run.expired,
-                        new TreeMap<>(run.rejected), run.capped, true, cause, run.productErrors, run.verticalErrors,
-                        run.deletesWithheld, run.deleteGuard, run.offerDeleted);
+                : run.report(cause);
         last = report;
         try {
             history.append(clock.instant(), report);
@@ -438,9 +445,7 @@ public class CssSyncService implements DisposableBean {
             LOGGER.warn("CSS synchronisation: GTINs of the closed list not found in the scanned verticals: {}",
                     gtins.stream().filter(g -> !seen.contains(g)).toList());
         }
-        CssSyncReport report = new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged,
-                run.expired, run.rejected, run.capped, run.aborted, null, run.productErrors, run.verticalErrors,
-                run.deletesWithheld, run.deleteGuard, run.offerDeleted);
+        CssSyncReport report = run.report(null);
         last = report;
         try {
             history.append(clock.instant(), report);
@@ -463,6 +468,9 @@ public class CssSyncService implements DisposableBean {
      * restart while the api was down: the merchant domains of their portals are unknown, so products wrongly fall under
      * the merchant threshold), or this group alone exceeds {@code max-delete-ratio} of the held products. Without held
      * product there is nothing to withhold: the entries left have expired and are only forgotten.
+     * </p>
+     * <p>
+     * The first group over the same ratio raises an alert (GOU-4907), which holds nothing back.
      * </p>
      *
      * @param held products held by Google at the start of the run (expiration not passed)
@@ -488,9 +496,22 @@ public class CssSyncService implements DisposableBean {
                     guard, held, run.sync.getMaxDeleteRatio());
         }
         // Two sends: every answer of the first group is recorded before the first call of the second one
-        send(run, byCause.get(true));
+        try {
+            send(run, byCause.get(true));
+        } finally {
+            // Deletes made, not planned; also when the send fails, for the report of the failed run
+            alertOfferDeletes(run, held);
+        }
         if (guard == null) {
             send(run, others);
+        }
+    }
+
+    private static void alertOfferDeletes(Run run, long held) {
+        if (run.offerDeleted > run.sync.getMaxDeleteRatio() * held) {
+            run.offerDeleteAlert = true;
+            LOGGER.warn("CSS synchronisation: {} products deleted for their headline offer, for {} held products (alert "
+                    + "ratio {}); none was withheld", run.offerDeleted, held, run.sync.getMaxDeleteRatio());
         }
     }
 
@@ -553,6 +574,9 @@ public class CssSyncService implements DisposableBean {
     private Call plan(Run run, Product product, VerticalConfig vertical, Function<String, MerchantDomain> resolver) {
         String id = product.gtin();
         CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
+        if (result.stockMeasured()) {
+            run.headlineStock = run.headlineStock.plus(result.headlineOffer().getStockStatus());
+        }
         if (!result.eligible()) {
             return id != null && run.state.entries().containsKey(id)
                     ? Call.delete(id, vertical.getId(), result.rejectedForHeadlineOffer())

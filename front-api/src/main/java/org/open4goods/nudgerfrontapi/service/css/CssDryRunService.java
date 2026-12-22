@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -263,6 +265,8 @@ public class CssDryRunService {
         long examined = 0;
         long eligible = 0;
         CssDryRunReport.ImageReport images = CssDryRunReport.ImageReport.NONE;
+        CssHeadlineStock headlineStock = CssHeadlineStock.NONE;
+        Map<String, Long> unconfirmedBySource = new TreeMap<>();
         Map<CssExclusionReason, Long> exclusions = new EnumMap<>(CssExclusionReason.class);
         JsonFormat.Printer printer = JsonFormat.printer().omittingInsignificantWhitespace();
         try (BufferedWriter out = Files.newBufferedWriter(file, StandardCharsets.UTF_8); Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
@@ -270,6 +274,13 @@ public class CssDryRunService {
                 Product product = it.next();
                 examined++;
                 CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
+                if (result.stockMeasured()) {
+                    AggregatedPrice headline = result.headlineOffer();
+                    headlineStock = headlineStock.plus(headline.getStockStatus());
+                    if (headline.getStockStatus() != InStock.INSTOCK) {
+                        unconfirmedBySource.merge(headline.getDatasourceName(), 1L, Long::sum);
+                    }
+                }
                 if (result.eligible()) {
                     out.write(printer.print(mapper.map(product, vertical)));
                     out.newLine();
@@ -282,6 +293,7 @@ public class CssDryRunService {
         } catch (UncheckedIOException e) {
             throw e.getCause();
         }
-        return new CssDryRunReport.VerticalReport(examined, eligible, exclusions, images);
+        return new CssDryRunReport.VerticalReport(examined, eligible, exclusions, images, headlineStock,
+                unconfirmedBySource);
     }
 }

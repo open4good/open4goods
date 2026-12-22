@@ -10,6 +10,7 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductTexts;
@@ -42,10 +43,14 @@ final class CssTestFixtures {
     }
 
     static CssEligibilityService eligibility() {
+        return eligibility(new CssProperties());
+    }
+
+    static CssEligibilityService eligibility(CssProperties properties) {
         ApiProperties api = new ApiProperties();
         api.setResourceRootPath("https://static.nudger.fr");
         return new CssEligibilityService(new OfferFreshnessService(new OfferFreshnessProperties()),
-                new ProductDuplicateGroupService(new MasterCanonicalProperties()), new CssProperties(), api);
+                new ProductDuplicateGroupService(new MasterCanonicalProperties()), properties, api);
     }
 
     /** Real title and governed attributes, as the product page builds them. */
@@ -114,6 +119,13 @@ final class CssTestFixtures {
         o.setProductState(ProductCondition.NEW);
         o.setTimeStamp(System.currentTimeMillis());
         o.setUrl("https://" + datasource + "/p");
+        return o;
+    }
+
+    /** An offer whose feed gives this stock state, null for one read before it was kept (GOU-4896). */
+    static AggregatedPrice offer(String datasource, double price, InStock stock) {
+        AggregatedPrice o = offer(datasource, price);
+        o.setStockStatus(stock);
         return o;
     }
 

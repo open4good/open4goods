@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -59,7 +61,7 @@ class CssDryRunServiceTest {
         MerchantDomainsService domains = mock(MerchantDomainsService.class);
         when(domains.domainResolver()).thenReturn(CssTestFixtures.resolver());
         Clock clock = Clock.fixed(Instant.parse("2026-12-18T04:00:00Z"), ZoneOffset.UTC);
-        return new CssDryRunService(repository, verticals, domains, CssTestFixtures.eligibility(),
+        return new CssDryRunService(repository, verticals, domains, CssTestFixtures.eligibility(properties),
                 CssTestFixtures.mapper(properties, clock), properties, clock);
     }
 
@@ -130,6 +132,59 @@ class CssDryRunServiceTest {
             JsonFormat.parser().merge(line, input);
             assertThat(input.getAttributes().getNumberOfOffers()).isGreaterThanOrEqualTo(2);
         });
+    }
+
+    /**
+     * GOU-4907: the stock of the headline offers that pass every other rule, the same with the setting on or off.
+     */
+    @Test
+    void reportCountsTheStockOfTheHeadlineOffersWhateverTheSetting() throws Exception {
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.of(
+                stocked("shop-a.fr", InStock.INSTOCK), stocked("shop-a.fr", InStock.UNKNOWN),
+                stocked("amazon.fr", InStock.UNKNOWN), stocked("amazon.fr", InStock.UNKNOWN),
+                stocked("shop-c.fr", InStock.OUTOFSTOCK), stocked("shop-c.fr", null),
+                // Left out by another rule: a single merchant
+                CssTestFixtures.product(CssTestFixtures.offer("shop-a.fr", 100, InStock.UNKNOWN))));
+
+        CssDryRunReport off = service().run();
+        CssDryRunReport.VerticalReport tvOff = off.verticals().get("tv");
+        properties.setRequireConfirmedStock(true);
+        CssDryRunReport on = service().run();
+        CssDryRunReport.VerticalReport tvOn = on.verticals().get("tv");
+
+        assertThat(tvOff.eligible()).isEqualTo(6);
+        assertThat(tvOff.exclusions()).doesNotContainKey(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
+        assertThat(tvOn.eligible()).isEqualTo(1);
+        // The seventh product fails both rules
+        assertThat(tvOn.exclusions()).containsEntry(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK, 6L);
+        for (CssDryRunReport.VerticalReport tv : List.of(tvOff, tvOn)) {
+            assertThat(tv.headlineStock()).isEqualTo(new CssHeadlineStock(1, 3, 1, 1));
+            assertThat(tv.unconfirmedBySource()).containsExactlyInAnyOrderEntriesOf(
+                    Map.of("amazon.fr", 2L, "shop-c.fr", 2L, "shop-a.fr", 1L));
+        }
+        assertThat(service().persistedReport()).contains(on);
+        assertThat(Files.readString(tmp.resolve("report.md"))).contains("| tv | 1 | 3 | 1 | 1 |")
+                .contains("| amazon.fr | 2 |");
+    }
+
+    /** An eligible product whose headline offer, the cheapest, comes from {@code source} with this stock. */
+    private static Product stocked(String source, InStock stock) {
+        return CssTestFixtures.product(CssTestFixtures.offer(source, 100, stock),
+                CssTestFixtures.offer("shop-z.fr", 110, InStock.INSTOCK));
+    }
+
+    /** GOU-4907: null, not zero, in a report written before the stock was counted. */
+    @Test
+    void aReportWrittenBeforeTheStockCountsIsStillRead() throws Exception {
+        Files.writeString(tmp.resolve("report.json"), "{\"generatedAt\":\"2026-12-18T04:00:00Z\",\"verticals\":{\"tv\":"
+                + "{\"examined\":2,\"eligible\":1,\"exclusions\":{\"NO_IMAGE\":1},\"images\":{\"flaggedCovers\":0,"
+                + "\"removed\":1,\"notAnalysed\":2}}}}");
+
+        CssDryRunReport report = service().persistedReport().orElseThrow();
+
+        assertThat(report.verticals().get("tv").headlineStock()).isNull();
+        assertThat(report.verticals().get("tv").unconfirmedBySource()).isNull();
+        assertThat(report.toMarkdown()).contains("| tv | - | - | - | - |");
     }
 
     @Test

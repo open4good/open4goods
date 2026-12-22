@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
@@ -209,7 +211,8 @@ class CssSyncServiceTest {
         when(domains.domainResolver()).thenReturn(resolver);
         when(domains.partnersLoaded()).thenAnswer(i -> partnersLoaded);
         CssProductInputMapper mapper = CssTestFixtures.mapper(properties, clock);
-        CssSyncService service = new CssSyncService(repository, verticalsConfig, domains, CssTestFixtures.eligibility(),
+        CssSyncService service = new CssSyncService(repository, verticalsConfig, domains,
+                CssTestFixtures.eligibility(properties),
                 mapper, client, properties, meters, clock, millis -> {
                     beforeSleep.run();
                     sleeps.add(millis);
@@ -668,6 +671,135 @@ class CssSyncServiceTest {
         assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read().getLast().report()).isEqualTo(report);
     }
 
+    private static void stock(Product product, InStock stock) {
+        product.getPrice().getOffers().forEach(o -> o.setStockStatus(stock));
+    }
+
+    /**
+     * GOU-4907: held products whose headline offer is no longer confirmed are deleted, whatever the guards on the
+     * other deletes, even with too few merchants as when the partners are not loaded.
+     */
+    @Test
+    void heldProductsOfUnconfirmedStockAreDeletedUnderBothGuards() throws IOException {
+        properties.setRequireConfirmedStock(true);
+        properties.getSync().setMaxDeleteRatio(0.10);
+        for (int i = 1; i <= 10; i++) {
+            stock(put(i, "P" + i, true), InStock.INSTOCK);
+        }
+        assertThat(service().run().inserted()).isEqualTo(10);
+        stock(put(1, "P1", true), InStock.UNKNOWN);
+        stock(put(2, "P2", false), null); // a single merchant as well
+        removeFromTheIndex(9, 10);
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport tooMany = service().run();
+
+        assertThat(client.deleted()).containsExactlyInAnyOrder(gtin(1), gtin(2));
+        assertThat(tooMany.offerDeleted()).isEqualTo(2);
+        assertThat(tooMany.deletesWithheld()).isEqualTo(2);
+        assertThat(tooMany.deleteGuard()).isEqualTo(CssSyncReport.GUARD_TOO_MANY_DELETES);
+
+        stock(put(3, "P3", false), InStock.OUTOFSTOCK);
+        partnersLoaded = false;
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport noPartners = service().run();
+
+        assertThat(client.deleted()).contains(gtin(3)).hasSize(3);
+        assertThat(noPartners.deleteGuard()).isEqualTo(CssSyncReport.GUARD_NO_PARTNERS);
+    }
+
+    /**
+     * GOU-4907: the measure covers the products read that pass every other rule, the closed list only when there is
+     * one, and does not depend on the setting. It reads the vertical once.
+     */
+    @Test
+    void reportCountsTheStockOfTheHeadlineOffersWhateverTheSetting() throws IOException {
+        stock(put(1, "A", true), InStock.INSTOCK);
+        stock(put(2, "B", true), InStock.UNKNOWN);
+        stock(put(3, "C", true), InStock.OUTOFSTOCK);
+        put(4, "D", true); // never read
+        stock(put(5, "E", false), InStock.UNKNOWN); // left out by another rule
+        stock(put(6, "F", true), InStock.UNKNOWN); // outside the closed list
+        IntStream.rangeClosed(1, 5).forEach(i -> properties.getSync().getGtins().add(gtin(i)));
+
+        CssSyncReport off = service().run();
+        verify(repository, times(1)).getProductsMatchingVerticalId(any());
+        properties.setRequireConfirmedStock(true);
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport on = service().run();
+
+        assertThat(off.inserted()).isEqualTo(4);
+        assertThat(on.offerDeleted()).isEqualTo(3);
+        assertThat(off.headlineStock()).isEqualTo(new CssHeadlineStock(1, 1, 1, 1)).isEqualTo(on.headlineStock());
+        assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read())
+                .extracting(CssSyncHistoryStore.Run::report).containsExactly(off, on);
+
+        properties.getSync().getGtins().clear();
+        assertThat(service().run().headlineStock()).isEqualTo(new CssHeadlineStock(1, 2, 1, 1));
+    }
+
+    /** GOU-4907: above the ratio, the deletes of the headline offer raise an alert and all go. */
+    @Test
+    void manyDeletesForTheHeadlineOfferRaiseAnAlertAndAreNotWithheld(CapturedOutput output) throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 11);
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.offerDeleted()).isEqualTo(11);
+        assertThat(report.offerDeleteAlert()).isTrue();
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(client.deleted()).hasSize(11);
+        assertThat(output).containsPattern("WARN.*11 products deleted for their headline offer, for 100 held products");
+        assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read().getLast().report().offerDeleteAlert())
+                .isTrue();
+    }
+
+    /** GOU-4907: held at the start of the run, 100, not the 209 held once the inserts of the run are made. */
+    @Test
+    void alertComparesWithTheProductsHeldAtTheStartOfTheRun() throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 11);
+        IntStream.rangeClosed(101, 220).forEach(i -> put(i, "P" + i, true));
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.inserted()).isEqualTo(120);
+        assertThat(report.offerDeleteAlert()).isTrue();
+    }
+
+    @Test
+    void deletesForTheHeadlineOfferUpToTheRatioRaiseNoAlert(CapturedOutput output) throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 10);
+        removeFromTheIndex(11, 15); // the other deletes do not count
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.offerDeleted()).isEqualTo(10);
+        assertThat(report.deleted()).isEqualTo(15);
+        assertThat(report.offerDeleteAlert()).isFalse();
+        assertThat(output).doesNotContain("deleted for their headline offer");
+    }
+
+    /** GOU-4907: a run that fails during these deletes still says it, with the deletes already made. */
+    @Test
+    void failedRunKeepsTheAlertOfTheDeletesAlreadyMade() throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 30);
+        behaviours.put(gtin(20), () -> {
+            throw new IllegalArgumentException("bug");
+        });
+
+        assertThatThrownBy(() -> service().run()).isInstanceOf(IllegalStateException.class);
+
+        CssSyncReport report = CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read().getLast().report();
+        assertThat(report.failure()).isEqualTo("IllegalStateException");
+        assertThat(report.offerDeleted()).isGreaterThan(10);
+        assertThat(report.offerDeleteAlert()).isTrue();
+        assertThat(report.headlineStock()).isNotNull();
+    }
+
     @Test
     void halfOfTheProductsGoneFromTheIndexAreAllWithheld() throws IOException {
         hold100Products();
@@ -799,6 +931,7 @@ class CssSyncServiceTest {
         assertThat(client.deleted()).isEmpty();
         assertThat(report.deletesWithheld()).isZero();
         assertThat(report.deleteGuard()).isNull();
+        assertThat(report.offerDeleteAlert()).isFalse();
         assertThat(savedState()).isEmpty();
     }
 

@@ -107,6 +107,7 @@ public class CssMetriksService {
     private static final String CAPPED = "css.sync.capped_24h";
     private static final String ERRORS = "css.sync.errors_24h";
     private static final String WITHHELD = "css.sync.deletes_withheld_24h";
+    private static final String OFFER_DELETES = "css.sync.offer_deletes_alert_24h";
     private static final List<String> VERDICT_TAGS = List.of("google-css", "verdict");
     private static final String PERCENT = "percent";
     private static final String V_PRODUCTS = "css.verdict.products";
@@ -389,6 +390,7 @@ public class CssMetriksService {
             case CATALOGUE_EXCLUDED -> "produit exclu du catalogue";
             case UNUSABLE_HEADLINE_OFFER -> "offre principale sans prix, sans lien ou en rupture";
             case STALE_HEADLINE_OFFER -> "offre principale trop ancienne";
+            case UNCONFIRMED_HEADLINE_STOCK -> "offre principale non annoncée en stock";
             case SINGLE_OFFER_IN_HEADLINE_CONDITION -> "une seule offre dans l'état de l'offre principale";
             case PLACEHOLDER_IMAGE -> "icône « pas d'image »";
             case COVER_SIZE_UNKNOWN -> "couverture de dimensions inconnues";
@@ -554,7 +556,9 @@ public class CssMetriksService {
                 ok(ERRORS, errorsName(marker), errorsDescription() + why,
                         window.productErrors() + window.verticalErrors(), errorsParams, SYNC_TAGS),
                 ok(WITHHELD, withheldName(marker), withheldDescription() + why, withheldRuns, withheldParams,
-                        SYNC_TAGS));
+                        SYNC_TAGS),
+                ok(OFFER_DELETES, offerDeletesName(marker), offerDeletesDescription() + why,
+                        window.offerDeleteAlerts(), deletedParams, SYNC_TAGS));
     }
 
     private static List<Map<String, Object>> reasonRows(Map<String, Long> counts) {
@@ -580,7 +584,9 @@ public class CssMetriksService {
                 error(ABORTED, abortedName(""), abortedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
                 error(CAPPED, cappedName(""), cappedDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
                 error(ERRORS, errorsName(""), errorsDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
-                error(WITHHELD, withheldName(""), withheldDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS));
+                error(WITHHELD, withheldName(""), withheldDescription(), HISTORY_UNREADABLE, params, SYNC_TAGS),
+                error(OFFER_DELETES, offerDeletesName(""), offerDeletesDescription(), HISTORY_UNREADABLE, params,
+                        SYNC_TAGS));
     }
 
     private static String verticalHeldName(String vertical, String marker) {
@@ -610,7 +616,9 @@ public class CssMetriksService {
                 ok(ABORTED, abortedName(marker), abortedDescription() + why, null, params, SYNC_TAGS),
                 ok(CAPPED, cappedName(marker), cappedDescription() + why, null, params, SYNC_TAGS),
                 ok(ERRORS, errorsName(marker), errorsDescription() + why, null, params, SYNC_TAGS),
-                ok(WITHHELD, withheldName(marker), withheldDescription() + why, null, params, SYNC_TAGS));
+                ok(WITHHELD, withheldName(marker), withheldDescription() + why, null, params, SYNC_TAGS),
+                ok(OFFER_DELETES, offerDeletesName(marker), offerDeletesDescription() + why, null, params,
+                        SYNC_TAGS));
     }
 
     private static Map<String, Object> errorParams(Map<String, Object> base) {
@@ -714,6 +722,16 @@ public class CssMetriksService {
                 + "une cause par ligne dans params.rows, suppressions retenues dans params.deletesWithheld. Les "
                 + "fiches retenues expirent seules chez Google ; une fiche écartée pour son offre principale n'est "
                 + "jamais retenue.";
+    }
+
+    private static String offerDeletesName(String marker) {
+        return "CSS : passages aux nombreuses suppressions pour l'offre principale (24 h)" + marker;
+    }
+
+    private static String offerDeletesDescription() {
+        return "Passages des 24 h qui ont supprimé, pour leur offre principale, plus de "
+                + "front.css.sync.max-delete-ratio des fiches détenues au début du passage ; total des 24 h dans "
+                + "params.offerDeleted. Simple alerte : aucune de ces suppressions n'est retenue.";
     }
 
     // ------------------------------------------------------------------

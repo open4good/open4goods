@@ -68,7 +68,7 @@ class CssMetriksServiceTest {
             Stream.of("css.sync.held", "css.sync.expiring_24h", "css.sync.inserted_24h", "css.sync.renewed_24h",
                     "css.sync.deleted_24h", "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h",
                     "css.sync.capped_24h", "css.sync.errors_24h", "css.sync.deletes_withheld_24h",
-                    "css.verdict.products", "css.verdict.approved", "css.verdict.pending",
+                    "css.sync.offer_deletes_alert_24h", "css.verdict.products", "css.verdict.approved", "css.verdict.pending",
                     "css.verdict.disapproved", "css.verdict.no_status", "css.verdict.approved_per_100",
                     "css.verdict.with_issues", "css.verdict.quota_usage_max"))
             .toList();
@@ -442,6 +442,9 @@ class CssMetriksServiceTest {
         assertThat(body).contains("\"schemaVersion\":\"2.0\"").contains("css.eligibility.eligible");
         assertThat(body).doesNotContain(CssTestFixtures.GTIN);
         HELD_GTINS.forEach(gtin -> assertThat(body).doesNotContain(gtin));
+        // Nor the sources of the stock measure (GOU-4907): they stay in the report, for the site editors
+        assertThat(Files.readString(tmp.resolve("dry-run").resolve("report.json"))).contains("shop-a.fr");
+        assertThat(body).doesNotContain("shop-a.fr");
         assertThat(body).doesNotContainPattern("\\d{8,}");
     }
 
@@ -549,9 +552,9 @@ class CssMetriksServiceTest {
     void skippedProductsAndVerticalsAndWithheldDeletesAreCounted() throws Exception {
         CssSyncHistoryStore history = CssSyncHistoryStore.nextTo(stateFile);
         history.append(NOW.minus(Duration.ofHours(5)), new CssSyncReport(4, 1, 0, 9, 0, 0, Map.of(), false, false,
-                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES, 9));
+                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES, 9, true, new CssHeadlineStock(1, 0, 0, 0)));
         history.append(NOW.minus(Duration.ofHours(3)), new CssSyncReport(4, 1, 0, 5, 0, 0, Map.of(), false, false,
-                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS, 4));
+                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS, 4, false, null));
 
         Map<String, MetriksEvent> events = byId(service().collect());
 
@@ -568,6 +571,11 @@ class CssMetriksServiceTest {
         assertThat(events.get("css.sync.deleted_24h").value()).isEqualTo(14L);
         assertThat(events.get("css.sync.deleted_24h").params()).containsEntry("offerDeleted", 13L);
         assertThat(events.get("css.sync.inserted_24h").params()).doesNotContainKey("offerDeleted");
+        // Runs in alert on these deletes (GOU-4907)
+        MetriksEvent alert = events.get("css.sync.offer_deletes_alert_24h");
+        assertThat(alert.status()).isEqualTo(MetriksEvent.STATUS_OK);
+        assertThat(alert.value()).isEqualTo(1L);
+        assertThat(alert.params()).containsEntry("offerDeleted", 13L);
     }
 
     @Test
@@ -653,7 +661,7 @@ class CssMetriksServiceTest {
     private static void assertHistoryErrors(Map<String, MetriksEvent> events) {
         for (String id : List.of("css.sync.inserted_24h", "css.sync.renewed_24h", "css.sync.deleted_24h",
                 "css.sync.rejected_24h", "css.sync.runs_24h", "css.sync.aborted_24h", "css.sync.capped_24h",
-                "css.sync.errors_24h", "css.sync.deletes_withheld_24h")) {
+                "css.sync.errors_24h", "css.sync.deletes_withheld_24h", "css.sync.offer_deletes_alert_24h")) {
             assertThat(events.get(id).status()).as(id).isEqualTo(MetriksEvent.STATUS_ERROR);
             assertThat(events.get(id).value()).as(id).isNull();
             assertThat(events.get(id).errorMessage()).as(id).isEqualTo(CssMetriksService.HISTORY_UNREADABLE);

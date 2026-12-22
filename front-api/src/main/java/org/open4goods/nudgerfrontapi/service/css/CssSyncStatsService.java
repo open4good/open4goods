@@ -49,17 +49,19 @@ public class CssSyncStatsService {
      * @param deletesWithheld deletes withheld by a guard (GOU-4569), never those of the headline offer (GOU-4897)
      * @param withheld        runs that withheld deletes, by guard
      * @param offerDeleted    part of {@code deleted}: products rejected for their headline offer (GOU-4897)
+     * @param offerDeleteAlerts runs whose {@code offerDeleted} exceeded {@code front.css.sync.max-delete-ratio} of the
+     *                        held products (GOU-4907)
      */
     public record SyncWindow(String from, long runs, long inserted, long renewed, long deleted,
             Map<String, Long> rejected, String lastRunAt, long aborted, long capped, Map<String, Long> failures,
             long productErrors, long verticalErrors, long deletesWithheld, Map<String, Long> withheld,
-            long offerDeleted) {
+            long offerDeleted, long offerDeleteAlerts) {
 
         /** A window without product or vertical error and without withheld delete. */
         public SyncWindow(String from, long runs, long inserted, long renewed, long deleted,
                 Map<String, Long> rejected, String lastRunAt, long aborted, long capped, Map<String, Long> failures) {
             this(from, runs, inserted, renewed, deleted, rejected, lastRunAt, aborted, capped, failures, 0, 0, 0,
-                    Map.of(), 0);
+                    Map.of(), 0, 0);
         }
     }
 
@@ -104,7 +106,7 @@ public class CssSyncStatsService {
         Instant from = now.minus(window);
         List<CssSyncHistoryStore.Run> runs = historyStore.read();
         long count = 0, inserted = 0, renewed = 0, deleted = 0, aborted = 0, capped = 0;
-        long productErrors = 0, verticalErrors = 0, deletesWithheld = 0, offerDeleted = 0;
+        long productErrors = 0, verticalErrors = 0, deletesWithheld = 0, offerDeleted = 0, offerDeleteAlerts = 0;
         Map<String, Long> rejected = new TreeMap<>();
         Map<String, Long> failures = new TreeMap<>();
         Map<String, Long> withheld = new TreeMap<>();
@@ -127,6 +129,7 @@ public class CssSyncStatsService {
             verticalErrors += report.verticalErrors();
             deletesWithheld += report.deletesWithheld();
             offerDeleted += report.offerDeleted();
+            offerDeleteAlerts += report.offerDeleteAlert() ? 1 : 0;
             if (report.deleteGuard() != null) {
                 withheld.merge(report.deleteGuard(), 1L, Long::sum);
             }
@@ -136,7 +139,8 @@ public class CssSyncStatsService {
         }
         String lastRunAt = runs.isEmpty() ? null : runs.getLast().finishedAt();
         return new SyncWindow(from.toString(), count, inserted, renewed, deleted, rejected, lastRunAt, aborted, capped,
-                failures, productErrors, verticalErrors, deletesWithheld, withheld, offerDeleted);
+                failures, productErrors, verticalErrors, deletesWithheld, withheld, offerDeleted,
+                offerDeleteAlerts);
     }
 
     /**

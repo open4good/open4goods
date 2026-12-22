@@ -47,6 +47,13 @@ public enum CssExclusionReason {
     STALE_HEADLINE_OFFER,
 
     /**
+     * The headline offer is not announced in stock (unknown, out of stock, or read before GOU-4896), with
+     * {@code front.css.require-confirmed-stock} on (GOU-4907). No other offer is sent instead. A known quantity of 0 is
+     * {@link #UNUSABLE_HEADLINE_OFFER}, whatever this setting.
+     */
+    UNCONFIRMED_HEADLINE_STOCK,
+
+    /**
      * The condition bucket of the headline offer holds fewer than 2 offers in its currency
      * ({@link CssEligibilityService#sentOffers}): Google refuses {@code number_of_offers} = 1
      * ({@code integer_out_of_range}, GOU-4732), for instance a lone occasion offer at the top of a page with new
@@ -78,5 +85,5 @@ public enum CssExclusionReason {
      * one that depends on the affiliation partners (merchant domains): with the partners not loaded, it would be wrong.
      */
     static final Set<CssExclusionReason> HEADLINE_OFFER_REASONS = Set.of(NO_FRESH_OFFER, UNUSABLE_HEADLINE_OFFER,
-            STALE_HEADLINE_OFFER);
+            STALE_HEADLINE_OFFER, UNCONFIRMED_HEADLINE_STOCK);
 }
