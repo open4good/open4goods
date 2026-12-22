@@ -4,6 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { defineComponent, h, ref } from 'vue'
 import ProductDocumentationSection from './ProductDocumentationSection.vue'
 import type { ProductPdfDto } from '~~/shared/api-client'
+import frMessages from '~~/i18n/locales/fr-FR.json'
 
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal<typeof import('@vueuse/core')>()),
@@ -15,6 +16,7 @@ vi.mock('@vueuse/core', async importOriginal => ({
 vi.mock('vue-pdf-embed', () => ({
   default: defineComponent({
     name: 'VuePdfEmbedStub',
+    emits: ['loading-failed'],
     props: {
       source: {
         type: [String, Object],
@@ -74,6 +76,8 @@ const createI18nPlugin = () =>
             empty: 'No documents are available for this product yet.',
             previewUnavailable:
               'Preview unavailable for this document. Use the download link instead.',
+            // Real label: a key missing from the locale file shows the English fallback.
+            previewError: frMessages.product.docs.previewError,
             loading: 'Loading document preview…',
             previewPrompt: 'Open the preview to view this document here.',
             controls: {
@@ -245,6 +249,28 @@ describe('ProductDocumentationSection', () => {
     expect(
       wrapper.get('[data-testid="product-docs-preview-empty"]').text()
     ).toContain('Preview unavailable')
+  })
+
+  it('shows the localized error when the PDF viewer fails to load', async () => {
+    const wrapper = mountComponent({ pdfs: [basePdf()] })
+    await flushPromises()
+
+    await wrapper
+      .get('[data-testid="product-docs-preview-button"]')
+      .trigger('click')
+    await flushPromises()
+
+    wrapper
+      .getComponent({ name: 'VuePdfEmbedStub' })
+      .vm.$emit('loading-failed', new Error('CORS'))
+    await flushPromises()
+
+    expect(wrapper.find('.vue-pdf-embed-stub').exists()).toBe(false)
+    expect(
+      wrapper.get('[data-testid="product-docs-preview-empty"]').text()
+    ).toBe(
+      "L'aperçu n'a pas pu s'afficher. Utilisez le lien de téléchargement."
+    )
   })
 
   it('renders an empty state when no documents are available', async () => {
