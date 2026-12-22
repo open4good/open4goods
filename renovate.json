@@ -68,6 +68,26 @@
       "labels": ["squad:ux", "dependencies:npm"]
     },
     {
+      "description": "Move Nuxt Content and its highlighter out of the frontend npm group: @nuxt/content 3.17 and shiki 4.8 break the build and a server test (GOU-4878)",
+      "matchFileNames": ["frontend/**"],
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@nuxt/content", "@nuxtjs/mdc", "shiki", "@shikijs/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "replacement", "rollback", "bump"],
+      "groupName": "frontend nuxt content",
+      "groupSlug": "frontend-nuxt-content",
+      "labels": ["squad:ux", "dependencies:npm"]
+    },
+    {
+      "description": "Move i18n out of the frontend npm group: @nuxtjs/i18n 10.8 changes the source of the useI18n auto-import, which tests mock (GOU-4878)",
+      "matchFileNames": ["frontend/**"],
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@nuxtjs/i18n", "vue-i18n", "@intlify/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "replacement", "rollback", "bump"],
+      "groupName": "frontend i18n",
+      "groupSlug": "frontend-i18n",
+      "labels": ["squad:ux", "dependencies:npm"]
+    },
+    {
       "description": "vuetify 4.3 exceeds the entry chunk budget (#3695)",
       "matchFileNames": ["frontend/**"],
       "matchManagers": ["npm"],
