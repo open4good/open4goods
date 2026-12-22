@@ -98,13 +98,6 @@ const useHeadMock = vi.fn()
 const useSeoMetaMock = vi.fn()
 let requestUrl = new URL('https://example.com/blog')
 
-const displayState = vi.hoisted(() => ({ xs: { value: false } }))
-
-vi.mock('vuetify', async importOriginal => ({
-  ...(await importOriginal<typeof import('vuetify')>()),
-  useDisplay: () => displayState,
-}))
-
 vi.mock('#imports', async importOriginal => ({
   ...(await importOriginal<typeof import('#imports')>()),
   useHead: (...args: unknown[]) => useHeadMock(...args),
@@ -550,7 +543,6 @@ describe('TheArticles.vue', () => {
     routerPush = vi.fn(async () => {})
     requestUrl = new URL('https://example.com/blog')
     blogComposable = createMockBlogComposable()
-    displayState.xs.value = false
   })
 
   it('initializes from the current route and loads tags and articles', async () => {
@@ -633,26 +625,6 @@ describe('TheArticles.vue', () => {
     expect(wrapper.find('.v-pagination-stub').exists()).toBe(true)
     expect(wrapper.text()).toContain('Page 2 of 3 (12)')
   })
-
-  it.each([
-    { xs: false, expected: '5', density: 'default' },
-    { xs: true, expected: '3', density: 'comfortable' },
-  ])(
-    'shows $expected page buttons when xs is $xs',
-    async ({ xs, expected, density }) => {
-      displayState.xs.value = xs
-
-      const { wrapper } = await mountComponent({
-        blogConfig: {
-          pagination: { page: 4, size: 6, totalPages: 8, totalElements: 48 },
-        },
-      })
-
-      const paginationStub = wrapper.find('.v-pagination-stub')
-      expect(paginationStub.attributes('total-visible')).toBe(expected)
-      expect(paginationStub.attributes('density')).toBe(density)
-    }
-  )
 
   it('shows a loading indicator while articles are being fetched', async () => {
     const { wrapper } = await mountComponent({

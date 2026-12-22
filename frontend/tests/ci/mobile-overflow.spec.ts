@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /**
  * No page is wider than a phone screen (GOU-3117). On /blog the pagination (8 buttons of 48 px
@@ -20,6 +20,37 @@ const PAGES = [
 
 const WIDTHS = [390, 360]
 
+/** First and middle pages of the blog: the pagination shows 8, then 9 items. */
+const BLOG_PAGES = ['/blog', '/blog?page=4']
+
+const expectNoOverflow = async (page: Page) => {
+  const { scrollWidth, clientWidth, widest } = await page.evaluate(() => {
+    const root = document.documentElement
+    const overflowing = [...document.querySelectorAll('body *')]
+      .map(element => ({
+        element,
+        right: element.getBoundingClientRect().right,
+      }))
+      .filter(({ right }) => right > root.clientWidth + 0.5)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 3)
+      .map(
+        ({ element, right }) =>
+          `${element.tagName.toLowerCase()}.${[...element.classList].join('.')} (right ${Math.round(right)})`
+      )
+    return {
+      scrollWidth: root.scrollWidth,
+      clientWidth: root.clientWidth,
+      widest: overflowing,
+    }
+  })
+
+  expect(
+    scrollWidth,
+    `document wider than the screen, rightmost elements: ${widest.join(', ')}`
+  ).toBeLessThanOrEqual(clientWidth)
+}
+
 for (const width of WIDTHS) {
   test.describe(`${width} px mobile screen`, () => {
     test.use({
@@ -35,31 +66,43 @@ for (const width of WIDTHS) {
         expect(response?.status()).toBe(200)
         await page.waitForLoadState('networkidle')
 
-        const { scrollWidth, clientWidth, widest } = await page.evaluate(() => {
-          const root = document.documentElement
-          const overflowing = [...document.querySelectorAll('body *')]
-            .map(element => ({
-              element,
-              right: element.getBoundingClientRect().right,
-            }))
-            .filter(({ right }) => right > root.clientWidth + 0.5)
-            .sort((a, b) => b.right - a.right)
-            .slice(0, 3)
-            .map(
-              ({ element, right }) =>
-                `${element.tagName.toLowerCase()}.${[...element.classList].join('.')} (right ${Math.round(right)})`
-            )
-          return {
-            scrollWidth: root.scrollWidth,
-            clientWidth: root.clientWidth,
-            widest: overflowing,
+        await expectNoOverflow(page)
+      })
+    }
+
+    // The server HTML does not know the screen width: the pagination fitted only once hydrated, and the
+    // check above passed or failed with the timing (GOU-4882).
+    test.describe('without JavaScript', () => {
+      test.use({ javaScriptEnabled: false })
+
+      for (const path of BLOG_PAGES) {
+        test(`${path} is not wider than the screen`, async ({ page }) => {
+          await page.goto(path)
+          await expect(
+            page.locator('.v-pagination__item').first()
+          ).toBeVisible()
+          await expect(page.locator('a[href="/blog?page=2"]')).toHaveCount(1)
+
+          await expectNoOverflow(page)
+        })
+      }
+    })
+
+    for (const path of BLOG_PAGES) {
+      test(`${path} hydrates its pagination without mismatch`, async ({
+        page,
+      }) => {
+        const mismatches: string[] = []
+        page.on('console', message => {
+          if (/hydration/i.test(message.text())) {
+            mismatches.push(message.text())
           }
         })
+        await page.goto(path)
+        await page.waitForLoadState('networkidle')
 
-        expect(
-          scrollWidth,
-          `document wider than the screen, rightmost elements: ${widest.join(', ')}`
-        ).toBeLessThanOrEqual(clientWidth)
+        await expectNoOverflow(page)
+        expect(mismatches).toEqual([])
       })
     }
   })
