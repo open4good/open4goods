@@ -73,15 +73,18 @@ const BlogProductWidget = (attrs: DirectiveAttrs) => {
     : null
 }
 
-// `::tv-size-calculator{default-distance default-resolution}`: bad values fall back to the defaults.
+// `::tv-size-calculator{default-distance default-resolution heading-level}`: bad values fall back to the
+// defaults.
 const BlogTvSizeCalculator = (attrs: DirectiveAttrs) => {
   const calculator = toBlogTvSizeCalculator({
     distance: text(attrs['default-distance'] ?? attrs.defaultDistance),
     resolution: text(attrs['default-resolution'] ?? attrs.defaultResolution),
+    headingLevel: text(attrs['heading-level'] ?? attrs.headingLevel),
   })
   return h(TvSizeCalculatorOnScroll, {
     defaultDistance: calculator.distance,
     defaultResolution: calculator.resolution,
+    headingLevel: calculator.headingLevel,
   })
 }
 

@@ -53,17 +53,19 @@ export function toBlogProductWidget(raw: {
  * TV size calculator written in a blog article body (GOU-2713):
  *
  * ```md
- * ::tv-size-calculator{default-distance="3" default-resolution="4k"}
+ * ::tv-size-calculator{default-distance="3" default-resolution="4k" heading-level="3"}
  * ::
  * ```
  *
  * Same mechanism as the product widget: validated values, rendered by TvSizeCalculator.vue.
- * Both attributes are optional (3 m, 4K by default).
+ * All attributes are optional (3 m, 4K, H3 title by default).
  */
 export interface BlogTvSizeCalculator {
   /** Viewing distance in meters, 1 to 6, one decimal at most. */
   distance: number
   resolution: '4k' | 'full-hd'
+  /** Level of the title: 2 when the calculator comes before the first H2 of the article. */
+  headingLevel: 2 | 3
 }
 
 const DEFAULT_DISTANCE = 3
@@ -71,6 +73,7 @@ const DEFAULT_DISTANCE = 3
 export function toBlogTvSizeCalculator(raw: {
   distance?: string
   resolution?: string
+  headingLevel?: string
 }): BlogTvSizeCalculator {
   const text = (raw.distance ?? '').trim().replace(',', '.')
   const distance = Number(text)
@@ -80,5 +83,6 @@ export function toBlogTvSizeCalculator(raw: {
         ? distance
         : DEFAULT_DISTANCE,
     resolution: raw.resolution?.trim() === 'full-hd' ? 'full-hd' : '4k',
+    headingLevel: raw.headingLevel?.trim() === '2' ? 2 : 3,
   }
 }

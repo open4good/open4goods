@@ -100,22 +100,22 @@ the section named in the last column.
 Guides and blog articles are both rendered by MDC (`<ContentRenderer>`, the component map above;
 the blog article page is `TheArticle.vue` + `BlogArticleBody.vue`, GOU-3260).
 
-| Block (syntax)                                              | Entry in the map                               | Guides | Blog | Section                                                                                                      |
-| ----------------------------------------------------------- | ---------------------------------------------- | ------ | ---- | ------------------------------------------------------------------------------------------------------------ |
-| `::key-takeaways` + list of 3 or 4 points                   | `KeyTakeaways`                                 | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
-| `::key-figure{value label source date}`                     | `KeyFigure`                                    | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
-| `::our-pick` + text                                         | `OurPick`                                      | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
-| `::bar-chart` + YAML                                        | `bar-chart`                                    | yes    | yes  | [Bar chart](#bar-chart-bar-chart)                                                                            |
-| `::figure{src alt caption credit decorative}`               | `figure`                                       | yes    | yes  | [Images and figures](#images-and-figures-img-figure)                                                         |
-| `![alt](src)`, `![](src){decorative}`                       | `img`                                          | yes    | yes  | [Images and figures](#images-and-figures-img-figure)                                                         |
-| `::guide-product-grid{vertical subcategory top}`            | `GuideProductGrid`                             | yes    | yes  | [GuideProductGrid](#guideproductgrid), [Product widgets in blog articles](#product-widgets-in-blog-articles) |
-| `::tv-size-calculator{default-distance default-resolution}` | none (blog widget, `toBlogTvSizeCalculator`)   | no     | yes  | [TV size calculator](#tv-size-calculator-blog)                                                               |
-| `::nudger-assistant`                                        | none (blog marker, `nudger-assistant` element) | no     | yes  | [Assistant in blog articles](#assistant-in-blog-articles)                                                    |
-| `<ProductEmbed gtin />`, `<ProductEmbed brand model />`     | `ProductEmbed`                                 | yes    | yes  | [ProductEmbed](#productembed)                                                                                |
-| `<ProductCardEmbed gtin size />`                            | `ProductCardEmbed`                             | yes    | yes  | [ProductCardEmbed](#productcardembed)                                                                        |
-| `<BrandShareChart vertical type top metric title />`        | `BrandShareChart`                              | yes    | yes  | [BrandShareChart](#brandsharechart)                                                                          |
-| `[text](url)`                                               | `a` (`SafeDocsContentLink`)                    | yes    | yes  | external links open in a new tab                                                                             |
-| `# Title`                                                   | `h1`                                           | yes    | yes  | the leading `<h1>` is dropped (the page renders the title), any later one becomes `<h2>`                     |
+| Block (syntax)                                                            | Entry in the map                               | Guides | Blog | Section                                                                                                      |
+| ------------------------------------------------------------------------- | ---------------------------------------------- | ------ | ---- | ------------------------------------------------------------------------------------------------------------ |
+| `::key-takeaways` + list of 3 or 4 points                                 | `KeyTakeaways`                                 | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::key-figure{value label source date}`                                   | `KeyFigure`                                    | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::our-pick` + text                                                       | `OurPick`                                      | yes    | yes  | [Text blocks](#text-blocks-blog-and-guides)                                                                  |
+| `::bar-chart` + YAML                                                      | `bar-chart`                                    | yes    | yes  | [Bar chart](#bar-chart-bar-chart)                                                                            |
+| `::figure{src alt caption credit decorative}`                             | `figure`                                       | yes    | yes  | [Images and figures](#images-and-figures-img-figure)                                                         |
+| `![alt](src)`, `![](src){decorative}`                                     | `img`                                          | yes    | yes  | [Images and figures](#images-and-figures-img-figure)                                                         |
+| `::guide-product-grid{vertical subcategory top}`                          | `GuideProductGrid`                             | yes    | yes  | [GuideProductGrid](#guideproductgrid), [Product widgets in blog articles](#product-widgets-in-blog-articles) |
+| `::tv-size-calculator{default-distance default-resolution heading-level}` | none (blog widget, `toBlogTvSizeCalculator`)   | no     | yes  | [TV size calculator](#tv-size-calculator-blog)                                                               |
+| `::nudger-assistant`                                                      | none (blog marker, `nudger-assistant` element) | no     | yes  | [Assistant in blog articles](#assistant-in-blog-articles)                                                    |
+| `<ProductEmbed gtin />`, `<ProductEmbed brand model />`                   | `ProductEmbed`                                 | yes    | yes  | [ProductEmbed](#productembed)                                                                                |
+| `<ProductCardEmbed gtin size />`                                          | `ProductCardEmbed`                             | yes    | yes  | [ProductCardEmbed](#productcardembed)                                                                        |
+| `<BrandShareChart vertical type top metric title />`                      | `BrandShareChart`                              | yes    | yes  | [BrandShareChart](#brandsharechart)                                                                          |
+| `[text](url)`                                                             | `a` (`SafeDocsContentLink`)                    | yes    | yes  | external links open in a new tab                                                                             |
+| `# Title`                                                                 | `h1`                                           | yes    | yes  | the leading `<h1>` is dropped (the page renders the title), any later one becomes `<h2>`                     |
 
 Rules that apply to every block:
 
@@ -264,8 +264,11 @@ properties must be declared in the Plausible site settings. The product cards al
 
 `::tv-size-calculator{default-distance="3" default-resolution="4k"}` (followed by `::`) in a
 blog article renders `TvSizeCalculator.vue` (SSR, same marker mechanism as `guide-product-grid`,
-see `shared/utils/blog-product-widget.ts`). Both attributes are optional: distance 1 to 6 m
-(default 3), resolution `4k` (default) or `full-hd`; an invalid value falls back to the default.
+see `shared/utils/blog-product-widget.ts`). All attributes are optional: distance 1 to 6 m
+(default 3), resolution `4k` (default) or `full-hd`, `heading-level` `3` (default) or `2`; an invalid
+value falls back to the default. Set `heading-level="2"` when the calculator comes before the first H2
+of the article (outline h1 → h2, GOU-4617): the title looks the same, and stays out of the table of
+contents, which lists the `##` titles of the Markdown only.
 The size → sub-category link table is `TV_SIZE_SUBCATEGORY` in `app/utils/tv-size.ts`.
 Plausible event: `calculateur_tv` (see `docs/analytics-events.md`).
 
