@@ -106,6 +106,7 @@ class ServiceLoginSecurityTest {
         assertThat(jwt.getSubject()).isEqualTo("qa-service");
         assertThat(jwt.getClaimAsStringList("roles")).containsExactly(RolesConstants.ROLE_ADMIN_READ);
         assertThat(jwt.getClaimAsString(JwtService.AMR_CLAIM)).isEqualTo("service");
+        assertThat(jwt.getClaimAsString("token_use")).isEqualTo("access");
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(30));
         assertThat(output).doesNotContain(TOKEN).doesNotContain(FINGERPRINT).doesNotContain(jwt.getTokenValue());
     }

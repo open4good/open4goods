@@ -28,6 +28,7 @@ import org.open4goods.nudgerfrontapi.config.properties.SecurityProperties;
 import org.open4goods.nudgerfrontapi.controller.advice.GlobalExceptionHandler;
 import org.open4goods.nudgerfrontapi.service.AffiliationClickRefService;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
+import org.open4goods.nudgerfrontapi.service.auth.JwtService;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.ContributionVote;
 import org.open4goods.services.contribution.repository.AffiliationClickRepository;
@@ -179,6 +180,7 @@ class AffiliationCrawlerHeaderTest {
     private String bearer(String... roles) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder().subject("editor@example.org").claim("roles", List.of(roles))
+                .claim(JwtService.TOKEN_USE_CLAIM, JwtService.TOKEN_USE_ACCESS)
                 .issuedAt(now).expiresAt(now.plusSeconds(600)).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();

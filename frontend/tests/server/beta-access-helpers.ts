@@ -13,6 +13,7 @@ import { vi } from 'vitest'
  */
 export const JWT_SECRET = 'test-jwt-secret-at-least-32-characters-long'
 
+/** Signs an access token of front-api; `token_use: undefined` makes it a refresh token. */
 export const signAccessToken = (
   payload: Record<string, unknown>,
   secret = JWT_SECRET
@@ -20,7 +21,7 @@ export const signAccessToken = (
   const encode = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString('base64url')
   const header = encode({ alg: 'HS256', typ: 'JWT' })
-  const body = encode(payload)
+  const body = encode({ token_use: 'access', ...payload })
   const signature = createHmac('sha256', secret)
     .update(`${header}.${body}`)
     .digest('base64url')

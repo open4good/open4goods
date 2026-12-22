@@ -513,7 +513,8 @@ Every downstream call should be wrapped in a thin service that:
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by
-  `config.public.tokenCookieName`, verifies its HS256 signature, and checks
+  `config.public.tokenCookieName`, verifies its HS256 signature and
+  `token_use=access` (a refresh token is refused, GOU-4893), and checks
   `hasAdminAccess` on the `roles` claim, throwing 401/403 without a body
   otherwise.
 - Session renewal (GOU-4887): the session cookies are `httpOnly`, never read them with `useCookie` in the browser. The

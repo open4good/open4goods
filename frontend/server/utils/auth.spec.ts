@@ -38,13 +38,14 @@ const base64Url = (value: object | string) =>
     typeof value === 'string' ? value : JSON.stringify(value)
   ).toString('base64url')
 
+/** Access token of front-api; `token_use: undefined` makes it a refresh token. */
 const sign = (
   payload: Record<string, unknown>,
   secret = SECRET,
   header: Record<string, unknown> = { alg: 'HS256', typ: 'JWT' }
 ) => {
   const headerB64 = base64Url(header)
-  const payloadB64 = base64Url(payload)
+  const payloadB64 = base64Url({ token_use: 'access', ...payload })
   const signature = createHmac('sha256', secret)
     .update(`${headerB64}.${payloadB64}`)
     .digest('base64url')
@@ -123,12 +124,30 @@ describe('checkAccessToken', () => {
   })
 
   it('returns the payload of a valid token', () => {
-    const payload = { roles: ['ROLE_BETA_ACCESS'], exp: futureExp() }
+    const payload = {
+      roles: ['ROLE_BETA_ACCESS'],
+      token_use: 'access',
+      exp: futureExp(),
+    }
     expect(checkAccessToken(sign(payload), SECRET)).toEqual({
       status: 'valid',
       payload,
     })
   })
+
+  it.each([undefined, null, 'refresh', ['access']])(
+    'calls a token whose token_use is %s invalid, expired or not',
+    tokenUse => {
+      for (const exp of [futureExp(), pastExp()]) {
+        const token = sign({
+          roles: ['ROLE_BETA_ACCESS'],
+          token_use: tokenUse,
+          exp,
+        })
+        expect(checkAccessToken(token, SECRET)).toEqual({ status: 'invalid' })
+      }
+    }
+  )
 })
 
 describe('requireAdminAccess', () => {
@@ -167,6 +186,20 @@ describe('requireAdminAccess', () => {
   it('throws 401 when the token signature is invalid', () => {
     getCookieMock.mockReturnValue(
       sign({ roles: ['XWIKIADMINGROUP'], exp: futureExp() }, 'wrong-secret')
+    )
+
+    expect(() =>
+      requireAdminAccess(event, { cookieName: COOKIE_NAME, secret: SECRET })
+    ).toThrow(expect.objectContaining({ statusCode: 401 }))
+  })
+
+  it('throws 401 for the refresh token of an admin', () => {
+    getCookieMock.mockReturnValue(
+      sign({
+        roles: ['XWIKIADMINGROUP'],
+        token_use: undefined,
+        exp: futureExp(),
+      })
     )
 
     expect(() =>
