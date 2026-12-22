@@ -9,7 +9,7 @@
 # The catalogue files these phones under XIAOMI (most of them, "Xiaomi Redmi Note 14 5G"), REDMI and POCO: the
 # table applies to the three brands (otherBrands). Names keep their range word (Xiaomi, Redmi, POCO).
 #
-# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+# Enabled by GOU-4694. Rollback: enabled: false (the vertical loader then skips the table).
 #
 # Maintenance (after each Xiaomi, Redmi and POCO launch):
 #  1. Aggregate eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Xiaomi,
@@ -28,7 +28,7 @@ source: >-
   GSMArena, GSMchoice, phonedb.net, deviceinfohw.ru, DeviceAtlas, Global Certification Forum, Wikipedia (one page
   per code, read 2026-12-20, URL in each comment); EPREL index eprel-products
 checkedOn: "2026-12-20"
-enabled: false
+enabled: true
 models:
   # Xiaomi
   - eprelModel: 24129PN74G # gsmchoice.com/en/catalogue/xiaomi/15/
@@ -156,6 +156,9 @@ models:
       - "Redmi Note 17 Pro Plus"
   - names: ["Redmi 15", "Redmi 15C", "Redmi 17", "Redmi 17C", "Redmi A7 Pro"]
   - names: ["POCO M7", "POCO M7 Pro", "POCO C85", "POCO C81 Pro", "POCO F8"]
+  # Chinese phones that merchants present as a POCO: other battery than the EPREL record of the POCO (offers: K80
+  # 6550 mAh, K90 Pro Max 7560 mAh; rated capacity in EPREL: F7 Pro 5830 mAh, F8 Ultra 6330 mAh; prod, 2026-12-22).
+  - names: ["Redmi K80", "Redmi K80 (POCO F7 Pro)", "Redmi K90 Pro Max"]
   # Ranges launched before 2025-06-20 (no EPREL record): an offer of the same GTIN that names one does not let
   # another title win alone.
   - names:

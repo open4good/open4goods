@@ -220,7 +220,7 @@ pas seulement les smartphones.
    le total mais ne gagne jamais, si bien que "Redmi Note 14 Pro" sans réseau ne résout rien et qu'un titre
    marchand faux ("Xiaomi 15" sur des offres de Redmi 15C) n'emporte pas seul la majorité. Un `+` après un mot
    (`Pro+`, `Pro +`, `＋` pleine chasse) se lit aussi "Plus" : un "Note 14 Pro+ 5G" n'est jamais le
-   "Note 14 Pro 5G". Livrée `enabled: false` jusqu'à sa PR d'activation. Gain mesuré sur l'export prod du
+   "Note 14 Pro 5G". Gain mesuré sur l'export prod du
    2026-12-20 (1 471 smartphones XIAOMI, REDMI, POCO avec offres et sans classe EPREL) : la table donne un code
    EPREL à 633 d'entre elles (simulation hors ligne des règles de la table).
    **Table Motorola (GOU-4694)** : `eprel-model-aliases/smartphones/motorola.yml`. Motorola enregistre le nom
@@ -231,7 +231,7 @@ pas seulement les smartphones.
    attributs différents (g05, edge 70 fusion, razr 60, signature 27), une entrée sans `eprelModel`, dont le vote
    ambigu compte dans le total sans jamais gagner, comme pour Xiaomi : le nom ne résout rien et ne retombe pas sur un
    nom plus court. Même entrée pour un nom vendu sans fiche qui en contient un enregistré (edge 50 pro, edge 50
-   ultra). Livrée `enabled: false`. Gain attendu : jusqu'à 175
+   ultra). Gain attendu : jusqu'à 175
    smartphones avec offres (prod, 20/12/2026).
    **Table Google (GOU-4694)** : `eprel-model-aliases/smartphones/google.yml`, les 14 Pixel d'EPREL (Pixel 8a à
    Pixel 11 Pro Fold). Google enregistre le modèle matériel de la version européenne (`GUR25` pour le Pixel 9), lu
@@ -239,15 +239,15 @@ pas seulement les smartphones.
    repris. `GZC4K` et `GEC77` sont enregistrés avec une espace finale : la recherche sans séparateurs les trouve.
    Pixel 9 Pro Fold, Pixel 8 et Pixel 8 Pro, sans fiche, ont une entrée sans `eprelModel` : le premier ne retombe
    pas sur le Pixel 9 Pro, et tous empêchent une fusion d'offres de plusieurs Pixel (même GTIN) de donner la fiche
-   d'un seul. Livrée `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (225 smartphones GOOGLE avec
+   d'un seul. Gain mesuré sur l'export prod du 2026-12-20 (225 smartphones GOOGLE avec
    offres et sans EPREL) : la table donne un code EPREL à 100 d'entre eux (simulation hors ligne des règles).
    **Table HONOR (GOU-4694)** : `eprel-model-aliases/smartphones/honor.yml`, les 16 smartphones HONOR d'EPREL
    (lus le 2026-12-20 ; les 14 tablettes du groupe restent hors verticale). HONOR enregistre le code réglementaire
    (`DNY-NX9` pour le HONOR 400), lu sur la fiche Global Certification Forum de chaque code (URL en commentaire).
    Les offres omettent souvent la marque ("400 Pro", "Magic7 Lite") : les noms figurent avec et sans HONOR, jamais
    un nombre seul. Le HONOR 400 Smart, vendu en 4G (`LGN-LX1`) et en 5G (`LGN-NX1`), n'est reconnu qu'avec le
-   réseau ; sans réseau, son entrée sans `eprelModel` l'empêche de retomber sur le HONOR 400. Livrée
-   `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (187 smartphones HONOR avec offres et sans
+   réseau ; sans réseau, son entrée sans `eprelModel` l'empêche de retomber sur le HONOR 400. Gain
+   mesuré sur l'export prod du 2026-12-20 (187 smartphones HONOR avec offres et sans
    classe EPREL) : la table donne un code EPREL à 95 d'entre eux (simulation hors ligne des règles).
    **Tables OPPO et OnePlus (GOU-4694)** : `eprel-model-aliases/smartphones/oppo.yml` et `oneplus.yml`, les 29
    smartphones OPPO et les 8 smartphones OnePlus d'EPREL (lus le 2026-12-20 ; les tablettes `OPD` restent hors
@@ -257,8 +257,8 @@ pas seulement les smartphones.
    "4G" (A5, A6, A6x, A5 Pro, A6 Pro, Reno13 F) : sans réseau, ces noms ont une entrée sans `eprelModel` et ne
    résolvent rien. Même entrée pour un autre téléphone dont le nom en contient un enregistré, sans fiche EPREL
    (Reno14 Pro, Reno15 Pro Max, Find X9s, OnePlus 13s, et "Nord 5G" / "Nord CE 5G", les premiers Nord, qui se lisent
-   "nord 5 g"). OnePlus Nord 6 et Nord CE 6 sont enregistrés sous leur nom commercial, recopié tel quel. Livrées
-   `enabled: false`. Gain mesuré sur l'export prod du 2026-12-20 (160 smartphones OPPO et 127 OnePlus avec offres et
+   "nord 5 g"). OnePlus Nord 6 et Nord CE 6 sont enregistrés sous leur nom commercial, recopié tel quel. Gain
+   mesuré sur l'export prod du 2026-12-20 (160 smartphones OPPO et 127 OnePlus avec offres et
    sans classe EPREL) : les tables donnent un code EPREL à 32 OPPO et 42 OnePlus (simulation hors ligne des règles) ;
    le reste est surtout d'avant le 2025-06-20, sans fiche.
    **Tables realme, Nothing et Fairphone (GOU-4694)** : `eprel-model-aliases/smartphones/realme.yml`,
@@ -274,10 +274,18 @@ pas seulement les smartphones.
    un titre sans "/e/OS" désigne la fiche Android, la seule vendue par les revendeurs généralistes. Le Gen. 6+ est un
    autre téléphone : un `+` collé à un nombre et non suivi d'un chiffre se lit aussi "Plus" (`Fairphone 6+`,
    `(Gen. 6+)`, `realme 12+`), un `+` entre capacités (`12+256`) reste un séparateur. Cette lecture vaut aussi pour
-   les tables actives Apple et Samsung (`iPhone 15+` = A3094, `Galaxy S 24+` = SM-S926B/DS). Livrées `enabled: false`. Gain
+   les tables actives Apple et Samsung (`iPhone 15+` = A3094, `Galaxy S 24+` = SM-S926B/DS). Gain
    mesuré sur l'export prod du 2026-12-20 (143 realme, 38 Nothing et 8 Fairphone avec offres et sans classe EPREL) :
    84 realme (simulation hors ligne des règles), 30 Nothing et 7 Fairphone (titres relus un à un) ; le reste est
    ambigu ou d'avant le 2025-06-20.
+   **Activation (GOU-4694)** : les neuf tables ci-dessus sont actives, retour arrière table par table avec
+   `enabled: false`. Rejeu de la vraie `EprelModelAliasTable` sur l'export prod du 2026-12-22 (3 218 smartphones de ces
+   marques avec offres) : un code EPREL pour 1 263 des 2 722 fiches sans EPREL (Xiaomi, Redmi et POCO 618, Motorola 186,
+   HONOR 100, Google 96, OPPO 85, realme 84, OnePlus 57, Nothing 30, Fairphone 7). Contrôle : sur les 462 fiches déjà
+   rattachées par une autre voie et reconnues par une table, 458 donnent le même modèle. Un téléphone chinois que les
+   marchands présentent comme son équivalent européen a une autre batterie (Redmi K80 et K90 Pro Max, moto g100 pro) :
+   son nom a une entrée sans `eprelModel`. Une table active donne aussi le nom affiché d'un modèle technique
+   (front-api, `ProductCommercialNameService`).
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.
 

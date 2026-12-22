@@ -86,9 +86,44 @@ class SmartphoneEprelMappingTest {
     }
 
     private static EprelModelAliasTable appleTable() throws Exception {
-        List<EprelModelAliasTable> tables = smartphones().getEprelModelAliases();
-        assertThat(tables).extracting(EprelModelAliasTable::getBrand).containsExactlyInAnyOrder("APPLE", "SAMSUNG");
-        return tables.stream().filter(table -> "APPLE".equals(table.getBrand())).findFirst().orElseThrow();
+        return smartphones().getEprelModelAliases().stream().filter(table -> "APPLE".equals(table.getBrand()))
+                .findFirst().orElseThrow();
+    }
+
+    /**
+     * GOU-4692, GOU-4694: the vertical loader reads every brand table, and skips a table that declares
+     * {@code enabled: false} ({@code disabled-table.yml}, test resource).
+     */
+    @Test
+    void everyBrandTableIsLoadedAndADisabledTableIsSkipped() throws Exception {
+        assertThat(table("disabled-table.yml").isEnabled()).isFalse();
+        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
+                .containsExactlyInAnyOrder("APPLE", "SAMSUNG", "XIAOMI", "MOTOROLA", "GOOGLE", "HONOR", "OPPO", "ONEPLUS",
+                        "REALME", "NOTHING", "FAIRPHONE");
+        assertThat(table("xiaomi.yml").getOtherBrands()).containsExactly("REDMI", "POCO", "XIAOMI REDMI");
+    }
+
+    /**
+     * GOU-4694: a Chinese phone that merchants present as its European counterpart has another battery than the EPREL
+     * record: it resolves to nothing (titles of products-moustik, prod, 2026-12-22).
+     */
+    @Test
+    void chinesePhonePresentedAsItsEuropeanCounterpartResolvesToNothing() throws Exception {
+        // 9331522025303
+        assertThat(table("xiaomi.yml").resolveEprelModel("XIAOMI", List.of(
+                "Smartphone Xiaomi （POCO F8 Ultra）Redmi K90 pro max 12G RAM 256G ROM Smartphone 5G Bleu",
+                "Xiaomi Redmi K90 Pro Max（POCO F8 Ultra）5G Smartphone Débloqué 12Go RAM 256Go Bleu - Batterie 7560mAh")))
+                .isEmpty();
+        // 5487120364192
+        assertThat(table("xiaomi.yml").resolveEprelModel("XIAOMI", List.of(
+                "Xiaomi Redmi K80(POCO F7 PRO) 5G Smartphone Bleu 12Go RAM 256Go ROM Snapdragon 8 Gen 3"))).isEmpty();
+        // 8451206904128, 5410465312191
+        assertThat(table("motorola.yml").resolveEprelModel("MOTOROLA", List.of(
+                "Smartphone Motorola Moto G100 pro(Moto G86) 5G 12/512 Go Bleu Batterie 6720 mAh"))).isEmpty();
+        assertThat(table("motorola.yml").resolveEprelModel("MOTOROLA", List.of(
+                "Smartphone - Motorola moto X70 Air 5G (motorola edge 70) 12Go 256Go Gris - version chinoise"))).isEmpty();
+        assertThat(table("xiaomi.yml").resolveEprelModel("XIAOMI", List.of("Xiaomi POCO F8 Ultra 5G 256 Go")))
+                .contains("25102PCBEG");
     }
 
     /**
@@ -135,14 +170,6 @@ class SmartphoneEprelMappingTest {
         try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/samsung.yml").getInputStream()) {
             return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
         }
-    }
-
-    /** GOU-4692: the Samsung table, shipped disabled by GOU-4685, is enabled and loaded by the vertical loader. */
-    @Test
-    void samsungTableIsEnabledAndLoaded() throws Exception {
-        assertThat(samsungTable().isEnabled()).isTrue();
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .contains("SAMSUNG");
     }
 
     /**
@@ -204,15 +231,6 @@ class SmartphoneEprelMappingTest {
         try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/xiaomi.yml").getInputStream()) {
             return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
         }
-    }
-
-    /** GOU-4693: the Xiaomi table is shipped disabled, so the vertical loader skips it until its activation PR. */
-    @Test
-    void xiaomiTableIsShippedDisabledAndSkipped() throws Exception {
-        assertThat(xiaomiTable().isEnabled()).isFalse();
-        assertThat(xiaomiTable().getOtherBrands()).containsExactly("REDMI", "POCO", "XIAOMI REDMI");
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("XIAOMI");
     }
 
     /**
@@ -322,14 +340,6 @@ class SmartphoneEprelMappingTest {
         }
     }
 
-    /** GOU-4694: the Motorola table is shipped disabled, so the vertical loader skips it until its activation PR. */
-    @Test
-    void motorolaTableIsShippedDisabledAndSkipped() throws Exception {
-        assertThat(motorolaTable().isEnabled()).isFalse();
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("MOTOROLA");
-    }
-
     /**
      * GOU-4694: every Motorola smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
      * supplierOrTrademark motorola, read on 2026-12-20) is in the table, identifier copied as is (the search is exact),
@@ -398,14 +408,6 @@ class SmartphoneEprelMappingTest {
         }
     }
 
-    /** GOU-4694: the Google table is shipped disabled, so the vertical loader skips it until its activation PR. */
-    @Test
-    void googleTableIsShippedDisabledAndSkipped() throws Exception {
-        assertThat(googleTable().isEnabled()).isFalse();
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("GOOGLE");
-    }
-
     /**
      * GOU-4694: every Google smartphone registered in EPREL (eprel-products, productGroup smartphonestablets20231669,
      * supplierOrTrademark Google, read on 2026-12-20) is in the table, under the name of the Google page "Pixel phone
@@ -469,14 +471,6 @@ class SmartphoneEprelMappingTest {
         try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/honor.yml").getInputStream()) {
             return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
         }
-    }
-
-    /** GOU-4694: the HONOR table is shipped disabled, so the vertical loader skips it until its activation PR. */
-    @Test
-    void honorTableIsShippedDisabledAndSkipped() throws Exception {
-        assertThat(honorTable().isEnabled()).isFalse();
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("HONOR");
     }
 
     /**
@@ -550,15 +544,6 @@ class SmartphoneEprelMappingTest {
         try (InputStream in = new ClassPathResource("eprel-model-aliases/smartphones/" + file).getInputStream()) {
             return new SerialisationService().fromYaml(in, EprelModelAliasTable.class);
         }
-    }
-
-    /** GOU-4694: the OPPO and OnePlus tables are shipped disabled, so the vertical loader skips them. */
-    @Test
-    void oppoAndOnePlusTablesAreShippedDisabledAndSkipped() throws Exception {
-        assertThat(table("oppo.yml").isEnabled()).isFalse();
-        assertThat(table("oneplus.yml").isEnabled()).isFalse();
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("OPPO", "ONEPLUS");
     }
 
     /**
@@ -654,16 +639,6 @@ class SmartphoneEprelMappingTest {
                 + " SIM", "Smartphone Nord 5G 128 Go Double SIM Gris onyx"))).isEmpty();
         assertThat(onePlus.resolveEprelModel("ONEPLUS", List.of("OnePlus Nord CE 5G 128 Go"))).isEmpty();
         assertThat(onePlus.resolveEprelModel("OPPO", List.of("OnePlus 15 5G 256 Go"))).isEmpty();
-    }
-
-    /** GOU-4694: the realme, Nothing and Fairphone tables are shipped disabled, so the vertical loader skips them. */
-    @Test
-    void realmeNothingAndFairphoneTablesAreShippedDisabledAndSkipped() throws Exception {
-        assertThat(table("realme.yml").isEnabled()).isFalse();
-        assertThat(table("nothing.yml").isEnabled()).isFalse();
-        assertThat(table("fairphone.yml").isEnabled()).isFalse();
-        assertThat(smartphones().getEprelModelAliases()).extracting(EprelModelAliasTable::getBrand)
-                .doesNotContain("REALME", "NOTHING", "FAIRPHONE");
     }
 
     /**

@@ -1,0 +1,8 @@
+# Test table: the vertical loader must skip a table that declares enabled: false.
+brand: DISABLED TEST BRAND
+source: test
+checkedOn: "2026-12-22"
+enabled: false
+models:
+  - eprelModel: TEST-1
+    names: ["Test phone 1"]

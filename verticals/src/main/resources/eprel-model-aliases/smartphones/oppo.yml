@@ -6,7 +6,7 @@
 # the model candidates of the product.
 # Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
 #
-# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+# Enabled by GOU-4694. Rollback: enabled: false (the vertical loader then skips the table).
 #
 # Maintenance (after each OPPO launch):
 #  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = OPPO with
@@ -23,7 +23,7 @@ source: >-
   OPPO specifications pages (one per code, read 2026-12-20, URL in each comment), Global Certification Forum for
   the radio; EPREL index eprel-products
 checkedOn: "2026-12-20"
-enabled: false
+enabled: true
 models:
   # Reno13 series
   - eprelModel: CPH2689 # oppo.com/uk/smartphones/series-reno/reno13/specs/
