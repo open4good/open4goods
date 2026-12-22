@@ -1,5 +1,13 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
+import {
+  beforeAll,
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterAll,
+} from 'vitest'
 import { defineComponent, h, ref, computed } from 'vue'
 
 const messages: Record<string, unknown> = {
@@ -422,7 +430,8 @@ vi.mock('vuetify', async importOriginal => {
   }
 })
 
-mockNuxtImport('useRouter', () => () => ({
+mockNuxtImport('useRouter', original => () => ({
+  ...original(),
   push: routerPush,
   replace: routerReplace,
 }))
@@ -446,7 +455,10 @@ const fetchSpy = vi.fn(() => {
   return Promise.resolve(affiliationPartnersMock)
 })
 
-vi.stubGlobal('$fetch', fetchSpy)
+// In a hook: the app replaces `$fetch` when it starts.
+beforeAll(() => {
+  vi.stubGlobal('$fetch', fetchSpy)
+})
 
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: useCategoriesComposable,

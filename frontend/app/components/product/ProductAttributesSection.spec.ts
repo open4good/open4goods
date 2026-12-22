@@ -11,11 +11,13 @@ const runtimeConfigMock = vi.hoisted(() => ({
   public: { staticServer: 'https://static.example' },
 }))
 
-vi.mock('#app', () => ({
+vi.mock('#app', async importOriginal => ({
+  ...(await importOriginal<typeof import('#app')>()),
   useRuntimeConfig: () => runtimeConfigMock,
 }))
 
-vi.mock('#imports', () => ({
+vi.mock('#imports', async importOriginal => ({
+  ...(await importOriginal<typeof import('#imports')>()),
   useRuntimeConfig: () => runtimeConfigMock,
 }))
 
@@ -29,7 +31,8 @@ vi.mock('~/composables/useAuth', () => ({
 
 const copySpy = vi.fn()
 const copiedRef = ref(false)
-vi.mock('@vueuse/core', () => ({
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
   useClipboard: () => ({
     copy: copySpy,
     copied: copiedRef,

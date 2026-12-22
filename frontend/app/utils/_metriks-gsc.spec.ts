@@ -231,7 +231,7 @@ describe('changes of the totals (GOU-4828)', () => {
     [80, 100, '-20 %', '-20%', 'down', 2],
     [0, 100, '-100 %', '-100%', 'down', 2],
   ] as const)(
-    'reads a change of clicks, impressions and pages from its rounded %% (%s against %s)',
+    'reads a change of clicks, impressions and pages from its rounded percentage (%s against %s)',
     (value, previous, fr, en, tone, choice) => {
       for (const key of ['clicks', 'impressions', 'pages'] as const) {
         const total = { key, value, previous, error: null }

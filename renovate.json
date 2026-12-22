@@ -58,20 +58,20 @@
       "labels": ["squad:ux", "dependencies:npm"]
     },
     {
-      "description": "Move the frontend Nuxt test toolchain out of the frontend npm group: nuxt, @nuxt/test-utils and vitest must be upgraded together (Nuxt 4.5 needs @nuxt/test-utils 4 and vitest 5)",
+      "description": "Move nuxt out of the frontend npm group: its minor upgrades need their own review (@nuxt/test-utils 4 and vitest 5, which Nuxt 4.5 needs, are in place since GOU-4842)",
       "matchFileNames": ["frontend/**"],
       "matchManagers": ["npm"],
-      "matchPackageNames": ["nuxt", "@nuxt/test-utils", "vitest", "@vitest/**"],
+      "matchPackageNames": ["nuxt"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "replacement", "rollback", "bump"],
-      "groupName": "frontend nuxt toolchain",
-      "groupSlug": "frontend-nuxt-toolchain",
+      "groupName": "frontend nuxt",
+      "groupSlug": "frontend-nuxt",
       "labels": ["squad:ux", "dependencies:npm"]
     },
     {
-      "description": "Hold the Nuxt toolchain behind a Dependency Dashboard approval until the Nuxt 4.5 migration",
+      "description": "Hold nuxt behind a Dependency Dashboard approval until the Nuxt migration (GOU-4840)",
       "matchFileNames": ["frontend/**"],
       "matchManagers": ["npm"],
-      "matchPackageNames": ["nuxt", "@nuxt/test-utils", "vitest", "@vitest/**"],
+      "matchPackageNames": ["nuxt"],
       "dependencyDashboardApproval": true
     },
     {

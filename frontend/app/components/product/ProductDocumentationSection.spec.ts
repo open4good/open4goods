@@ -5,7 +5,8 @@ import { defineComponent, h, ref } from 'vue'
 import ProductDocumentationSection from './ProductDocumentationSection.vue'
 import type { ProductPdfDto } from '~~/shared/api-client'
 
-vi.mock('@vueuse/core', () => ({
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
   useEventListener: vi.fn(() => () => {}),
   useResizeObserver: vi.fn(() => ({ stop: vi.fn() })),
   useStorage: (_key: string, defaultValue: boolean) => ref(defaultValue),
