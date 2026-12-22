@@ -108,7 +108,7 @@
     "eslint": "10.14.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-vue": "10.12.1",
-    "happy-dom": "20.14.6",
+    "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "nuxt-site-config": "4.2.3",
     "postcss-html": "2.0.1",
@@ -145,12 +145,13 @@
       "unrs-resolver"
     ],
     "overrides": {
-      "glob": "^13.0.0",
-      "tar": "^7.5.4",
+      "glob": "^14.0.6",
+      "tar": "^8.0.2",
       "lodash": "^4.17.23",
       "lodash-es": "^4.17.23",
       "h3": "1.15.11",
-      "undici": "^7.25.0"
+      "undici": "^7.25.0",
+      "concurrently>shell-quote": "^1.11.0"
     }
   }
 }
