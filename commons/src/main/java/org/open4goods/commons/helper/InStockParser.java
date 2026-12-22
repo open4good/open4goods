@@ -32,9 +32,13 @@ public class InStockParser {
 
         return switch (val) {
             case "1", "TRUE", "INSTOCK","IN_STOCK", "OUI", "AVAILABLE", "EN STOCK", "HTTP://SCHEMA.ORG/INSTOCK", "IN STOCK", "HTTPS://SCHEMA.ORG/INSTOCK" -> InStock.INSTOCK;
-            case "0", "FALSE", "NON DISPONIBLE","OUT OF STOCK","OUT_OF_STOCK","OUTOFSTOCK", "HTTP://SCHEMA.ORG/OUTOFSTOCK", "HTTP://SCHEMA.ORG/PREORDER", "HTTP://SCHEMA.ORG/DISCONTINUED" ->
+            case "0", "FALSE", "NON DISPONIBLE","OUT OF STOCK","OUT_OF_STOCK","OUTOFSTOCK", "HTTP://SCHEMA.ORG/OUTOFSTOCK", "HTTP://SCHEMA.ORG/PREORDER", "HTTP://SCHEMA.ORG/DISCONTINUED",
+                 "HTTPS://SCHEMA.ORG/OUTOFSTOCK", "HTTPS://SCHEMA.ORG/PREORDER", "HTTPS://SCHEMA.ORG/DISCONTINUED",
+                 "NON", "NO", "RUPTURE", "RUPTURE DE STOCK", "INDISPONIBLE", "PREORDER" ->
                     InStock.OUTOFSTOCK;
-            case "UNKNOWN" -> InStock.UNKNOWN;
+            // On back order, the item can still be ordered: its offer is kept, but it is not in stock (GOU-4896)
+            case "UNKNOWN", "BACKORDER", "ONBACKORDER", "HTTP://SCHEMA.ORG/BACKORDER", "HTTPS://SCHEMA.ORG/BACKORDER",
+                 "HTTP://SCHEMA.ORG/ONBACKORDER", "HTTPS://SCHEMA.ORG/ONBACKORDER" -> InStock.UNKNOWN;
             default -> {
                 logger.error("Unknown InStock value : " + val);
             	throw new InvalidParameterException("Cannot parse inStock value : " + val);

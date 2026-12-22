@@ -19,9 +19,11 @@ import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.store.FragmentProgress;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.PriceHistory;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
@@ -240,6 +242,27 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(on.getPrice().getMinPrice().getPrice()).isEqualTo(100.0);
 		assertThat(on.getOffersCount()).isEqualTo(1);
 		assertThat(on.getPrice().getFeedOffers()).extracting(AggregatedPrice::getPrice).containsExactly(90.0);
+	}
+
+	/**
+	 * GOU-4896: a row read out of stock also loses the copy of its offer kept for its feed, which would otherwise come
+	 * back at the next aggregation.
+	 */
+	@ParameterizedTest
+	@EnumSource(value = Mode.class, names = { "DRY_RUN", "ON" })
+	void aRowOutOfStockLosesItsCopyKeptForItsFeed(Mode mode) throws Exception {
+		long now = System.currentTimeMillis();
+		AggregatedPrice otherFeed = offer("darty.com", ProductCondition.NEW, 499, now - HOUR, FEED_A);
+		Product product = product(offer("darty.com", ProductCondition.NEW, 489, now - HOUR, FEED_B), otherFeed);
+		aggregation(mode).refreshPrices(product, now);
+		assertThat(product.getPrice().getFeedOffers()).containsExactly(otherFeed);
+
+		DataFragment outOfStock = DataFragment.newOffer(otherFeed.getUrl(), "darty.com");
+		outOfStock.setInStock(InStock.OUTOFSTOCK);
+		aggregation(mode).onDataFragment(outOfStock, product, null);
+
+		assertThat(product.getPrice().getFeedOffers()).isEmpty();
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getPrice).containsExactly(489.0);
 	}
 
 	/**

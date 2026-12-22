@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.Locale;
 
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.util.TimeAgoFormatter;
 import org.springframework.data.annotation.Transient;
@@ -47,6 +48,15 @@ public class AggregatedPrice extends Price {
 	private String url;
 	private Double compensation;
 	private Integer quantityInStock;
+
+	/**
+	 * Stock state read for the offer (GOU-4896): {@code UNKNOWN} when its source says nothing of the stock, or gives a
+	 * back order. {@code null} for an offer read before GOU-4896, to be read as {@code UNKNOWN}. An offer can be
+	 * {@code OUTOFSTOCK}: its row says in stock, with a quantity of 0. Searchable on the best offer only
+	 * ({@code price.minPrice.stockStatus}).
+	 */
+	private InStock stockStatus;
+
 	private Integer shippingTime;
 	private Double shippingCost;
 	/**
@@ -75,8 +85,25 @@ public class AggregatedPrice extends Price {
 		setTimeStamp(df.getLastIndexationDate());
 		setProductState(df.getProductState());
 		setQuantityInStock(df.getQuantityInStock());
+		setStockStatus(stockStatus(df));
 		setShippingTime(df.getShippingTime());
 		setShippingCost(df.getShippingCost());
+	}
+
+	/**
+	 * @param df a data fragment
+	 * @return its stock state: out of stock when its quantity is 0 or less, whatever its availability; otherwise its
+	 *         availability; without any, in stock when it has a quantity, else unknown
+	 */
+	private static InStock stockStatus(DataFragment df) {
+		Integer quantity = df.getQuantityInStock();
+		if (quantity != null && quantity <= 0) {
+			return InStock.OUTOFSTOCK;
+		}
+		if (df.getInStock() != null) {
+			return df.getInStock();
+		}
+		return quantity == null ? InStock.UNKNOWN : InStock.INSTOCK;
 	}
 
 	/**
@@ -210,6 +237,17 @@ public class AggregatedPrice extends Price {
 
 	public void setQuantityInStock(Integer quantityInStock) {
 		this.quantityInStock = quantityInStock;
+	}
+
+	/**
+	 * @return the stock state of the offer, {@code null} (to be read as unknown) when read before GOU-4896
+	 */
+	public InStock getStockStatus() {
+		return stockStatus;
+	}
+
+	public void setStockStatus(InStock stockStatus) {
+		this.stockStatus = stockStatus;
 	}
 
 	public Integer getShippingTime() {

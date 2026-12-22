@@ -636,6 +636,87 @@ class PriceAggregationServiceTest {
         assertThat(product.getPrice().getOfferFeedKeys()).containsExactly(DARTY_FEED_B);
     }
 
+    /**
+     * GOU-4896: a row read again out of stock removes its stored offer at once, in the shown offers and in those kept
+     * for the other feeds, and the best price and the count follow. Its price history stays: the price was real.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void rowReadAgainOutOfStockRemovesItsStoredOffer() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        Product product = new Product(123L);
+        service.onDataFragment(offer("darty.com", "https://example.com/darty", 599.0, 0.0, 2, 4), product, new VerticalConfig());
+        service.onDataFragment(offer("fnac.com", "https://example.com/fnac", 649.0, 0.0, 2, 4), product, new VerticalConfig());
+        assertThat(product.bestPrice().getDatasourceName()).isEqualTo("darty.com");
+        assertThat(product.bestPrice().getStockStatus()).isEqualTo(InStock.INSTOCK);
+
+        DataFragment outOfStock = offer("darty.com", "https://example.com/darty", 599.0, 0.0, 2, 4,
+                ProductCondition.NEW, InStock.OUTOFSTOCK);
+        // A row out of stock may give no price at all
+        outOfStock.setPrice(null);
+        service.onDataFragment(outOfStock, product, new VerticalConfig());
+
+        assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getDatasourceName)
+                .containsExactly("fnac.com");
+        assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(649.0);
+        assertThat(product.getOffersCount()).isEqualTo(1);
+        assertThat(product.getPrice().getNewPricehistory()).extracting(PriceHistory::getPrice).contains(599.0);
+        assertThat(product.getPrice().getLastOfferSeen()).containsKey(ProductCondition.NEW);
+    }
+
+    /**
+     * GOU-4896: only the offers of the row itself are removed: not the one of another seller of the marketplace with
+     * the same title, nor the one of another merchant, nor one seen after the row was read.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void rowOutOfStockKeepsTheOffersOfTheOtherRows() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        long now = System.currentTimeMillis();
+        DataFragment outOfStock = offer("rakuten.com", "https://example.com/seller-a", 99.0, 0.0, 2, 4,
+                ProductCondition.NEW, InStock.OUTOFSTOCK);
+        outOfStock.setLastIndexationDate(now);
+
+        for (AggregatedPrice other : List.of(
+                aggregated("rakuten.com", "https://example.com/seller-b", 109.0, now - 1000),
+                aggregated("fnac.com", "https://example.com/seller-a", 109.0, now - 1000),
+                aggregated("rakuten.com", "https://example.com/seller-a", 109.0, now + 1000))) {
+            other.setOfferName(outOfStock.longestName());
+            Product product = new Product(123L);
+            product.getPrice().getOffers().add(other);
+
+            service.onDataFragment(outOfStock, product, new VerticalConfig());
+
+            assertThat(product.getPrice().getOffers()).containsExactly(other);
+            assertThat(product.getOffersCount()).isEqualTo(1);
+        }
+    }
+
+    /**
+     * GOU-4896: an offer whose stock is unknown stays shown, and says it is unknown; read again unknown, it replaces
+     * the one read in stock.
+     *
+     * @throws Exception when aggregation fails
+     */
+    @Test
+    void offerWithUnknownStockIsKeptAsUnknown() throws Exception {
+        PriceAggregationService service = new PriceAggregationService(LOGGER);
+        long now = System.currentTimeMillis();
+        Product product = new Product(123L);
+        AggregatedPrice inStock = aggregated("darty.com", "https://example.com/darty", 599.0, now - 1000);
+        product.getPrice().getOffers().add(inStock);
+        DataFragment unknown = offer("darty.com", "https://example.com/darty", 599.0, 0.0, 2, 4,
+                ProductCondition.NEW, InStock.UNKNOWN);
+        unknown.setLastIndexationDate(now);
+
+        service.onDataFragment(unknown, product, new VerticalConfig());
+
+        assertThat(product.getOffersCount()).isEqualTo(1);
+        assertThat(product.getPrice().getMinPrice().getStockStatus()).isEqualTo(InStock.UNKNOWN);
+    }
+
     /** A product whose stored best offer has expired, with a fresh more expensive offer and a fresh occasion. */
     private static Product mixedOffersProduct(long now, long expired) {
         Product product = new Product(123L);
