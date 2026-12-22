@@ -340,6 +340,12 @@ describe('metriks formats', () => {
     expect(plain(formatDelta(165.36, 'money', 'fr-FR'))).toBe('+165 €')
     expect(plain(formatDelta(-82.4, 'money', 'fr-FR'))).toMatch(/^[-−]82 €$/)
     expect(plain(formatDelta(0.4, 'money', 'fr-FR'))).toBe('+0,40 €')
+    // Cents under 10 € before rounding, none from 10 €.
+    expect(plain(formatDelta(9.999, 'money', 'fr-FR'))).toBe('+10,00 €')
+    expect(plain(formatDelta(10, 'money', 'fr-FR'))).toBe('+10 €')
+    // The raw value is formatted: 0.145 * 100 is 14.499… in floating point.
+    expect(plain(formatDelta(0.145, 'money', 'fr-FR'))).toBe('+0,15 €')
+    expect(plain(formatDelta(0.145, 'percent', 'fr-FR'))).toBe('+15 %')
     expect(plain(formatDelta(9, 'count', 'fr-FR'))).toBe('+9')
     expect(plain(formatDelta(0.08, 'percent', 'fr-FR'))).toBe('+8 %')
     expect(plain(formatDelta(0, 'percent', 'fr-FR'))).toBe('0 %')

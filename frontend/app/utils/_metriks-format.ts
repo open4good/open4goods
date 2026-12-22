@@ -40,6 +40,12 @@ export const formatRatio = (value: number, locale: string): string =>
     maximumFractionDigits: 1,
   }).format(value)
 
+/** Decimals a change is rounded to: cents under 10 €, whole euros and units, whole percents of a ratio. */
+const deltaDigits = (value: number, kind: MetriksDeltaKind): number => {
+  if (kind === 'percent') return 2
+  return kind === 'money' && Math.abs(value) < 10 ? 2 : 0
+}
+
 /**
  * Signed change: euros (`+165 €`, cents kept under 10 € so that a small change is not `+0 €`), units (`−1`)
  * or percent (`+8 %`).
@@ -49,8 +55,8 @@ export const formatDelta = (
   kind: MetriksDeltaKind,
   locale: string
 ): string => {
+  const digits = deltaDigits(value, kind)
   if (kind === 'money') {
-    const digits = Math.abs(value) >= 10 ? 0 : 2
     return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: 'EUR',
@@ -63,12 +69,12 @@ export const formatDelta = (
     return new Intl.NumberFormat(locale, {
       style: 'percent',
       signDisplay: 'exceptZero',
-      maximumFractionDigits: 0,
+      maximumFractionDigits: digits - 2,
     }).format(value)
   }
   return new Intl.NumberFormat(locale, {
     signDisplay: 'exceptZero',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: digits,
   }).format(value)
 }
 
@@ -77,6 +83,10 @@ export const roundAsShown = (value: number, digits: number): number => {
   const factor = 10 ** digits
   return (Math.sign(value) * Math.round(Math.abs(value) * factor)) / factor || 0
 }
+
+/** Change rounded to the decimals of `formatDelta`: judge its tone on it, a change shown as 0 is neutral. */
+export const roundDelta = (value: number, kind: MetriksDeltaKind): number =>
+  roundAsShown(value, deltaDigits(value, kind))
 
 /**
  * Choice to pass to `t(key, named, choice)` for a `singular | plural` message: 1 or 2 in the rules of the
