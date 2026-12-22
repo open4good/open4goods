@@ -34,11 +34,7 @@ export default defineEventHandler(async (event: H3Event) => {
   const refreshToken = getCookie(event, config.public.refreshCookieName)
   if (refreshToken) {
     try {
-      const tokens = await fetchRefreshedTokens(
-        config.apiUrl,
-        config.public.refreshCookieName,
-        refreshToken
-      )
+      const tokens = await fetchRefreshedTokens(config.apiUrl, refreshToken)
       setSessionCookies(event, config.public, tokens)
       return sendRedirect(event, target, 302)
     } catch (err) {

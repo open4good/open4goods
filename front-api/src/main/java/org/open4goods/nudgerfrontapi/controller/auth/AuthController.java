@@ -173,10 +173,14 @@ public class AuthController {
                                     description = "Resolved locale for textual payloads.",
                                     schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(schema = @Schema(implementation = AuthTokensDto.class))),
-                    @ApiResponse(responseCode = "401", description = "Invalid refresh token")
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid refresh token")
             }
     )
-    public ResponseEntity<AuthTokensDto> refresh(@CookieValue("refresh-token") String refreshToken                                                ) {
+    public ResponseEntity<AuthTokensDto> refresh(
+            @CookieValue(name = "refresh-token", required = false) String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return ResponseEntity.status(401).build();
+        }
         try {
             Authentication auth = jwtService.validateRefreshToken(refreshToken);
             String access = jwtService.generateAccessToken(auth);

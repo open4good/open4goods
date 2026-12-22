@@ -1,18 +1,16 @@
-import { authService } from '~~/shared/api-client/services/auth.services'
+import {
+  authService,
+  type AuthStatePayload,
+} from '~~/shared/api-client/services/auth.services'
 import { defineStore } from 'pinia'
 import { useAuthCookies } from '~/utils/authCookies'
 
-interface AuthState {
-  roles: string[]
-  isLoggedIn: boolean
-  username: string | null
-}
-
 export const useAuthStore = defineStore('auth', {
-  state: (): AuthState => ({
+  state: (): AuthStatePayload => ({
     roles: [],
     isLoggedIn: false,
     username: null,
+    expiresAt: null,
   }),
   getters: {
     hasRole: state => (role: string) => state.roles.includes(role),

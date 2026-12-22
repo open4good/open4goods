@@ -361,7 +361,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   (port 4108) gets it through `NUXT_API_URL`: `API_URL` is only read at build time. Its log and the
   Playwright traces are in the `guide-render-traces` artifact when the step fails.
 - `tests/ci/front-api-error-status.spec.ts` (GOU-4888) starts its own app server (port 4109, `CI_ERROR_STATUS_APP_PORT`)
-  and stub: 401, 404 and 500 from front-api through the auth routes, after a page render. It opens no browser.
+  and stub: 401, 404 and 500 from front-api through the auth routes, after a page render, then the session renewal in a
+  browser whose clock is driven (`page.clock`, GOU-4887).
 - Scroll a page through `scrollThrough` (`tests/ci/scroll-through.ts`, GOU-4835), not with a local loop: a page that
   stops answering for 10 s fails with its JavaScript stack and the CPU time of its renderer. A stack is a loop in our
   code: fix it. No stack and a CPU near 0 is the known freeze of Chromium 158 and 159 on the product page: the main
@@ -517,6 +518,12 @@ Every downstream call should be wrapped in a thin service that:
   `config.public.tokenCookieName`, verifies its HS256 signature, and checks
   `hasAdminAccess` on the `roles` claim, throwing 401/403 without a body
   otherwise.
+- Session renewal (GOU-4887): the session cookies are `httpOnly`, never read them with `useCookie` in the browser. The
+  server renders the expiry of the access token in the auth store (`expiresAt`, `null` for an anonymous visitor, past
+  when only the refresh token is left), and `app/plugins/auth-refresh.client.ts` calls `POST /auth/refresh` once it has
+  passed. That route sets the new cookies and returns the auth state, never a token. A 4xx of front-api drops both
+  cookies and signs the page out; an outage (5xx, network: 502) keeps the session and the next check, a minute later,
+  tries again. front-api reads the cookie `refresh-token` whatever `REFRESH_COOKIE_NAME` is (`auth-session.ts`).
 - Read-only service session of the beta (GOU-4879, `docs/operations/beta-service-login.md`): `POST /auth/service`
   sets an access token with `ROLE_ADMIN_READ` and `amr=service`, without refresh token. It is refused everywhere
   except on the routes that pass `requireAdminAccess(event, { allowReadOnlySession: true })` (`metriks-auth`), in `GET`
