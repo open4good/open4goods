@@ -169,13 +169,16 @@ printed with its reason), 2 when the site refused the requests. Without
 
 ## Testing changes
 
-After updating the configuration, run the usual quality gates to confirm that
-static generation still succeeds and the sitemap plugin compiles:
+The sitemaps are rendered at request time by the Nitro server: no build step
+writes them. After updating the configuration, run the usual quality gates,
+then check the built bundle, which must serve the index, `main-pages` and
+`blog-posts` without front-api:
 
 ```bash
 pnpm lint
 pnpm test
-pnpm generate
+pnpm build
+scripts/check-standalone-output.sh
 ```
 
 You can also preview the generated XML locally by running `pnpm dev` and

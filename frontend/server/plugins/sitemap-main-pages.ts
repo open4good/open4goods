@@ -43,10 +43,9 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
 
     let requestURL = getRequestOriginUrl(ctx.event)
 
-    // Fallback for static generation where requestURL might be localhost
+    // Production bundle called on localhost (`pnpm preview`, local checks): use the public site
     if (
-      (process.env.NODE_ENV === 'production' ||
-        process.env.NODE_ENV === 'prerender') &&
+      process.env.NODE_ENV === 'production' &&
       (requestURL.hostname === 'localhost' ||
         requestURL.hostname === '127.0.0.1')
     ) {

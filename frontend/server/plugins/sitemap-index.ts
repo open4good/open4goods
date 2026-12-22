@@ -37,15 +37,13 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
   nitroApp.hooks.hook('sitemap:index-resolved', async ctx => {
     let requestURL = getSafeRequestUrl(ctx.event)
 
-    // Fallback for static generation where requestURL might be localhost (NODE_ENV is 'prerender' during generation)
+    // Production bundle called on localhost (`pnpm preview`, local checks): list the URLs of the public site.
+    // `pnpm dev` keeps the localhost URLs.
     if (
-      (process.env.NODE_ENV === 'production' ||
-        process.env.NODE_ENV === 'prerender') &&
+      process.env.NODE_ENV === 'production' &&
       (requestURL.hostname === 'localhost' ||
         requestURL.hostname === '127.0.0.1')
     ) {
-      // Default to main production domain if we can't determine otherwise during generation
-      // ideally this should be driven by NUXT_PUBLIC_SITE_URL or similar but for now we fallback to default
       requestURL = new URL('https://nudger.fr')
     }
 

@@ -130,6 +130,7 @@ test.describe('metriks google css', () => {
     await expect(
       page.getByTestId('metriks-css-approved').getByTestId('metriks-value')
     ).toHaveText(/1\s720/)
+    await expect(page.getByTestId('metriks-css-verdict')).toContainText('Lu le')
 
     await page.unroute('**/api/metriks/css')
     await page.route('**/api/metriks/css', route =>
@@ -167,6 +168,10 @@ test.describe('metriks google css', () => {
     await expect(card).toContainText('Indisponible')
     await expect(card).toContainText(
       'Dernière lecture en échec, accès refusé par Google (PERMISSION_DENIED)'
+    )
+    // No line about a read above it, even with a date (GOU-4836).
+    await expect(page.getByTestId('metriks-css-verdict')).not.toContainText(
+      'Lu le'
     )
 
     // The class of any exception can come too: never a missing key.

@@ -1,16 +1,27 @@
 package org.open4goods.api.services.metriks;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.net.ConnectException;
 import java.net.http.HttpClient;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.open4goods.api.dto.metriks.MetriksEvent;
 
 import tools.jackson.databind.ObjectMapper;
 
 class PageSpeedInsightsServiceTest {
+
+    private static final String API_KEY = "psi-secret-key";
 
     private static final String RESPONSE = """
             {"lighthouseResult":{"categories":{"performance":{"score":0.83}},
@@ -53,8 +64,49 @@ class PageSpeedInsightsServiceTest {
         PageSpeedInsightsService service = service("");
 
         assertThat(service.refresh()).singleElement().extracting(MetriksEvent::getStatus).isEqualTo("error");
-        assertThat(service.latestEvents()).singleElement().extracting(MetriksEvent::getErrorMessage)
-                .asString().contains("api-key");
+        assertThat(service.latestEvents()).singleElement().satisfies(event -> {
+            assertThat(event.getErrorMessage()).contains("api-key");
+            assertThat(event.getUrl()).isNull();
+        });
+    }
+
+    static Stream<Arguments> failures() {
+        return Stream.of(
+                Arguments.of(new IOException("connection reset"), "connection reset"),
+                Arguments.of(new ConnectException(), "ConnectException"),
+                Arguments.of(new IOException(" "), "IOException"),
+                // Nested: the message of the exception caught, else its own class, never the cause's.
+                Arguments.of(new IOException(null, new IllegalStateException("cause")), "IOException"),
+                Arguments.of(new IOException("send failed", new ConnectException()), "send failed"),
+                Arguments.of(new IOException(new IllegalStateException("GET ?key=" + API_KEY)),
+                        "java.lang.IllegalStateException: GET ?key=[redacted]"),
+                Arguments.of(new InterruptedException(), "PSI request interrupted"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("failures")
+    void failedMeasureCarriesThePageUrlAndAReadableCauseWithoutTheApiKey(Exception failure, String message)
+            throws Exception {
+        HttpClient client = mock(HttpClient.class);
+        when(client.send(any(), any())).thenThrow(failure);
+        PageSpeedInsightsService service = new PageSpeedInsightsService(API_KEY, "https://nudger.fr/",
+                List.of("/", "/blog"), "", client);
+
+        List<MetriksEvent> events;
+        try {
+            events = service.refresh();
+        } finally {
+            // The service restores the interrupt flag: cleared for the next tests.
+            assertThat(Thread.interrupted()).isEqualTo(failure instanceof InterruptedException);
+        }
+
+        assertThat(events).extracting(MetriksEvent::getUrl).containsExactly("https://nudger.fr/",
+                "https://nudger.fr/blog");
+        assertThat(events).allSatisfy(event -> {
+            assertThat(event.getStatus()).isEqualTo("error");
+            assertThat(event.getErrorMessage()).isEqualTo(message);
+        });
+        assertThat(new ObjectMapper().writeValueAsString(events)).doesNotContain(API_KEY);
     }
 
     @Test

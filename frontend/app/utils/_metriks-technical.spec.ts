@@ -107,6 +107,8 @@ describe('buildPsiTable', () => {
     )
     expect(table.rows[0]).toMatchObject({
       path: '/televiseurs',
+      // The page links the row to it (GOU-4836).
+      url: 'https://nudger.fr/televiseurs',
       error: 'PSI API HTTP 500',
     })
   })
