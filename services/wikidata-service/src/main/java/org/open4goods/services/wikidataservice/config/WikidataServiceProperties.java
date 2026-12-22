@@ -41,8 +41,19 @@ public class WikidataServiceProperties {
      */
     private int missRefreshInDays = 7;
 
-    /** Whether to attempt brand+model fallback when no GTIN match is found. */
-    private boolean brandModelFallbackEnabled = true;
+    /**
+     * Number of hours before the in-memory table of every Wikidata GTIN is loaded again, by a single SPARQL query
+     * (GOU-4862).
+     */
+    private int gtinIndexRefreshInHours = 24;
+
+    /**
+     * Whether to attempt brand+model fallback when no GTIN match is found. Off by default: it found no product in
+     * 25 995 searches (beta, 12 to 22/12/2026) and sends up to {@link #maxModelCandidates} SPARQL queries per product.
+     * The circuit breaker does not protect the batch from a slow Wikidata here: any answer, "not found" included,
+     * resets its count of consecutive failures (GOU-4862).
+     */
+    private boolean brandModelFallbackEnabled = false;
 
     /** Maximum number of model candidates to try in the brand+model fallback. */
     private int maxModelCandidates = 5;
@@ -54,7 +65,7 @@ public class WikidataServiceProperties {
     private List<String> languages = List.of("en", "fr", "de", "es", "it");
 
     /**
-     * Maximum number of SPARQL queries in flight at once, across all threads (GTIN and brand+model searches).
+     * Maximum number of SPARQL queries in flight at once, across all threads.
      * WDQS accepts 5 parallel queries per client; the batch completion runs up to 10 threads (GOU-3242).
      * Values below 1 count as 1.
      */
@@ -64,18 +75,22 @@ public class WikidataServiceProperties {
     private int connectTimeoutMs = 5000;
 
     /**
-     * Read timeout for HTTP calls, in milliseconds, covering the whole response. The GTIN and brand+model SPARQL
-     * queries are indexed lookups answered in about a second; WDQS only gives up after 60 s, with a 502 (GOU-3232).
+     * Read timeout for HTTP calls, in milliseconds, covering the whole response. The query loading every GTIN takes
+     * about 5 s when WDQS has not cached it; WDQS only gives up after 60 s, with a 502 (GOU-3232).
      */
     private int readTimeoutMs = 15000;
 
     /**
      * Number of consecutive failed products (Wikidata unavailable) after which the completion skips products for
-     * {@link #circuitBreakerOpenDurationMs}. Zero or less disables the circuit breaker.
+     * {@link #circuitBreakerOpenDurationMs}. Zero or less disables the circuit breaker. An answer between two
+     * failures resets the count.
      */
     private int circuitBreakerFailureThreshold = 20;
 
-    /** Duration, in milliseconds, during which the completion skips products once the circuit breaker opens. */
+    /**
+     * Duration, in milliseconds, during which the completion skips products once the circuit breaker opens. Also the
+     * delay before a failed load of the GTIN table is attempted again.
+     */
     private long circuitBreakerOpenDurationMs = 600_000L;
 
     public String getUserAgent() {
@@ -124,6 +139,14 @@ public class WikidataServiceProperties {
 
     public void setMissRefreshInDays(int missRefreshInDays) {
         this.missRefreshInDays = missRefreshInDays;
+    }
+
+    public int getGtinIndexRefreshInHours() {
+        return gtinIndexRefreshInHours;
+    }
+
+    public void setGtinIndexRefreshInHours(int gtinIndexRefreshInHours) {
+        this.gtinIndexRefreshInHours = gtinIndexRefreshInHours;
     }
 
     public boolean isBrandModelFallbackEnabled() {

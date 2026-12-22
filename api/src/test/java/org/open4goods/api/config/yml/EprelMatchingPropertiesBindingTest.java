@@ -22,7 +22,8 @@ import org.springframework.core.io.ClassPathResource;
 
 /**
  * Shows that each EPREL matching rule of GOU-3278, GOU-3279, GOU-3281 and GOU-3282 is on by default and is turned off by its switch under
- * {@code eprel-matching} in {@code application.yml}, without a revert.
+ * {@code eprel-matching} in {@code application.yml}, without a revert. Same proof for the switch of the Wikidata brand
+ * and model fallback (GOU-4862).
  */
 class EprelMatchingPropertiesBindingTest {
 
@@ -125,6 +126,20 @@ class EprelMatchingPropertiesBindingTest {
                 .getProperty("eprel-matching.curated-matches");
         assertThat(prod).as("on in prod after the beta proof, GOU-4439").isEqualTo(true);
         assertThat(beta).as("beta proof first, GOU-4063").isEqualTo(true);
+    }
+
+    @Test
+    void wikidataFallbackIsOffAndTurnedOnByItsSwitch() throws IOException {
+        try (ConfigurableApplicationContext context = start("admin-key: test-admin-key\n")) {
+            assertThat(context.getBean(ApiProperties.class).getWikidata().isBrandModelFallbackEnabled()).isFalse();
+        }
+        try (ConfigurableApplicationContext context = start("""
+                admin-key: test-admin-key
+                wikidata:
+                  brand-model-fallback-enabled: true
+                """)) {
+            assertThat(context.getBean(ApiProperties.class).getWikidata().isBrandModelFallbackEnabled()).isTrue();
+        }
     }
 
     @Test

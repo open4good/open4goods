@@ -177,9 +177,10 @@ public class ApiProperties {
 	private IcecatConfiguration icecatFeatureConfig = new IcecatConfiguration();
 
 	/**
-	 * Configuration for the Wikidata completion service.
+	 * Configuration for the Wikidata completion service, under {@code wikidata} in {@code application.yml}. The name of
+	 * this property is the key: as {@code wikidataConfig}, the documented {@code wikidata.*} keys were ignored (GOU-4862).
 	 */
-	private WikidataServiceProperties wikidataConfig = new WikidataServiceProperties();
+	private WikidataServiceProperties wikidata = new WikidataServiceProperties();
 
 	/**
 	 * The list of hosts allowed for CORS
@@ -763,12 +764,12 @@ public class ApiProperties {
 		this.icecatFeatureConfig = icecatFeatureConfig;
 	}
 
-	public WikidataServiceProperties getWikidataConfig() {
-		return wikidataConfig;
+	public WikidataServiceProperties getWikidata() {
+		return wikidata;
 	}
 
-	public void setWikidataConfig(WikidataServiceProperties wikidataConfig) {
-		this.wikidataConfig = wikidataConfig;
+	public void setWikidata(WikidataServiceProperties wikidata) {
+		this.wikidata = wikidata;
 	}
 
 	public String getGeneratedImagesFolder() {

@@ -1287,6 +1287,13 @@ Wikidata indisponible (5xx, 429, délai `wikidata.read-timeout-ms` dépassé) ne
 reste sans date et sera recherché au batch suivant. Après `wikidata.circuit-breaker-failure-threshold` (20) échecs
 consécutifs, la complétion saute les produits sans appel HTTP pendant `wikidata.circuit-breaker-open-duration-ms`
 (10 min), avec un WARN à l'ouverture et à la fermeture du disjoncteur (GOU-3232).
+La recherche par GTIN n'interroge plus Wikidata produit par produit (GOU-4862) : une seule requête SPARQL charge tous
+ses GTIN en mémoire (environ 3 200) au premier produit, puis toutes les `wikidata.gtin-index-refresh-in-hours` (24 h).
+Un chargement en échec, ou sans aucun GTIN exploitable, garde l'ancienne table ; sans table, les produits comptent en
+échec, sans date, et la requête n'est retentée qu'après `wikidata.circuit-breaker-open-duration-ms`.
+Le repli libellé + marque (`wikidata.brand-model-fallback-enabled`) est désactivé par défaut : 0 produit trouvé pour
+25 995 recherches en bêta, du 12 au 22/12. Le réactiver ramène le risque de lenteur : jusqu'à 5 requêtes par produit, et
+le disjoncteur ne s'ouvre pas tant que des réponses "non trouvé" s'intercalent entre les échecs.
 Au plus `wikidata.sparql-max-concurrent-queries` (4) requêtes SPARQL sont en vol, tous threads confondus : la
 complétion tourne sur 10 threads et WDQS n'accepte que 5 requêtes parallèles par client (GOU-3242). La ligne
 `Completion of vertical <vertical> : N products in T s` se termine par `Wikidata outcomes:` : produits rafraîchis par Q-id,

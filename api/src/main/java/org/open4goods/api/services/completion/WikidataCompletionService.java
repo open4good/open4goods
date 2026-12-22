@@ -40,8 +40,8 @@ import com.google.common.collect.Sets;
  * <p>Lookup strategy (first match wins):
  * <ol>
  *   <li>If {@code ExternalIds.wikidata} is already set, refresh by Q-id.</li>
- *   <li>GTIN search via SPARQL (P3962).</li>
- *   <li>Brand + model SPARQL fallback (when enabled by config).</li>
+ *   <li>GTIN search in the table of every Wikidata GTIN (P3962), loaded once a day (GOU-4862).</li>
+ *   <li>Brand + model SPARQL fallback (off by default).</li>
  * </ol>
  *
  * <p>On success, converts the {@link WikidataEntity} to a {@link DataFragment} and runs it
@@ -56,7 +56,8 @@ import com.google.common.collect.Sets;
  * <p>When Wikidata cannot answer, the product is left untouched and searched again at the next batch. After
  * {@code wikidata.circuit-breaker-failure-threshold} consecutive failures, products are skipped without any HTTP
  * call for {@code wikidata.circuit-breaker-open-duration-ms}; the first product after that delay probes Wikidata
- * again, and a new failure reopens the breaker (GOU-3232).
+ * again, and a new failure reopens the breaker (GOU-3232). Any answer resets the count, "not found" included: a slow
+ * Wikidata that still answers now and then never opens it (GOU-4862).
  *
  * <p>Each processed product counts in one {@link Outcomes} counter, by the way it was resolved; the completion
  * line of the batch timings shows them per vertical, to measure the yield of the brand+model fallback (GOU-3242).
@@ -91,7 +92,7 @@ public class WikidataCompletionService extends AbstractCompletionService {
      * Counts of processed products by outcome, since the service started (GOU-3242).
      *
      * @param refreshedByQid     products already linked to a Q-id, refreshed
-     * @param foundByGtin        products found by the GTIN SPARQL query
+     * @param foundByGtin        products found by GTIN
      * @param foundByBrandModel  products found by the brand+model fallback
      * @param notFound           products found by none of them
      * @param failed             products for which Wikidata could not answer

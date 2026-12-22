@@ -34,10 +34,16 @@
       "defaultValue": 7
     },
     {
+      "name": "wikidata.gtin-index-refresh-in-hours",
+      "type": "java.lang.Integer",
+      "description": "Number of hours before the in-memory table of every Wikidata GTIN is loaded again, by a single SPARQL query (GOU-4862).",
+      "defaultValue": 24
+    },
+    {
       "name": "wikidata.brand-model-fallback-enabled",
       "type": "java.lang.Boolean",
-      "description": "Whether to attempt brand+model SPARQL search when GTIN lookup finds nothing.",
-      "defaultValue": true
+      "description": "Whether to attempt brand+model SPARQL search when GTIN lookup finds nothing. Sends up to max-model-candidates queries per product, which the circuit breaker does not protect from a slow Wikidata (GOU-4862).",
+      "defaultValue": false
     },
     {
       "name": "wikidata.max-model-candidates",

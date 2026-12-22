@@ -84,15 +84,14 @@ public class WikidataController {
     @GetMapping("/wikidata/search/gtin/{gtin}")
     @Operation(
             summary = "Search Wikidata for a product by GTIN (debug)",
-            description = "Executes a live SPARQL lookup on the Wikidata public endpoint for the given GTIN. "
-                    + "This is a diagnostic endpoint useful for debugging cases where the local cache "
-                    + "does not contain the expected entity. The result is NOT cached.")
+            description = "Looks the GTIN up in the Elasticsearch cache, then in the in-memory table of every "
+                    + "Wikidata GTIN, loaded once a day: a GTIN added to Wikidata since the last load is not found.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Wikidata entity found for the GTIN"),
             @ApiResponse(responseCode = "404", description = "No Wikidata entity found for the GTIN")
     })
     public ResponseEntity<WikidataEntity> searchByGtin(
-            @Parameter(description = "GTIN (EAN-13) to look up on Wikidata via live SPARQL", required = true)
+            @Parameter(description = "GTIN (EAN-13) to look up", required = true)
             @PathVariable String gtin) {
         try {
             return searchService.searchByGtin(gtin)
