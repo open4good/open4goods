@@ -7,11 +7,15 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
@@ -57,6 +61,47 @@ class FeedIndexingWorkerStockTest {
         assertThat(fragment.getInStock()).isEqualTo(InStock.INSTOCK);
     }
 
+    /**
+     * GOU-4896: a row is in stock only when it says so, by its availability or, without a recognised one, by its
+     * quantity. {@code null} is an absent column.
+     *
+     * @throws Exception when parsing fails
+     */
+    @ParameterizedTest(name = "availability {0}, quantity {1} -> {2}")
+    @CsvSource(nullValues = "null", value = {
+            "'', null, UNKNOWN",
+            "null, null, UNKNOWN",
+            "sur devis, null, UNKNOWN",
+            "1, null, INSTOCK",
+            "0, null, OUTOFSTOCK",
+            "null, 3, INSTOCK",
+            "'', 0, OUTOFSTOCK",
+            "null, beaucoup, UNKNOWN",
+            "backorder, 10, UNKNOWN",
+            "https://schema.org/OutOfStock, 10, OUTOFSTOCK" })
+    void readsTheStockOfARow(String availability, String quantity, InStock expected) throws Exception {
+        DataFragment fragment = worker().parseCsvLine(awinConfig(), stockRow(availability, quantity), "backmarket.fr",
+                LOGGER, "https://example.com/feed.csv.gz");
+
+        assertThat(fragment.getInStock()).isEqualTo(expected);
+        assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(expected);
+    }
+
+    /**
+     * GOU-4896: a quantity of 0 marks the offer out of stock although its row says in stock; the fragment stays in
+     * stock, so the offer is kept as before.
+     *
+     * @throws Exception when parsing fails
+     */
+    @Test
+    void quantityOfZeroMarksTheOfferOutOfStockWithoutRemovingIt() throws Exception {
+        DataFragment fragment = worker().parseCsvLine(awinConfig(), stockRow("in stock", "0"), "backmarket.fr",
+                LOGGER, "https://example.com/feed.csv.gz");
+
+        assertThat(fragment.getInStock()).isEqualTo(InStock.INSTOCK);
+        assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(InStock.OUTOFSTOCK);
+    }
+
     private static FeedIndexingWorker worker() {
         return new FeedIndexingWorker(mock(FeedIndexingService.class), mock(DataFragmentCompletionService.class),
                 mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));
@@ -89,6 +134,15 @@ class FeedIndexingWorkerStockTest {
         row.put("in_stock", "");
         row.put("stock_status", stockStatus);
         row.put("stock_quantity", "10");
+        return row;
+    }
+
+    /** @return a row with the given availability and quantity, {@code null} for an absent column */
+    private static Map<String, String> stockRow(String availability, String quantity) {
+        Map<String, String> row = backMarketRow(availability);
+        row.remove("in_stock");
+        row.put("stock_quantity", quantity);
+        row.values().removeIf(Objects::isNull);
         return row;
     }
 }

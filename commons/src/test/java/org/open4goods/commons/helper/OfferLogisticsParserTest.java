@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.exceptions.InvalidParameterException;
+import org.open4goods.model.product.InStock;
 
 /**
  * Tests merchant logistics parser aliases and unknown-value handling.
@@ -45,6 +48,29 @@ class OfferLogisticsParserTest {
         assertThat(StockQuantityParser.parse("12")).isEqualTo(12);
         assertThat(StockQuantityParser.parse("12+")).isEqualTo(12);
         assertThat(StockQuantityParser.parse("En stock (7)")).isEqualTo(7);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "0", "http://schema.org/OutOfStock", "https://schema.org/OutOfStock",
+            "http://schema.org/PreOrder", "https://schema.org/PreOrder", "http://schema.org/Discontinued",
+            "https://schema.org/Discontinued", "non", "no", "Rupture", "Rupture de stock", "Indisponible",
+            "preorder", " NON " })
+    void parsesOutOfStock(String value) throws InvalidParameterException {
+        assertThat(InStockParser.parse(value)).isEqualTo(InStock.OUTOFSTOCK);
+    }
+
+    /** GOU-4896: an item on back order can still be ordered, but it is not in stock. */
+    @ParameterizedTest
+    @ValueSource(strings = { "unknown", "backorder", "onbackorder", "http://schema.org/BackOrder",
+            "https://schema.org/BackOrder", "http://schema.org/OnBackOrder", "https://schema.org/OnBackOrder" })
+    void parsesBackOrderAsUnknownStock(String value) throws InvalidParameterException {
+        assertThat(InStockParser.parse(value)).isEqualTo(InStock.UNKNOWN);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "1", "12", "in stock", "Oui", "https://schema.org/InStock" })
+    void parsesInStock(String value) throws InvalidParameterException {
+        assertThat(InStockParser.parse(value)).isEqualTo(InStock.INSTOCK);
     }
 
     /**

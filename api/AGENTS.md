@@ -168,7 +168,11 @@ le manifest et le `.sha256` ne sont jamais touchés. Pas de reprise d'une sauveg
 
 ## Agrégation des prix
 
-`PriceAggregationService` : un fragment `InStock.OUTOFSTOCK` n'ajoute pas d'offre (#3468) ; une offre expire
+`PriceAggregationService` : un fragment `InStock.OUTOFSTOCK` n'ajoute pas d'offre (#3468) et retire l'offre stockée de
+sa ligne (même datasource et même URL, vue au plus tard à sa date), dans `offers` et `feedOffers`, sans toucher aux
+historiques (GOU-4896) ; jamais par titre, que deux vendeurs d'une place de marché peuvent partager. L'état du stock de
+l'offre est dans `AggregatedPrice.stockStatus` (`null` = lue avant GOU-4896, à lire comme inconnu) : un flux qui ne dit
+rien du stock donne `UNKNOWN`, offre gardée. Une offre expire
 `ProductRepository.VALID_UNTIL_DURATION` (2 jours) après l'indexation de son fragment, ou plus tôt par lecture de son
 flux quand `api.offer-expiry.by-feed-read` est `on` (GOU-4803, section dédiée). Par couple (datasource, état),
 on garde une offre, prise dans le dernier passage de flux du couple (en `dry-run` et `on`, l'offre courante de chaque
