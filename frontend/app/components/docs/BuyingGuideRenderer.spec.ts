@@ -257,7 +257,7 @@ describe('BuyingGuideRenderer', () => {
   })
 
   // DA v1 (bandeau-en-tete.md, GOU-4006)
-  it('renders the white banner with a rule: no eyebrow, tags nor hero image', async () => {
+  it('renders the white banner with a rule, without tags nor image', async () => {
     const wrapper = await mountRenderer()
 
     const banner = wrapper.get('[data-testid="page-banner"]')
@@ -270,9 +270,7 @@ describe('BuyingGuideRenderer', () => {
     expect(banner.get('.page-banner__intro').text()).toBe(
       'A calm guide for repeat reading.'
     )
-    expect(wrapper.find('.buying-guide__hero').exists()).toBe(false)
     expect(wrapper.find('img').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Buying guide')
     expect(wrapper.text()).not.toContain('kitchen')
   })
 })

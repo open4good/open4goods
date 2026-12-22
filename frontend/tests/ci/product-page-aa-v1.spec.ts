@@ -7,8 +7,6 @@ import { expect, test } from '@playwright/test'
  * dark, at 390 and 1440 px, against the worst stop of a gradient background (the verdict card is one), which
  * tests/ci/page-matrix.spec.ts does not measure.
  */
-// The default CI server renders the DA v1 (GOU-4203).
-const DESIGN_V1_URL = `http://127.0.0.1:${process.env.CI_APP_PORT ?? 4108}`
 const PAGES = [
   {
     path: '/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s',
@@ -44,8 +42,6 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ]
 
-test.use({ baseURL: DESIGN_V1_URL })
-
 for (const theme of THEMES) {
   for (const viewport of VIEWPORTS) {
     for (const { path, expected } of PAGES) {
@@ -57,7 +53,7 @@ for (const theme of THEMES) {
           {
             name: 'open4goods-preferred-theme',
             value: theme.cookie,
-            url: DESIGN_V1_URL,
+            url: test.info().project.use.baseURL!,
           },
         ])
         await page.emulateMedia({ colorScheme: theme.cookie })

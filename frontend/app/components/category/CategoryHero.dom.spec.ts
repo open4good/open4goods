@@ -135,8 +135,7 @@ describe('CategoryHero', () => {
       expect(banner.attributes('aria-labelledby')).toBe(
         wrapper.get('h1').attributes('id')
       )
-      expect(wrapper.find('.category-hero__media').exists()).toBe(false)
-      expect(wrapper.find('.animate-in-up').exists()).toBe(false)
+      expect(wrapper.find('img, .v-img').exists()).toBe(false)
       expect(wrapper.get('.page-banner__intro strong').text()).toBe('TVs')
       expect(
         wrapper

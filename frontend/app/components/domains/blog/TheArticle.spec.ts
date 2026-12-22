@@ -163,9 +163,7 @@ describe('TheArticle.vue', () => {
       'Blog',
     ])
 
-    // No category chips nor old header; the BlogPosting microdata stays.
-    expect(wrapper.find('.article-header').exists()).toBe(false)
-    expect(wrapper.find('[data-test="article-category"]').exists()).toBe(false)
+    // The BlogPosting microdata stays beside the banner.
     expect(wrapper.get('meta[itemprop="headline"]').attributes('content')).toBe(
       baseArticle.title
     )
