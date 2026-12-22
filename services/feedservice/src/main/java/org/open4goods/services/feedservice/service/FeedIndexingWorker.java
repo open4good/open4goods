@@ -170,7 +170,9 @@ public class FeedIndexingWorker implements Runnable {
 	        "Prix barré TTC",
 	        "prix barré TTC du produit",
 	        "prix barre TTC du produit",
-	        "StrikePrice");
+	        "StrikePrice",
+	        // Shopify product export (Concept Usine, GOU-4853)
+	        "Variant Price");
 
 	private static final List<String> DEFAULT_DESCRIPTION_COLUMNS = List.of(
 	        "description",
@@ -273,7 +275,9 @@ public class FeedIndexingWorker implements Runnable {
 	 */
 	private static final Map<ReferentielKey, List<String>> DEFAULT_REFERENTIEL_COLUMNS = Map.of(
 	        ReferentielKey.GTIN, List.of("EAN or ISBN", "EAN", "ISBN", "gtin", "GTIN", "ean", "ean13", "EAN13",
-	                "barcode", "product_GTIN", "upc", "codebarre", "Code barre"),
+	                "barcode", "product_GTIN", "upc", "codebarre", "Code barre",
+	                // Shopify product export: the header changed from plural to singular between two reads (GOU-4853)
+	                "Variant Barcode", "Variant Barcodes"),
 	        ReferentielKey.BRAND, List.of("brand", "Brand", "brand name", "Brand name", "brand_name", "manufacturer",
 	                "Manufacturer", "manufacturer name", "Marque", "marque"),
 	        ReferentielKey.MODEL, List.of("manufacturer reference", "Manufacturer reference", "internal reference",
@@ -347,6 +351,9 @@ public class FeedIndexingWorker implements Runnable {
 
 	/** Maximum number of distinct labels quoted in a skip summary. */
 	private static final int MAX_SAMPLES = 5;
+
+	/** Maximum length of the column names written in the log line of a row without price. */
+	private static final int MAX_LOGGED_COLUMNS_LENGTH = 500;
 
 	/** Offers of the current feed url skipped because their condition is present but not recognised. */
 	private int unknownConditionItems;
@@ -1121,11 +1128,11 @@ public class FeedIndexingWorker implements Runnable {
 	        trySetPriceFromColumns(dataFragment, item, fallbackPriceColumns, config, logger);
 	    }
 	    if (null == dataFragment.getPrice() || null == dataFragment.getPrice().getPrice()) {
-	        logger.warn("No price extracted for row with {} columns; configured price columns {}; default price columns {}; available row values {}",
+	        // Column names only, cut: a row can weigh 10 kB and this line is written for each row (GOU-4853)
+	        logger.warn("No price extracted for row with {} columns; configured price columns {}; row columns {}",
 	                item.size(),
 	                csvProperties.getPrice(),
-	                DEFAULT_PRICE_COLUMNS,
-	                item);
+	                StringUtils.abbreviate(String.join(", ", item.keySet()), MAX_LOGGED_COLUMNS_LENGTH));
 	    }
 	    
 	    

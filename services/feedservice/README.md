@@ -70,6 +70,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   datasource currency is skipped (`skipped_foreign_currency`): no conversion exists. A blank or invalid value, a code
   without fraction digits (XXX, XTS, XAU...) or a historic code replaced by the euro (FRF, DEM...) keeps the configured
   currency; XPF, XOF, XAF and XCD are real foreign currencies.
+- **Shopify exports (GOU-4853).** `Variant Price` and `Variant Barcode(s)` are default price and GTIN columns. The
+  export has no currency column: the price takes the datasource currency (EUR for Kwanko). A row without price is
+  reported by its column names, cut at 500 characters, never by its values.
 - **TradeTracker used goods.** `feed.providers.tradetracker.tradetracker.used-keywords` (default: occasion,
   reconditionné, seconde main, refurbished, pre owned...) is matched, accent and case insensitive on whole words,
   against the campaign and feed names; a match sets the datasource default condition to OCCASION. The `utm_campaign`
