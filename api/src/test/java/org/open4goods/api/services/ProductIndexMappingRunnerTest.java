@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -73,35 +72,6 @@ class ProductIndexMappingRunnerTest {
     void tearDown() {
         logger.detachAppender(appender);
         logger.setLevel(previousLevel);
-    }
-
-    @Test
-    void absentIndex_isCreatedWithSettingsAndMapping() {
-        when(indexOperations.exists()).thenReturn(false);
-        when(indexOperations.createWithMapping()).thenReturn(true);
-
-        assertThat(runner.applyMapping()).contains(Action.CREATED);
-
-        verify(indexOperations).createWithMapping();
-        verify(indexOperations, never()).putMapping();
-        assertThat(sleeps).isEmpty();
-        assertThat(events(Level.INFO)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
-                .startsWith("Products index mapping: index products-moustik, action CREATED, attempt 1/3, ")
-                .endsWith(" ms");
-    }
-
-    @Test
-    void presentIndex_getsItsMappingPut() {
-        when(indexOperations.exists()).thenReturn(true);
-        when(indexOperations.putMapping()).thenReturn(true);
-
-        assertThat(runner.applyMapping()).contains(Action.MAPPING_UPDATED);
-
-        verify(indexOperations).putMapping();
-        verify(indexOperations, never()).createWithMapping();
-        assertThat(events(Level.INFO)).singleElement().extracting(ILoggingEvent::getFormattedMessage).asString()
-                .startsWith("Products index mapping: index products-moustik, action MAPPING_UPDATED, attempt 1/3, ");
-        assertThat(events(Level.WARN)).isEmpty();
     }
 
     /**

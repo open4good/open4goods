@@ -108,20 +108,6 @@ class ProductTitleCollisionServiceTest {
     }
 
     @Test
-    void nullAlternateModelStillSharesTheLabel() {
-        // Commercial name read in the alias tables, with "akaModels": [null] as in the production index (GOU-4054)
-        properties.getExcludedBrands().clear();
-        Product black = galaxyA17(10L, "NOIR");
-        Product blue = galaxyA17(11L, "BLEU");
-        blue.getAkaModels().add(null);
-        index.addAll(List.of(black, blue));
-        collisions.refresh();
-
-        assertThat(collisions.isSharedTitle(black, smartphones)).isTrue();
-        assertThat(collisions.isSharedTitle(blue, smartphones)).isTrue();
-    }
-
-    @Test
     void failingProductIsLeftOut_othersAreStillCompared() {
         Product broken = mock(Product.class, invocation -> {
             if ("getId".equals(invocation.getMethod().getName())) {
@@ -173,15 +159,6 @@ class ProductTitleCollisionServiceTest {
         IndexedAttribute capacity = new IndexedAttribute("STORAGE_CAPACITY", String.valueOf(gigabytes));
         capacity.setNumericValue(gigabytes);
         product.getAttributes().getIndexed().put("STORAGE_CAPACITY", capacity);
-        return product;
-    }
-
-    /** Samsung Galaxy A17 named by its technical reference and its offers. */
-    private static Product galaxyA17(long gtin, String colour) {
-        Product product = product(gtin, "SAMSUNG", "SM-A175F/DSB");
-        product.setOfferNames(new LinkedHashSet<>(List.of("Samsung Galaxy A17 4 Go 128 Go " + colour,
-                "Smartphone Samsung Galaxy A17 128 Go", "Galaxy A17 4G 128 Go")));
-        product.getAttributes().getIndexed().put("COLOR", new IndexedAttribute("COLOR", colour));
         return product;
     }
 

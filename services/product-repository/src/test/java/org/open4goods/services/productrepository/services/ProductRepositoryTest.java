@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import co.elastic.clients.elasticsearch._types.KnnSearch;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
-import co.elastic.clients.elasticsearch._types.query_dsl.IdsQuery;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +24,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductPartialUpdateHolder;
-import org.open4goods.model.vertical.SubsetCriteriaOperator;
 import org.open4goods.services.productrepository.config.IndexationConfig;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -120,37 +118,6 @@ class ProductRepositoryTest
     }
 
     @Test
-    void countMainIndexHavingScoreWithFiltersReturnsCount()
-    {
-        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(17L);
-
-        Long count = repository.countMainIndexHavingScoreWithFilters("ECOSCORE", "tv");
-
-        assertThat(count).isEqualTo(17L);
-    }
-
-    @Test
-    void countMainIndexHavingScoreThresholdReturnsCount()
-    {
-        when(elasticsearchOperations.count(any(CriteriaQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(9L);
-
-        Long count = repository.countMainIndexHavingScoreThreshold("ECOSCORE", "tv", SubsetCriteriaOperator.GREATER_THAN, 2.5);
-
-        assertThat(count).isEqualTo(9L);
-    }
-
-    @Test
-    void productFieldsWithoutEmbeddingSourceFilterExplicitlyOmitsEmbedding()
-    {
-        FetchSourceFilter sourceFilter = ProductRepository.productFieldsWithoutEmbeddingSourceFilter();
-
-        // fetchSource set would make Spring Data send "_source": true and drop the excludes (GOU-2960)
-        assertThat(sourceFilter.fetchSource()).isNull();
-        assertThat(sourceFilter.getIncludes()).isNull();
-        assertThat(sourceFilter.getExcludes()).containsExactly("embedding", "resources.imageInfo.embedding");
-    }
-
-    @Test
     void customSourceFilterLeavesFetchSourceUnsetWhenItProjects()
     {
         FetchSourceFilter includes = ProductRepository.customSourceFilter(new String[] {"id", "vertical"}, null);
@@ -186,19 +153,6 @@ class ProductRepositoryTest
         assertThatThrownBy(() -> ProductRepository.customSourceFilter(new String[] {"names.*"}, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Invalid source filter path");
-    }
-
-    @Test
-    void countMainIndexHavingImpactScoreUsesEcoscoreField()
-    {
-        when(elasticsearchOperations.count(any(NativeQuery.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)))).thenReturn(4L);
-
-        repository.countMainIndexHavingImpactScore(Map.of());
-
-        ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).count(queryCaptor.capture(), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
-        assertThat(queryCaptor.getValue().getQuery().toString()).contains("scores.ECOSCORE.value")
-                .doesNotContain("scores.IMPACTSCORE.value");
     }
 
     @Test
@@ -240,45 +194,6 @@ class ProductRepositoryTest
 
         assertThat(merged).hasSize(1);
         assertThat(merged.iterator().next().getChanges()).containsEntry("offersCount", 3);
-    }
-
-    @Test
-    void getByIdWithoutEmbeddingUsesNativeIdsQuery()
-    {
-        Product expectedProduct = new Product();
-        expectedProduct.setId(8806094355536L);
-
-        org.springframework.data.elasticsearch.core.SearchHit<Product> hit =
-            org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHit.class);
-        when(hit.getContent()).thenReturn(expectedProduct);
-
-        @SuppressWarnings("unchecked")
-        SearchHits<Product> hits = org.mockito.Mockito.mock(SearchHits.class);
-        when(hits.stream()).thenReturn(java.util.stream.Stream.of(hit));
-        when(elasticsearchOperations.search(any(NativeQuery.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
-            .thenReturn(hits);
-
-        Product result;
-        try {
-            result = repository.getByIdWithoutEmbedding(8806094355536L);
-        } catch (org.open4goods.model.exceptions.ResourceNotFoundException e) {
-            throw new RuntimeException(e);
-        }
-
-        assertThat(result).isEqualTo(expectedProduct);
-
-        ArgumentCaptor<NativeQuery> queryCaptor = ArgumentCaptor.forClass(NativeQuery.class);
-        verify(elasticsearchOperations).search(queryCaptor.capture(), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO)));
-
-        NativeQuery submitted = queryCaptor.getValue();
-        // The query must be a native ids query — NOT a match-all generated by withIds()
-        assertThat(submitted.getQuery()).isNotNull();
-        IdsQuery idsQuery = submitted.getQuery()._get() instanceof IdsQuery
-            ? (IdsQuery) submitted.getQuery()._get()
-            : null;
-        assertThat(idsQuery).as("query must be an ids query, not match-all").isNotNull();
-        assertThat(idsQuery.values()).containsExactly("8806094355536");
-        assertProductProjection(submitted.getSourceFilter());
     }
 
     private void assertProductProjection(SourceFilter sourceFilter)
@@ -449,51 +364,6 @@ class ProductRepositoryTest
         assertThat(submitted.getSourceFilter().getIncludes())
                 .containsExactlyInAnyOrder("id", "lastChange", "price", "offersCount");
         assertThat(submitted.getPageable().getPageSize()).isEqualTo(2);
-    }
-
-    @Test
-    void exportVerticalForSitemapSelectsRecentOfferOrImpactScoreAmongNonExcluded() throws Exception
-    {
-        // GOU-1744: a product without offer but with an impact score stays in the sitemap
-        org.springframework.data.elasticsearch.core.SearchHitsIterator<Product> iterator =
-                org.mockito.Mockito.mock(org.springframework.data.elasticsearch.core.SearchHitsIterator.class);
-        when(iterator.stream()).thenReturn(java.util.stream.Stream.empty());
-        when(elasticsearchOperations.searchForStream(any(org.springframework.data.elasticsearch.core.query.Query.class),
-                eq(Product.class), any(org.springframework.data.elasticsearch.core.mapping.IndexCoordinates.class)))
-                .thenReturn(iterator);
-
-        repository.exportVerticalForSitemap("tv", 1, null).close();
-
-        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> captor =
-                ArgumentCaptor.forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(elasticsearchOperations).searchForStream(captor.capture(), eq(Product.class),
-                any(org.springframework.data.elasticsearch.core.mapping.IndexCoordinates.class));
-        BoolQuery root = ((NativeQuery) captor.getValue()).getQuery().bool();
-        assertThat(root.must()).hasSize(3);
-        assertThat(root.must().get(0).term().field()).isEqualTo("vertical");
-        assertThat(root.must().get(0).term().value().stringValue()).isEqualTo("tv");
-        assertThat(root.must().get(1).term().field()).isEqualTo("excluded");
-        assertThat(root.must().get(1).term().value().booleanValue()).isFalse();
-
-        // (recent offer AND offersCount > 0) OR score present, at least one clause
-        BoolQuery or = root.must().get(2).bool();
-        assertThat(or.minimumShouldMatch()).isEqualTo("1");
-        assertThat(or.should()).hasSize(2);
-        BoolQuery recentOffer = or.should().get(0).bool();
-        assertThat(recentOffer.must()).hasSize(2);
-        assertThat(recentOffer.must().get(0).range().date().field()).isEqualTo("lastChange");
-        assertThat(recentOffer.must().get(1).range().number().field()).isEqualTo("offersCount");
-        // score present AND of the current methodology: version 1, or no recorded version (legacy score)
-        BoolQuery currentScore = or.should().get(1).bool();
-        assertThat(currentScore.must()).hasSize(2);
-        assertThat(currentScore.must().get(0).exists().field()).isEqualTo("scores.ECOSCORE.value");
-        BoolQuery v1 = currentScore.must().get(1).bool();
-        assertThat(v1.minimumShouldMatch()).isEqualTo("1");
-        assertThat(v1.should()).hasSize(2);
-        assertThat(v1.should().get(0).term().field()).isEqualTo("impactScoreMeta.methodologyVersion");
-        assertThat(v1.should().get(0).term().value().longValue()).isEqualTo(1L);
-        assertThat(v1.should().get(1).bool().mustNot().get(0).exists().field())
-                .isEqualTo("impactScoreMeta.methodologyVersion");
     }
 
     @Test

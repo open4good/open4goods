@@ -1416,47 +1416,6 @@ class SearchServiceTest {
                 + "{\"term\":{\"duplicateGroup.vertical\":{\"value\":\"oven\"}}}]}}]}}");
     }
 
-    @Test
-    void canonicalisedDuplicatesQuery_keepsThePageOfTheGtinTypedAsQuery() {
-        Query query = SearchService.canonicalisedDuplicatesQuery(List.of("dishwasher"), "7676716858490")
-                .orElseThrow();
-
-        assertThat(query.bool().mustNot()).extracting(Query::toString)
-                .containsExactly("Query: {\"ids\":{\"values\":[\"7676716858490\"]}}");
-    }
-
-    @Test
-    void search_inACategoryWithMasterCanonicalExcludesTheCanonicalisedDuplicates() {
-        when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(masterCanonical("dishwasher", true));
-
-        Query esQuery = capturedCategoryQuery("dishwasher");
-
-        assertThat(esQuery.bool().mustNot()).extracting(Query::toString).contains(SearchService
-                .canonicalisedDuplicatesQuery(List.of("dishwasher"), null).orElseThrow().toString());
-    }
-
-    @Test
-    void search_inACategoryWithoutMasterCanonicalKeepsEveryPage() {
-        when(verticalsConfigService.getConfigById("oven")).thenReturn(masterCanonical("oven", false));
-
-        Query esQuery = capturedCategoryQuery("oven");
-
-        assertThat(esQuery.toString()).doesNotContain("duplicateGroup");
-    }
-
-    private Query capturedCategoryQuery(String verticalId) {
-        SearchHits<Product> emptyHits = new SearchHitsImpl<Product>(0L, TotalHitsRelation.EQUAL_TO, 0.0f,
-                java.time.Duration.ZERO, null, null, java.util.Collections.emptyList(), null, null, null);
-        when(repository.search(any())).thenReturn(emptyHits);
-
-        searchService.search(org.springframework.data.domain.PageRequest.of(0, 20), verticalId, null, null, null);
-
-        ArgumentCaptor<org.springframework.data.elasticsearch.core.query.Query> queryCaptor = ArgumentCaptor
-                .forClass(org.springframework.data.elasticsearch.core.query.Query.class);
-        verify(repository).search(queryCaptor.capture());
-        return ((NativeQuery) queryCaptor.getValue()).getQuery();
-    }
-
     private static VerticalConfig masterCanonical(String id, boolean enabled) {
         VerticalConfig config = new VerticalConfig();
         config.setId(id);

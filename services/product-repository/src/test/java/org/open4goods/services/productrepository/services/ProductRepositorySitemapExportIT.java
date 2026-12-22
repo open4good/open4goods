@@ -67,6 +67,11 @@ class ProductRepositorySitemapExportIT {
         return p;
     }
 
+    private static Product offers(Product product, int offersCount) {
+        product.setOffersCount(offersCount);
+        return product;
+    }
+
     private static Product scoredWith(Product product, int methodologyVersion) {
         return scoredWith(product, methodologyVersion, "0123abcd");
     }
@@ -94,6 +99,8 @@ class ProductRepositorySitemapExportIT {
                 product(5, "tv", true, 5.0, true),      // excluded: out
                 product(6, "tv", false, 5.0, true),     // excluded without offer: out
                 product(7, "phone", true, 5.0, false), // other vertical: out
+                offers(product(12, "tv", false, null, false), 2), // offers without a recent change, no score: out
+                offers(product(13, "tv", true, null, false), 0),  // recent change without offers, no score: out
                 scoredWith(product(8, "oven", false, 4.0, false), 1), // no offer, V1 score
                 scoredWith(product(9, "oven", false, 3.0, false), 2), // no offer, V2 score
                 product(10, "oven", false, 2.0, false),               // no offer, legacy score (no version)

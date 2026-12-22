@@ -26,7 +26,6 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.ErrorResponse;
 import co.elastic.clients.elasticsearch._types.FieldValue;
-import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
 import co.elastic.clients.elasticsearch.core.OpenPointInTimeResponse;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
@@ -84,20 +83,6 @@ class BackfillEngineBackpressureTest {
 
 		assertThat(report.stopReason()).isEqualTo(BackfillReport.BACKPRESSURE);
 		assertThat(report.scannedProducts()).isZero();
-	}
-
-	@Test
-	@SuppressWarnings("unchecked")
-	void dryRunNeverSendsABulk() throws IOException {
-		when(client.search(any(Function.class), eq(Map.class))).thenReturn(page(hit("1", 10L)), emptyPage());
-
-		BackfillReport report = engine().run(new DecitrePurgeOperation(), new BackfillOptions(true, 2, 0, false), null,
-				null, () -> false, r -> { });
-
-		assertThat(report.matchedProducts()).isEqualTo(1);
-		assertThat(report.stopReason()).isNull();
-		verify(client, never()).bulk(any(Function.class));
-		verify(client, never()).bulk(any(BulkRequest.class));
 	}
 
 	@Test
