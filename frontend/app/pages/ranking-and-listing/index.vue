@@ -110,7 +110,7 @@ definePageMeta({
   name: 'ranking-and-listing',
 })
 
-const RANKING_POLICY_UPDATED_AT = '2026-12-20'
+const RANKING_POLICY_UPDATED_AT = '2026-12-22'
 
 const SUMMARY_ITEM_KEYS = [
   'defaultSort',

@@ -1898,6 +1898,24 @@ watch(defaultSortField, (value, previous) => {
   }
 })
 
+// The next hash update replaces the history entry: pushing one would send "back" to the refused link again.
+let replacesHash = false
+
+// A shared link may carry a field the API does not sort on (any more), which it answers with a 400: once the
+// sortable fields are known, fall back on the default sort (GOU-4871).
+const resetUnavailableSort = () => {
+  if (
+    sortField.value &&
+    hasSortOptions.value &&
+    !(sortField.value in sortFieldMap.value)
+  ) {
+    applyDefaultSort()
+    replacesHash = true
+  }
+}
+
+watch([sortField, sortFieldMap], resetUnavailableSort)
+
 const sortRequest = computed<SortRequestDto | undefined>(() => {
   if (!sortField.value) {
     return undefined
@@ -2507,6 +2525,9 @@ const onTableSortOrderUpdate = (order: 'asc' | 'desc') => {
 watch(
   hashState,
   state => {
+    const navigate = replacesHash ? router.replace : router.push
+    replacesHash = false
+
     if (!import.meta.client || !hasHydrated.value) {
       return
     }
@@ -2522,7 +2543,7 @@ watch(
 
       const targetLocation = hash ? { ...baseLocation, hash } : baseLocation
 
-      void router.push(targetLocation).catch(error => {
+      void navigate(targetLocation).catch(error => {
         if (!isNavigationFailure(error)) {
           console.error('Failed to update category hash fragment.', error)
         }
@@ -2543,6 +2564,7 @@ onMounted(async () => {
   if (verticalId.value) {
     try {
       await Promise.all([loadFilterOptions(), loadSortOptions()])
+      resetUnavailableSort()
       if (!sortField.value) {
         applyDefaultSort()
       }

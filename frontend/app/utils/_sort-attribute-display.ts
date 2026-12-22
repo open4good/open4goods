@@ -1,4 +1,8 @@
-import type { FieldMetadataDto, ProductCardDto, ProductDto } from '~~/shared/api-client'
+import type {
+  FieldMetadataDto,
+  ProductCardDto,
+  ProductDto,
+} from '~~/shared/api-client'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import {
   resolveAttributeRawValueByKey,
@@ -27,7 +31,6 @@ const STATIC_SORT_FIELDS = new Set([
   ECOSCORE_RELATIVE_FIELD,
   'price.minPrice.price',
   'attributes.referentielAttributes.BRAND',
-  'attributes.referentielAttributes.MODEL',
   'offersCount',
 ])
 
@@ -52,7 +55,7 @@ export const extractAttributeKeyFromMapping = (
 /**
  * Determines if a sort field is a "custom" field that requires dynamic display.
  * A custom field is one that is NOT:
- * - A static sort field (price, impactScore, brand, model, offersCount)
+ * - A static sort field (price, impactScore, brand, offersCount)
  * - One of the popular attributes already shown in the UI
  */
 export const isCustomSortField = (
@@ -144,22 +147,6 @@ const resolveStaticSortDisplay = (
       key: sortField,
       label,
       value: String(brand),
-      type: 'static',
-    }
-  }
-
-  if (sortField === 'attributes.referentielAttributes.MODEL') {
-    const model =
-      product.identity?.model ?? resolveAttributeRawValueByKey(product, 'MODEL')
-
-    if (!model) {
-      return null
-    }
-
-    return {
-      key: sortField,
-      label,
-      value: String(model),
       type: 'static',
     }
   }

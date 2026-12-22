@@ -100,7 +100,7 @@ describe('ranking and listing page (GOU-1995)', () => {
 
     expect(
       wrapper.find('[data-testid="ranking-policy-updated"]').text()
-    ).toContain('20 décembre 2026')
+    ).toContain('22 décembre 2026')
 
     const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
     expect(hrefs).toContain('/impact-score')

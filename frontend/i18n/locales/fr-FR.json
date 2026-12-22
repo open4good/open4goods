@@ -967,7 +967,6 @@
         "fields": {
           "brand": "Marque",
           "impactScore": "Score d'impact",
-          "model": "Modèle",
           "offersCount": "Concurrence",
           "price": "Prix"
         },
@@ -4504,7 +4503,7 @@
       },
       "otherSorts": {
         "title": "Autres tris",
-        "p1": "Vous pouvez choisir un autre critère, dans l'ordre croissant ou décroissant : prix, nombre d'offres, marque, modèle, date d'ajout ou de mise à jour, Impact Score et ses critères détaillés, ou une caractéristique technique de la catégorie (par exemple la taille d'écran ou la consommation).",
+        "p1": "Vous pouvez choisir un autre critère, dans l'ordre croissant ou décroissant : prix, nombre d'offres, marque, Impact Score et ses critères détaillés, ou une caractéristique technique de la catégorie (par exemple la taille d'écran ou la consommation).",
         "p2": "Le prix utilisé pour le tri est le prix le plus bas parmi les offres du produit, neuves et d'occasion confondues. Le nombre d'offres compte les offres des marchands référencés : il ne mesure pas les ventes.",
         "p3": "Les produits pour lesquels le critère choisi n'est pas renseigné sont placés en fin de liste."
       },

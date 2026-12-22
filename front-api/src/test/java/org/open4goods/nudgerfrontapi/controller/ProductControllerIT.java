@@ -19,6 +19,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.kohsuke.github.GHRepository;
 import org.open4goods.icecat.repository.IcecatCategoryRepository;
 import org.open4goods.icecat.repository.IcecatFeatureGroupRepository;
@@ -333,6 +335,24 @@ class ProductControllerIT {
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** MODEL has no doc_values: sorting on it was a 500 (GOU-4871). */
+    @ParameterizedTest
+    @ValueSource(strings = { "/products", "/products/cards", "/products/search" })
+    void modelSortIsRejected(String path) throws Exception {
+        VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+
+        mockMvc.perform(post(path)
+                        .content("{\"query\": \"tv\", \"sort\": {\"sorts\": [{\"field\":\"attributes.referentielAttributes.MODEL\",\"order\":\"asc\"}]}}")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .param("verticalId", "electronics")
+                        .param("domainLanguage", "fr")
+                        .header("X-Shared-Token", SHARED_TOKEN)
+                        .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid sort parameter"));
     }
 
     @Test

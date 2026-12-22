@@ -57,13 +57,13 @@ public record ProductDto(
         }
 
         /**
-         * Allowed sort values on Products. (must exactly match elastic mapping)
+         * Allowed sort values on Products. Each must be a leaf field with {@code doc_values} in
+         * {@code product-mappings.json}: Elasticsearch rejects the whole search otherwise (GOU-4871).
          */
         public enum ProductDtoSortableFields {
                 price("price.minPrice.price"),
                 offersCount("offersCount"),
-                brand("attributes.referentielAttributes.BRAND"),
-                model("attributes.referentielAttributes.MODEL");
+                brand("attributes.referentielAttributes.BRAND");
 
 
                 private final String text;

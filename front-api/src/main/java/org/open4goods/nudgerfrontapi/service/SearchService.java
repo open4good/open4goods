@@ -24,7 +24,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.open4goods.model.Localisable;
-import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.price.AggregatedPrice;
@@ -172,7 +171,6 @@ public class SearchService {
 	/** Indexed timestamp of the cheapest offer, the only indexed offer date ({@code price.offers} is not indexed). */
 	private static final String MIN_PRICE_TIMESTAMP_FIELD = "price.minPrice.timeStamp";
 	private static final String SORT_FIELD_BRAND = "attributes.referentielAttributes.BRAND";
-	private static final String SORT_FIELD_MODEL = "attributes.referentielAttributes.MODEL";
 	private static final String SORT_FIELD_ECOSCORE = ProductRepository.IMPACT_SCORE_FIELD;
 	private static final String CURRENT_HISTOGRAM = "histogram";
 	private static final String CURRENT_STATS = "stats";
@@ -339,7 +337,9 @@ public class SearchService {
                 continue;
             }
             String mapping = toIndexedAttribute(attribute.getKey().trim(), config);
-            target.add(mapping);
+            if (mapping != null) {
+                target.add(mapping);
+            }
         }
     }
 
@@ -607,6 +607,10 @@ public class SearchService {
             }
             String normalizedName = filterName.trim();
             String mapping = toIndexedAttribute(normalizedName, config);
+            if (mapping == null) {
+                // Shared filter (globalTechnicalFilters) on an attribute the vertical does not configure
+                continue;
+            }
             String title = resolveAttributeTitle(config, normalizedName, domainLanguage);
             String valueType = resolveAttributeValueType(config, normalizedName);
             FieldMetadataDto.AggregationMetadata aggregation = resolveAggregationMetadata(config, mapping, normalizedName);
@@ -616,25 +620,24 @@ public class SearchService {
         return List.copyOf(results);
     }
 
+    /**
+     * Leaf field to filter, sort and aggregate on for an attribute.
+     *
+     * @return the typed sub-field, or {@code null} when the vertical does not configure the attribute: its bare path is
+     *         an object, on which a sort fails and a filter or an aggregation finds nothing (GOU-4871)
+     */
     private String toIndexedAttribute(String filterName, VerticalConfig config) {
         LOGGER.info("Entering toIndexedAttribute(filterName={}, config={})", filterName, config);
-        String baseField = "attributes.indexed." + filterName;
-        AttributeConfig attributeConfig = null;
-        if (config.getAttributesConfig() != null) {
-            attributeConfig = config.getAttributesConfig().getAttributeConfigByKey(filterName);
+        AttributeConfig attributeConfig = config.getAttributesConfig() == null ? null
+                : config.getAttributesConfig().getAttributeConfigByKey(filterName);
+        if (attributeConfig == null || attributeConfig.getFilteringType() == null) {
+            return null;
         }
-        if (attributeConfig != null) {
-            if (attributeConfig.getFilteringType() == AttributeType.NUMERIC) {
-                return baseField + NUMERIC_VALUE_SUFFIX;
-            }
-            // A BOOLEAN attribute is indexed as an object whose keyword "value" holds "TRUE": the bare path
-            // aggregates on the object and returns no bucket (GOU-3030).
-            if (attributeConfig.getFilteringType() == AttributeType.TEXT
-                    || attributeConfig.getFilteringType() == AttributeType.BOOLEAN) {
-                return baseField + KEYWORD_VALUE_SUFFIX;
-            }
-        }
-        return baseField;
+        // A BOOLEAN attribute is indexed as an object whose keyword "value" holds "TRUE" (GOU-3030).
+        return "attributes.indexed." + filterName + switch (attributeConfig.getFilteringType()) {
+        case NUMERIC -> NUMERIC_VALUE_SUFFIX;
+        case TEXT, BOOLEAN -> KEYWORD_VALUE_SUFFIX;
+        };
     }
 
     private String resolveAttributeTitle(VerticalConfig config, String attributeKey, DomainLanguage domainLanguage) {
@@ -2400,7 +2403,6 @@ public class SearchService {
 		}
 		case "offersCount" -> offerFreshnessService.offersCount(product);
 		case SORT_FIELD_BRAND -> normalizeSortText(resolveReferentielValue(product, ReferentielKey.BRAND));
-		case SORT_FIELD_MODEL -> normalizeSortText(resolveReferentielValue(product, ReferentielKey.MODEL));
 		case SORT_FIELD_ECOSCORE -> {
 			// Only a score of the vertical's current methodology counts, as on the page (GOU-4588)
 			Score score = ProductIndexability.shownImpactScore(product,
