@@ -71,10 +71,12 @@ describe('useAffiliationService.resolveRedirect', () => {
     AffiliationApiMock.mockReset()
     createBackendApiConfigMock.mockReset()
     createBackendApiConfigMock.mockReturnValue({ basePath: 'https://api.test' })
-    AffiliationApiMock.mockImplementation(() => ({
-      redirectGetRaw: redirectGetRawMock,
-      redirectPostRaw: redirectPostRawMock,
-    }))
+    AffiliationApiMock.mockImplementation(function () {
+      return {
+        redirectGetRaw: redirectGetRawMock,
+        redirectPostRaw: redirectPostRawMock,
+      }
+    })
     ;({ useAffiliationService } = await import('./affiliation.services'))
     const apiModule = await import('..')
     ResponseErrorCtor =

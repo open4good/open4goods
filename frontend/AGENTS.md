@@ -200,6 +200,16 @@ Only `nuxt` boots the Nuxt app before each file (about 1 s per file on CI). Name
 `*.dom.spec.ts` when it passes there; in a `node` folder, a test that needs the Nuxt app is named
 `*.nuxt.spec.ts`. `vitest --project <name>` runs one of them.
 
+In the `nuxt` project, the app starts in a `beforeAll`, after the mocks and the top level of the test file
+(`@nuxt/test-utils` 4, GOU-4842):
+
+- a mock of a module or composable that the app also uses extends the original, it never replaces it whole:
+  spread `await importOriginal()` in `vi.mock` (`vue-i18n`, `vuetify`, `#app`, `@vueuse/core`), `original()`
+  in `mockNuxtImport` (`useRouter`, `useRuntimeConfig`). A mocked `useRoute` gives a `path`. Otherwise the
+  log shows `error caught during app initialization` and the app lacks Vuetify, i18n or the router;
+- call `useNuxtApp()` and `useRuntimeConfig()`, and stub `$fetch`, in a hook or a test, not at the top of the
+  file or of a `describe`.
+
 ### Browser check of the guides (CI)
 
 `frontend-pr.yml` opens buying guides in Chromium on the production build, after `pnpm build`

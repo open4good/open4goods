@@ -1,13 +1,28 @@
 import { useNuxtApp, useRuntimeConfig } from '#imports'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { useListProductClick } from './useListProductClick'
 
 // GOU-4305: click of a list card towards the product page.
 describe('useListProductClick', () => {
   const plausibleTrack = vi.fn()
-  const nuxtApp = useNuxtApp() as unknown as { $plausible: unknown }
-  const config = useRuntimeConfig().public as { plausible?: unknown }
-  const original = { plausible: nuxtApp.$plausible, config: config.plausible }
+  // The app starts in a hook of the test environment: not available before it.
+  let nuxtApp: { $plausible: unknown }
+  let config: { plausible?: unknown }
+  let original: { plausible: unknown; config: unknown }
+
+  beforeAll(() => {
+    nuxtApp = useNuxtApp() as unknown as typeof nuxtApp
+    config = useRuntimeConfig().public as typeof config
+    original = { plausible: nuxtApp.$plausible, config: config.plausible }
+  })
 
   beforeEach(() => {
     nuxtApp.$plausible = { trackEvent: plausibleTrack }

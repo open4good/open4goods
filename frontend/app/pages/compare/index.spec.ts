@@ -137,11 +137,16 @@ mockNuxtImport('useI18n', () => () => ({
 
 mockNuxtImport('useId', () => () => 'compare-hero')
 
-const route = reactive({ hash: '#compare=1234567890123', query: {} })
+const route = reactive({
+  path: '/compare',
+  hash: '#compare=1234567890123',
+  query: {},
+})
 const routerReplace = vi.fn()
 
 mockNuxtImport('useRoute', () => () => route)
-mockNuxtImport('useRouter', () => () => ({
+mockNuxtImport('useRouter', original => () => ({
+  ...original(),
   replace: routerReplace,
   resolve: (to: unknown) => {
     if (typeof to === 'string') {
@@ -176,7 +181,10 @@ vi.mock('~/composables/usePluralizedTranslation', () => ({
   }),
 }))
 
-vi.mock('~~/shared/utils/localized-routes', () => ({
+vi.mock('~~/shared/utils/localized-routes', async importOriginal => ({
+  ...(await importOriginal<
+    typeof import('~~/shared/utils/localized-routes')
+  >()),
   resolveLocalizedRoutePath: () => '/compare',
 }))
 

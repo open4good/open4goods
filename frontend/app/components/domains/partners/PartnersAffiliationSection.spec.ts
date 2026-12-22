@@ -2,7 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PartnersAffiliationSection from './PartnersAffiliationSection.vue'
 
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useDisplay: () => ({
     xlAndUp: { value: false },
     lgAndUp: { value: false },

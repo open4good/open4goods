@@ -1,7 +1,15 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import TopRatedInset from './TopRatedInset.vue'
 
 const trackEventMock = vi.hoisted(() => vi.fn())
@@ -46,8 +54,14 @@ const rated = (gtin: number) => ({
 
 describe('TopRatedInset', () => {
   const fetchMock = vi.fn()
-  const nuxtApp = useNuxtApp()
-  const originalFetch = nuxtApp.$fetch
+  // The app starts in a hook of the test environment: not available before it.
+  let nuxtApp: ReturnType<typeof useNuxtApp>
+  let originalFetch: typeof nuxtApp.$fetch
+
+  beforeAll(() => {
+    nuxtApp = useNuxtApp()
+    originalFetch = nuxtApp.$fetch
+  })
 
   beforeEach(() => {
     // 1 December in Paris, still 30 November in UTC.

@@ -5,7 +5,8 @@ import { ref } from 'vue'
 import TheMainLogo from './The-main-logo.vue'
 
 // Mock dependencies
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
   }),
@@ -13,7 +14,8 @@ vi.mock('vue-i18n', () => ({
 
 // We want to test the REAL useLogoAsset behavior, but we might need to mock some underlying composables it uses
 // derived from checking useThemedAsset.ts, it uses useTheme from vuetify
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useTheme: () => ({
     global: {
       name: ref('light'),

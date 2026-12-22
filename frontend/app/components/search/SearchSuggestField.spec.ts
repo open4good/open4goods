@@ -20,9 +20,9 @@ interface ComponentVM {
 
 // Mock dependencies
 const fetchMock = vi.fn()
-vi.stubGlobal('$fetch', fetchMock)
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string): string => key,
     n: (value: number, options?: Intl.NumberFormatOptions): string => {
@@ -37,8 +37,9 @@ vi.mock('vue-i18n', () => ({
 
 const pushMock = vi.fn()
 const replaceMock = vi.fn()
-mockNuxtImport('useRouter', () => {
+mockNuxtImport('useRouter', original => {
   return () => ({
+    ...original(),
     push: pushMock,
     replace: replaceMock,
     currentRoute: { value: { path: '/' } },
@@ -47,6 +48,8 @@ mockNuxtImport('useRouter', () => {
 
 describe('SearchSuggestField', () => {
   beforeEach(() => {
+    // Not at the top of the file: the app replaces `$fetch` when it starts.
+    vi.stubGlobal('$fetch', fetchMock)
     fetchMock.mockReset()
     pushMock.mockReset()
   })

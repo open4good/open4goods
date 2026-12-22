@@ -5,7 +5,8 @@ const runtimeConfigMock = vi.hoisted(() => ({
   public: { googleSsoEnabled: false },
 }))
 
-vi.mock('#app', () => ({
+vi.mock('#app', async importOriginal => ({
+  ...(await importOriginal<typeof import('#app')>()),
   useRuntimeConfig: () => runtimeConfigMock,
 }))
 
@@ -18,10 +19,20 @@ vi.mock('nuxt/app', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useRuntimeConfig: () => runtimeConfigMock,
 }))
-vi.mock('#app/nuxt', async importOriginal => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useRuntimeConfig: () => runtimeConfigMock,
-}))
+vi.mock('#app/nuxt', async importOriginal => {
+  const actual = await importOriginal<typeof import('#app/nuxt')>()
+  return {
+    ...actual,
+    // The app reads the rest of its config from it to start.
+    useRuntimeConfig: () => {
+      const config = actual.useRuntimeConfig()
+      return {
+        ...config,
+        public: { ...config.public, ...runtimeConfigMock.public },
+      }
+    },
+  }
+})
 
 describe('auth/login page', () => {
   it('hides the Google sign-in button when the flag is disabled', async () => {

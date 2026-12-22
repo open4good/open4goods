@@ -19,7 +19,6 @@ const cookie = vi.hoisted(() => ({ value: null as string | null }))
 const prefersDark = vi.hoisted(() => ({ value: false }))
 
 mockNuxtImport('useCookie', () => () => cookie)
-mockNuxtImport('defineNuxtPlugin', () => (definition: unknown) => definition)
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal<typeof import('@vueuse/core')>()),
   usePreferredDark: () => prefersDark,

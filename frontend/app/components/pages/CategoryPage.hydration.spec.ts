@@ -1,5 +1,13 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from 'vitest'
 import { ref, nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { useNuxtApp, useRuntimeConfig } from '#app'
@@ -163,9 +171,16 @@ describe('CategoryPage hydration (GOU-2269)', () => {
   // GOU-4305: the card click is sent to Plausible with its page type and rank.
   describe('list-product-click', () => {
     const plausibleTrack = vi.fn()
-    const app = useNuxtApp() as unknown as { $plausible: unknown }
-    const config = useRuntimeConfig().public as { plausible?: object }
-    const original = [app.$plausible, config.plausible] as const
+    // The app starts in a hook of the test environment: not available before it.
+    let app: { $plausible: unknown }
+    let config: { plausible?: object }
+    let original: readonly [unknown, object | undefined]
+
+    beforeAll(() => {
+      app = useNuxtApp() as unknown as typeof app
+      config = useRuntimeConfig().public as typeof config
+      original = [app.$plausible, config.plausible]
+    })
 
     beforeEach(() => {
       app.$plausible = { trackEvent: plausibleTrack }

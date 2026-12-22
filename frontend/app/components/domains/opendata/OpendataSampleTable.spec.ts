@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import OpendataSampleTable from './OpendataSampleTable.vue'
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
   }),
