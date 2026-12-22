@@ -102,7 +102,10 @@ const HOTJAR_SITE_ID = Number(process.env.HOTJAR_SITE_ID ?? 1332067)
 const HOTJAR_SNIPPET_VERSION = Number(process.env.HOTJAR_SNIPPET_VERSION ?? 6)
 const navigationOfflineFallbackPlugin = {
   handlerDidError: async () => {
-    const offlineResponse = await globalThis.caches?.match('/offline')
+    // Workbox stores the page under `/offline?__WB_REVISION__=…`: the search part must not count.
+    const offlineResponse = await globalThis.caches?.match('/offline', {
+      ignoreSearch: true,
+    })
     return offlineResponse ?? Response.error()
   },
 }

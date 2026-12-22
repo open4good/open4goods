@@ -43,6 +43,20 @@ test('the service worker fills its precache', async ({ page }) => {
     .toBeGreaterThan(100)
 })
 
+test('a navigation without network shows the offline page', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/blog', { waitUntil: 'load' })
+  // The worker claims the page once its precache is complete: only then does it answer the navigations.
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+
+  await context.setOffline(true)
+  await page.goto('/contact')
+
+  await expect(page).toHaveTitle('Nudger – Offline')
+})
+
 test.describe('on a phone', () => {
   const { viewport, userAgent, isMobile, hasTouch } = devices['Pixel 7']
   test.use({ viewport, userAgent, isMobile, hasTouch })
