@@ -1352,16 +1352,19 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	/**
-	 * Sets the stock availability of the DataFragment.
+	 * Sets the stock availability of the DataFragment: {@code UNKNOWN} when no column gives a recognised value (empty,
+	 * absent or unrecognised), so that an offer is never announced in stock by default (GOU-4896). Such an offer is
+	 * kept: only {@code OUTOFSTOCK} removes one. {@link #setQuantityInStock} may settle it afterwards.
 	 *
 	 * @param dataFragment DataFragment to set stock availability
 	 * @param item Map representing a CSV line
 	 * @param config DataSourceProperties for configuration settings
 	 * @param logger Logger for logging information
+	 * @return true when a column gave a recognised value, {@code UNKNOWN} included (back order)
 	 */
 	private boolean setInStock(DataFragment dataFragment, Map<String, String> item, DataSourceProperties config, Logger logger) {
 	    CsvDataSourceProperties csvProperties = config.getCsvDatasource();
-	    dataFragment.setInStock(InStock.INSTOCK);
+	    dataFragment.setInStock(InStock.UNKNOWN);
 	    for (String inStockColumn : candidateColumns(csvProperties.getInStock(), DEFAULT_IN_STOCK_COLUMNS)) {
 	        String value = getFromCsvRow(item, inStockColumn);
 	        if (StringUtils.isEmpty(value)) {
@@ -1441,7 +1444,9 @@ public class FeedIndexingWorker implements Runnable {
 	        try {
 	            Integer quantity = StockQuantityParser.parse(quantityStr);
 	            dataFragment.setQuantityInStock(quantity);
-	            if (!explicitStockAvailability && quantity == 0) {
+	            if (!explicitStockAvailability && quantity > 0) {
+	                dataFragment.setInStock(InStock.INSTOCK);
+	            } else if (!explicitStockAvailability && quantity == 0) {
 	                dataFragment.setInStock(InStock.OUTOFSTOCK);
 	            }
 	            // Delete from source

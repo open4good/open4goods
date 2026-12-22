@@ -24,6 +24,7 @@ import org.open4goods.api.services.productindex.VerticalIndexMappingFactory;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.ProductPartialUpdateField;
@@ -71,6 +72,8 @@ import co.elastic.clients.json.jackson.Jackson3JsonpMapper;
  * <li>GOU-4803: the offers kept apart for another feed of their datasource name ({@code price.feedOffers}) are stored
  * without being indexed, their feed keys found through {@code price.offerFeedKeys}; an index made before gets the
  * field at the next api startup.</li>
+ * <li>GOU-4896: the stock state of the best offer ({@code price.minPrice.stockStatus}) is searchable; a product indexed
+ * before is read with none, and an index made before gets the field at the next api startup.</li>
  * </ul>
  * Run by failsafe (profile {@code it}, PR job "Integration tests"):
  * {@code mvn -Pit verify -pl api -am -Dit.test=ProductIndexOfferFeedKeysIT -Dtest=NONE
@@ -263,6 +266,55 @@ class ProductIndexOfferFeedKeysIT {
     }
 
     @Test
+    void theStockStateOfTheBestOfferIsSearchable() throws IOException {
+        // Indexes as before GOU-4896: the production mappings without price.minPrice.stockStatus
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutStockStatus(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutStockStatus(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        // A product indexed before: its offer has no stock state, it is written and read as before
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+        repository.store(List.of(product(1L, prices(offer("darty.com", 499.0, FEED_A)))));
+        AggregatedPrice unknown = offer("fnac.com", 519.0, FEED_C);
+        unknown.setStockStatus(InStock.UNKNOWN);
+        assertThatThrownBy(() -> operations.save(product(2L, prices(unknown))))
+                .hasMessageContaining("dynamic introduction of [stockStatus] within [price.minPrice]");
+
+        // Next api startup: the field is added to both live indexes
+        assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+
+        // Full write, then the partial price update of the aggregation
+        repository.store(List.of(product(2L, prices(unknown)), product(3L, prices())));
+        AggregatedPrice inStock = offer("ldlc.com", 529.0, null);
+        inStock.setStockStatus(InStock.INSTOCK);
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(3L, VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partial.addChange(ProductPartialUpdateField.PRICE, prices(inStock));
+        repository.bulkUpdateDocument(List.of(partial));
+        String verticalAlias = VerticalIndexManager.alias(VERTICAL);
+        client.indices().refresh(r -> r.index(Product.DEFAULT_REPO, verticalAlias));
+
+        for (String index : List.of(Product.DEFAULT_REPO, verticalAlias)) {
+            assertThat(idsWith(index, "price.minPrice.stockStatus", "UNKNOWN")).as(index).containsExactly("2");
+            assertThat(idsWith(index, "price.minPrice.stockStatus", "INSTOCK")).as(index).containsExactly("3");
+        }
+        assertThat(operations.get("1", Product.class).getPrice().getMinPrice().getStockStatus()).isNull();
+        assertThat(operations.get("1", Product.class).getPrice().getOffers()).extracting(AggregatedPrice::getStockStatus)
+                .containsOnlyNulls();
+        assertThat(operations.get("2", Product.class).getPrice().getOffers()).extracting(AggregatedPrice::getStockStatus)
+                .containsExactly(InStock.UNKNOWN);
+        assertThat(operations.get("3", Product.class).getPrice().getMinPrice().getStockStatus())
+                .isEqualTo(InStock.INSTOCK);
+    }
+
+    @Test
     void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
         // The global index of this release, and the new index made by a startup before it (lean, without the fields)
         assertThat(runner().applyMapping()).contains(Action.CREATED);
@@ -340,6 +392,14 @@ class ProductIndexOfferFeedKeysIT {
         return mapping;
     }
 
+    /** The mapping without {@code price.minPrice.stockStatus}, as before GOU-4896. */
+    @SuppressWarnings("unchecked")
+    private static Document withoutStockStatus(Document mapping) {
+        Map<String, Object> minPrice = (Map<String, Object>) priceProperties(mapping).get("minPrice");
+        assertThat(((Map<String, Object>) minPrice.get("properties")).remove("stockStatus")).isNotNull();
+        return mapping;
+    }
+
     /** The mapping without {@code price.feedOffers}, as before GOU-4803. */
     private static Document withoutFeedOffers(Document mapping) {
         assertThat(priceProperties(mapping).remove("feedOffers")).isNotNull();
@@ -383,8 +443,11 @@ class ProductIndexOfferFeedKeysIT {
     }
 
     private static List<String> idsWithFeed(String index, String feedKey) throws IOException {
-        return client.search(s -> s.index(index).query(q -> q.term(t -> t.field("price.offerFeedKeys").value(feedKey))),
-                Map.class).hits().hits().stream().map(hit -> hit.id()).sorted().toList();
+        return idsWith(index, "price.offerFeedKeys", feedKey);
+    }
+
+    private static List<String> idsWith(String index, String field, String value) throws IOException {
+        return client.search(s -> s.index(index).query(q -> q.term(t -> t.field(field).value(value))), Map.class).hits().hits().stream().map(hit -> hit.id()).sorted().toList();
     }
 
     private static String concreteIndex(String alias) throws IOException {

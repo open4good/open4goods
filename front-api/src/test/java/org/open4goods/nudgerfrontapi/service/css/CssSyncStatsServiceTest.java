@@ -78,6 +78,29 @@ class CssSyncStatsServiceTest {
     }
 
     @Test
+    void historyWrittenBeforeTheOfferDeletesStillReadsAndIsKept() throws Exception {
+        // Line written by the code before GOU-4897, copied from its file: no offerDeleted
+        Files.writeString(tmp.resolve("state-history.json"), "{\"runs\":[{\"finishedAt\":\"2026-12-18T05:00:00Z\","
+                + "\"report\":{\"examined\":120,\"inserted\":3,\"renewed\":4,\"deleted\":0,\"unchanged\":21,"
+                + "\"expired\":0,\"rejected\":{\"INVALID_ARGUMENT\":1},\"capped\":false,\"aborted\":false,"
+                + "\"failure\":null,\"productErrors\":1,\"verticalErrors\":0,\"deletesWithheld\":92,"
+                + "\"deleteGuard\":\"TOO_MANY_DELETES\"}}]}");
+        assertThat(stats().lastRuns(DAY).offerDeleted()).isZero();
+
+        CssSyncHistoryStore.nextTo(stateFile).append(NOW, new CssSyncReport(120, 0, 0, 95, 25, 0, Map.of(), false,
+                false, null, 0, 0, 0, null, 92));
+
+        // The next run keeps the old line and both are summed
+        CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);
+        assertThat(window.runs()).isEqualTo(2);
+        assertThat(window.inserted()).isEqualTo(3);
+        assertThat(window.deleted()).isEqualTo(95);
+        assertThat(window.offerDeleted()).isEqualTo(92);
+        assertThat(window.deletesWithheld()).isEqualTo(92);
+        assertThat(window.withheld()).containsExactly(Map.entry("TOO_MANY_DELETES", 1L));
+    }
+
+    @Test
     void windowIncludesExactly24HoursAndSurvivesANewBean() throws Exception {
         CssSyncHistoryStore writer = CssSyncHistoryStore.nextTo(stateFile);
         writer.append(NOW.minus(DAY).minusSeconds(60), report(100, 100, 100, Map.of("INVALID_ARGUMENT", 9L)));

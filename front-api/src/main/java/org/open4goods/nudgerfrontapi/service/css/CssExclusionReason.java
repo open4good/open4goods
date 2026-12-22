@@ -1,5 +1,7 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
+import java.util.Set;
+
 /**
  * Why a product is not eligible to the Google CSS API. One reason per failed rule (GOU-2080).
  */
@@ -68,5 +70,13 @@ public enum CssExclusionReason {
      * The page points its canonical to the master page of its duplicate group ({@code masterCanonical}): only the
      * master GTIN is sent, never two CSS products for one product (GOU-4566).
      */
-    NON_MASTER_DUPLICATE
+    NON_MASTER_DUPLICATE;
+
+    /**
+     * Reasons that reject a product for its headline offer (GOU-4897): the synchronisation always sends the delete of
+     * such a product, no guard withholds it. Only reasons read from the offers of the product itself belong here, never
+     * one that depends on the affiliation partners (merchant domains): with the partners not loaded, it would be wrong.
+     */
+    static final Set<CssExclusionReason> HEADLINE_OFFER_REASONS = Set.of(NO_FRESH_OFFER, UNUSABLE_HEADLINE_OFFER,
+            STALE_HEADLINE_OFFER);
 }

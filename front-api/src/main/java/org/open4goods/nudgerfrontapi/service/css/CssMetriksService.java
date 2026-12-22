@@ -532,6 +532,8 @@ public class CssMetriksService {
         Map<String, Object> errorsParams = new LinkedHashMap<>(params);
         errorsParams.put("products", window.productErrors());
         errorsParams.put("verticals", window.verticalErrors());
+        Map<String, Object> deletedParams = new LinkedHashMap<>(params);
+        deletedParams.put("offerDeleted", window.offerDeleted());
         Map<String, Object> withheldParams = new LinkedHashMap<>(params);
         withheldParams.put("deletesWithheld", window.deletesWithheld());
         withheldParams.put("rows", reasonRows(window.withheld() == null ? Map.of() : window.withheld()));
@@ -541,7 +543,8 @@ public class CssMetriksService {
         return List.of(
                 ok(INSERTED, insertedName(marker), insertedDescription() + why, window.inserted(), params, SYNC_TAGS),
                 ok(RENEWED, renewedName(marker), renewedDescription() + why, window.renewed(), params, SYNC_TAGS),
-                ok(DELETED, deletedName(marker), deletedDescription() + why, window.deleted(), params, SYNC_TAGS),
+                ok(DELETED, deletedName(marker), deletedDescription() + why, window.deleted(), deletedParams,
+                        SYNC_TAGS),
                 ok(REJECTED, rejectedName(marker), rejectedDescription() + why, rejectedTotal, rejectedParams,
                         SYNC_TAGS),
                 ok(RUNS, runsName(marker), runsDescription() + why, window.runs(), params, SYNC_TAGS),
@@ -654,7 +657,8 @@ public class CssMetriksService {
     }
 
     private static String deletedDescription() {
-        return "Suppressions envoyées par les passages terminés dans les 24 h.";
+        return "Suppressions envoyées par les passages terminés dans les 24 h ; celles des fiches écartées pour leur "
+                + "offre principale, jamais retenues, dans params.offerDeleted.";
     }
 
     private static String rejectedName(String marker) {
@@ -705,10 +709,11 @@ public class CssMetriksService {
     }
 
     private static String withheldDescription() {
-        return "Passages des 24 h dont aucune suppression n'est partie : partenaires d'affiliation non chargés "
+        return "Passages des 24 h qui ont retenu des suppressions : partenaires d'affiliation non chargés "
                 + "(NO_PARTNERS) ou plus de front.css.sync.max-delete-ratio des fiches détenues (TOO_MANY_DELETES) ; "
                 + "une cause par ligne dans params.rows, suppressions retenues dans params.deletesWithheld. Les "
-                + "fiches retenues expirent seules chez Google.";
+                + "fiches retenues expirent seules chez Google ; une fiche écartée pour son offre principale n'est "
+                + "jamais retenue.";
     }
 
     // ------------------------------------------------------------------

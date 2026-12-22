@@ -360,6 +360,9 @@
                         "quantityInStock": {
                             "type": "integer"
                         },
+                        "stockStatus": {
+                            "type": "keyword"
+                        },
                         "shippingCost": {
                             "type": "double",
                             "index": false,

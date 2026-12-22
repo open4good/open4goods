@@ -53,7 +53,9 @@ import org.slf4j.Logger;
  *       same price ({@link #purgeHistory}, GOU-4682), so that the history repairs itself.</li>
  *   <li>Add the fragment's price to the product's offer set, unless the
  *       fragment is explicitly out of stock (merchants such as Back Market
- *       publish placeholder prices, e.g. 1 EUR, on out-of-stock rows).</li>
+ *       publish placeholder prices, e.g. 1 EUR, on out-of-stock rows). Such a
+ *       fragment removes the stored offer of its row, its history kept
+ *       ({@link #dropOfferOutOfStock}, GOU-4896).</li>
  *   <li>Record per condition when an offer was last seen
  *       ({@link AggregatedPrices#getLastOfferSeen()}), kept after the offers expire.</li>
  *   <li>Filter out offers older than {@code ProductRepository.VALID_UNTIL_DURATION}, and those older than the last
@@ -154,6 +156,7 @@ public class PriceAggregationService extends AbstractAggregationService {
 			}
 		} else {
 			dedicatedLogger.debug("Data fragment {} carries no offer (no price, price 0 or out of stock), skipping its price", fragment);
+			dropOfferOutOfStock(fragment, aggregatedData);
 		}
 
 		onProduct(aggregatedData, vConf);
@@ -173,6 +176,33 @@ public class PriceAggregationService extends AbstractAggregationService {
 				&& fragment.getInStock() != InStock.OUTOFSTOCK;
 	}
 
+
+	/**
+	 * Removes the stored offers of a row now explicitly out of stock (GOU-4896), from {@code price.offers} and
+	 * {@code price.feedOffers}: they would otherwise stay shown until they expire. Same row: same datasource and same
+	 * url as stored by {@link AggregatedPrice}, seen no later than the fragment. Never by title: two sellers of a
+	 * marketplace can share one. The price histories are kept, the price was real.
+	 *
+	 * @param fragment the incoming data fragment, any stock state
+	 * @param data     the product, its offers updated in place
+	 */
+	private void dropOfferOutOfStock(DataFragment fragment, Product data) {
+		String url = fragment == null ? null : fragment.affiliatedUrlIfPossible();
+		if (url == null || fragment.getInStock() != InStock.OUTOFSTOCK) {
+			return;
+		}
+		long readAt = fragment.getLastIndexationDate() == null ? Long.MAX_VALUE : fragment.getLastIndexationDate();
+		Predicate<AggregatedPrice> sameRow = stored -> url.equals(stored.getUrl())
+				&& Objects.equals(stored.getDatasourceName(), fragment.getDatasourceName()) && seenAt(stored) <= readAt;
+		boolean removed = data.getPrice().getOffers().removeIf(sameRow);
+		if (data.getPrice().getFeedOffers() != null) {
+			removed |= data.getPrice().getFeedOffers().removeIf(sameRow);
+		}
+		if (removed) {
+			dedicatedLogger.info("Offer of {} removed from {}: its row is now out of stock", fragment.getDatasourceName(),
+					data.gtin());
+		}
+	}
 
 	/**
 	 * Keeps no offer from a fragment whose own category ({@link DataFragment#getCategory()}) carries a spare part or
