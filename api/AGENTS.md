@@ -923,8 +923,8 @@ Avant de passer en `on` :
   lectures réglées après lui (la liste à balayer n'est pas écrite). Les lectures réglées avant restent dans le fichier
   du journal avec leur `settledAt` : `dry-run` règle et écrit les lectures comme `on`, `off` jamais. De `dry-run` à
   `on`, l'agrégation applique donc tout de suite la dernière lecture valide réglée en `dry-run` à chaque fiche qu'elle
-  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première lecture réglée après le
-  redémarrage.
+  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première lecture valide réglée
+  après le redémarrage.
 - `isExpired` interroge le journal (méthodes `synchronized`) pour chaque offre à chaque agrégation : à mémoriser par
   flux avant d'activer.
 - Mise à jour perdue, antérieure à GOU-4803 : `multiGetForAggregation` ne lit que l'index, pas les files d'indexation.

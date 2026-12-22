@@ -75,20 +75,28 @@ the URL), never by its URL, which can carry an API key.
   another condition also counts.
 - A sweep happens only after a settled, valid read, and a read is valid only
   when the journal holds an earlier `OK` read of the same feed to judge its
-  volume against. A feed that has no `Sweep of feed` line is in one of these
-  cases:
+  volume against. When a feed has no `Sweep of feed` line, check these causes
+  (`GET /feeds/reads`, admin role, gives its reads; a field without value is
+  absent from the response):
+  - the mode is `off`: no sweep runs, for any feed;
+  - it is not read yet: absent from `GET /feeds/reads`, or its last read is the
+    one of the night before;
+  - it is being read: `lastRead` has no `outcome`;
+  - its read ended `OK` but waits for its fragments to be aggregated:
+    `lastRead` has no `settledAt`. The wait lasts up to `settle-timeout` (6
+    hours by default) after the end of the read, and the sweep comes at the
+    next check (`sweep-interval`, 5 minutes by default);
   - it is its first `OK` read in the journal: no WARN, only the INFO line `Feed
     read of <feedKey> started at <epoch ms> settled but not the last valid read
-    of the feed: not swept`. In `GET /feeds/reads` (admin role), `okReads` of
-    the feed holds a single read and `okGapMs` is `null`. If the journal starts
-    empty, no feed is swept the first night: the first results come after the
+    of the feed: not swept`. In `GET /feeds/reads`, `okReads` of the feed holds
+    a single read and `okGapMs` is absent. If the journal starts empty, no feed is swept the first night: the first results come after the
     second one;
   - its read was not settled within `settle-timeout` (`WARN ... deferred to the
     next read`), or the api restarted before it was;
   - its volume dropped (`WARN ... makes no offer expire`, with the same INFO
     line as above);
-  - its read failed or was interrupted (`lastRead.outcome` in
-    `GET /feeds/reads`);
+  - its read failed or was interrupted (`lastRead.outcome` is `FAILED` or
+    `INTERRUPTED`);
   - the sweep itself failed (`ERROR Sweep of feed ... failed: deferred to its
     next read`).
 
@@ -105,8 +113,11 @@ cycles count. `on` therefore needs, per feed:
   the second gives the first sweep, the third the first `cameBack`.
 
 The journal is a file, written in every mode (`off` included) and kept across
-restarts: a restart between the reference read and the first sweep costs
-nothing once that read has ended `OK`. `previousExpired = 0` means no previous
+restarts. Once the reference read has ended `OK`, a restart before the next
+feed pass starts costs nothing. A restart between the start of that pass and
+the first sweep of the feed costs it one night: a queued feed is not read, a
+running read is `INTERRUPTED`, and an `OK` read not settled yet never is (the
+reads waiting to settle are not in the file). `previousExpired = 0` means no previous
 sweep to compare with, or nothing expired at that sweep, not a safe feed.
 Keeping the measure across restarts is a follow-up.
 
