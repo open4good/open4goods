@@ -6,7 +6,7 @@
 # of the product.
 # Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
 #
-# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+# Enabled by GOU-4694. Rollback: enabled: false (the vertical loader then skips the table).
 #
 # Maintenance (after each realme launch):
 #  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = realme: every model
@@ -28,7 +28,7 @@ source: >-
   Public pages citing each code (Google Play supported devices, realme security advisories, Global Certification
   Forum, DeviceAtlas, read 2026-12-20, source in each comment); EPREL index eprel-products
 checkedOn: "2026-12-20"
-enabled: false
+enabled: true
 models:
   # number series
   - eprelModel: RMX3780 # Play, ADV, fo.gsmarena.com/realme_11-12444.php ("Models: RMX3780", 5G)

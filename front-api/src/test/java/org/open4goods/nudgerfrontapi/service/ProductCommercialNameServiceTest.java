@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.InputStream;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.eprel.EprelModelAlias;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.product.Product;
@@ -336,6 +338,36 @@ class ProductCommercialNameServiceTest {
         smartphones.setId("smartphones");
         try (InputStream apple = getClass().getResourceAsStream("/eprel-model-aliases/smartphones/apple.yml")) {
             smartphones.getEprelModelAliases().add(new SerialisationService().fromYaml(apple, EprelModelAliasTable.class));
+        }
+    }
+
+    /** GOU-4694: names of the brand tables that hold the brand, read by the vertical loader once enabled. */
+    @Test
+    void aliasTableNameDoesNotRepeatTheBrand() throws Exception {
+        for (String table : List.of("fairphone", "honor", "motorola", "oneplus", "oppo", "realme", "xiaomi")) {
+            try (InputStream in = getClass().getResourceAsStream("/eprel-model-aliases/smartphones/" + table + ".yml")) {
+                smartphones.getEprelModelAliases().add(new SerialisationService().fromYaml(in, EprelModelAliasTable.class));
+            }
+        }
+        assertThat(label(product("XIAOMI", null, 512.0, List.of("Smartphone Xiaomi 15 Ultra 512 Go"), List.of())))
+                .isEqualTo("Xiaomi 15 Ultra 512 Go");
+        assertThat(label(product("REDMI", null, 256.0, List.of("REDMI Note 17 5G 256 Go"), List.of())))
+                .isEqualTo("Redmi Note 17 5G 256 Go");
+        assertThat(label(product("REALME", null, 256.0, List.of("realme 14 5G 256 Go"), List.of())))
+                .isEqualTo("Realme 14 5G 256 Go");
+        assertThat(label(product("MOTOROLA", null, 256.0, List.of("Motorola edge 60 fusion 256 Go"), List.of())))
+                .isEqualTo("Motorola Edge 60 Fusion 256 Go");
+
+        for (EprelModelAliasTable table : smartphones.getEprelModelAliases()) {
+            String brand = table.getBrand();
+            for (EprelModelAlias alias : table.getModels()) {
+                if (alias.eprelModel() == null || alias.names().isEmpty()) {
+                    continue;
+                }
+                String label = label(product(brand, null, null, alias.names().subList(0, 1), List.of()));
+                assertThat(label.toUpperCase(Locale.ROOT)).startsWith(brand + " ")
+                        .doesNotStartWith(brand + " " + brand);
+            }
         }
     }
 

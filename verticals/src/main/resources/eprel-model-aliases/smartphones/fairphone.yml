@@ -7,7 +7,7 @@
 # despite its spaces (GOU-4694).
 # Rules: docs/datasources/integration/05-eprel-smartphones.md, 3.4.
 #
-# Shipped disabled (enabled: false): the vertical loader skips the table until its activation PR.
+# Enabled by GOU-4694. Rollback: enabled: false (the vertical loader then skips the table).
 #
 # Maintenance (after each Fairphone launch):
 #  1. List eprel-products on productGroup = smartphonestablets20231669 and supplierOrTrademark = Fairphone: every
@@ -22,7 +22,7 @@ source: >-
   EPREL API and index eprel-products (modelIdentifier of each record, read 2026-12-20); names on fairphone.com and
   retailer pages (URL in comments)
 checkedOn: "2026-12-20"
-enabled: false
+enabled: true
 models:
   # fairphone.com/fairphone-5-e-operating-system
   - eprelModel: "Fairphone 5 5G - Model: FP5"

@@ -41,7 +41,7 @@ import org.springframework.util.StringUtils;
  * names.</li>
  * <li>A brand alias table of the vertical ({@code eprel-model-aliases/{vertical}/*.yml}, e.g. the Apple part
  * number base {@code MU123} for the iPhone 15 Plus) is read first, on the part numbers of the product alone, then
- * with the offer names; its first name wins.</li>
+ * with the offer names; its first name wins, without its leading brand ({@code realme 14 5G} gives {@code 14 5G}).</li>
  * <li>Otherwise each offer name gives its head: the words after the leading brand and generic words, up to the
  * first brand, colour, capacity, network, dimension, generic word or punctuation. The longest head prefix shared
  * by at least two distinct offers and half of them is the commercial name, unless another candidate as frequent
@@ -278,10 +278,38 @@ public class ProductCommercialNameService {
                     .map(names -> names.getFirst())
                     .findFirst();
             if (name.isPresent()) {
-                return name.get();
+                return Candidate.capitalizeLowerCaseWords(withoutLeadingBrand(brand, name.get()));
             }
         }
         return null;
+    }
+
+    /**
+     * Remove the brand at the start of an alias table name: some names keep it to be read safely in offers
+     * ({@code Xiaomi 15}, {@code realme 14 5G}), and the label adds the brand itself (GOU-4694).
+     */
+    private static String withoutLeadingBrand(String brand, String name) {
+        Set<String> brandWords = brandWords(brand);
+        List<String> words = Arrays.asList(name.split(" "));
+        int start = 0;
+        while (start < words.size() - 1
+                && brandWords.contains(ProductModelCandidateHelper.normalizePhrase(words.get(start)))) {
+            start++;
+        }
+        return String.join(" ", words.subList(start, words.size()));
+    }
+
+    /**
+     * Words of the brand, and the brand in one word ({@code xiaomi}, {@code redmi}, {@code xiaomiredmi}).
+     */
+    private static Set<String> brandWords(String brand) {
+        Set<String> brandWords = new LinkedHashSet<>();
+        String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(brand);
+        if (normalizedBrand != null) {
+            brandWords.addAll(Arrays.asList(normalizedBrand.split(" ")));
+            brandWords.add(normalizedBrand.replace(" ", ""));
+        }
+        return brandWords;
     }
 
     /**
@@ -293,12 +321,7 @@ public class ProductCommercialNameService {
      * @return the commercial name or {@code null} without consensus
      */
     static String consensusName(String brand, Set<String> references, List<String> offers) {
-        Set<String> brandWords = new LinkedHashSet<>();
-        String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(brand);
-        if (normalizedBrand != null) {
-            brandWords.addAll(Arrays.asList(normalizedBrand.split(" ")));
-            brandWords.add(normalizedBrand.replace(" ", ""));
-        }
+        Set<String> brandWords = brandWords(brand);
         Map<String, Candidate> candidates = new LinkedHashMap<>();
         List<List<Token>> heads = new ArrayList<>();
         for (int offer = 0; offer < offers.size(); offer++) {

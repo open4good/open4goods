@@ -435,7 +435,10 @@ doubt (the current name is kept):
    `MU123SX/A` gives `iPhone 15 Plus`). The part numbers of the product (model
    and alternate models) are read alone first, so that a feed attaching other
    models to the GTIN cannot outvote them (GOU-4032); otherwise they vote with
-   the offer names, resolved by strict majority.
+   the offer names, resolved by strict majority. The first name of the entry
+   is shown without its leading brand, which the label adds (`Xiaomi 15 512 Go`,
+   not `Xiaomi Xiaomi 15 512 Go`), and its lower-case words take a capital
+   (`edge 60 fusion` gives `Motorola Edge 60 Fusion`, GOU-4694).
 3. **Offer consensus**: the head of each offer name is the words after the
    leading brand and generic words (`Smartphone`, `Téléphone mobile`, `Handy`...,
    French, English and German since offer names mix merchant languages, GOU-4418), up to
