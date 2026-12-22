@@ -268,7 +268,7 @@ class EprelCuratedMatchReversibilityTest {
 		});
 	}
 
-	private static AttributeRealtimeAggregationService aggregation() {
+	static AttributeRealtimeAggregationService aggregation() {
 		BrandService brandService = Mockito.mock(BrandService.class);
 		when(brandService.resolve(Mockito.anyString(), Mockito.anyMap()))
 				.thenAnswer(invocation -> new Brand(invocation.getArgument(0, String.class).toUpperCase()));
@@ -277,13 +277,13 @@ class EprelCuratedMatchReversibilityTest {
 				ShippedSourceClasses.RESOLVER);
 	}
 
-	private static EprelCompletionService service(EprelMatchingProperties matching, Instant now,
+	static EprelCompletionService service(EprelMatchingProperties matching, Instant now,
 			List<EprelProduct> records) {
 		return service(matching, now, new FrozenEprelSearchService(records));
 	}
 
 	/** A service whose matched products are refreshed every 2 days and missed ones every 7 days, at {@code now}. */
-	private static EprelCompletionService service(EprelMatchingProperties matching, Instant now,
+	static EprelCompletionService service(EprelMatchingProperties matching, Instant now,
 			EprelSearchService search) {
 		ApiProperties apiProperties = mock(ApiProperties.class);
 		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));

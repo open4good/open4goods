@@ -5,13 +5,28 @@ import static org.open4goods.api.services.completion.EprelTitleReferenceMatching
 import static org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.product;
 import static org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.vertical;
 
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.Mockito;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.api.services.completion.EprelTitleReferenceMatchingTest.FrozenEprelSearchService;
 import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.serialisation.service.SerialisationService;
+import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * Deterministic smartphone references of the EPREL lever 9 (GOU-4047): the 7 cases of the GOU-4025 trial (§4).
@@ -26,6 +41,23 @@ class EprelSmartphoneReferenceMatchingTest {
 
 	private static final String SMARTPHONES = "smartphonestablets20231669";
 	private static final String DISPLAYS = "electronicdisplays";
+
+	private static final Instant NOW = Instant.parse("2026-12-22T03:00:00Z");
+
+	/** Samsung records the alias table gives (prod, connector, 22/12/2026), read by the tests of GOU-4854. */
+	private static final List<EprelProduct> ALIASED_RECORDS = List.of(
+			record("2302932", "Samsung", "SM-A166B/DS", SMARTPHONES),
+			record("2302934", "Samsung", "SM-A165F/DSB", SMARTPHONES),
+			record("2339790", "Samsung", "SM-S931B/DS", SMARTPHONES),
+			record("2339793", "Samsung", "SM-S936B/DS", SMARTPHONES));
+
+	private static VerticalsConfigService realVerticals;
+
+	@BeforeAll
+	static void loadRealVerticals() {
+		realVerticals = new VerticalsConfigService(new SerialisationService(), Mockito.mock(GoogleTaxonomyService.class),
+				new PathMatchingResourcePatternResolver());
+	}
 
 	private static final List<EprelProduct> RECORDS = List.of(
 			record("2785606", "CUBOT", "KINGKONG Dura", SMARTPHONES),
@@ -292,6 +324,147 @@ class EprelSmartphoneReferenceMatchingTest {
 				.as("four digits are no European code").isFalse();
 		assertThat(SmartphoneReferenceMatcher.samsungCode(List.of("SM-A576", "SM-A576BDBDEUE")).model())
 				.isEqualTo("SM-A576B");
+	}
+
+	/** Titles, model and alternate models of the two A16 5G of GOU-4854 (prod, connector, 22/12/2026). */
+	private static Product a16FiveG(String gtin) {
+		if ("8806095781853".equals(gtin)) {
+			return withModels(product(gtin, "SAMSUNG", "SM-A165F/DSB",
+					"Samsung Galaxy A16 5g 4 Go/128 Go Vert (light Green) Double Sim Sm-a166",
+					"Téléphone - SAMSUNG - A16 5G - 128 Go - 4 Go RAM - Vert - Écran 6.7 pouces",
+					"Smartphone A16 5G 128GB 4GB RAM Light Green EU", "Galaxy A16 5G 128 Go - Vert - Débloqué",
+					"Smartphone Samsung A16 5G 128GB 4GB RAM Light Green EU", "Samsung Galaxy A16 5G", "Galaxy A16 5G",
+					"Samsung Galaxy A16 5G 17 cm (6.7\") Double SIM hybride USB Type-C 4 Go 128 Go 5000 mAh Vert"),
+					"SMA166128GREEN", "GO/128", "SM-A166");
+		}
+		return withModels(product(gtin, "SAMSUNG", "SM-A165F/DSB", "Galaxy A16 5G 128 Go - Gris - Débloqué",
+				"Samsung Galaxy A16 5g 17 Cm (6.7\") Double Sim Hybride Usb Type-c 4 Go 128 Go 5000 Mah Gris",
+				"Téléphone - SAMSUNG - Galaxy A16 5G - 6.7 pouces - 128 Go - IP54 Résistant à leau et à la poussière",
+				"Samsung Galaxy A 4Go/128Go - Gris", "Samsung Galaxy A16 5g 4go/128go Gris (light Gray) Double Sim Sm-a166",
+				"Samsung Galaxy A16 5G", "Galaxy A16 5G"), "SM-A165F/DS", "SMA166128GREY", "SM-A166");
+	}
+
+	/**
+	 * GOU-4854: the A16 4G code learned by an A16 5G gives way to its titles, at the next batch and not at its refresh
+	 * day, with or without the conflicting code guard (off in prod). A feed giving {@code SM-A165F/DS}, the start of
+	 * the 4G model, or that model itself, does not bring the 4G record back.
+	 */
+	@ParameterizedTest
+	@CsvSource({ "8806095781853,true", "8806095781853,false", "8806095795768,true", "8806095795768,false" })
+	void titlesNamingAnotherModelOutweighTheCodeOfTheProduct(String gtin, boolean guard) throws Exception {
+		Product a16 = attachedTo("2302934", a16FiveG(gtin));
+
+		assertThat(batch(a16, 1, guard)).as("searched again at once").isTrue();
+		assertThat(a16.getExternalIds().getEprel()).isEqualTo("2302932");
+		assertThat(a16.model()).isNotEqualTo("SM-A165F/DSB");
+		assertThat(a16.getAkaModels()).doesNotContain("SM-A165F/DSB");
+
+		a16.addModel("SM-A165F/DS");
+		assertThat(batch(a16, 2, guard)).as("nothing contradicted: back to the refresh days").isFalse();
+		batch(a16, 73, guard);
+		assertThat(a16.getExternalIds().getEprel()).isEqualTo("2302932");
+		assertThat(a16.model()).isNotEqualTo("SM-A165F/DSB");
+
+		a16.addModel("SM-A165F/DSB");
+		batch(a16, 74, guard);
+		assertThat(a16.getExternalIds().getEprel()).isEqualTo("2302932");
+		assertThat(a16.model()).isNotEqualTo("SM-A165F/DSB");
+		assertThat(a16.getAkaModels()).doesNotContain("SM-A165F/DSB");
+	}
+
+	/** GOU-4854: a matching code, mixed titles or a single voting title contradict nothing. */
+	@Test
+	void codeIsKeptWithoutUnanimousTitles() throws Exception {
+		Product a16FourG = product("8056735029047", "SAMSUNG", "SM-A165F/DSB",
+				"Smartphone Samsung Galaxy A16 4G 128 Go Noir noir", "Smartphone galaxy a16 4G 128GB 4GB Couleur Grise");
+		Product mixed = withModels(product("8806097044369", "SAMSUNG", "SM-S936B/DS",
+				"Smartphone Samsung galaxy s25 rose 6.7 pouces RAM 12 Go stockage 512 Go",
+				"Smartphone galaxy s25 rose 6.7 pouces RAM 12 Go stockage 512 Go", "Samsung Galaxy s25+ 512 Go Rouge",
+				"Samsung Galaxy S25+ SM-S936B/DS"), "SM-S936B", "GO/512", "SM-S936BZRGEUE");
+		Product oneVote = product("8806095781853", "SAMSUNG", "SM-A165F/DSB", "Samsung Galaxy A16 5G",
+				"Samsung Galaxy A 4Go/128Go - Gris");
+
+		assertUnchanged(attachedTo("2302934", a16FourG));
+		assertUnchanged(attachedTo("2339793", mixed));
+		assertUnchanged(attachedTo("2302934", oneVote));
+	}
+
+	/** GOU-4854: the GTIN of the EPREL record proves the model, whatever the titles say. */
+	@Test
+	void codeProvedByTheGtinIsKept() throws Exception {
+		Product a16 = attachedTo("2302934", a16FiveG("8806095781853"));
+		EprelProduct sameGtin = record("2302934", "Samsung", "SM-A165F/DSB", SMARTPHONES);
+		sameGtin.setNumericGtin(8806095781853L);
+		sameGtin.setGtinIdentifier("8806095781853");
+		a16.setEprelDatas(sameGtin);
+
+		assertUnchanged(a16);
+	}
+
+	private static void assertUnchanged(Product product) throws Exception {
+		String eprel = product.getExternalIds().getEprel();
+		String model = product.model();
+		assertThat(batch(product, 1, false)).as("not searched before its refresh day").isFalse();
+		assertThat(product.getExternalIds().getEprel()).isEqualTo(eprel);
+		assertThat(product.model()).isEqualTo(model);
+		if (product.getEprelDatas().getNumericGtin() == null) {
+			batch(product, 73, false);
+			assertThat(product.getExternalIds().getEprel()).isEqualTo(eprel);
+			assertThat(product.model()).isEqualTo(model);
+		}
+	}
+
+	private static Product withModels(Product product, String... akaModels) {
+		product.getAkaModels().addAll(List.of(akaModels));
+		product.getAkaBrands().put("cdiscount.com", product.brand());
+		return product;
+	}
+
+	private static Product attachedTo(String number, Product product) {
+		product.setEprelDatas(ALIASED_RECORDS.stream().filter(r -> number.equals(r.getEprelRegistrationNumber()))
+				.findFirst().orElseThrow());
+		product.getExternalIds().setEprel(number);
+		product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, NOW.toEpochMilli());
+		return product;
+	}
+
+	/** One batch, {@code hours} after {@link #NOW}: the EPREL completion when due, then the real aggregation. */
+	private static boolean batch(Product product, long hours, boolean conflictingCodeGuard) throws Exception {
+		VerticalConfig smartphones = realVerticals.getConfigById("smartphones");
+		EprelCompletionService service = EprelCuratedMatchReversibilityTest.service(
+				matching(p -> p.setConflictingCodeGuard(conflictingCodeGuard)), NOW.plusSeconds(hours * 3600),
+				new PrefixEprelSearchService(ALIASED_RECORDS));
+		boolean searched = service.process(smartphones, product);
+		product.setVertical(smartphones.getId());
+		EprelCuratedMatchReversibilityTest.aggregation().onProduct(product, smartphones);
+		return searched;
+	}
+
+	/** The frozen search, plus the exact search of long names and the prefix search of the real one. */
+	static class PrefixEprelSearchService extends FrozenEprelSearchService {
+
+		private final List<EprelProduct> records;
+
+		PrefixEprelSearchService(List<EprelProduct> records) {
+			super(records);
+			this.records = records;
+		}
+
+		@Override
+		public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories) {
+			return Stream.<Supplier<List<EprelProduct>>>of(
+					() -> records.stream().filter(r -> gtin.equals(r.getGtinIdentifier())).toList(),
+					() -> first(models, model -> searchByExactModel(model, eprelCategories)),
+					() -> super.search(gtin, models, eprelCategories),
+					() -> first(models, model -> model.length() < 7 ? List.of()
+							: records.stream().filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT)
+									.startsWith(model.toLowerCase(Locale.ROOT))).toList()))
+					.map(Supplier::get).filter(results -> !results.isEmpty()).findFirst().orElse(List.of());
+		}
+
+		private static List<EprelProduct> first(List<String> models, Function<String, List<EprelProduct>> search) {
+			return models.stream().map(search).filter(results -> !results.isEmpty()).findFirst().orElse(List.of());
+		}
 	}
 
 	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {

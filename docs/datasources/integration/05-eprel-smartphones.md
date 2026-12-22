@@ -203,6 +203,12 @@ pas seulement les smartphones.
    fourni par un flux reste prioritaire. Le modèle résolu par une table prouve la fiche, pas une référence du
    produit : il ne remplace pas le modèle du catalogue, seul un GTIN ou un modèle du catalogue égal le fait
    (GOU-4692). Maintenance annuelle décrite en tête du fichier.
+   **Titres contre code (GOU-4854)** : quand au moins 2 titres d'offres votent et nomment tous le même modèle d'une
+   table, un `MODEL` ou un modèle alternatif qui est le code exact d'un autre modèle de cette table est oublié avant
+   la recherche, et la fiche est recherchée dès le batch suivant, sans attendre son jour de rafraîchissement. Sans
+   cela, un Galaxy A16 5G qui portait `SM-A165F/DSB` retrouvait à chaque passage la fiche du A16 4G. Un titre
+   divergent ou ambigu, un code partagé par deux entrées (`Gen.6` et `Gen.6+` de Fairphone), une référence
+   commerciale Apple (`MU163ZD/A`) ou une fiche EPREL prouvée par le GTIN ne changent rien.
    **Table Samsung (GOU-4685)** : `eprel-model-aliases/smartphones/samsung.yml`, les 30 smartphones Samsung
    d'EPREL (`SM-A`, `SM-F`, `SM-G`, `SM-S`, lus le 2026-12-20), nom lu sur la page support Samsung France de
    chaque code. Un nom vendu en 4G et en 5G (Galaxy A16, A17) n'est reconnu qu'avec le réseau ; les Galaxy S24
