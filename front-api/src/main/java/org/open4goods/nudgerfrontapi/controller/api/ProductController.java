@@ -989,7 +989,7 @@ public class ProductController {
         LOGGER.info("Entering determineSortableValueType(field={})", field);
         return switch (field) {
         case price, offersCount -> VALUE_TYPE_NUMERIC;
-		case brand, model -> VALUE_TYPE_TEXT;
+		case brand -> VALUE_TYPE_TEXT;
 		default -> throw new IllegalArgumentException("Unexpected value: " + field);
         };
     }

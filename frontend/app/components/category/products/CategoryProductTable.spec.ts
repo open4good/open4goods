@@ -241,17 +241,31 @@ describe('CategoryProductTable', () => {
     )
     expect(wrapper.emitted('update:sort-order')?.[0]?.[0]).toBe('asc')
 
-    table.vm.$emit('update:sort-by', [{ key: 'model', order: 'desc' }])
-    expect(wrapper.emitted('update:sort-field')?.[1]?.[0]).toBe(
-      'attributes.referentielAttributes.MODEL'
-    )
-    expect(wrapper.emitted('update:sort-order')?.[1]?.[0]).toBe('desc')
-
     table.vm.$emit('update:sort-by', [{ key: 'impactScore' }])
-    expect(wrapper.emitted('update:sort-field')?.[2]?.[0]).toBe(
+    expect(wrapper.emitted('update:sort-field')?.[1]?.[0]).toBe(
       ECOSCORE_RELATIVE_FIELD
     )
-    expect(wrapper.emitted('update:sort-order')?.[2]?.[0]).toBe('asc')
+    expect(wrapper.emitted('update:sort-order')?.[1]?.[0]).toBe('asc')
+  })
+
+  // GOU-4871: the API cannot sort on MODEL.
+  it('shows the model without offering to sort on it', async () => {
+    const wrapper = await mountTable({
+      products: [buildProduct({ identity: { model: 'QE55' } })],
+    })
+
+    const table = wrapper.getComponent(VDataTableStub)
+    const headers = table.props('headers') as Array<{
+      key: string
+      sortable: boolean
+    }>
+    const items = table.props('items') as Array<{ model: string }>
+
+    expect(headers.find(header => header.key === 'model')?.sortable).toBe(false)
+    expect(items[0]!.model).toBe('QE55')
+
+    table.vm.$emit('update:sort-by', [{ key: 'model', order: 'desc' }])
+    expect(wrapper.emitted('update:sort-field')).toBeUndefined()
   })
 
   it('hides the internal Vuetify footer for external pagination', async () => {

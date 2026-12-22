@@ -95,6 +95,13 @@ and Elasticsearch rejects the whole search, which made every sorted listing
 return a 500 (GOU-1940). `ProductRepositorySortTieBreakIT` checks both against
 the production mapping.
 
+The same rule holds for every field `/products/fields/sortable/{verticalId}`
+lists: a leaf with doc values. `MODEL` has none, so it is not a sort field
+(400), and a shared filter (`globalTechnicalFilters`) on an attribute the
+vertical does not configure is listed neither as a sort nor as a filter
+(GOU-4871). `SearchServiceAggregationBoundTest` checks every vertical. The
+category page falls back on its default sort when a link carries another field.
+
 When the ImpactScore leads the sort, a script key
 (`ProductRepository.currentImpactScoreSort`) comes first: products rated with
 their vertical's current methodology, then stale scores and unrated products,

@@ -1085,7 +1085,6 @@
         "fields": {
           "brand": "Brand",
           "impactScore": "Impact score",
-          "model": "Model",
           "offersCount": "Number of offers",
           "price": "Lowest price"
         },
@@ -4548,7 +4547,7 @@
       },
       "otherSorts": {
         "title": "Other sorts",
-        "p1": "You can choose another criterion, in ascending or descending order: price, number of offers, brand, model, date added or updated, Impact Score and its detailed criteria, or a technical characteristic of the category (for example screen size or energy use).",
+        "p1": "You can choose another criterion, in ascending or descending order: price, number of offers, brand, Impact Score and its detailed criteria, or a technical characteristic of the category (for example screen size or energy use).",
         "p2": "The price used for sorting is the lowest price among the offers for the product, new and used together. The number of offers counts the offers of listed merchants: it does not measure sales.",
         "p3": "Products for which the chosen criterion is not known are placed at the end of the list."
       },

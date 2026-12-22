@@ -21,8 +21,6 @@ const SORT_FIELD_TRANSLATION_KEYS: Record<string, string> = {
   offersCount: 'category.products.sort.fields.offersCount',
   'attributes.referentielAttributes.BRAND':
     'category.products.sort.fields.brand',
-  'attributes.referentielAttributes.MODEL':
-    'category.products.sort.fields.model',
   [ECOSCORE_RELATIVE_FIELD]: 'category.products.sort.fields.impactScore',
 }
 

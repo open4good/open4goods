@@ -280,7 +280,8 @@ const headers = computed(() => [
   {
     key: 'model',
     title: t('category.products.headers.model'),
-    sortable: true,
+    // MODEL has no doc_values in the index: the API rejects this sort (GOU-4871).
+    sortable: false,
     minWidth: 200,
   },
   {
@@ -311,7 +312,6 @@ const headers = computed(() => [
 
 const staticSortHeaderToFieldMapping: Record<string, string> = {
   brand: 'attributes.referentielAttributes.BRAND',
-  model: 'attributes.referentielAttributes.MODEL',
   impactScore: ECOSCORE_RELATIVE_FIELD,
   bestPrice: 'price.minPrice.price',
   offersCount: 'offersCount',

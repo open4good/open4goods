@@ -2,7 +2,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { useNuxtApp, useRuntimeConfig } from '#app'
+import { useNuxtApp, useRouter, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 
@@ -43,6 +43,8 @@ const products = {
   aggregations: [],
 }
 const filterOptions = { global: [], impact: [], technical: [] }
+const NO_SORT_OPTIONS = { global: [], impact: [], technical: [] }
+let sortOptions: object = NO_SORT_OPTIONS
 
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: () => ({
@@ -60,8 +62,10 @@ mockNuxtImport('useAsyncData', () => async (key: string) => ({
   data: ref(asyncData(key)),
   error: ref(null),
 }))
-mockNuxtImport('useLazyAsyncData', () => () => ({
-  data: ref(filterOptions),
+mockNuxtImport('useLazyAsyncData', () => (key: string) => ({
+  data: ref(
+    key.startsWith('category-sort-options') ? sortOptions : filterOptions
+  ),
   execute: vi.fn().mockResolvedValue(undefined),
   status: ref('success'),
 }))
@@ -212,6 +216,78 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
       expect(vm.viewMode).toBe('table')
       expect(vm.searchTerm).toBe('')
       expect(await searchQueries()).toEqual([])
+    })
+  })
+
+  // GOU-4871: the API refuses a sort on a field it does not list; an older link must still show the list.
+  describe('tri du hash', () => {
+    const MODEL = 'attributes.referentielAttributes.MODEL'
+    const PRICE = 'price.minPrice.price'
+    const DEFAULT_SORT = [{ field: 'scores.ECOSCORE.value', order: 'desc' }]
+    const sortHash = (field: string) =>
+      buildCategoryHash({
+        view: 'table',
+        sort: { sorts: [{ field, order: 'asc' }] },
+      })
+    const sentSorts = async () => {
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await flushPromises()
+      return csrfFetchMock.mock.calls
+        .filter(([url]) => url === '/api/products/cards')
+        .map(
+          ([, options]) =>
+            (options as { body: { sort?: { sorts: unknown } } }).body.sort
+              ?.sorts
+        )
+    }
+
+    beforeEach(() => {
+      sortOptions = {
+        global: [{ mapping: PRICE }],
+        impact: [{ mapping: 'scores.ECOSCORE.value' }],
+        technical: [],
+      }
+    })
+
+    afterEach(() => {
+      sortOptions = NO_SORT_OPTIONS
+    })
+
+    it('revient au tri par défaut quand le champ n’est pas triable', async () => {
+      const wrapper = await mountPage(false, null, sortHash(MODEL))
+      const sorts = await sentSorts()
+
+      expect((wrapper.vm as unknown as { viewMode: string }).viewMode).toBe(
+        'table'
+      )
+      expect(sorts.length).toBeGreaterThan(0)
+      sorts.forEach(sort => expect(sort).toEqual(DEFAULT_SORT))
+    })
+
+    it('y revient aussi quand le lien est ouvert dans la page, sans ajouter d’entrée à l’historique', async () => {
+      await mountPage(false)
+      await sentSorts()
+      csrfFetchMock.mockClear()
+      const push = vi.spyOn(useRouter(), 'push')
+      const replace = vi.spyOn(useRouter(), 'replace')
+
+      window.location.hash = sortHash(MODEL)
+      window.dispatchEvent(new Event('hashchange'))
+      await vi.waitFor(() => expect(csrfFetchMock).toHaveBeenCalled(), 2000)
+      const sorts = await sentSorts()
+
+      expect(sorts.length).toBeGreaterThan(0)
+      sorts.forEach(sort => expect(sort).toEqual(DEFAULT_SORT))
+      expect(replace).toHaveBeenCalled()
+      expect(push).not.toHaveBeenCalled()
+      push.mockRestore()
+      replace.mockRestore()
+    })
+
+    it('garde un champ triable', async () => {
+      await mountPage(false, null, sortHash(PRICE))
+
+      expect(await sentSorts()).toContainEqual([{ field: PRICE, order: 'asc' }])
     })
   })
 
