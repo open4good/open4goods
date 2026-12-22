@@ -132,6 +132,9 @@ class ProductRepositorySourceProjectionIT {
         Product single = repository.getByIdWithoutEmbedding(ID);
         Map<String, Product> multi = repository.multiGetByIdWithoutEmbedding(List.of(ID, ID + 1));
 
+        // Each id reads its own product: a query that matched every product would give the same one twice
+        assertThat(single.getId()).isEqualTo(ID);
+        assertThat(repository.getByIdWithoutEmbedding(ID + 1).getId()).isEqualTo(ID + 1);
         assertThat(multi).hasSize(2);
         for (Product product : Stream.concat(Stream.of(single), multi.values().stream()).toList()) {
             assertThat(product.getEmbedding()).isNull();

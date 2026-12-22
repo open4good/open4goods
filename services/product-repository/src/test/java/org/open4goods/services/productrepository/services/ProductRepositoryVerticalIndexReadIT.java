@@ -93,6 +93,7 @@ class ProductRepositoryVerticalIndexReadIT {
     void scoreCountsAndRangeOfTheVerticalGenerationReadTheVerticalIndex() {
         assertThat(global.countMainIndexHavingScore("ECOSCORE", "tv")).isEqualTo(2L);
         assertThat(routed.countMainIndexHavingScore("ECOSCORE", "tv")).isEqualTo(3L);
+        assertThat(global.countMainIndexHavingScoreWithFilters("ECOSCORE", "tv")).isEqualTo(2L);
         assertThat(routed.countMainIndexHavingScoreWithFilters("ECOSCORE", "tv")).isEqualTo(3L);
         assertThat(global.countMainIndexHavingScoreThreshold("ECOSCORE", "tv", SubsetCriteriaOperator.GREATER_THAN, 4.5))
                 .isZero();
