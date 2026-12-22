@@ -100,6 +100,46 @@ export const expectAlternativesTheme = async (page: Page, theme: Theme) => {
     .toEqual([THEME_CLASSES[theme]])
 }
 
+// Stop colour that only one of the two header logos holds: a filled `src` of the other theme is a defect too.
+const LOGO_STOPS = { light: '00d19f', dark: '00de9f' } as const
+const LOGO_SELECTOR = 'img.main-logo'
+
+/**
+ * Logo of the header (GOU-4894): the server HTML carries it, in the theme the server rendered, and hydration keeps
+ * that `src`. A dark system without cookie gets the light one from the server, then the dark one with the page.
+ */
+const headerLogo = async ({ page, theme, html }: Visit) => {
+  // Parsed, not matched: the server writes the quotes of the data URI as entities.
+  const serverSrc = await page.evaluate(
+    ([source, selector]) =>
+      new DOMParser()
+        .parseFromString(source, 'text/html')
+        .querySelector(selector)
+        ?.getAttribute('src') ?? null,
+    [html, LOGO_SELECTOR] as const
+  )
+  const serverTheme = html.includes(`v-application ${THEME_CLASSES.dark}`)
+    ? 'dark'
+    : 'light'
+  expectServerTheme(html, serverTheme)
+  expect(serverSrc, 'logo of the server HTML').toContain(
+    LOGO_STOPS[serverTheme]
+  )
+
+  await expectWholePage(page, theme)
+  const logo = page.locator(LOGO_SELECTOR)
+  await expect(logo).toHaveCount(1)
+  if (serverTheme === theme) {
+    expect(await logo.getAttribute('src')).toBe(serverSrc)
+  } else {
+    await expect(logo).toHaveAttribute('src', new RegExp(LOGO_STOPS[theme]))
+  }
+  expect(
+    await logo.evaluate(image => (image as HTMLImageElement).naturalWidth),
+    'logo decoded'
+  ).toBeGreaterThan(0)
+}
+
 const themeCookie = async (page: Page) =>
   (await page.context().cookies()).find(cookie => cookie.name === THEME_COOKIE)
     ?.value ?? null
@@ -1066,6 +1106,11 @@ export const CHECKS = {
   lightSystem: {
     title: 'a light system stays light, no cookie stored',
     run: lightSystem,
+  },
+  headerLogo: {
+    title: 'the server HTML carries the header logo, kept at hydration',
+    run: headerLogo,
+    readsHtml: true,
   },
   lateScopes: {
     title: 'sections hydrated late keep the scoped styles of the page',

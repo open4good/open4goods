@@ -195,6 +195,19 @@ const COVERAGE: Array<{
     states: ['light cookie, dark system', 'dark cookie'],
   },
   {
+    // Header logo in the server HTML (GOU-4894).
+    checks: ['headerLogo'],
+    paths: ['/blog'],
+    viewports: [PHONE, DESKTOP],
+    states: ['light cookie', 'dark cookie'],
+  },
+  {
+    checks: ['headerLogo'],
+    paths: ['/'],
+    viewports: [PHONE, DESKTOP],
+    states: ['no cookie, dark system'],
+  },
+  {
     checks: ['homeChips'],
     paths: ['/'],
     viewports: [PHONE, DESKTOP],

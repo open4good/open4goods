@@ -12,6 +12,9 @@ import {
   type ThemeName,
 } from '~~/shared/constants/theme'
 
+import darkLogoUrl from '../assets/themes/dark/logo-brand-gradient.svg'
+import lightLogoUrl from '../assets/themes/light/logo.svg'
+
 export type ThemedAssetIndex = Record<string, string>
 export type ThemedAssetLoaderIndex = Record<string, () => Promise<string>>
 
@@ -21,6 +24,13 @@ const rawAssetLoaders = import.meta.glob(
     import: 'default',
   }
 ) as Record<string, () => Promise<string>>
+
+// The logos are part of the entry, so that the server HTML and the hydration both have their URL at the first render
+// (GOU-4894). Only them: an eager asset weighs on every page.
+const logoIndex: ThemedAssetIndex = {
+  'light/logo.svg': lightLogoUrl,
+  'dark/logo-brand-gradient.svg': darkLogoUrl,
+}
 
 const normalizePath = (filePath: string): string =>
   filePath
@@ -189,9 +199,22 @@ export const useThemeAsset = (assetKey: MaybeRef<ThemeAssetKey>) => {
   return assetUrl
 }
 
-export const useLogoAsset = () => useThemeAsset('logo')
+const useLogoUrl = (assetKey: 'logo' | 'footerLogo') => {
+  const themeName = useCurrentThemeName()
 
-export const useFooterLogoAsset = () => useThemeAsset('footerLogo')
+  return computed(
+    () =>
+      resolveThemedAssetUrlFromIndex(
+        resolveThemeAssetPath(assetKey, themeName.value) ?? [],
+        themeName.value,
+        logoIndex
+      ) ?? ''
+  )
+}
+
+export const useLogoAsset = () => useLogoUrl('logo')
+
+export const useFooterLogoAsset = () => useLogoUrl('footerLogo')
 
 export const useFaviconAsset = () => useThemeAsset('favicon')
 

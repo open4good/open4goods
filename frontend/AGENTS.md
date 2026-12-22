@@ -37,7 +37,7 @@
 - `app/layouts/`, `app/stores/`, `app/plugins/`, `app/assets/`, `app/utils/` - Follow Nuxt conventions.
 - `server/` - Nuxt server routes and middleware that wrap OpenAPI clients.
 - `shared/` - Code shared between client and server (generated clients, utils, constants).
-- Theme-scoped visuals (logos, hero/parallax backgrounds, textures) live under `app/assets/themes/<theme>/` with `common/` fallbacks-resolve them via `useThemedAsset`/`useThemeAsset` so light/dark switching stays consistent. `PageHeader` draws no background (DA v1 banner): a themed asset is resolved lazily, after hydration, so never use one for an above-the-fold image (late LCP element, GOU-3586).
+- Theme-scoped visuals (logos, hero/parallax backgrounds, textures) live under `app/assets/themes/<theme>/` with `common/` fallbacks-resolve them via `useThemedAsset`/`useThemeAsset` so light/dark switching stays consistent. `PageHeader` draws no background (DA v1 banner): a themed asset is resolved lazily, after hydration, so never use one for an above-the-fold image (late LCP element, GOU-3586). Exception: the header and footer logos (`useLogoAsset`, `useFooterLogoAsset`) are static imports in the entry, so the server HTML carries the header logo (GOU-4894); add no other asset there.
 
 ## Coding Conventions
 
@@ -247,6 +247,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
     colour, white frame of product photos, energy classes, note pastilles, active chip on the gradient, loaders). Same
     check on `/televiseurs`, a sub-category and a product page from a dark system without cookie, after scrolling, and
     on any element left with `v-theme--nudger-v1` (GOU-4086).
+  - Header logo (GOU-4894), `/blog` with a light or dark cookie and the home page from a dark system without cookie, at
+    390 and 1440 px: when the server HTML has no logo or the one of the other theme, or when the hydrated page does not
+    show the logo of its theme.
   - Page banner: see `docs/design/bandeau-en-tete.md` and the "Page banner" rule above.
 - `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
   `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
