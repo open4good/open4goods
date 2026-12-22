@@ -9,6 +9,12 @@ const ARTICLE_PATH = '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
 const ARTICLE_WITH_IMAGE_PATH = '/blog/impact-ecologique-des-televiseurs'
 const GUIDE_PATH = '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir'
 
+/**
+ * An H2 of the text. A widget title keeps its own style: the TV size calculator opens the article with an
+ * H2 (GOU-4617). Its id comes from Vue useId() (`…-v-0-1-4`), as in blog-mdc-render.spec.ts.
+ */
+const PROSE_H2 = '.docs-prose h2[id]:not([id*="-v-"])'
+
 const TEXT_PROPERTIES = ['fontSize', 'lineHeight', 'color'] as const
 const TITLE_PROPERTIES = [
   'fontSize',
@@ -42,7 +48,7 @@ const proseStyles = async (page: Page, path: string) => {
   await page.goto(path)
   return {
     text: await readStyles(page, '.docs-prose p', TEXT_PROPERTIES),
-    title: await readStyles(page, '.docs-prose h2', TITLE_PROPERTIES),
+    title: await readStyles(page, PROSE_H2, TITLE_PROPERTIES),
   }
 }
 

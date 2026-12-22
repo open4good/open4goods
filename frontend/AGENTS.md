@@ -308,9 +308,11 @@ list state, and a guide without title falls back on `humanizeSlug`.
   filter, GOU-4210, read `text.secondary`, never #00DE9F; the filter shows its check).
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) runs on the default build. It fails when the title,
   meta, canonical or JSON-LD of 5 articles are missing, when the H2/H3 anchors (body and served
-  `toc`, GOU-3388) do not match, on a 404 or a `Hydration` message, when the product widgets or the
-  TV size calculator are missing, when an in-app navigation does not load the article through
-  `/api/blog/articles` (parsed body, no `body`), and on a body hidden without JavaScript. It fails too
+  `toc`, widget titles aside, GOU-3388) do not match, on a 404 or a `Hydration` message, when the
+  product widgets or the TV size calculator are missing, when the calculator title is not the first
+  heading of the article, an H2 at the size of an H3 (GOU-4617), when an in-app navigation does not
+  load the article through `/api/blog/articles` (parsed body, no `body`), and on a body hidden without
+  JavaScript. It fails too
   when the server HTML of an article preloads another image than its featured image, with other URLs
   than its `<img>`, or renders a widget card image eager or with a high fetch priority (GOU-4313):
   the widgets render `CategoryProductCardGrid` with `priority-count="0"`. On the TV size article it fails

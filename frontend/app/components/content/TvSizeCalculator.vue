@@ -4,9 +4,14 @@
     :aria-labelledby="titleId"
     data-test="tv-size-calculator"
   >
-    <h3 :id="titleId" class="tv-size-calculator__title">
+    <component
+      :is="`h${headingLevel}`"
+      :id="titleId"
+      class="tv-size-calculator__title"
+      data-test="tv-size-title"
+    >
       {{ t('blog.tvSizeCalculator.title') }}
-    </h3>
+    </component>
 
     <div class="tv-size-calculator__form">
       <div class="tv-size-calculator__field">
@@ -121,7 +126,7 @@ import {
 
 /**
  * Viewing distance → TV size calculator (GOU-2713), used in a blog article through
- * `::tv-size-calculator{default-distance="3" default-resolution="4k"}`
+ * `::tv-size-calculator{default-distance="3" default-resolution="4k" heading-level="3"}`
  * (see shared/utils/blog-product-widget.ts). The default result is computed during setup, so it is
  * in the SSR HTML; the inputs recompute it reactively on the client.
  */
@@ -129,10 +134,13 @@ const props = withDefaults(
   defineProps<{
     defaultDistance?: number
     defaultResolution?: TvResolution
+    /** Title level, for the heading outline of the page: 2 before the first H2. Same look. */
+    headingLevel?: 2 | 3
   }>(),
   {
     defaultDistance: TV_DISTANCE_DEFAULT_M,
     defaultResolution: TV_DEFAULT_RESOLUTION,
+    headingLevel: 3,
   }
 )
 
@@ -243,6 +251,8 @@ const onLinkClick = () => track('clic_sous_categorie')
 
   &__title
     margin: 0 0 var(--space-12)
+    // Size of a `.docs-prose h3` at both levels: an h2 of the article is bigger (GOU-4617).
+    font-size: clamp(1.3rem, 2vw, 1.6rem)
 
   &__form
     display: flex
