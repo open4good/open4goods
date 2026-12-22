@@ -81,7 +81,7 @@
     "@nuxt/scripts": "1.4.1",
     "@nuxt/test-utils": "4.5.0",
     "@nuxtjs/device": "4.0.0",
-    "@nuxtjs/i18n": "10.6.0",
+    "@nuxtjs/i18n": "10.8.0",
     "@nuxtjs/plausible": "3.0.2",
     "@nuxtjs/robots": "6.2.4",
     "@nuxtjs/seo": "5.3.16",
