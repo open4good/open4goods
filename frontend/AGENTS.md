@@ -262,7 +262,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/client-tools.spec.ts` (GOU-4843) fails when a bare `$fetch` of the app posts without its CSRF token, when
-  the service worker leaves its precache empty, or when the barcode scanner does not open on a phone.
+  the service worker leaves its precache empty, when a navigation without network does not show the offline page
+  (`server/routes/offline.get.ts`) with its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does
+  not open on a phone.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
@@ -516,7 +518,8 @@ Every downstream call should be wrapped in a thin service that:
 - Server-side admin routes (e.g. `/api/metriks/**`) must call
   `requireAdminAccess(event)` from `server/utils/auth.ts` instead of trusting
   an unverified JWT: it checks the cookie named by
-  `config.public.tokenCookieName`, verifies its HS256 signature, and checks
+  `config.public.tokenCookieName`, verifies its HS256 signature and
+  `token_use=access` (a refresh token is refused, GOU-4893), and checks
   `hasAdminAccess` on the `roles` claim, throwing 401/403 without a body
   otherwise.
 - Session renewal (GOU-4887): the session cookies are `httpOnly`, never read them with `useCookie` in the browser. The

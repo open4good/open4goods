@@ -146,6 +146,28 @@ describe('GET /_beta-access/check', () => {
     expect(response.location).toMatch(/^\/auth\/google\?redirect=/u)
   })
 
+  it('refuses a refresh token sent as access token, and does not renew it', async () => {
+    const refreshToken = signAccessToken({
+      roles: ['ROLE_BETA_ACCESS'],
+      token_use: undefined,
+      exp: inOneHour(),
+    })
+    const cookie = accessCookie(refreshToken, true)
+
+    const page = await callRoute(handler, CHECK_URL, {
+      ...BROWSER_NAVIGATION,
+      cookie,
+    })
+    const json = await callRoute(handler, CHECK_URL, {
+      accept: 'application/json',
+      cookie,
+    })
+
+    expect(page.status).toBe(302)
+    expect(page.location).toMatch(/^\/auth\/google\?redirect=/u)
+    expect(json.status).toBe(401)
+  })
+
   it('refuses a valid session without the beta role (403)', async () => {
     const token = signAccessToken({
       roles: ['ROLE_SITEEDITOR', 'XWIKIADMINGROUP'],

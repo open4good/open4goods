@@ -26,7 +26,9 @@ Additional properties configure token generation:
 
 Only access tokens carry the claim `token_use=access`, and `POST /auth/refresh` answers 401 to any token that holds it:
 a stolen access token cannot become a longer session (GOU-4884). A refresh token never carries it. The token comes in the
-cookie `refresh-token`; without it, or empty, the answer is 401 too (GOU-4887).
+cookie `refresh-token`; without it, or empty, the answer is 401 too (GOU-4887). The other way round, a `Bearer` token
+without `token_use=access` is refused (401) on every path: a refresh token only renews a session (GOU-4893). The Nuxt
+server applies the same rule to its session cookie, so front-api is deployed before the frontend, or with it.
 
 The Metriks workflow reads `/api/metriks/**` with its own key, `front.security.metriks-key` (GOU-4498), sent raw in
 the `Authorization` header (`curl -H "Authorization: $KEY" .../api/metriks/<segment>`). The key grants

@@ -54,7 +54,11 @@ test('a navigation without network shows the offline page', async ({
   await context.setOffline(true)
   await page.goto('/contact')
 
-  await expect(page).toHaveTitle('Nudger – Offline')
+  await expect(page).toHaveTitle('Hors ligne | Nudger')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Vous êtes hors ligne' })
+  ).toBeVisible()
 })
 
 test.describe('on a phone', () => {

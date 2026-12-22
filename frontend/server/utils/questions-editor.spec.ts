@@ -20,7 +20,12 @@ const token = (roles: string[], amr = 'pwd') => {
   const enc = (o: object) =>
     Buffer.from(JSON.stringify(o)).toString('base64url')
   const head = enc({ alg: 'HS256' })
-  const body = enc({ roles, amr, exp: Math.floor(Date.now() / 1000) + 600 })
+  const body = enc({
+    roles,
+    amr,
+    token_use: 'access',
+    exp: Math.floor(Date.now() / 1000) + 600,
+  })
   const sig = createHmac('sha256', 'secret')
     .update(`${head}.${body}`)
     .digest('base64url')

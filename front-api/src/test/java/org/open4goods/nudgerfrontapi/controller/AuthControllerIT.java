@@ -2,6 +2,7 @@ package org.open4goods.nudgerfrontapi.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -62,6 +63,9 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 
 class AuthControllerIT {
+
+    /** Needs an authentication, whatever its roles. */
+    private static final String PROTECTED_PATH = "/v3/api-docs";
 
     @Autowired
     private MockMvc mockMvc;
@@ -137,7 +141,7 @@ class AuthControllerIT {
     }
 
     @Test
-    void accessTokenOfAGoogleSessionCannotBeRefreshedWhileItsRefreshTokenCan() throws Exception {
+    void tokensOfAGoogleSessionAreNotInterchangeable() throws Exception {
         given(googleIdentityService.verify("valid-id-token", "expected-nonce"))
                 .willReturn(new GoogleIdentity("owner@example.com", List.of("ROLE_SITEEDITOR")));
         var login = mockMvc.perform(post("/auth/google")
@@ -147,17 +151,31 @@ class AuthControllerIT {
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
 
-        assertRefreshRefused(login.getCookie("access-token").getValue());
-        assertRefreshed(login.getCookie("refresh-token").getValue());
+        assertNotInterchangeable(login.getCookie("access-token").getValue(),
+                login.getCookie("refresh-token").getValue());
     }
 
     @Test
-    void accessTokenOfAPasswordSessionCannotBeRefreshedWhileItsRefreshTokenCan() throws Exception {
+    void tokensOfAPasswordSessionAreNotInterchangeable() throws Exception {
         var auth = new UsernamePasswordAuthenticationToken("user", "N/A",
                 List.of(new SimpleGrantedAuthority("ROLE_SITEEDITOR")));
 
-        assertRefreshRefused(jwtService.generateAccessToken(auth));
-        assertRefreshed(jwtService.generateRefreshToken(auth));
+        assertNotInterchangeable(jwtService.generateAccessToken(auth), jwtService.generateRefreshToken(auth));
+    }
+
+    /** The validator of {@code token_use} comes on top of the default ones: the expiry is still checked. */
+    @Test
+    void expiredAccessTokenDoesNotAuthenticate() throws Exception {
+        Instant issuedAt = Instant.now().minus(Duration.ofHours(1));
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .subject("owner@example.com")
+                .claim("token_use", "access")
+                .issuedAt(issuedAt)
+                .expiresAt(issuedAt.plus(Duration.ofMinutes(30)))
+                .build();
+
+        assertBearer(jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue(), 401);
     }
 
     @Test
@@ -248,6 +266,25 @@ class AuthControllerIT {
                 .andExpect(cookie().maxAge("refresh-token", 0))
                 .andReturn();
         assertSecureAndSameSite(result.getResponse().getHeaders("Set-Cookie"));
+    }
+
+    /** The access token authenticates and cannot renew the session, the refresh token does the opposite. */
+    private void assertNotInterchangeable(String access, String refresh) throws Exception {
+        assertBearer(access, 200);
+        assertRefreshRefused(access);
+        assertBearer(refresh, 401);
+        // front-api sets this cookie but never reads it: neither token authenticates through it.
+        mockMvc.perform(get(PROTECTED_PATH).cookie(new Cookie("access-token", access)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(PROTECTED_PATH).cookie(new Cookie("access-token", refresh)))
+                .andExpect(status().isUnauthorized());
+        assertRefreshed(refresh);
+    }
+
+    /** Through the real security chain and its decoder, which {@code jwt()} of spring-security-test bypasses. */
+    private void assertBearer(String token, int expectedStatus) throws Exception {
+        mockMvc.perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().is(expectedStatus));
     }
 
     private void assertRefreshRefused(String token) throws Exception {
