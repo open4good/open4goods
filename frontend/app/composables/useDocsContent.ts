@@ -68,6 +68,11 @@ const useShowContentDrafts = (): boolean => {
 }
 
 const useSafeRequestURL = (): URL | null => {
+  // Asked, not only caught: Nuxt logs NUXT_E1001 for a composable called without its context (a call after an await).
+  if (import.meta.server && !tryUseNuxtApp()) {
+    return null
+  }
+
   try {
     return useRequestURL()
   } catch {

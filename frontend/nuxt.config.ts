@@ -54,6 +54,8 @@ const manifestFile = new URL('./app/public/site.webmanifest', import.meta.url)
 const nudgerManifest = JSON.parse(
   readFileSync(manifestFile, 'utf-8')
 ) as ManifestOptions
+// Not `webmanifest`: the PWA plugin adds the manifest itself. Listed twice with two revisions, since Nitro copies the
+// source file before the service worker is generated (Nuxt 4.7), Workbox rejects the whole precache (GOU-4843).
 const PRECACHE_EXTENSIONS = [
   'js',
   'css',
@@ -63,7 +65,6 @@ const PRECACHE_EXTENSIONS = [
   'svg',
   'webp',
   'json',
-  'webmanifest',
   'woff2',
 ]
 const PRECACHE_PATTERN = `**/*.{${PRECACHE_EXTENSIONS.join(',')}}`
@@ -231,7 +232,7 @@ const VENDOR_CHUNK_MATCHERS = [
   },
 ]
 
-const styleChunkName = createStyleChunkResolver()
+const styleChunks = createStyleChunkResolver()
 
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
@@ -587,6 +588,7 @@ export default defineNuxtConfig({
     plugins: [
       // One module per @mdi/js icon: the paths leave the entry chunk (GOU-4343).
       mdiIconModulesPlugin,
+      styleChunks.plugin,
       ...(process.env.NODE_ENV !== 'production'
         ? [
             VueMcp(),
@@ -597,21 +599,33 @@ export default defineNuxtConfig({
         : []),
     ],
     build: {
+      // Default target of Vite 7, kept: the one of Vite 8 (Safari 16.4, Chrome 111) writes `@media (width>=960px)`,
+      // which Safari 16.0 to 16.3 drops with every rule inside (GOU-4843).
+      target: ['chrome107', 'edge107', 'firefox104', 'safari16.0'],
       cssMinify: 'lightningcss',
       // Per-chunk CSS, grouped into four sheets by `createStyleChunkResolver` (GOU-2849, GOU-2934).
       cssCodeSplit: true,
       chunkSizeWarningLimit: 3000,
-      rollupOptions: {
-        output: {
-          manualChunks(id, meta) {
-            const styleChunk = styleChunkName(id, meta)
-            if (styleChunk) {
-              return styleChunk
-            }
-            const matchedChunk = VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
-              pattern.test(id)
-            )
-            return matchedChunk?.chunkName
+    },
+    // Client only, as the `$initial` group: the server loads its chunks from the disk.
+    $client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                {
+                  name: (id, context) =>
+                    styleChunks.chunkName(id, context) ??
+                    VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
+                      pattern.test(id)
+                    )?.chunkName,
+                },
+                // Nuxt's own group, which it leaves out once an app sets `codeSplitting`. Without it, the entry is cut
+                // into 80 files that every page loads before hydration (GOU-4843).
+                { name: 'entry', tags: ['$initial'] },
+              ],
+            },
           },
         },
       },
@@ -853,6 +867,17 @@ export default defineNuxtConfig({
     },
   },
   hooks: {
+    // Nuxt 4.7 auto-imports `$fetch`, bound once to Nuxt's own client. Without that import, `$fetch` is read from
+    // `globalThis` at each call: the CSRF-aware client of `app/plugins/csrf-fetch.ts`, which the unsafe calls to
+    // `/api` need (contact, feedback, assistant).
+    'imports:sources'(presets) {
+      const index = presets.findIndex(
+        preset => 'from' in preset && preset.from === '#build/fetch'
+      )
+      if (index !== -1) {
+        presets.splice(index, 1)
+      }
+    },
     // The reading sheet, built by Vite before the server bundle, is written into the pages instead of linked
     // (`server/plugins/inline-stylesheets.ts`, GOU-4330): bundle it with the server, from the client output.
     'nitro:config'(nitroConfig) {

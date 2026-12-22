@@ -5,8 +5,8 @@ interface ModuleInfoLike {
   dynamicImporters: readonly string[]
 }
 
-export interface ManualChunkMetaLike {
-  getModuleIds: () => Iterable<string>
+/** Context of a `codeSplitting` group of Rolldown: unlike Rollup's, it does not list the modules. */
+export interface ChunkingContextLike {
   getModuleInfo: (id: string) => ModuleInfoLike | null
 }
 
@@ -50,8 +50,11 @@ const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
 ]
 
 /** Modules the entry and the layouts import statically: their styles are on every page. */
-const collectShellModules = (meta: ManualChunkMetaLike): Set<string> => {
-  const queue = [...meta.getModuleIds()].filter(
+const collectShellModules = (
+  moduleIds: readonly string[],
+  meta: ChunkingContextLike
+): Set<string> => {
+  const queue = moduleIds.filter(
     id =>
       (meta.getModuleInfo(id)?.isEntry ?? false) ||
       (SHELL_MODULE.test(id) && !LIBRARY_MODULE.test(id))
@@ -75,7 +78,7 @@ const collectShellModules = (meta: ManualChunkMetaLike): Set<string> => {
  */
 const collectAreas = (
   id: string,
-  meta: ManualChunkMetaLike,
+  meta: ChunkingContextLike,
   shellModules: Set<string>
 ): Set<Area | 'onDemand'> => {
   // `onDemand`: reached through what the shell loads on demand (GOU-4007).
@@ -173,22 +176,34 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  * demand (the v1 error page, GOU-4007) is not on every page: the styles it
  * alone renders go to `styles-on-demand`, loaded with it, the others keep
  * their usual sheet.
+ *
+ * Rolldown gives a chunk group no list of the modules (Vite 8, GOU-4843): `plugin`, to add to the
+ * Vite plugins, reads it at the end of each build (client, then server), before the chunks are made.
  */
 export const createStyleChunkResolver = () => {
-  let graph: ManualChunkMetaLike['getModuleInfo'] | undefined
-  let shellModules = new Set<string>()
+  let moduleIds: string[] = []
+  let shellModules: Set<string> | undefined
 
-  return (id: string, meta: ManualChunkMetaLike): string | undefined => {
+  const plugin = {
+    name: 'nudger:style-chunks',
+    apply: 'build' as const,
+    buildEnd(this: { getModuleIds: () => Iterable<string> }) {
+      moduleIds = [...this.getModuleIds()]
+      shellModules = undefined
+    },
+  }
+
+  const chunkName = (
+    id: string,
+    meta: ChunkingContextLike
+  ): string | undefined => {
     if (!STYLE_MODULE.test(id) || INLINE_STYLE.test(id)) {
       return undefined
     }
     if (CODE_HIGHLIGHT_STYLE.test(id)) {
       return STYLE_CHUNKS.codeHighlight
     }
-    if (graph !== meta.getModuleInfo) {
-      graph = meta.getModuleInfo
-      shellModules = collectShellModules(meta)
-    }
+    shellModules ??= collectShellModules(moduleIds, meta)
     if (shellModules.has(id)) {
       return STYLE_CHUNKS.core
     }
@@ -199,4 +214,6 @@ export const createStyleChunkResolver = () => {
     }
     return chunkForAreas(areas as Set<Area>, LIBRARY_MODULE.test(id))
   }
+
+  return { chunkName, plugin }
 }

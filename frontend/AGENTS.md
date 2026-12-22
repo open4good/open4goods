@@ -48,7 +48,7 @@
 - Format dates rendered during SSR with an explicit `timeZone` (`Intl.DateTimeFormat`, `getUTC*`): the server runs in UTC and the browser in the user's zone, so an implicit zone causes hydration mismatches.
 - A component hydrated late is defined with `defineLazyHydratedComponent(() => import(...))` (`app/utils/_lazy-hydrated-component.ts`, `hydrateOnVisible` with a 200 px margin by default), not `defineAsyncComponent({ hydrate })`: Vue does not patch classes at hydration, so a section hydrated after a theme change (dark system without cookie, toggle) kept the theme class of the server HTML (`v-theme--nudger-v1` in dark, GOU-4086). The helper hydrates it in the theme the server rendered (`RENDERED_THEME_STATE_KEY`, written by `app/plugins/vuetify-theme.ts`), then lets it follow the page theme once mounted. It renders the section as its root, not in a `VThemeProvider` fragment, so the section root keeps the scoped styles of the parent (GOU-4087).
 - A component hydrated late runs its setup after the app hydration has ended, when Nuxt no longer reads the server payload by default. Its `useAsyncData` passes `getCachedData: getLazyHydrationCachedData` (`app/utils/_lazy-hydration-cached-data.ts`); otherwise it refetches and renders its loading state over the server HTML: "Hydration completed but contains mismatches" (GOU-3778).
-- Unsafe calls (`POST`, etc.) to `/api` that may run during SSR go through the CSRF-aware client of the request, captured at setup (`const { $fetch: csrfFetch } = useNuxtApp()`), not `globalThis.$fetch`, which is swapped on every SSR request. The client (`app/plugins/csrf-fetch.ts`) keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response.
+- Unsafe calls (`POST`, etc.) to `/api` that may run during SSR go through the CSRF-aware client of the request, captured at setup (`const { $fetch: csrfFetch } = useNuxtApp()`), not `globalThis.$fetch`, which is swapped on every SSR request. The client (`app/plugins/csrf-fetch.ts`) keeps working after an `await`, when the ambient Nuxt context is gone (GOU-1226). The server never sets the `csrf_token` cookie: SSR calls use a per-render token kept in `event.context`, and the browser client creates the cookie right before its first unsafe call (GOU-2700). Never set a cookie on a page response. A bare `$fetch` is read from `globalThis` at each call because the `imports:sources` hook of `nuxt.config.ts` removes Nuxt's auto-import of it (GOU-4843): never import `$fetch` from `#imports` or `#build/fetch`, that client sends no token.
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
 - Offer conditions go through `shared/utils/offer-condition.ts`, never a comparison with `OCCASION`: second-hand is every condition other than `NEW`, refurbished included (GOU-4579). The label comes from the condition of the offer shown; pages and links filter on `OCCASION` alone, and the `products/cards` and `products/search` server routes widen it to `REFURBISHED` and merge both facet counts.
 - All static texts must be internationalised
@@ -256,6 +256,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   visible label and anchor.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
+- `tests/ci/client-tools.spec.ts` (GOU-4843) fails when a bare `$fetch` of the app posts without its CSRF token, when
+  the service worker leaves its precache empty, or when the barcode scanner does not open on a phone.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
@@ -337,7 +339,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
   (`useState('nudger:svg-icon-paths')`); the client hydrates from those paths and loads the table from its own
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
   Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
-  module per icon (`config/mdi-icon-modules.ts`): Rollup puts a module in a single chunk, so a whole `@mdi/js`
+  module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
   landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (212 KB gzip) and
   `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
   when an icon of the server HTML changes its path, or on a hydration message.

@@ -134,7 +134,7 @@ export function useHeaderSeo(options: UseHeaderSeoOptions) {
       script: [
         {
           key: 'page-header-main-entity-jsonld',
-          type: 'application/ld+json',
+          type: 'application/ld+json' as const,
           innerHTML: JSON.stringify(mainEntityJsonLd.value),
         },
         // Separate breadcrumb JSON-LD only if not included in main entity
@@ -142,7 +142,7 @@ export function useHeaderSeo(options: UseHeaderSeoOptions) {
           ? [
               {
                 key: 'page-header-breadcrumb-jsonld',
-                type: 'application/ld+json',
+                type: 'application/ld+json' as const,
                 innerHTML: JSON.stringify(breadcrumbJsonLd.value),
               },
             ]

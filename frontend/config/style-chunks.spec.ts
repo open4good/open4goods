@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createStyleChunkResolver,
-  type ManualChunkMetaLike,
+  type ChunkingContextLike,
 } from './style-chunks'
 
 const APP = '/repo/frontend/app'
@@ -203,7 +203,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
   [style(`${APP}/components/shared/hero/PageBanner.vue`)]: [[], []],
 }
 
-const createMeta = (): ManualChunkMetaLike => {
+const createMeta = (): ChunkingContextLike => {
   const importers = new Map<string, string[]>()
   const dynamicImporters = new Map<string, string[]>()
   for (const [id, [imports, dynamicImports]] of Object.entries(GRAPH)) {
@@ -215,7 +215,6 @@ const createMeta = (): ManualChunkMetaLike => {
     )
   }
   return {
-    getModuleIds: () => Object.keys(GRAPH),
     getModuleInfo: id =>
       GRAPH[id]
         ? {
@@ -230,8 +229,9 @@ const createMeta = (): ManualChunkMetaLike => {
 
 describe('createStyleChunkResolver', () => {
   const meta = createMeta()
-  const resolveChunk = createStyleChunkResolver()
-  const chunkOf = (id: string) => resolveChunk(id, meta)
+  const { chunkName, plugin } = createStyleChunkResolver()
+  plugin.buildEnd.call({ getModuleIds: () => Object.keys(GRAPH) })
+  const chunkOf = (id: string) => chunkName(id, meta)
 
   it('puts the styles of the entry and the layouts in the core sheet', () => {
     expect(chunkOf(`${APP}/assets/sass/main.sass`)).toBe('styles-core')

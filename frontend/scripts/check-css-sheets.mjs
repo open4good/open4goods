@@ -75,9 +75,7 @@ const root = process.cwd()
 const publicDir = join(root, '.output/public/_nuxt')
 const { dependencies, entrypoints } = (
   await import(
-    pathToFileURL(
-      join(root, '.output/server/chunks/build/client.precomputed.mjs')
-    )
+    pathToFileURL(join(root, '.output/server/chunks/virtual/precomputed.mjs'))
   )
 ).default
 

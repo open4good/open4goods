@@ -17,10 +17,7 @@ import { gzipSync } from 'node:zlib'
 
 const BUDGET_KB = Number(process.argv[2] ?? 212)
 const manifest = readFileSync(
-  new URL(
-    '../.output/server/chunks/build/client.precomputed.mjs',
-    import.meta.url
-  ),
+  new URL('../.output/server/chunks/virtual/precomputed.mjs', import.meta.url),
   'utf8'
 )
 
@@ -32,7 +29,7 @@ const entryFile = manifest
   ?.match(/file:"([^"]+)"/)?.[1]
 
 if (entryIndex < 0 || !entryFile) {
-  console.error('::error::Entry chunk not found in client.precomputed.mjs')
+  console.error('::error::Entry chunk not found in precomputed.mjs')
   process.exit(1)
 }
 

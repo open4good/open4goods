@@ -22,10 +22,10 @@ maintenance.
   Maven, Python workers, and build/infrastructure (Dockerfiles, Compose, and
   GitHub Actions).
 - `nuxt` in `frontend/` has its own "frontend nuxt" group, so that a Nuxt bump
-  does not turn the whole frontend npm group red. It waits for a Dependency
-  Dashboard approval until the Nuxt migration (GOU-4840). `@nuxt/test-utils` 4
-  and vitest 5, which Nuxt 4.5 needs, already run on Nuxt 4.4.8 (GOU-4842):
-  they follow the frontend npm group.
+  does not turn the whole frontend npm group red and gets its own review: a
+  minor can change the bundler, the head tags and `$fetch` (see
+  [Nuxt upgrades](#nuxt-upgrades)). Its Dependency Dashboard approval ended with
+  the migration to Nuxt 4.7 (GOU-4843).
 - Frontend lock-file maintenance is a separate, labelled maintenance PR.
 - Renovate creates PRs immediately so the PR-only CI workflow can run. Automerge
   is explicitly disabled for all updates.
@@ -38,9 +38,9 @@ maintenance.
   the normal schedule and ordinary PR/branch limits. They need the repository's
   Dependabot alerts to stay enabled; `osvVulnerabilityAlerts` completes them for
   direct dependencies. Do not set a root `branchConcurrentLimit`: it would also
-  cap the security branches. Security PRs skip the dashboard approval of Nuxt,
-  but the vuetify `allowedVersions` hold can filter a fix that only
-  exists in 4.3 or later.
+  cap the security branches. The vuetify
+  `allowedVersions` hold can still filter a security fix that only exists in 4.3
+  or later.
 
 ## Review and release procedure
 
@@ -68,3 +68,23 @@ maintenance.
 - For generated frontend updates, run `pnpm install --frozen-lockfile`, typecheck, unit tests, and E2E.
   Retain the existing backend, worker, Compose, corpus, and secret-scan CI gates.
 - Confirm Renovate PR metadata reports automerge as disabled.
+
+## Nuxt upgrades
+
+Before merging a Nuxt minor, compare the server HTML of the old and new builds
+(title, robots, canonical, hreflang, JSON-LD, visible text) on the main page
+types, then the `301` redirects and the `routeRules` headers. What Nuxt 4.4.8 to
+4.7.1 changed without a build error (GOU-4843), each now set in
+`frontend/nuxt.config.ts`:
+
+- `$fetch` became an auto-import bound to Nuxt's own client: `imports:sources`
+  removes it, otherwise the client POSTs lose their CSRF token.
+- Setting `codeSplitting` drops Nuxt's default groups: the `entry` group is
+  declared again, otherwise the entry is cut into 80 files.
+- The default browser target of Vite 8 is higher: `build.target` keeps the one of
+  Vite 7.
+- The source web manifest is copied before the service worker is generated: it
+  stays out of the precache extensions, otherwise the precache is empty.
+
+`unhead` and `h3` are not direct dependencies: they follow Nuxt. `h3` stays on
+1.x through `nitropack`, without an override.

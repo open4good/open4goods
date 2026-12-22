@@ -1,18 +1,13 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { injectHead, useHead, useSeoMeta } from '#imports'
+import { useHead, useSeoMeta } from '#imports'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { renderedHeadTags } from '~/tests/head-tags'
 import { normalizeCanonicalPathname, useHeaderSeo } from './useHeaderSeo'
 
 const requestUrl = { current: new URL('https://nudger.fr/opendata/gtin/') }
 
 mockNuxtImport('useRequestURL', () => () => requestUrl.current)
-
-type ResolvedTag = {
-  tag: string
-  props: Record<string, unknown>
-  textContent?: string
-}
 
 const HeaderStub = defineComponent({
   name: 'HeaderStub',
@@ -31,12 +26,9 @@ const HeaderStub = defineComponent({
  * then returns the tags the real head resolves for that tree.
  */
 const resolveHeadTags = async (pageSeo: boolean) => {
-  let head: ReturnType<typeof injectHead> | undefined
-
   const Page = defineComponent({
     name: 'PageStub',
     setup() {
-      head = injectHead()
       if (pageSeo) {
         useSeoMeta({ title: 'Page SEO title', description: 'Page SEO desc' })
         useHead({
@@ -48,7 +40,7 @@ const resolveHeadTags = async (pageSeo: boolean) => {
   })
 
   const wrapper = await mountSuspended(Page)
-  const tags = ((await head?.resolveTags()) ?? []) as ResolvedTag[]
+  const tags = await renderedHeadTags()
   await wrapper.unmount()
 
   return {
