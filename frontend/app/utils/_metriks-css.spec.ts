@@ -6,6 +6,7 @@ import {
   CSS_FAILURES,
   buildCssView,
   cssFailureKey,
+  cssVerdictReadAt,
   cssVerticalLabel,
 } from './_metriks-css'
 
@@ -320,6 +321,31 @@ describe('translations of the front-api labels (GOU-4793)', () => {
     expect(Object.keys(enUS.metriks.googleCss.eligibility.excluded)).toEqual(
       Object.keys(frFR.metriks.googleCss.eligibility.excluded)
     )
+  })
+})
+
+describe('cssVerdictReadAt (GOU-4836)', () => {
+  const readAt = '2026-12-21T05:00:00Z'
+  const verdict = (
+    status: 'ok' | 'error',
+    errorMessage: string | null,
+    params: Record<string, unknown> = { readAt }
+  ) =>
+    buildCssView(
+      response([
+        event('css.verdict.products', 'x', 850, params, status, errorMessage),
+      ])
+    ).verdict
+
+  it('dates the verdict that was read', () => {
+    expect(cssVerdictReadAt(verdict('ok', null))).toBe(readAt)
+    expect(cssVerdictReadAt(verdict('ok', null, {}))).toBeNull()
+  })
+
+  it('leaves the failure message alone, even when api sent a date', () => {
+    expect(cssVerdictReadAt(verdict('error', 'Lecture en échec'))).toBeNull()
+    // An error without message is still an error.
+    expect(cssVerdictReadAt(verdict('error', null))).toBeNull()
   })
 })
 

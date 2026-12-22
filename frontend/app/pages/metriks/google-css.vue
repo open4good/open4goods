@@ -14,6 +14,7 @@ import {
   CSS_NOT_READ_STATES,
   buildCssView,
   cssFailureKey,
+  cssVerdictReadAt,
   cssVerticalLabel,
 } from '~/utils/_metriks-css'
 
@@ -98,9 +99,10 @@ const verdictError = computed(() => {
 
 const verdictLine = computed(() => {
   const verdict = view.value.verdict
-  if (!verdict.readAt) return null
+  const readAt = cssVerdictReadAt(verdict)
+  if (!readAt) return null
   return t('metriks.googleCss.verdict.readAt', {
-    date: formatInstant(verdict.readAt, locale.value),
+    date: formatInstant(readAt, locale.value),
     country: verdict.country ?? '—',
     products: count(verdict.products),
     noStatus: count(verdict.noStatus),

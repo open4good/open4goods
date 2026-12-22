@@ -215,6 +215,35 @@ describe('changes of the totals (GOU-4828)', () => {
     expect(gscDelta({ ...clicks, previous: null }, 'en-US')).toBeNull()
     expect(gscDelta({ ...clicks, previous: 0 }, 'en-US')).toBeNull()
   })
+
+  // Tone and plural follow the percentage shown, not the raw difference (GOU-4836).
+  it.each([
+    // [value, previous, fr-FR, en-US, tone, choice in French]
+    [98_100, 98_100, '0 %', '0%', 'neutral', 1],
+    [98_200, 98_100, '0 %', '0%', 'neutral', 1],
+    [98_100, 98_200, '0 %', '0%', 'neutral', 1],
+    // One click under the rounding limit, then exactly on it.
+    [10_049, 10_000, '0 %', '0%', 'neutral', 1],
+    [9_951, 10_000, '0 %', '0%', 'neutral', 1],
+    [10_050, 10_000, '+1 %', '+1%', 'up', 1],
+    [9_950, 10_000, '-1 %', '-1%', 'down', 1],
+    [114, 100, '+14 %', '+14%', 'up', 2],
+    [80, 100, '-20 %', '-20%', 'down', 2],
+    [0, 100, '-100 %', '-100%', 'down', 2],
+  ] as const)(
+    'reads a change of clicks, impressions and pages from its rounded %% (%s against %s)',
+    (value, previous, fr, en, tone, choice) => {
+      for (const key of ['clicks', 'impressions', 'pages'] as const) {
+        const total = { key, value, previous, error: null }
+        const french = gscDelta(total, 'fr-FR')!
+        expect({
+          ...french,
+          value: french.value.replace(/\s/g, ' ').replace('−', '-'),
+        }).toEqual({ value: fr, choice, tone })
+        expect(gscDelta(total, 'en-US')).toMatchObject({ value: en, tone })
+      }
+    }
+  )
 })
 
 describe('topClicksDelta', () => {

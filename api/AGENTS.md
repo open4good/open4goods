@@ -57,7 +57,8 @@ mvn --offline -pl api -am clean install
   (`SeoTemplateAnalyzer.DEFAULT_EXCLUDED_PATHS`). `GET /api/metriks/psi` sert le dernier releve PageSpeed Insights
   mobile de 10 URL (`metriks.psi.paths`), calcule chaque lundi 04:15 (`metriks.psi.cron`) ou par
   `POST /api/metriks/psi/refresh` (cle admin seulement) ; cle `API_METRIKS_PSI_API_KEY` (`METRIKS_PSI_API_KEY`), sans cle
-  l'evenement est en erreur. Les deux endpoints sont a ajouter au provider `open4goods-api` de open4goods-config.
+  l'evenement est en erreur. Une mesure en echec porte l'adresse de la page (`url`), jamais celle de l'appel PSI
+  (GOU-4836). Les deux endpoints sont a ajouter au provider `open4goods-api` de open4goods-config.
 - Metriks en direct (GOU-4573, lot 1 de la refonte `/metriks`) : `PlausibleStatsClient` lit la Stats API v2 de Plausible
   en lecture seule (`POST <base-url>/api/v2/query`, `Authorization: Bearer`). `metriks.plausible.base-url` (défaut
   `https://plausible.nudger.fr`, l'instance auto-hébergée : la clé n'est valable que là), `metriks.plausible.site-id`
