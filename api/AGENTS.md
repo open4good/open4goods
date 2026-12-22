@@ -1260,7 +1260,9 @@ toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false
 `datasourceCodes["eprel.curatedMatch"]` et `byTable=` dans `eprel-match.log` ; coupée, le batch suivant retire ces
 rattachements seulement. Le modèle et la marque d'un enregistrement de la table ne servent pas de preuve (GOU-4195) :
 l'agrégation n'ajoute pas ce modèle, et la recherche oublie ceux qu'un rattachement de la table a appris. Format et procédure d'ajout :
-[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tout levier
+[EPREL curated matches](../docs/operations/eprel-curated-matches.md). Tables d'alias : un code de la fiche que tous
+les titres votants contredisent (2 au moins) est oublié avant la recherche, `contradictedModels` (GOU-4854,
+[EPREL smartphones](../docs/datasources/integration/05-eprel-smartphones.md)). Tout levier
 d'appariement rejoue `EprelMatchingRegressionTest` : 70 rattachements
 contrôlés, données figées sans Elasticsearch (`src/test/resources/eprel-matching-regression/README.md`).
 La sélection elle-même est `services/reference/ReferenceMatcher.selectUnique` (GOU-3303) : GTIN, marque, modèle

@@ -204,6 +204,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 *
 	 * <p>A product holding the model of the record its table entry gives, learned from the table match before
 	 * GOU-4195, is searched again at once: the search forgets that model, see {@link #curatedRecordModel}.
+	 *
+	 * <p>So is a product holding a model code its offer titles contradict (GOU-4854), see {@link #contradictedModels}.
 	 */
 	@Override
 	public boolean shouldProcess(VerticalConfig vertical, Product data) {
@@ -218,6 +220,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 			return true;
 		}
 		if (curatedRecordModel(vertical, data).filter(model -> holdsModel(data, model)).isPresent()) {
+			return true;
+		}
+		if (!contradictedModels(vertical, data).isEmpty()) {
 			return true;
 		}
 		if (data.getEprelDatas() != null) {
@@ -388,6 +393,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 				logger.info("Forgot the EPREL brand of {}: learned from its curated EPREL match", data);
 			}
 		});
+		// A code of another model would find its own record before the alias of the titles (GOU-4854).
+		for (String model : contradictedModels(vertical, data)) {
+			if (data.forgetModel(model, ModelCandidateSource.DATASOURCE_REFERENTIAL)) {
+				logger.info("Forgot model {} of {}: all its offer titles name another model", model, data);
+			}
+		}
 		List<String> catalogueModels = modelCandidates(data);
 		List<String> models = withEprelModelAlias(vertical, data, catalogueModels);
 		List<String> numericModels = numericModelCandidates(data);
@@ -1773,6 +1784,27 @@ public class EprelCompletionService extends AbstractCompletionService {
 
     private record BrandModels(List<String> models, long loadedAt)
     {
+    }
+
+    /**
+     * Returns the canonical and alternate models of the product that are the code of another model than the one its
+     * offer titles all name (GOU-4854), see {@link EprelModelAliasTable#contradictedCodes}. None when the GTIN proves
+     * the EPREL record of the product: titles do not outweigh it.
+     */
+    private List<String> contradictedModels(VerticalConfig vertical, Product product)
+    {
+        if (vertical == null || vertical.getEprelModelAliases().isEmpty()
+                || (product.getEprelDatas() != null && hasSameGtin(product.gtin(), product.getEprelDatas())))
+        {
+            return List.of();
+        }
+        List<String> codes = new ArrayList<>();
+        codes.add(product.model());
+        codes.addAll(product.getAkaModels() == null ? Set.of() : product.getAkaModels());
+        return vertical.getEprelModelAliases().stream()
+                .flatMap(table -> table.contradictedCodes(product.brand(), product.getOfferNames(), codes).stream())
+                .distinct()
+                .toList();
     }
 
     /**

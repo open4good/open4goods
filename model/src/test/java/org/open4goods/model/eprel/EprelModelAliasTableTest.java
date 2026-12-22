@@ -77,6 +77,35 @@ class EprelModelAliasTableTest {
         assertThat(EprelModelAliasTable.words("Galaxy A16 4+128Go")).isEqualTo("galaxy a 16 4 128 go");
     }
 
+    /** GOU-4854: a code is contradicted when two titles or more vote and all name another model. */
+    @Test
+    void unanimousTitlesContradictTheCodeOfAnotherModel() {
+        List<String> plus = List.of("Apple iPhone 15 Plus 128 Go", "iPhone 15 Plus Noir", "Apple 128 Go");
+        assertThat(table().contradictedCodes("APPLE", plus, List.of("A3090", "a2846", "A3094", "A2847", "MU999")))
+                .containsExactly("A3090", "a2846");
+        assertThat(table().contradictedCodes("SAMSUNG", plus, List.of("A3090"))).isEmpty();
+        assertThat(table().contradictedCodes("APPLE", List.of("iPhone 15 Plus Noir", "Apple 128 Go"), List.of("A3090")))
+                .as("one vote").isEmpty();
+        assertThat(table().contradictedCodes("APPLE", List.of("iPhone 15 Plus", "iPhone 15 Plus Noir", "iPhone 15"),
+                List.of("A3090"))).as("diverging title").isEmpty();
+        assertThat(table().contradictedCodes("APPLE", List.of("iPhone 15", "iPhone 15 Noir"), List.of("MU163ZD/A")))
+                .as("part number").isEmpty();
+        assertThat(xiaomi().contradictedCodes("XIAOMI", List.of("Redmi Note 14 Pro 5G", "Redmi Note 14 Pro 5G Noir",
+                "Redmi Note 14 Pro"), List.of("24115RA8EG"))).as("ambiguous title").isEmpty();
+    }
+
+    /** GOU-4854: "(Gen.6)" and "(Gen.6+)" share one compact code, which the titles of either do not contradict. */
+    @Test
+    void codeSharedByTwoModelsIsNotContradicted() {
+        EprelModelAliasTable fairphone = new EprelModelAliasTable();
+        fairphone.setBrand("FAIRPHONE");
+        fairphone.setModels(List.of(
+                new EprelModelAlias("The Fairphone (Gen.6) Model: FP6", null, List.of("Fairphone 6"), null),
+                new EprelModelAlias("The Fairphone (Gen.6+) Model: FP6", null, List.of("Fairphone 6+"), null)));
+        assertThat(fairphone.contradictedCodes("FAIRPHONE", List.of("Fairphone 6+ 256 Go", "Fairphone 6+ Noir"),
+                List.of("THE FAIRPHONE (GEN.6+) MODEL: FP6"))).isEmpty();
+    }
+
     private static EprelModelAliasTable xiaomi() {
         EprelModelAliasTable xiaomi = new EprelModelAliasTable();
         xiaomi.setBrand("XIAOMI");

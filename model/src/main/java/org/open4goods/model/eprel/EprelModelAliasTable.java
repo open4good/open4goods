@@ -54,6 +54,9 @@ public class EprelModelAliasTable
     /** Vote of a name listed without EPREL model: it counts in the total and never wins (GOU-4693). */
     private static final String AMBIGUOUS = "";
 
+    /** Voting titles needed, all for one model, to contradict a code of the product (GOU-4854). */
+    private static final int MIN_UNANIMOUS_TITLES = 2;
+
     /** Words that, just before a commercial name, mean the offer is an accessory for that model. */
     private static final Set<String> ACCESSORY_MARKERS = Set.of("pour", "for", "compatible", "para", "fur", "per",
             "avec", "with");
@@ -98,6 +101,51 @@ public class EprelModelAliasTable
                 .map(Map.Entry::getKey)
                 .filter(model -> !AMBIGUOUS.equals(model))
                 .findFirst();
+    }
+
+    /**
+     * Returns the codes of the product that its offer titles contradict (GOU-4854): the exact code of a model of this
+     * table, while at least {@value #MIN_UNANIMOUS_TITLES} titles vote and all name another model. A Galaxy A16 5G
+     * whose {@code MODEL} is {@code SM-A165F/DSB}, the A16 4G, is an example. One ambiguous or diverging title is
+     * enough to contradict nothing. A part number is never contradicted: only regulatory numbers are read.
+     *
+     * @param productBrand brand of the catalogue product
+     * @param titles       offer titles of the product, without its models nor part numbers
+     * @param codes        models of the product
+     * @return the contradicted codes, as given
+     */
+    public List<String> contradictedCodes(String productBrand, Collection<String> titles, Collection<String> codes)
+    {
+        if (titles == null || codes == null || !appliesTo(productBrand))
+        {
+            return List.of();
+        }
+        List<String> known = codes.stream().filter(code -> !exactModels(code).isEmpty()).distinct().toList();
+        if (known.isEmpty())
+        {
+            return List.of();
+        }
+        List<String> votes = titles.stream().map(this::vote).flatMap(Optional::stream).toList();
+        if (votes.size() < MIN_UNANIMOUS_TITLES || votes.contains(AMBIGUOUS) || votes.stream().distinct().count() > 1)
+        {
+            return List.of();
+        }
+        return known.stream().filter(code -> !exactModels(code).contains(votes.getFirst())).toList();
+    }
+
+    /**
+     * EPREL models of the entries whose regulatory number, registered or of another region, is the label. Several
+     * entries can share one compact form: "The Fairphone (Gen.6) Model: FP6" and "The Fairphone (Gen.6+) Model: FP6".
+     */
+    private List<String> exactModels(String label)
+    {
+        String compact = ProductModelCandidateHelper.compactModel(label);
+        return models.stream()
+                .filter(alias -> alias.eprelModel() != null)
+                .filter(alias -> sameCode(compact, alias.eprelModel())
+                        || alias.otherModels().stream().anyMatch(other -> sameCode(compact, other)))
+                .map(EprelModelAlias::eprelModel)
+                .toList();
     }
 
     /**
