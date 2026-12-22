@@ -165,6 +165,7 @@ test.describe('status of a front-api error in the server routes', () => {
     appLog = ''
     googleStatus = 200
     refreshCookies = []
+    refreshHold = Promise.resolve()
   })
 
   test.afterEach(() => {
