@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.open4goods.nudgerfrontapi.dto.auth.GoogleSsoLoginRequest;
 import org.open4goods.nudgerfrontapi.service.auth.GoogleIdentityService;
 import org.open4goods.nudgerfrontapi.service.auth.JwtService;
+import org.open4goods.nudgerfrontapi.service.auth.ServiceLoginService;
 import org.open4goods.nudgerfrontapi.service.exception.GoogleIdentityVerificationException;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -26,7 +27,8 @@ class AuthControllerTest {
 
     private final JwtService jwtService = mock(JwtService.class);
     private final GoogleIdentityService googleIdentityService = mock(GoogleIdentityService.class);
-    private final AuthController controller = new AuthController(jwtService, googleIdentityService);
+    private final AuthController controller = new AuthController(jwtService, googleIdentityService,
+            mock(ServiceLoginService.class));
 
     @Test
     void logsRefusalReasonWithoutTokenOrNonce(CapturedOutput output) {

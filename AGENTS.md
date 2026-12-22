@@ -154,7 +154,8 @@ git config core.hooksPath .githooks
   service receives (Spring config tree file or env line). A new secret is a row
   of that table, mapped in the workflows that render its service, plus a
   property in the module's `RenderedSecretsConfigTreeTest` (which fails when a
-  `tree` row has no consumer). See
+  `tree` row has no consumer). A secret that must never reach prod is also
+  listed in `BETA_ONLY_SECRETS` of the script. See
   [docs/operations/prod-service-secrets.md](docs/operations/prod-service-secrets.md).
 - A password that must first change at its source (Elasticsearch, Kibana) or
   a compose infrastructure key is a `source` row, rendered only by

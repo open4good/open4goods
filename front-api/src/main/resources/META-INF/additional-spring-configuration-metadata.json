@@ -505,6 +505,24 @@
       "description": "Key of the Metriks workflow, sent raw in the Authorization header: grants ROLE_METRIKS alone, only on /api/metriks/<segment> (GOU-4498). Blank (default): no Metriks key is accepted."
     },
     {
+      "name": "front.security.service-login.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable the read-only service login (POST /auth/service, GOU-4879). Ignored (404) unless the beta profile is active and the prod one is not.",
+      "defaultValue": false
+    },
+    {
+      "name": "front.security.service-login.token-sha256",
+      "type": "java.lang.String",
+      "description": "SHA-256 of the service token, 64 hexadecimal characters. Blank (default) or malformed: the service login answers 404.",
+      "defaultValue": ""
+    },
+    {
+      "name": "front.security.service-login.session-duration",
+      "type": "java.time.Duration",
+      "description": "Validity of a service session, without refresh. Above 30 minutes, the application does not start.",
+      "defaultValue": "30m"
+    },
+    {
       "name": "front.share.url-fetch-extraction-enabled",
       "type": "java.lang.Boolean",
       "description": "Enable URL fetch extraction during share resolution.",

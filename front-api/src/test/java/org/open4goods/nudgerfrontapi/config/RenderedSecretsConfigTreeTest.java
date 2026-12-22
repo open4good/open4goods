@@ -65,6 +65,10 @@ class RenderedSecretsConfigTreeTest {
             // Key of the Metriks collector on /api/metriks/** (GOU-4498, GOU-4499).
             entry("front.security.metriks-key",
                     binder -> bind(binder, "front.security", SecurityProperties.class).getMetriksKey()),
+            // Fingerprint of the beta service login token (GOU-4879), rendered on the beta only.
+            entry("front.security.service-login.token-sha256",
+                    binder -> bind(binder, "front.security", SecurityProperties.class).getServiceLogin()
+                            .getTokenSha256()),
             entry("front.affiliation-partners.api-key",
                     binder -> bind(binder, "front.affiliation-partners", AffiliationPartnersProperties.class)
                             .getApiKey()),

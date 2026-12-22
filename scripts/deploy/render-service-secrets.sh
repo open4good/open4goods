@@ -112,6 +112,7 @@
 # | front-api | FRONT_API_GITHUB_TOKEN          | tree    | feedback.github.access-token                                                   | optional |
 # | front-api | FRONT_API_CSS_SA_JSON           | tree-sa | front.css.sync.service-account-json (Google CSS API, GOU-4493)                 | optional |
 # | front-api | FRONT_API_METRIKS_KEY           | tree    | front.security.metriks-key (opens /api/metriks/** only, GOU-4499)              | optional |
+# | front-api | FRONT_API_SERVICE_LOGIN_TOKEN_SHA256 | tree | front.security.service-login.token-sha256 (beta only, GOU-4879)              | optional |
 # | front-api | O4G_ELASTICSEARCH_PASSWORD      | tree    | spring.elasticsearch.password                                                  | source   |
 # | front-api | IMPACTSCORE_METHODOLOGY_OVERRIDES | tree  | impactscore.methodology-version-overrides (GitHub variable, not a secret)      | optional |
 # | front-api | OPEN_DATA_PUBLIC_BASE_URL       | tree    | open-data-config.public-base-url (GitHub variable, not a secret)               | optional |
@@ -176,6 +177,11 @@
 #   api    GOOGLE_SSO_CLIENT_ID + GOOGLE_SSO_CLIENT_SECRET (same client, GOU-1393; its redirect
 #          URIs must list the api's /login/oauth2/code/google).
 #
+# Beta-only secrets: never rendered in prod. With prod, the row is skipped silently when the secret is not set, and
+# a set one fails before anything is written:
+#   front-api  FRONT_API_SERVICE_LOGIN_TOKEN_SHA256 (SHA-256 of the token of the read-only service login of QA; the
+#              token itself is in no GitHub Environment, docs/operations/beta-service-login.md).
+#
 # Required environment for apply: DEPLOY_SSH_HOST, DEPLOY_SSH_USER, DEPLOY_SSH_KEY.
 set -eu
 
@@ -234,6 +240,7 @@ front-api O4G_CAPTCHA_SECRET tree captcha.secret-key optional
 front-api FRONT_API_GITHUB_TOKEN tree feedback.github.access-token optional
 front-api FRONT_API_CSS_SA_JSON tree-sa front.css.sync.service-account-json optional
 front-api FRONT_API_METRIKS_KEY tree front.security.metriks-key optional
+front-api FRONT_API_SERVICE_LOGIN_TOKEN_SHA256 tree front.security.service-login.token-sha256 optional
 front-api O4G_ELASTICSEARCH_PASSWORD tree spring.elasticsearch.password source
 front-api IMPACTSCORE_METHODOLOGY_OVERRIDES tree impactscore.methodology-version-overrides optional
 front-api OPEN_DATA_PUBLIC_BASE_URL tree open-data-config.public-base-url optional
@@ -269,6 +276,9 @@ admin GOOGLE_SSO_CLIENT_ID GOOGLE_SSO_CLIENT_SECRET
 api GOOGLE_SSO_CLIENT_ID GOOGLE_SSO_CLIENT_SECRET
 api R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
 '
+
+# Secrets that never leave the beta: see "Beta-only secrets" above.
+BETA_ONLY_SECRETS='FRONT_API_SERVICE_LOGIN_TOKEN_SHA256'
 
 if_present=false
 with_source=false
@@ -340,6 +350,10 @@ while read -r row_service secret kind target need; do
     [ "$with_source" = true ] || continue
   else
     [ "$with_source" = false ] || continue
+  fi
+  if [ "$env_name" = prod ] && contains "$secret" "$BETA_ONLY_SECRETS"; then
+    is_set "$secret" && fail "$secret is a beta-only secret: never set nor map it for prod"
+    continue
   fi
   if is_set "$secret"; then
     rows="$rows$secret $kind $target

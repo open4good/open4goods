@@ -29,21 +29,34 @@ export const fetchRefreshedTokens = (
     },
   })
 
+const sessionCookieOptions = (): CookieSerializeOptions => {
+  const secure = process.env.NODE_ENV === 'production'
+  return {
+    httpOnly: true,
+    sameSite: secure ? 'none' : 'lax',
+    secure,
+    path: '/',
+  }
+}
+
 export const setSessionCookies = (
   event: H3Event,
   names: SessionCookieNames,
   tokens: SessionTokens
 ): void => {
-  const secure = process.env.NODE_ENV === 'production'
-  const sameSite: 'lax' | 'none' = secure ? 'none' : 'lax'
-  const cookieOptions: CookieSerializeOptions = {
-    httpOnly: true,
-    sameSite,
-    secure,
-    path: '/',
-  }
+  const cookieOptions = sessionCookieOptions()
   setCookie(event, names.tokenCookieName, tokens.accessToken, cookieOptions)
   setCookie(event, names.refreshCookieName, tokens.refreshToken, cookieOptions)
+}
+
+/** Session without refresh token (`POST /auth/service`): the refresh cookie of a previous session goes. */
+export const setAccessOnlySessionCookie = (
+  event: H3Event,
+  names: SessionCookieNames,
+  accessToken: string
+): void => {
+  setCookie(event, names.tokenCookieName, accessToken, sessionCookieOptions())
+  deleteCookie(event, names.refreshCookieName, { path: '/' })
 }
 
 export const clearSessionCookies = (

@@ -6,13 +6,18 @@ import java.util.List;
 import org.open4goods.nudgerfrontapi.dto.auth.AuthTokensDto;
 import org.open4goods.nudgerfrontapi.dto.auth.GoogleSsoLoginRequest;
 import org.open4goods.nudgerfrontapi.dto.auth.LogoutResponse;
+import org.open4goods.nudgerfrontapi.dto.auth.ServiceSessionDto;
 import org.open4goods.nudgerfrontapi.service.auth.GoogleIdentity;
 import org.open4goods.nudgerfrontapi.service.auth.GoogleIdentityService;
 import org.open4goods.nudgerfrontapi.service.auth.JwtService;
+import org.open4goods.nudgerfrontapi.service.auth.ServiceLoginService;
 import org.open4goods.nudgerfrontapi.service.exception.GoogleIdentityVerificationException;
 import org.open4goods.nudgerfrontapi.service.exception.GoogleSsoDisabledException;
+import org.open4goods.nudgerfrontapi.service.exception.ServiceLoginDisabledException;
+import org.open4goods.nudgerfrontapi.service.exception.ServiceTokenRejectedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -23,10 +28,14 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -44,10 +53,13 @@ public class AuthController {
 
     private final JwtService jwtService;
     private final GoogleIdentityService googleIdentityService;
+    private final ServiceLoginService serviceLoginService;
 
-    public AuthController(JwtService jwtService, GoogleIdentityService googleIdentityService) {
+    public AuthController(JwtService jwtService, GoogleIdentityService googleIdentityService,
+            ServiceLoginService serviceLoginService) {
         this.jwtService = jwtService;
         this.googleIdentityService = googleIdentityService;
+        this.serviceLoginService = serviceLoginService;
     }
 
     @PostMapping("/google")
@@ -112,6 +124,42 @@ public class AuthController {
             return ex.getMessage();
         }
         return ex.getMessage() + " (" + cause.getClass().getSimpleName() + ": " + cause.getMessage() + ")";
+    }
+
+    /**
+     * Open the read-only service session of the beta (GOU-4879). The Nuxt server relays the call and sets the session
+     * cookie itself. Hidden from the frontend contract, as it exists on the beta only.
+     *
+     * @param token service token, never logged
+     * @return 200 with the access token alone, 401 for a missing or wrong token, 404 where the login does not exist
+     */
+    @Hidden
+    @PostMapping("/service")
+    @Operation(
+            summary = "Open a read-only service session (beta only)",
+            description = "Exchange the service token for an access token with ROLE_ADMIN_READ alone, without refresh "
+                    + "token. Answers 404 outside the beta.",
+            parameters = @Parameter(name = "X-Service-Token", in = ParameterIn.HEADER, description = "Service token",
+                    schema = @Schema(type = "string")),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Session opened",
+                            content = @Content(schema = @Schema(implementation = ServiceSessionDto.class))),
+                    @ApiResponse(responseCode = "401", description = "Missing or wrong service token"),
+                    @ApiResponse(responseCode = "404", description = "Service login is disabled")
+            }
+    )
+    public ResponseEntity<ServiceSessionDto> loginAsService(
+            @RequestHeader(name = "X-Service-Token", required = false) String token) {
+        try {
+            String access = serviceLoginService.login(token);
+            LOGGER.info("Service session opened");
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ServiceSessionDto(access));
+        } catch (ServiceLoginDisabledException ex) {
+            return ResponseEntity.notFound().build();
+        } catch (ServiceTokenRejectedException ex) {
+            LOGGER.warn("Service login refused (401): {}", ex.getMessage());
+            return ResponseEntity.status(401).build();
+        }
     }
 
     @PostMapping("/refresh")

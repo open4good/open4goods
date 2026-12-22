@@ -741,6 +741,7 @@ export default defineNuxtConfig({
     // Beta gate (GOU-3897, D2 of GOU-3820): Caddy's forward_auth calls /_beta-access/check,
     // which answers 404 while this is off. Server-only, read at runtime:
     // NUXT_BETA_ACCESS_ENABLED=true on beta only (open4goods-config), never on prod.
+    // Also the only place where a read-only service session is accepted (GOU-4879, server/utils/auth.ts).
     betaAccessEnabled: false,
     // Roles of the front-api access token that open the beta, comma separated
     // (NUXT_BETA_ACCESS_ROLES). Distinct from the edit roles: one is granted without the other.

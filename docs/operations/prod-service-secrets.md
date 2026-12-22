@@ -165,6 +165,7 @@ before anything is written.
 | `FRONT_API_GITHUB_TOKEN`          | front-api: tree `feedback.github.access-token`                                                                                                                                | GitHub feedback issues                                         |
 | `FRONT_API_CSS_SA_JSON`           | front-api: tree `front.css.sync.service-account-json` (service account JSON)                                                                                                  | Google CSS API client (`GoogleCssProductsClient`, GOU-4493); prod only |
 | `FRONT_API_METRIKS_KEY`           | front-api: tree `front.security.metriks-key` (opens `/api/metriks/**` only, `ROLE_METRIKS`, GOU-4498); frontend: `NUXT_METRIKS_FRONT_API_KEY` (server only, GOU-4574)       | Metriks workflow of open4goods-config (provider `google-css`), which sends it from its `prod/PROD_FRONT_API_TOKEN` environment secret (GOU-4499); `/metriks` of the Nuxt server (GOU-4553) |
+| `FRONT_API_SERVICE_LOGIN_TOKEN_SHA256` (beta only) | front-api: tree `front.security.service-login.token-sha256`                                                                                                  | Read-only service login of QA (`ServiceLoginService`, GOU-4879): SHA-256 of the token, which is in no GitHub Environment ([Beta service login](beta-service-login.md)) |
 | `GOOGLE_SSO_CLIENT_ID` (required) | front-api: `FRONT_SECURITY_GOOGLE_SSO_CLIENT_ID`; frontend: `NUXT_GOOGLE_OAUTH_CLIENT_ID`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-id` | Google SSO ([Google SSO OAuth clients](google-sso-oauth-clients.md)); admin login (GOU-1091), api login (GOU-1393) |
 | `GOOGLE_SSO_CLIENT_SECRET` (required) | frontend: `NUXT_GOOGLE_OAUTH_CLIENT_SECRET`; admin, api (optional, paired): tree `spring.security.oauth2.client.registration.google.client-secret`                     | Google SSO; admin and api logins                               |
 | `O4G_ELASTICSEARCH_PASSWORD` (source) | api, ui, front-api: tree `spring.elasticsearch.password`                                                                                                                 | Elasticsearch user `elastic` (`infraSecrets.yml` only)         |
@@ -261,6 +262,14 @@ environment, otherwise the next release renders them again. Then delete
 GOU-2290 ui serves no file any more: without these values `downloadUrl` is `null` and ui answers 404, so a rollback
 stops the downloads from nudger.fr (the mirrors data.gouv.fr, Zenodo and Kaggle remain). Browsers and Cloudflare may
 keep the permanent 301 cached for a while.
+
+### Beta-only secrets
+
+`FRONT_API_SERVICE_LOGIN_TOKEN_SHA256` is listed in `BETA_ONLY_SECRETS` of the render script: `testAndPublishBeta.yml`
+maps it, `serviceSecrets.yml` maps it for `env=beta` only, and `releaseDeployProd.yml` never does. With `prod`, the
+script skips its row silently, and fails before writing anything if the secret is set.
+`scripts/tests/push-remote-file.test.sh` checks both. Emptying the secret does not remove the rendered file: see
+[Rotate and revoke](beta-service-login.md#rotate-and-revoke).
 
 ### Paired secrets
 

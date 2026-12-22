@@ -1,7 +1,10 @@
 package org.open4goods.nudgerfrontapi.config.properties;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.hibernate.validator.constraints.time.DurationMax;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 import java.time.Duration;
@@ -66,6 +69,12 @@ public class SecurityProperties {
      * {@code SameSite} attribute applied to authentication cookies.
      */
     private String cookieSameSite = "Lax";
+
+    /**
+     * Beta service login (GOU-4879), off by default.
+     */
+    @Valid
+    private final ServiceLogin serviceLogin = new ServiceLogin();
 
     public boolean isEnabled() {
         return enabled;
@@ -137,5 +146,58 @@ public class SecurityProperties {
 
     public void setCookieSameSite(String cookieSameSite) {
         this.cookieSameSite = cookieSameSite;
+    }
+
+    public ServiceLogin getServiceLogin() {
+        return serviceLogin;
+    }
+
+    /**
+     * Read-only service login of the beta ({@code POST /auth/service}, GOU-4879). These properties are not enough to
+     * open it: {@code ServiceLoginService} also requires the {@code beta} profile without the {@code prod} one.
+     */
+    public static class ServiceLogin {
+
+        /**
+         * Switch of the service login. {@code true} in {@code application-beta.yml} only.
+         */
+        private boolean enabled = false;
+
+        /**
+         * SHA-256 of the service token, 64 hexadecimal characters; the token itself is never known here. Any other
+         * value (blank by default) keeps the login closed. Rendered by Ops, never committed.
+         */
+        private String tokenSha256 = "";
+
+        /**
+         * Validity of the session, without refresh. Above 30 minutes, the application does not start.
+         */
+        @DurationMin(seconds = 1, message = "front.security.service-login.session-duration must be positive")
+        @DurationMax(minutes = 30, message = "front.security.service-login.session-duration must not exceed 30 minutes")
+        private Duration sessionDuration = Duration.ofMinutes(30);
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getTokenSha256() {
+            return tokenSha256;
+        }
+
+        public void setTokenSha256(String tokenSha256) {
+            this.tokenSha256 = tokenSha256;
+        }
+
+        public Duration getSessionDuration() {
+            return sessionDuration;
+        }
+
+        public void setSessionDuration(Duration sessionDuration) {
+            this.sessionDuration = sessionDuration;
+        }
     }
 }
