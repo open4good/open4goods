@@ -3811,16 +3811,16 @@
       "updateTitle": "Update available",
       "updateDescription": "A fresher version of Nudger is ready. Reload to get the latest impact data.",
       "updateCta": "Reload now",
-      "offlineReady": "Offline ready",
-      "offlineReadyDescription": "Cached content will stay available even without a connection.",
+      "offlineReady": "Nudger is ready",
+      "offlineReadyDescription": "Without a network, a message will tell you. Pages and prices need a connection.",
       "success": "Nudger is installed. Look for it on your home screen.",
       "error": "We couldn't complete the installation. Please try again."
     },
     "offline": {
       "title": "You are offline",
-      "description": "Some live prices or filters might be unavailable until we reconnect.",
+      "description": "Pages and prices do not load without a connection.",
       "indicatorLabel": "Offline mode",
-      "mobileHelper": "Content stays cached but live data resumes when you're back online.",
+      "mobileHelper": "Pages and prices do not load without a connection.",
       "cta": "Retry",
       "dismiss": "Dismiss"
     },
