@@ -10,6 +10,7 @@ This page summarises how themed assets are resolved and how to preview asset cha
   2. The shared `common/` asset.
   3. The fallback theme configured by `THEME_ASSETS_FALLBACK` (light by default).
 - Use the composables `useThemeAsset` or `useThemedAsset` instead of importing files directly so this cascade remains consistent.
+- These composables load the file after the first render: the server HTML has an empty URL. The logos (`useLogoAsset`, `useFooterLogoAsset`) are the exception: `app/composables/useThemedAsset.ts` imports both files statically (`logoIndex`), so that the server HTML carries the header logo (GOU-4894). A new logo file changes `config/theme/assets.ts` and `logoIndex` together; `useThemedAsset.spec.ts` fails otherwise.
 - `config/theme/assets.dom.spec.ts` walks every `light` and `dark` entry through this cascade and fails when one points to no file of `app/assets/themes/` or to `common/placeholders/asset-missing.svg` (GOU-3963).
 - The asset theme is the visitor's preference, `light` or `dark`, which renders the Vuetify theme `nudger-v1` or `dark-v1` (GOU-4552).
 - The dark theme logo is the brand gradient `dark/logo-brand-gradient.svg` (`docs/design/mode-sombre.md`, choice 3); the coral logos were removed (GOU-4203).

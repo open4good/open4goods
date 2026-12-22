@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, type Ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 
 import {
   resolveThemeAssetPath,
   THEME_ASSETS_FALLBACK,
-  type ThemeAssetKey,
 } from '~~/config/theme/assets'
 import {
   DESIGN_V1_THEME_NAMES,
@@ -15,6 +14,8 @@ import {
 import {
   resolveThemedAssetLoaderFromIndex,
   resolveThemedAssetUrlFromIndex,
+  useFooterLogoAsset,
+  useLogoAsset,
   useThemeAsset,
 } from './useThemedAsset'
 
@@ -105,26 +106,28 @@ const svgFromDataUri = (url: string) => {
     : decodeURIComponent(url)
 }
 
-// Mounts useThemeAsset(key) in the Vuetify theme of a preference and returns the loaded SVG.
-const mountThemeAsset = async (key: ThemeAssetKey, themeName: ThemeName) => {
+// Logo a component reads during its setup in the Vuetify theme of a preference: what the server renders and what
+// the client hydrates from, before any promise resolves (GOU-4894).
+const readLogoInSetup = async (
+  useLogo: () => Ref<string>,
+  themeName: ThemeName
+) => {
   let previousTheme = ''
   let theme: ReturnType<typeof useTheme> | undefined
-  let asset: ReturnType<typeof useThemeAsset> | undefined
+  let url = ''
   const Probe = defineComponent({
     setup() {
       theme = useTheme()
       previousTheme = theme.global.name.value
       void theme.change(DESIGN_V1_THEME_NAMES[themeName])
-      asset = useThemeAsset(key)
-      return () => h('span', asset?.value)
+      url = useLogo().value
+      return () => h('span')
     },
   })
 
   try {
     await mountSuspended(Probe)
-    await vi.waitFor(() => expect(asset?.value).not.toBe(''))
-    await nextTick()
-    return svgFromDataUri(asset?.value ?? '').toLowerCase()
+    return svgFromDataUri(url).toLowerCase()
   } finally {
     if (theme && previousTheme) {
       await theme.change(previousTheme)
@@ -132,30 +135,55 @@ const mountThemeAsset = async (key: ThemeAssetKey, themeName: ThemeName) => {
   }
 }
 
-describe('useLogoAsset (GOU-3888)', () => {
-  // The coral logos of the dark theme are gone (GOU-4203).
-  it('loads the brand gradient file in dark', async () => {
-    const url = await mountThemeAsset('logo', 'dark')
-    expect(url).toContain('#00de9f')
-    expect(url).toContain('#00a1c2')
-    expect(url).not.toContain('#ff8479')
-  })
-})
-
-// Before GOU-3963, footerLogo pointed to placeholders/logo-footer.svg, absent from every theme:
-// the footer showed common/placeholders/asset-missing.svg ("MISSING ASSET", #d1434b).
-describe('useFooterLogoAsset (GOU-3963)', () => {
+// The coral logos of the dark theme are gone (GOU-4203). Before GOU-3963, footerLogo pointed to
+// placeholders/logo-footer.svg, absent from every theme: the footer showed
+// common/placeholders/asset-missing.svg ("MISSING ASSET", #d1434b).
+describe.each([
+  { name: 'useLogoAsset (GOU-3888)', useLogo: useLogoAsset },
+  { name: 'useFooterLogoAsset (GOU-3963)', useLogo: useFooterLogoAsset },
+])('$name', ({ useLogo }) => {
   it.each([
-    { themeName: 'light', stop: '#00d19f' },
-    { themeName: 'dark', stop: '#00de9f' },
+    { themeName: 'light', stops: ['#00d19f', '#008879'] },
+    { themeName: 'dark', stops: ['#00de9f', '#00a1c2'] },
   ] as const)(
-    'loads a logo, never the missing-asset placeholder ($themeName)',
-    async ({ themeName, stop }) => {
-      const url = await mountThemeAsset('footerLogo', themeName)
+    'has the $themeName logo as soon as setup',
+    async ({ themeName, stops }) => {
+      const svg = await readLogoInSetup(useLogo, themeName)
 
-      expect(url).not.toContain('missing asset')
-      expect(url).not.toContain('#d1434b')
-      expect(url).toContain(stop)
+      stops.forEach(stop => expect(svg).toContain(stop))
+      expect(svg).not.toContain('missing asset')
+      expect(svg).not.toContain('#ff8479')
     }
   )
+})
+
+describe('useThemeAsset', () => {
+  it('loads the asset of the theme after setup, then the one of a new theme', async () => {
+    let theme: ReturnType<typeof useTheme> | undefined
+    let asset: Ref<string> | undefined
+    let urlInSetup: string | undefined
+    const Probe = defineComponent({
+      setup() {
+        theme = useTheme()
+        void theme.change(DESIGN_V1_THEME_NAMES.light)
+        asset = useThemeAsset('heroBackground')
+        urlInSetup = asset.value
+        return () => h('span', asset?.value)
+      },
+    })
+
+    await mountSuspended(Probe)
+    expect(urlInSetup).toBe('')
+    await vi.waitFor(() =>
+      expect(asset?.value).toContain('light/hero-background')
+    )
+
+    await theme?.change(DESIGN_V1_THEME_NAMES.dark)
+    // `hero-background.svg` is inlined, the light one is a WebP file.
+    await vi.waitFor(() => expect(asset?.value).toContain('data:image/svg+xml'))
+    expect(svgFromDataUri(asset?.value ?? '').toLowerCase()).not.toContain(
+      'missing asset'
+    )
+    await theme?.change(DESIGN_V1_THEME_NAMES.light)
+  })
 })
