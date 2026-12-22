@@ -79,7 +79,7 @@ describe('GET /_beta-access/refresh', () => {
       'http://front-api.test/auth/refresh',
       {
         method: 'POST',
-        headers: { cookie: 'refresh_token=refresh-abc' },
+        headers: { cookie: 'refresh-token=refresh-abc' },
       }
     )
     expect(response.status).toBe(302)
@@ -90,6 +90,30 @@ describe('GET /_beta-access/refresh', () => {
     )
     expect(cookieNamed(response.setCookie, 'refresh_token')).toMatch(
       /^refresh_token=new-refresh; Path=\/; HttpOnly; SameSite=Lax$/u
+    )
+  })
+
+  it('keeps the cookie name of front-api when REFRESH_COOKIE_NAME changes', async () => {
+    ;(
+      runtimeConfig as ReturnType<typeof createRuntimeConfig>
+    ).public.refreshCookieName = 'renamed_refresh'
+    fetchMock.mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    })
+
+    const response = await callRoute(handler, refreshUrl('/blog'), {
+      cookie: 'renamed_refresh=refresh-abc',
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://front-api.test/auth/refresh',
+      expect.objectContaining({
+        headers: { cookie: 'refresh-token=refresh-abc' },
+      })
+    )
+    expect(cookieNamed(response.setCookie, 'renamed_refresh')).toContain(
+      'new-refresh'
     )
   })
 

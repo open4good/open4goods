@@ -16,16 +16,21 @@ interface SessionCookieNames {
   refreshCookieName: string
 }
 
+/**
+ * Refresh token cookie read by front-api (`AuthController.refresh`). Not the browser cookie, whose name
+ * (`refreshCookieName`) is a setting of the frontend (GOU-4887).
+ */
+const FRONT_API_REFRESH_COOKIE = 'refresh-token'
+
 /** Calls front-api's `POST /auth/refresh` with the refresh token cookie. */
 export const fetchRefreshedTokens = (
   apiUrl: string,
-  refreshCookieName: string,
   refreshToken: string
 ): Promise<SessionTokens> =>
   $fetch<SessionTokens>(`${apiUrl}/auth/refresh`, {
     method: 'POST',
     headers: {
-      cookie: `${refreshCookieName}=${refreshToken}`,
+      cookie: `${FRONT_API_REFRESH_COOKIE}=${refreshToken}`,
     },
   })
 
