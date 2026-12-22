@@ -1025,7 +1025,7 @@
       "name": "front.css.sync.max-delete-ratio",
       "type": "java.lang.Double",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
-      "description": "Largest share of the held products a run may delete (0 to 1); above it, no delete is sent.",
+      "description": "Largest share of the held products a run may delete (0 to 1) for another cause than their headline offer; above it, none of these deletes is sent. The products rejected for their headline offer do not count and are always deleted (GOU-4897).",
       "defaultValue": 0.1
     }
   ]

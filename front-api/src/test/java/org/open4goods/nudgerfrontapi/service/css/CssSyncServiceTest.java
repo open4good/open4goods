@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -506,7 +507,7 @@ class CssSyncServiceTest {
         put(2, "B", true);
         put(3, "C", true);
         service().run();
-        put(1, "A", false); // would be deleted
+        outOfStock(put(1, "A", true)); // would be deleted for its headline offer, which no guard withholds
         put(2, "B2", true); // would be sent again
         index.remove(gtin(3)); // would be deleted as gone
         failReadAfter = 2;
@@ -590,22 +591,25 @@ class CssSyncServiceTest {
     }
 
     @Test
-    void noDeleteWhileTheAffiliationPartnersAreNotLoaded() throws IOException {
+    void onlyTheHeadlineOfferDeletesGoWhileTheAffiliationPartnersAreNotLoaded() throws IOException {
         put(1, "A", true);
         put(2, "B", true);
+        put(3, "C", true);
         service().run();
         put(1, "A", false);
         index.remove(gtin(2));
+        outOfStock(put(3, "C", false)); // too few merchants as well: its headline offer is enough
         partnersLoaded = false;
 
         clock.advance(Duration.ofHours(6));
         CssSyncReport report = service().run();
 
-        assertThat(client.deleted()).isEmpty();
-        assertThat(report.deleted()).isZero();
+        assertThat(client.deleted()).containsExactly(gtin(3));
+        assertThat(report.deleted()).isEqualTo(1);
+        assertThat(report.offerDeleted()).isEqualTo(1);
         assertThat(report.deletesWithheld()).isEqualTo(2);
         assertThat(report.deleteGuard()).isEqualTo(CssSyncReport.GUARD_NO_PARTNERS);
-        assertThat(savedState()).containsKeys(gtin(1), gtin(2));
+        assertThat(savedState()).containsOnlyKeys(gtin(1), gtin(2));
 
         // Partners back: the deletes go
         partnersLoaded = true;
@@ -613,17 +617,197 @@ class CssSyncServiceTest {
         assertThat(service().run().deleted()).isEqualTo(2);
     }
 
-    /** 100 held products, {@code deletes} of them no longer eligible, under the default ratio of 10 %. */
-    private CssSyncReport runWithDeletes(int deletes) throws IOException {
+    /** 100 held products and the default ratio of 10 %, 6 h before the next run. */
+    private void hold100Products() throws IOException {
         properties.getSync().setMaxDeleteRatio(new CssProperties().getSync().getMaxDeleteRatio());
         for (int i = 1; i <= 100; i++) {
             put(i, "P" + i, true);
         }
         service().run();
+        clock.advance(Duration.ofHours(6));
+        events.clear();
+    }
+
+    /** Every offer out of stock: {@code UNUSABLE_HEADLINE_OFFER}. */
+    private static void outOfStock(Product product) {
+        product.getPrice().getOffers().forEach(o -> o.setQuantityInStock(0));
+    }
+
+    /** Rejects the products {@code from} to {@code to} for their headline offer, by each of its three reasons. */
+    private void rejectForHeadlineOffer(int from, int to) {
+        // The eligibility of the fixtures reads the system clock: past the 24 h of the headline offer, still fresh (48 h)
+        long stale = System.currentTimeMillis() - Duration.ofHours(30).toMillis();
+        for (int i = from; i <= to; i++) {
+            switch (i % 3) {
+                case 0 -> outOfStock(put(i, "P" + i, true));
+                case 1 -> put(i, "P" + i, true).getPrice().getOffers().forEach(o -> o.setTimeStamp(stale));
+                default -> put(i, "P" + i, new String[0]); // NO_FRESH_OFFER
+            }
+        }
+    }
+
+    private void removeFromTheIndex(int from, int to) {
+        for (int i = from; i <= to; i++) {
+            index.remove(gtin(i));
+        }
+    }
+
+    @Test
+    void halfOfTheProductsRejectedForTheirHeadlineOfferAreAllDeleted() throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 50);
+
+        CssSyncReport report = service().run();
+
+        assertThat(client.deleted()).hasSize(50);
+        assertThat(report.deleted()).isEqualTo(50);
+        assertThat(report.offerDeleted()).isEqualTo(50);
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(report.deleteGuard()).isNull();
+        assertThat(savedState()).hasSize(50);
+        assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read().getLast().report()).isEqualTo(report);
+    }
+
+    @Test
+    void halfOfTheProductsGoneFromTheIndexAreAllWithheld() throws IOException {
+        hold100Products();
+        removeFromTheIndex(1, 50);
+
+        CssSyncReport report = service().run();
+
+        assertThat(client.deleted()).isEmpty();
+        assertThat(report.deletesWithheld()).isEqualTo(50);
+        assertThat(report.deleteGuard()).isEqualTo(CssSyncReport.GUARD_TOO_MANY_DELETES);
+        assertThat(savedState()).hasSize(100);
+    }
+
+    @Test
+    void onlyTheOtherDeletesAreWithheldNextToThoseOfTheHeadlineOffer() throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 50);
+        removeFromTheIndex(51, 70);
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.deleted()).isEqualTo(50);
+        assertThat(report.offerDeleted()).isEqualTo(50);
+        assertThat(report.deletesWithheld()).isEqualTo(20);
+        assertThat(report.deleteGuard()).isEqualTo(CssSyncReport.GUARD_TOO_MANY_DELETES);
+        assertThat(client.deleted()).hasSize(50).doesNotContain(gtin(51), gtin(70));
+        assertThat(savedState()).hasSize(50).containsKeys(gtin(51), gtin(70));
+    }
+
+    @Test
+    void ratioCountsTheOtherDeletesOnlyAndTheyGoLast() throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 50);
+        removeFromTheIndex(51, 60); // exactly 10 % of the held products
+        behaviours.put(gtin(50), CssSyncServiceTest::slow); // even a slow answer holds the second group back
+
+        CssSyncReport report = service().run();
+
+        assertThat(report.deleted()).isEqualTo(60);
+        assertThat(report.offerDeleted()).isEqualTo(50);
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(report.deleteGuard()).isNull();
+        List<String> others = IntStream.rangeClosed(51, 60).mapToObj(i -> "delete " + gtin(i)).toList();
+        assertThat(calls().subList(50, 60)).containsExactlyInAnyOrderElementsOf(others);
+        assertThat(events.indexOf("answered " + gtin(50))).isLessThan(events.indexOf(calls().get(50)));
+    }
+
+    @Test
+    void productOutsideTheClosedListIsNotEvaluatedAndStaysUnderTheGuards() throws IOException {
+        put(1, "A", true);
+        put(2, "B", true);
+        service().run();
+        properties.getSync().getGtins().add(gtin(1));
+        outOfStock(put(2, "B", true));
+        partnersLoaded = false;
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(client.deleted()).isEmpty();
+        assertThat(report.examined()).isEqualTo(1);
+        assertThat(report.deletesWithheld()).isEqualTo(1);
+        assertThat(report.deleteGuard()).isEqualTo(CssSyncReport.GUARD_NO_PARTNERS);
+    }
+
+    @Test
+    void capCutsTheOtherDeletesBeforeThoseOfTheHeadlineOffer() throws IOException {
+        for (int i = 1; i <= 5; i++) {
+            put(i, "P" + i, true);
+        }
+        service().run();
+        removeFromTheIndex(1, 2);
+        rejectForHeadlineOffer(3, 5);
+        // A new try after a refusal of the quota keeps its cause, and counts in the cap
+        AtomicInteger tries = new AtomicInteger();
+        behaviours.put(gtin(3), () -> {
+            if (tries.getAndIncrement() == 0) {
+                refuse("RESOURCE_EXHAUSTED").run();
+            }
+        });
+        properties.getSync().setMaxProductsPerRun(4);
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(report.capped()).isTrue();
+        assertThat(client.deleted()).containsExactlyInAnyOrder(gtin(3), gtin(4), gtin(5));
+        assertThat(report.offerDeleted()).isEqualTo(3);
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport next = service().run();
+        assertThat(next.deleted()).isEqualTo(2);
+        assertThat(next.offerDeleted()).isZero();
+    }
+
+    @Test
+    void insertsReachingTheCapLeaveEveryDeleteToTheNextRun() throws IOException {
+        for (int i = 1; i <= 4; i++) {
+            put(i, "P" + i, true);
+        }
+        service().run();
+        rejectForHeadlineOffer(1, 1);
+        removeFromTheIndex(2, 2);
+        put(3, "P3 modifié", true);
+        put(4, "P4 modifié", true);
+        properties.getSync().setMaxProductsPerRun(2);
+
+        clock.advance(Duration.ofHours(6));
+        CssSyncReport report = service().run();
+
+        assertThat(report.inserted()).isEqualTo(2);
+        assertThat(report.capped()).isTrue();
+        assertThat(client.deleted()).isEmpty();
+        assertThat(savedState()).containsKeys(gtin(1), gtin(2));
+        clock.advance(Duration.ofHours(6));
+        assertThat(service().run().deleted()).isEqualTo(2);
+    }
+
+    @Test
+    void noHeldProductLeavesNothingToWithhold() throws IOException {
+        hold100Products();
+        rejectForHeadlineOffer(1, 50);
+        removeFromTheIndex(51, 100);
+        partnersLoaded = false;
+
+        clock.advance(Duration.ofDays(4)); // everything expired at Google
+        CssSyncReport report = service().run();
+
+        assertThat(report.expired()).isEqualTo(100);
+        assertThat(client.deleted()).isEmpty();
+        assertThat(report.deletesWithheld()).isZero();
+        assertThat(report.deleteGuard()).isNull();
+        assertThat(savedState()).isEmpty();
+    }
+
+    /** 100 held products, {@code deletes} of them no longer eligible, under the default ratio of 10 %. */
+    private CssSyncReport runWithDeletes(int deletes) throws IOException {
+        hold100Products();
         for (int i = 1; i <= deletes; i++) {
             put(i, "P" + i, false);
         }
-        clock.advance(Duration.ofHours(6));
         return service().run();
     }
 

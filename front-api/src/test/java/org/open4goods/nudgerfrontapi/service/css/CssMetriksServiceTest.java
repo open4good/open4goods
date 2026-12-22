@@ -548,10 +548,10 @@ class CssMetriksServiceTest {
     @Test
     void skippedProductsAndVerticalsAndWithheldDeletesAreCounted() throws Exception {
         CssSyncHistoryStore history = CssSyncHistoryStore.nextTo(stateFile);
-        history.append(NOW.minus(Duration.ofHours(5)), new CssSyncReport(4, 1, 0, 0, 0, 0, Map.of(), false, false,
-                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES));
-        history.append(NOW.minus(Duration.ofHours(3)), new CssSyncReport(4, 1, 0, 0, 0, 0, Map.of(), false, false,
-                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS));
+        history.append(NOW.minus(Duration.ofHours(5)), new CssSyncReport(4, 1, 0, 9, 0, 0, Map.of(), false, false,
+                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES, 9));
+        history.append(NOW.minus(Duration.ofHours(3)), new CssSyncReport(4, 1, 0, 5, 0, 0, Map.of(), false, false,
+                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS, 4));
 
         Map<String, MetriksEvent> events = byId(service().collect());
 
@@ -564,6 +564,10 @@ class CssMetriksServiceTest {
         assertThat(withheld.params()).containsEntry("deletesWithheld", 15L);
         assertThat(withheld.params().get("rows")).isEqualTo(List.of(Map.of("reason", "NO_PARTNERS", "count", 1L),
                 Map.of("reason", "TOO_MANY_DELETES", "count", 1L)));
+        // The deletes of the headline offer, part of the deletes sent (GOU-4897), on their event only
+        assertThat(events.get("css.sync.deleted_24h").value()).isEqualTo(14L);
+        assertThat(events.get("css.sync.deleted_24h").params()).containsEntry("offerDeleted", 13L);
+        assertThat(events.get("css.sync.inserted_24h").params()).doesNotContainKey("offerDeleted");
     }
 
     @Test

@@ -854,12 +854,25 @@ page read it.
   (retried next run, the rest is not resent).
 - Incidents (GOU-4569): an error on one product (eligibility, mapping) skips that product and the run goes on; the
   report counts the skipped products and verticals (`productErrors`, `verticalErrors`, counters `css.products.errors`
-  and `css.verticals.errors`). The deletes are sent last, once every vertical is read, and only if two guards pass:
-  the affiliation partners are loaded (after a restart with the api down, the merchant domains of their portals are
-  unknown and products would wrongly fall under 2 merchants), and the deletes stay within `max-delete-ratio` (0.10)
-  of the products held at the start of the run. Otherwise no delete is sent: `WARN`, `deletesWithheld` and
-  `deleteGuard` (`NO_PARTNERS`, `TOO_MANY_DELETES`) in the report, counter `css.products.deletes.withheld{guard}`,
-  Metriks `css.sync.deletes_withheld_24h`. A withheld product is not renewed and expires at Google by itself.
+  and `css.verticals.errors`).
+- Deletes (GOU-4569, GOU-4897): sent last, once every vertical is read, in two groups. A vertical whose read fails
+  gives no delete in either group.
+  1. **Headline offer**: the products read by the run whose reasons hold `NO_FRESH_OFFER`, `UNUSABLE_HEADLINE_OFFER` or
+     `STALE_HEADLINE_OFFER` (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place of this list), other reasons
+     or not. Always sent, whatever the guards: these reasons do not depend on the affiliation partners. Counted in
+     `offerDeleted` (part of `deleted`) of the report, Metriks `params.offerDeleted` of `css.sync.deleted_24h`.
+  2. **Others**: gone from the index, outside the closed list, any other reason. Sent only if two guards pass: the
+     affiliation partners are loaded (after a restart with the api down, the merchant domains of their portals are
+     unknown and products would wrongly fall under 2 merchants), and this group alone stays within `max-delete-ratio`
+     (0.10) of the products held at the start of the run. Otherwise none of this group is sent: `WARN`,
+     `deletesWithheld` and `deleteGuard` (`NO_PARTNERS`, `TOO_MANY_DELETES`) in the report, counter
+     `css.products.deletes.withheld{guard}`, Metriks `css.sync.deletes_withheld_24h`. A withheld product is not renewed
+     and expires at Google by itself.
+
+  `max-products-per-run` counts the inserts first: a run whose inserts reach it sends no delete, neither group, and the
+  next run tries again. When the cap falls within the deletes, the headline offer group goes first. An indexing outage
+  longer than `front.css.headline-max-age` makes every headline offer stale: the next run then deletes every held
+  product, with no guard.
 - Failures: `PERMISSION_DENIED` and `UNAUTHENTICATED` abort the run at once. `RESOURCE_EXHAUSTED` pauses every call
   (10, 20, then 40 s) and tries that product again, 3 times at most, then rejects it; a new try counts in the rate
   limit and in `max-products-per-run`. After a first rejection, the other quota refusals of the run are rejected
@@ -936,11 +949,11 @@ client does not change. It always answers 200, `Cache-Control: no-store`, and ex
     `CssExclusionReason`), `css.eligibility.examined`, `css.eligibility.excluded.<reason in lower case>` (one per
     `CssExclusionReason`, 0 when none); `params.generatedAt` = date of the report;
   - `css.sync.held` (`params.rows` by vertical, `params.expired`), `css.sync.expiring_24h`, and over the runs ended in
-    the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`, `css.sync.rejected_24h`
-    (`params.rows` by reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run),
-    `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`,
+    the last 24 h: `css.sync.inserted_24h`, `css.sync.renewed_24h`, `css.sync.deleted_24h`
+    (`params.offerDeleted`: those of the headline offer, GOU-4897), `css.sync.rejected_24h` (`params.rows` by
+    reason), `css.sync.runs_24h` (`params.lastRunAt` = end of the last stored run), `css.sync.aborted_24h` (failed runs included, `params.rows` by failure cause), `css.sync.capped_24h`,
     `css.sync.errors_24h` (products and verticals skipped on an error, `params.products`, `params.verticals`),
-    `css.sync.deletes_withheld_24h` (runs whose deletes a guard withheld, `params.rows` by guard,
+    `css.sync.deletes_withheld_24h` (runs in which a guard withheld deletes, `params.rows` by guard,
     `params.deletesWithheld`; GOU-4569);
   - verdict of Google (GOU-4496, `params.readAt`, `params.country`): `css.verdict.products`, `css.verdict.approved`,
     `css.verdict.pending`, `css.verdict.disapproved`, `css.verdict.no_status`, `css.verdict.approved_per_100`
