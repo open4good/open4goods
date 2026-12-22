@@ -43,6 +43,21 @@ else
     java_version_ok=false
 fi
 
+MAVEN_MINIMUM="3.9.0"
+maven_version_ok=true
+if command -v mvn >/dev/null 2>&1; then
+    MAVEN_VERSION=$(mvn --batch-mode --version 2>/dev/null | sed -n 's/^Apache Maven \([0-9][^ ]*\).*/\1/p')
+    if [[ "$(printf '%s\n' "${MAVEN_MINIMUM}" "${MAVEN_VERSION}" | sort -V | head -n1)" != "${MAVEN_MINIMUM}" ]]; then
+        echo "[WARN] Maven ${MAVEN_VERSION} detected. Please install Maven >= ${MAVEN_MINIMUM}."
+        maven_version_ok=false
+    else
+        echo "[OK] Maven ${MAVEN_VERSION} >= ${MAVEN_MINIMUM}"
+    fi
+else
+    echo "[WARN] Maven missing; install Maven >= ${MAVEN_MINIMUM}"
+    maven_version_ok=false
+fi
+
 node_version_ok=true
 if command -v node >/dev/null 2>&1; then
     NODE_VERSION=$(node -v | sed 's/^v//')
@@ -91,7 +106,7 @@ else
 fi
 
 print_header "Summary"
-if [[ ${java_version_ok} == true && ${node_version_ok} == true && ${missing_env} == false ]]; then
+if [[ ${java_version_ok} == true && ${maven_version_ok} == true && ${node_version_ok} == true && ${missing_env} == false ]]; then
     echo "Doctor checks passed."
 else
     echo "Doctor checks completed with warnings above."
