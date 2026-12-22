@@ -1,5 +1,7 @@
 import { ResponseError } from '~~/shared/api-client'
 
+import { isOfetchError } from './ofetch-error'
+
 export interface BackendErrorDetails {
   statusCode: number
   statusText?: string
@@ -134,7 +136,7 @@ interface OfetchHttpError extends Error {
 }
 
 function isOfetchHttpError(error: unknown): error is OfetchHttpError {
-  if (!(error instanceof Error) || error.name !== 'FetchError') {
+  if (!isOfetchError(error)) {
     return false
   }
 

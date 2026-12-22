@@ -25,6 +25,16 @@ const ofetchFetchRestriction = {
     "Use Nuxt's global $fetch (CSRF-aware, set by plugins/csrf-fetch.ts) instead of importing $fetch from 'ofetch'.",
 }
 
+// The build holds two copies of ofetch: in a server route, `instanceof FetchError` is false once a page has been
+// rendered (GOU-4888).
+const ofetchErrorRestriction = {
+  name: 'ofetch',
+  importNames: ['FetchError'],
+  allowTypeImports: true,
+  message:
+    'Use isOfetchError (server/utils/ofetch-error.ts): `instanceof FetchError` fails on the production build.',
+}
+
 const sharedOverrides = [
   {
     rules: {
@@ -114,6 +124,13 @@ const sharedOverrides = [
         'error',
         { patterns: [apiServicesRestriction] },
       ],
+    },
+  },
+  {
+    files: ['server/**/*.ts'],
+    ignores: ['server/**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [ofetchErrorRestriction] }],
     },
   },
   // Hard-coded design values (colours, lengths), warnings only (GOU-3880).

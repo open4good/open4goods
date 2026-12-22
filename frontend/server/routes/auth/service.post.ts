@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
-import { FetchError } from 'ofetch'
 
 import { setAccessOnlySessionCookie } from '../../utils/auth-session'
+import { isOfetchError } from '../../utils/ofetch-error'
 
 const SERVICE_TOKEN_HEADER = 'X-Service-Token'
 
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event: H3Event) => {
     accessToken = session?.accessToken
   } catch (err) {
     // The FetchError carries the request headers, so the token: only its status leaves this block.
-    const status = err instanceof FetchError ? err.response?.status : undefined
+    const status = isOfetchError(err) ? err.response?.status : undefined
     if (status === 401 || status === 404) {
       throw createError({
         statusCode: status,

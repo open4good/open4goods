@@ -1,5 +1,4 @@
 import type { H3Event } from 'h3'
-import { FetchError } from 'ofetch'
 
 import {
   clearSessionCookies,
@@ -11,6 +10,7 @@ import {
   isBetaAccessEnabled,
   resolveBetaAccessTarget,
 } from '../../utils/beta-access'
+import { isOfetchError } from '../../utils/ofetch-error'
 
 /**
  * Renews an expired session for the beta gate (GOU-3900): `check` sends the
@@ -42,8 +42,7 @@ export default defineEventHandler(async (event: H3Event) => {
       setSessionCookies(event, config.public, tokens)
       return sendRedirect(event, target, 302)
     } catch (err) {
-      const statusCode =
-        err instanceof FetchError ? err.response?.status : undefined
+      const statusCode = isOfetchError(err) ? err.response?.status : undefined
       console.error('[beta-access] Refresh failed', { statusCode })
       // A refresh token rejected by front-api would send every page back
       // here: drop it. An outage (5xx, network) keeps the session.
