@@ -224,7 +224,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
   category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
-  names the rightmost elements.
+  names the rightmost elements. It also opens two pages of `/blog` without JavaScript: the server HTML
+  must fit before hydration (GOU-4882).
 - `tests/ci/page-matrix.spec.ts` (GOU-4809) loads each page x viewport x theme state once and plays all its checks,
   one step per check; the checks are in `page-matrix-checks.ts`. To cover a page, add it to the `paths` of a check in
   `COVERAGE`; a check that changes the page goes after the ones that read it in `CHECKS`. It fails:

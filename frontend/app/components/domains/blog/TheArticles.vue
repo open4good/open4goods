@@ -3,7 +3,6 @@ import { useRoute, useRouter } from '#app'
 import { useHead, useRequestURL, useSeoMeta } from '#imports'
 import { useLocalePath } from '#i18n'
 import { useI18n } from 'vue-i18n'
-import { useDisplay } from 'vuetify'
 import type { BlogTag } from '~~/shared/utils/blog-post'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import { buildBlogCollectionJsonLd } from '~/utils/blog-jsonld'
@@ -56,21 +55,6 @@ const parseTagQuery = (rawTag: unknown) => {
 const totalPages = computed(() => pagination.value.totalPages || 0)
 const totalElements = computed(() => pagination.value.totalElements || 0)
 const shouldDisplayPagination = computed(() => totalPages.value > 1)
-// 5 page buttons plus the arrows overflow a 390 px screen (GOU-3121): below
-// `sm`, 3 buttons of 40 px (7 items at most with the ellipses). Applied after
-// mount so the server and hydration renders stay identical.
-const { xs } = useDisplay()
-const isMounted = ref(false)
-onMounted(() => {
-  isMounted.value = true
-})
-const isCompactPagination = computed(() => isMounted.value && xs.value)
-const paginationTotalVisible = computed(() =>
-  isCompactPagination.value ? 3 : 5
-)
-const paginationDensity = computed(() =>
-  isCompactPagination.value ? 'comfortable' : 'default'
-)
 const paginationInfoMessage = computed(() =>
   t('blog.pagination.info', {
     current: currentPage.value,
@@ -738,12 +722,14 @@ await useAsyncData('blog-ssr-init', async () => {
         color="transparent"
         elevation="0"
       >
-        <nav :aria-label="paginationAriaLabel">
+        <nav
+          class="blog-articles__pagination"
+          :aria-label="paginationAriaLabel"
+        >
           <v-pagination
             :length="totalPages"
             :model-value="currentPage"
-            :total-visible="paginationTotalVisible"
-            :density="paginationDensity"
+            :total-visible="5"
             :aria-label="paginationAriaLabelKey"
             :aria-controls="articleListId"
             @update:model-value="handlePageChange"
@@ -838,4 +824,21 @@ await useAsyncData('blog-ssr-init', async () => {
 .blog-articles__meta
   background-color: rgb(var(--v-theme-surface-muted-contrast))
   transition: background-color 0.2s ease
+
+// Up to 9 items of 48 px plus margins overflow a phone screen (GOU-3121): below `sm` they share the
+// width. In CSS, so that the server HTML fits before hydration (GOU-4882).
+@media (max-width: 599.98px)
+  .blog-articles__pagination
+    width: 100%
+
+    :deep(.v-pagination__list > li)
+      flex: 0 1 3rem
+      min-width: 0
+      margin-inline: 0
+
+    :deep(.v-pagination__list .v-btn)
+      width: 100%
+      min-width: 0
+      height: auto
+      aspect-ratio: 1
 </style>
