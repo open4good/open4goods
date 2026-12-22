@@ -1,5 +1,6 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
+import java.util.Collections;
 import java.util.Set;
 
 /**
@@ -15,5 +16,13 @@ public record CssEligibility(Set<CssExclusionReason> reasons, Set<String> mercha
      */
     public boolean eligible() {
         return reasons.isEmpty();
+    }
+
+    /**
+     * @return true when a failed rule is about the headline offer ({@link CssExclusionReason#HEADLINE_OFFER_REASONS}),
+     *         whatever the other failed rules
+     */
+    boolean rejectedForHeadlineOffer() {
+        return !Collections.disjoint(reasons, CssExclusionReason.HEADLINE_OFFER_REASONS);
     }
 }

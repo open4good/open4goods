@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.open4goods.model.product.Product;
@@ -66,10 +67,16 @@ import io.micrometer.core.instrument.Timer;
  * <p>
  * Incidents (GOU-4569). An error on a product skips that product, an error in the read of a vertical skips that
  * vertical: the run goes on and its report counts them. The deletes of the run are sent last, once every vertical is
- * read, and only when the affiliation partners are loaded and they stay within {@code front.css.sync.max-delete-ratio}
- * of the held products; otherwise none is sent (warning, counted in the report): a withheld product is not renewed
- * and expires at Google by itself.
+ * read, in two groups (GOU-4897):
  * </p>
+ * <ul>
+ * <li>first the products read by this run and rejected for their headline offer
+ * ({@link CssExclusionReason#HEADLINE_OFFER_REASONS}), always sent, whatever the guards below;</li>
+ * <li>then the others (gone from the index, outside the closed list, any other reason), only when the affiliation
+ * partners are loaded and this group stays within {@code front.css.sync.max-delete-ratio} of the held products;
+ * otherwise none of them is sent (warning, counted in the report): a withheld product is not renewed and expires at
+ * Google by itself.</li>
+ * </ul>
  * <p>
  * Threads (GOU-4530). One run at a time, on the thread of this service ({@code css-sync}), never on the shared
  * {@code @Scheduled} thread of front-api. The calls of a vertical overlap, up to
@@ -245,7 +252,7 @@ public class CssSyncService implements DisposableBean {
         final BlockingQueue<Answer> answers = new LinkedBlockingQueue<>();
         final Map<String, Long> rejected = new TreeMap<>();
         long examined, inserted, renewed, deleted, unchanged, expired, calls, sinceSave, callNanos;
-        long productErrors, verticalErrors, deletesWithheld;
+        long productErrors, verticalErrors, deletesWithheld, offerDeleted;
         String deleteGuard;
         /** Deletes of the products no longer eligible, sent once every vertical is read. */
         final List<Call> deletes = new ArrayList<>();
@@ -381,7 +388,7 @@ public class CssSyncService implements DisposableBean {
         CssSyncReport report = run == null ? new CssSyncReport(0, 0, 0, 0, 0, 0, Map.of(), false, true, cause)
                 : new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged, run.expired,
                         new TreeMap<>(run.rejected), run.capped, true, cause, run.productErrors, run.verticalErrors,
-                        run.deletesWithheld, run.deleteGuard);
+                        run.deletesWithheld, run.deleteGuard, run.offerDeleted);
         last = report;
         try {
             history.append(clock.instant(), report);
@@ -422,7 +429,7 @@ public class CssSyncService implements DisposableBean {
             // Products gone from the index of a fully scanned vertical are no longer eligible
             run.state.entries().entrySet().stream()
                     .filter(e -> !seen.contains(e.getKey()) && scannedVerticals.contains(e.getValue().vertical()))
-                    .map(e -> Call.delete(e.getKey(), e.getValue().vertical())).forEach(run.deletes::add);
+                    .map(e -> Call.delete(e.getKey(), e.getValue().vertical(), false)).forEach(run.deletes::add);
             sendDeletes(run, held, partnersLoaded);
         } finally {
             store.save(run.state);
@@ -433,7 +440,7 @@ public class CssSyncService implements DisposableBean {
         }
         CssSyncReport report = new CssSyncReport(run.examined, run.inserted, run.renewed, run.deleted, run.unchanged,
                 run.expired, run.rejected, run.capped, run.aborted, null, run.productErrors, run.verticalErrors,
-                run.deletesWithheld, run.deleteGuard);
+                run.deletesWithheld, run.deleteGuard, run.offerDeleted);
         last = report;
         try {
             history.append(clock.instant(), report);
@@ -447,15 +454,24 @@ public class CssSyncService implements DisposableBean {
     }
 
     /**
-     * Sends the deletes of the run, unless a guard withholds them all (GOU-4569): the affiliation partners are not
-     * loaded (a restart while the api was down: the merchant domains of their portals are unknown, so products wrongly
-     * fall under the merchant threshold), or the deletes exceed {@code max-delete-ratio} of the held products.
+     * Sends the deletes of the run in two groups (GOU-4897). The products rejected for their headline offer go first,
+     * whatever the guards: these reasons come from the offers just read, not from the affiliation partners. They go
+     * before the others so that {@code max-products-per-run} cuts the others first; a run whose inserts already reached
+     * this cap sends no delete at all, the next one tries again.
+     * <p>
+     * The others are sent unless a guard withholds them all (GOU-4569): the affiliation partners are not loaded (a
+     * restart while the api was down: the merchant domains of their portals are unknown, so products wrongly fall under
+     * the merchant threshold), or this group alone exceeds {@code max-delete-ratio} of the held products. Without held
+     * product there is nothing to withhold: the entries left have expired and are only forgotten.
+     * </p>
      *
      * @param held products held by Google at the start of the run (expiration not passed)
      */
     private void sendDeletes(Run run, long held, boolean partnersLoaded) {
+        Map<Boolean, List<Call>> byCause = run.deletes.stream().collect(Collectors.partitioningBy(Call::forOffer));
+        List<Call> others = byCause.get(false);
         // Only the products still held: the others are forgotten, with no call
-        long planned = run.deletes.stream().map(c -> run.state.entries().get(c.id()))
+        long planned = others.stream().map(c -> run.state.entries().get(c.id()))
                 .filter(e -> e != null && !Instant.parse(e.expiresAt()).isBefore(run.now)).count();
         String guard = null;
         if (planned > 0 && !partnersLoaded) {
@@ -463,15 +479,19 @@ public class CssSyncService implements DisposableBean {
         } else if (planned > run.sync.getMaxDeleteRatio() * held) {
             guard = CssSyncReport.GUARD_TOO_MANY_DELETES;
         }
-        if (guard == null) {
-            send(run, run.deletes);
-            return;
+        if (guard != null) {
+            // Before any call: a run that fails on the first group still reports what it withheld
+            run.deleteGuard = guard;
+            run.deletesWithheld = planned;
+            meterRegistry.counter("css.products.deletes.withheld", "guard", guard).increment(planned);
+            LOGGER.warn("CSS synchronisation: {} deletes withheld ({}) for {} held products, max ratio {}", planned,
+                    guard, held, run.sync.getMaxDeleteRatio());
         }
-        run.deleteGuard = guard;
-        run.deletesWithheld = planned;
-        meterRegistry.counter("css.products.deletes.withheld", "guard", guard).increment(planned);
-        LOGGER.warn("CSS synchronisation: {} deletes withheld ({}) for {} held products, max ratio {}", planned, guard,
-                held, run.sync.getMaxDeleteRatio());
+        // Two sends: every answer of the first group is recorded before the first call of the second one
+        send(run, byCause.get(true));
+        if (guard == null) {
+            send(run, others);
+        }
     }
 
     /**
@@ -534,7 +554,9 @@ public class CssSyncService implements DisposableBean {
         String id = product.gtin();
         CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
         if (!result.eligible()) {
-            return id != null && run.state.entries().containsKey(id) ? Call.delete(id, vertical.getId()) : null;
+            return id != null && run.state.entries().containsKey(id)
+                    ? Call.delete(id, vertical.getId(), result.rejectedForHeadlineOffer())
+                    : null;
         }
         CssProductInput input = mapper.map(product, vertical);
         String fingerprint = fingerprint(input);
@@ -546,19 +568,24 @@ public class CssSyncService implements DisposableBean {
             run.unchanged++;
             return null;
         }
-        return new Call(id, vertical.getId(), input, fingerprint, renew, 1);
+        return Call.insert(id, vertical.getId(), input, fingerprint, renew);
     }
 
     /**
      * A call to make: a delete when {@code input} is null, an insert otherwise.
      *
-     * @param attempt 1 for the first try, more after a refusal of the quota
+     * @param forOffer true for the delete of a product rejected for its headline offer, which no guard withholds
+     * @param attempt  1 for the first try, more after a refusal of the quota
      */
     private record Call(String id, String vertical, CssProductInput input, String fingerprint, boolean renew,
-            int attempt) {
+            boolean forOffer, int attempt) {
 
-        static Call delete(String id, String vertical) {
-            return new Call(id, vertical, null, null, false, 1);
+        static Call insert(String id, String vertical, CssProductInput input, String fingerprint, boolean renew) {
+            return new Call(id, vertical, input, fingerprint, renew, false, 1);
+        }
+
+        static Call delete(String id, String vertical, boolean forOffer) {
+            return new Call(id, vertical, null, null, false, forOffer, 1);
         }
 
         boolean isDelete() {
@@ -566,7 +593,7 @@ public class CssSyncService implements DisposableBean {
         }
 
         Call nextAttempt() {
-            return new Call(id, vertical, input, fingerprint, renew, attempt + 1);
+            return new Call(id, vertical, input, fingerprint, renew, forOffer, attempt + 1);
         }
     }
 
@@ -671,6 +698,7 @@ public class CssSyncService implements DisposableBean {
         if (call.isDelete()) {
             run.state.entries().remove(call.id());
             run.deleted++;
+            run.offerDeleted += call.forOffer() ? 1 : 0;
             meterRegistry.counter("css.products.deleted").increment();
         } else {
             Instant expires = Instant.ofEpochSecond(call.input().getAttributes().getExpirationDate().getSeconds());

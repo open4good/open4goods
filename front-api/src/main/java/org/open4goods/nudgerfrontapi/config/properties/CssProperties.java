@@ -277,10 +277,12 @@ public class CssProperties {
         private int maxConsecutiveFailures = 10;
 
         /**
-         * Largest share of the held products (sent, expiration not passed) a run may delete (GOU-4569), from 0 to 1.
-         * Above it, the run deletes nothing and logs a warning: such a wave is more likely an incident (missing
-         * merchant domains, empty index) than real changes. The withheld products are not renewed and expire at
-         * Google by themselves.
+         * Largest share of the held products (sent, expiration not passed) a run may delete (GOU-4569), from 0 to 1,
+         * for another cause than their headline offer: gone from the index, outside the closed list, any other
+         * exclusion reason. Above it, the run sends none of these deletes and logs a warning: such a wave is more
+         * likely an incident (missing merchant domains, empty index) than real changes. The withheld products are not
+         * renewed and expire at Google by themselves. The products read by the run and rejected for their headline
+         * offer (none fresh, unusable or stale) do not count in this share and are always deleted (GOU-4897).
          */
         private double maxDeleteRatio = 0.10;
 
