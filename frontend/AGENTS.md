@@ -263,9 +263,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, where
   `categoryPagesV2Enabled` is on by default, at 390 and 1440 px. It fails when the white banner, its h1 or the count
   of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
-  when the category search stops filtering the grid and its count, on a target under 24 px, a CLS of 0.1 or more, an
-  LCP element at 1440 px other than a text of the banner, and on a text of the banner or the grid, or the placeholder
-  of the focused search, under AA, light and dark.
+  when the category search stops filtering the grid, when its meta does not count the results ("1 résultat", "Aucun
+  résultat", rated or not, GOU-4833), on a page error or a hydration message, on a target under 24 px, a CLS of 0.1 or
+  more, an LCP element at 1440 px other than a text of the banner, and on a text of the banner or the grid, or the
+  placeholder of the focused search, under AA, light and dark.
 - `tests/ci/font-loading.spec.ts` (GOU-3881) opens `/televiseurs` and fails unless the only font
   requested is the preloaded variable Hanken Grotesk (`HankenGrotesk-var-400-700.woff2`, 28 KiB at
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
