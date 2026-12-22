@@ -387,7 +387,7 @@ useHead(() => ({
     ...(canonicalUrl.value
       ? [
           {
-            rel: 'canonical',
+            rel: 'canonical' as const,
             href: canonicalUrl.value,
           },
         ]
@@ -396,7 +396,7 @@ useHead(() => ({
   script: structuredData.value
     ? [
         {
-          type: 'application/ld+json',
+          type: 'application/ld+json' as const,
           innerHTML: JSON.stringify(structuredData.value),
         },
       ]

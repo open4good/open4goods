@@ -2482,7 +2482,11 @@ useHead(() => ({
 }))
 
 useHead(() => {
-  const scripts = [] as { type: string; key: string; innerHTML: string }[]
+  const scripts = [] as {
+    type: 'application/ld+json'
+    key: string
+    innerHTML: string
+  }[]
 
   if (productJsonLdGraph.value) {
     scripts.push({

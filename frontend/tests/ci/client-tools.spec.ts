@@ -1,0 +1,62 @@
+import { devices, expect, test } from '@playwright/test'
+
+/**
+ * What only a browser on the production build shows, first checked with Nuxt 4.7 (GOU-4843): the client
+ * `$fetch` of the pages, the precache of the service worker, a browser library loaded on demand.
+ */
+test('an unsafe $fetch of the app carries the CSRF token', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'load' })
+
+  // The assistant of the home page posts its search with a bare `$fetch`, which must be the client of
+  // `app/plugins/csrf-fetch.ts`: Nuxt's own client sends no token and the server refuses the call.
+  const posted = page.waitForResponse(
+    response =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/products/cards'
+  )
+  await page
+    .locator('.nudge-step-category__card')
+    .filter({ hasText: 'Téléviseurs' })
+    .first()
+    .click()
+
+  const response = await posted
+  expect(response.status()).toBe(200)
+  expect(await response.request().headerValue('x-csrf-token')).toBeTruthy()
+})
+
+test('the service worker fills its precache', async ({ page }) => {
+  await page.goto('/blog', { waitUntil: 'load' })
+
+  // Two entries of one file with two revisions, and Workbox drops the list: the worker is active, its cache empty.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const name = (await caches.keys()).find(key =>
+            key.startsWith('workbox-precache')
+          )
+          return name ? (await (await caches.open(name)).keys()).length : 0
+        }),
+      { timeout: 20000 }
+    )
+    .toBeGreaterThan(100)
+})
+
+test.describe('on a phone', () => {
+  const { viewport, userAgent, isMobile, hasTouch } = devices['Pixel 7']
+  test.use({ viewport, userAgent, isMobile, hasTouch })
+
+  test('the barcode scanner opens', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'load' })
+    await page.locator('[data-test="search-scanner-button"]').first().click()
+
+    // No BarcodeDetector in this Chromium: the scanner of `vue-barcode-reader`.
+    await expect(
+      page.locator('[data-test="pwa-barcode-fallback"] video')
+    ).toBeAttached()
+    await expect(page.locator('[data-test="pwa-barcode-status"]')).toHaveCount(
+      0
+    )
+  })
+})

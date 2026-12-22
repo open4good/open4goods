@@ -330,10 +330,10 @@ useSeoMeta({
 useHead(() => ({
   link: [
     ...(canonicalUrl.value
-      ? [{ rel: 'canonical', href: canonicalUrl.value }]
+      ? [{ rel: 'canonical' as const, href: canonicalUrl.value }]
       : []),
     ...hreflangLinks.value.map(link => ({
-      rel: 'alternate',
+      rel: 'alternate' as const,
       hreflang: link.hreflang,
       href: link.href,
     })),

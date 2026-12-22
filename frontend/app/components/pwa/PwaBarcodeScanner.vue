@@ -178,6 +178,11 @@ const startNativeScanner = async () => {
 const isFallbackLoaded = () => fallbackComponent.value !== null
 
 const loadFallbackScanner = async () => {
+  // Keeps `vue-barcode-reader`, a browser library, out of the server bundle.
+  if (!import.meta.client) {
+    return
+  }
+
   if (isFallbackLoaded() || fallbackLoader) {
     return fallbackLoader
   }

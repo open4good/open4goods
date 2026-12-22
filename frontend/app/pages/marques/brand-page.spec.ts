@@ -6,6 +6,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BrandDto } from '~~/shared/api-client'
+import { renderedHeadTags } from '~/tests/head-tags'
 
 // Brand page of GOU-3433 lot 1 (GOU-3475): behind brandPagesEnabled, indexable
 // since GOU-4662, one block per vertical with the score or "Données insuffisantes".
@@ -183,7 +184,7 @@ describe('/marques/[slug] page', () => {
     expect(headings[0]).toBe('H1')
     expect(headings.filter(tag => tag === 'H1')).toHaveLength(1)
 
-    const tags = await injectHead().resolveTags()
+    const tags = await renderedHeadTags()
     expect(tags.find(tag => tag.tag === 'title')?.textContent).toBe(
       'SAMSUNG : score environnemental par catégorie'
     )
@@ -198,7 +199,7 @@ describe('/marques/[slug] page', () => {
     await mountBrandPage()
 
     expect(navigateToMock).not.toHaveBeenCalled()
-    const tags = await injectHead().resolveTags()
+    const tags = await renderedHeadTags()
     const canonicals = tags.filter(
       tag => tag.tag === 'link' && tag.props.rel === 'canonical'
     )
@@ -234,7 +235,7 @@ describe('/marques/[slug] page', () => {
   it('renders a Brand JSON-LD limited to the name and the canonical URL', async () => {
     await mountBrandPage()
 
-    const tags = await injectHead().resolveTags()
+    const tags = await renderedHeadTags()
     const brand = tags
       .filter(
         tag => tag.tag === 'script' && tag.props.type === 'application/ld+json'

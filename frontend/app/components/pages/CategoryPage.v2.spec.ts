@@ -5,6 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { useNuxtApp, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
+import { renderedHeadTags } from '~/tests/head-tags'
 
 // GOU-4714: category and sub-category pages of the DA phase 4, lot 4b, behind categoryPagesV2Enabled.
 const csrfFetchMock = vi.hoisted(() => vi.fn())
@@ -226,7 +227,7 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
         .map(item => item.text().replace(/\s*›$/, ''))
     ).toEqual(['Accueil', 'Téléviseurs', 'Téléviseurs 55 pouces'])
 
-    const tags = await injectHead().resolveTags()
+    const tags = await renderedHeadTags()
     const breadcrumb = tags
       .filter(
         tag => tag.tag === 'script' && tag.props.type === 'application/ld+json'

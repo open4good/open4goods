@@ -576,7 +576,6 @@ import {
   useId,
   watch,
 } from 'vue'
-import type { ActiveHeadEntry, UseHeadInput } from '@unhead/vue'
 import {
   StorageSerializers,
   useDebounceFn,
@@ -1034,7 +1033,7 @@ const toAbsoluteUrl = (value?: string | null) => {
 
 type StructuredDataScript = {
   key: string
-  type: string
+  type: 'application/ld+json'
   innerHTML: string
 }
 
@@ -1964,7 +1963,7 @@ const structuredDataScripts = computed(() => {
   return scripts
 })
 
-let structuredDataHeadEntry: ActiveHeadEntry<UseHeadInput> | null = null
+let structuredDataHeadEntry: ReturnType<typeof useHead> | null = null
 
 watch(
   structuredDataScripts,
@@ -1991,10 +1990,10 @@ useHead(() => ({
   link: [
     { rel: 'canonical', href: canonicalUrl.value },
     ...(queryPage.value > 1
-      ? [{ rel: 'prev', href: buildPageUrl(queryPage.value - 1) }]
+      ? [{ rel: 'prev' as const, href: buildPageUrl(queryPage.value - 1) }]
       : []),
     ...(queryPage.value < pageCount.value
-      ? [{ rel: 'next', href: buildPageUrl(queryPage.value + 1) }]
+      ? [{ rel: 'next' as const, href: buildPageUrl(queryPage.value + 1) }]
       : []),
   ],
 }))

@@ -25,18 +25,14 @@ export default defineNuxtPlugin(() => {
 
     // Allow internal relative URLs to be fetched serverside by resolving them to localhost
     if (url.startsWith('/')) {
-      try {
-        const { origin } = useRequestURL()
-        const absoluteUrl = `${origin}${url}`
-        return originalFetch(absoluteUrl, init)
-      } catch {
-        // If context is unavailable (e.g. call outside of request), fall back to localhost
-        // This prevents the "Nuxt instance" error and "Invalid URL" error
-        const port = process.env.PORT || process.env.NITRO_PORT || '3000'
-        const host = process.env.HOST || 'localhost'
-        const absoluteUrl = `http://${host}:${port}${url}`
-        return originalFetch(absoluteUrl, init)
-      }
+      // Outside a request context (a call after an await), fall back to localhost. Asked, not caught: Nuxt logs
+      // NUXT_E1001 for each composable called without its context, even when the caller catches the error.
+      const port = process.env.PORT || process.env.NITRO_PORT || '3000'
+      const host = process.env.HOST || 'localhost'
+      const origin = tryUseNuxtApp()
+        ? useRequestURL().origin
+        : `http://${host}:${port}`
+      return originalFetch(`${origin}${url}`, init)
     }
 
     const opts = token && url.startsWith(apiUrl) ? withToken(init) : init
