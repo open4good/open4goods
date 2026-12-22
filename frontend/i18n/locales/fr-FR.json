@@ -3753,16 +3753,16 @@
       "updateTitle": "Mise à jour disponible",
       "updateDescription": "Une nouvelle version de Nudger est prête. Rechargez pour récupérer les derniers indicateurs.",
       "updateCta": "Recharger",
-      "offlineReady": "Mode hors ligne prêt",
-      "offlineReadyDescription": "Les derniers contenus restent accessibles même sans connexion.",
+      "offlineReady": "Nudger est prêt",
+      "offlineReadyDescription": "Sans réseau, un message vous préviendra. Les pages et les prix demandent une connexion.",
       "success": "Nudger est installé. Retrouvez-le sur votre écran d'accueil.",
       "error": "L'installation a échoué. Merci de réessayer."
     },
     "offline": {
       "title": "Vous êtes hors ligne",
-      "description": "Certaines données (prix en direct, filtres) reviendront dès que la connexion sera rétablie.",
+      "description": "Les pages et les prix se chargeront de nouveau dès que la connexion sera rétablie.",
       "indicatorLabel": "Mode hors ligne",
-      "mobileHelper": "Le cache reste disponible, les données en direct reprendront dès le retour du réseau.",
+      "mobileHelper": "Les pages et les prix se chargeront de nouveau au retour du réseau.",
       "cta": "Réessayer",
       "dismiss": "Fermer"
     },
