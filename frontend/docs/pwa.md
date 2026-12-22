@@ -76,7 +76,7 @@ Before merging PWA-related work run the standard frontend checks:
 ```bash
 pnpm lint
 pnpm test
-pnpm generate
+pnpm build
 ```
 
 Additionally, confirm the PWA plugin output using Lighthouse (Chrome DevTools) or `pnpm build && pnpm preview` followed by a manual install test on desktop + Android.

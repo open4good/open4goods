@@ -31,7 +31,7 @@
         {
             "label": "validate:frontend",
             "type": "shell",
-            "command": "pnpm lint && pnpm test --run && pnpm generate",
+            "command": "pnpm lint && pnpm test --run && pnpm build",
             "options": {
                 "cwd": "${workspaceFolder}/frontend"
             },

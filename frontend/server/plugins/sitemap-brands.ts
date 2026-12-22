@@ -35,14 +35,7 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
       return
     }
 
-    // `nuxt generate` prerenders every configured sitemap, index filter or not, without front-api: it
-    // gets an empty sitemap instead of an error that would fail the build. The server answers 404/503.
-    const prerendering = Boolean(import.meta.prerender)
-
     if (!useRuntimeConfig().public.brandPagesEnabled) {
-      if (prerendering) {
-        return
-      }
       throw createError({ statusCode: 404, statusMessage: 'Not Found' })
     }
 
@@ -68,9 +61,6 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
         'Brand pages sitemap unavailable',
         error instanceof Error ? error.message : error
       )
-      if (prerendering) {
-        return
-      }
       throw createError({
         statusCode: 503,
         statusMessage: 'Brand pages sitemap unavailable',
