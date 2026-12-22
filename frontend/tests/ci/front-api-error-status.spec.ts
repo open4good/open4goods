@@ -97,6 +97,12 @@ test.describe('status of a front-api error in the server routes', () => {
         req.socket.destroy()
         return
       }
+      // No category: a page that does not exist is a 404, as with the real API.
+      if (req.url?.split('?')[0] === '/category') {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end('[]')
+        return
+      }
       res.writeHead(isGoogle ? googleStatus : isAuth ? frontApiStatus : 404, {
         'content-type': 'application/json',
       })
@@ -453,11 +459,17 @@ test.describe('status of a front-api error in the server routes', () => {
           }),
         { times: 1 }
       )
+      const redirected = page.waitForResponse(
+        response =>
+          response.url() === `${APP_URL}/auth/refresh` &&
+          response.request().method() === 'GET'
+      )
       await open(page, context, {
         access_token: sessionToken('before', -MINUTE),
         refresh_token: oldRefreshToken,
       })
-      await expect.poll(() => sessionCookies(context)).toEqual(renewedCookies())
+      expect((await redirected).status()).toBe(404)
+      expect(await sessionCookies(context)).toEqual(renewedCookies())
       await expect(account(page)).toHaveText('before')
 
       await page.clock.runFor(MINUTE)
