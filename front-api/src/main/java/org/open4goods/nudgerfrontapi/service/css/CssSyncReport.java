@@ -27,10 +27,17 @@ import java.util.Map;
  * @param offerDeleted    part of {@code deleted}: products read by the run and rejected for their headline offer
  *                        ({@link CssExclusionReason#HEADLINE_OFFER_REASONS}, GOU-4897), whose deletes no guard
  *                        withholds; 0 in the runs of the history written before this field
+ * @param offerDeleteAlert true when {@code offerDeleted} exceeds {@code front.css.sync.max-delete-ratio} of the products
+ *                        held at the start of the run (GOU-4907): only a warning, no delete is withheld; false in the
+ *                        runs written before this field
+ * @param headlineStock   stock announced for the headline offers of the products read by the run, whatever
+ *                        {@code front.css.require-confirmed-stock} (GOU-4907); null in the runs written before this
+ *                        field and in a run that failed before reading its state
  */
 public record CssSyncReport(long examined, long inserted, long renewed, long deleted, long unchanged, long expired,
         Map<String, Long> rejected, boolean capped, boolean aborted, String failure, long productErrors,
-        long verticalErrors, long deletesWithheld, String deleteGuard, long offerDeleted) {
+        long verticalErrors, long deletesWithheld, String deleteGuard, long offerDeleted, boolean offerDeleteAlert,
+        CssHeadlineStock headlineStock) {
 
     /**
      * The affiliation partners are not loaded, so the merchant domains of their portals are unknown: no delete, except
@@ -48,7 +55,7 @@ public record CssSyncReport(long examined, long inserted, long renewed, long del
     public CssSyncReport(long examined, long inserted, long renewed, long deleted, long unchanged, long expired,
             Map<String, Long> rejected, boolean capped, boolean aborted, String failure) {
         this(examined, inserted, renewed, deleted, unchanged, expired, rejected, capped, aborted, failure, 0, 0, 0,
-                null, 0);
+                null, 0, false, null);
     }
 
     /** A run that ended, failed or not by its own rules, without an unexpected failure. */

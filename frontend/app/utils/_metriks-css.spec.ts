@@ -261,6 +261,7 @@ describe('translations of the front-api labels (GOU-4793)', () => {
     'capped_24h',
     'errors_24h',
     'deletes_withheld_24h',
+    'offer_deletes_alert_24h',
   ]
 
   it('reads the reason from params.reason, then from the id', () => {
@@ -279,6 +280,16 @@ describe('translations of the front-api labels (GOU-4793)', () => {
     ])
   })
 
+  it('warns of the runs with many deletions for the headline offer (GOU-4907)', () => {
+    const line = (runs: number) =>
+      buildCssView(
+        response([event('css.sync.offer_deletes_alert_24h', 'x', runs)])
+      ).sync.lines
+
+    expect(line(1)).toMatchObject([{ value: 1, warning: true }])
+    expect(line(0)).toMatchObject([{ value: 0, warning: false }])
+  })
+
   it.each([
     ['fr-FR', frFR],
     ['en-US', enUS],
@@ -287,7 +298,7 @@ describe('translations of the front-api labels (GOU-4793)', () => {
     (_l, messages) => {
       const css = messages.metriks.googleCss
       expect(Object.keys(css.sync.lines).sort()).toEqual([...SYNC_IDS].sort())
-      expect(Object.keys(css.eligibility.excluded)).toHaveLength(16)
+      expect(Object.keys(css.eligibility.excluded)).toHaveLength(17)
       expect(Object.values(css.sync.lines).every(Boolean)).toBe(true)
     }
   )

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.exceptions.InvalidParameterException;
 import org.open4goods.model.product.InStock;
@@ -50,6 +51,22 @@ class OfferLogisticsParserTest {
         assertThat(StockQuantityParser.parse("En stock (7)")).isEqualTo(7);
     }
 
+    /** GOU-4907: only a negative number is refused, never the dash of a range or of a sentence. */
+    @ParameterizedTest
+    @CsvSource({ "1-3, 1", "10-20, 10", "1 -3, 1", ">10, 10", "en stock - 5 pieces, 5", "lot-5, 5", "-0, 0", "0, 0" })
+    void readsAQuantityWithADashThatIsNotAMinus(String value, int expected) throws InvalidParameterException {
+        assertThat(StockQuantityParser.parse(value)).isEqualTo(expected);
+        assertThat(StockQuantityParser.isNegative(value)).isFalse();
+    }
+
+    /** GOU-4907: {@code -1} was read 1, an offer in stock. */
+    @ParameterizedTest
+    @ValueSource(strings = { "-1", " - 1 ", "(-1)", "-10", "-1.0", "\u22121", "En stock (-1)" })
+    void refusesANegativeStockQuantity(String value) {
+        assertThat(StockQuantityParser.isNegative(value)).isTrue();
+        assertThatThrownBy(() -> StockQuantityParser.parse(value)).isInstanceOf(InvalidParameterException.class);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "0", "http://schema.org/OutOfStock", "https://schema.org/OutOfStock",
             "http://schema.org/PreOrder", "https://schema.org/PreOrder", "http://schema.org/Discontinued",
@@ -68,7 +85,7 @@ class OfferLogisticsParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "1", "12", "in stock", "Oui", "https://schema.org/InStock" })
+    @ValueSource(strings = { "1", "12", "in stock", "Oui", "https://schema.org/InStock", "yes", "Disponible" })
     void parsesInStock(String value) throws InvalidParameterException {
         assertThat(InStockParser.parse(value)).isEqualTo(InStock.INSTOCK);
     }

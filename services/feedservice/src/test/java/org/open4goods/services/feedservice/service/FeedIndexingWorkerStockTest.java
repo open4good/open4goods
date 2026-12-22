@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
+import org.open4goods.model.attribute.Attribute;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
@@ -77,6 +78,11 @@ class FeedIndexingWorkerStockTest {
             "null, 3, INSTOCK",
             "'', 0, OUTOFSTOCK",
             "null, beaucoup, UNKNOWN",
+            "'', -1, UNKNOWN",
+            "null, -1, UNKNOWN",
+            "in stock, -1, INSTOCK",
+            "disponible, null, INSTOCK",
+            "rupture, -1, OUTOFSTOCK",
             "backorder, 10, UNKNOWN",
             "https://schema.org/OutOfStock, 10, OUTOFSTOCK" })
     void readsTheStockOfARow(String availability, String quantity, InStock expected) throws Exception {
@@ -85,6 +91,21 @@ class FeedIndexingWorkerStockTest {
 
         assertThat(fragment.getInStock()).isEqualTo(expected);
         assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(expected);
+    }
+
+    /**
+     * GOU-4907: a quantity of -1 is no quantity, and does not become an attribute of the product either.
+     *
+     * @throws Exception when parsing fails
+     */
+    @Test
+    void negativeQuantityIsNeitherAQuantityNorAnAttribute() throws Exception {
+        DataFragment fragment = worker().parseCsvLine(awinConfig(), stockRow("", "-1"), "backmarket.fr", LOGGER,
+                "https://example.com/feed.csv.gz");
+
+        assertThat(fragment.getQuantityInStock()).isNull();
+        assertThat(fragment.getAttributes()).extracting(Attribute::getName)
+                .noneMatch(name -> name.toLowerCase().contains("quantity"));
     }
 
     /**

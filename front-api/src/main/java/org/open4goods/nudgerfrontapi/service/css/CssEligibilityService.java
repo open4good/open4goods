@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.open4goods.model.localization.DomainLanguage;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.resource.ImageInfo;
@@ -38,7 +39,8 @@ import org.springframework.util.StringUtils;
  * {@link org.open4goods.nudgerfrontapi.service.MerchantDomainsService#domainResolver()}, so the registrable domain
  * and the affiliation networks exclusion are the rules of the merchant domains count), an image, a real title, a
  * valid GTIN and a canonical URL. Its headline offer, the one the top of the product page puts forward, must have a
- * merchant link and have been seen less than {@code front.css.headline-max-age} ago (GOU-4562), and its condition
+ * merchant link, have been seen less than {@code front.css.headline-max-age} ago (GOU-4562) and, with
+ * {@code front.css.require-confirmed-stock}, be announced in stock (GOU-4907), and its condition
  * bucket must hold at least {@value #MIN_SENT_OFFERS} offers in its currency ({@link #sentOffers}, GOU-4732). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
  * not proven, so Google would receive a projector as a television.
  * </p>
@@ -103,7 +105,7 @@ public class CssEligibilityService {
         Set<CssExclusionReason> reasons = EnumSet.noneOf(CssExclusionReason.class);
         Set<String> domains = new TreeSet<>();
         merchantReason(product, resolver, domains, reasons);
-        headlineReason(product, reasons);
+        AggregatedPrice headline = headlineReason(product, reasons);
         coverReason(product, reasons);
         if (title(product) == null) {
             reasons.add(CssExclusionReason.NO_REAL_TITLE);
@@ -121,7 +123,7 @@ public class CssEligibilityService {
         if (group != null && !group.master()) {
             reasons.add(CssExclusionReason.NON_MASTER_DUPLICATE);
         }
-        return new CssEligibility(reasons, domains);
+        return new CssEligibility(reasons, domains, headline);
     }
 
     /**
@@ -228,27 +230,34 @@ public class CssEligibilityService {
 
     /**
      * Tells whether the headline offer can be sent: a price, a currency, a merchant and a URL (its {@code /contrib/}
-     * link), not known to be out of stock, seen less than {@code front.css.headline-max-age} ago, with at least
+     * link), not known to be out of stock, seen less than {@code front.css.headline-max-age} ago, announced in stock when
+     * {@code front.css.require-confirmed-stock} asks for it (GOU-4907), with at least
      * {@value #MIN_SENT_OFFERS} {@link #sentOffers} (GOU-4732). Checked only when the product has a usable offer:
      * otherwise {@link CssExclusionReason#NO_FRESH_OFFER} says it.
+     *
+     * @return the headline offer, null without usable offer
      */
-    private void headlineReason(Product product, Set<CssExclusionReason> reasons) {
+    private AggregatedPrice headlineReason(Product product, Set<CssExclusionReason> reasons) {
         if (usableOffers(product).isEmpty()) {
-            return;
+            return null;
         }
         AggregatedPrice headline = headlineOffer(product);
         if (headline == null || !isUsable(headline) || !StringUtils.hasText(headline.getDatasourceName())
                 || !StringUtils.hasText(headline.getUrl()) || isOutOfStock(headline)) {
             reasons.add(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
-            return;
+            return headline;
         }
         if (headline.getTimeStamp() == null
                 || headline.getTimeStamp() < clock.millis() - properties.getHeadlineMaxAge().toMillis()) {
             reasons.add(CssExclusionReason.STALE_HEADLINE_OFFER);
         }
+        if (properties.isRequireConfirmedStock() && headline.getStockStatus() != InStock.INSTOCK) {
+            reasons.add(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
+        }
         if (sentOffers(product, headline).size() < MIN_SENT_OFFERS) {
             reasons.add(CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION);
         }
+        return headline;
     }
 
     private static boolean isOutOfStock(AggregatedPrice offer) {

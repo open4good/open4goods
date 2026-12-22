@@ -75,6 +75,15 @@ public class CssProperties {
      */
     private Duration headlineMaxAge = Duration.ofHours(24);
 
+    /**
+     * Only sends a product whose headline offer is announced in stock (GOU-4907): an offer whose stock is unknown, out
+     * of stock or never read is refused and no other offer replaces it. Off by default. The dry run and the
+     * synchronisation count the stock of the headline offers either way: read these counts before turning it on, since
+     * the products it refuses are deleted from Google with no guard ({@link Sync#getMaxDeleteRatio()} only warns). An
+     * offer read before the stock state was kept (GOU-4896) is refused too: needs a complete read of the feeds first.
+     */
+    private boolean requireConfirmedStock = false;
+
     /** Synchronisation with Google (GOU-2081), disabled by default. */
     private Sync sync = new Sync();
 
@@ -209,6 +218,14 @@ public class CssProperties {
         this.headlineMaxAge = headlineMaxAge;
     }
 
+    public boolean isRequireConfirmedStock() {
+        return requireConfirmedStock;
+    }
+
+    public void setRequireConfirmedStock(boolean requireConfirmedStock) {
+        this.requireConfirmedStock = requireConfirmedStock;
+    }
+
     /**
      * Settings of the synchronisation with the Google CSS API ({@code front.css.sync.*}).
      * <p>
@@ -282,7 +299,9 @@ public class CssProperties {
          * exclusion reason. Above it, the run sends none of these deletes and logs a warning: such a wave is more
          * likely an incident (missing merchant domains, empty index) than real changes. The withheld products are not
          * renewed and expire at Google by themselves. The products read by the run and rejected for their headline
-         * offer (none fresh, unusable or stale) do not count in this share and are always deleted (GOU-4897).
+         * offer (none fresh, unusable, stale or of unconfirmed stock) do not count in this share and are always deleted
+         * (GOU-4897). When they exceed the same share on their own, the run logs a warning and the Metriks page shows an
+         * alert, without holding any of them back (GOU-4907).
          */
         private double maxDeleteRatio = 0.10;
 

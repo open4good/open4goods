@@ -86,9 +86,13 @@ class CssSyncStatsServiceTest {
                 + "\"failure\":null,\"productErrors\":1,\"verticalErrors\":0,\"deletesWithheld\":92,"
                 + "\"deleteGuard\":\"TOO_MANY_DELETES\"}}]}");
         assertThat(stats().lastRuns(DAY).offerDeleted()).isZero();
+        // Nor the stock and the alert of GOU-4907: null, not zero, and no alert
+        CssSyncReport before = CssSyncHistoryStore.nextTo(stateFile).read().getFirst().report();
+        assertThat(before.headlineStock()).isNull();
+        assertThat(before.offerDeleteAlert()).isFalse();
 
         CssSyncHistoryStore.nextTo(stateFile).append(NOW, new CssSyncReport(120, 0, 0, 95, 25, 0, Map.of(), false,
-                false, null, 0, 0, 0, null, 92));
+                false, null, 0, 0, 0, null, 92, true, new CssHeadlineStock(20, 5, 0, 0)));
 
         // The next run keeps the old line and both are summed
         CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);
@@ -96,6 +100,9 @@ class CssSyncStatsServiceTest {
         assertThat(window.inserted()).isEqualTo(3);
         assertThat(window.deleted()).isEqualTo(95);
         assertThat(window.offerDeleted()).isEqualTo(92);
+        assertThat(window.offerDeleteAlerts()).isEqualTo(1);
+        assertThat(CssSyncHistoryStore.nextTo(stateFile).read()).extracting(run -> run.report().headlineStock())
+                .containsExactly(null, new CssHeadlineStock(20, 5, 0, 0));
         assertThat(window.deletesWithheld()).isEqualTo(92);
         assertThat(window.withheld()).containsExactly(Map.entry("TOO_MANY_DELETES", 1L));
     }

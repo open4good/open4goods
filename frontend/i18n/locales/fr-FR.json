@@ -4325,6 +4325,7 @@
           "CATALOGUE_EXCLUDED": "Produit exclu du catalogue",
           "UNUSABLE_HEADLINE_OFFER": "Offre principale sans prix, sans lien ou en rupture",
           "STALE_HEADLINE_OFFER": "Offre principale trop ancienne",
+          "UNCONFIRMED_HEADLINE_STOCK": "Offre principale non annoncée en stock",
           "SINGLE_OFFER_IN_HEADLINE_CONDITION": "Une seule offre dans l'état de l'offre principale",
           "PLACEHOLDER_IMAGE": "Icône \"pas d'image\"",
           "COVER_SIZE_UNKNOWN": "Couverture de dimensions inconnues",
@@ -4357,7 +4358,8 @@
           "aborted_24h": "Passages interrompus ou en échec (24 h)",
           "capped_24h": "Passages plafonnés (24 h)",
           "errors_24h": "Produits et verticales sautés sur une erreur (24 h)",
-          "deletes_withheld_24h": "Passages aux suppressions retenues (24 h)"
+          "deletes_withheld_24h": "Passages aux suppressions retenues (24 h)",
+          "offer_deletes_alert_24h": "Passages aux nombreuses suppressions pour l'offre principale (24 h)"
         }
       }
     },

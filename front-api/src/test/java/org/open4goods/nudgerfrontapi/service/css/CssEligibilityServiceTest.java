@@ -9,9 +9,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.AggregatedPrice;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -97,6 +100,80 @@ class CssEligibilityServiceTest {
         headline.setQuantityInStock(0);
         assertThat(evaluate(product(headline, offer("boulanger.com", 120))).reasons())
                 .containsExactly(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
+    }
+
+    /** The rule of GOU-4907, on. */
+    private static CssEligibility evaluateConfirmed(Product p) {
+        CssProperties properties = new CssProperties();
+        properties.setRequireConfirmedStock(true);
+        return CssTestFixtures.eligibility(properties).evaluate(p, CssTestFixtures.vertical(),
+                CssTestFixtures.resolver());
+    }
+
+    @Test
+    void headlineOfferAnnouncedInStockWithoutQuantityIsEligible() {
+        CssEligibility result = evaluateConfirmed(
+                product(offer("darty.com", 100, InStock.INSTOCK), offer("boulanger.com", 120)));
+        assertThat(result.eligible()).isTrue();
+        assertThat(result.stockMeasured()).isTrue();
+    }
+
+    /** GOU-4907: off by default, the rule changes nothing and the stock still counts in the measure. */
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(value = InStock.class, names = "INSTOCK", mode = EnumSource.Mode.EXCLUDE)
+    void headlineOfferNotAnnouncedInStockIsExcludedOnlyWithTheSetting(InStock stock) {
+        assertThat(new CssProperties().isRequireConfirmedStock()).isFalse();
+        AggregatedPrice headline = offer("darty.com", 100, stock);
+        // The second offer, in stock, never replaces it
+        Product p = product(headline, offer("boulanger.com", 120, InStock.INSTOCK));
+
+        CssEligibility off = evaluate(p);
+        CssEligibility on = evaluateConfirmed(p);
+
+        assertThat(off.eligible()).isTrue();
+        assertThat(on.reasons()).containsExactly(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
+        assertThat(on.rejectedForHeadlineOffer()).isTrue();
+        for (CssEligibility result : List.of(off, on)) {
+            assertThat(result.stockMeasured()).isTrue();
+            assertThat(result.headlineOffer()).isSameAs(headline);
+        }
+    }
+
+    /** GOU-4907: the rule is about the headline offer only, the other offers of the range keep counting. */
+    @Test
+    void unconfirmedStockOfTheOtherOffersDoesNotMatter() {
+        AggregatedPrice headline = offer("darty.com", 100, InStock.INSTOCK);
+        Product p = product(headline, offer("boulanger.com", 120, InStock.UNKNOWN));
+
+        assertThat(evaluateConfirmed(p).eligible()).isTrue();
+        assertThat(service.sentOffers(p, headline)).hasSize(2);
+    }
+
+    /** GOU-4907: a known quantity of 0 keeps its own reason, whatever the setting, and is not in the measure. */
+    @Test
+    void knownQuantityOfZeroStaysUnusableWithTheSetting() {
+        AggregatedPrice headline = offer("darty.com", 100, InStock.OUTOFSTOCK);
+        headline.setQuantityInStock(0);
+        Product p = product(headline, offer("boulanger.com", 120, InStock.INSTOCK));
+
+        for (CssEligibility result : List.of(evaluate(p), evaluateConfirmed(p))) {
+            assertThat(result.reasons()).containsExactly(CssExclusionReason.UNUSABLE_HEADLINE_OFFER);
+            assertThat(result.stockMeasured()).isFalse();
+        }
+    }
+
+    /** GOU-4907: a product another rule excludes gives every reason, but is out of the measure. */
+    @Test
+    void productExcludedByAnotherRuleIsNotMeasured() {
+        Product p = product(offer("darty.com", 100, InStock.UNKNOWN), offer("boulanger.com", 120));
+        p.setCoverImagePath(null);
+
+        assertThat(evaluate(p).reasons()).containsExactly(CssExclusionReason.NO_IMAGE);
+        assertThat(evaluateConfirmed(p).reasons()).containsExactlyInAnyOrder(CssExclusionReason.NO_IMAGE,
+                CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
+        assertThat(evaluate(p).stockMeasured()).isFalse();
+        assertThat(evaluateConfirmed(p).stockMeasured()).isFalse();
     }
 
     /**
