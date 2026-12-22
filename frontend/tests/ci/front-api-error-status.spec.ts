@@ -480,6 +480,19 @@ test.describe('status of a front-api error in the server routes', () => {
     test('anonymous visitor', async ({ page, context }) => {
       const cacheControl = await open(page, context, {})
       expect(cacheControl).toMatch(/^public, /)
+      // Without the hydration, neither the state nor « no call » below would mean anything.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              (
+                document.querySelector('#__nuxt') as unknown as {
+                  __vue_app__?: { $nuxt?: { isHydrating?: boolean } }
+                } | null
+              )?.__vue_app__?.$nuxt?.isHydrating
+          )
+        )
+        .toBe(false)
       const authState = await page.evaluate(() => {
         const root = document.querySelector('#__nuxt') as unknown as {
           __vue_app__: {
