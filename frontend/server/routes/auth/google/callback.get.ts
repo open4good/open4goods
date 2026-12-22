@@ -1,6 +1,5 @@
 import type { CookieSerializeOptions } from 'cookie-es'
 import type { H3Event } from 'h3'
-import { FetchError } from 'ofetch'
 
 import { isSafeRedirectTarget } from '~~/shared/utils/_safe-redirect'
 
@@ -9,6 +8,7 @@ import {
   GOOGLE_TOKEN_ENDPOINT,
   parsePendingState,
 } from '../../../utils/google-sso'
+import { isOfetchError } from '../../../utils/ofetch-error'
 
 interface GoogleTokenResponse {
   id_token?: string
@@ -97,8 +97,8 @@ export default defineEventHandler(async (event: H3Event) => {
   } catch (err) {
     // FetchError.options carries the request body (so the client_secret):
     // never attach it, via `cause` or otherwise, to the error we throw.
-    const statusCode = err instanceof FetchError ? err.response?.status : undefined
-    const payload = err instanceof FetchError ? err.data : undefined
+    const statusCode = isOfetchError(err) ? err.response?.status : undefined
+    const payload = isOfetchError(err) ? err.data : undefined
     console.error('Google SSO token exchange failed', { statusCode, payload })
     throw createError({
       statusCode: statusCode === 404 ? 404 : 401,
@@ -146,7 +146,7 @@ export default defineEventHandler(async (event: H3Event) => {
 
     return sendRedirect(event, redirectTarget, 302)
   } catch (err) {
-    if (err instanceof FetchError) {
+    if (isOfetchError(err)) {
       const statusCode = err.response?.status ?? 401
       console.error('Google SSO fetch error', {
         statusCode,

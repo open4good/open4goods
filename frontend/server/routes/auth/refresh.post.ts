@@ -1,10 +1,10 @@
 import type { H3Event } from 'h3'
-import { FetchError } from 'ofetch'
 
 import {
   fetchRefreshedTokens,
   setSessionCookies,
 } from '../../utils/auth-session'
+import { isOfetchError } from '../../utils/ofetch-error'
 
 /**
  * Proxy endpoint to renew access and refresh tokens using the backend API.
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event: H3Event) => {
     // Return tokens to allow the client to update the auth store reactively
     return tokens
   } catch (err) {
-    if (err instanceof FetchError) {
+    if (isOfetchError(err)) {
       const fallbackStatusCode = 401
       const fallbackStatusMessage = 'Refresh failed'
       const statusCode = err.response?.status ?? fallbackStatusCode

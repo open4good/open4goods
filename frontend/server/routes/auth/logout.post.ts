@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
-import { FetchError } from 'ofetch'
+
+import { isOfetchError } from '../../utils/ofetch-error'
 
 const clearAuthCookies = (
   event: H3Event,
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event: H3Event) => {
   } catch (err) {
     clearAuthCookies(event, config.public)
 
-    if (err instanceof FetchError) {
+    if (isOfetchError(err)) {
       const fallbackStatusCode = 500
       const fallbackStatusMessage = 'Logout failed'
       const statusCode = err.response?.status ?? fallbackStatusCode
