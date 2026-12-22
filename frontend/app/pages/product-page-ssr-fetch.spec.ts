@@ -58,10 +58,7 @@ mockNuxtImport('useI18n', () => () => ({
 
 mockNuxtImport('useRoute', () => () => routeMock)
 
-mockNuxtImport(
-  'useRequestURL',
-  () => () => new URL('https://beta.nudger.fr/')
-)
+mockNuxtImport('useRequestURL', () => () => new URL('https://beta.nudger.fr/'))
 mockNuxtImport('useRequestFetch', () => () => requestFetchMock)
 mockNuxtImport('useRequestHeaders', () => () => ({
   host: 'beta.nudger.fr',
@@ -71,16 +68,21 @@ const runtimePublic = vi.hoisted(() => ({
   hcaptchaSiteKey: 'key',
   questionsEnabled: false,
 }))
-mockNuxtImport('useRuntimeConfig', () => () => ({ public: runtimePublic }))
+mockNuxtImport('useRuntimeConfig', original => () => {
+  const config = original()
+  return { ...config, public: { ...config.public, ...runtimePublic } }
+})
 mockNuxtImport('useSeoMeta', () => vi.fn())
 mockNuxtImport('useHead', () => vi.fn())
 mockNuxtImport('navigateTo', () => vi.fn())
-mockNuxtImport('useAsyncData', () => (_key: string, fetcher: () => Promise<unknown>) =>
-  fetcher().then((data) => ({
-    data: ref(data),
-    pending: ref(false),
-    error: ref(null),
-  }))
+mockNuxtImport(
+  'useAsyncData',
+  () => (_key: string, fetcher: () => Promise<unknown>) =>
+    fetcher().then(data => ({
+      data: ref(data),
+      pending: ref(false),
+      error: ref(null),
+    }))
 )
 
 const selectCategoryBySlugMock = vi.hoisted(() => vi.fn())

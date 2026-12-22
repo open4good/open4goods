@@ -24,7 +24,10 @@ vi.mock('~/composables/questions/useQuestionsAnalytics', () => ({
     trackPublishedView: vi.fn(),
   }),
 }))
-mockNuxtImport('useRoute', () => () => ({ params: { token: 'secret' } }))
+mockNuxtImport('useRoute', () => () => ({
+  path: '/questions/suivi/secret',
+  params: { token: 'secret' },
+}))
 
 const QuestionTrackingViewStub = defineComponent({
   name: 'QuestionTrackingView',

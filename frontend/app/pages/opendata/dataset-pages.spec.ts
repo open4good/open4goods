@@ -34,7 +34,8 @@ const state = vi.hoisted(() => ({
   head: null as null | (() => { script?: { innerHTML?: string }[] }),
 }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: translate, locale: { value: 'fr-FR' } }),
 }))
 vi.mock('~/composables/useAnalytics', () => ({

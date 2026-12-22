@@ -14,14 +14,16 @@ const navigateToMock = vi.fn()
 const defineNuxtRouteMiddlewareMock = vi.fn(handler => handler)
 
 // Mock modules where auto-imports might come from
-vi.mock('#app', () => ({
+vi.mock('#app', async importOriginal => ({
+  ...(await importOriginal<typeof import('#app')>()),
   useCookie: (...args: unknown[]) => useCookieMock(...args),
   navigateTo: (...args: unknown[]) => navigateToMock(...args),
   defineNuxtRouteMiddleware: (handler: unknown) =>
     defineNuxtRouteMiddlewareMock(handler),
 }))
 
-vi.mock('#imports', () => ({
+vi.mock('#imports', async importOriginal => ({
+  ...(await importOriginal<typeof import('#imports')>()),
   useCookie: (...args: unknown[]) => useCookieMock(...args),
   navigateTo: (...args: unknown[]) => navigateToMock(...args),
   defineNuxtRouteMiddleware: (handler: unknown) =>

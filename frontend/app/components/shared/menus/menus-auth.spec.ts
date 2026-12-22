@@ -60,6 +60,13 @@ function getStorageMockRegistry() {
     __menusAuthUseStorageMock__?: ReturnType<typeof createUseStorageMock>
   }
 }
+function ensureStorageMock() {
+  const registry = getStorageMockRegistry()
+
+  registry.__menusAuthUseStorageMock__ ??= createUseStorageMock()
+
+  return registry.__menusAuthUseStorageMock__
+}
 function ensureCookieMock() {
   const registry = getCookieMockRegistry()
 
@@ -133,14 +140,16 @@ vi.mock('~/composables/useAuth', () => ({
   }),
 }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
     locale: ref('en-US'),
   }),
 }))
 
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useTheme: () => ({
     global: {
       name: themeName,
@@ -148,16 +157,11 @@ vi.mock('vuetify', () => ({
   }),
 }))
 
-vi.mock('@vueuse/core', () => {
-  const registry = getStorageMockRegistry()
-  const localUseStorageMock = createUseStorageMock()
-  registry.__menusAuthUseStorageMock__ = localUseStorageMock
-
-  return {
-    usePreferredDark: () => preferredDarkMock,
-    useStorage: localUseStorageMock,
-  }
-})
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
+  usePreferredDark: () => preferredDarkMock,
+  useStorage: ensureStorageMock(),
+}))
 
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: useCategoriesComposable,
@@ -200,8 +204,7 @@ vi.mock('~/composables/pwa/usePwaInstallPromptBridge', () => ({
   }),
 }))
 
-const useStorageMock = getStorageMockRegistry()
-  .__menusAuthUseStorageMock__ as ReturnType<typeof createUseStorageMock>
+const useStorageMock = ensureStorageMock()
 
 type NuxtImports = typeof import('#imports')
 
@@ -214,35 +217,45 @@ vi.mock('#imports', async () => {
     useRoute: useRouteMock,
     useRouter: useRouterMock,
     useCookie: cookieMock,
-    useNuxtApp: () => ({
-      $fetch: (...args: unknown[]) => fetchMock(...args),
-    }),
+    // The real app, which its plugins need to start, with `$fetch` replaced.
+    useNuxtApp: () =>
+      Object.create(actual.useNuxtApp(), {
+        $fetch: { value: (...args: unknown[]) => fetchMock(...args) },
+      }),
   }
 })
 
-vi.mock('#app', () => {
+vi.mock('#app', async importOriginal => {
+  const actual = await importOriginal<typeof import('#app')>()
   const cookieMock = ensureCookieMock()
 
   return {
+    ...actual,
     useRoute: useRouteMock,
     useRouter: useRouterMock,
     useCookie: cookieMock,
-    useNuxtApp: () => ({
-      $fetch: (...args: unknown[]) => fetchMock(...args),
-    }),
+    // The real app, which its plugins need to start, with `$fetch` replaced.
+    useNuxtApp: () =>
+      Object.create(actual.useNuxtApp(), {
+        $fetch: { value: (...args: unknown[]) => fetchMock(...args) },
+      }),
   }
 })
 
-vi.mock('nuxt/app', () => {
+vi.mock('nuxt/app', async importOriginal => {
+  const actual = await importOriginal<typeof import('nuxt/app')>()
   const cookieMock = ensureCookieMock()
 
   return {
+    ...actual,
     useRoute: useRouteMock,
     useRouter: useRouterMock,
     useCookie: cookieMock,
-    useNuxtApp: () => ({
-      $fetch: (...args: unknown[]) => fetchMock(...args),
-    }),
+    // The real app, which its plugins need to start, with `$fetch` replaced.
+    useNuxtApp: () =>
+      Object.create(actual.useNuxtApp(), {
+        $fetch: { value: (...args: unknown[]) => fetchMock(...args) },
+      }),
   }
 })
 
@@ -266,7 +279,8 @@ vi.mock('~/composables/menus/useMenuSearchControls', async () => {
 
 const useCookieMock = ensureCookieMock()
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
   useRoute: useRouteMock,
   useRouter: useRouterMock,
 }))

@@ -70,9 +70,10 @@ mockNuxtImport('useI18n', () => () => ({
 mockNuxtImport('useRoute', () => () => routeMock)
 
 mockNuxtImport('useRequestURL', () => () => new URL('https://nudger.test/'))
-mockNuxtImport('useRuntimeConfig', () => () => ({
-  public: { hcaptchaSiteKey: 'key' },
-}))
+mockNuxtImport('useRuntimeConfig', original => () => {
+  const config = original()
+  return { ...config, public: { ...config.public, hcaptchaSiteKey: 'key' } }
+})
 const useSeoMetaMock = vi.hoisted(() => vi.fn())
 mockNuxtImport('useSeoMeta', () => useSeoMetaMock)
 mockNuxtImport('useHead', () => vi.fn())

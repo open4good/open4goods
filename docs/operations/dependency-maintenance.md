@@ -21,12 +21,11 @@ maintenance.
 - Non-major updates are grouped into four review domains: frontend npm, backend
   Maven, Python workers, and build/infrastructure (Dockerfiles, Compose, and
   GitHub Actions).
-- The `frontend/` Nuxt test toolchain (`nuxt`, `@nuxt/test-utils`, `vitest`,
-  `@vitest/*`) has its own "frontend nuxt toolchain" group. These packages
-  must move together: Nuxt 4.5 breaks the Vitest suite unless
-  `@nuxt/test-utils` 4 and vitest 5 land with it. The separate group keeps a
-  toolchain bump from turning the whole frontend npm group red. It waits
-  for a Dependency Dashboard approval until the Nuxt 4.5 migration.
+- `nuxt` in `frontend/` has its own "frontend nuxt" group, so that a Nuxt bump
+  does not turn the whole frontend npm group red. It waits for a Dependency
+  Dashboard approval until the Nuxt migration (GOU-4840). `@nuxt/test-utils` 4
+  and vitest 5, which Nuxt 4.5 needs, already run on Nuxt 4.4.8 (GOU-4842):
+  they follow the frontend npm group.
 - Frontend lock-file maintenance is a separate, labelled maintenance PR.
 - Renovate creates PRs immediately so the PR-only CI workflow can run. Automerge
   is explicitly disabled for all updates.
@@ -39,8 +38,8 @@ maintenance.
   the normal schedule and ordinary PR/branch limits. They need the repository's
   Dependabot alerts to stay enabled; `osvVulnerabilityAlerts` completes them for
   direct dependencies. Do not set a root `branchConcurrentLimit`: it would also
-  cap the security branches. Security PRs skip the dashboard approval of the Nuxt
-  toolchain, but the vuetify `allowedVersions` hold can filter a fix that only
+  cap the security branches. Security PRs skip the dashboard approval of Nuxt,
+  but the vuetify `allowedVersions` hold can filter a fix that only
   exists in 4.3 or later.
 
 ## Review and release procedure

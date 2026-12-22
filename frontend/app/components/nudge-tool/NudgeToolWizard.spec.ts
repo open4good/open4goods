@@ -1,17 +1,20 @@
-import { describe, it, expect, vi } from 'vitest'
+import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import NudgeToolWizard from './NudgeToolWizard.vue'
 
 // Basic mocks for Nuxt/Vue usage
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
   useRouter: () => ({ push: vi.fn() }),
 }))
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (k: string) => k }),
 }))
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useDisplay: () => ({ smAndDown: { value: false }, mobile: { value: false } }),
 }))
 const currentCategory = ref<VerticalConfigDto | null>(null)
@@ -44,7 +47,8 @@ vi.mock('~/utils/_nudge-tool-filters', () => ({
 }))
 const zoomedState = ref(false)
 
-vi.mock('@vueuse/core', () => ({
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
   useDebounceFn: (fn: (...args: unknown[]) => unknown) => fn,
   useElementSize: () => ({ height: ref(100) }),
   useWindowSize: () => ({ height: ref(900) }),
@@ -58,21 +62,24 @@ vi.mock('@vueuse/core', () => ({
   },
 }))
 
-vi.stubGlobal(
-  '$fetch',
-  vi.fn(url => {
-    const normalizedUrl = url.split('?')[0]
-    if (normalizedUrl === '/api/products/cards') {
-      return Promise.resolve({
-        products: {
-          data: [],
-          page: { totalElements: 0 },
-        },
-      })
-    }
-    return Promise.resolve({})
-  })
-)
+// In a hook: the app replaces `$fetch` when it starts.
+beforeAll(() => {
+  vi.stubGlobal(
+    '$fetch',
+    vi.fn(url => {
+      const normalizedUrl = url.split('?')[0]
+      if (normalizedUrl === '/api/products/cards') {
+        return Promise.resolve({
+          products: {
+            data: [],
+            page: { totalElements: 0 },
+          },
+        })
+      }
+      return Promise.resolve({})
+    })
+  )
+})
 
 describe('NudgeToolWizard', () => {
   it('renders and shows active steps limited to current index', async () => {

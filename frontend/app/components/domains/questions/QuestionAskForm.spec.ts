@@ -1,5 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
 import QuestionAskForm from './QuestionAskForm.vue'
 
@@ -8,10 +16,19 @@ type FetchOptions = { method?: string; body?: unknown; signal?: AbortSignal }
 const QUESTION = 'Quel téléviseur pour un salon lumineux ?'
 
 describe('QuestionAskForm suggestions', () => {
-  const nuxtApp = useNuxtApp()
-  const runtimeConfig = useRuntimeConfig()
-  const originalFetch = nuxtApp.$fetch
-  const originalEnabled = runtimeConfig.public.questionsEnabled
+  // The app starts in a hook of the test environment: not available before it.
+  let nuxtApp: ReturnType<typeof useNuxtApp>
+  let originalFetch: typeof nuxtApp.$fetch
+  let runtimeConfig: ReturnType<typeof useRuntimeConfig>
+  let originalEnabled: typeof runtimeConfig.public.questionsEnabled
+
+  beforeAll(() => {
+    nuxtApp = useNuxtApp()
+    originalFetch = nuxtApp.$fetch
+    runtimeConfig = useRuntimeConfig()
+    originalEnabled = runtimeConfig.public.questionsEnabled
+  })
+
   const fetchMock =
     vi.fn<(url: string, options?: FetchOptions) => Promise<unknown>>()
 

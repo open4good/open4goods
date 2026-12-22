@@ -160,7 +160,8 @@ const translate = (key: string, params: Record<string, unknown> = {}) => {
   )
 }
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string, params: Record<string, unknown> = {}) =>
       translate(key, params),
@@ -171,6 +172,7 @@ vi.mock('vue-i18n', () => ({
 
 const route = {
   params: { categorySlug: 'televisions' },
+  path: '/televisions/ecoscore',
   fullPath: '/televisions/ecoscore',
 }
 
@@ -190,7 +192,8 @@ mockNuxtImport(
   }
 )
 
-vi.mock('vuetify', () => ({
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
   useDisplay: () => ({ mdAndDown }),
 }))
 
@@ -525,6 +528,8 @@ describe('Category ecosystem Impact Score page', () => {
     })
 
     const navItems = wrapper.findAll('.sticky-nav-stub__item')
+    // Without the scroll to the top the router makes when the app starts.
+    scrollSpy.mockClear()
     await navItems[1]!.trigger('click')
 
     expect(scrollSpy).toHaveBeenCalled()
