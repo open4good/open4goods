@@ -140,33 +140,17 @@ jobs:
           TARGET: "/opt/open4goods/latest/frontend-ssr"
 
       - name: Preserve previous Nuxt chunks in Beta staging
+        # Beta only: chunks older than 14 days are left out, and go with the old bundle when publish-frontend.sh
+        # replaces it. Production keeps them all (releaseDeployProd.yml).
         if: github.ref == 'refs/heads/main'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.REMOTE_BETA_HOST }}
-          username: ${{ secrets.REMOTE_BETA_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            set -eu
-            staging="/opt/open4goods/latest/frontend-ssr/.output/public/_nuxt"
-            mkdir -p "${staging}"
-            for source_bundle in /opt/open4goods/bin/frontend-ssr /opt/open4goods/previous/frontend-ssr; do
-              source_nuxt="${source_bundle}/.output/public/_nuxt"
-              if [ ! -d "${source_nuxt}" ]; then
-                echo "Skipping missing Nuxt asset source: ${source_nuxt}"
-                continue
-              fi
-              find "${source_nuxt}" -type f | while IFS= read -r source_file; do
-                relative_path="${source_file#"${source_nuxt}/"}"
-                target_file="${staging}/${relative_path}"
-                if [ -e "${target_file}" ]; then
-                  continue
-                fi
-                mkdir -p "$(dirname "${target_file}")"
-                cp -p "${source_file}" "${target_file}"
-              done
-            done
-            echo "Nuxt asset preservation complete for ${staging}"
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.REMOTE_BETA_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.REMOTE_BETA_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: >-
+          scripts/deploy/preserve-nuxt-assets.sh --ssh --max-age-days 14
+          /opt/open4goods/latest/frontend-ssr
+          /opt/open4goods/bin/frontend-ssr /opt/open4goods/previous/frontend-ssr
 
       - name: 🔐 Render frontend secrets on Beta
         # Replaces only the frontend's keys in /etc/open4goods/frontend.env, the second env_file of

@@ -555,35 +555,16 @@ jobs:
           TARGET: "/opt/open4goods/latest/frontend-ssr/.output/public/reports"
 
       - name: Preserve previous Nuxt chunks in frontend staging
+        # No --max-age-days here: production keeps every previous chunk.
         if: env.MODE != 'test'
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.REMOTE_HOST }}
-          username: ${{ secrets.REMOTE_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            set -eu
-            staging="/opt/open4goods/latest/frontend-ssr/.output/public/_nuxt"
-            mkdir -p "${staging}"
-            copied=0
-            for source_bundle in /opt/open4goods/bin/frontend-ssr /opt/open4goods/previous/frontend-ssr; do
-              source_nuxt="${source_bundle}/.output/public/_nuxt"
-              if [ ! -d "${source_nuxt}" ]; then
-                echo "Skipping missing Nuxt asset source: ${source_nuxt}"
-                continue
-              fi
-              find "${source_nuxt}" -type f | while IFS= read -r source_file; do
-                relative_path="${source_file#"${source_nuxt}/"}"
-                target_file="${staging}/${relative_path}"
-                if [ -e "${target_file}" ]; then
-                  continue
-                fi
-                mkdir -p "$(dirname "${target_file}")"
-                cp -p "${source_file}" "${target_file}"
-                copied=$((copied + 1))
-              done
-            done
-            echo "Nuxt asset preservation complete for ${staging}"
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.REMOTE_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.REMOTE_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: >-
+          deploy-tools/scripts/deploy/preserve-nuxt-assets.sh --ssh
+          /opt/open4goods/latest/frontend-ssr
+          /opt/open4goods/bin/frontend-ssr /opt/open4goods/previous/frontend-ssr
 
       - name: 🔐 Render frontend secrets on Prod
         # Replaces only the frontend's keys in /etc/open4goods/frontend.env, the second env_file of
