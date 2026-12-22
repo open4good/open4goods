@@ -938,7 +938,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'

@@ -210,6 +210,8 @@ In the `nuxt` project, the app starts in a `beforeAll`, after the mocks and the 
   spread `await importOriginal()` in `vi.mock` (`vue-i18n`, `vuetify`, `#app`, `@vueuse/core`), `original()`
   in `mockNuxtImport` (`useRouter`, `useRuntimeConfig`). A mocked `useRoute` gives a `path`. Otherwise the
   log shows `error caught during app initialization` and the app lacks Vuetify, i18n or the router;
+- `mockNuxtImport('useI18n')` replaces the composable of `@nuxtjs/i18n` (since 10.8), not the one of `vue-i18n`:
+  the component under test uses the auto-import, an explicit `import { useI18n } from 'vue-i18n'` escapes the mock;
 - call `useNuxtApp()` and `useRuntimeConfig()`, and stub `$fetch`, in a hook or a test, not at the top of the
   file or of a `describe`.
 
@@ -403,6 +405,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
 ## I18n localisation
 
 - Every static strings in .vue pages must be loacalized through the i18n resources.
+- Call `useI18n()` in a component `setup` only (or a composable called there). In a store, middleware or plugin, use
+  `useNuxtApp().$i18n`: the auto-imported `useI18n()` throws there in dev mode (`@nuxtjs/i18n` 10.8).
 
 ## SEO metadata policy
 

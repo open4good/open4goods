@@ -79,7 +79,6 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
 import {
   IMPACT_SCORE_VERSIONS,
   IMPACT_SCORE_VERSIONS_LAST_MODIFIED,
