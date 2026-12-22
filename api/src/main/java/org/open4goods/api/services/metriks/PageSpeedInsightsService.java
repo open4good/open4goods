@@ -135,10 +135,11 @@ public class PageSpeedInsightsService {
             return parse(key, pageUrl, measuredAt, objectMapper.readTree(response.body()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return List.of(error("psi." + key + ".performance", "PSI " + path, "PSI request interrupted"));
+            return List.of(measureError(key, path, pageUrl, "PSI request interrupted"));
         } catch (Exception e) {
-            LOGGER.warn("PSI measure failed for {}: {}", pageUrl, redact(String.valueOf(e.getMessage())));
-            return List.of(error("psi." + key + ".performance", "PSI " + path, redact(String.valueOf(e.getMessage()))));
+            String message = redact(StringUtils.hasText(e.getMessage()) ? e.getMessage() : e.getClass().getSimpleName());
+            LOGGER.warn("PSI measure failed for {}: {}", pageUrl, message);
+            return List.of(measureError(key, path, pageUrl, message));
         }
     }
 
@@ -198,6 +199,13 @@ public class PageSpeedInsightsService {
         event.setUrl(pageUrl);
         event.setParams(Map.of("provider", "open4goods-api", "strategy", "mobile", "measuredAt", measuredAt,
                 "fieldData", hasField));
+        return event;
+    }
+
+    /** Failed measure of one page: carries the measured page, never the PSI request, whose query holds the API key. */
+    private MetriksEvent measureError(String key, String path, String pageUrl, String message) {
+        MetriksEvent event = error("psi." + key + ".performance", "PSI " + path, message);
+        event.setUrl(pageUrl);
         return event;
     }
 
