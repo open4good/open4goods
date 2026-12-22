@@ -17,7 +17,7 @@ api config tree from `API_AWIN_DATAFEED_KEY` (see
 Catalog and feed URLs can carry API keys: Awin as a path segment of the catalog
 and feed URLs (`.../apikey/{key}/...`), Effinity as a path segment of every API
 v3 URL (`apiv3/{key}/...`), and some endpoints as query values (`accessToken=`,
-`key=`). Logs, exception messages, job stats and health details therefore never
+`key=`). Logs, exception messages and health details therefore never
 contain a full feed or catalog URL:
 
 - the catalog is logged as its scheme and host
@@ -25,7 +25,7 @@ contain a full feed or catalog URL:
 - `FeedIndexingWorker` labels each feed URL with `loggableFeedUrl(url)`: scheme,
   host and port, then the first 12 hexadecimal characters of the SHA-256 of the
   URL (`https://productdata.awin.com/<redacted> #4c0cf312e02d`), also used in
-  the `invalid_csv_files` health detail and `FeedIndexingJobStat.url`;
+  the `invalid_csv_files` health detail;
 - the `feed_url` attribute added to each `DataFragment` (debug) holds this same
   label, never the URL, so no API key is persisted with the fragments;
 - the feed key of each fragment, kept by its offer (`DataFragment.feedKey`,
@@ -117,9 +117,9 @@ The queue key is the configuration name and the `FeedKeys` keys of its URLs: net
 of a merchant under the same configuration name.
 
 The queue is served by `FeedIndexingService.queuedFeeds()` (`QueuedFeedSummary`: configuration name, `FeedKeys` keys
-and queue date, GOU-4819), never by the queued `DataSourceProperties`, whose URLs carry API keys. The stats of the
-last read of each feed URL (`FeedIndexingService.stats()`, `stop`) are kept by `FeedKeys` key, not by configuration
-name: two datasources of the same name, or two URLs of one datasource, keep one entry each.
+and queue date, GOU-4819), never by the queued `DataSourceProperties`, whose URLs carry API keys. The service never
+gives the queued datasources; `isQueueEmpty()` tells whether feeds are waiting. It keeps no statistics of the reads: the
+read journal above does (`GET /feeds/reads` of the api).
 
 ## Build & Test
 

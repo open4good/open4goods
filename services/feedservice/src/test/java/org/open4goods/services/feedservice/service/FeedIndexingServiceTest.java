@@ -18,12 +18,13 @@ import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.config.FeedIndexingProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
+import org.open4goods.services.feedservice.model.QueuedFeedSummary;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 
 /**
  * Tests the feed queue of {@link FeedIndexingService} (GOU-4801): a datasource already queued or being read is not
- * queued again, and the read listener never stops an import. The queue is served and the stats are kept by feed key,
- * never by URL nor by configuration name alone (GOU-4819).
+ * queued again, and the read listener never stops an import. The queue is served and the reads are reported by
+ * feed key, never by URL nor by configuration name alone (GOU-4819).
  */
 class FeedIndexingServiceTest {
 
@@ -63,17 +64,17 @@ class FeedIndexingServiceTest {
         assertThat(service.start(fnac, "fnac.yml")).isTrue();
         // Queued: not doubled
         assertThat(service.start(fnac, "fnac.yml")).isFalse();
-        assertThat(service.getQueue()).containsExactly(darty, fnac);
+        assertThat(queuedNames()).containsExactly("darty.yml", "fnac.yml");
 
         FeedIndexingService.QueuedFeed reading = service.take();
         assertThat(reading.datasource()).isSameAs(darty);
         // Being read: not queued again, even as another instance of the same datasource (next load of the feeds)
         assertThat(service.start(datasource("darty.yml", "https://darty.example/feed.csv"), "darty.yml")).isFalse();
-        assertThat(service.getQueue()).containsExactly(fnac);
+        assertThat(queuedNames()).containsExactly("fnac.yml");
 
         service.ended(reading);
         assertThat(service.start(darty, "darty.yml")).isTrue();
-        assertThat(service.getQueue()).containsExactly(fnac, darty);
+        assertThat(queuedNames()).containsExactly("fnac.yml", "darty.yml");
         // The deployment marker counts each queued feed once, and the end of each read
         assertThat(queuedNotifications).hasValue(3);
         assertThat(endedNotifications).hasValue(1);
@@ -85,13 +86,16 @@ class FeedIndexingServiceTest {
      */
     @Test
     void datasourcesSharingAConfigurationNameWithOtherUrlsAreAllQueued() {
-        DataSourceProperties first = datasource("Darty", "https://productdata.awin.com/datafeed/fid/1/feed.csv");
-        DataSourceProperties second = datasource("Darty", "https://productdata.awin.com/datafeed/fid/2/feed.csv");
+        String firstUrl = "https://productdata.awin.com/datafeed/fid/1/feed.csv";
+        String secondUrl = "https://productdata.awin.com/datafeed/fid/2/feed.csv";
+        assertThat(service.isQueueEmpty()).isTrue();
 
-        assertThat(service.start(first, "Darty")).isTrue();
-        assertThat(service.start(second, "Darty")).isTrue();
+        assertThat(service.start(datasource("Darty", firstUrl), "Darty")).isTrue();
+        assertThat(service.start(datasource("Darty", secondUrl), "Darty")).isTrue();
 
-        assertThat(service.getQueue()).containsExactly(first, second);
+        assertThat(service.isQueueEmpty()).isFalse();
+        assertThat(service.queuedFeeds()).extracting(QueuedFeedSummary::feedKeys)
+                .containsExactly(List.of(FeedKeys.of("Darty", firstUrl)), List.of(FeedKeys.of("Darty", secondUrl)));
     }
 
     /**
@@ -118,14 +122,25 @@ class FeedIndexingServiceTest {
     }
 
     /**
-     * Networks give one datasource per feed of a merchant under the same configuration name: the stats of each feed
-     * URL keep their own entry, by feed key, and stopping one leaves the other (GOU-4819).
+     * Networks give one datasource per feed of a merchant under the same configuration name: the read of each
+     * feed URL is reported under its own feed key (GOU-4819).
      */
     @Test
-    void datasourcesSharingAConfigurationNameKeepOneStatEntryPerFeedUrl() {
+    void datasourcesSharingAConfigurationNameAreReadUnderOneKeyPerFeedUrl() {
         String firstUrl = "https://productdata.awin.com/datafeed/secret-key/fid/1/feed.csv";
         String secondUrl = "https://productdata.awin.com/datafeed/secret-key/fid/2/feed.csv";
-        // No file downloaded: each read still ends with its stats
+        List<String> ended = new ArrayList<>();
+        service.setReadListener(new FeedReadListener() {
+            @Override
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+            }
+
+            @Override
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+                ended.add(feedKey);
+            }
+        });
+        // No file downloaded: each read still ends
         FeedIndexingWorker worker = new FeedIndexingWorker(service, mock(DataFragmentCompletionService.class),
                 mock(DataFragmentIndexer.class), 10, logs.toString(), mock(RemoteFileCachingService.class));
 
@@ -135,12 +150,7 @@ class FeedIndexingServiceTest {
         String firstKey = FeedKeys.of("Darty", firstUrl);
         String secondKey = FeedKeys.of("Darty", secondUrl);
         assertThat(firstKey).isNotEqualTo(secondKey);
-        assertThat(service.stats()).containsOnlyKeys(firstKey, secondKey);
-        assertThat(service.stats().get(firstKey).getUrl()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(firstUrl));
-        assertThat(service.stats().get(secondKey).getUrl()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(secondUrl));
-
-        service.stop(firstKey);
-        assertThat(service.stats()).containsOnlyKeys(secondKey);
+        assertThat(ended).containsExactly(firstKey, secondKey).allSatisfy(key -> assertThat(key).doesNotContain("secret-key"));
     }
 
     @Test
@@ -188,7 +198,7 @@ class FeedIndexingServiceTest {
         assertThat(service.start(nullUrl, "null-url.yml")).isTrue();
         assertThat(service.start(noUrlSet, "no-url-set.yml")).isTrue();
 
-        assertThat(service.getQueue()).containsExactly(nullUrl, noUrlSet);
+        assertThat(queuedNames()).containsExactly("null-url.yml", "no-url-set.yml");
         assertThat(FeedIndexingService.queueKey(nullUrl, "null-url.yml"))
                 .isEqualTo("null-url.yml\n" + FeedKeys.of("null-url.yml", "https://shop.example/feed.csv"));
     }
@@ -231,7 +241,7 @@ class FeedIndexingServiceTest {
 
         service.destroy();
 
-        assertThat(service.getQueue()).isEmpty();
+        assertThat(service.isQueueEmpty()).isTrue();
         assertThat(queuedNotifications).hasValue(2);
         assertThat(endedNotifications).hasValue(2);
         RemoteFileCachingService downloads = mock(RemoteFileCachingService.class);
@@ -239,7 +249,7 @@ class FeedIndexingServiceTest {
                 mock(DataFragmentIndexer.class), 10, "logs", downloads);
         // No feed is queued during the shutdown
         assertThat(service.start(darty, "darty.yml")).isFalse();
-        assertThat(service.getQueue()).isEmpty();
+        assertThat(service.isQueueEmpty()).isTrue();
         assertThat(queuedNotifications).hasValue(2);
         Thread thread = new Thread(worker);
         thread.start();
@@ -247,6 +257,11 @@ class FeedIndexingServiceTest {
 
         assertThat(thread.isAlive()).isFalse();
         org.mockito.Mockito.verifyNoInteractions(downloads);
+    }
+
+    /** Configuration names of the datasources waiting in the queue, in queue order. */
+    private List<String> queuedNames() {
+        return service.queuedFeeds().stream().map(QueuedFeedSummary::datasourceConfigName).toList();
     }
 
     private static DataSourceProperties datasource(String configName, String url) {

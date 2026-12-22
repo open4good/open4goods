@@ -82,6 +82,8 @@ class FeedControllerQueueTest {
 				return null;
 			});
 			FeedIndexingProperties properties = new FeedIndexingProperties();
+			// One worker: the second datasource stays in the queue while the first one is read
+			properties.setConcurrentFetcherTask(1);
 			properties.setWorkerPauseDurationMs(10);
 			return new FeedIndexingService(properties, new DataFragmentCompletionService(), (fragment, datasource) -> {
 			}, downloads, Files.createTempDirectory("feed-queue-logs").toString());

@@ -44,7 +44,6 @@ import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.rating.Rating;
 import org.open4goods.model.resource.Resource;
 import org.open4goods.model.util.ManufacturerPartNumbers;
-import org.open4goods.services.feedservice.model.FeedIndexingJobStat;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.slf4j.Logger;
@@ -309,9 +308,11 @@ public class FeedIndexingWorker implements Runnable {
 //	private volatile boolean stop;
 
 	/**
-	 * The externaly maintained stats
+	 * Lines read and offers indexed of the current feed url. Written by the worker thread only, read by the api
+	 * shutdown thread ({@link #logImportInterruptedByShutdown()}).
 	 */
-	private FeedIndexingJobStat stats;
+	private volatile long linesRead;
+	private volatile long offersIndexed;
 
 	/** Feed log of the import in progress, {@code null} between imports. */
 	private volatile Logger currentFeedLogger;
@@ -487,7 +488,7 @@ public class FeedIndexingWorker implements Runnable {
 					logger.info("Api shutdown: the feed indexing worker stops");
 					return;
 				}
-				if (!csvService.getQueue().isEmpty()) {
+				if (!csvService.isQueueEmpty()) {
 					// There is data to consume and queue consummation is enabled
 
 					FeedIndexingService.QueuedFeed feed = csvService.take();
@@ -545,11 +546,12 @@ public class FeedIndexingWorker implements Runnable {
 			refurbishedFromNameItems = 0;
 			refurbishedOverNewStateItems = 0;
 			untrackedRejectedItems = 0;
-			// Feed URLs can carry API keys (Awin, Effinity): logs, stats and health details only use this label
+			// Feed URLs can carry API keys (Awin, Effinity): logs and health details only use this label
 			String feedLabel = loggableFeedUrl(url);
 			dedicatedLogger.warn("STARTING FEED URL {} - {}", feedLabel, dsProperties);
-			// Updating status with actual feed
-			stats = new FeedIndexingJobStat(dsProperties.getDatasourceConfigName(), feedLabel, FeedIndexingJobStat.TYPE_CSV);
+			linesRead = 0;
+			offersIndexed = 0;
+			long startedAt = System.currentTimeMillis();
 
 			int okItems = 0;
 			int validationFailedItems = 0;
@@ -562,7 +564,7 @@ public class FeedIndexingWorker implements Runnable {
 			currentFeedLogger = dedicatedLogger;
 			currentFeed = dsConfName + " - " + feedLabel;
 			// Read journal (GOU-4801): FAILED unless the file is read to its end
-			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), stats.getStartDate());
+			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), startedAt);
 			currentRead.set(read);
 			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt());
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
@@ -607,8 +609,8 @@ public class FeedIndexingWorker implements Runnable {
 							break;
 						}
 
-						// Count only after a successful read so stats match actual rows attempted
-						stats.incrementLines();
+						// Count only after a successful read so the count matches actual rows attempted
+						linesRead++;
 						if (line == null) {
 							throw new ValidationException("Null line encountered");
 						}
@@ -635,7 +637,7 @@ public class FeedIndexingWorker implements Runnable {
 						df.addAttribute("feed_url", feedLabel, "fr", null);
 
 						dataFragmentIndexer.index(df, dsConfName);
-						stats.incrementIndexed();
+						offersIndexed++;
 						okItems++;
 						
 					} catch (XmlFeedReader.XmlFeedException e) {
@@ -653,11 +655,9 @@ public class FeedIndexingWorker implements Runnable {
 							foreignCurrencySamples.add(e.currency());
 						}
 					} catch (ValidationException e) {
-						stats.incrementValidationFail();
 						validationFailedItems++;
 						dedicatedLogger.info("Validation exception ({}) while parsing {} (url={})", e.getMessage(), dataFragment(line), feedLabel);
 					} catch (Exception e) {
-						stats.incrementErrors();
 						errorItems++;
 						dedicatedLogger.warn("Error in {}, while parsing {} ({} cols)", dsConfName, feedLabel, line == null ? 0 : line.size(), e);
 					}
@@ -665,10 +665,10 @@ public class FeedIndexingWorker implements Runnable {
 
 				// OK only when read to its end and with offers: a file without offers (a header alone, an error page)
 				// or cut by a reader error gives no picture of the feed
-				outcome = readerErrors == 0 && stats.getIndexed() > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
+				outcome = readerErrors == 0 && offersIndexed > 0 ? FeedReadOutcome.OK : FeedReadOutcome.FAILED;
 				if (outcome == FeedReadOutcome.FAILED) {
 					dedicatedLogger.warn("Read FAILED in the feed read journal: {} lines read, {} offers indexed, {} reader errors - {}",
-							stats.getProcessed(), stats.getIndexed(), readerErrors, feedLabel);
+							linesRead, offersIndexed, readerErrors, feedLabel);
 				}
 				dedicatedLogger.info("Removing fetched feed file at {}", destFile);
 
@@ -678,15 +678,10 @@ public class FeedIndexingWorker implements Runnable {
 				csvService.brokenCsv(feedLabel);
 				logger.error("Critical exception while parsing CSV file: {} : {}", dsConfName, feedLabel, e);
 				dedicatedLogger.error("Critical exception while parsing CSV file:  : {} : {}", dsConfName, feedLabel, e);
-				stats.setFail(true);
-				
 			} finally {
-				// Saving the feed state specifically
-				stats.terminate();
-				csvService.finished(stats, read.feedKey());
 				// Not reported when the api shutdown already reported this read as INTERRUPTED
 				if (currentRead.compareAndSet(read, null)) {
-					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, stats.getProcessed(), stats.getIndexed());
+					csvService.feedReadEnded(read.feedKey(), read.startedAt(), outcome, linesRead, offersIndexed);
 				}
 				closeRows(rows, dedicatedLogger);
 				deleteTemporaryFile(url, destFile, dedicatedLogger);
@@ -702,7 +697,7 @@ public class FeedIndexingWorker implements Runnable {
 						feedLabel, unknownConditionSamples);
 				dedicatedLogger.warn("{} offers skipped: condition present but not recognised, e.g. {} - {}", unknownConditionItems,
 						unknownConditionSamples, feedLabel);
-				long lines = stats.getProcessed();
+				long lines = linesRead;
 				if (unknownConditionItems > 100 && unknownConditionItems * 5L > lines) {
 					logger.error("Condition vocabulary gap: {} of {} lines skipped in {} ({}), e.g. {}", unknownConditionItems, lines,
 							dsConfName, feedLabel, unknownConditionSamples);
@@ -741,17 +736,15 @@ public class FeedIndexingWorker implements Runnable {
 	void logImportInterruptedByShutdown() {
 		Logger feedLogger = currentFeedLogger;
 		String feed = currentFeed;
-		FeedIndexingJobStat current = stats();
 		CurrentRead read = currentRead.getAndSet(null);
+		long rows = linesRead;
+		long indexed = offersIndexed;
 		if (read != null) {
-			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED,
-					current == null ? 0 : current.getProcessed(), current == null ? 0 : current.getIndexed());
+			csvService.feedReadEnded(read.feedKey(), read.startedAt(), FeedReadOutcome.INTERRUPTED, rows, indexed);
 		}
 		if (feedLogger == null || feed == null) {
 			return;
 		}
-		long rows = current == null ? 0 : current.getProcessed();
-		long indexed = current == null ? 0 : current.getIndexed();
 		logger.error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
 				feed, rows, indexed);
 		feedLogger.error("Feed import interrupted by the api shutdown: {} ({} rows read, {} indexed). The feed keeps its previous offers until the next feed indexation",
@@ -1996,7 +1989,7 @@ public class FeedIndexingWorker implements Runnable {
 	}
 
 	/**
-	 * Returns how a feed URL appears in logs, job stats and health details: feed URLs can carry API keys as path
+	 * Returns how a feed URL appears in logs and health details: feed URLs can carry API keys as path
 	 * segments (Awin, Effinity {@code apiv3/{key}/...}) or query values. Only the scheme, host and port of the URL are
 	 * kept (see {@link RemoteFileCachingService#loggableUrl(String)}), followed by the first characters of its SHA-256
 	 * so that two feeds of the same host stay distinguishable.
@@ -2032,11 +2025,6 @@ public class FeedIndexingWorker implements Runnable {
 		
 		return catValues;
 	}
-
-	public synchronized FeedIndexingJobStat stats() {
-		return stats;
-	}
-
 
 	/**
 	 * Read of a feed URL in progress: its {@link FeedKeys} key and its start (epoch ms), which identifies it.
