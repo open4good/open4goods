@@ -98,7 +98,7 @@ can be triggered to reapply these rules to existing issues.
 ### Hybrid GitHub ownership
 
 - Token guidance and the single-writer PR body policy are documented in [docs/gh-mcp-workflow.md](docs/gh-mcp-workflow.md). Use `GH_TOKEN` for gh CLI (PR body edits) and `MCP_GITHUB_TOKEN` for MCP GitHub comments/labels.
-- Run `scripts/dev-doctor.sh` to confirm toolchain (Java 21+, Node 20+, pnpm 10.34.6) and required env vars before pushing.
+- Run `scripts/dev-doctor.sh` to confirm toolchain (Java 21+, Maven 3.9+, Node 20+, pnpm 10.34.6) and required env vars before pushing.
 
 # Run in dev mode
 
@@ -109,7 +109,7 @@ We will see here how to run open4goods frontends and API's on tour computer.
 You will need :
 
 - [Java 21+](https://adoptopenjdk.net/)
-- [Maven](http://maven.apache.org/install.html)
+- [Maven 3.9+](https://maven.apache.org/install.html) (Surefire 3.7 refuses older versions, such as the Maven 3.8 of Ubuntu 24.04)
 - [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/installation), pinned to the version of the `packageManager` field of `frontend/package.json` (currently `pnpm@10.34.6`; `corepack enable` installs it)
 - [Elasticsearch](https://github.com/elastic/elasticsearch), that can be transparently provided through [Docker](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/install/). **Optional in offline mode** ([Running Locally](#running-locally-offline-mode)), needed for the other modes.
 

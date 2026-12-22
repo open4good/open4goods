@@ -15,7 +15,7 @@ Adhering to these rules keeps every sub-project consistent, maintainable, and pr
 |-----------------|------------------------------------|
 | **JDK**         | Java 21                            |
 | **Framework**   | Spring Boot 4.x                    |
-| **Build tool**  | Maven (reactor / multi-module)     |
+| **Build tool**  | Maven 3.9+ (reactor / multi-module) |
 | **Testing**     | JUnit 5, AssertJ, Testcontainers   |
 
 ---
@@ -97,6 +97,9 @@ To compile **all modules**:
 ```bash
 mvn --offline clean install
 ```
+
+Maven 3.9 or later is required (Surefire 3.7 refuses older versions). After an update of the Maven
+dependencies or plugins, run the first build once without `--offline` to fill the local cache.
 
 The integration tests (`*IT`, Testcontainers, Docker required) only run with
 the `it` profile, which binds the failsafe goals. In a PR, the job
