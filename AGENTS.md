@@ -84,6 +84,7 @@ No class in a lower layer may depend on a higher one.
 - **Error handling**: Custom exceptions + RFC 9457 / Problem-Detail responses.  
 - **Logging**: SLF4J parameterised messages and structured logging.  
 - **Tests**: Every feature or bug-fix gets a test at the level where the defect would occur. Elasticsearch query, mapping or projection → test on a real Elasticsearch (Testcontainers, `*IT`); JSON-LD, SEO, SSR → test on the rendered page; pure logic → unit test. A mock (Mockito) does not prove an integration: avoid it when it would replace the layer where the risk lies.  
+- **No test pile-up** (decision of 21/12/2026, GOU-4806): (a) acceptance specs written for a batch (`*-v1` matrices, batch recipes) are merged into the common page sweep or deleted once the batch's own lab acceptance is done, like the old code they replaced; (b) a new test extends the existing test class or spec of the behaviour instead of creating one file per card; (c) no test reads Markdown prose, documentation or a CI workflow. QA checks this in review.
 - **Javadoc**: Javadoc on the **public API** (public classes and methods exposed outside the module, contracts); keep it up-to-date when modifying them. No obligation on internal code.  
 - **TODOs**: Resolve or raise an issue; none should remain in committed code.
 
@@ -169,7 +170,7 @@ git config core.hooksPath .githooks
 
 1. Clear commit & PR description (**why** and **what**).  
 2. `mvn --offline clean install` passes locally.  
-3. Tests added/updated; coverage not reduced.  
+3. Tests added/updated; coverage not reduced; no new test file when an existing class or spec covers the behaviour.  
 4. `./scripts/lint.sh` passes locally.
 5. Docs (agents.md, README, ADR, public-API Javadoc, spring-configuration-metadata.json) updated.
 

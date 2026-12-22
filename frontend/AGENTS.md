@@ -52,7 +52,7 @@
 - Keep composables thin; delegate heavy logic to server routes or shared utilities.
 - Offer conditions go through `shared/utils/offer-condition.ts`, never a comparison with `OCCASION`: second-hand is every condition other than `NEW`, refurbished included (GOU-4579). The label comes from the condition of the offer shown; pages and links filter on `OCCASION` alone, and the `products/cards` and `products/search` server routes widen it to `REFURBISHED` and merge both facet counts.
 - All static texts must be internationalised
-- Also write or update tests (component-level tests) if pertinent
+- Also update or write tests (component-level tests) if pertinent, in the existing spec of the behaviour first (see "Testing & hardening")
 
 ## Vuetify & Styling Guidance
 
@@ -70,7 +70,7 @@
 
 - Always consider mutualising ui components
 - For example, impact score visualisation must render through `~/components/shared/ui/ImpactScore.vue` to keep the UX consistent across the application. If you need additional behaviour, extend the component via props instead of duplicating markup.
-- DA v1 note (`docs/design/note-et-score.md` § 2, 3 and 5): `~/components/shared/ui/ImpactScoreNote.vue` (round pastille, sizes `list`, `card`, `header`, colour from `positionLevel` through the `score.dot.*` roles; neutral without a category, dashed when not rated). It replaces `ImpactScore.vue` in the category and search rows, the table (size `list`) and `ProductCard` (size `card`, under the title, GOU-3885); `~/utils/_impact-score-note.ts` reads score, `positionLevel` (V1 included), rank and vertical id from the product. Suggestions, comparator and product header follow. The public method text "Que dit la couleur de la note ?" (§ 3) is the `#colour` section of `/impact-score` (`impactScorePage.colour.*`, word for word from the document, checked by `index.spec.ts`), with `ImpactScoreNote` examples (GOU-4200).
+- DA v1 note (`docs/design/note-et-score.md` § 2, 3 and 5): `~/components/shared/ui/ImpactScoreNote.vue` (round pastille, sizes `list`, `card`, `header`, colour from `positionLevel` through the `score.dot.*` roles; neutral without a category, dashed when not rated). It replaces `ImpactScore.vue` in the category and search rows, the table (size `list`) and `ProductCard` (size `card`, under the title, GOU-3885); `~/utils/_impact-score-note.ts` reads score, `positionLevel` (V1 included), rank and vertical id from the product. Suggestions, comparator and product header follow. The public method text "Que dit la couleur de la note ?" (§ 3) is the `#colour` section of `/impact-score` (`impactScorePage.colour.*`, word for word from the document), with `ImpactScoreNote` examples (GOU-4200).
 - The frame of the note level ("dans les caves à vin notées") comes from `components.impactScoreNote.categories.<verticalId>` (`name`, plural, and `rated`, the agreed participle), in `fr-FR` and `en-US`. A new vertical adds its key, otherwise its pastille stays neutral; `ImpactScoreNote.dom.spec.ts` checks every vertical YAML.
 
 ### DA v1 roles and scales (GOU-3854)
@@ -167,7 +167,7 @@ Keys from before the DA v1, still read by components. Each renders the value of 
 - Components: prefer PascalCase filenames (`HeroSection.vue`). Existing hyphenated names such as `The-hero-video.vue` are kept as-is; document any rename.
 - Composables: `useFeature`, `useBlog`, etc.
 - Stores: `useXStore` created via `defineStore`.
-- Tests: colocate `*.spec.ts` files near the code under test (or in `tests/`).
+- Tests: extend the existing spec of the behaviour; a new `*.spec.ts` file, when none covers it, sits near the code under test (or in `tests/`).
 
 ## Testing & hardening
 
@@ -177,6 +177,10 @@ Every code that is produced MUST me validated using :
 - `pnpm test` -> Can run partial tests if no shared components are updated
 - `pnpm typecheck`
 - `pnpm build`
+
+No test pile-up (root `AGENTS.md` § 5, GOU-4806): no spec file per card. The common page sweep of that rule is
+`tests/ci/page-matrix.spec.ts` (GOU-4809, "Browser check" below): a page, viewport or theme check goes there, and the
+`*-v1` spec of a batch is merged into it or deleted once the batch's lab acceptance is done.
 
 ### Vitest environments
 
@@ -191,7 +195,7 @@ chosen by folder or suffix, never by a `// @vitest-environment` comment:
 - `nuxt`: `*.nuxt.spec.ts` and every other test (`mountSuspended`, `registerEndpoint`, code that reads
   the Nuxt app, which fails elsewhere with `[nuxt] instance unavailable`).
 
-Only `nuxt` boots the Nuxt app before each file (about 1 s per file on CI). Name a new test
+Only `nuxt` boots the Nuxt app before each file (about 1 s per file on CI). Name a new test file
 `*.dom.spec.ts` when it passes there; in a `node` folder, a test that needs the Nuxt app is named
 `*.nuxt.spec.ts`. `vitest --project <name>` runs one of them.
 
