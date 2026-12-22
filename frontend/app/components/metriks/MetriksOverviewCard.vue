@@ -11,6 +11,7 @@ import {
   formatMoney,
   formatRatio,
   formatShare,
+  roundDelta,
 } from '~/utils/_metriks-format'
 
 const props = defineProps<{
@@ -34,9 +35,10 @@ const value = computed(() => formatValue(props.card.value))
 const previous = computed(() => formatValue(props.card.previous))
 
 const deltaTone = computed(() => {
-  const delta = props.card.delta
-  if (delta === null || delta === 0) return 'neutral'
-  return delta > 0 ? 'up' : 'down'
+  if (props.card.delta === null) return 'neutral'
+  const shown = roundDelta(props.card.delta, props.card.deltaKind)
+  if (shown === 0) return 'neutral'
+  return shown > 0 ? 'up' : 'down'
 })
 
 const deltaText = computed(() =>
