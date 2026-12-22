@@ -176,6 +176,23 @@ class DataFragmentStoreServiceTest {
 	}
 
 	@Test
+	void productAboveTheResponseBufferIsNotRecreatedAndTheOthersAreAggregated() throws Exception {
+		Product book = existingBook();
+		when(elasticsearchOperations.multiGet(any(Query.class), eq(Product.class), eq(IndexCoordinates.of(Product.DEFAULT_REPO))))
+				.thenAnswer(inv -> {
+					if (inv.getArgument(0, Query.class).getIds().contains(String.valueOf(GTIN))) {
+						throw new RuntimeException("entity content is too long [104868124] for the configured buffer "
+								+ "limit [104857600]");
+					}
+					return List.of(MultiGetItem.of(book, null));
+				});
+
+		service.aggregateAndstore(List.of(offer(String.valueOf(GTIN)), offer(ISBN_10)));
+
+		assertThat(queuedFullProducts()).singleElement().isSameAs(book);
+	}
+
+	@Test
 	void absentProductIsCreatedOnceForSeveralFragmentsOfTheSameBuffer() throws Exception {
 		elasticReturns(MultiGetItem.of(null, null));
 

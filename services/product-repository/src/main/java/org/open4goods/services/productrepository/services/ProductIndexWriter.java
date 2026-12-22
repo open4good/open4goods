@@ -1,9 +1,11 @@
 package org.open4goods.services.productrepository.services;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -15,6 +17,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import org.open4goods.model.product.Product;
@@ -49,6 +52,7 @@ import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
 import co.elastic.clients.elasticsearch.core.mget.MultiGetResponseItem;
 import co.elastic.clients.json.JsonData;
+import co.elastic.clients.transport.TransportException;
 
 /**
  * The single writer of product documents (ADR 0026, section 2). A full write indexes the global products index and,
@@ -76,6 +80,10 @@ import co.elastic.clients.json.JsonData;
  * ({@code document_missing_exception}) and of every delete are recorded in {@value #REPLAY_INDEX}: after the copy, each
  * recorded id is copied again from the global index, or deleted from the new one.
  * With an empty list and no reindex, every write is the request of the former {@code ProductRepository} writes.
+ * <p>
+ * <b>Bulk above {@code http.max_content_length} (GOU-4852).</b> Elasticsearch refuses the whole request with a 413.
+ * The bulk is then sent again in two halves, down to one product, in the same order and without separating the
+ * operations of a product. A product refused alone joins the failures of the {@link BulkFailureException}.
  */
 public class ProductIndexWriter {
 
@@ -102,6 +110,15 @@ public class ProductIndexWriter {
 
 	/** Reload delay of the keys declared in a vertical index mapping: an api startup may add keys */
 	static final Duration DECLARED_KEYS_TTL = Duration.ofMinutes(10);
+
+	/** HTTP status of a request above {@code http.max_content_length} */
+	private static final int CONTENT_TOO_LARGE = 413;
+
+	/** Causes walked to recognize a 413 */
+	private static final int MAX_CAUSE_DEPTH = 20;
+
+	/** Products named in the log of a bulk refused as too large, the heaviest first */
+	private static final int HEAVIEST_LOGGED = 3;
 
 	private static final Logger logger = LoggerFactory.getLogger(ProductIndexWriter.class);
 
@@ -240,24 +257,26 @@ public class ProductIndexWriter {
 	}
 
 	/**
-	 * Writes complete products, {@value #PAGE_SIZE} per bulk.
+	 * Writes complete products, {@value #PAGE_SIZE} per bulk. A bulk refused as too large is sent again in halves.
 	 *
 	 * @param products complete products, written in their order
 	 * @param global the global products index or alias
-	 * @throws BulkFailureException holding the products the global index refused; the others are written
+	 * @throws BulkFailureException holding the products the global index refused, those too large to be sent alone
+	 *         included; the others are written
 	 */
 	public void index(Collection<Product> products, IndexCoordinates global) {
+		Map<String, FailureDetails> failed = new LinkedHashMap<>();
 		if (!writesSeveralIndexes()) {
 			List<IndexQuery> queries = products.stream()
 					.map(p -> new IndexQueryBuilder().withId(String.valueOf(p.getId())).withObject(p).build())
 					.toList();
-			operations.bulkIndex(queries, global);
-			return;
-		}
-		List<Product> list = new ArrayList<>(products);
-		Map<String, FailureDetails> failed = new LinkedHashMap<>();
-		for (int from = 0; from < list.size(); from += PAGE_SIZE) {
-			failed.putAll(indexPage(list.subList(from, Math.min(from + PAGE_SIZE, list.size())), global));
+			failed.putAll(sendInHalves(queries, part -> bulkIndex(part, global), query -> new Weight(query.getId(),
+					bytes(operations.getElasticsearchConverter().mapObject(query.getObject())))));
+		} else {
+			List<Product> list = new ArrayList<>(products);
+			for (int from = 0; from < list.size(); from += PAGE_SIZE) {
+				failed.putAll(indexPage(list.subList(from, Math.min(from + PAGE_SIZE, list.size())), global));
+			}
 		}
 		if (!failed.isEmpty()) {
 			throw new BulkFailureException("Bulk operation has failures [" + failed + "]", failed);
@@ -395,14 +414,87 @@ public class ProductIndexWriter {
 		return ids;
 	}
 
+	/** One bulk of the template. @return the items refused, by id */
+	private Map<String, FailureDetails> bulkIndex(List<IndexQuery> queries, IndexCoordinates global) {
+		try {
+			operations.bulkIndex(queries, global);
+			return Map.of();
+		} catch (BulkFailureException e) {
+			return e.getFailedDocuments();
+		}
+	}
+
+	/**
+	 * Sends products in one bulk, or in two halves sent one after the other when Elasticsearch refuses it with a 413,
+	 * down to one product. Any other error is thrown at once: the parts sent before it are written.
+	 *
+	 * @param parts what is sent for each product, in order
+	 * @param send sends one bulk and gives its refused products, by id
+	 * @param weigh the id and size of a product, read for the logs only
+	 * @return the refused products, by id
+	 */
+	private static <T> Map<String, FailureDetails> sendInHalves(List<T> parts,
+			Function<List<T>, Map<String, FailureDetails>> send, Function<T, Weight> weigh) {
+		try {
+			return send.apply(parts);
+		} catch (RuntimeException e) {
+			if (!tooLarge(e)) {
+				throw e;
+			}
+		}
+		List<Weight> weights = parts.stream().map(weigh).toList();
+		if (parts.size() == 1) {
+			Weight alone = weights.getFirst();
+			logger.warn("Product {} not written: alone, its {} bytes make a bulk above http.max_content_length (413)",
+					alone.id(), alone.bytes());
+			return Map.of(alone.id(), new FailureDetails(CONTENT_TOO_LARGE,
+					"product alone above http.max_content_length"));
+		}
+		logger.warn("Bulk of {} products ({} bytes, counted once per product) above http.max_content_length (413), sent "
+				+ "again in two halves; heaviest products: {}", parts.size(),
+				weights.stream().mapToLong(Weight::bytes).sum(),
+				weights.stream().sorted(Comparator.comparingLong(Weight::bytes).reversed()).limit(HEAVIEST_LOGGED)
+						.map(weight -> weight.id() + " (" + weight.bytes() + " bytes)").toList());
+		int half = parts.size() / 2;
+		Map<String, FailureDetails> failed = new LinkedHashMap<>(sendInHalves(parts.subList(0, half), send, weigh));
+		failed.putAll(sendInHalves(parts.subList(half, parts.size()), send, weigh));
+		return failed;
+	}
+
+	/** Size of a product document, to find the products that make a bulk too large. */
+	private record Weight(String id, long bytes) {
+	}
+
+	private static long bytes(Document document) {
+		return document.toJson().getBytes(StandardCharsets.UTF_8).length;
+	}
+
+	/** @return whether Elasticsearch refused the request with a 413, whatever the wrapping of the error */
+	static boolean tooLarge(Throwable error) {
+		Throwable cause = error;
+		for (int depth = 0; cause != null && depth < MAX_CAUSE_DEPTH; depth++) {
+			if (cause instanceof TransportException transport && transport.statusCode() == CONTENT_TOO_LARGE) {
+				return true;
+			}
+			cause = cause.getCause();
+		}
+		return false;
+	}
+
+	/** The operations of one product, kept in the same bulk. */
+	private record ProductOperations(String id, Document document, Bulk bulk) {
+	}
+
 	private Map<String, FailureDetails> indexPage(List<Product> page, IndexCoordinates global) {
 		// The vertical held by the global index, updated as the page writes it: an id twice in a page moves once
 		Map<Long, String> stored = verticals.isEmpty() ? new HashMap<>() : storedVerticals(page, global);
 		Map<String, Set<String>> undeclared = new TreeMap<>();
-		Bulk bulk = new Bulk();
+		List<ProductOperations> parts = new ArrayList<>();
 		for (Product product : page) {
 			String id = String.valueOf(product.getId());
 			Document document = operations.getElasticsearchConverter().mapObject(product);
+			Bulk bulk = new Bulk();
+			parts.add(new ProductOperations(id, document, bulk));
 			bulk.add(null, BulkOperation.of(b -> b.index(i -> i.index(global.getIndexName()).id(id).document(document))));
 			String vertical = listed(product.getVertical());
 			String previous = listed(stored.put(product.getId(), product.getVertical()));
@@ -423,7 +515,11 @@ public class ProductIndexWriter {
 		undeclared.forEach((vertical, keys) -> logger.warn("Vertical {}: keys {} are not in the mapping of {}, kept in "
 				+ "_source but not searchable: declare them in the vertical configuration", vertical, keys,
 				verticalIndex(vertical)));
-		return bulk.execute();
+		return sendInHalves(parts, sent -> {
+			Bulk bulk = new Bulk();
+			sent.forEach(part -> bulk.addAll(part.bulk()));
+			return bulk.execute();
+		}, part -> new Weight(part.id(), bytes(part.document())));
 	}
 
 	/** Counts the score and attribute keys of a product missing from the mapping of its vertical index. */
@@ -594,6 +690,11 @@ public class ProductIndexWriter {
 		void add(String vertical, BulkOperation operation) {
 			items.add(operation);
 			targets.add(vertical);
+		}
+
+		void addAll(Bulk other) {
+			items.addAll(other.items);
+			targets.addAll(other.targets);
 		}
 
 		/** Sends through the template, with its refresh policy. @return the global items refused, by id */

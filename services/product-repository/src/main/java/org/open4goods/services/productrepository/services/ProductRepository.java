@@ -1744,6 +1744,9 @@ public class ProductRepository {
 	 * an existing product look new, so it was recreated from a single fragment
 	 * (GOU-1700). Ids whose lookup failed are reported apart from absent ones.
 	 *
+	 * <p>A response above the buffer of the client is read again in two halves
+	 * (GOU-4852); an id whose product is above it alone is a failed lookup.
+	 *
 	 * @param ids product ids (numeric GTIN)
 	 * @return found products and failed ids
 	 */
@@ -1754,10 +1757,33 @@ public class ProductRepository {
 			return new AggregationLookup(found, failedIds);
 		}
 
-		Set<String> stringIds = ids.stream().map(String::valueOf).collect(Collectors.toSet());
-		NativeQuery query = new NativeQueryBuilder().withIds(stringIds).build();
+		lookup(ids.stream().distinct().toList(), found, failedIds);
+		return new AggregationLookup(found, failedIds);
+	}
 
-		for (MultiGetItem<Product> item : elasticsearchOperations.multiGet(query, Product.class, currentIndex())) {
+	private void lookup(List<Long> ids, Map<Long, Product> found, Set<Long> failedIds) {
+		NativeQuery query = new NativeQueryBuilder().withIds(ids.stream().map(String::valueOf).toList()).build();
+		List<MultiGetItem<Product>> items;
+		try {
+			items = elasticsearchOperations.multiGet(query, Product.class, currentIndex());
+		} catch (RuntimeException e) {
+			if (!AdaptiveExportReader.exceedsResponseBuffer(e)) {
+				throw e;
+			}
+			if (ids.size() == 1) {
+				logger.error("Product lookup failed for id {} : alone, it is above the Elasticsearch response buffer ({})",
+						ids.getFirst(), e.getMessage());
+				failedIds.add(ids.getFirst());
+				return;
+			}
+			logger.warn("Lookup of {} products above the Elasticsearch response buffer ({}), read again in two halves",
+					ids.size(), e.getMessage());
+			int half = ids.size() / 2;
+			lookup(ids.subList(0, half), found, failedIds);
+			lookup(ids.subList(half, ids.size()), found, failedIds);
+			return;
+		}
+		for (MultiGetItem<Product> item : items) {
 			if (item.isFailed()) {
 				MultiGetItem.Failure failure = item.getFailure();
 				logger.error("Product lookup failed for id {} : {}", failure.getId(),
@@ -1771,7 +1797,6 @@ public class ProductRepository {
 				found.put(item.getItem().getId(), item.getItem());
 			}
 		}
-		return new AggregationLookup(found, failedIds);
 	}
 
 	/**

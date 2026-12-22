@@ -1211,6 +1211,13 @@ redémarrage, ce fichier survit aux redémarrages.
 La ligne `Batch of vertical <id> : end in ...` finit par `rejected=N`, les refus comptés depuis le début de la
 verticale (file asynchrone : la fin d'une verticale peut tomber sur la suivante), et la fin du batch écrit un `WARN`
 `Batch : N products rejected by Elasticsearch ...` avec les causes si N > 0.
+Requête ou réponse au-dessus de 100 Mo (GOU-4852) : un bulk refusé en 413 (`http.max_content_length`) est renvoyé en
+deux moitiés, dans l'ordre et sans séparer les opérations d'une fiche, avec un `WARN` `Bulk of N products ...` qui nomme
+les 3 fiches les plus lourdes ; une fiche refusée seule est comptée sous la cause `413 product alone above ...`. De même,
+`multiGetForAggregation` relit par moitiés une réponse au-dessus du tampon du client ; un id trop lourd seul va dans
+`failedIds`, son fragment est écarté et la fiche n'est pas recréée. Toute autre erreur (500, connexion) n'est ni coupée
+ni réessayée : `Error while dequeing DataFragments ... up to N ...` donne les pertes au plus, comptées aussi par cause
+côté écriture.
 Taux d'appariement EPREL (GOU-3418) : les lignes `eprel_match vertical=... byGtin=... byModel=...` d'`EprelMatchMetrics`
 (une par verticale en fin de batch) sont à INFO dans `application.yml` et écrites de même dans `eprel-match.log`
 (`EprelMatchLogFile`, propriété `api.batch.eprel-match-log-file`, mêmes chemin par défaut et rétention, classe

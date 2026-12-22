@@ -60,8 +60,8 @@ the URL), never by its URL, which can carry an API key.
   have expired, or did, that came back at the next read. It is an upper bound
   of wrong expiries and mixes these causes:
   - an aggregation batch that failed but still settled the read: the api logs
-    `Error while dequeing DataFragments` (ERROR, `DataFragmentStoreService`)
-    in the same window;
+    `Error while dequeing DataFragments : up to N datafragments lost` (ERROR,
+    `DataFragmentStoreService`) in the same window;
   - a fragment skipped because the product could not be read: `product lookup
     failed, it may exist` (ERROR, `DataFragmentStoreService`);
   - products the indexation queue handed to Elasticsearch but that it

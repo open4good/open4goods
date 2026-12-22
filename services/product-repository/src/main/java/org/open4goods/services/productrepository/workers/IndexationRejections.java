@@ -6,10 +6,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.data.elasticsearch.BulkFailureException;
 
 /**
- * Counts the documents Elasticsearch refused in the bulks of the full indexation (GOU-4535), by cause: the item
+ * Counts the documents not written by the bulks of the full indexation (GOU-4535), by cause: for a refused item, its
  * status and the start of its error reason (for instance
  * {@code 400 Limit of total fields [1500] has been exceeded}). The counts only grow; a reader compares two
  * {@link #snapshot() snapshots} to get the rejections of a period. Thread-safe: every indexation worker records here.
@@ -49,6 +50,20 @@ public class IndexationRejections {
 	}
 
 	/**
+	 * Records the products of a bulk that failed as a whole (GOU-4852), such as an unreachable Elasticsearch: the
+	 * cause is the class and the start of the message of its first error.
+	 *
+	 * @param products the products of the bulk
+	 * @param error why it failed
+	 */
+	public void record(int products, Throwable error) {
+		Throwable first = NestedExceptionUtils.getMostSpecificCause(error);
+		byCause.computeIfAbsent(first.getClass().getSimpleName() + " " + start(first.getMessage()), k -> new LongAdder())
+				.add(products);
+		total.addAndGet(products);
+	}
+
+	/**
 	 * @return the rejections counted since the start, sorted by cause
 	 */
 	public Snapshot snapshot() {
@@ -59,11 +74,12 @@ public class IndexationRejections {
 
 	/** The status and the start of the error reason of a refused document. */
 	static String cause(BulkFailureException.FailureDetails details) {
-		String reason = details.errorMessage() == null ? "unknown" : details.errorMessage().strip();
-		if (reason.length() > REASON_LENGTH) {
-			reason = reason.substring(0, REASON_LENGTH) + "…";
-		}
-		return details.status() + " " + reason;
+		return details.status() + " " + start(details.errorMessage());
+	}
+
+	private static String start(String message) {
+		String reason = message == null ? "unknown" : message.strip();
+		return reason.length() > REASON_LENGTH ? reason.substring(0, REASON_LENGTH) + "…" : reason;
 	}
 
 	/**

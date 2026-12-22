@@ -61,7 +61,8 @@ public class FullProductIndexationWorker implements Runnable {
 	/**
 	 * Indexes the next page of the queue, waiting at most {@code pauseDuration} for its first product. The
 	 * documents Elasticsearch refuses are counted in {@link ProductRepository#getFullIndexationRejections()}
-	 * (GOU-4535): the others of the bulk are written.
+	 * (GOU-4535): the others of the bulk are written. When the write fails as a whole, all its products are counted
+	 * there (GOU-4852): they are not queued again.
 	 *
 	 * @throws InterruptedException if interrupted while waiting for a product
 	 */
@@ -83,6 +84,10 @@ public class FullProductIndexationWorker implements Runnable {
 			// No stack: the ids and the reasons tell enough
 			logger.error("{}: {} of {} products rejected by Elasticsearch, not written: {}", workerName, rejected,
 					buffer.size(), e.getFailedDocuments());
+		} catch (final RuntimeException e) {
+			service.getFullIndexationRejections().record(buffer.size(), e);
+			logger.error("Error while dequeing DataFragments, {}: up to {} products not written", workerName,
+					buffer.size(), e);
 		}
 	}
 }
