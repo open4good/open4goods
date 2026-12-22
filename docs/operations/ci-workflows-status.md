@@ -10,7 +10,7 @@ automatiques sans bloquer un correctif livré à la main.
 
 | Workflow                           | Fichier                                    | Id        | Déploie sur beta                          |
 | ---------------------------------- | ------------------------------------------ | --------- | ----------------------------------------- |
-| `🔘 Beta - Build, Test, and Publish` | `.github/workflows/testAndPublishBeta.yml` | 81022703  | JARs `admin`, `api`, `ui` et `front-api`. |
+| `🔘 Beta - Build, Test, and Publish` | `.github/workflows/testAndPublishBeta.yml` | 81022703  | JARs `admin`, `api`, `ui`, `front-api` et `mcp-server`. |
 | `Frontend CI & Deploy`               | `.github/workflows/frontend-ci.yml`        | 171671519 | Frontend Nuxt SSR (`frontend-ssr`).       |
 
 Les deux workflows sont `active`. Chacun a trois jobs :
@@ -18,10 +18,12 @@ Les deux workflows sont `active`. Chacun a trois jobs :
 1. `build` : build seul (GOU-4807). Maven
    `-T 1C install -DskipTests`, ou `pnpm build` Nuxt avec les budgets (chunk
    d'entrée, feuilles CSS), les contrôles ABI et `.output` et le smoke SSR.
-   Les tests ont déjà tourné sur le même commit dans le `PR gate` de la PR
-   puis dans la merge queue (`merge_group`) ; la release les relance tous
-   (`releaseDeployProd.yml`, inchangé). Il ne lit aucun secret. Il publie le
-   livrable en artefact (archive tar, gardée 3 jours).
+   Les tests ont déjà tourné dans le `PR gate` de la PR, puis sur ce même
+   commit dans la merge queue (`merge_group`). La release
+   (`releaseDeployProd.yml`) relance les tests unitaires (`mvn clean install`,
+   `pnpm test:coverage`), pas les `*IT`, le lint, le typecheck ni Playwright.
+   Le job ne lit aucun secret. Il publie le livrable en artefact (archive tar,
+   gardée 3 jours).
 2. `deploy` (`needs: build`, `environment: beta`) : récupère l'artefact,
    rend les secrets de l'environnement `beta` sur l'hôte et publie.
 3. `beta-smoke` (`needs: deploy`, `environment: beta`) : contrôle de fiches
@@ -143,7 +145,7 @@ rend le JSON-LD, mais il dépend des données du `front-api` : les deux
 déploiements déclenchent donc le contrôle.
 
 - **Fiches** : `scripts/beta-product-pages.json`, 6 produits avec au moins
-  3 offres par verticale active (`enabled: true`), soit 48 fiches, chemin
+  3 offres par verticale active (`enabled: true`), soit 54 fiches, chemin
   `/<verticalHomeUrl>/<names.url.fr>`. Un test vérifie que la liste couvre
   exactement les verticales actives : activer une verticale exige d'y
   ajouter ses fiches. Le batch régénère `names.url.fr` : un slug qui dérive
@@ -298,8 +300,8 @@ node frontend/scripts/indexnow.mjs --from v1.0.107 --to v1.0.108 --submit
 ## Graphe de dépendances Maven
 
 `mavenDependencyGraph.yml` envoie à GitHub l'arbre Maven résolu de `main`, à
-chaque changement d'un `pom.xml` ou à la main (dispatch). Ce graphe alimente
-les alertes Dependabot, donc les PR de sécurité de Renovate. Garder
+chaque changement d'un `pom.xml` ou du workflow, ou à la main (dispatch). Ce
+graphe alimente les alertes Dependabot, donc les PR de sécurité de Renovate. Garder
 `correlator: deploy` : c'est la clé de l'ancien envoi, que GitHub garderait
 sinon à côté du nouveau. Le workflow lit le cache Maven de `main` sans jamais
 l'écrire.
@@ -323,7 +325,7 @@ le workflow ni ce job.
 | Sortie de `changes` | Chemins                                                                                      | Workflow appelé                  |
 | ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- |
 | (toujours)          | toute PR                                                                                     | `lint-suite.yml`                 |
-| `backend`           | tout sauf `frontend/**` (`docs/**` compris : un test Maven lit `docs/architecture/`)         | `ci-pr.yml` (build Maven)        |
+| `backend`           | tout sauf `frontend/**` (`docs/**` compris : un test Maven lit `docs/architecture/`)         | `ci-pr.yml` (`mvn -T 1C install`, tests unitaires) |
 | `frontend`          | `frontend/**`, `docs/**` (collection `docs` de Nuxt), `scripts/deploy/**`, `verticals/src/main/resources/guides/**`, `frontend-pr.yml`, `frontend-ci.yml` | `frontend-pr.yml`                |
 | `config`            | tout `*.yml`, `*.yaml`, `*.json`, `*.xml`                                                    | `validate-config-files.yml`      |
 | `agent_runner`      | `agent-runner/**`, `pom.xml` racine, son workflow                                            | `agent-runner-image.yml`         |
@@ -398,23 +400,35 @@ pas.
   d'échecs, d'erreurs et de tests sautés, puis les tests en échec ; les
   rapports failsafe sont en artefact `failsafe-reports-<jambe>` (7 jours).
   Un IT rouge fait échouer le job, donc `PR gate`.
-- **Durée** : un conteneur par classe coûtait 17 à 28 s de démarrage
-  d'Elasticsearch par classe. Avec le conteneur partagé (GOU-4811), le temps
-  des classes de `services/product-repository` passe de 352 s à 30 s en CI ; en
-  local, celui d'`api` passe de 356 s à 79 s, de `front-api` de 184 s à 43 s,
-  de `services/contribution` de 68 s à 29 s. La jambe `services` passe d'une
-  médiane de 486 s (30 runs du 21/12) à environ 210 s, la jambe `apps` de 798 s
-  à 202 s (runs 50904893332 et 50919961471). Cache Maven de
-  `setup-java`, dont les SNAPSHOT `org.open4goods` sont retirés en fin de job.
+- **Durée** : effet du conteneur partagé (GOU-4811), lu dans trois runs du
+  `PR gate` du 21/12/2026 (un seul run par colonne, donc un ordre de grandeur).
+  Les quatre dernières lignes sont le temps cumulé des classes `*IT` ; `api`
+  en compte 15 dans le premier run, 17 dans les deux autres.
+
+  | Mesure                                | Aucun module migré (run 50785296763) | `product-repository` migré (run 50904893332) | Tous migrés (run 50922263877) |
+  | ------------------------------------- | -----------------------------------: | -------------------------------------------: | ----------------------------: |
+  | Job, jambe `services`                 |                                492 s |                                        210 s |                         206 s |
+  | Job, jambe `apps`                     |                                692 s |                                        798 s |                         165 s |
+  | Classes `services/product-repository` |                                352 s |                                         31 s |                          46 s |
+  | Classes `services/contribution`       |                                 56 s |                                         55 s |                          32 s |
+  | Classes `api`                         |                                371 s |                                        443 s |                          65 s |
+  | Classes `front-api`                   |                                227 s |                                        233 s |                          39 s |
+
 - **Cache Maven** : `setup-java` l'écrit une seule fois par clé (hash des
-  `pom.xml`), au run de `main` qui la manque, et ne le complète jamais
-  ensuite. Le seul workflow sur `push` vers `main` qui l'écrit est
-  `testAndPublishBeta.yml` (`vertical-config-validation.yml`, qui pouvait
+  `pom.xml`) et par ref, au premier job qui la manque, et ne le complète jamais
+  ensuite. Celui de `main` sert à toutes les PR. Une PR ou un groupe de la
+  merge queue qui change un `pom.xml` écrit le sien, visible de sa seule ref et
+  réduit à ce que le premier job fini a résolu : les autres jobs téléchargent
+  le reste au run suivant (run 50922263877 : cache trouvé, 70 téléchargements
+  dans `ci-pr`). `integration-tests.yml` retire les SNAPSHOT `org.open4goods`
+  du dépôt local en fin de job, avant l'écriture. Le seul workflow sur `push`
+  vers `main` qui l'écrit est `testAndPublishBeta.yml` (`vertical-config-validation.yml`, qui pouvait
   écrire le premier un cache réduit à `-pl verticals -am`, est supprimé,
   GOU-4807). À la main, un `workflow_dispatch` sur `main` de
   `integration-tests.yml` écrirait un cache réduit à ses modules s'il passait
-  avant le run bêta d'une clé neuve ; la release tourne sur un tag, son cache
-  reste dans la portée du tag.
+  avant le run bêta d'une clé neuve. La release lancée par un push de tag garde
+  son cache dans la portée du tag ; relancée par dispatch sur `main`, elle
+  écrirait dans celle de `main` si la clé y manquait.
   - Le run bêta construit sans tests (`install -DskipTests`, GOU-4807) : les
     classes de test compilent, donc les dépendances de test entrent dans le
     cache. Quand le cache est créé (`cache-hit` faux), l'étape suivante y
@@ -441,9 +455,9 @@ pas.
   - `ci-pr.yml` et `integration-tests.yml` passent
     `show-download-progress: true` à `setup-java` (qui ajoute sinon `-ntp`
     dans `MAVEN_ARGS`) : chaque artefact pris sur Maven Central laisse une
-    ligne `Downloading from central` dans le log. Cache complet : aucun
-    artefact de test ni de plugin dans ces lignes. `io.grpc:grpc-bom:1.85.1.pom`
-    y revient à chaque run, pour une raison sans rapport avec le cache.
+    ligne `Downloading from central` dans le log. Cache complet : aucune de ces
+    lignes (`ci-pr` des runs 50917292803 et 50917608969, avec le cache écrit
+    par le run bêta 50905488780).
   - Une entrée déjà écrite sans failsafe ne se corrige qu'au changement
     suivant d'un `pom.xml`, ou en la supprimant (`gh cache delete <clé>`)
     avant un run bêta.
@@ -455,8 +469,11 @@ pas.
 
 Notes :
 
-- Les workflows appelés gardent leurs déclencheurs `push` et
-  `workflow_dispatch`. Ils n'ont pas de groupe `concurrency` propre lié à
+- Autres déclencheurs des workflows appelés : `lint-suite.yml` et
+  `validate-config-files.yml` tournent aussi sur `push` vers `main` et par
+  `workflow_dispatch`, `integration-tests.yml` par `workflow_dispatch`
+  seulement ; `ci-pr.yml`, `frontend-pr.yml` et `agent-runner-image.yml` ne
+  tournent que par le `PR gate`. Ils n'ont pas de groupe `concurrency` propre lié à
   `github.workflow` (dans un appel, c'est le nom de l'appelant) : c'est
   `pr-gate.yml` qui annule le run précédent d'une même PR (groupe
   `pr-gate-<numéro de PR>`). Un groupe de la merge queue a son propre groupe
@@ -468,10 +485,14 @@ Notes :
   dépôt, mais ne se déclenche que sur `frontend/**`, `docs/design/outils/**`
   (outils Node locaux de la DA, GOU-4684) et son propre fichier, plus le passage
   du dimanche.
-- `frontend-pr.yml` : deux jobs parallèles dans `frontend/` (GOU-4810), avec
-  les mêmes versions pnpm/Node que `frontend-ci.yml`. **Aucune étape de
-  déploiement, aucun secret de déploiement.** Le job `frontend` du `PR gate`
-  échoue dès que l'un des deux échoue.
+- `frontend-pr.yml` : trois jobs parallèles dans `frontend/` (`checks` et
+  `build` séparés par GOU-4810), avec les mêmes versions pnpm/Node que
+  `frontend-ci.yml`. **Aucune étape de déploiement, aucun secret de
+  déploiement.** Le job `frontend` du `PR gate` échoue dès que l'un des trois
+  échoue.
+  - `content-readability` : rapport de lisibilité (résumé et artefact, jamais
+    bloquant), puis contrôles bloquants des contenus : widgets des articles,
+    HTML brut, images et graphiques.
   - `checks` : `pnpm lint`, `pnpm lint:design` (compteur de la règle de lint
     de la DA dans le résumé du job, avertissements non bloquants, GOU-3880,
     `docs/design/outils/lint/README.md`), `pnpm typecheck`, `pnpm test --run`.
@@ -479,18 +500,24 @@ Notes :
     `happy-dom` et `nuxt`, choisis par dossier ou par suffixe (`*.dom.spec.ts`,
     `*.nuxt.spec.ts`, `frontend/AGENTS.md`). Seul `nuxt` démarre l'app Nuxt
     avant chaque fichier.
-  - `build` : notes de version, `pnpm build`, budgets, ABI, bundle `.output`,
-    smoke SSR et Playwright.
+  - `build` : notes de version, `pnpm build`, budgets, ABI, bundle `.output`
+    (`scripts/check-standalone-output.sh` : blog, `/sitemap_index.xml`,
+    `/sitemap/main-pages.xml` et `/sitemap/blog-posts.xml`, 200 et au moins un
+    `<loc>`), smoke SSR et Playwright. `frontend-ci.yml` lance les mêmes
+    contrôles, sans Playwright.
   - Playwright (`pnpm test:ci:browser`, GOU-4809) : 4 workers sur un seul
     serveur de test, sans `retries` ; un fichier tourne dans un worker, sauf
     `page-matrix.spec.ts`, dont les tests se répartissent. Le navigateur ne
     joint que `127.0.0.1` et `static.nudger.fr`.
   - Plus de `pnpm generate` : il prérendait aussi `200.html`, `404.html` et les
     sitemaps, mais `pnpm build` vide `.output` avant d'écrire, et aucune
-    étape ne lisait ces fichiers.
+    étape ne lisait ces fichiers. Le contrôle du bundle `.output` rend
+    maintenant les sitemaps ci-dessus, sans `question-pages.xml` ni
+    `brand-pages.xml`.
   - Caches : le store pnpm et Chromium (clé : version de `@playwright/test`)
-    ne sont écrits que sur `main`, par `frontend-caches.yml` (push du
-    lockfile, lundi, dispatch). Les PR et la merge queue les restaurent
+    ne sont écrits que sur `main`, par `frontend-caches.yml` (push de
+    `frontend/pnpm-lock.yaml`, de `frontend/package.json` ou du workflow, lundi
+    à 03:17 UTC, dispatch). Les PR et la merge queue les restaurent
     seulement : un cache écrit par une PR reste sur sa ref.
 - Node 24 (GOU-394) : `frontend-ci.yml` et `frontend-pr.yml` fixent
   `actions/setup-node` en `node-version: "24"`, la version du conteneur
