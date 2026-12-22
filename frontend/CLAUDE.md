@@ -117,9 +117,8 @@ Key variables in `.env`:
 
 ### Build & Deployment
 
-- Supports both SSR and static generation
+- SSR: `pnpm build` prerenders `/offline` only; the sitemaps are rendered at request time (no static generation)
 - Nitro preset: `node-cluster`, sized by `NITRO_CLUSTER_WORKERS` (see `docs/operations/frontend-ssr-cluster.md`)
-- GitHub Pages deployment for static builds
 - Husky git hooks run lint and tests on commit
 
 ### Vuetify

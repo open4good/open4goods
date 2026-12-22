@@ -72,17 +72,7 @@ To get the project up and running locally, follow these steps:
    Nuxt's development tools are automatically disabled when
    `NODE_ENV` is set to `production`.
 
-7. **Static Generation (optional)**:
-
-   ```bash
-   pnpm --offline generate
-   ```
-  note : Precautions (window): Place the project near the root of
-  your disk to avoid problems. Build problems on generate are
-  related to special characters in file names and spaces in window.
-
-
-8. **Other Useful Scripts**:
+7. **Other Useful Scripts**:
    - `pnpm --offline lint` - run ESLint
    - `pnpm --offline format` - check formatting
    - `pnpm --offline test` - run tests with Vitest
@@ -490,7 +480,6 @@ describe('Button', () => {
   - Node server: `.output/server/index.mjs` (Nitro `node-cluster`: set `NITRO_CLUSTER_WORKERS`,
     see `docs/operations/frontend-ssr-cluster.md`)
   - Vercel/Netlify (with Nitro adapter)
- - Static generation (if suitable): `pnpm --offline generate`
 
   Security headers such as `Content-Security-Policy` are configured in
   `public/_headers`.  Netlify and similar static hosts read this file to
@@ -513,7 +502,7 @@ We welcome pull requests! To contribute:
 
 1. Fork this repository and create a feature branch.
 2. Follow the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) specification.
-3. Run `pnpm --offline lint`, `pnpm --offline generate`, and `pnpm --offline test` before committing.
+3. Run `pnpm --offline lint`, `pnpm --offline build`, and `pnpm --offline test` before committing.
 4. Open a pull request against the `main` branch.
 
 ## Semantic Commit Examples
