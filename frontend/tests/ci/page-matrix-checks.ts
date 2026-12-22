@@ -16,6 +16,8 @@ export interface Visit {
   width: number
   /** Theme the page must end up in. */
   theme: Theme
+  /** Theme the server must render: the one of the cookie, light without cookie. */
+  serverTheme: Theme
   status: number | undefined
   /** Server HTML, read only for the checks that declare `readsHtml`. */
   html: string
@@ -108,7 +110,7 @@ const LOGO_SELECTOR = 'img.main-logo'
  * Logo of the header (GOU-4894): the server HTML carries it, in the theme the server rendered, and hydration keeps
  * that `src`. A dark system without cookie gets the light one from the server, then the dark one with the page.
  */
-const headerLogo = async ({ page, theme, html }: Visit) => {
+const headerLogo = async ({ page, theme, serverTheme, html }: Visit) => {
   // Parsed, not matched: the server writes the quotes of the data URI as entities.
   const serverSrc = await page.evaluate(
     ([source, selector]) =>
@@ -118,9 +120,6 @@ const headerLogo = async ({ page, theme, html }: Visit) => {
         ?.getAttribute('src') ?? null,
     [html, LOGO_SELECTOR] as const
   )
-  const serverTheme = html.includes(`v-application ${THEME_CLASSES.dark}`)
-    ? 'dark'
-    : 'light'
   expectServerTheme(html, serverTheme)
   expect(serverSrc, 'logo of the server HTML').toContain(
     LOGO_STOPS[serverTheme]
@@ -140,10 +139,13 @@ const headerLogo = async ({ page, theme, html }: Visit) => {
   } else {
     await expect(logo).toHaveAttribute('src', new RegExp(LOGO_STOPS[theme]))
   }
-  expect(
-    await logo.evaluate(image => (image as HTMLImageElement).naturalWidth),
-    'logo decoded'
-  ).toBeGreaterThan(0)
+  // Polled: a new `src` is decoded a moment later.
+  await expect
+    .poll(
+      () => logo.evaluate(image => (image as HTMLImageElement).naturalWidth),
+      { message: 'logo decoded' }
+    )
+    .toBeGreaterThan(0)
 }
 
 const themeCookie = async (page: Page) =>

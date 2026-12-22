@@ -16,6 +16,7 @@ import {
   resolveThemedAssetUrlFromIndex,
   useFooterLogoAsset,
   useLogoAsset,
+  useThemeAsset,
 } from './useThemedAsset'
 
 describe('useThemedAsset utilities', () => {
@@ -154,4 +155,35 @@ describe.each([
       expect(svg).not.toContain('#ff8479')
     }
   )
+})
+
+describe('useThemeAsset', () => {
+  it('loads the asset of the theme after setup, then the one of a new theme', async () => {
+    let theme: ReturnType<typeof useTheme> | undefined
+    let asset: Ref<string> | undefined
+    let urlInSetup: string | undefined
+    const Probe = defineComponent({
+      setup() {
+        theme = useTheme()
+        void theme.change(DESIGN_V1_THEME_NAMES.light)
+        asset = useThemeAsset('heroBackground')
+        urlInSetup = asset.value
+        return () => h('span', asset?.value)
+      },
+    })
+
+    await mountSuspended(Probe)
+    expect(urlInSetup).toBe('')
+    await vi.waitFor(() =>
+      expect(asset?.value).toContain('light/hero-background')
+    )
+
+    await theme?.change(DESIGN_V1_THEME_NAMES.dark)
+    // `hero-background.svg` is inlined, the light one is a WebP file.
+    await vi.waitFor(() => expect(asset?.value).toContain('data:image/svg+xml'))
+    expect(svgFromDataUri(asset?.value ?? '').toLowerCase()).not.toContain(
+      'missing asset'
+    )
+    await theme?.change(DESIGN_V1_THEME_NAMES.light)
+  })
 })

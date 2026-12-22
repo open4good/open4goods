@@ -293,6 +293,7 @@ for (const [title, load] of loads) {
       path,
       width: viewport.width,
       theme: STATES[state].theme,
+      serverTheme: STATES[state].cookie ?? 'light',
       ...(checks.some(check => check.readsHtml)
         ? await gotoAndReadHtml(page, path)
         : {
