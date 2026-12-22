@@ -1,69 +1,49 @@
 import type { H3Event } from 'h3'
 
 import {
+  authService,
+  type AuthStatePayload,
+} from '~~/shared/api-client/services/auth.services'
+
+import {
+  clearSessionCookies,
   fetchRefreshedTokens,
   setSessionCookies,
 } from '../../utils/auth-session'
 import { isOfetchError } from '../../utils/ofetch-error'
 
 /**
- * Proxy endpoint to renew access and refresh tokens using the backend API.
+ * Renews the session cookies with front-api and returns the new authentication state, never a token: the cookies are
+ * httpOnly (GOU-4887). A refusal of front-api (4xx) drops the session; an outage (5xx, network) keeps it.
  */
-export default defineEventHandler(async (event: H3Event) => {
-  const config = useRuntimeConfig()
-  const refreshToken = getCookie(event, config.public.refreshCookieName)
-  if (!refreshToken) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Missing refresh token',
-    })
-  }
+export default defineEventHandler(
+  async (event: H3Event): Promise<AuthStatePayload> => {
+    const config = useRuntimeConfig()
+    setResponseHeader(event, 'Cache-Control', 'no-store')
 
-  try {
-    const tokens = await fetchRefreshedTokens(
-      config.apiUrl,
-      config.public.refreshCookieName,
-      refreshToken
-    )
-    setSessionCookies(event, config.public, tokens)
-    // Return tokens to allow the client to update the auth store reactively
-    return tokens
-  } catch (err) {
-    if (isOfetchError(err)) {
-      const fallbackStatusCode = 401
-      const fallbackStatusMessage = 'Refresh failed'
-      const statusCode = err.response?.status ?? fallbackStatusCode
-      const statusMessage = err.response?.statusText ?? fallbackStatusMessage
-
-      let payload: unknown = err.data
-      if (payload === undefined && err.response) {
-        try {
-          payload = await err.response.text()
-        } catch (payloadReadError) {
-          console.error('Refresh payload read error', payloadReadError)
-        }
-      }
-
-      const fetchErrorDetails = {
-        statusCode,
-        statusMessage,
-        payload,
-      }
-
-      // Surface backend error metadata so clients and logs stay in sync.
-      console.error('Refresh fetch error', fetchErrorDetails)
+    const refreshToken = getCookie(event, config.public.refreshCookieName)
+    if (!refreshToken) {
       throw createError({
-        statusCode,
-        statusMessage,
-        cause: fetchErrorDetails,
+        statusCode: 401,
+        statusMessage: 'Missing refresh token',
       })
     }
 
-    console.error('Refresh error', err)
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Refresh failed',
-      cause: err,
-    })
+    try {
+      const tokens = await fetchRefreshedTokens(config.apiUrl, refreshToken)
+      setSessionCookies(event, config.public, tokens)
+      return authService.decodeAuthStateFromToken(tokens.accessToken)
+    } catch (err) {
+      // The FetchError carries the request headers, so the refresh token: only its status leaves this block.
+      const status = isOfetchError(err) ? err.response?.status : undefined
+      console.error('[auth-refresh] front-api call failed', { status })
+      if (status !== undefined && status >= 400 && status < 500) {
+        clearSessionCookies(event, config.public)
+      }
+      throw createError({
+        statusCode: status ?? 502,
+        statusMessage: 'Refresh failed',
+      })
+    }
   }
-})
+)

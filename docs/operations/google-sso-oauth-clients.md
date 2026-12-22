@@ -236,6 +236,9 @@ cookie with `FRONT_SECURITY_JWT_SECRET`, as `/api/metriks` does.
   the page. When front-api rejects the refresh token (4xx), it drops both
   cookies and sends the browser to `/auth/google`; on an outage (5xx,
   network), it keeps them and sends the browser to `/auth/google` too.
+- An open page renews its session with `POST /auth/refresh` (GOU-4887). Caddy does not exempt that path: the check sends
+  the call to `/_beta-access/refresh`, which renews the cookies, and the page takes its new state at its next check, a
+  minute later.
 - `<uri>` comes from `X-Forwarded-Uri` (or the `redirect` parameter of the
   refresh route) and passes `isSafeRedirectTarget`: anything else than a
   same-origin path (`//host`, `https://...`, backslash, control character)
