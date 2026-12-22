@@ -17,13 +17,19 @@ public class StockQuantityParser {
 
 	private static final Logger logger = GenericFileLogger.initLogger("product-stock-quantity-parser", Level.INFO, "/opt/open4goods/logs/");
 	private static final Pattern NUMBER_PATTERN = Pattern.compile("\\d+");
+	/**
+	 * The first number is negative: the value starts with a minus, or a minus is stuck to it after a space
+	 * ({@code en stock -1}). Not the dash of a range ({@code 1-3}) nor of a sentence ({@code en stock - 5}).
+	 */
+	private static final Pattern NEGATIVE_PATTERN = Pattern
+			.compile("(?:[-\\u2212]\\s*|\\D*\\s[-\\u2212])0*[1-9].*", Pattern.DOTALL);
 
 	/**
 	 * Parses a raw quantity value.
 	 *
 	 * @param val raw merchant value
 	 * @return parsed stock quantity
-	 * @throws InvalidParameterException when the value is empty or unknown
+	 * @throws InvalidParameterException when the value is empty, unknown or negative ({@link #isNegative})
 	 */
 	public static Integer parse(final String val) throws InvalidParameterException {
 		if (StringUtils.isEmpty(val)) {
@@ -33,6 +39,9 @@ public class StockQuantityParser {
 		String normalized = normalize(val);
 		if (normalized.matches("\\d+\\+?")) {
 			return Integer.valueOf(normalized.replace("+", ""));
+		}
+		if (NEGATIVE_PATTERN.matcher(normalized).matches()) {
+			throw new InvalidParameterException("Negative StockQuantity value : " + val);
 		}
 
 		Matcher matcher = NUMBER_PATTERN.matcher(normalized);
@@ -46,6 +55,17 @@ public class StockQuantityParser {
 			logger.warn("Unknown StockQuantity value: raw='{}', normalized='{}'", val, normalized);
 		}
 		throw new InvalidParameterException("Cannot parse StockQuantity value : " + val);
+	}
+
+	/**
+	 * Tells a negative quantity: some feeds write {@code -1} for a stock they do not know (GOU-4907). It is no quantity,
+	 * neither 1 nor out of stock.
+	 *
+	 * @param val raw merchant value, may be {@code null}
+	 * @return true when its number is negative
+	 */
+	public static boolean isNegative(final String val) {
+		return val != null && NEGATIVE_PATTERN.matcher(normalize(val)).matches();
 	}
 
 	private static String normalize(String val) {

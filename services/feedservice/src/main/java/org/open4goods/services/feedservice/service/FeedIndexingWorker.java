@@ -1441,6 +1441,11 @@ public class FeedIndexingWorker implements Runnable {
 	        if (StringUtils.isEmpty(quantityStr)) {
 	            continue;
 	        }
+	        if (StockQuantityParser.isNegative(quantityStr)) {
+	            // -1 says the stock is not known (GOU-4907): not a quantity, nor an attribute of the product
+	            removeFromSource(item, quantityColumn);
+	            continue;
+	        }
 	        try {
 	            Integer quantity = StockQuantityParser.parse(quantityStr);
 	            dataFragment.setQuantityInStock(quantity);
