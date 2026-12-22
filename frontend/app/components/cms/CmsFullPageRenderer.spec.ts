@@ -186,7 +186,7 @@ describe('CmsFullPageRenderer', () => {
   })
 
   // DA v1 (bandeau-en-tete.md, GOU-4006)
-  it('renders the white banner with a rule, without hero', async () => {
+  it('renders the white banner with a rule, without image', async () => {
     const wrapper = await mountComponent()
 
     const banner = wrapper.get('[data-testid="page-banner"]')
@@ -194,7 +194,6 @@ describe('CmsFullPageRenderer', () => {
     expect(wrapper.findAll('h1')).toHaveLength(1)
     expect(banner.get('h1').text()).toBe('Guide Title')
     expect(banner.get('.page-banner__intro').text()).toBe('Meta description')
-    expect(wrapper.find('.cms-page__hero').exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'VImg' }).exists()).toBe(false)
 
     // Without breadcrumbs from the page, the trail is home › page title.

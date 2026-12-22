@@ -263,14 +263,14 @@ describe('ProductHeroVerdict', () => {
         },
       } as unknown as ProductDto
 
-      const on = await mountVerdict(v1Fridge, 14.2)
-      expect(on.get('.product-hero-verdict__sentence').text()).toBe(
+      const wrapper = await mountVerdict(v1Fridge, 14.2)
+      expect(wrapper.get('.product-hero-verdict__sentence').text()).toBe(
         'Prix dans la moyenne.'
       )
-      const note = on.get('.impact-score-note--header')
+      const note = wrapper.get('.impact-score-note--header')
       expect(note.attributes('data-level')).toBe('good')
       expect(note.text()).toContain('dans les réfrigérateurs notés')
-      await on.unmount()
+      await wrapper.unmount()
     })
   })
 
@@ -291,7 +291,6 @@ describe('ProductHeroVerdict', () => {
       'Prix dans la moyenne.'
     )
     expect(wrapper.text()).not.toMatch(/pas encore/i)
-    expect(wrapper.text()).not.toContain('positionUnavailable')
     await wrapper.unmount()
   })
 })

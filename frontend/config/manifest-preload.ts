@@ -1,6 +1,6 @@
 const HEAVY_CHUNK_NAMES = /^(vendor-echarts|vendor-pdf-viewer|echarts-loader)$/
-// Rendered only when the DA v1 flag (GOU-4007) or the top rated inset flag (GOU-4642) is on. The SSR preloads it when
-// it renders it.
+// Rendered on an error only (GOU-4007), or behind the top rated inset flag (GOU-4642). The SSR preloads it when it
+// renders it.
 const FLAGGED_DYNAMIC_IMPORTS = new Set([
   'components/shared/error/ErrorPageV1.vue',
   'components/product/TopRatedInset.vue',

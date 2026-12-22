@@ -131,7 +131,6 @@ describe('HomeHeroSection', () => {
     expect(wrapper.find('.home-hero').classes()).toContain(
       'home-hero--gradient'
     )
-    expect(wrapper.find('.home-hero__background').exists()).toBe(false)
     expect(wrapper.find('.home-hero img').exists()).toBe(false)
     expect(wrapper.find('.home-hero').attributes('style') ?? '').not.toContain(
       'background-image'

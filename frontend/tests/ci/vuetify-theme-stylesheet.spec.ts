@@ -7,9 +7,9 @@ import {
 
 /**
  * Vuetify's theme sheet (GOU-4319). It weighed 163 KB in the `<body>` of every page: four themes and a
- * `bg-`, `text-`, `border-` and `on-` class for each of their colours. The server now writes only the two
- * themes the flag can serve and the colour classes of the page, in `<head>`; the client writes the full sheet
- * into the same element at hydration.
+ * `bg-`, `text-`, `border-` and `on-` class for each of their colours. The server now writes only
+ * `nudger-v1`, `dark-v1` and the colour classes of the page, in `<head>`; the client writes the full sheet into the
+ * same element at hydration.
  */
 const COOKIE_NAME = 'open4goods-preferred-theme'
 const ARTICLE_PATH = '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
