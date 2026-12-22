@@ -170,7 +170,7 @@ export interface GscDelta {
 
 /**
  * Change of a total: clicks, impressions and pages in %, CTR in points, position in places (lower is better).
- * Points and places are judged on the rounded number shown: less than 0.05 place is neutral (GOU-4828).
+ * Each change is judged on the rounded number shown: less than 0.05 place (GOU-4828) or 0.5 % (GOU-4836) is neutral.
  */
 export const gscDelta = (total: GscTotal, locale: string): GscDelta | null => {
   if (total.value === null || total.previous === null) return null
@@ -186,6 +186,7 @@ export const gscDelta = (total: GscTotal, locale: string): GscDelta | null => {
   } else {
     const change = relativeChange(total.value, total.previous)
     if (change === null) return null
+    difference = roundAsShown(change * 100, 0)
     value = formatDelta(change, 'percent', locale)
   }
   return {

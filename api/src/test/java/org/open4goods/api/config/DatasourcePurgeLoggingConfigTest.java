@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.DatasourcePurgeService;
+import org.open4goods.api.services.FeedReadSweepService;
 import org.open4goods.api.services.ProductIndexMappingRunner;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.Banner;
@@ -27,7 +28,7 @@ import ch.qos.logback.classic.LoggerContext;
  * (GOU-1815). Boots Spring with the same config locations and profiles as {@code publish-jars.sh}
  * ({@code classpath:/application.yml}, then the environment file) and checks that the purge logger still logs INFO
  * while the rest of {@code org.open4goods} stays at warn. Same for the products index mapping result line (GOU-1835)
- * and the batch durations (GOU-2099).
+ * the batch durations (GOU-2099) and the sweep of the offers by feed read (GOU-4803).
  */
 class DatasourcePurgeLoggingConfigTest {
 
@@ -60,6 +61,7 @@ class DatasourcePurgeLoggingConfigTest {
 			Logger purge = (Logger) LoggerFactory.getLogger(DatasourcePurgeService.class);
 			Logger mapping = (Logger) LoggerFactory.getLogger(ProductIndexMappingRunner.class);
 			Logger batch = (Logger) LoggerFactory.getLogger(BatchService.class);
+			Logger feedSweep = (Logger) LoggerFactory.getLogger(FeedReadSweepService.class);
 			Logger batchTimings = (Logger) LoggerFactory.getLogger(BatchService.TIMINGS_LOGGER);
 
 			assertThat(purge.getEffectiveLevel()).isEqualTo(Level.INFO);
@@ -68,6 +70,8 @@ class DatasourcePurgeLoggingConfigTest {
 			assertThat(mapping.getEffectiveLevel()).isEqualTo(Level.INFO);
 			// GOU-2099: the batch durations per vertical, phase and completion service
 			assertThat(batchTimings.getEffectiveLevel()).isEqualTo(Level.INFO);
+			// GOU-4803: the counters of each feed sweep, read to decide on api.offer-expiry.by-feed-read
+			assertThat(feedSweep.getEffectiveLevel()).isEqualTo(Level.INFO);
 			// The prod override is really applied: other services of the package stay at warn
 			assertThat(batch.getEffectiveLevel()).isEqualTo(Level.WARN);
 		}

@@ -103,7 +103,11 @@ Check after the restart:
 
 - the api log has `Clean reindex: lean mapping put on the existing index
   <new>`;
-- `GET <new>/_mapping/field/<field>` lists the field (read-only account).
+- `GET <new>/_mapping?filter_path=*.mappings.properties.<field>` lists the
+  field (read-only account), with `.properties.` between the levels of a nested
+  one (`price.properties.offerFeedKeys`); `{}` means it is missing. Not
+  `_mapping/field/<field>`: it leaves out objects without properties, such as
+  `price.feedOffers`.
 
 Two cases need Ops:
 

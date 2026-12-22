@@ -147,12 +147,20 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    `GET products-moustik/_mapping/field/impactScoreMeta.*` must list the new
    properties (`GET products-moustik/_mapping/field/nature` for the
    `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword,
-   `.../_mapping/field/sourceAttributions` for the `sourceAttributions`
-   object, `.../_mapping/field/price.datasources` for the `price.datasources`
+   `.../_mapping/field/price.datasources` for the `price.datasources`
    keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
-   for the two feed key keywords, `.../_mapping/field/price.feedOffers` for
-   the offers of the other feeds of a merchant, an object with
-   `enabled: false`). The vertical indexes get the same
+   for the two feed key keywords).
+   `_mapping/field` returns leaf fields only: for an object without
+   properties it answers `{"<index>":{"mappings":{}}}`, as for a missing
+   field, even when the object is mapped. Read these from the whole mapping;
+   an empty `{}` then means the field is missing:
+   - `GET products/_mapping?filter_path=*.mappings.properties.price.properties.feedOffers`
+     for `price.feedOffers`, the offers of the other feeds of a merchant
+     (expected: `"type": "object", "enabled": false`);
+   - `GET products/_mapping?filter_path=*.mappings.properties.sourceAttributions`
+     for `sourceAttributions` (expected: `"type": "object", "dynamic": "false"`).
+
+   The vertical indexes get the same
    additive fields at the same startup (`VerticalIndexManager`, action
    `MAPPING_UPDATED`): check one with
    `GET products-v-tv/_mapping/field/price.offerFeedKeys`.
@@ -288,8 +296,10 @@ batch writes it when it rewrites a product. The deploy order matters more than
 for a field of the strict root: a batch running **before** the `api` restart
 is not rejected, `indexed` maps the object dynamically (`path` as `text` +
 `keyword`, `date` as `long`...), and that mapping stays until a reindex. So:
-restart the `api`, check `GET products-moustik/_mapping/field/attributes.indexed.WEIGHT.provenance`
-(an existing key, `"enabled": false` once a product carrying it is written)
+restart the `api`, check
+`GET products/_mapping?filter_path=*.mappings.properties.attributes.properties.indexed.properties.WEIGHT.properties.provenance`
+(an existing key, `"enabled": false` once a product carrying it is written;
+`_mapping/field` does not return it, see step 3 of the deploy order)
 and `GET products-moustik/_mapping?filter_path=**.dynamic_templates` (lists
 `disable_indexed_provenance`), then let the batch run; beta first, then
 production. `ProductRepositoryValueProvenanceIT` checks the template, the

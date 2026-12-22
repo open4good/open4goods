@@ -223,6 +223,14 @@ export const buildCssView = (
   verdict: buildVerdict(response),
 })
 
+/**
+ * Date of the read described above the figures of the verdict; `null` when the verdict is in error: the message of
+ * the failure stands alone (GOU-4836).
+ */
+export const cssVerdictReadAt = (
+  verdict: Pick<CssVerdict, 'readAt' | 'error'>
+): string | null => (verdict.error === null ? verdict.readAt : null)
+
 /** Causes with their own text, under `metriks.googleCss.verdict.failures`. */
 export const CSS_FAILURES = [
   'PERMISSION_DENIED',

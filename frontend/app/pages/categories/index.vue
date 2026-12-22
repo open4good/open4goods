@@ -1,7 +1,7 @@
 <template>
   <div class="categories-page" data-testid="categories-index-page">
-    <!-- DA phase 4, lot 4a (GOU-4715): white banner with a rule, the count of the rated categories as meta and
-         the category search as its action. -->
+    <!-- DA phase 4, lot 4a (GOU-4715): white banner with a rule, the category search as its action and as meta the
+         count of the rated categories, or of the categories the search finds (GOU-4833). -->
     <PageBanner
       v-if="categoryPagesV2Enabled"
       :title="heroTitle"
@@ -10,7 +10,7 @@
       :breadcrumb-aria-label="
         t('categories.navigation.hero.breadcrumbAriaLabel')
       "
-      :meta="ratedSummary"
+      :meta="bannerMeta"
       meta-live
     >
       <template #intro>
@@ -88,8 +88,7 @@
     <v-container
       v-if="categoryPagesV2Enabled && ratedVerticals.length"
       tag="section"
-      class="pt-6 pb-0 px-4"
-      max-width="xl"
+      class="page-column pt-6 pb-0 px-4"
       aria-labelledby="categories-rated-title"
       data-testid="categories-rated"
     >
@@ -276,7 +275,7 @@ const highlightedVerticals = computed(() => {
 })
 
 // Rated categories of the v2 grid among those the search keeps: enabled, with a home page, as
-// `CategoryIllustratedGrid` shows them, so that the meta counts its cards.
+// `CategoryIllustratedGrid` shows them.
 const ratedVerticals = computed(() =>
   highlightedVerticals.value.flatMap(category => {
     const vertical = category.vertical
@@ -289,14 +288,36 @@ const ratedVerticals = computed(() =>
   })
 )
 
-const ratedSummary = computed(() =>
-  navigationData.value
-    ? translatePlural(
-        'categories.navigation.hero.ratedSummary',
-        ratedVerticals.value.length
-      )
-    : null
+// Categories the search finds, rated or not. A vertical shown both in the rated grid and in the highlights counts
+// once (the API leaves the verticals out of `childCategories`); one without home page is shown nowhere.
+const foundCategoriesCount = computed(
+  () =>
+    filteredCategories.value.length +
+    highlightedVerticals.value.filter(({ vertical }) =>
+      vertical?.verticalHomeUrl?.trim()
+    ).length
 )
+
+// Announced meta of the v2 banner (GOU-4833): every rated category without search, else what the search finds.
+const bannerMeta = computed(() => {
+  if (!navigationData.value) {
+    return null
+  }
+
+  if (!hasSearch.value) {
+    return translatePlural(
+      'categories.navigation.hero.ratedSummary',
+      ratedVerticals.value.length
+    )
+  }
+
+  return foundCategoriesCount.value
+    ? translatePlural(
+        'categories.navigation.hero.foundSummary',
+        foundCategoriesCount.value
+      )
+    : t('categories.navigation.hero.foundNone')
+})
 
 const resultSummary = computed(() =>
   translatePlural(

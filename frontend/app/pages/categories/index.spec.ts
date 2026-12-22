@@ -1,7 +1,8 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { clearNuxtData, useRuntimeConfig } from '#imports'
+import { clearNuxtData, useNuxtApp, useRuntimeConfig } from '#imports'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import enUS from '../../../i18n/locales/en-US'
 import CategoriesPage from './index.vue'
 
 // GOU-4715: /categories of the DA phase 4, lot 4a, behind categoryPagesV2Enabled.
@@ -43,11 +44,11 @@ const NAVIGATION = {
 
 const mounted: Array<{ unmount: () => void }> = []
 
-const mountPage = async (enabled: boolean) => {
+const mountPage = async (enabled: boolean, navigation = NAVIGATION) => {
   const config = useRuntimeConfig().public
   const previous = config.categoryPagesV2Enabled
   config.categoryPagesV2Enabled = enabled
-  registerEndpoint('/api/categories/navigation', () => NAVIGATION)
+  registerEndpoint('/api/categories/navigation', () => navigation)
   clearNuxtData(['category-navigation-root'])
   try {
     const wrapper = await mountSuspended(CategoriesPage, {
@@ -96,26 +97,94 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
     )
   })
 
-  it('filters the grid and its count with the category search of the banner', async () => {
+  it('filters the grid with the category search of the banner', async () => {
     const wrapper = await mountPage(true)
     const input = wrapper.find('[data-testid="page-banner"] input')
 
     await input.setValue('four')
     await flushPromises()
-    expect(wrapper.find('.page-banner__meta').text()).toBe(
-      '1 catégorie notée'
-    )
     expect(gridLinks(wrapper)).toEqual(['/fours'])
 
     await input.setValue('zzqxwvk')
     await flushPromises()
-    expect(wrapper.find('.page-banner__meta').text()).toBe(
-      '0 catégories notées'
-    )
     expect(wrapper.find('[data-testid="categories-rated"]').exists()).toBe(
       false
     )
   })
+
+  // GOU-4833: the rated categories without search, else every category the search finds, each counted once.
+  describe.each([
+    {
+      locale: 'fr-FR',
+      rated: '2 catégories notées',
+      oneRated: '1 catégorie notée',
+      one: '1 résultat',
+      many: '3 résultats',
+      none: 'Aucun résultat',
+    },
+    {
+      locale: 'en-US',
+      rated: '2 rated categories',
+      oneRated: '1 rated category',
+      one: '1 result',
+      many: '3 results',
+      none: 'No results',
+    },
+  ] as const)(
+    'announced meta ($locale)',
+    ({ locale, rated, oneRated, one, many, none }) => {
+      const i18n = useNuxtApp().$i18n as unknown as {
+        locale: { value: string }
+        setLocaleMessage: (locale: string, messages: unknown) => void
+      }
+      const previous = i18n.locale.value
+
+      beforeEach(() => {
+        i18n.setLocaleMessage('en-US', enUS)
+        i18n.locale.value = locale
+      })
+      afterEach(() => {
+        i18n.locale.value = previous
+      })
+
+      it('counts the rated categories without search, what the search finds otherwise', async () => {
+        const wrapper = await mountPage(true)
+        const input = wrapper.find('[data-testid="page-banner"] input')
+        const meta = () => wrapper.find('.page-banner__meta').text()
+        const search = async (term: string) => {
+          await input.setValue(term)
+          await flushPromises()
+          return meta()
+        }
+
+        expect(meta()).toBe(rated)
+        // A rated category, in the grid and in the highlights: one category.
+        expect(await search('four')).toBe(one)
+        // Only a category that is not rated.
+        expect(await search('maison et jardin')).toBe(one)
+        expect(gridLinks(wrapper)).toEqual([])
+        expect(wrapper.findAll('.category-navigation-grid__card')).toHaveLength(
+          1
+        )
+        // Two rated and one not ("Fours", "Téléviseurs", "Caves à vin").
+        expect(await search('v')).toBe(many)
+        // A vertical without home page is shown nowhere.
+        expect(await search('imprimantes')).toBe(none)
+        expect(await search('zzqxwvk')).toBe(none)
+        // Spaces alone are no search.
+        expect(await search('  ')).toBe(rated)
+      })
+
+      it('agrees with a single rated category', async () => {
+        const wrapper = await mountPage(true, {
+          ...NAVIGATION,
+          descendantVerticals: NAVIGATION.descendantVerticals.slice(0, 1),
+        })
+
+        expect(wrapper.find('.page-banner__meta').text()).toBe(oneRated)
+      })
+    }
+  )
 
   it('keeps the current page with the flag off', async () => {
     const wrapper = await mountPage(false)

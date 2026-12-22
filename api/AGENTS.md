@@ -57,7 +57,8 @@ mvn --offline -pl api -am clean install
   (`SeoTemplateAnalyzer.DEFAULT_EXCLUDED_PATHS`). `GET /api/metriks/psi` sert le dernier releve PageSpeed Insights
   mobile de 10 URL (`metriks.psi.paths`), calcule chaque lundi 04:15 (`metriks.psi.cron`) ou par
   `POST /api/metriks/psi/refresh` (cle admin seulement) ; cle `API_METRIKS_PSI_API_KEY` (`METRIKS_PSI_API_KEY`), sans cle
-  l'evenement est en erreur. Les deux endpoints sont a ajouter au provider `open4goods-api` de open4goods-config.
+  l'evenement est en erreur. Une mesure en echec porte l'adresse de la page (`url`), jamais celle de l'appel PSI
+  (GOU-4836). Les deux endpoints sont a ajouter au provider `open4goods-api` de open4goods-config.
 - Metriks en direct (GOU-4573, lot 1 de la refonte `/metriks`) : `PlausibleStatsClient` lit la Stats API v2 de Plausible
   en lecture seule (`POST <base-url>/api/v2/query`, `Authorization: Bearer`). `metriks.plausible.base-url` (défaut
   `https://plausible.nudger.fr`, l'instance auto-hébergée : la clé n'est valable que là), `metriks.plausible.site-id`
@@ -913,8 +914,9 @@ Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService`
 des 5 fils du `TaskScheduler` de `ApiConfig` le temps de lire toutes ses fiches.
 
 Avant de passer en `on` :
-- Mesure : au moins deux nuits de lecture sans redémarrage de l'api entre elles, pour que `cameBack` ait un balayage
-  d'avant par flux (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
+- Mesure : au moins deux nuits de lecture valide sans redémarrage de l'api entre elles (trois nuits si le journal n'a pas
+  encore de lecture `OK` du flux : la première sert de référence de volume), pour que `cameBack` ait un balayage d'avant
+  par flux (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
   à un redémarrage ; la garder à côté du fichier du journal est un suivi, pas fait ici.
 - Charge : plafonner les fiches par passage ou donner au balayage un exécuteur dédié, pour qu'un gros flux n'occupe
   pas un fil du `TaskScheduler` partagé pendant toute sa lecture.
@@ -922,8 +924,8 @@ Avant de passer en `on` :
   lectures réglées après lui (la liste à balayer n'est pas écrite). Les lectures réglées avant restent dans le fichier
   du journal avec leur `settledAt` : `dry-run` règle et écrit les lectures comme `on`, `off` jamais. De `dry-run` à
   `on`, l'agrégation applique donc tout de suite la dernière lecture valide réglée en `dry-run` à chaque fiche qu'elle
-  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première lecture réglée après le
-  redémarrage.
+  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première lecture valide réglée
+  après le redémarrage.
 - `isExpired` interroge le journal (méthodes `synchronized`) pour chaque offre à chaque agrégation : à mémoriser par
   flux avant d'activer.
 - Mise à jour perdue, antérieure à GOU-4803 : `multiGetForAggregation` ne lit que l'index, pas les files d'indexation.
