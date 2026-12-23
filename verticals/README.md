@@ -283,6 +283,28 @@ and 10 GTINs shared by an old Nokia, BlackBerry or Sony phone and an iPhone spar
 forms: `CHARGEUR` (11 real phones in `products-moustik` carry a charger row: Redmi Note 15 sold "chargeur non
 inclus") and `COQUE ET ETUI` (a real Xiaomi Mi 10).
 
+### Two category formats of the ManoMano FR feed (GOU-4935)
+
+The feed `ManoMano FR` sent `464 | HEATING & COOLING | PLOMBERIE CHAUFFAGE | <chain> | <leaf>` and now sends `<chain>`
+alone, under the same key. A match is exact, so a category listed in the long format only stops matching, and the
+product leaves its vertical (and its URL) as soon as ManoMano is the row that decides the vote. List both formats of
+an accepted category; `ManoManoShortCategoriesTest` checks that they give the same vertical.
+
+Before/after replay of 2026-12-23 (production, connector) on the 8,605 products with offers under a short category,
+with titles, EPREL and Icecat:
+
+| Vertical | Gained | Price under 7 days | Out of scope | Short format |
+|---|---|---|---|---|
+| `air-conditioner` | 2,673, and 1 from `refrigerator` | 528 | 0 of 30 read; about 40 USB coolers, wall heaters or tables under 200 EUR | added |
+| `dishwasher` (household) | 234, and 7 from `washing-machine` | 157 | 17 of 234 (7 %), all titles read | added |
+| `dishwasher` (`LAVE-VAISSELLE PROFESSIONNEL`) | 524 | 472 | nearly all 30 read: commercial machines, glass rinsers, sinks | left out |
+| `oven` | 272 | 213 | 11 of 30 read: commercial cookers and convection ovens, a wood oven | left out |
+| `refrigerator` | 917 | 475 | 12 to 19 of 150 read (8 to 13 %), 4 of 30 in the first draw: commercial, cosmetic, a lamp | left out |
+
+No product loses its vertical. `tv` gains nothing (no product under `TV AMBILIGHT`). The two
+`BRICOLAGE - OUTILLAGE - QUINCAILLERIE` categories of `air-conditioner` have no short format: no product carries it,
+and `QUINCAILLERIE` votes against the vertical anyway.
+
 ### Removing a dead feed key (GOU-2916)
 
 A `matchingCategories` key is a feed name. A product keeps the categories of the feeds that once described it, and
