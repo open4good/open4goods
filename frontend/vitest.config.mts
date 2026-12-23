@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineVitestProject } from '@nuxt/test-utils/config'
 import { configDefaults, defineConfig } from 'vitest/config'
 
@@ -46,6 +47,13 @@ const nuxt = await defineVitestProject({
     alias: {
       '@plausible-analytics/tracker':
         '@plausible-analytics/tracker/plausible.js',
+      // Nuxt Content sets this alias for Nitro only: same file as the Nitro 2 server build (GOU-4904)
+      '#content/server-fetch': fileURLToPath(
+        new URL(
+          './node_modules/@nuxt/content/dist/runtime/internal/server-fetch.legacy.js',
+          import.meta.url
+        )
+      ),
     },
   },
   server: {
