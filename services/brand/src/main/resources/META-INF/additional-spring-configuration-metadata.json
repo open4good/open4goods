@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "brand.reload-cron",
+      "type": "java.lang.String",
+      "description": "Cron expression of the brand referential reload, in the time zone of the JVM. \"-\" disables it.",
+      "defaultValue": "-"
+    }
+  ]
+}
