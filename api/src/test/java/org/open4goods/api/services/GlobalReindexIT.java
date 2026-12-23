@@ -1,6 +1,8 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,11 +21,14 @@ import org.open4goods.api.services.productindex.GlobalReindexService;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.Score;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.workers.IndexationRejections;
 import org.open4goods.testsupport.SharedElasticsearch;
 import org.open4goods.testsupport.SharedElasticsearchContainer;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.elasticsearch.client.ClientConfiguration;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchClients;
 import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
@@ -41,10 +47,16 @@ import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch.tasks.GetTasksResponse;
 import co.elastic.clients.json.JsonData;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+
 /**
  * Clean reindex of the global index (ADR 0026, section 6) on a real Elasticsearch: lean target created by the api, a
  * throttled {@code _reindex} in progress while the {@link ProductIndexWriter} deletes, updates and rewrites products
- * not copied yet, then the replay, then the api startup on the lean index after the switch.
+ * not copied yet, then the replay, then the api startup on the lean index after the switch. The startup creates nothing
+ * while a configured vertical has no index of its own (GOU-4938).
  * <p>
  * {@code mvn -Pit verify -pl api -am -Dit.test=GlobalReindexIT -Dtest=NONE
  * -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false}
@@ -82,6 +94,42 @@ class GlobalReindexIT {
 	@AfterEach
 	void cancelTheCopy() throws IOException {
 		client.tasks().cancel(c -> c.actions("*reindex").waitForCompletion(true));
+		SharedElasticsearchContainer.deleteIndices();
+	}
+
+	@Test
+	void aVerticalWithoutIndexRefusesTheReindex() throws IOException {
+		IndexOperations products = operations.indexOps(Product.class);
+		client.indices().create(r -> r.index(OLD).aliases(Product.INDEX_ALIAS, a -> a)
+				.settings(s -> s.withJson(new StringReader(products.createSettings().toJson())))
+				.mappings(m -> m.withJson(new StringReader(products.createMapping().toJson()))));
+		Logger logger = (Logger) LoggerFactory.getLogger(GlobalReindexService.class);
+		ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		logger.addAppender(appender);
+		try {
+			// The startup hook returns: the api goes on starting
+			service(List.of("tv"), "tv", "oven", "freezer").afterSingletonsInstantiated();
+		} finally {
+			logger.detachAppender(appender);
+		}
+		assertThat(appender.list).singleElement().satisfies(event -> {
+			assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+			assertThat(event.getFormattedMessage())
+					.startsWith("Clean reindex refused: verticals [freezer, oven] of the 3 configured are missing from "
+							+ "product-index.vertical-indexes");
+		});
+
+		// The writer is still configured for the double write: the global index is written, nothing is auto-created
+		ProductIndexWriter writer = new ProductIndexWriter(operations, List.of(), new IndexationRejections(), true);
+		Product deleted = product(1, "ECOSCORE", "WEIGHT");
+		writer.index(List.of(deleted, product(2, "ECOSCORE", "WEIGHT")), GLOBAL);
+		writer.delete(deleted, GLOBAL);
+
+		assertThat(exists(OLD, 1)).isFalse();
+		assertThat(exists(OLD, 2)).isTrue();
+		assertThat(client.indices().get(r -> r.index("*")).indices()).containsOnlyKeys(OLD);
+		assertThat(client.indices().existsAlias(r -> r.name(ProductIndexWriter.NEXT_GLOBAL_ALIAS)).value()).isFalse();
 	}
 
 	@Test
@@ -100,7 +148,7 @@ class GlobalReindexIT {
 		client.update(u -> u.index(OLD).id("1").doc(Map.of("reviewMetadata", Map.of("locales", Map.of("fr",
 				Map.of("enoughData", true))))).refresh(Refresh.True), Map.class);
 
-		GlobalReindexService service = new GlobalReindexService(operations, client, NEW, "best_compression");
+		GlobalReindexService service = service(List.of("tv", "oven"), "tv", "oven");
 		service.createTarget();
 		// A second startup keeps what exists
 		service.createTarget();
@@ -175,6 +223,16 @@ class GlobalReindexIT {
 				.isEqualTo(Optional.of(ProductIndexMappingRunner.Action.MAPPING_UPDATED));
 		assertThat(GlobalReindexService.isLean(mapping(NEW))).isTrue();
 		assertThat(ProductIndexMappingRunner.fieldCount(mapping(NEW).get("properties"))).isEqualTo(newFields);
+	}
+
+	private static GlobalReindexService service(List<String> verticalIndexes, String... configured) {
+		VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+		when(verticals.getConfigsWithoutDefault()).thenReturn(Stream.of(configured).map(id -> {
+			VerticalConfig vertical = new VerticalConfig();
+			vertical.setId(id);
+			return vertical;
+		}).toList());
+		return new GlobalReindexService(operations, client, NEW, "best_compression", verticalIndexes, verticals);
 	}
 
 	private static Product product(long id, String scoreKey, String attributeKey) {

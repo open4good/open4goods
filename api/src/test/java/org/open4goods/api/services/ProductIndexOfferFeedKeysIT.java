@@ -3,6 +3,7 @@ package org.open4goods.api.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -331,7 +332,7 @@ class ProductIndexOfferFeedKeysIT {
         assertThat(exists(NEW, 1L)).isFalse();
 
         // Restart: the lean mapping is put on the new index, which stays lean
-        GlobalReindexService service = new GlobalReindexService(operations, client, NEW, "");
+        GlobalReindexService service = reindexService();
         service.createTarget();
         assertThat(GlobalReindexService.isLean(operations.indexOps(IndexCoordinates.of(NEW)).getMapping())).isTrue();
         assertSearchableKeyword(NEW);
@@ -358,13 +359,20 @@ class ProductIndexOfferFeedKeysIT {
         priceProperties(mapping).put("offerFeedKeys", Map.of("type", "long"));
         createNewIndex(mapping);
 
-        new GlobalReindexService(operations, client, NEW, "").createTarget();
+        reindexService().createTarget();
 
         assertThat(client.indices().getAlias(a -> a.name(ProductIndexWriter.NEXT_GLOBAL_ALIAS)).aliases())
                 .containsOnlyKeys(NEW);
         assertThat(client.indices().exists(e -> e.index(ProductIndexWriter.REPLAY_INDEX)).value()).isTrue();
         assertThat(client.indices().getMapping(m -> m.index(NEW)).get(NEW).mappings().properties().get("price")
                 .object().properties().get("offerFeedKeys").isLong()).as("left as it was").isTrue();
+    }
+
+    /** The startup of an api whose only vertical has its own index */
+    private GlobalReindexService reindexService() {
+        VerticalsConfigService verticals = mock(VerticalsConfigService.class);
+        when(verticals.getConfigsWithoutDefault()).thenReturn(List.of(vertical()));
+        return new GlobalReindexService(operations, client, NEW, "", List.of(VERTICAL), verticals);
     }
 
     private ProductIndexMappingRunner runner() {

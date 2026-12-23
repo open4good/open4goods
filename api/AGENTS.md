@@ -132,7 +132,9 @@ l'alias `products-next` et enregistre dans `products-next-replay` les ids à rej
 maigre qui existe déjà reçoit à nouveau le mapping maigre (`PUT _mapping`, GOU-4802) : un champ ajouté par une release
 déployée pendant la copie y arrive au même redémarrage que sur l'ancien ; en échec, ERROR et l'alias est posé quand
 même. Le service est un `SmartInitializingSingleton`, pas un `ApplicationRunner` : il passe avant le serveur web et les
-tâches planifiées, donc avant toute double écriture. Tant que la
+tâches planifiées, donc avant toute double écriture. Si une verticale configurée manque à
+`product-index.vertical-indexes`, ERROR qui la nomme, rien n'est créé ni modifié et l'api démarre (GOU-4938) : le mapping
+maigre n'indexe ni scores ni attributs, ses filtres et tris casseraient à la bascule. Tant que la
 propriété est posée, le batch de nuit ne tourne pas (son nettoyage des scores écrit sans le writer). Après la copie,
 `POST /batch/product-index/replay` (clé admin, 202, 409 sans propriété ou si un rejeu tourne) rejoue chaque id
 enregistré, par pages de 200 : la fiche lue dans `products` remplace la copie, ou la copie est supprimée ; un
