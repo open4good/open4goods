@@ -110,10 +110,6 @@ class RemoteFileCachingServiceTest {
         assertThat(newService().getResource(url, Integer.MAX_VALUE)).hasContent("v1");
     }
 
-    /**
-     * Ensures a copy left under the former URL-derived name is moved to the hashed name, keeping its age, instead of
-     * being downloaded again or left behind.
-     */
     @Test
     void refreshReplacesTheCachedCopyOnlyOnceTheContentIsAccepted() throws Exception {
         RemoteFileCachingService service = newService();
@@ -144,6 +140,10 @@ class RemoteFileCachingServiceTest {
         }
     }
 
+    /**
+     * Ensures a copy left under the former URL-derived name is moved to the hashed name, keeping its age, instead of
+     * being downloaded again or left behind.
+     */
     @Test
     void adoptsACopyNamedAfterItsUrl() throws Exception {
         String url = remoteUrl("apiv3/" + SECRET + "/legacy.json", "remote");
