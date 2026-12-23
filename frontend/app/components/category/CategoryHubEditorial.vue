@@ -345,6 +345,10 @@ useHead(() => ({
   :deep(p)
     margin-bottom: var(--space-12)
 
+  :deep(a)
+    color: rgb(var(--v-theme-text-link))
+    text-decoration: underline
+
 .category-hub__top
   list-style: none
   padding: 0
