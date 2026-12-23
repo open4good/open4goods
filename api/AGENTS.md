@@ -761,6 +761,13 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
   chaque début et fin de lecture par un `.tmp` renommé, relu au démarrage. Un fichier illisible est renommé
   `<nom>.corrupt-<epoch ms>` (log `ERROR`) et le journal repart vide. Pas de purge : une clé qui n'est plus lue reste
   dans le fichier.
+- **Passes** (GOU-4952) : une passe est un appel de `BatchService.fetchFeeds`. `startPass`, appelé avant la mise en
+  file, garde par `datasourceConfigName` (le groupe : tous les fichiers d'un marchand) le début de la passe et les clés
+  attendues, les 5 dernières passes, dans le même fichier (`passes`, absent d'un ancien fichier : lu sans passe). Le
+  début de la passe voyage avec la datasource en file (`FeedIndexingService.start(ds, nom, passStartedAt)`) jusqu'à
+  `FeedRead.passStartedAt` : une lecture lancée à la main (`fetchFeedsByKey`...) n'en a pas, et un flux encore en file
+  d'une passe précédente reste une lecture de celle-ci. Une passe limitée à un fournisseur attend aussi les fichiers du
+  groupe chez les autres ; une URL absente compte comme un fichier jamais lu (`no URL`).
 - **Lecture par GOU-4803** : `lastRead(clé)`, `okReads(clé)`, `previousOkReads(clé)` (au plus 3 lectures `OK`
   commencées avant la dernière lecture) et `okReadsBefore(clé, début)` (au plus 3 lectures `OK` commencées avant un
   début donné : une lecture jugée plus tard n'entre jamais dans sa propre médiane).
@@ -776,9 +783,10 @@ workers de lecture le nourrissent par `FeedReadListener` (enregistré sur `FeedI
 - `GET /feeds/reads` (rôle admin, comme les autres routes de `FeedController`) renvoie `{ generatedAt, maxOkGapMs,
   maxOkGapFeedKey, maxLastOkAgeMs, maxLastOkAgeFeedKey, feeds: [{ feedKey, datasourceConfigName, lastRead, okReads,
   okGapMs, maxOkGapMs, lastOkAgeMs }] }`, dates et durées en ms. Chaque lecture (`lastRead`, `okReads`) porte
-  `startedAt`, `endedAt`, `outcome`, `linesRead`, `offersIndexed` et `settledAt` (GOU-4803, `null` tant qu'elle n'est
-  pas réglée). Par flux : `okGapMs`, l'écart entre les débuts des
-  deux dernières lectures `OK` ; `maxOkGapMs`, le plus grand écart entre deux lectures `OK` gardées successives ;
+  `startedAt`, `endedAt`, `outcome`, `linesRead`, `offersIndexed`, `settledAt` (GOU-4803, `null` tant qu'elle n'est
+  pas réglée) et `passStartedAt` (GOU-4952, `null` hors passe). `passes` liste les dernières passes de chaque
+  configuration de datasource : `[{ datasourceConfigName, startedAt, feedKeys }]`. Par flux : `okGapMs`, l'écart
+  entre les débuts des deux dernières lectures `OK` ; `maxOkGapMs`, le plus grand écart entre deux lectures `OK` gardées successives ;
   `lastOkAgeMs`, le temps depuis le début de la dernière lecture `OK` (un flux qui n'est plus lu `OK` s'y voit). Au
   niveau du journal, le plus grand de chacun. `maxOkGapMs` est la mesure de GOU-4800 (avant : environ 35 h ; cible :
   26 h au plus).
@@ -837,27 +845,39 @@ jamais `AggregatedPrice` (DTO du front-api). Testé sur ES réel par `ProductInd
 Recette (connecteur ES, `count` sur `products`) : `term` sur `price.offerFeedKeys` avec la clé d'un flux donne les
 fiches qui ont une offre de ce flux (lot 3 de GOU-4800, GOU-4803).
 
-## Expiration des offres par lecture de flux (GOU-4803)
+## Expiration des offres par lecture de flux (GOU-4803, GOU-4952)
 
-Lot 3 de GOU-4800, PR 1 : règle et stockage par flux dans l'agrégation. Une offre expire quand son flux a terminé,
-depuis qu'elle a été vue, une lecture valide sans elle : `offre.timeStamp` < début de la dernière lecture valide de
-son flux. Le plafond de 2 jours (`VALID_UNTIL_DURATION`) reste. `OfferExpiryByFeedRead` (bean de `OfferExpiryConfig`)
+Lots 3 et 4 de GOU-4800. Une offre expire quand tous les fichiers de son groupe (même `datasourceConfigName`) ont été
+relus validement sans elle, dans une même passe commencée après elle : `offre.timeStamp` < début de la dernière passe
+complète du groupe (`expiredBefore`). ManoMano répartit son catalogue sur 36 fichiers et y déplace ses produits d'une
+nuit à l'autre : un fichier qui ne donne plus une offre ne prouve rien tant que les autres ne sont pas relus. Le
+plafond de 2 jours (`VALID_UNTIL_DURATION`) reste. `OfferExpiryByFeedRead` (bean de `OfferExpiryConfig`)
 la porte ; `PriceAggregationService` l'applique sur ses trois chemins : agrégation temps réel
 (`AggregationFacadeService`), offres fusionnées du batch (`BatchService`, `BatchOfferMerger`) et balayage des prix
 périmés (`PriceExpirySweepService`).
 
-- **Lecture valide** : la plus récente des `okReads` du journal qui est réglée (`settledAt`, ci-dessus) et dont
+- **Passe complète** : chaque fichier attendu par la passe (configuré à son début) a une lecture valide mise en file par
+  cette passe. Un fichier retiré de la configuration ne bloque donc pas le groupe, et ses offres expirent avec les
+  autres. Fichier en échec, interrompu, non réglé, en chute de volume ou jamais lu (api redémarrée, flux déjà en file
+  d'une passe précédente) : la passe reste incomplète, rien n'expire, la passe complète d'avant s'applique toujours. Une
+  lecture lancée à la main ne complète aucune passe : un produit déplacé entre-temps pourrait manquer à tous les
+  fichiers.
+- **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis
+  le début de la passe, même lancée à la main, fait expirer les offres vues avant le début de cette lecture.
+- **Limite** : un groupe dont les fichiers viennent de plusieurs réseaux, avec un réseau dont le catalogue n'a pas pu
+  être chargé, n'attend que les fichiers des autres : ceux du réseau absent passent pour retirés.
+- **Lecture valide** : une des `okReads` du journal, réglée (`settledAt`, ci-dessus) et dont
   `offersIndexed` atteint `min-volume-ratio` fois la médiane des lectures `OK` d'avant (`okReadsBefore`, au plus 3).
   Une lecture sans lecture `OK` avant elle n'a pas de volume de référence : elle n'est pas valide. Une lecture
-  `FAILED`, `INTERRUPTED`, non réglée ou en chute de volume ne fait rien expirer ; la lecture valide d'avant, s'il y en
-  a une, s'applique toujours. Un `WARN` par lecture écartée (`makes no offer expire`). Un flux sans lecture valide, ou
-  une offre sans `feedKey` (crawl, microdata), garde la règle des 2 jours.
+  `FAILED`, `INTERRUPTED`, non réglée ou en chute de volume ne fait rien expirer. Un `WARN` par lecture écartée (`makes
+  no offer expire`). Un groupe sans passe complète, ou une offre sans `feedKey` (crawl, microdata), garde la règle des
+  2 jours.
 - **Affichage** : `price.offers` garde une offre par (nom de datasource, état), par la règle d'avant (`currentOffer` :
   ancre sur l'offre la plus récente, fenêtre de 12 h, prix le plus bas).
   - `off` et `dry-run` : calculée depuis `price.offers` seul, exactement comme avant GOU-4803 ; `minPrice`,
     `offersCount` et les historiques aussi.
   - `on` : un seul `currentOffer` sur toutes les offres valides du couple, celles de `price.feedOffers` comprises.
-    Quand la lecture d'un flux expire son offre, celle d'un autre flux du même nom peut prendre sa place.
+    Quand la passe d'un groupe expire son offre, celle d'un autre flux du même nom peut prendre sa place.
 - **Offres des autres flux** (`price.feedOffers`, `enabled: false`, jamais servi par front-api) : en `dry-run` et
   `on`, par (nom, état), l'offre courante de chaque flux autre que celui de l'offre affichée, parmi les offres
   valides (2 jours ; plus l'expiration par lecture en `on`). En `dry-run`, simple stockage pour la mesure de la PR 2,
@@ -874,9 +894,9 @@ Propriétés `api.offer-expiry.*` (`OfferExpiryProperties`) :
 |---|---|---|
 | `by-feed-read` | `off` | `off` : comportement d'avant (une offre par nom et état, 2 jours) ; `dry-run` : affichage d'avant, offres des autres flux stockées à part, rien n'expire par lecture ; `on` : offres de tous les flux candidates et expiration par lecture |
 | `min-volume-ratio` | `0.7` | part de la médiane des lectures `OK` d'avant qu'une lecture valide atteint |
-| `settle-timeout` | `PT6H` | attente maximale, après la fin d'une lecture `OK`, de l'agrégation de ses fragments ; au-delà, la lecture n'est jamais réglée (`WARN` `deferred to the next read`) et le balayage attend la lecture suivante du flux |
+| `settle-timeout` | `PT6H` | attente maximale, après la fin d'une lecture `OK`, de l'agrégation de ses fragments ; au-delà, la lecture n'est jamais réglée (`WARN` `deferred to the next read`), sa passe reste incomplète et le balayage attend la passe suivante |
 | `sweep-interval` | `PT5M` | délai entre deux passages du balayage par lecture (et avant le premier) |
-| `sweep-page-size` | `500` | fiches lues, et écrites en `on`, par page du balayage d'un flux |
+| `sweep-page-size` | `500` | fiches lues, et écrites en `on`, par page du balayage d'un groupe |
 
 ### Balayage par lecture et mesure (PR 2)
 
@@ -886,17 +906,18 @@ valeur liée : `off`, et le booléen YAML `off`, ne créent pas le bean ; rien n
 
 1. `settleReads()`, puis `drainSettledReads()` : les lectures réglées depuis le passage d'avant, que le réglage vienne
    du balayage ou de l'agrégation (`on`). Au plus 1 000 gardées (personne ne les prend en `off`).
-2. Pour chacune qui est la dernière lecture valide de son flux (`validReadStart`), le balayage du flux. Les autres
-   (lecture plus ancienne réglée dans le même passage, chute de volume, pas de lecture d'avant) : log `INFO`, rien.
-   Un balayage en échec (Elasticsearch indisponible) est loggé en `ERROR` ; le flux attend sa lecture valide suivante,
-   les autres flux passent.
-3. Balayage d'un flux, à l'heure courante du flux : `term` sur `price.offerFeedKeys`, pages `search_after` (tri
-   `stableSortTieBreak`), mêmes champs lus que `PriceExpirySweepService`. Chaque page prend ensuite l'état d'offres
-   plus récent encore dans les files d'indexation (`applyNewerOfferStates`, GOU-1709, avec son `lastChange`) : une
-   lecture est réglée quand ses fiches sont remises à ces files (jusqu'à 5 000 chacune), pas écrites. Sans cela, une
-   fiche dont l'offre fraîche attend dans la file serait lue avec celle de la veille. La précondition de la méthode
-   tient : rien ne change la fiche entre sa lecture et l'appel. En mémoire, les offres du flux dans `price.offers` et
-   `price.feedOffers` encore dans les 2 jours, et parmi elles celles vues avant le début de la lecture (expirées).
+2. Pour chaque groupe dont une de ces lectures complète la dernière passe (`expiredBefore`), **un** balayage du groupe,
+   quel que soit son nombre de fichiers. Les autres (passe pas encore complète, lecture hors passe, chute de volume, pas
+   de lecture d'avant) : log `INFO` `Group ... not swept`, rien. Un balayage en échec (Elasticsearch indisponible) est
+   loggé en `ERROR` ; le groupe attend sa passe complète suivante, les autres groupes passent.
+3. Balayage d'un groupe, à l'heure courante : `prefix` `<datasourceConfigName> | ` sur `price.offerFeedKeys` (fichiers
+   retirés compris), pages `search_after` (tri `stableSortTieBreak`), mêmes champs lus que `PriceExpirySweepService`.
+   Chaque page prend ensuite l'état d'offres plus récent encore dans les files d'indexation (`applyNewerOfferStates`,
+   GOU-1709, avec son `lastChange`) : une lecture est réglée quand ses fiches sont remises à ces files (jusqu'à 5 000
+   chacune), pas écrites. Sans cela, une fiche dont l'offre fraîche attend dans la file serait lue avec celle de la
+   veille. La précondition de la méthode tient : rien ne change la fiche entre sa lecture et l'appel. En mémoire, les
+   offres du groupe dans `price.offers` et `price.feedOffers` encore dans les 2 jours, et parmi elles celles vues avant
+   le début de la passe (expirées).
 4. En `on`, une fiche qui a une offre expirée la perd (sur une copie des prix : ceux d'un état en file sont partagés
    avec la fiche en file), `refreshPrices` recalcule ses prix (règle `on` complète) et le script de
    `PriceExpirySweepService` (`UPDATE_SCRIPT`, garde sur `lastChange`) écrit `price` et `offersCount`. `noop` si la
@@ -904,40 +925,44 @@ valeur liée : `off`, et le booléen YAML `off`, ne créent pas le bean ; rien n
    que l'index n'a pas tant que la file n'a pas écrit ; l'agrégation suivante applique la même règle. En `dry-run`,
    rien n'est écrit.
 
-Mesure, en `dry-run` comme en `on` : une ligne `INFO` par flux (`Sweep of feed ... : N products, N offers (N shown),
-N expired (N shown), N updated, N noop, N failed, N of N previously expired came back`) et `GET /feeds/expiry` (rôle
-admin, `FeedController`), la dernière mesure de chaque flux dans cette JVM, triée par clé : `[{ feedKey, readStartedAt,
-mode, products, offers, offersShown, expired, expiredShown, updated, noop, failed, previousExpired, cameBack, sweptAt,
-durationMs }]`, liste vide en `off`. `offers` compte les offres du flux de `price.offers` et `price.feedOffers`,
-`offersShown` celles de `price.offers` seules (affichées) ; `expiredShown` les expirées de `price.offers`. La part des
-offres affichées qui expirent est `expiredShown / offersShown`. `cameBack` compte les fiches dont l'offre du flux était
-expirée au balayage d'avant du flux (au plus 10 000 fiches gardées par flux) et que la lecture a redonnée : une borne
-haute des expirations à tort, toutes causes confondues (lot en échec, `product lookup failed`, fiches rejetées par
-Elasticsearch, mise à jour perdue, offre retirée puis remise par le marchand). Mesure en mémoire seulement : un
-redémarrage la vide, `cameBack` demande deux balayages du flux sans redémarrage entre eux. Lecture et décision :
-[runbook](../docs/operations/offer-expiry-by-feed-read.md).
+Mesure, en `dry-run` comme en `on` : une ligne `INFO` par groupe (`Sweep of group ... : N products, N offers (N shown),
+N expired (N shown), N moved shown, N updated, N noop, N failed, N of N previously expired came back`) et `GET
+/feeds/expiry` (rôle admin, `FeedController`), la dernière mesure de chaque groupe dans cette JVM, triée par nom :
+`[{ datasourceConfigName, expiredBefore, mode, products, offers, offersShown, expired, expiredShown, movedShown, updated,
+noop, failed, previousExpired, cameBack, sweptAt, durationMs }]`, liste vide en `off`. `offers` compte les offres du
+groupe de `price.offers` et `price.feedOffers`, `offersShown` celles de `price.offers` seules (affichées) ;
+`expiredShown` les expirées de `price.offers`. La part des offres affichées qui expirent est `expiredShown /
+offersShown`. `movedShown` compte les offres affichées que la règle par fichier aurait fait disparaître et que la règle
+par groupe garde : l'offre d'un autre fichier du groupe, même nom et même état, n'était plus dans la dernière lecture
+valide de ce fichier, terminée avant que l'offre affichée soit vue (ou l'offre affichée elle-même, relue à la main sans
+elle). Un produit passé dans un fichier lu avant l'ancien n'y compte pas : il n'aurait pas disparu. `cameBack` compte
+les fiches que le balayage d'avant du groupe laissait sans offre fraîche du groupe (`previousExpired`, au plus 10 000
+gardées par groupe) et auxquelles la passe en a redonné une : une borne haute des expirations à tort, toutes causes
+confondues (lot en échec, `product lookup failed`, fiches rejetées par Elasticsearch, mise à jour perdue, offre retirée
+puis remise par le marchand). Mesure en mémoire seulement : un redémarrage la vide, `cameBack` demande deux balayages du
+groupe sans redémarrage entre eux. Lecture et décision : [runbook](../docs/operations/offer-expiry-by-feed-read.md).
 
-Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService` : le balayage d'un gros flux occupe un
+Pas de plafond de fiches par passage, contrairement à `PriceExpirySweepService` : le balayage d'un gros groupe occupe un
 des 5 fils du `TaskScheduler` de `ApiConfig` le temps de lire toutes ses fiches.
 
 Avant de passer en `on` :
-- Mesure : au moins deux nuits de lecture valide sans redémarrage de l'api entre elles (trois nuits si le journal n'a pas
-  encore de lecture `OK` du flux : la première sert de référence de volume), pour que `cameBack` ait un balayage d'avant
-  par flux (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
+- Mesure : au moins deux passes complètes sans redémarrage de l'api entre elles (trois nuits si le journal n'a pas
+  encore de lecture `OK` d'un fichier : la première sert de référence de volume), pour que `cameBack` ait un balayage
+  d'avant par groupe (`previousExpired` à 0 veut dire rien à comparer, pas un flux sans risque). La mesure ne survit pas
   à un redémarrage ; la garder à côté du fichier du journal est un suivi, pas fait ici.
-- Charge : plafonner les fiches par passage ou donner au balayage un exécuteur dédié, pour qu'un gros flux n'occupe
+- Charge : plafonner les fiches par passage ou donner au balayage un exécuteur dédié, pour qu'un gros groupe n'occupe
   pas un fil du `TaskScheduler` partagé pendant toute sa lecture.
 - Changer de mode demande un redémarrage, qui perd les lectures en attente de réglage, et le balayage ne part que des
   lectures réglées après lui (la liste à balayer n'est pas écrite). Les lectures réglées avant restent dans le fichier
   du journal avec leur `settledAt` : `dry-run` règle et écrit les lectures comme `on`, `off` jamais. De `dry-run` à
-  `on`, l'agrégation applique donc tout de suite la dernière lecture valide réglée en `dry-run` à chaque fiche qu'elle
-  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première lecture valide réglée
-  après le redémarrage.
-- `isExpired` interroge le journal (méthodes `synchronized`) pour chaque offre à chaque agrégation : à mémoriser par
-  flux avant d'activer.
+  `on`, l'agrégation applique donc tout de suite la dernière passe complète de `dry-run` à chaque fiche qu'elle
+  agrège, sans balayage pour elle ; de `off` à `on`, l'expiration part de la première passe complète après le
+  redémarrage.
+- `isExpired` appelle `settleReads()` (`synchronized`) pour chaque offre à chaque agrégation ; le seuil du groupe, lui,
+  est mémorisé tant que le journal n'a pas changé (`FeedReadJournalService.version`).
 - Mise à jour perdue, antérieure à GOU-4803 : `multiGetForAggregation` ne lit que l'index, pas les files d'indexation.
   Deux agrégations d'une fiche avant l'écriture de la première laissent une offre avec sa date d'avant. Aujourd'hui elle
-  reste 48 h ; en `on`, la lecture valide de son flux la fait expirer jusqu'à la lecture suivante. En `dry-run`,
+  reste 48 h ; en `on`, la passe complète de son groupe la fait expirer jusqu'à la lecture suivante. En `dry-run`,
   `cameBack` de `GET /feeds/expiry` en donne une borne haute (avec les deux autres causes).
 - Lot en échec : un lot dont `aggregateAndstore` attrape l'exception fait avancer la position de `FragmentProgress`
   comme un lot réussi, donc règle quand même la lecture alors que ses offres n'ont pas été rafraîchies. Ses fiches

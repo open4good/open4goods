@@ -132,7 +132,7 @@ class FeedIndexingServiceTest {
         List<String> ended = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
             }
 
             @Override
@@ -166,8 +166,8 @@ class FeedIndexingServiceTest {
         List<String> events = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
-                events.add("started " + feedKey + " " + startedAt);
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+                events.add("started " + feedKey + " " + startedAt + " pass " + passStartedAt);
                 throw new IllegalStateException("journal down");
             }
 
@@ -178,10 +178,10 @@ class FeedIndexingServiceTest {
             }
         });
 
-        service.feedReadStarted("shop.yml | https://shop.example #abc", "shop.yml", 12L);
+        service.feedReadStarted("shop.yml | https://shop.example #abc", "shop.yml", 12L, 10L);
         service.feedReadEnded("shop.yml | https://shop.example #abc", 12L, FeedReadOutcome.OK, 3, 2);
 
-        assertThat(events).containsExactly("started shop.yml | https://shop.example #abc 12",
+        assertThat(events).containsExactly("started shop.yml | https://shop.example #abc 12 pass 10",
                 "ended shop.yml | https://shop.example #abc OK 3 2");
     }
 
@@ -211,7 +211,7 @@ class FeedIndexingServiceTest {
         List<FeedReadOutcome> outcomes = new ArrayList<>();
         service.setReadListener(new FeedReadListener() {
             @Override
-            public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
             }
 
             @Override
@@ -257,6 +257,41 @@ class FeedIndexingServiceTest {
 
         assertThat(thread.isAlive()).isFalse();
         org.mockito.Mockito.verifyNoInteractions(downloads);
+    }
+
+    /**
+     * Each read is reported with the pass that queued it (GOU-4952): a feed still queued when the next pass starts
+     * stays a read of the first one, a feed queued by hand belongs to none.
+     */
+    @Test
+    void aReadIsReportedWithThePassThatQueuedIt() throws Exception {
+        DataSourceProperties darty = datasource("darty.yml", "https://darty.example/feed.csv");
+        DataSourceProperties fnac = datasource("fnac.yml", "https://fnac.example/feed.csv");
+        List<String> started = new ArrayList<>();
+        service.setReadListener(new FeedReadListener() {
+            @Override
+            public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
+                started.add(datasourceConfigName + " pass " + passStartedAt);
+            }
+
+            @Override
+            public void readEnded(String feedKey, long startedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
+                if (started.size() == 2) {
+                    service.destroy();
+                }
+            }
+        });
+        assertThat(service.start(darty, "darty.yml", 100L)).isTrue();
+        assertThat(service.start(darty, "darty.yml", 200L)).isFalse();
+        assertThat(service.start(fnac, "fnac.yml")).isTrue();
+
+        Thread thread = new Thread(new FeedIndexingWorker(service, mock(DataFragmentCompletionService.class),
+                mock(DataFragmentIndexer.class), 10, logs.toString(), mock(RemoteFileCachingService.class)));
+        thread.start();
+        thread.join(5_000);
+
+        assertThat(thread.isAlive()).isFalse();
+        assertThat(started).containsExactly("darty.yml pass 100", "fnac.yml pass null");
     }
 
     /** Configuration names of the datasources waiting in the queue, in queue order. */

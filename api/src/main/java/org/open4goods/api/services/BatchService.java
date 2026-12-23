@@ -1185,12 +1185,14 @@ public class BatchService {
             datasourceList = new ArrayList<>(datasources);
         }
 
+        Long passStartedAt = startFeedPass(providerName, datasourceList);
+
         logger.info("Total feeds to fetch: {}", datasourceList.size());
         int queued = 0;
         for (DataSourceProperties ds : datasourceList) {
             try {
                 logger.info("Fetching feed: {}", ds);
-                if (feedIndexingService.start(ds, ds.getDatasourceConfigName())) {
+                if (feedIndexingService.start(ds, ds.getDatasourceConfigName(), passStartedAt)) {
                     queued++;
                 }
             } catch (Exception e) {
@@ -1198,6 +1200,26 @@ public class BatchService {
             }
         }
         logger.info("Feeds queued: {} of {}, the others are already queued or being read", queued, datasourceList.size());
+    }
+
+    /**
+     * Records in the feed read journal the start of a pass and the feeds it has to read (GOU-4952), before the first
+     * one is queued.
+     *
+     * @return start of the pass, {@code null} without journal or when it fails: the feeds are then read outside a
+     *         pass, and make no offer of a group of several feeds expire
+     */
+    private Long startFeedPass(String providerName, List<DataSourceProperties> datasources) {
+        if (feedReadJournal == null) {
+            return null;
+        }
+        try {
+            // A merchant can have feeds at several providers: a pass over one of them does not read them all
+            return feedReadJournal.startPass(providerName == null ? datasources : feedService.getFeedsUrl(null), datasources);
+        } catch (RuntimeException e) {
+            logger.error("Cannot record the feed pass in the journal, its reads make no offer expire", e);
+            return null;
+        }
     }
 
 

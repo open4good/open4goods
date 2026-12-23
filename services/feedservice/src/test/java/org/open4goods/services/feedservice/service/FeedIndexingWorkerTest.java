@@ -453,7 +453,7 @@ class FeedIndexingWorkerTest {
 
     private void assertNoSecretInFeedRead() {
         ArgumentCaptor<String> feedKeys = ArgumentCaptor.forClass(String.class);
-        verify(csvService).feedReadStarted(feedKeys.capture(), anyString(), anyLong());
+        verify(csvService).feedReadStarted(feedKeys.capture(), anyString(), anyLong(), any());
         verify(csvService).feedReadEnded(feedKeys.capture(), anyLong(), any(), anyLong(), anyLong());
         assertThat(feedKeys.getAllValues()).hasSize(2).allSatisfy(key -> assertThat(key).doesNotContain(SECRET));
     }

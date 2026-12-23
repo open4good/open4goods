@@ -96,9 +96,9 @@ public class FeedIndexingService implements HealthIndicator {
     /**
      * Tells the read listener that the read of a feed URL starts. The listener never stops an import.
      */
-    void feedReadStarted(String feedKey, String datasourceConfigName, long startedAt) {
+    void feedReadStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
         try {
-            readListener.readStarted(feedKey, datasourceConfigName, startedAt);
+            readListener.readStarted(feedKey, datasourceConfigName, startedAt, passStartedAt);
         } catch (RuntimeException e) {
             LOGGER.error("Feed read listener failed at the start of {}", feedKey, e);
         }
@@ -118,14 +118,23 @@ public class FeedIndexingService implements HealthIndicator {
     }
 
     /**
+     * Queues a datasource outside a feed pass, see {@link #start(DataSourceProperties, String, Long)}.
+     */
+    public boolean start(final DataSourceProperties config, final String datasourceConfName) {
+        return start(config, datasourceConfName, null);
+    }
+
+    /**
      * Queues a datasource for indexing, unless it is already queued or being read (GOU-4801): a pass that starts
      * before the previous one ends does not read it twice.
      *
      * @param config             the datasource
      * @param datasourceConfName its configuration name, used when the datasource has none
+     * @param passStartedAt      start of the feed pass that queues it (epoch ms), given back to
+     *                           {@link FeedReadListener#readStarted}; {@code null} outside a pass (GOU-4952)
      * @return true when queued, false when already queued or being read, when the api stops, or when interrupted
      */
-    public boolean start(final DataSourceProperties config, final String datasourceConfName) {
+    public boolean start(final DataSourceProperties config, final String datasourceConfName, final Long passStartedAt) {
         if (stopping) {
             LOGGER.info("Api shutdown: feed {} not queued", datasourceConfName);
             return false;
@@ -140,7 +149,7 @@ public class FeedIndexingService implements HealthIndicator {
         FeedIndexingActivityListener listener = activityListener;
         notify(listener, true);
         try {
-            queue.put(new QueuedFeed(config, listener, name, feedKeys, System.currentTimeMillis()));
+            queue.put(new QueuedFeed(config, listener, name, feedKeys, System.currentTimeMillis(), passStartedAt));
             return true;
         } catch (InterruptedException e) {
             queuedOrRead.remove(queueKey);
@@ -274,10 +283,10 @@ public class FeedIndexingService implements HealthIndicator {
 
     /**
      * A queued feed, with the listener told when it was queued, its configuration name, the {@link FeedKeys} keys of
-     * its URLs and the date it was queued (epoch ms).
+     * its URLs, the date it was queued (epoch ms) and the start of the pass that queued it, {@code null} outside a pass.
      */
     record QueuedFeed(DataSourceProperties datasource, FeedIndexingActivityListener listener, String configName,
-            List<String> feedKeys, long queuedAt) {
+            List<String> feedKeys, long queuedAt, Long passStartedAt) {
 
         /**
          * @return its key in the queue, see {@link FeedIndexingService#queueKey(DataSourceProperties, String)}

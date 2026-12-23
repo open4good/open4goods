@@ -104,7 +104,7 @@ class FeedReadJournalSettleTest {
 	void failedReadsAreNeverSettled() {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		journal.setFragmentProgress(progress);
-		journal.readStarted(KEY, "darty.yml", 1_000L);
+		journal.readStarted(KEY, "darty.yml", 1_000L, null);
 		journal.readEnded(KEY, 1_000L, FeedReadOutcome.FAILED, 0, 0);
 
 		journal.settleReads();
@@ -112,7 +112,10 @@ class FeedReadJournalSettleTest {
 		assertThat(journal.lastRead(KEY)).hasValueSatisfying(read -> assertThat(read.settledAt()).isNull());
 	}
 
-	/** A journal file written before GOU-4803, without {@code settledAt}, is read back with unsettled reads. */
+	/**
+	 * A journal file written before GOU-4803 and GOU-4952, without {@code settledAt} nor passes, is read back with
+	 * unsettled reads and no pass.
+	 */
 	@Test
 	void aJournalFileWrittenBeforeIsReadBack() throws Exception {
 		Path file = folder.resolve("journal.json");
@@ -124,6 +127,7 @@ class FeedReadJournalSettleTest {
 
 		assertThat(journal.lastRead(KEY)).contains(new FeedRead(1000, 2000L, FeedReadOutcome.OK, 120, 100));
 		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly((Long) null);
+		assertThat(journal.passes("darty.yml")).isEmpty();
 		assertThat(folder.toFile().list()).containsExactly("journal.json");
 	}
 
@@ -173,7 +177,7 @@ class FeedReadJournalSettleTest {
 		aggregated = 150;
 		journal.settleReads();
 		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly(now[0], null);
-		assertThat(journal.drainSettledReads()).containsExactly(new SettledRead(KEY, 2_000L));
+		assertThat(journal.drainSettledReads()).containsExactly(new SettledRead(KEY, 2_000L, null));
 		assertThat(journal.drainSettledReads()).isEmpty();
 	}
 
@@ -186,11 +190,11 @@ class FeedReadJournalSettleTest {
 			journal.settleReads();
 		}
 
-		assertThat(journal.drainSettledReads()).hasSize(1_000).first().isEqualTo(new SettledRead(KEY, 2L));
+		assertThat(journal.drainSettledReads()).hasSize(1_000).first().isEqualTo(new SettledRead(KEY, 2L, null));
 	}
 
 	private static void okRead(FeedReadJournalService journal, long startedAt) {
-		journal.readStarted(KEY, "darty.yml", startedAt);
+		journal.readStarted(KEY, "darty.yml", startedAt, null);
 		journal.readEnded(KEY, startedAt, FeedReadOutcome.OK, 100, 100);
 	}
 }

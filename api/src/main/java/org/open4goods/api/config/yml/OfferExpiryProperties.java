@@ -5,8 +5,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Settings of the expiry of offers by feed read (GOU-4803, GOU-4800): an offer expires once its feed ended, after the
- * offer was seen, a valid read without it. Off by default: without {@code api.offer-expiry.by-feed-read}, offers keep
+ * Settings of the expiry of offers by feed read (GOU-4803, GOU-4800, GOU-4952): an offer expires once every feed of its
+ * datasource configuration was validly read again without it, in one feed pass started after the offer was seen. Off by default: without {@code api.offer-expiry.by-feed-read}, offers keep
  * the 48 h rule ({@code ProductRepository.VALID_UNTIL_DURATION}) and one offer per (datasource name, condition).
  */
 @ConfigurationProperties(prefix = "api.offer-expiry")
@@ -18,7 +18,10 @@ public class OfferExpiryProperties {
 		OFF,
 		/** Offers are stored per feed, nothing expires by feed read: the measure runs before the activation. */
 		DRY_RUN,
-		/** Offers are stored per feed, and an offer older than the last valid read of its feed expires. */
+		/**
+		 * Offers are stored per feed, and an offer older than the last complete pass over the feeds of its
+		 * datasource configuration expires.
+		 */
 		ON
 	}
 
@@ -37,10 +40,10 @@ public class OfferExpiryProperties {
 	 */
 	private Duration settleTimeout = Duration.ofHours(6);
 
-	/** Delay between two checks of the settled reads, whose valid ones are swept (dry run and on). */
+	/** Delay between two checks of the settled reads: a group whose pass they complete is swept (dry run and on). */
 	private Duration sweepInterval = Duration.ofMinutes(5);
 
-	/** Products read, and updated in mode on, per page of the sweep of a feed. */
+	/** Products read, and updated in mode on, per page of the sweep of a group. */
 	private int sweepPageSize = 500;
 
 	public Mode getByFeedRead() {
