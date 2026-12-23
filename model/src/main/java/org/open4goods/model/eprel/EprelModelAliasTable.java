@@ -331,9 +331,7 @@ public class EprelModelAliasTable
     }
 
     /**
-     * @return {@code false} when the table is shipped but not applied: the vertical loader skips it, so neither the
-     *         EPREL matching nor the commercial name reads it (new brand tables, activated by their own PR,
-     *         GOU-4685). {@code true} by default.
+     * @return GTINs the table never resolves, see {@link #excludes(String)}
      */
     public List<String> getExcludedGtins()
     {
@@ -345,6 +343,11 @@ public class EprelModelAliasTable
         this.excludedGtins = excludedGtins == null ? new ArrayList<>() : excludedGtins;
     }
 
+    /**
+     * @return {@code false} when the table is shipped but not applied: the vertical loader skips it, so neither the
+     *         EPREL matching nor the commercial name reads it (new brand tables, activated by their own PR,
+     *         GOU-4685). {@code true} by default.
+     */
     public boolean isEnabled()
     {
         return enabled;
