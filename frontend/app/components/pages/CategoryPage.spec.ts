@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { VLayout } from 'vuetify/components'
 import { flushPromises } from '@vue/test-utils'
-import { useNuxtApp, useRouter, useRuntimeConfig } from '#app'
+import { useNuxtApp, useRouter } from '#app'
 import CategoryPage from './CategoryPage.vue'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 import { renderedHeadTags } from '~/tests/head-tags'
 
-// GOU-4714: category and sub-category pages of the DA phase 4, lot 4b, behind categoryPagesV2Enabled.
+// GOU-4714: category and sub-category pages of the DA phase 4, lot 4b.
 const csrfFetchMock = vi.hoisted(() => vi.fn())
 
 const category = {
@@ -75,32 +75,22 @@ mockNuxtImport('useLazyAsyncData', () => (key: string) => ({
 const NOTE = '[data-testid="results-note-ranking-link"]'
 const mounted: Array<{ unmount: () => void }> = []
 
-const mountPage = async (
-  enabled: boolean,
-  subCategorySlug: string | null = null,
-  hash = ''
-) => {
-  const config = useRuntimeConfig().public
-  config.categoryPagesV2Enabled = enabled
-  try {
-    const wrapper = await mountSuspended(CategoryPage, {
-      props: { slug: 'televiseurs', subCategorySlug },
-      // The route replaces the URL: a hash set before the mount would be lost.
-      route: `${subCategorySlug ? `/televiseurs/${subCategorySlug}` : '/televiseurs'}${hash}`,
-      global: {
-        stubs: {
-          VNavigationDrawer: { template: '<div><slot /></div>' },
-          VBottomSheet: true,
-          VDialog: true,
-        },
+const mountPage = async (subCategorySlug: string | null = null, hash = '') => {
+  const wrapper = await mountSuspended(CategoryPage, {
+    props: { slug: 'televiseurs', subCategorySlug },
+    // The route replaces the URL: a hash set before the mount would be lost.
+    route: `${subCategorySlug ? `/televiseurs/${subCategorySlug}` : '/televiseurs'}${hash}`,
+    global: {
+      stubs: {
+        VNavigationDrawer: { template: '<div><slot /></div>' },
+        VBottomSheet: true,
+        VDialog: true,
       },
-    })
-    await flushPromises()
-    mounted.push(wrapper)
-    return wrapper
-  } finally {
-    config.categoryPagesV2Enabled = false
-  }
+    },
+  })
+  await flushPromises()
+  mounted.push(wrapper)
+  return wrapper
 }
 
 // The Impact Score sort shows the "not rated" notice; it refetches the products after a 250 ms debounce.
@@ -110,7 +100,7 @@ const sortByImpactScore = async (wrapper: { vm: unknown }) => {
   await flushPromises()
 }
 
-describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
+describe('CategoryPage (GOU-4714)', () => {
   beforeEach(() => {
     csrfFetchMock.mockReset()
     csrfFetchMock.mockResolvedValue(products)
@@ -125,24 +115,9 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     window.location.hash = ''
   })
 
-  it('éteint, garde la barre, les filtres rapides et l’avis de la DA v1', async () => {
-    const wrapper = await mountPage(false)
+  it('compacte la barre et les filtres rapides, et met la note de classement et l’avis « non notés » sous la liste', async () => {
+    const wrapper = await mountPage()
 
-    expect(wrapper.find('.category-page--v2').exists()).toBe(false)
-    expect(wrapper.find('.category-fast-filters--compact').exists()).toBe(false)
-    expect(
-      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
-    ).toBe(true)
-    expect(wrapper.find(NOTE).exists()).toBe(false)
-
-    await sortByImpactScore(wrapper)
-    expect(wrapper.find('.category-page__not-rated-notice').exists()).toBe(true)
-  })
-
-  it('allumé, compacte la barre et les filtres rapides, et met la note de classement et l’avis « non notés » sous la liste', async () => {
-    const wrapper = await mountPage(true)
-
-    expect(wrapper.find('.category-page--v2').exists()).toBe(true)
     expect(wrapper.find('.category-results-toolbar--compact').exists()).toBe(
       true
     )
@@ -173,15 +148,12 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     expect(order).toEqual(['grid', 'pagination', 'note'])
 
     await sortByImpactScore(wrapper)
-    expect(wrapper.find('.category-page__not-rated-notice').exists()).toBe(
-      false
-    )
     expect(wrapper.get('.category-results-note__notice').text()).toBe(
       'Les produits non notés sont affichés après les produits notés.'
     )
   })
 
-  // GOU-4817: v2 has no list search, the term of an older link is dropped; the rest of the hash still applies.
+  // GOU-4817: the page has no list search, the term of an older link is dropped; the rest of the hash still applies.
   describe('terme de recherche du hash', () => {
     // The products are refetched after a 250 ms debounce.
     const searchQueries = async () => {
@@ -196,27 +168,11 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     // `table` is not the default view: it proves the hash was read.
     const hash = buildCategoryHash({ search: 'oled', view: 'table' })
 
-    it('éteint, le reprend', async () => {
-      const wrapper = await mountPage(false, null, hash)
-      const vm = wrapper.vm as unknown as {
-        searchTerm: string
-        viewMode: string
-      }
+    it('l’ignore et ne filtre pas la liste', async () => {
+      const wrapper = await mountPage(null, hash)
+      const vm = wrapper.vm as unknown as { viewMode: string }
 
       expect(vm.viewMode).toBe('table')
-      expect(vm.searchTerm).toBe('oled')
-      expect(await searchQueries()).toContain('oled')
-    })
-
-    it('allumé, l’ignore et ne filtre pas la liste', async () => {
-      const wrapper = await mountPage(true, null, hash)
-      const vm = wrapper.vm as unknown as {
-        searchTerm: string
-        viewMode: string
-      }
-
-      expect(vm.viewMode).toBe('table')
-      expect(vm.searchTerm).toBe('')
       expect(await searchQueries()).toEqual([])
     })
   })
@@ -256,7 +212,7 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     })
 
     it('revient au tri par défaut quand le champ n’est pas triable', async () => {
-      const wrapper = await mountPage(false, null, sortHash(MODEL))
+      const wrapper = await mountPage(null, sortHash(MODEL))
       const sorts = await sentSorts()
 
       expect((wrapper.vm as unknown as { viewMode: string }).viewMode).toBe(
@@ -267,7 +223,7 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     })
 
     it('y revient aussi quand le lien est ouvert dans la page, sans ajouter d’entrée à l’historique', async () => {
-      await mountPage(false)
+      await mountPage()
       await sentSorts()
       csrfFetchMock.mockClear()
       const push = vi.spyOn(useRouter(), 'push')
@@ -287,14 +243,14 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     })
 
     it('garde un champ triable', async () => {
-      await mountPage(false, null, sortHash(PRICE))
+      await mountPage(null, sortHash(PRICE))
 
       expect(await sentSorts()).toContainEqual([{ field: PRICE, order: 'asc' }])
     })
   })
 
-  it('allumé, sur une sous-catégorie, garde tout le fil d’Ariane dans la page et dans le JSON-LD', async () => {
-    const wrapper = await mountPage(true, 'televiseur-55-pouces')
+  it('sur une sous-catégorie, garde tout le fil d’Ariane dans la page et dans le JSON-LD', async () => {
+    const wrapper = await mountPage('televiseur-55-pouces')
 
     // Under 600 px, CSS hides the current page of the trail; the server HTML keeps the 3 items.
     expect(wrapper.find('.category-hero--compact').exists()).toBe(true)
@@ -330,7 +286,6 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
   it('affiche un seul bloc de filtres actifs et ne retire que la valeur fermée', async () => {
     const BRAND = 'attributes.referentielAttributes.BRAND'
     const wrapper = await mountPage(
-      false,
       null,
       buildCategoryHash({
         filters: {

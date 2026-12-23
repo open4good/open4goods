@@ -55,7 +55,7 @@ jobs:
           node-version: "24"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10.34.9
+          version: 10.34.10
       - run: pnpm install --frozen-lockfile
         working-directory: frontend
       # Notes of every tag from v1.0.54 on that this commit contains, for /versions (GOU-4821); older notes are
@@ -130,7 +130,7 @@ jobs:
 
       - name: Deploy SSR output to Beta server
         if: github.ref == 'refs/heads/main'
-        uses: easingthemes/ssh-deploy@2cc5b27bf3029d0455dd5e09fe02633904031447 # main
+        uses: easingthemes/ssh-deploy@35647dbb6c84e9f4c4ff546acffbfe40e5650576 # main
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           ARGS: "-rltgoDzvO --delete"

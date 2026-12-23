@@ -3,7 +3,6 @@
     <!-- DA phase 4, lot 4a (GOU-4715): white banner with a rule, the category search as its action and as meta the
          count of the rated categories, or of the categories the search finds (GOU-4833). -->
     <PageBanner
-      v-if="categoryPagesV2Enabled"
       :title="heroTitle"
       heading-id="categories-index-title"
       :breadcrumbs="breadcrumbs"
@@ -17,7 +16,7 @@
         <p>{{ heroDescription }}</p>
       </template>
       <template #action>
-        <div class="categories-page__search" role="search">
+        <div role="search">
           <v-text-field
             v-model="searchTerm"
             :label="t('categories.navigation.hero.searchLabel')"
@@ -33,21 +32,6 @@
         </div>
       </template>
     </PageBanner>
-    <CategoryNavigationHero
-      v-else
-      v-model="searchTerm"
-      :title="heroTitle"
-      :description="heroDescription"
-      :breadcrumbs="breadcrumbs"
-      :result-summary="resultSummary"
-      :search-label="t('categories.navigation.hero.searchLabel')"
-      :search-placeholder="t('categories.navigation.hero.searchPlaceholder')"
-      :breadcrumb-aria-label="
-        t('categories.navigation.hero.breadcrumbAriaLabel')
-      "
-      :clear-label="t('common.actions.clear')"
-      @clear="clearSearch"
-    />
 
     <v-fade-transition mode="out-in">
       <v-container
@@ -86,7 +70,7 @@
     </v-container>
 
     <v-container
-      v-if="categoryPagesV2Enabled && ratedVerticals.length"
+      v-if="ratedVerticals.length"
       tag="section"
       class="page-column pt-6 pb-0 px-4"
       aria-labelledby="categories-rated-title"
@@ -122,7 +106,6 @@ import type {
 } from '~~/shared/api-client'
 
 import CategoryNavigationGrid from '~/components/category/navigation/CategoryNavigationGrid.vue'
-import CategoryNavigationHero from '~/components/category/navigation/CategoryNavigationHero.vue'
 import CategoryNavigationVerticalHighlights from '~/components/category/navigation/CategoryNavigationVerticalHighlights.vue'
 import PageBanner from '~/components/shared/hero/PageBanner.vue'
 import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'
@@ -132,9 +115,6 @@ import { useDocsContent, type DocsDoc } from '~/composables/useDocsContent'
 const { t } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
 const route = useRoute()
-// Banner and grid of the DA phase 4, lot 4a (GOU-4715); off, the current page.
-const categoryPagesV2Enabled =
-  useRuntimeConfig().public.categoryPagesV2Enabled === true
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
@@ -274,7 +254,7 @@ const highlightedVerticals = computed(() => {
   )
 })
 
-// Rated categories of the v2 grid among those the search keeps: enabled, with a home page, as
+// Rated categories of the grid among those the search keeps: enabled, with a home page, as
 // `CategoryIllustratedGrid` shows them.
 const ratedVerticals = computed(() =>
   highlightedVerticals.value.flatMap(category => {
@@ -298,7 +278,7 @@ const foundCategoriesCount = computed(
     ).length
 )
 
-// Announced meta of the v2 banner (GOU-4833): every rated category without search, else what the search finds.
+// Announced meta of the banner (GOU-4833): every rated category without search, else what the search finds.
 const bannerMeta = computed(() => {
   if (!navigationData.value) {
     return null
@@ -318,13 +298,6 @@ const bannerMeta = computed(() => {
       )
     : t('categories.navigation.hero.foundNone')
 })
-
-const resultSummary = computed(() =>
-  translatePlural(
-    'categories.navigation.hero.resultsSummary',
-    filteredCategories.value.length + highlightedVerticals.value.length
-  )
-)
 
 const clearSearch = () => {
   searchTerm.value = ''
@@ -430,12 +403,5 @@ useHead(() => ({
 .categories-page__skeleton-card {
   border-radius: 16px;
   overflow: hidden;
-}
-
-/* Vuetify dims the placeholder (0.38 light, 0.5 dark: under AA in the v1 themes, GOU-4147): the secondary text
-   role at full opacity, once the label floats (before, Vuetify hides the placeholder under the label). */
-.categories-page__search :deep(.v-field--active input::placeholder) {
-  color: rgb(var(--v-theme-text-secondary));
-  opacity: 1;
 }
 </style>

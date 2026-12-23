@@ -233,7 +233,7 @@ const props = withDefaults(
     sortItems: SortOption[]
     sortField: string | null
     sortOrder: 'asc' | 'desc'
-    searchTerm: string
+    searchTerm?: string
     showSearch?: boolean
     showSort?: boolean
     showViewToggle?: boolean
@@ -251,6 +251,7 @@ const props = withDefaults(
   }>(),
   {
     desktopBreakpoint: 'lg',
+    searchTerm: '',
     showSearch: true,
     showSort: true,
     showViewToggle: true,
