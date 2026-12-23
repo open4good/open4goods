@@ -2471,10 +2471,7 @@
   "search": {
     "hero": {
       "eyebrow": "Discover the catalogue",
-      "title": "Search for a product, compare partner merchants' prices",
-      "subtitle": "Find products, brands and references curated by Nudger across every vertical.",
       "breadcrumb": "Search",
-      "resultsTitle": "Results for \"{query}\"",
       "resultsHeading": "Results for “{query}”",
       "noResultsHeading": "No results for “{query}”",
       "noQueryTitle": "Search for a product",
@@ -2510,14 +2507,11 @@
         "description": "Something went wrong while contacting the search service. Please try again."
       },
       "empty": {
-        "title": "No results for “{query}”",
-        "description": "Try another keyword or explore the catalogue from the categories page.",
         "tip": "Check the spelling, try a brand or a reference, or start from a rated category."
       }
     },
     "columns": {
       "verticals": {
-        "title": "Categories ({count})",
         "emptyTitle": "No category matches for “{query}”",
         "emptyDescription": "Try a different keyword or broaden your query.",
         "unknownTitle": "Other categories"
@@ -2570,8 +2564,6 @@
         "one": "{count} product",
         "other": "{count} products"
       },
-      "viewCategory": "Browse this category",
-      "viewCategoryAria": "Browse the {title} category",
       "seeCategory": "View category",
       "seeCategoryAria": "View category {title}"
     },

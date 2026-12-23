@@ -73,7 +73,7 @@ const mountWith = async (
   registerEndpoint('/api/stats/categories', () => stats)
   registerEndpoint('/api/categories', () => verticals)
   // The verticals are fetched once per key: a test that changes them must not read the previous ones.
-  clearNuxtData(['search-verticals', 'search-verticals-v2'])
+  clearNuxtData('search-verticals')
   const wrapper = await mountSuspended(SearchPage, {
     route: { path: '/rechercher', query: { q: query } },
     global: {
@@ -259,40 +259,15 @@ describe('search page', () => {
     }
   })
 
-  // GOU-4709: search results of the DA phase 4, lot 5a, behind searchPageV2Enabled, on by default since GOU-4820.
-  describe('searchPageV2Enabled', () => {
-    /** Mounts the page with the flag set, then puts back the value of the configuration. */
-    const mountFlagged =
-      (enabled: boolean) =>
-      async (...args: Parameters<typeof mountWith>) => {
-        const config = useRuntimeConfig().public
-        const configured = config.searchPageV2Enabled
-        config.searchPageV2Enabled = enabled
-        try {
-          return (await mountWith(...args)).wrapper
-        } finally {
-          config.searchPageV2Enabled = configured
-        }
-      }
-    const mountV1 = mountFlagged(false)
-    const mountV2 = mountFlagged(true)
+  // GOU-4709, GOU-4710: search results of the DA phase 4.
+  describe('bandeau, groupes et état vide', () => {
     const notes = '[data-testid="results-note-ranking-link"]'
 
-    // GOU-4820: the default configuration renders the v2, without NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED.
-    it('allumé par défaut', async () => {
-      expect(useRuntimeConfig().public.searchPageV2Enabled).toBe(true)
-      const { wrapper } = await mountWith('zzqxwvk', [], [], [])
-      expect(wrapper.get('h1').text()).toBe(
-        'Aucun résultat pour \u00AB\u00A0zzqxwvk\u00A0\u00BB'
-      )
-      expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
-        true
-      )
-    })
-
     // GOU-4820: a failed search shows the error alert, never « Aucun résultat » above it.
-    it('allumé, la recherche en erreur ne dit pas « aucun résultat »', async () => {
-      const wrapper = await mountV2('zzqxwvk', [], [], [], { failing: true })
+    it('la recherche en erreur ne dit pas « aucun résultat »', async () => {
+      const { wrapper } = await mountWith('zzqxwvk', [], [], [], {
+        failing: true,
+      })
       expect(wrapper.get('.search-page__alert-title').text()).toBe(
         'Impossible de charger les résultats'
       )
@@ -305,21 +280,8 @@ describe('search page', () => {
       )
     })
 
-    it('éteint, garde le bandeau, les panneaux et la barre de la DA v1', async () => {
-      const wrapper = await mountV1('lave-linge', [], [group(2)])
-      expect(wrapper.get('h1').text()).toBe('Résultats pour "lave-linge"')
-      expect(wrapper.find('.search-page--v2').exists()).toBe(false)
-      expect(wrapper.find('.search-page__panels').exists()).toBe(true)
-      expect(wrapper.find('.search-result-group--compact').exists()).toBe(false)
-      expect(wrapper.find('.category-results-toolbar--compact').exists()).toBe(
-        false
-      )
-      expect(wrapper.find(notes).exists()).toBe(false)
-    })
-
-    it('allumé, réduit le bandeau et met les groupes en en-têtes d’une ligne', async () => {
-      const wrapper = await mountV2('lave-linge', [], [group(2)])
-      expect(wrapper.find('.search-page--v2').exists()).toBe(true)
+    it('réduit le bandeau et met les groupes en en-têtes d’une ligne', async () => {
+      const { wrapper } = await mountWith('lave-linge', [], [group(2)])
       // French quotes and no-break spaces, from the literal interpolation of the message.
       expect(wrapper.get('h1').text()).toBe(
         'Résultats pour \u00AB\u00A0lave-linge\u00A0\u00BB'
@@ -327,13 +289,10 @@ describe('search page', () => {
       expect(wrapper.get('.page-banner__meta').text()).toBe(
         '2 produits notés · 1 non noté'
       )
-      // One header per group, without column title nor expansion panel.
-      expect(wrapper.find('.search-page__panels').exists()).toBe(false)
-      expect(wrapper.text()).not.toContain('Produits évalués')
+      // One header per group.
       const groups = wrapper.findAllComponents(SearchResultGroup)
       expect(groups.map(group => group.props())).toEqual([
         expect.objectContaining({
-          compact: true,
           title: 'Lave-linge',
           countLabel: '2 produits',
           verticalHomeUrl: '/lave-linge',
@@ -363,16 +322,16 @@ describe('search page', () => {
       expect(order).toEqual(['grid', 'grid', 'note'])
     })
 
-    it('allumé, met la note de classement sous les groupes sans produit non noté', async () => {
-      const wrapper = await mountV2('lave-linge', [], [group(2)], [])
+    it('met la note de classement sous les groupes sans produit non noté', async () => {
+      const { wrapper } = await mountWith('lave-linge', [], [group(2)], [])
       expect(wrapper.get('.page-banner__meta').text()).toBe('2 produits notés')
       expect(wrapper.find('.category-results-toolbar').exists()).toBe(false)
       expect(wrapper.findAll(`.search-page__column ${notes}`)).toHaveLength(1)
     })
 
     // GOU-4710: the empty state names the query in the h1, gives one tip, then the grid of the rated categories.
-    it('allumé, sans résultat, dit « aucun résultat » dans le h1 et montre les catégories notées', async () => {
-      const wrapper = await mountV2('zzqxwvk', [], [], [], {
+    it('sans résultat, dit « aucun résultat » dans le h1 et montre les catégories notées', async () => {
+      const { wrapper } = await mountWith('zzqxwvk', [], [], [], {
         verticals: [
           { ...WASHING_MACHINE, enabled: true, order: 5, mdiIcon: 'mdi-x' },
           {
@@ -396,7 +355,6 @@ describe('search page', () => {
         'Aucun résultat pour \u00AB\u00A0zzqxwvk\u00A0\u00BB'
       )
       expect(wrapper.find('.page-banner__meta').exists()).toBe(false)
-      expect(wrapper.find('.search-page__no-results').exists()).toBe(false)
       const empty = wrapper.get('[data-test="search-empty-state"]')
       expect(empty.text()).toContain(
         "Vérifiez l'orthographe, essayez une marque ou une référence, ou partez d'une catégorie notée."
@@ -415,48 +373,34 @@ describe('search page', () => {
       )
     })
 
-    it('éteint, garde l’état vide de la DA v1', async () => {
-      const wrapper = await mountV1('zzqxwvk', [], [], [])
-      expect(wrapper.get('h1').text()).toBe('Résultats pour "zzqxwvk"')
-      expect(wrapper.find('.search-page__no-results').exists()).toBe(true)
-      expect(wrapper.find('[data-test="search-empty-state"]').exists()).toBe(
-        false
-      )
-      expect(wrapper.find('.category-illustrated-grid').exists()).toBe(false)
-    })
-
     // GOU-4710: front-api returns GLOBAL_SEARCH_RATED_LIMIT (20) rated products at most.
     it.each([
       [19, '19 produits notés · 1 non noté', NOT_RATED],
       [20, 'plus de 20 produits notés · 1 non noté', NOT_RATED],
       [0, '1 produit non noté', NOT_RATED],
       [0, '3 produits non notés', [...NOT_RATED, ...NOT_RATED, ...NOT_RATED]],
-    ])(
-      'allumé, %i produits notés : « %s » en méta',
-      async (rated, meta, missing) => {
-        const wrapper = await mountV2(
-          'lave-linge',
-          [],
-          rated ? [group(rated)] : [],
-          missing
-        )
-        expect(wrapper.get('.page-banner__meta').text()).toBe(meta)
-      }
-    )
+    ])('%i produits notés : « %s » en méta', async (rated, meta, missing) => {
+      const { wrapper } = await mountWith(
+        'lave-linge',
+        [],
+        rated ? [group(rated)] : [],
+        missing
+      )
+      expect(wrapper.get('.page-banner__meta').text()).toBe(meta)
+    })
 
-    it('allumé, le nombre d’un groupe compte ses produits affichés, sous la limite', async () => {
-      const wrapper = await mountV2('lave-linge', [], [group(20)])
+    it('le nombre d’un groupe compte ses produits affichés, sous la limite', async () => {
+      const { wrapper } = await mountWith('lave-linge', [], [group(20)])
       expect(
         wrapper.findAllComponents(SearchResultGroup)[0]!.props('countLabel')
       ).toBe('8 produits')
     })
 
-    it('allumé, met les accessoires en en-tête d’une ligne', async () => {
-      const wrapper = await mountV2('lg oled55c3', [
+    it('met les accessoires en en-tête d’une ligne', async () => {
+      const { wrapper } = await mountWith('lg oled55c3', [
         { product: product(2, 'Support mural LG'), score: 1 },
       ])
       const block = wrapper.get('[data-test="search-accessories"]')
-      expect(block.classes()).toContain('search-result-group--compact')
       expect(block.get('.search-result-group__bar').text()).toContain(
         'Accessoires et pièces détachées'
       )
@@ -473,21 +417,8 @@ describe('search page', () => {
       },
     }
 
-    it('éteint, sans requête, garde les textes de la DA v1', async () => {
-      const wrapper = await mountV1('', [], [], [], noQuery)
-      expect(wrapper.get('h1').text()).toBe(
-        'Recherchez un produit, comparez les prix des marchands partenaires'
-      )
-      expect(wrapper.get('.page-banner__meta').text()).toBe(
-        'Recherchez parmi 11\u202F876 produits évalués... et 37\u202F018\u202F941 autres !'
-      )
-      expect(wrapper.get('.search-page__column h2').text()).toBe(
-        'Produits non évalués (1)'
-      )
-    })
-
-    it('allumé, sans requête, titre court, comptes du catalogue et produits les plus proposés', async () => {
-      const wrapper = await mountV2('', [], [], [], noQuery)
+    it('sans requête, titre court, comptes du catalogue et produits les plus proposés', async () => {
+      const { wrapper } = await mountWith('', [], [], [], noQuery)
       expect(wrapper.get('h1').text()).toBe('Rechercher un produit')
       expect(wrapper.get('.page-banner__meta').text()).toBe(
         '11\u202F876 produits notés · 37\u202F018\u202F941 non notés'
@@ -499,8 +430,8 @@ describe('search page', () => {
       )
     })
 
-    it('allumé, sans requête ni produit du catalogue, montre les catégories sans le conseil de recherche', async () => {
-      const wrapper = await mountV2('', [], [], [])
+    it('sans requête ni produit du catalogue, montre les catégories sans le conseil de recherche', async () => {
+      const { wrapper } = await mountWith('', [], [], [])
       const empty = wrapper.get('[data-test="search-empty-state"]')
       expect(empty.text()).not.toContain("Vérifiez l'orthographe")
       expect(empty.findAll('.category-illustrated-grid a')).toHaveLength(1)

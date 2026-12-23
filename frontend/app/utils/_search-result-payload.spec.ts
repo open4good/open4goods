@@ -9,7 +9,6 @@ import type {
 
 import {
   aggregationsOnlySearchResponse,
-  pickSearchGridVerticalFields,
   pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
@@ -220,48 +219,24 @@ describe('aggregationsOnlySearchResponse', () => {
 })
 
 describe('pickSearchVerticalFields', () => {
-  it('keeps the fields the search page reads (GOU-3610)', () => {
-    const popularAttributes = [{ key: 'DIAGONALE_POUCES', name: 'Diagonale' }]
-
-    expect(
-      pickSearchVerticalFields({
-        id: 'tv',
-        verticalHomeTitle: 'Téléviseurs',
-        verticalHomeUrl: 'televiseurs',
-        popularAttributes,
-        subCategories: [{ id: 'oled' }],
-        nudgeToolConfig: { mdiIcon: 'mdi-television' },
-      } as VerticalConfigDto)
-    ).toEqual({
+  it('keeps the fields the search page and its illustrated grid read (GOU-3610, GOU-4710)', () => {
+    const kept = {
       id: 'tv',
       verticalHomeTitle: 'Téléviseurs',
       verticalHomeUrl: 'televiseurs',
-      popularAttributes,
-    })
-  })
-})
-
-describe('pickSearchGridVerticalFields', () => {
-  it('adds what the illustrated grid of the empty state reads (GOU-4710)', () => {
-    expect(
-      pickSearchGridVerticalFields({
-        id: 'tv',
-        verticalHomeTitle: 'Téléviseurs',
-        verticalHomeUrl: 'televiseurs',
-        enabled: true,
-        order: 1,
-        imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
-        mdiIcon: 'mdi-television',
-        subCategories: [{ id: 'oled' }],
-      } as VerticalConfigDto)
-    ).toEqual({
-      id: 'tv',
-      verticalHomeTitle: 'Téléviseurs',
-      verticalHomeUrl: 'televiseurs',
+      popularAttributes: [{ key: 'DIAGONALE_POUCES', name: 'Diagonale' }],
       enabled: true,
       order: 1,
       imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
       mdiIcon: 'mdi-television',
-    })
+    }
+
+    expect(
+      pickSearchVerticalFields({
+        ...kept,
+        subCategories: [{ id: 'oled' }],
+        nudgeToolConfig: { mdiIcon: 'mdi-television' },
+      } as VerticalConfigDto)
+    ).toEqual(kept)
   })
 })

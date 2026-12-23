@@ -2345,10 +2345,7 @@
   "search": {
     "hero": {
       "eyebrow": "Explorer le catalogue",
-      "title": "Recherchez un produit, comparez les prix des marchands partenaires",
-      "subtitle": "Recherchez parmi {reviewed} produits évalués... et {others} autres !",
       "breadcrumb": "Recherche",
-      "resultsTitle": "Résultats pour \"{query}\"",
       "resultsHeading": "Résultats pour {'\\u00AB\\u00A0'}{query}{'\\u00A0\\u00BB'}",
       "noResultsHeading": "Aucun résultat pour {'\\u00AB\\u00A0'}{query}{'\\u00A0\\u00BB'}",
       "noQueryTitle": "Rechercher un produit",
@@ -2384,14 +2381,11 @@
         "description": "Une erreur est survenue lors de l'interrogation du service de recherche. Veuillez réessayer."
       },
       "empty": {
-        "title": "Aucun résultat pour : {query}",
-        "description": "Essayez un autre mot-clé ou explorez le catalogue depuis la page des catégories.",
         "tip": "Vérifiez l'orthographe, essayez une marque ou une référence, ou partez d'une catégorie notée."
       }
     },
     "columns": {
       "verticals": {
-        "title": "Produits évalués ({count})",
         "emptyTitle": "Aucun résultat pour : {query}",
         "emptyDescription": "Essayez un autre mot-clé ou élargissez votre recherche.",
         "unknownTitle": "Autres catégories"
@@ -2444,8 +2438,6 @@
         "one": "{count} produit",
         "other": "{count} produits"
       },
-      "viewCategory": "Accéder à la catégorie",
-      "viewCategoryAria": "Accéder à la catégorie {title}",
       "seeCategory": "Voir la catégorie",
       "seeCategoryAria": "Voir la catégorie {title}"
     },
