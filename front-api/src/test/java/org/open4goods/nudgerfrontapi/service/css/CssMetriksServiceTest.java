@@ -552,9 +552,10 @@ class CssMetriksServiceTest {
     void skippedProductsAndVerticalsAndWithheldDeletesAreCounted() throws Exception {
         CssSyncHistoryStore history = CssSyncHistoryStore.nextTo(stateFile);
         history.append(NOW.minus(Duration.ofHours(5)), new CssSyncReport(4, 1, 0, 9, 0, 0, Map.of(), false, false,
-                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES, 9, true, new CssHeadlineStock(1, 0, 0, 0)));
+                null, 2, 1, 12, CssSyncReport.GUARD_TOO_MANY_DELETES, 9, true, new CssHeadlineStock(1, 0, 0, 0),
+                Map.of("shop-a.fr", new CssHeadlineDelivery(1, 0, 0, 0, 0))));
         history.append(NOW.minus(Duration.ofHours(3)), new CssSyncReport(4, 1, 0, 5, 0, 0, Map.of(), false, false,
-                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS, 4, false, null));
+                null, 1, 0, 3, CssSyncReport.GUARD_NO_PARTNERS, 4, false, null, null));
 
         Map<String, MetriksEvent> events = byId(service().collect());
 

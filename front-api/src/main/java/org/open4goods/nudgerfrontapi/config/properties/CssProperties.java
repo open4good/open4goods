@@ -338,8 +338,8 @@ public class CssProperties {
          * likely an incident (missing merchant domains, empty index) than real changes. The withheld products are not
          * renewed and expire at Google by themselves. The products read by the run and rejected for their headline
          * offer (none fresh, unusable, stale, of unconfirmed stock, from an excluded merchant or delivered too late) do
-         * not count in this share and are always deleted (GOU-4897). When they exceed the same share on their own, the run logs a warning and the Metriks page shows an
-         * alert, without holding any of them back (GOU-4907).
+         * not count in this share and are always deleted (GOU-4897). When they exceed the same share on their own, the
+         * run logs a warning and the Metriks page shows an alert, without holding any of them back (GOU-4907).
          */
         private double maxDeleteRatio = 0.10;
 

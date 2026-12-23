@@ -891,9 +891,9 @@ page read it.
   gives no delete in either group.
   1. **Headline offer**: the products read by the run whose reasons hold `NO_FRESH_OFFER`, `UNUSABLE_HEADLINE_OFFER`,
      `STALE_HEADLINE_OFFER`, `UNCONFIRMED_HEADLINE_STOCK`, `UNRELIABLE_HEADLINE_MERCHANT` or `SLOW_HEADLINE_DELIVERY`
-     (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place of this list), other reasons or not. Always sent, whatever the guards: these reasons do not depend on the
-     affiliation partners. Counted in `offerDeleted` (part of `deleted`) of the report, Metriks `params.offerDeleted` of
-     `css.sync.deleted_24h`. When `offerDeleted` exceeds `max-delete-ratio` of the products held at the start of the
+     (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place of this list), other reasons or not. Always sent,
+     whatever the guards: these reasons do not depend on the affiliation partners. Counted in `offerDeleted` (part of
+     `deleted`) of the report, Metriks `params.offerDeleted` of `css.sync.deleted_24h`. When `offerDeleted` exceeds `max-delete-ratio` of the products held at the start of the
      run, the run raises an alert that holds nothing back (GOU-4907): `WARN`, `offerDeleteAlert` in the report, Metriks
      `css.sync.offer_deletes_alert_24h`. A simulated run raises it too; without held product there is none.
   2. **Others**: gone from the index, outside the closed list, any other reason. Sent only if two guards pass: the
@@ -934,8 +934,8 @@ page read it.
   message, which may name a GTIN), counters reached before the failure; `lastRuns` also counts the `aborted` and
   `capped` runs and the failures by cause.
   `headlineStock` (GOU-4907) and `deliveryBySource` (GOU-4949) give the counts of the dry run for the products read by
-  the run: the closed list only when `gtins` is set. A run written before these fields has `null`, never zeros. With `max-products-per-run`, a
-  capped run does not read every vertical: compare its counts with `examined`.
+  the run: the closed list only when `gtins` is set. A run written before these fields has `null`, never zeros.
+  With `max-products-per-run`, a capped run does not read every vertical: compare its counts with `examined`.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,
