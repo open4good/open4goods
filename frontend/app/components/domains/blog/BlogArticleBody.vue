@@ -23,7 +23,7 @@ const ProductGridOnScroll = defineLazyHydratedComponent(
 const TvSizeCalculatorOnScroll = defineLazyHydratedComponent(
   () => import('~/components/content/TvSizeCalculator.vue')
 )
-// Behind `topRatedInsetEnabled`: never prefetched (`config/manifest-preload.ts`).
+// Not prefetched on the articles without inset (`config/manifest-preload.ts`).
 const TopRatedInsetOnScroll = defineLazyHydratedComponent(
   () => import('~/components/product/TopRatedInset.vue')
 )
@@ -43,7 +43,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const runtimeConfig = useRuntimeConfig()
 
 type DirectiveAttrs = Record<string, unknown>
 
@@ -112,9 +111,10 @@ const BlogTopRatedInset = (attrs: DirectiveAttrs) => {
 // product widget of the article; none, no inset.
 const renderedDocument = computed(() => {
   const nodes = props.document.body?.value ?? []
-  const vertical = runtimeConfig.public.topRatedInsetEnabled
-    ? resolveTopRatedInsetVertical({ pageType: 'article', body: nodes })
-    : null
+  const vertical = resolveTopRatedInsetVertical({
+    pageType: 'article',
+    body: nodes,
+  })
   if (!vertical) {
     return props.document
   }

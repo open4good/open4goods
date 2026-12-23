@@ -38,4 +38,15 @@ describe('stripFlaggedDynamicImports', () => {
     expect(manifest['pages/index.vue'].dynamicImports).toEqual([])
     expect(manifest[errorPage]).toMatchObject({ preload: true, prefetch: true })
   })
+
+  it('removes the top rated inset, which most articles do not render (GOU-4645)', () => {
+    const grid = 'components/product/GuideProductGrid.vue'
+    const manifest = {
+      'pages/blog/[slug].vue': {
+        dynamicImports: [grid, 'components/product/TopRatedInset.vue'],
+      },
+    }
+    stripFlaggedDynamicImports(manifest)
+    expect(manifest['pages/blog/[slug].vue'].dynamicImports).toEqual([grid])
+  })
 })

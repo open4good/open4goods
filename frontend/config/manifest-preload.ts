@@ -1,7 +1,7 @@
 const HEAVY_CHUNK_NAMES = /^(vendor-echarts|vendor-pdf-viewer|echarts-loader)$/
-// Rendered on an error only (GOU-4007), or behind the top rated inset flag (GOU-4642). The SSR preloads it when it
-// renders it.
-const FLAGGED_DYNAMIC_IMPORTS = new Set([
+// Not on every page that can render them: the error page on an error only (GOU-4007), the top rated inset on articles
+// with a product widget only, a minority (GOU-4645). The SSR still preloads them when it renders them.
+const UNPREFETCHED_DYNAMIC_IMPORTS = new Set([
   'components/shared/error/ErrorPageV1.vue',
   'components/product/TopRatedInset.vue',
 ])
@@ -30,7 +30,7 @@ export const stripHeavyChunkPreloads = (
 
 /**
  * The entry chunk lists the dynamic imports of `error.vue`, and the SSR prefetches them on every page.
- * The modules behind a feature flag leave these lists (GOU-4007).
+ * The modules of `UNPREFETCHED_DYNAMIC_IMPORTS` leave these lists (GOU-4007).
  */
 export const stripFlaggedDynamicImports = (
   manifest: Record<string, ManifestEntryLike>
@@ -38,7 +38,7 @@ export const stripFlaggedDynamicImports = (
   for (const entry of Object.values(manifest)) {
     if (entry.dynamicImports) {
       entry.dynamicImports = entry.dynamicImports.filter(
-        id => !FLAGGED_DYNAMIC_IMPORTS.has(id)
+        id => !UNPREFETCHED_DYNAMIC_IMPORTS.has(id)
       )
     }
   }
