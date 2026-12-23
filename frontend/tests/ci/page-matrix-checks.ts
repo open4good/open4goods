@@ -1100,6 +1100,62 @@ const detachedBanner = async ({ page }: Visit) => {
  * In the order they run on a shared load: the server HTML and the theme, the readings at scroll 0, the checks that
  * scroll, those that change the page (hover, focus, forced state, wide layout), then the second navigation.
  */
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tooltip of the product radar (GOU-4918)
+
+/** The chart starts under the sticky bars, then ends under the bottom of the window. */
+const radarTooltip = async ({ page }: Visit) => {
+  await scrollThrough(page)
+  const chart = page.locator('.impact-radar__chart')
+  await expect(chart.locator('canvas')).toBeVisible()
+  const { height } = page.viewportSize()!
+
+  for (const top of [60, height - 280]) {
+    await chart.evaluate(
+      (element, target) =>
+        window.scrollBy({
+          top: element.getBoundingClientRect().top - target,
+          behavior: 'instant',
+        }),
+      top
+    )
+    await expect(async () => {
+      const box = (await chart.boundingBox())!
+      const x = box.x + box.width / 2
+      await page.mouse.move(box.x + 2, box.y + 130)
+      // Just off the centre of the radar, inside the polygons.
+      await page.mouse.move(x + 6, box.y + Math.min(box.width * 0.32, 100) + 22)
+      await expect(chart.getByText('Le mieux :')).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 10000 })
+    const tooltip = chart.getByText('Le mieux :').locator('..')
+    for (const axis of await page
+      .getByTestId('radar-axes')
+      .locator('li')
+      .allInnerTexts()) {
+      await expect(tooltip).toContainText(axis)
+    }
+    // Neither cut nor covered: each corner of the tooltip is on screen and on top. It slides to its place.
+    await expect
+      .poll(
+        () =>
+          tooltip.evaluate(element => {
+            const { left, right, top, bottom } = element.getBoundingClientRect()
+            element.style.pointerEvents = 'auto'
+            const hidden = [left + 3, right - 3]
+              .flatMap(x => [top + 3, bottom - 3].map(y => [x, y] as const))
+              .filter(
+                ([x, y]) => !element.contains(document.elementFromPoint(x, y))
+              )
+            element.style.pointerEvents = 'none'
+            return hidden
+          }),
+        { message: `hidden corners, chart at ${top} px` }
+      )
+      .toEqual([])
+  }
+}
+
 export const CHECKS = {
   cookieWins: {
     title: 'the cookie wins over the system',
@@ -1180,6 +1236,10 @@ export const CHECKS = {
   nextPageDark: {
     title: 'the next page is rendered dark by the server',
     run: nextPageDark,
+  },
+  radarTooltip: {
+    title: 'the radar tooltip is whole on screen, clear of the bars',
+    run: radarTooltip,
   },
 } satisfies Record<string, Check>
 

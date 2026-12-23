@@ -185,6 +185,72 @@ describe('ProductImpactRadarChart', () => {
     expect(indicators[1]!.max).toBe(5.5)
   })
 
+  // GOU-4918: with one series and one data item per product, ECharts gives `series0` as `seriesName`.
+  describe('tooltip', () => {
+    const best = 'Le mieux : <img src=x onerror=alert(1)> & Co'
+    const tooltipOf = (name: string) => {
+      const wrapper = mount(ProductImpactRadarChart, {
+        props: {
+          axes: [
+            { id: 'warranty', name: 'Garantie', attributeValue: '2 <ans>' },
+            { id: 'weight', name: 'Poids <b>', attributeValue: null },
+          ],
+          series: [
+            {
+              ...series[0]!,
+              key: 'current',
+              label: 'Ce produit : MIELE - G 5000',
+              values: [45.97701149425288, 80],
+              rawValues: [45.97701149425288, 20],
+            },
+            {
+              ...series[1]!,
+              key: 'best',
+              label: best,
+              values: [null, 90.5],
+              rawValues: [null, 9.5],
+            },
+          ],
+          productName: 'Test Product',
+        },
+        global: { plugins: [i18n, createTestVuetify()] },
+      })
+      const { option } = wrapper.vm as unknown as {
+        option: {
+          series: Array<{ data: Array<{ name: string; value: unknown }> }>
+          tooltip: { formatter: (params: unknown) => string }
+        }
+      }
+      const { value } = option.series[0]!.data.find(item => item.name === name)!
+      const element = document.createElement('div')
+      element.innerHTML = option.tooltip.formatter({
+        name,
+        seriesName: 'series0',
+        value,
+      })
+      return element
+    }
+
+    it('names the product of the page, its values and its attributes', () => {
+      const tooltip = tooltipOf('Ce produit : MIELE - G 5000')
+
+      expect(tooltip.innerHTML.split('<br>')).toEqual([
+        '<strong>Ce produit : MIELE - G 5000</strong>',
+        'Garantie: 45,98 (2 &lt;ans&gt;)',
+        // Inverse scale: the raw value, not the plotted 80.
+        'Poids &lt;b&gt;: 20',
+      ])
+    })
+
+    it('gives the best product its own values, without the attributes of the page, and escapes its label', () => {
+      const tooltip = tooltipOf(best)
+
+      expect(tooltip.querySelector('img')).toBeNull()
+      expect(tooltip.querySelector('strong')?.textContent).toBe(best)
+      expect(tooltip.textContent).toBe(`${best}Garantie: –Poids <b>: 9,5`)
+    })
+  })
+
   // GOU-3970: the grid colours come from the active theme, not from the code.
   it('reads the grid colours from the active theme and follows a theme change', async () => {
     const vuetify = createTestVuetify()

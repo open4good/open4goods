@@ -31,6 +31,7 @@ import { useElementSize } from '@vueuse/core'
 import type { EChartsOption } from 'echarts'
 import { useI18n } from 'vue-i18n'
 import { ensureECharts } from '~/utils/echarts-loader'
+import { escapeHtml } from '~/utils/_escape-html'
 import { useChartColors } from '~/composables/useChartColors'
 
 let echartsRegistered = false
@@ -39,6 +40,9 @@ let echartsRegistered = false
 const MAX_RADIUS = 100
 /** Room above the radar for the number of the first axis (15 px gap, 13 px text). */
 const AXIS_NUMBER_ROOM = 30
+/** Gap between the tooltip and the pointer, then the edges of the window. */
+const TOOLTIP_POINTER_GAP = 20
+const TOOLTIP_WINDOW_GAP = 8
 
 interface RadarAxisEntry {
   id: string
@@ -93,13 +97,109 @@ const VueECharts = defineAsyncComponent(async () => {
   return module.default
 })
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const { chartColor } = useChartColors()
 const titleId = useId()
 
 const ariaLabel = computed(() =>
   t('product.impact.radarAria', { product: props.productName })
 )
+
+/** One line per axis, for the polygon under the pointer: ECharts gives its legend label in `name`. */
+const formatTooltip = (params: unknown): string => {
+  const { name = '', value } = (params ?? {}) as {
+    name?: string
+    value?: unknown
+  }
+  if (!Array.isArray(value)) {
+    return ''
+  }
+
+  const entry = props.series.find(({ label }) => label === name)
+  // The plotted values of an inverse scale are transformed: show the raw ones.
+  const shownValues: unknown[] = entry?.rawValues ?? value
+
+  const lines = props.axes.map((axis, index) => {
+    const shownValue = shownValues[index]
+    const renderedValue =
+      typeof shownValue === 'number' && Number.isFinite(shownValue)
+        ? n(shownValue, { maximumFractionDigits: 2 })
+        : '–'
+    // The attributes are those of the product of the page, not of the best or the worst.
+    const attribute =
+      entry?.key === 'current' && axis.attributeValue
+        ? ` (${escapeHtml(axis.attributeValue)})`
+        : ''
+
+    return `${escapeHtml(axis.name)}: ${renderedValue}${attribute}`
+  })
+
+  return [`<strong>${escapeHtml(name)}</strong>`, ...lines].join('<br/>')
+}
+
+/** Top and bottom of the window left free by the sticky and fixed bars, on the vertical line `x`. */
+const uncoveredWindow = (x: number): [number, number] => {
+  const barAt = (y: number): DOMRect | null => {
+    let element = document.elementFromPoint(x, y)
+    while (element) {
+      if (['fixed', 'sticky'].includes(getComputedStyle(element).position)) {
+        return element.getBoundingClientRect()
+      }
+      element = element.parentElement
+    }
+    return null
+  }
+
+  let top = 0
+  let bottom = document.documentElement.clientHeight
+  for (let bar = barAt(top); bar && bar.bottom > top; bar = barAt(top)) {
+    top = bar.bottom
+  }
+  for (
+    let bar = barAt(bottom - 1);
+    bar && bar.top < bottom && bar.top > top;
+    bar = barAt(bottom - 1)
+  ) {
+    bottom = bar.top
+  }
+  return [top, bottom]
+}
+
+/** Position next to the pointer, whole in the free part of the window. Both are relative to the chart. */
+const positionTooltip = (
+  [pointerX, pointerY]: [number, number],
+  [tooltipWidth, tooltipHeight]: [number, number]
+): [number, number] => {
+  const chart = chartContainer.value
+    ?.querySelector('.impact-radar__chart')
+    ?.getBoundingClientRect()
+  if (!chart) {
+    return [pointerX, pointerY]
+  }
+
+  const place = (
+    pointer: number,
+    size: number,
+    [start, end]: [number, number]
+  ) => {
+    const last = end - size - TOOLTIP_WINDOW_GAP
+    const after = pointer + TOOLTIP_POINTER_GAP
+    const fitted = after <= last ? after : pointer - TOOLTIP_POINTER_GAP - size
+    return Math.max(Math.min(fitted, last), start + TOOLTIP_WINDOW_GAP)
+  }
+
+  return [
+    place(chart.left + pointerX, tooltipWidth, [
+      0,
+      document.documentElement.clientWidth,
+    ]) - chart.left,
+    place(
+      chart.top + pointerY,
+      tooltipHeight,
+      uncoveredWindow(chart.left + chart.width / 2)
+    ) - chart.top,
+  ]
+}
 
 const option = computed<EChartsOption | null>(() => {
   if (!props.axes.length || !props.series.length) {
@@ -151,44 +251,12 @@ const option = computed<EChartsOption | null>(() => {
     color: props.series.map(entry => entry.lineColor),
     tooltip: {
       trigger: 'item',
-      formatter: params => {
-        if (
-          !params ||
-          typeof params !== 'object' ||
-          !Array.isArray((params as { value?: unknown }).value)
-        ) {
-          return ''
-        }
-
-        const value = (params as { value: unknown[] }).value
-        const seriesName = (params as { seriesName?: string }).seriesName ?? ''
-
-        const lines = [`<strong>${seriesName}</strong>`]
-        value.forEach((entryValue, index) => {
-          const axis = props.axes[index]
-          const numericValue =
-            typeof entryValue === 'number' && Number.isFinite(entryValue)
-              ? entryValue
-              : null
-
-          // Use raw value if available (for inverse scales), otherwise use the plotted value
-          const rawValue = props.series.find(s => s.label === seriesName)
-            ?.rawValues?.[index]
-          const displayValue =
-            rawValue !== undefined && rawValue !== null
-              ? rawValue
-              : numericValue
-
-          const renderedValue = displayValue != null ? displayValue : '–'
-          const attributeLabel = axis?.attributeValue
-            ? ` (${axis.attributeValue})`
-            : ''
-
-          lines.push(`${axis?.name ?? ''}: ${renderedValue}${attributeLabel}`)
-        })
-
-        return lines.join('<br/>')
-      },
+      formatter: formatTooltip,
+      // Not `confine`: the chart may be under the sticky bars. Not `appendTo: 'body'`: after a scroll, a touch
+      // makes zrender place it with the previous position of the chart.
+      position: (point, _params, _element, _rect, { contentSize }) =>
+        positionTooltip(point, contentSize),
+      extraCssText: `width: max-content; max-width: min(360px, calc(100vw - ${2 * TOOLTIP_WINDOW_GAP}px)); white-space: normal; overflow-wrap: anywhere;`,
     },
     legend: {
       data: props.series.map(entry => entry.label),

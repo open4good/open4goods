@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { escapeHtml } from '~/utils/_escape-html'
 import { computed, unref, toRef } from 'vue'
 import { useContentBloc } from '~/composables/content/useContentBloc'
 import {
@@ -32,14 +33,6 @@ const { htmlContent, pending, error } = await useContentBloc(blocId)
 const fallbackLoremLength = computed(
   () => props.ipsumLength ?? props.defaultLength ?? DEFAULT_LOREM_LENGTH
 )
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
 
 const fallbackHtml = computed(() => {
   const raw = fallbackText.value?.trim()
