@@ -16,6 +16,7 @@ import org.springframework.context.annotation.ConditionContext;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -41,6 +42,22 @@ public class OfferExpiryConfig {
 			FeedReadJournalService feedReadJournal, OfferExpiryByFeedRead offerExpiryByFeedRead) {
 		return new FeedReadSweepService(productRepository, elasticsearchClient, productIndex,
 				properties.getSweepPageSize(), properties.getByFeedRead(), feedReadJournal, offerExpiryByFeedRead);
+	}
+
+	/**
+	 * Scheduler of the sweep alone, one thread: a sweep can last for hours and would hold a thread of the shared
+	 * {@code TaskScheduler} (GOU-4953). Not an autowire candidate, so that the shared one stays the only scheduler found
+	 * by type, by the injections and by the {@code @Scheduled} methods that name none. When the api stops, the sweep ends
+	 * at its next page, then the scheduler.
+	 */
+	@Bean(name = FeedReadSweepService.SCHEDULER, autowireCandidate = false)
+	@Conditional(SweepEnabled.class)
+	ThreadPoolTaskScheduler feedReadSweepScheduler() {
+		ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+		scheduler.setPoolSize(1);
+		scheduler.setThreadNamePrefix("feed-read-sweep-");
+		scheduler.setAwaitTerminationSeconds(10);
+		return scheduler;
 	}
 
 	/** True in dry run and on, as bound ({@code off}, and the YAML boolean {@code off}, are {@link Mode#OFF}). */

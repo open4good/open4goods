@@ -2,9 +2,11 @@ package org.open4goods.api.services.aggregation.services.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -12,6 +14,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -160,6 +163,7 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(product.getPrice().getOffers()).hasSize(1);
 
 		progress.aggregated = 5;
+		journal.settleReads();
 		new PriceAggregationService(LoggerFactory.getLogger(getClass()), null, expiry).refreshPrices(product, NOW);
 		assertThat(product.getPrice().getOffers()).isEmpty();
 		assertThat(journal.lastRead(FEED_A)).hasValueSatisfying(read -> assertThat(read.settledAt()).isEqualTo(NOW));
@@ -331,6 +335,65 @@ class PriceAggregationFeedReadExpiryTest {
 		}
 
 		assertThat(offersLeft(expiry(Mode.ON), product)).isZero();
+	}
+
+	/** GOU-4953: a batch of the read of feed A failed, its offers may not be refreshed: the pass expires no offer. */
+	@Test
+	void aPassWithALostBatchExpiresNothingInItsMerchant() {
+		manoHistory();
+		journal.settleReads();
+		Product product = product(mano(499, NIGHT + HOUR, MANO_A));
+		Product ofOtherFeed = product(mano(499, NIGHT + HOUR, MANO_Z));
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		progress.lostFeed = MANO_A;
+		progress.lostAt = NEXT_NIGHT + HOUR + 1;
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		read(MANO_Z, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, 100);
+		OfferExpiryByFeedRead expiry = expiry(Mode.ON);
+
+		assertThat(offersLeft(expiry, product)).isEqualTo(1);
+		assertThat(offersLeft(expiry, ofOtherFeed)).isEqualTo(1);
+		assertThat(expiry.expiredBefore(MANO)).hasValue(NIGHT - 24 * HOUR);
+	}
+
+	/**
+	 * GOU-4953: once the expiry date of a group is known, the aggregation of its offers does not wait for the journal,
+	 * held here by another thread; a change of the journal is seen by the next one.
+	 */
+	@Test
+	void theAggregationTakesNoLockOfTheJournalWhileNothingChanged() throws Exception {
+		manoHistory();
+		OfferExpiryByFeedRead expiry = expiry(Mode.ON);
+		assertThat(offersLeft(expiry, product(mano(499, NIGHT + HOUR, MANO_A)))).isEqualTo(1);
+		CountDownLatch held = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		Thread holder = new Thread(() -> {
+			synchronized (journal) {
+				held.countDown();
+				try {
+					release.await();
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}
+		});
+		holder.start();
+		try {
+			held.await();
+			Product product = product(mano(499, NIGHT - 25 * HOUR, MANO_A), mano(489, NIGHT + HOUR, MANO_Z));
+			assertTimeoutPreemptively(Duration.ofSeconds(10),
+					() -> new PriceAggregationService(LoggerFactory.getLogger(getClass()), null, expiry)
+							.refreshPrices(product, NIGHT + 2 * HOUR));
+			assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(MANO_Z);
+		} finally {
+			release.countDown();
+			holder.join();
+		}
+
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		read(MANO_Z, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		assertThat(offersLeft(expiry, product(mano(499, NIGHT + HOUR, MANO_A)))).isZero();
 	}
 
 	/** The api restarts in the middle of a pass: its queue is lost, the pass is never complete, the next one is. */
@@ -525,6 +588,7 @@ class PriceAggregationFeedReadExpiryTest {
 	}
 
 	private int offersLeft(OfferExpiryByFeedRead expiry, Product product) {
+		journal.settleReads();
 		new PriceAggregationService(LoggerFactory.getLogger(getClass()), null, expiry).refreshPrices(product, NOW);
 		return product.getPrice().getOffers().size();
 	}
@@ -534,10 +598,13 @@ class PriceAggregationFeedReadExpiryTest {
 	}
 
 	private OfferExpiryByFeedRead expiry(Mode mode) {
+		journal.settleReads();
 		return new OfferExpiryByFeedRead(mode, 0.7, journal);
 	}
 
+	/** The reads whose fragments are aggregated are settled first, as the scheduled sweep does. */
 	private PriceAggregationService aggregation(Mode mode) {
+		journal.settleReads();
 		return new PriceAggregationService(LoggerFactory.getLogger(getClass()), null, expiry(mode));
 	}
 
@@ -565,6 +632,10 @@ class PriceAggregationFeedReadExpiryTest {
 
 		private long aggregated;
 
+		private String lostFeed;
+
+		private long lostAt;
+
 		@Override
 		public long queuedFragments() {
 			return queued;
@@ -573,6 +644,11 @@ class PriceAggregationFeedReadExpiryTest {
 		@Override
 		public long aggregatedThrough() {
 			return aggregated;
+		}
+
+		@Override
+		public boolean lostSince(String feedKey, long since) {
+			return feedKey.equals(lostFeed) && since <= lostAt;
 		}
 	}
 }

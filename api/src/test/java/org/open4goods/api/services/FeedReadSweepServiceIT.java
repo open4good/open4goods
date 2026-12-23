@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.dto.GroupExpiryReport;
 import org.open4goods.api.services.FeedReadSweepService.GroupSweep;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
@@ -230,7 +231,7 @@ class FeedReadSweepServiceIT {
 		// Fresh offer of the feed, offer of another feed of the same merchant: untouched
 		assertThat(get(FRESH).getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_A);
 		assertThat(get(OTHER_FEED).getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(FEED_B);
-		assertThat(on.lastSweeps()).containsExactly(sweep);
+		assertThat(on.report()).extracting(GroupExpiryReport::lastSweep).containsExactly(sweep);
 
 		// The next read gives the offer of STALE again: counted as come back
 		Product cameBack = get(STALE);
@@ -238,7 +239,11 @@ class FeedReadSweepServiceIT {
 		cameBack.getPrice().refreshDatasources();
 		operations.save(cameBack, IndexCoordinates.of(Product.INDEX_ALIAS));
 		refresh();
-		GroupSweep next = on.sweep("darty.yml", NOW - 3 * HOUR / 2, NOW);
+		// The api restarts in between (GOU-4953): same measure, and the pass already swept is not swept again
+		FeedReadSweepService restarted = service(repository, journal, Mode.ON);
+		assertThat(restarted.report()).isEqualTo(on.report());
+		assertThat(restarted.sweepSettledReads(() -> NOW)).isEmpty();
+		GroupSweep next = restarted.sweep("darty.yml", NOW - 3 * HOUR / 2, NOW);
 		assertThat(next.previousExpired()).isEqualTo(5);
 		assertThat(next.cameBack()).isEqualTo(1);
 	}
@@ -315,6 +320,23 @@ class FeedReadSweepServiceIT {
 		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
 	}
 
+	/**
+	 * GOU-4953: the pass was complete when the api stopped, before or during its sweep: nothing is recorded, and the
+	 * sweep runs after the restart.
+	 */
+	@Test
+	void aSweepCutByTheStopOfTheApiRunsAfterTheRestart() throws Exception {
+		FeedReadJournalService journal = journal();
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+		FeedReadSweepService stopped = service(repository, journal, Mode.DRY_RUN);
+		stopped.stop();
+		assertThat(stopped.sweepSettledReads(() -> NOW)).isEmpty();
+		assertThat(stopped.report()).isEmpty();
+
+		assertThat(service(repository, journal, Mode.DRY_RUN).sweepSettledReads(() -> NOW)).singleElement()
+				.satisfies(sweep -> assertThat(sweep.expiredBefore()).isEqualTo(READ));
+	}
+
 	/** Indexation queues without workers: what is queued stays there. */
 	private static IndexationConfig withoutWorkers() {
 		IndexationConfig config = new IndexationConfig();
@@ -361,6 +383,11 @@ class FeedReadSweepServiceIT {
 			}
 		});
 		journal.setFragmentProgress(new FragmentProgress() {
+			@Override
+			public boolean lostSince(String feedKey, long since) {
+				return false;
+			}
+
 			@Override
 			public long queuedFragments() {
 				return 0;

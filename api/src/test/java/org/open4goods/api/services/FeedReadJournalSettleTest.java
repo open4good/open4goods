@@ -8,12 +8,17 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.model.FeedRead;
-import org.open4goods.api.services.FeedReadJournalService.SettledRead;
+import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.store.FragmentProgress;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
 
@@ -23,7 +28,10 @@ import org.open4goods.services.feedservice.service.FeedKeys;
  */
 class FeedReadJournalSettleTest {
 
-	private static final String KEY = FeedKeys.of("darty.yml", "https://feeds.example.org/darty.csv?key=secret");
+	private static final String URL = "https://feeds.example.org/darty.csv?key=secret";
+	private static final String KEY = FeedKeys.of("darty.yml", URL);
+	private static final String OTHER_URL = "https://feeds.example.org/darty-2.csv";
+	private static final String OTHER_KEY = FeedKeys.of("darty.yml", OTHER_URL);
 
 	private static final long NOW = Instant.parse("2026-12-21T08:00:00Z").toEpochMilli();
 
@@ -36,6 +44,11 @@ class FeedReadJournalSettleTest {
 
 	private long aggregated;
 
+	/** Feed of the last fragment lost with a failed batch, and the date it was read. */
+	private String lostFeed;
+
+	private long lostAt;
+
 	private final FragmentProgress progress = new FragmentProgress() {
 		@Override
 		public long queuedFragments() {
@@ -45,6 +58,11 @@ class FeedReadJournalSettleTest {
 		@Override
 		public long aggregatedThrough() {
 			return aggregated;
+		}
+
+		@Override
+		public boolean lostSince(String feedKey, long since) {
+			return feedKey.equals(lostFeed) && since <= lostAt;
 		}
 	};
 
@@ -169,32 +187,133 @@ class FeedReadJournalSettleTest {
 		aggregated = 100;
 		journal.settleReads();
 		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsOnlyNulls();
-		assertThat(journal.drainSettledReads()).isEmpty();
 
-		// The next read settles and is drained once
+		// The next read settles
 		queued = 150;
 		okRead(journal, 2_000L);
 		aggregated = 150;
 		journal.settleReads();
 		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly(now[0], null);
-		assertThat(journal.drainSettledReads()).containsExactly(new SettledRead(KEY, 2_000L, null));
-		assertThat(journal.drainSettledReads()).isEmpty();
 	}
 
+	/** GOU-4953: a read is not settled when a batch holding one of its fragments failed; the next read is. */
 	@Test
-	void theSettledReadsNobodyDrainsAreCapped() {
+	void aReadWithALostBatchNeverSettles() {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		journal.setFragmentProgress(progress);
-		for (long start = 1; start <= 1_001; start++) {
-			okRead(journal, start);
-			journal.settleReads();
-		}
+		long pass = startPass(journal);
+		lostFeed = KEY;
+		lostAt = pass + 10;
+		okRead(journal, KEY, pass + 1, pass);
+		okRead(journal, OTHER_KEY, pass + 1, pass);
 
-		assertThat(journal.drainSettledReads()).hasSize(1_000).first().isEqualTo(new SettledRead(KEY, 2L, null));
+		journal.settleReads();
+
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsOnlyNulls();
+		assertThat(journal.okReads(OTHER_KEY)).extracting(FeedRead::settledAt).containsExactly(NOW);
+		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.BATCH_FAILED, 1L));
+
+		okRead(journal, KEY, pass + 20, null);
+		journal.settleReads();
+		assertThat(journal.okReads(KEY)).extracting(FeedRead::settledAt).containsExactly(NOW, null);
+	}
+
+	/**
+	 * GOU-4953: a pass cut by a restart (read waiting to settle, feed not read yet) stays incomplete, its cause is
+	 * counted and kept by the next restarts. A pass whose reads were all settled is not.
+	 */
+	@Test
+	void aRestartLeavesThePassIncompleteAndCountsIt() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		journal.setFragmentProgress(progress);
+		long pass = startPass(journal);
+		okRead(journal, KEY, pass + 1, pass);
+		okRead(journal, OTHER_KEY, pass + 1, pass);
+		journal.settleReads();
+		assertThat(new FeedReadJournalService(file, CLOCK).incompletePasses("darty.yml")).isEmpty();
+
+		queued = 50;
+		okRead(journal, KEY, pass + 2, pass);
+		journal.settleReads();
+		// The settled read of the pass is still there: the pass stays complete
+		assertThat(new FeedReadJournalService(file, CLOCK).incompletePasses("darty.yml")).isEmpty();
+
+		FeedReadJournalService nextNight = new FeedReadJournalService(file,
+				Clock.offset(CLOCK, Duration.ofDays(1)));
+		nextNight.setFragmentProgress(progress);
+		long nextPass = startPass(nextNight);
+		okRead(nextNight, KEY, nextPass + 1, nextPass);
+		nextNight.settleReads();
+		assertThat(nextNight.incompletePasses("darty.yml")).isEmpty();
+
+		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
+		assertThat(restarted.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.RESTART, 1L));
+		assertThat(restarted.passes("darty.yml").getFirst().incompleteBy()).isEqualTo(PassIncompleteCause.RESTART);
+		okRead(restarted, KEY, nextPass + 5, null);
+		assertThat(new FeedReadJournalService(file, CLOCK).passes("darty.yml")).isEqualTo(restarted.passes("darty.yml"));
+	}
+
+	/** GOU-4953: the first cause is kept; a pass replaced while a feed had no read of it counts as not read. */
+	@Test
+	void incompletePassesAreCountedByCause() {
+		long[] now = { NOW };
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), new Clock() {
+			@Override
+			public Instant instant() {
+				return Instant.ofEpochMilli(now[0]);
+			}
+
+			@Override
+			public ZoneOffset getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(java.time.ZoneId zone) {
+				return this;
+			}
+		});
+		journal.setFragmentProgress(progress);
+		journal.setSettleTimeout(Duration.ofHours(1));
+		long failed = startPass(journal);
+		journal.readStarted(KEY, "darty.yml", failed + 1, failed);
+		journal.readEnded(KEY, failed + 1, FeedReadOutcome.FAILED, 0, 0);
+		journal.readStarted(OTHER_KEY, "darty.yml", failed + 1, failed);
+		journal.readEnded(OTHER_KEY, failed + 1, FeedReadOutcome.INTERRUPTED, 0, 0);
+		now[0] += Duration.ofDays(1).toMillis();
+		long late = startPass(journal);
+		queued = 10;
+		okRead(journal, KEY, late + 1, late);
+		now[0] += Duration.ofHours(2).toMillis();
+		journal.settleReads();
+		now[0] += Duration.ofDays(1).toMillis();
+		startPass(journal);
+		// Still running: not counted
+		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(
+				Map.of(PassIncompleteCause.READ_FAILED, 1L, PassIncompleteCause.SETTLE_TIMEOUT, 1L));
+
+		now[0] += Duration.ofDays(1).toMillis();
+		startPass(journal);
+		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.READ_FAILED, 1L,
+				PassIncompleteCause.SETTLE_TIMEOUT, 1L, PassIncompleteCause.NOT_READ, 1L));
+	}
+
+	/** A pass over the two feeds of darty.yml. */
+	private static long startPass(FeedReadJournalService journal) {
+		DataSourceProperties datasource = new DataSourceProperties();
+		datasource.setDatasourceConfigName("darty.yml");
+		datasource.setCsvDatasource(new CsvDataSourceProperties());
+		datasource.getCsvDatasource().setDatasourceUrls(Set.of(URL, OTHER_URL));
+		return journal.startPass(List.of(datasource), List.of(datasource));
 	}
 
 	private static void okRead(FeedReadJournalService journal, long startedAt) {
-		journal.readStarted(KEY, "darty.yml", startedAt, null);
-		journal.readEnded(KEY, startedAt, FeedReadOutcome.OK, 100, 100);
+		okRead(journal, KEY, startedAt, null);
+	}
+
+	private static void okRead(FeedReadJournalService journal, String feedKey, long startedAt, Long pass) {
+		journal.readStarted(feedKey, "darty.yml", startedAt, pass);
+		journal.readEnded(feedKey, startedAt, FeedReadOutcome.OK, 100, 100);
 	}
 }

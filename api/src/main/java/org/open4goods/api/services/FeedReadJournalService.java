@@ -1,16 +1,12 @@
 package org.open4goods.api.services;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,12 +15,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.FeedReadHistory;
+import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.store.FragmentProgress;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
@@ -32,10 +30,6 @@ import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.feedservice.service.FeedReadListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Journal of the reads of each feed URL (GOU-4801): start, end, outcome, lines read and offers indexed of the last
@@ -56,7 +50,8 @@ import tools.jackson.databind.json.JsonMapper;
  * The journal also keeps the last feed passes of each datasource configuration (GOU-4952): their start and the feeds
  * they had to read ({@link #startPass}, {@link #passes(String)}). A read carries the start of the pass that queued it
  * ({@link FeedRead#passStartedAt()}), so a feed still queued by an earlier pass, or read by hand, never counts for
- * another one.
+ * another one. A pass that a feed keeps incomplete for good carries the first cause of it
+ * ({@link FeedPass#incompleteBy()}, GOU-4953), counted by {@link #incompletePasses(String)}.
  * </p>
  * <p>
  * Two limits for GOU-4803:
@@ -64,7 +59,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  * <li>{@code OK} is set at the end of the parsing, while fragments of the read can still wait in the memory queue of
  * {@code DataFragmentStoreService}: an api restart at that moment loses them, the read staying {@code OK}. Such a read
- * is never settled ({@link #settleReads()}, GOU-4803), so it makes no offer expire.</li>
+ * is never settled ({@link #settleReads()}, GOU-4803), so it makes no offer expire, and its pass is incomplete by
+ * {@link PassIncompleteCause#RESTART}.</li>
  * <li>{@code offersIndexed} counts the fragments given to {@code DataFragmentStoreService.queueDataFragment}, which
  * then drops silently the fragments without a numeric GTIN and the brand fragments. It compares a feed from one night
  * to the next; it is not the exact count of offers written to the index.</li>
@@ -95,12 +91,10 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	private static final String NO_URL = "no URL";
 
-	private static final JsonMapper JSON = JsonMapper.builder()
-			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-			.build();
-
 	/** JSON file holding the journal. */
 	private final Path journalFile;
+
+	private final JsonStateFile<JournalFile> stateFile;
 
 	/** Gives the end date of the reads. */
 	private final Clock clock;
@@ -123,12 +117,6 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	private final Map<String, List<PendingRead>> pendingReads = new HashMap<>();
 
-	/** Settled reads kept until drained. */
-	private static final int MAX_SETTLED_READS = 1_000;
-
-	/** Reads settled since the last {@link #drainSettledReads()}, guarded by {@code this}. */
-	private final List<SettledRead> settledReads = new ArrayList<>();
-
 	/** Longest wait for the fragments of a read; {@code null}: no limit. */
 	private volatile Duration settleTimeout;
 
@@ -142,7 +130,16 @@ public class FeedReadJournalService implements FeedReadListener {
 	public FeedReadJournalService(Path journalFile, Clock clock) {
 		this.journalFile = Objects.requireNonNull(journalFile, "journalFile");
 		this.clock = Objects.requireNonNull(clock, "clock");
+		this.stateFile = new JsonStateFile<>(journalFile, JournalFile.class, "feed read journal", clock);
 		readPersisted();
+	}
+
+	/**
+	 * @param name name of a file
+	 * @return this file in the folder of the journal, kept across restarts like it
+	 */
+	Path sibling(String name) {
+		return journalFile.resolveSibling(name);
 	}
 
 	/**
@@ -167,7 +164,8 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		expected.forEach((group, keys) -> {
 			List<FeedPass> kept = new ArrayList<>(KEPT_PASSES);
-			kept.add(new FeedPass(group, startedAt, List.copyOf(keys)));
+			kept.add(new FeedPass(group, startedAt, List.copyOf(keys),
+					keys.contains(FeedKeys.fromLabel(group, NO_URL)) ? PassIncompleteCause.NO_URL : null));
 			passes.getOrDefault(group, List.of()).stream().limit(KEPT_PASSES - 1L).forEach(kept::add);
 			passes.put(group, List.copyOf(kept));
 		});
@@ -196,6 +194,71 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	public synchronized List<FeedPass> passes(String datasourceConfigName) {
 		return datasourceConfigName == null ? List.of() : passes.getOrDefault(datasourceConfigName, List.of());
+	}
+
+	/**
+	 * @return the datasource configurations that have a feed pass, sorted
+	 */
+	public synchronized List<String> groups() {
+		return List.copyOf(passes.keySet());
+	}
+
+	/**
+	 * Records why a feed pass is incomplete (GOU-4953), unless a cause is already known.
+	 *
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @param passStartedAt        start of the pass
+	 * @param cause                the cause
+	 */
+	public synchronized void passIncomplete(String datasourceConfigName, long passStartedAt, PassIncompleteCause cause) {
+		if (markIncomplete(datasourceConfigName, passStartedAt, cause)) {
+			persist();
+		}
+	}
+
+	/** @return true when the journal changed, to be written */
+	private boolean markIncomplete(String datasourceConfigName, Long passStartedAt, PassIncompleteCause cause) {
+		List<FeedPass> kept = passes(datasourceConfigName);
+		if (passStartedAt == null || kept.stream()
+				.noneMatch(pass -> pass.startedAt() == passStartedAt && pass.incompleteBy() == null)) {
+			return false;
+		}
+		passes.put(datasourceConfigName, kept.stream()
+				.map(pass -> pass.startedAt() == passStartedAt ? pass.incomplete(cause) : pass).toList());
+		return true;
+	}
+
+	/**
+	 * Counts the incomplete passes of a group among those kept ({@link #KEPT_PASSES}), by cause (GOU-4953). The last pass
+	 * counts once a cause is known: without one it may still be running.
+	 *
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @return the passes per cause, empty when none is incomplete
+	 */
+	public synchronized Map<PassIncompleteCause, Long> incompletePasses(String datasourceConfigName) {
+		Map<PassIncompleteCause, Long> causes = new EnumMap<>(PassIncompleteCause.class);
+		List<FeedPass> kept = passes(datasourceConfigName);
+		for (int i = 0; i < kept.size(); i++) {
+			PassIncompleteCause cause = kept.get(i).incompleteBy();
+			if (cause == null && i > 0 && !allReadsSettled(kept.get(i))) {
+				cause = PassIncompleteCause.NOT_READ;
+			}
+			if (cause != null) {
+				causes.merge(cause, 1L, Long::sum);
+			}
+		}
+		return causes;
+	}
+
+	/**
+	 * Whether each feed of a pass has a settled read of it. A feed whose kept {@code OK} reads all started after the pass is
+	 * passed over: its read of the pass may have been replaced by newer ones.
+	 */
+	private boolean allReadsSettled(FeedPass pass) {
+		return pass.feedKeys().stream().map(this::okReads)
+				.allMatch(reads -> reads.size() == KEPT_OK_READS && reads.getLast().startedAt() > pass.startedAt()
+						|| reads.stream().anyMatch(read -> Objects.equals(read.passStartedAt(), pass.startedAt())
+								&& read.settledAt() != null));
 	}
 
 	/**
@@ -244,7 +307,7 @@ public class FeedReadJournalService implements FeedReadListener {
 			FragmentProgress progress = fragmentProgress;
 			if (progress != null) {
 				List<PendingRead> pending = pendingReads.computeIfAbsent(feedKey, key -> new ArrayList<>());
-				pending.add(new PendingRead(startedAt, ended.endedAt(), progress.queuedFragments()));
+				pending.add(new PendingRead(startedAt, ended.endedAt(), progress.queuedFragments(), ended.passStartedAt()));
 				// A read no longer among the kept OK reads has nothing left to settle
 				if (pending.size() > KEPT_OK_READS) {
 					pending.remove(0);
@@ -256,6 +319,11 @@ public class FeedReadJournalService implements FeedReadListener {
 			okReads = kept;
 		}
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(), ended, okReads));
+		if (ending != FeedReadOutcome.OK) {
+			// Only the api shutdown interrupts a read
+			markIncomplete(FeedKeys.datasourceConfigName(feedKey), ended.passStartedAt(),
+					ending == FeedReadOutcome.INTERRUPTED ? PassIncompleteCause.RESTART : PassIncompleteCause.READ_FAILED);
+		}
 		logger.info("Feed read of {} ended {}: {} lines read, {} offers indexed", feedKey, ending, linesRead, offersIndexed);
 		persist();
 	}
@@ -284,7 +352,8 @@ public class FeedReadJournalService implements FeedReadListener {
 	/**
 	 * Settles the {@code OK} reads whose fragments, queued before their end, are all aggregated (GOU-4803): they get
 	 * {@link FeedRead#settledAt()}, written to the journal file. Only a settled read can make offers expire. A read
-	 * waiting longer than {@link #setSettleTimeout} is given up.
+	 * waiting longer than {@link #setSettleTimeout}, or whose fragments were lost with a failed batch (GOU-4953), is given
+	 * up: its pass is incomplete.
 	 */
 	public synchronized void settleReads() {
 		FragmentProgress progress = fragmentProgress;
@@ -293,28 +362,39 @@ public class FeedReadJournalService implements FeedReadListener {
 		}
 		long aggregatedThrough = progress.aggregatedThrough();
 		long now = clock.millis();
-		boolean settled = false;
+		boolean changed = false;
 		for (var pending = pendingReads.entrySet().iterator(); pending.hasNext();) {
 			Map.Entry<String, List<PendingRead>> entry = pending.next();
 			for (var reads = entry.getValue().iterator(); reads.hasNext();) {
 				PendingRead read = reads.next();
 				if (read.queuedThrough() <= aggregatedThrough) {
 					reads.remove();
-					settled |= settle(entry.getKey(), read.startedAt(), now);
+					if (progress.lostSince(entry.getKey(), read.startedAt())) {
+						logger.warn("Feed read of {} started at {} makes no offer expire: a batch of its fragments failed",
+								entry.getKey(), read.startedAt());
+						changed |= giveUp(entry.getKey(), read, PassIncompleteCause.BATCH_FAILED);
+					} else {
+						changed |= settle(entry.getKey(), read.startedAt(), now);
+					}
 				} else if (settleTimeout != null && now - read.endedAt() > settleTimeout.toMillis()) {
 					reads.remove();
 					logger.warn("Feed read of {} started at {} not settled {} after its end ({} fragments left before "
 							+ "it): deferred to the next read of the feed", entry.getKey(), read.startedAt(),
 							settleTimeout, read.queuedThrough() - aggregatedThrough);
+					changed |= giveUp(entry.getKey(), read, PassIncompleteCause.SETTLE_TIMEOUT);
 				}
 			}
 			if (entry.getValue().isEmpty()) {
 				pending.remove();
 			}
 		}
-		if (settled) {
+		if (changed) {
 			persist();
 		}
+	}
+
+	private boolean giveUp(String feedKey, PendingRead read, PassIncompleteCause cause) {
+		return markIncomplete(FeedKeys.datasourceConfigName(feedKey), read.passStartedAt(), cause);
 	}
 
 	/**
@@ -333,26 +413,8 @@ public class FeedReadJournalService implements FeedReadListener {
 				.map(read -> read.startedAt() == startedAt ? read.settled(now) : read).toList();
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(),
 				last.startedAt() == startedAt && !last.running() ? last.settled(now) : last, okReads));
-		settledReads.add(new SettledRead(feedKey, startedAt, okReads.stream()
-				.filter(read -> read.startedAt() == startedAt).findFirst().map(FeedRead::passStartedAt).orElse(null)));
-		// Nobody drains them in off
-		if (settledReads.size() > MAX_SETTLED_READS) {
-			settledReads.remove(0);
-		}
 		logger.info("Feed read of {} started at {} settled: its fragments are aggregated", feedKey, startedAt);
 		return true;
-	}
-
-	/**
-	 * Takes the reads settled since the last call (GOU-4803), whoever settled them: the sweep of each valid one runs
-	 * once.
-	 *
-	 * @return the reads settled since the last call, in settling order
-	 */
-	public synchronized List<SettledRead> drainSettledReads() {
-		List<SettledRead> drained = List.copyOf(settledReads);
-		settledReads.clear();
-		return drained;
 	}
 
 	/**
@@ -507,40 +569,15 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	private void persist() {
 		version++;
-		Path tmp = journalFile.resolveSibling(journalFile.getFileName() + ".tmp");
-		try {
-			Path folder = journalFile.toAbsolutePath().getParent();
-			if (folder != null) {
-				Files.createDirectories(folder);
-			}
-			Files.writeString(tmp, JSON.writeValueAsString(new JournalFile(histories(), allPasses())), StandardCharsets.UTF_8);
-			Files.move(tmp, journalFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException | JacksonException e) {
-			logger.error("Cannot write the feed read journal to {}", journalFile, e);
-		}
+		stateFile.write(new JournalFile(histories(), allPasses()));
 	}
 
 	/**
-	 * Reads back the journal file. A read still running in it is read back as {@link FeedReadOutcome#INTERRUPTED}.
+	 * Reads back the journal file. A read still running in it is read back as {@link FeedReadOutcome#INTERRUPTED}, and the
+	 * passes that the restart leaves incomplete are marked.
 	 */
 	private void readPersisted() {
-		JournalFile persisted;
-		try {
-			persisted = JSON.readValue(Files.readString(journalFile, StandardCharsets.UTF_8), JournalFile.class);
-		} catch (NoSuchFileException e) {
-			logger.info("No feed read journal at {}, the journal starts empty", journalFile);
-			return;
-		} catch (IOException | JacksonException e) {
-			Path corrupt = journalFile.resolveSibling(journalFile.getFileName() + ".corrupt-" + clock.millis());
-			try {
-				Files.move(journalFile, corrupt, StandardCopyOption.REPLACE_EXISTING);
-				logger.error("Cannot read the feed read journal from {}, moved to {}: the journal starts empty", journalFile,
-						corrupt, e);
-			} catch (IOException moveFailure) {
-				logger.error("Cannot read the feed read journal from {} nor move it: the journal starts empty", journalFile, e);
-			}
-			return;
-		}
+		JournalFile persisted = stateFile.read().orElse(null);
 		if (persisted == null || persisted.feeds() == null) {
 			return;
 		}
@@ -566,8 +603,28 @@ public class FeedReadJournalService implements FeedReadListener {
 			}
 		}
 		passes.replaceAll((group, kept) -> List.copyOf(kept));
+		passes.values().stream().flatMap(List::stream).filter(this::lostByRestart).toList()
+				.forEach(pass -> markIncomplete(pass.datasourceConfigName(), pass.startedAt(), PassIncompleteCause.RESTART));
 		logger.info("Read back the reads of {} feeds from {}, {} running reads recorded as INTERRUPTED", histories.size(),
 				journalFile, interrupted);
+	}
+
+	/**
+	 * Whether the stop of the api leaves a pass incomplete for good: the queued feeds, the running reads and the fragments
+	 * of the reads not settled are lost. A feed without read counts for the last pass of the group only, an older one may
+	 * have lacked it for another reason.
+	 */
+	private boolean lostByRestart(FeedPass pass) {
+		if (allReadsSettled(pass)) {
+			return false;
+		}
+		if (pass.equals(passes(pass.datasourceConfigName()).getFirst())) {
+			return true;
+		}
+		return pass.feedKeys().stream().map(histories::get).filter(Objects::nonNull)
+				.flatMap(history -> Stream.concat(Stream.of(history.lastRead()), history.okReads().stream()))
+				.anyMatch(read -> Objects.equals(read.passStartedAt(), pass.startedAt()) && read.settledAt() == null
+						&& read.outcome() != FeedReadOutcome.FAILED);
 	}
 
 	/**
@@ -576,18 +633,9 @@ public class FeedReadJournalService implements FeedReadListener {
 	 * @param startedAt     start of the read
 	 * @param endedAt       end of the read
 	 * @param queuedThrough fragments queued at its end ({@link FragmentProgress#queuedFragments()})
-	 */
-	private record PendingRead(long startedAt, long endedAt, long queuedThrough) {
-	}
-
-	/**
-	 * An {@code OK} read whose fragments are aggregated (GOU-4803).
-	 *
-	 * @param feedKey   key of the feed
-	 * @param startedAt start of the read
 	 * @param passStartedAt start of the feed pass that queued it, {@code null} outside a pass
 	 */
-	public record SettledRead(String feedKey, long startedAt, Long passStartedAt) {
+	private record PendingRead(long startedAt, long endedAt, long queuedThrough, Long passStartedAt) {
 	}
 
 	/**

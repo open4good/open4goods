@@ -28,13 +28,24 @@ Sweep of group <datasourceConfigName> (DRY_RUN, offers before <epoch ms>): 1200 
 35 expired (20 shown), 12 moved shown, 0 updated, 0 noop, 0 failed, 3 of 41 previously expired came back in 850 ms
 ```
 
-`GET /feeds/expiry` on the api returns the last sweep of each group since the
-api started, sorted by name. It needs the admin role, like the other
-`FeedController` routes. It returns an empty list in `off`.
+`GET /feeds/expiry` on the api returns the last sweep of each group and its
+incomplete passes, sorted by name. It needs the admin role, like the other
+`FeedController` routes. It returns an empty list in `off`. A group never swept
+only has `datasourceConfigName` and `incompletePasses`.
+
+The measure survives a restart (GOU-4953): the last sweep of each group and the
+products remembered for `cameBack` are written after each sweep to
+`offer-expiry-measure.json`, in the folder of the feed read journal
+(`<rootFolder>/batch-reports` by default). A missing file starts an empty
+measure. So does an unreadable one, renamed
+`offer-expiry-measure.json.corrupt-<epoch ms>` with an `ERROR` line
+(`JsonStateFile`): the api starts anyway. To start the measure again, stop the
+api and move the file away.
 
 | Field | Meaning |
 |---|---|
 | `datasourceConfigName` | the group: every feed with this datasource configuration name |
+| `incompletePasses` | passes that made nothing expire, by cause, among the last 5 passes of the group (see below) |
 | `expiredBefore` | start of the complete pass swept, epoch ms; for a group of one feed, start of its valid read |
 | `products` | products holding an offer of a feed of the group (`price.offerFeedKeys`) |
 | `offers` | offers of the group seen within 48 hours, shown (`price.offers`) or kept apart (`price.feedOffers`) |
@@ -66,9 +77,6 @@ api started, sorted by name. It needs the admin role, like the other
 - `cameBack / previousExpired` is the share of the products whose offer would
   have expired, or did, that came back at the next read. It is an upper bound
   of wrong expiries and mixes these causes:
-  - an aggregation batch that failed but still settled the read: the api logs
-    `Error while dequeing DataFragments : up to N datafragments lost` (ERROR,
-    `DataFragmentStoreService`) in the same window;
   - a fragment skipped because the product could not be read: `product lookup
     failed, it may exist` (ERROR, `DataFragmentStoreService`);
   - products the indexation queue handed to Elasticsearch but that it
@@ -78,15 +86,36 @@ api started, sorted by name. It needs the admin role, like the other
     before the first write (`multiGetForAggregation`);
   - a merchant that removed an offer and listed it again.
 
+  A failed aggregation batch (`Error while dequeing DataFragments : up to N
+  datafragments lost`, ERROR, `DataFragmentStoreService`) is no longer one of
+  them (GOU-4953): the reads it held fragments of are never settled, so their
+  pass makes nothing expire and counts as `BATCH_FAILED`.
+
   The count is per product. A product whose fresh offer of the group is in
   another condition also counts.
 - A sweep happens only once a pass is complete: each feed the group had when
   the pass started has a settled, valid read queued by this pass. A read is
   valid only when the journal holds an earlier `OK` read of the same feed to
-  judge its volume against. When a group has no `Sweep of group` line, look in
-  `GET /feeds/reads` (admin role; a field without value is absent from the
-  response): `passes` gives the start and the feeds of the last passes of the
-  group. The feeds that block the last pass are those without a settled read
+  judge its volume against. `incompletePasses` counts the others by their first
+  cause:
+
+  | Cause | Meaning |
+  |---|---|
+  | `RESTART` | the api stopped during the pass: queued feeds, running reads and reads waiting to settle are lost |
+  | `READ_FAILED` | a read ended `FAILED` |
+  | `BATCH_FAILED` | an aggregation batch holding fragments of a read failed |
+  | `SETTLE_TIMEOUT` | the fragments of a read were not aggregated within `settle-timeout` |
+  | `VOLUME_DROP` | a read indexed fewer offers than `min-volume-ratio` of the median before it |
+  | `NO_REFERENCE` | a read has no earlier `OK` read to be judged against |
+  | `NO_URL` | the network gave a feed without URL |
+  | `NOT_READ` | a newer pass started while a feed had no settled read of this one |
+
+  The current pass counts only once a cause is known. Passes run in `off` never
+  settle: after a switch to `dry-run`, they count as `RESTART` or `NOT_READ`.
+
+  For the detail, look in `GET /feeds/reads` (admin role; a field without value is absent from the
+  response): `passes` gives the start, the feeds and the cause
+  (`incompleteBy`) of the last passes of the group. The feeds that block the last pass are those without a settled read
   whose `passStartedAt` is this start. For each of them, check these causes:
   - the mode is `off`: no sweep runs, for any feed;
   - it is not read yet: absent from `GET /feeds/reads`, or its last read is the
@@ -109,20 +138,19 @@ api started, sorted by name. It needs the admin role, like the other
     URL;
   - its read was not settled within `settle-timeout` (`WARN ... deferred to the
     next read`), or the api restarted before it was;
+  - a batch of its fragments failed (`WARN ... a batch of its fragments failed`);
   - its volume dropped (`WARN ... makes no offer expire`);
   - its read failed or was interrupted (`outcome` is `FAILED` or
     `INTERRUPTED`).
 
   When the pass is complete, the sweep itself may have failed (`ERROR Sweep of
-  group ... failed: deferred to its next pass`). The INFO line `Group ... not
-  swept` only says that feeds were settled while the pass was not complete.
+  group ... failed: deferred to its next pass`), or still wait for the sweeps of
+  other groups: they run one at a time.
 
 ## Deciding on `on`
 
-The measure lives in the api process only: a restart (each release) empties
-`GET /feeds/expiry` and the products remembered for `cameBack`. A group gets a
-`cameBack` only after two sweeps with no restart in between, and only those
-cycles count. `on` therefore needs, per group:
+A group gets a `cameBack` after two sweeps, whether the api restarted in between
+or not. `on` therefore needs, per group:
 
 - two nights of complete passes when the journal already holds an earlier `OK`
   read of each of its feeds;
@@ -132,11 +160,15 @@ cycles count. `on` therefore needs, per group:
 The journal is a file, written in every mode (`off` included) and kept across
 restarts, with the passes. Once the reference read has ended `OK`, a restart
 before the next feed pass starts costs nothing. A restart between the start of a
-pass and the sweep of the group costs it one night: a queued feed is not read, a
-running read is `INTERRUPTED`, and an `OK` read not settled yet never is (the
-reads waiting to settle are not in the file). `previousExpired = 0` means no previous
-sweep to compare with, or nothing expired at that sweep, not a safe merchant.
-Keeping the measure across restarts is a follow-up.
+pass and its last settled read costs the group that night (`RESTART`): a queued
+feed is not read, a running read is `INTERRUPTED`, and an `OK` read not settled
+yet never is, because its queued fragments are lost. Once the pass is complete, a
+restart costs nothing more: a sweep not started, or cut before its end, runs
+after it. In `on`, the products such a cut sweep had already written are missing
+from the next `cameBack`.
+
+`previousExpired = 0` means no previous sweep to compare with, or nothing expired
+at that sweep, not a safe merchant.
 
 Then, per group, compare `cameBack / previousExpired` with the ERROR lines
 listed above over the same window:
@@ -144,14 +176,16 @@ listed above over the same window:
 - When `cameBack` stays low and does not follow aggregation errors, the
   expiries are real and `on` removes them a full cycle earlier than the 48-hour
   rule.
-- When `cameBack` follows aggregation errors, fix the failing batches first: in
-  `on`, a failed batch makes its offers disappear until the next read.
+- When `cameBack` follows aggregation errors, fix them first: in `on`, each lost
+  offer disappears until the next read. When `BATCH_FAILED` comes back every
+  night, fix the failing batches: the group never expires by feed read.
 
-The sweep has no cap on products per pass and runs on the shared
-`TaskScheduler` (5 threads): cap it or give it its own executor before `on`.
+The sweep has no cap on products per pass. It runs on its own thread
+(`feed-read-sweep-1`), one group after the other, and holds no thread of the
+shared `TaskScheduler`.
 
-Switching modes needs a restart. Reads waiting to settle are lost on restart,
-and the first sweep after it comes from the first pass completed after it. Reads
+Switching modes needs a restart, which loses the reads waiting to settle. A pass
+already swept in `dry-run` is not swept again in `on`. Reads
 settled before the restart stay settled in the journal file (`dry-run` settles
 reads like `on`, `off` never does): from `dry-run` to `on`, the aggregation
 applies the last pass completed in `dry-run` at once, product by product,

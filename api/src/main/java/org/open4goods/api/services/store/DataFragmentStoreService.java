@@ -1,6 +1,7 @@
 package org.open4goods.api.services.store;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -79,6 +80,9 @@ public class DataFragmentStoreService implements FragmentProgress {
 
 	/** Queue position of the first fragment of each batch being aggregated, guarded by itself. */
 	private final TreeSet<Long> batchesInFlight = new TreeSet<>();
+
+	/** Date of the last fragment of each feed lost with a failed batch (GOU-4953), guarded by {@link #batchesInFlight}. */
+	private final Map<String, Long> lostFragments = new HashMap<>();
 
 
 	/**
@@ -203,7 +207,8 @@ public class DataFragmentStoreService implements FragmentProgress {
 	}
 
 	/**
-	 * Takes a batch of fragments from the queue, to aggregate then end with {@link #batchAggregated(long)}.
+	 * Takes a batch of fragments from the queue, to aggregate then end with {@link #batchAggregated(long)} or
+	 * {@link #batchLost(long, Collection)}.
 	 *
 	 * @param buffer receives the fragments
 	 * @param max    fragments taken at most
@@ -223,13 +228,40 @@ public class DataFragmentStoreService implements FragmentProgress {
 	}
 
 	/**
-	 * Ends a batch taken by {@link #takeBatch}, aggregated or failed: its fragments no longer wait.
+	 * Ends a batch taken by {@link #takeBatch} and aggregated: its fragments no longer wait.
 	 *
 	 * @param position queue position of the batch
 	 */
 	void batchAggregated(long position) {
 		synchronized (batchesInFlight) {
 			batchesInFlight.remove(position);
+		}
+	}
+
+	/**
+	 * Ends a batch taken by {@link #takeBatch} whose aggregation failed (GOU-4953): its fragments no longer wait, and
+	 * the reads they come from are never settled.
+	 *
+	 * @param position queue position of the batch
+	 * @param batch    fragments of the batch
+	 */
+	void batchLost(long position, Collection<DataFragment> batch) {
+		synchronized (batchesInFlight) {
+			for (DataFragment df : batch) {
+				if (df.getFeedKey() != null) {
+					long readAt = df.getLastIndexationDate() == null ? System.currentTimeMillis() : df.getLastIndexationDate();
+					lostFragments.merge(df.getFeedKey(), readAt, Math::max);
+				}
+			}
+			batchesInFlight.remove(position);
+		}
+	}
+
+	@Override
+	public boolean lostSince(String feedKey, long since) {
+		synchronized (batchesInFlight) {
+			Long lost = lostFragments.get(feedKey);
+			return lost != null && lost >= since;
 		}
 	}
 
@@ -259,8 +291,11 @@ public class DataFragmentStoreService implements FragmentProgress {
 	 * aggregation would reject it. A product is only created when Elasticsearch
 	 * reports it absent; a fragment whose lookup failed is skipped, so that an
 	 * existing product is never rewritten from a single fragment (GOU-1700).
+	 *
+	 * @param buffer the fragments
+	 * @return false when the aggregation failed: fragments of the buffer are lost (GOU-4953)
 	 */
-	public void aggregateAndstore(Collection<DataFragment> buffer) {
+	public boolean aggregateAndstore(Collection<DataFragment> buffer) {
 		
 		// Keying fragments by the id the aggregation will index them under
 		Map<DataFragment, Long> ids = new IdentityHashMap<>();
@@ -362,11 +397,12 @@ public class DataFragmentStoreService implements FragmentProgress {
 				aggregatedDataRepository.addToPartialIndexationQueue(partialItemsResults);
 				logger.info("Submitted {} partial products for indexation (datafragment queue size is now {})", partialItemsResults.size(), queue.size());
 			}
-			
+			return true;
 		} catch (final Exception e) {
 			// Not queued again: the next read of their feeds brings them back (GOU-4852)
 			logger.error("Error while dequeing DataFragments : up to {} datafragments lost", ids.size(), e);
-		}	
+			return false;
+		}
 	}
 
 
