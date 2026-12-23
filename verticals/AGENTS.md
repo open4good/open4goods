@@ -119,6 +119,13 @@ The `verticals` module stores YAML configuration describing product verticals.
 - After a change of codes, the values indexed before it stay until the next aggregation of each product:
   `sanitizeAllVerticals` (Ops) recomputes them from the raw values.
 
+## Popular attributes
+
+- `popularAttributes` of a vertical feeds the attribute line of the listing cards, which shows the value without the
+  attribute name, in the order of the list. Every entry must read alone ("251 L", "37 dB"): a yes/no attribute
+  (`filteringType: BOOLEAN`) is refused by `VerticalYamlValidationTest` (GOU-4956). The same list also feeds the head of
+  the product page, the comparator, the alternatives filters, the SEO title and description and the Google CSS details.
+
 ## Numeric criteria of subsets and sub-categories
 
 `subsets`, `nudgeToolConfig.subsets` and the `activatedFilters` of

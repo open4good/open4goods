@@ -86,6 +86,38 @@ describe('formatAttributeValue units', () => {
   })
 })
 
+describe('attribute line of a wine cooler (GOU-4956)', () => {
+  // popularAttributes of wine-cooler.yml
+  const configs = [
+    { key: 'TOTAL_VOLUME', name: 'Volume total', suffix: 'L' },
+    { key: 'NOISE_LEVEL', name: 'Niveau sonore', suffix: 'dB' },
+    { key: 'CLASSE_ENERGY', name: 'Classe énergétique' },
+  ]
+  const line = (noise: Record<string, unknown>) =>
+    resolvePopularAttributes(
+      {
+        attributes: {
+          indexedAttributes: {
+            WINE_STORAGE: { name: 'Cave à vin', value: 'YES', label: 'Oui' },
+            TOTAL_VOLUME: { value: '251', numericValue: 251 },
+            CLASSE_ENERGY: { value: 'G' },
+            ...noise,
+          },
+        },
+      } as unknown as ProductDto,
+      configs
+    ).map(attribute => formatAttributeValue(attribute, t, n))
+
+  it('shows a known noise level with its unit and nothing for a missing one', () => {
+    expect(line({ NOISE_LEVEL: { value: '37', numericValue: 37 } })).toEqual([
+      '251\u00a0L',
+      '37\u00a0dB',
+      'G',
+    ])
+    expect(line({})).toEqual(['251\u00a0L', 'G'])
+  })
+})
+
 describe('value code labels (ADR 0025)', () => {
   const product = {
     attributes: {

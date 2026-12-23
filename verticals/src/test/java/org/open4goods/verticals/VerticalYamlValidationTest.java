@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -623,6 +624,25 @@ class VerticalYamlValidationTest {
         assertAttributeReferences(tvConfig.getRequiredAttributes(), attributeKeys, "requiredAttributes");
 
         assertImpactScoreCriterias(attributeConfigByKey, tvConfig.getAvailableImpactScoreCriterias());
+    }
+
+    @Test
+    void noPopularAttributeIsAYesNoAttribute() {
+        // A listing card shows the value without the attribute name: a wine cooler read "Oui · 251 L · G" (GOU-4956)
+        List<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault();
+        assertThat(verticals).as("Every vertical is checked, the hidden ones included").hasSameSizeAs(verticalResources);
+
+        List<String> refused = new ArrayList<>();
+        for (VerticalConfig vertical : verticals) {
+            for (String key : vertical.getPopularAttributes()) {
+                AttributeConfig attribute = vertical.getAttributesConfig().getAttributeConfigByKey(key);
+                if (attribute == null || attribute.getFilteringType() == AttributeType.BOOLEAN) {
+                    refused.add(vertical.getId() + ": " + key + (attribute == null ? " (unknown)" : ""));
+                }
+            }
+        }
+
+        assertThat(refused).as("popularAttributes must be known and readable without their name").isEmpty();
     }
 
     @Test
