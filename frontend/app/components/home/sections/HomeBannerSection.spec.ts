@@ -13,9 +13,9 @@ const verticals = [
   },
 ] as VerticalConfigDto[]
 
-const mountBanner = (searchQuery = '') =>
+const mountBanner = (searchQuery = '', rated = verticals) =>
   mountSuspended(HomeBannerSection, {
-    props: { searchQuery, minSuggestionQueryLength: 2, verticals },
+    props: { searchQuery, minSuggestionQueryLength: 2, verticals: rated },
     attachTo: document.body,
   })
 
@@ -38,6 +38,26 @@ describe('HomeBannerSection', () => {
     expect(wrapper.get('.category-illustrated-grid a').text()).toBe(
       'Téléviseurs'
     )
+
+    wrapper.unmount()
+  })
+
+  it.each<[string, VerticalConfigDto[]]>([
+    ['an empty list', []],
+    [
+      'only categories the grid leaves out',
+      [
+        { ...verticals[0]!, enabled: false },
+        { ...verticals[0]!, verticalHomeUrl: ' / ' },
+        { ...verticals[0]!, verticalHomeTitle: ' ' },
+      ],
+    ],
+  ])('shows neither the card nor its heading with %s', async (_, rated) => {
+    const wrapper = await mountBanner('', rated)
+
+    expect(wrapper.find('form[role="search"]').exists()).toBe(true)
+    expect(wrapper.find('h2').exists()).toBe(false)
+    expect(wrapper.find('.home-banner__categories').exists()).toBe(false)
 
     wrapper.unmount()
   })

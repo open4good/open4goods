@@ -9,9 +9,10 @@ import type {
   ProductSuggestionItem,
 } from '~/types/search-suggest'
 import type { VerticalConfigDto } from '~~/shared/api-client'
-import type { DeepReadonly } from 'vue'
+import { computed, type DeepReadonly } from 'vue'
+import { isRatedVertical } from '~/utils/rated-verticals'
 
-defineProps<{
+const props = defineProps<{
   searchQuery: string
   minSuggestionQueryLength: number
   verticals: readonly DeepReadonly<VerticalConfigDto>[]
@@ -25,6 +26,9 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+// No card nor heading without a category to show, e.g. when the categories API failed.
+const hasRatedCategories = computed(() => props.verticals.some(isRatedVertical))
 </script>
 
 <template>
@@ -75,7 +79,7 @@ const { t } = useI18n()
         </SearchSuggestField>
       </form>
 
-      <div class="home-banner__categories">
+      <div v-if="hasRatedCategories" class="home-banner__categories">
         <h2 class="home-banner__categories-title text-title-large">
           {{ t('home.banner.categoriesTitle') }}
         </h2>
