@@ -45,7 +45,7 @@ type CategoryIllustratedGridVertical = Pick<
 >
 
 const props = defineProps<{
-  verticals: CategoryIllustratedGridVertical[]
+  verticals: readonly CategoryIllustratedGridVertical[]
   ariaLabel?: string
 }>()
 

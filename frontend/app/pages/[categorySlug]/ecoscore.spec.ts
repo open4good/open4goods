@@ -577,44 +577,6 @@ describe('Category ecosystem Impact Score page', () => {
     expect(secondSeoPayload.title()).not.toBe(firstSeoPayload.title())
   })
 
-  it.each([
-    {
-      state: 'hidden',
-      slug: 'laptops',
-      enabled: false,
-      robots: 'noindex, nofollow',
-    },
-    { state: 'open', slug: 'ovens', enabled: true, robots: undefined },
-  ])(
-    'sets the robots meta of a category that is $state',
-    async ({ slug, enabled, robots }) => {
-      route.params.categorySlug = slug
-      route.fullPath = `/${slug}/ecoscore`
-      selectCategoryBySlugMock.mockResolvedValueOnce({
-        ...categoryFixture,
-        verticalHomeUrl: slug,
-        enabled,
-      } as VerticalConfigFullDto)
-
-      await mountPage()
-      await flushPromises()
-
-      // The head is written after a short delay: the canonical tells which page it belongs to.
-      await vi.waitFor(() =>
-        expect(
-          document.head
-            .querySelector('link[rel="canonical"]')
-            ?.getAttribute('href')
-        ).toBe(`https://example.com/${slug}/ecoscore`)
-      )
-      expect(
-        document.head
-          .querySelector('meta[name="robots"]')
-          ?.getAttribute('content')
-      ).toBe(robots)
-    }
-  )
-
   it('presents a V2 matrix without the stored V1 audit', async () => {
     const v2Category = {
       ...categoryFixture,

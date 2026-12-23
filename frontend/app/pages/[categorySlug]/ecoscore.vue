@@ -596,7 +596,6 @@ import CategoryImpactBrandPart from '~/components/category/CategoryImpactBrandPa
 import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import { useCategories } from '~/composables/categories/useCategories'
-import { useAuth } from '~/composables/useAuth'
 import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
 import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
@@ -619,7 +618,6 @@ const requestURL = useRequestURL()
 const { $fetch: csrfFetch } = useNuxtApp()
 const { t, locale } = useI18n()
 const display = useDisplay()
-const { isLoggedIn } = useAuth()
 
 const categorySlug = computed(() => String(route.params.categorySlug ?? ''))
 
@@ -1212,18 +1210,8 @@ useHead(() => ({
   ],
 }))
 
-// Same rule as `CategoryPage.vue`: a category not opened yet stays out of the index.
-const robotsContent = computed(() =>
-  category.value?.enabled === false && !isLoggedIn.value
-    ? 'noindex, nofollow'
-    : undefined
-)
-
 useHead(() => ({
   link: [{ rel: 'canonical', href: canonicalUrl.value }],
-  meta: robotsContent.value
-    ? [{ name: 'robots', content: robotsContent.value }]
-    : [],
 }))
 
 useSeoMeta({

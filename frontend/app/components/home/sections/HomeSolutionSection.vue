@@ -13,6 +13,9 @@ type SolutionBenefit = {
 const props = defineProps<{
   benefits: SolutionBenefit[]
   reveal?: boolean
+  // The section starts in the first screen (home page v2, GOU-4978): its image, then the largest element at
+  // 1440 px, loads at once and keeps its room (1024 x 1536 file).
+  priorityImage?: boolean
 }>()
 
 const { t } = useI18n()
@@ -109,7 +112,10 @@ const unlockImageTilt = () => {
               :alt="sectionTitle"
               class="home-solution__image home-tilt-lock"
               :class="{ 'home-tilt-lock--unlocked': isImageTiltUnlocked }"
-              loading="lazy"
+              :loading="priorityImage ? 'eager' : 'lazy'"
+              :fetchpriority="priorityImage ? 'high' : undefined"
+              :width="priorityImage ? 1024 : undefined"
+              :height="priorityImage ? 1536 : undefined"
               decoding="async"
             />
           </div>

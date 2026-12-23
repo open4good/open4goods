@@ -7,8 +7,12 @@ import {
   vi,
   beforeEach,
   afterAll,
+  afterEach,
 } from 'vitest'
 import { defineComponent, h, ref, computed } from 'vue'
+import { useRuntimeConfig } from '#imports'
+import enUS from '../../i18n/locales/en-US.json'
+import frFR from '../../i18n/locales/fr-FR.json'
 
 const messages: Record<string, unknown> = {
   'home.hero.search.label': 'Search for a product',
@@ -710,6 +714,116 @@ describe('Home page', () => {
       expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
     }
   )
+
+  // DA phase 4, lot 7a (GOU-4978).
+  describe('homeV2Enabled', () => {
+    const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+
+    afterEach(() => {
+      useRuntimeConfig().public.homeV2Enabled = false
+    })
+
+    it('is off by default: current page, without banner, image lazy, highlight titles unchanged', async () => {
+      expect(useRuntimeConfig().public.homeV2Enabled).toBe(false)
+      smAndDownMock.value = true
+
+      const wrapper = await mountHomePage()
+
+      expect(wrapper.find('.home-banner').exists()).toBe(false)
+      expect(wrapper.find('.home-page').classes()).toEqual(['home-page'])
+      expect(wrapper.find('.pwa-landing').exists()).toBe(true)
+      expect(wrapper.find('.home-page__desktop-hero').exists()).toBe(true)
+      expect(wrapper.find('.home-solution__image').attributes('loading')).toBe(
+        'lazy'
+      )
+      expect(
+        wrapper
+          .findAll('.home-hero-highlights__title')
+          .map(title => title.text())
+      ).toEqual([
+        'home.hero.highlights.impact.title',
+        'home.hero.highlights.price.title',
+        'home.hero.highlights.ethics.title',
+      ])
+    })
+
+    it.each([false, true])(
+      'shows one banner instead of the landing, the hero and the assistant (small screen: %s)',
+      async smallScreen => {
+        useRuntimeConfig().public.homeV2Enabled = true
+        smAndDownMock.value = smallScreen
+
+        const wrapper = await mountHomePage()
+
+        const banner = wrapper.find('.home-banner')
+        expect(banner.exists()).toBe(true)
+        expect(wrapper.findAll('h1')).toHaveLength(1)
+        expect(banner.find('h1').text()).toBe(messages['home.hero.title'])
+        expect(
+          banner
+            .findAll('.category-illustrated-grid a')
+            .map(link => link.attributes('href'))
+        ).toEqual(['/electronics', '/appliances'])
+
+        expect(wrapper.find('.pwa-landing').exists()).toBe(false)
+        expect(wrapper.find('.home-page__desktop-hero').exists()).toBe(false)
+        expect(wrapper.find('.home-hero').exists()).toBe(false)
+        expect(wrapper.find('.category-badges-row').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="pwa-open-wizard"]').exists()).toBe(
+          false
+        )
+        expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
+      }
+    )
+
+    it('shows the image of the first section from the server render, with priority', async () => {
+      useRuntimeConfig().public.homeV2Enabled = true
+
+      const wrapper = await mountHomePage()
+
+      const image = wrapper.find('.home-solution__image')
+      expect(image.attributes('loading')).toBe('eager')
+      expect(image.attributes('fetchpriority')).toBe('high')
+      expect(wrapper.find('#home-essentials').html()).not.toContain(
+        'section-reveal__content--hidden'
+      )
+    })
+
+    it('shows the highlights once, under titles without emoji in both languages', async () => {
+      useRuntimeConfig().public.homeV2Enabled = true
+
+      const wrapper = await mountHomePage()
+
+      expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(1)
+      expect(
+        wrapper
+          .findAll('.home-hero-highlights__title')
+          .map(title => title.text())
+      ).toEqual([
+        'home.promises.titles.impact',
+        'home.promises.titles.price',
+        'home.promises.titles.ethics',
+      ])
+      for (const { home } of [frFR, enUS]) {
+        const texts = [
+          ...Object.values(home.banner),
+          ...Object.values(home.promises.titles),
+        ]
+        expect(texts).toHaveLength(5)
+        expect(texts.every(text => text && !EMOJI.test(text))).toBe(true)
+      }
+    })
+
+    it('searches from the banner', async () => {
+      useRuntimeConfig().public.homeV2Enabled = true
+
+      const wrapper = await mountHomePage()
+
+      await wrapper.find('.home-banner input').setValue('four')
+      await wrapper.find('.home-banner form').trigger('submit')
+      expect(routerPush).toHaveBeenCalledWith('/localized/search?q=four')
+    })
+  })
 
   it('does not register FAQ, SearchAction or breadcrumb structured data', async () => {
     await mountHomePage()

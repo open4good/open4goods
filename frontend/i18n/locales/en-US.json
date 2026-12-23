@@ -328,7 +328,16 @@
       },
       "highlightsScrollCta": "Scroll to the promises: {title}"
     },
+    "banner": {
+      "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
+      "categoriesTitle": "Rated categories"
+    },
     "promises": {
+      "titles": {
+        "impact": "Impact Score: guiding your purchases",
+        "price": "Price comparison",
+        "ethics": "Open and ethical"
+      },
       "ariaLabel": "Our promises and commitments to compare with full information"
     },
     "parallax": {
