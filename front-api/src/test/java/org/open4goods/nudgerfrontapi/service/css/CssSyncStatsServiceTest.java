@@ -90,9 +90,12 @@ class CssSyncStatsServiceTest {
         CssSyncReport before = CssSyncHistoryStore.nextTo(stateFile).read().getFirst().report();
         assertThat(before.headlineStock()).isNull();
         assertThat(before.offerDeleteAlert()).isFalse();
+        // Nor the delivery times of GOU-4949
+        assertThat(before.deliveryBySource()).isNull();
 
         CssSyncHistoryStore.nextTo(stateFile).append(NOW, new CssSyncReport(120, 0, 0, 95, 25, 0, Map.of(), false,
-                false, null, 0, 0, 0, null, 92, true, new CssHeadlineStock(20, 5, 0, 0)));
+                false, null, 0, 0, 0, null, 92, true, new CssHeadlineStock(20, 5, 0, 0),
+                Map.of("shop-a.fr", new CssHeadlineDelivery(5, 20, 0, 0, 0))));
 
         // The next run keeps the old line and both are summed
         CssSyncStatsService.SyncWindow window = stats().lastRuns(DAY);

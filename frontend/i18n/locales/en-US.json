@@ -4357,6 +4357,8 @@
           "UNUSABLE_HEADLINE_OFFER": "headline offer without price, link or stock",
           "STALE_HEADLINE_OFFER": "headline offer too old",
           "UNCONFIRMED_HEADLINE_STOCK": "headline offer not announced in stock",
+          "UNRELIABLE_HEADLINE_MERCHANT": "merchant of the headline offer excluded by a setting",
+          "SLOW_HEADLINE_DELIVERY": "delivery time of the headline offer too long",
           "SINGLE_OFFER_IN_HEADLINE_CONDITION": "a single offer in the condition of the headline offer",
           "PLACEHOLDER_IMAGE": "\"no image\" placeholder icon",
           "COVER_SIZE_UNKNOWN": "cover of unknown size",

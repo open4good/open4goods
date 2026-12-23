@@ -1,5 +1,6 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
+import java.util.Comparator;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -21,9 +22,13 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
      *                            {@code front.css.require-confirmed-stock}; null in a report written before GOU-4907
      * @param unconfirmedBySource headline offers of {@code headlineStock} not announced in stock, by source
      *                            ({@code datasourceName}); null in a report written before GOU-4907
+     * @param deliveryBySource    delivery times announced for the headline offers, by source ({@code datasourceName}),
+     *                            whatever {@code front.css.excluded-headline-merchants} and
+     *                            {@code front.css.headline-max-shipping-days}; null in a report written before GOU-4949
      */
     public record VerticalReport(long examined, long eligible, Map<CssExclusionReason, Long> exclusions,
-            ImageReport images, CssHeadlineStock headlineStock, Map<String, Long> unconfirmedBySource) {
+            ImageReport images, CssHeadlineStock headlineStock, Map<String, Long> unconfirmedBySource,
+            Map<String, CssHeadlineDelivery> deliveryBySource) {
     }
 
     /**
@@ -59,7 +64,7 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
 
     /**
      * @return the report as Markdown: one table row per vertical with the exclusion counts, then the stock announced for
-     *         the headline offers, by vertical and by source
+     *         the headline offers, by vertical and by source, and their delivery times, by source
      */
     public String toMarkdown() {
         StringBuilder md = new StringBuilder("# CSS dry run (").append(generatedAt).append(")\n\n")
@@ -75,7 +80,8 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
                         .collect(Collectors.joining(", ")))
                 .append(" |\n"));
         md.append("\n## Stock of the headline offers\n\n")
-                .append("Products that pass every other rule, whatever `front.css.require-confirmed-stock`.\n\n")
+                .append("Products that pass every other rule, whatever `front.css.require-confirmed-stock`, "
+                        + "`front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days`.\n\n")
                 .append("| Vertical | In stock | Unknown | Out of stock | Never read |\n|---|---:|---:|---:|---:|\n");
         Map<String, Long> bySource = new TreeMap<>();
         verticals.forEach((id, v) -> {
@@ -91,6 +97,35 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
         md.append("\n| Source | Headline offers not announced in stock |\n|---|---:|\n");
         bySource.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                 .forEach(e -> md.append("| ").append(e.getKey()).append(" | ").append(e.getValue()).append(" |\n"));
+        appendDeliveryTimes(md);
         return md.toString();
+    }
+
+    /** Every vertical together, the source with the most products first. Nothing in a report without these counts. */
+    private void appendDeliveryTimes(StringBuilder md) {
+        if (verticals.values().stream().allMatch(v -> v.deliveryBySource() == null)) {
+            return;
+        }
+        md.append("\n## Source and delivery time of the headline offers\n\n")
+                .append("Products that pass every other rule, whatever `front.css.excluded-headline-merchants` and "
+                        + "`front.css.headline-max-shipping-days`.\n\n")
+                .append("| Source | Products | Unknown | 7 days or less | 8-14 days | 15-30 days | Over 30 days |\n"
+                        + "|---|---:|---:|---:|---:|---:|---:|\n");
+        Map<String, CssHeadlineDelivery> bySource = new TreeMap<>();
+        verticals.values().stream().filter(v -> v.deliveryBySource() != null)
+                .forEach(v -> v.deliveryBySource()
+                        .forEach((source, d) -> bySource.merge(source, d, CssHeadlineDelivery::plus)));
+        bySource.entrySet().stream()
+                .sorted(Comparator.comparingLong((Map.Entry<String, CssHeadlineDelivery> e) -> e.getValue().total())
+                        .reversed())
+                .forEach(e -> appendDelivery(md, e.getKey(), e.getValue()));
+        appendDelivery(md, "**All**",
+                bySource.values().stream().reduce(CssHeadlineDelivery.NONE, CssHeadlineDelivery::plus));
+    }
+
+    private static void appendDelivery(StringBuilder md, String source, CssHeadlineDelivery d) {
+        md.append("| ").append(source).append(" | ").append(d.total()).append(" | ").append(d.unknown()).append(" | ")
+                .append(d.upTo7Days()).append(" | ").append(d.from8To14Days()).append(" | ")
+                .append(d.from15To30Days()).append(" | ").append(d.over30Days()).append(" |\n");
     }
 }

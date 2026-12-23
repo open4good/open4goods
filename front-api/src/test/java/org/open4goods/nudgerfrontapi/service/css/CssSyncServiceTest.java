@@ -21,6 +21,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.concurrent.ConcurrentHashMap;
@@ -736,6 +737,89 @@ class CssSyncServiceTest {
 
         properties.getSync().getGtins().clear();
         assertThat(service().run().headlineStock()).isEqualTo(new CssHeadlineStock(1, 2, 1, 1));
+    }
+
+    /** A product of two merchants whose headline offer, the cheapest, comes from {@code source} in this many days. */
+    private Product putHeadline(int n, String source, Integer days) {
+        Product p = put(n, "P" + n, source, "shop-z.fr");
+        p.getPrice().getOffers().forEach(o -> {
+            boolean headline = source.equals(o.getDatasourceName());
+            o.setPrice(headline ? 100d : 110d);
+            o.setShippingTime(headline ? days : Integer.valueOf(1));
+        });
+        return p;
+    }
+
+    /**
+     * GOU-4949: turning on the merchant list, then the delivery limit, deletes every held product they refuse, beyond
+     * the ratio of the other deletes and with the partners not loaded; the others are left alone.
+     */
+    @Test
+    void heldProductsOfAListedMerchantOrDeliveredTooLateAreDeletedWithoutGuard() throws IOException {
+        properties.getSync().setMaxDeleteRatio(new CssProperties().getSync().getMaxDeleteRatio());
+        IntStream.rangeClosed(1, 10).forEach(i -> putHeadline(i, "shop-a.fr", 15));
+        IntStream.rangeClosed(11, 20).forEach(i -> putHeadline(i, "shop-b.fr", 14));
+        IntStream.rangeClosed(21, 30).forEach(i -> putHeadline(i, "shop-c.fr", 15));
+        IntStream.rangeClosed(31, 40).forEach(i -> putHeadline(i, "shop-c.fr", null));
+        assertThat(service().run().inserted()).isEqualTo(40);
+
+        // Listed, but never at the top: nothing changes, not even the fingerprint of an input
+        properties.setExcludedHeadlineMerchants(Set.of("shop-z.fr"));
+        clock.advance(Duration.ofHours(1));
+        CssSyncReport notAtTheTop = service().run();
+        assertThat(notAtTheTop.unchanged()).isEqualTo(40);
+        assertThat(notAtTheTop.deleted()).isZero();
+
+        properties.setExcludedHeadlineMerchants(Set.of(" Shop-A.fr"));
+        clock.advance(Duration.ofHours(1));
+        CssSyncReport merchant = service().run();
+        assertThat(client.deleted())
+                .containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 10).mapToObj(CssSyncServiceTest::gtin).toList());
+        assertThat(merchant.offerDeleted()).isEqualTo(10);
+        assertThat(merchant.offerDeleteAlert()).isTrue();
+        assertThat(merchant.deletesWithheld()).isZero();
+        assertThat(merchant.deleteGuard()).isNull();
+
+        properties.setHeadlineMaxShippingDays(14);
+        partnersLoaded = false;
+        clock.advance(Duration.ofHours(1));
+        CssSyncReport delivery = service().run();
+        assertThat(delivery.offerDeleted()).isEqualTo(10);
+        assertThat(delivery.deleteGuard()).isNull();
+        assertThat(savedState()).containsOnlyKeys(IntStream.concat(IntStream.rangeClosed(11, 20),
+                IntStream.rangeClosed(31, 40)).mapToObj(CssSyncServiceTest::gtin).toList());
+    }
+
+    /**
+     * GOU-4949: the counts by source and delivery time cover the closed list only when there is one, and do not depend
+     * on the settings; those of the stock (GOU-4907) do not either.
+     */
+    @Test
+    void reportCountsTheSourceAndDeliveryTimeOfTheHeadlineOffersWhateverTheSettings() throws IOException {
+        putHeadline(1, "shop-a.fr", 3);
+        putHeadline(2, "shop-a.fr", 31);
+        putHeadline(3, "shop-b.fr", null);
+        putHeadline(4, "shop-b.fr", 10).setCoverImagePath(null); // left out by another rule
+        putHeadline(5, "shop-b.fr", 20); // outside the closed list
+        IntStream.rangeClosed(1, 4).forEach(i -> properties.getSync().getGtins().add(gtin(i)));
+
+        CssSyncReport off = service().run();
+        properties.setExcludedHeadlineMerchants(Set.of("shop-b.fr"));
+        properties.setHeadlineMaxShippingDays(30);
+        clock.advance(Duration.ofHours(1));
+        CssSyncReport on = service().run();
+
+        assertThat(off.inserted()).isEqualTo(3);
+        assertThat(on.offerDeleted()).isEqualTo(2);
+        assertThat(off.deliveryBySource()).isEqualTo(Map.of("shop-a.fr", new CssHeadlineDelivery(0, 1, 0, 0, 1),
+                "shop-b.fr", new CssHeadlineDelivery(1, 0, 0, 0, 0))).isEqualTo(on.deliveryBySource());
+        assertThat(off.headlineStock()).isEqualTo(new CssHeadlineStock(0, 0, 0, 3)).isEqualTo(on.headlineStock());
+        assertThat(CssSyncHistoryStore.nextTo(tmp.resolve("state.json")).read())
+                .extracting(CssSyncHistoryStore.Run::report).containsExactly(off, on);
+
+        properties.getSync().getGtins().clear();
+        assertThat(service().run().deliveryBySource()).containsEntry("shop-b.fr",
+                new CssHeadlineDelivery(1, 0, 0, 1, 0));
     }
 
     /** GOU-4907: above the ratio, the deletes of the headline offer raise an alert and all go. */

@@ -10,6 +10,8 @@ import java.util.concurrent.ScheduledExecutorService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.controller.api.CssDryRunController;
@@ -92,6 +94,38 @@ class CssContextStartupTest {
             assertThat(context).hasSingleBean(CssProductInputMapper.class);
             assertThat(context).doesNotHaveBean(CssSyncService.class);
         });
+    }
+
+    /** GOU-4949: both rules on the headline offer are off by default, and with an empty environment variable. */
+    @ParameterizedTest
+    @ValueSource(strings = { "front.css.enabled=true",
+            "front.css.excluded-headline-merchants=|front.css.headline-max-shipping-days=" })
+    void merchantAndDeliveryRulesAreOffWithoutValue(String values) {
+        runner.withPropertyValues(values.split("[|]")).run(context -> {
+            CssProperties properties = context.getBean(CssProperties.class);
+            assertThat(properties.getExcludedHeadlineMerchants()).isEmpty();
+            assertThat(properties.getHeadlineMaxShippingDays()).isNull();
+        });
+    }
+
+    @Test
+    void merchantListAndDeliveryLimitAreRead() {
+        runner.withPropertyValues("front.css.enabled=true",
+                "front.css.excluded-headline-merchants=shop-a.fr, shop-b.fr",
+                "front.css.headline-max-shipping-days=1").run(context -> {
+                    CssProperties properties = context.getBean(CssProperties.class);
+                    assertThat(properties.getExcludedHeadlineMerchants()).containsExactly("shop-a.fr", "shop-b.fr");
+                    assertThat(properties.getHeadlineMaxShippingDays()).isEqualTo(1);
+                });
+    }
+
+    /** GOU-4949: such a limit would delete from Google, with no guard, nearly every product of known delivery time. */
+    @ParameterizedTest
+    @ValueSource(ints = { 0, -1 })
+    void deliveryLimitBelowOneDayStopsTheStartup(int days) {
+        runner.withPropertyValues("front.css.headline-max-shipping-days=" + days)
+                .run(context -> assertThat(context).hasFailed().getFailure().rootCause()
+                        .hasMessageContaining("headlineMaxShippingDays"));
     }
 
     @Configuration

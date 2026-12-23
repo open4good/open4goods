@@ -54,6 +54,19 @@ public enum CssExclusionReason {
     UNCONFIRMED_HEADLINE_STOCK,
 
     /**
+     * The source of the headline offer ({@code datasourceName}) is listed in
+     * {@code front.css.excluded-headline-merchants} (GOU-4949). No other offer is sent instead. The source name, never
+     * the resolved domain: the reason must not depend on the affiliation partners.
+     */
+    UNRELIABLE_HEADLINE_MERCHANT,
+
+    /**
+     * The headline offer announces a delivery longer than {@code front.css.headline-max-shipping-days} (GOU-4949). No
+     * other offer is sent instead. An unknown delivery time is not a reason.
+     */
+    SLOW_HEADLINE_DELIVERY,
+
+    /**
      * The condition bucket of the headline offer holds fewer than 2 offers in its currency
      * ({@link CssEligibilityService#sentOffers}): Google refuses {@code number_of_offers} = 1
      * ({@code integer_out_of_range}, GOU-4732), for instance a lone occasion offer at the top of a page with new
@@ -85,5 +98,5 @@ public enum CssExclusionReason {
      * one that depends on the affiliation partners (merchant domains): with the partners not loaded, it would be wrong.
      */
     static final Set<CssExclusionReason> HEADLINE_OFFER_REASONS = Set.of(NO_FRESH_OFFER, UNUSABLE_HEADLINE_OFFER,
-            STALE_HEADLINE_OFFER, UNCONFIRMED_HEADLINE_STOCK);
+            STALE_HEADLINE_OFFER, UNCONFIRMED_HEADLINE_STOCK, UNRELIABLE_HEADLINE_MERCHANT, SLOW_HEADLINE_DELIVERY);
 }

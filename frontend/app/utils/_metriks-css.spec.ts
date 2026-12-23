@@ -298,7 +298,7 @@ describe('translations of the front-api labels (GOU-4793)', () => {
     (_l, messages) => {
       const css = messages.metriks.googleCss
       expect(Object.keys(css.sync.lines).sort()).toEqual([...SYNC_IDS].sort())
-      expect(Object.keys(css.eligibility.excluded)).toHaveLength(17)
+      expect(Object.keys(css.eligibility.excluded)).toHaveLength(19)
       expect(Object.values(css.sync.lines).every(Boolean)).toBe(true)
     }
   )

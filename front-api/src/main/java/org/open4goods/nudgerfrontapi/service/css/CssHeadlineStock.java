@@ -6,7 +6,8 @@ import org.open4goods.model.product.InStock;
  * Stock announced for the headline offers of the products that pass every other rule than
  * {@link CssExclusionReason#UNCONFIRMED_HEADLINE_STOCK} (GOU-4907), the same whether
  * {@code front.css.require-confirmed-stock} is on or off: {@code inStock} products stay eligible with it on, the
- * others are left out.
+ * others are left out. The merchant and delivery rules (GOU-4949) do not change these counts either: a product they
+ * leave out still counts here.
  *
  * @param inStock    announced in stock
  * @param unknown    its feed or source does not say, or gives a back order

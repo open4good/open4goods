@@ -759,7 +759,13 @@ page read it.
   `front.css.require-confirmed-stock` (GOU-4907, `false` by default), the headline offer must also be announced in
   stock (`stockStatus` = `INSTOCK`): unknown, out of stock or never read (offer indexed before GOU-4896) gives
   `UNCONFIRMED_HEADLINE_STOCK`. The rule is about the headline offer only, `sentOffers` does not change, and a known
-  quantity of 0 stays `UNUSABLE_HEADLINE_OFFER`. Offers are read
+  quantity of 0 stays `UNUSABLE_HEADLINE_OFFER`. Two more rules on the headline offer only, both off by default
+  (GOU-4949): `front.css.excluded-headline-merchants` (empty) lists sources by `datasourceName`, trimmed and case
+  insensitive, whose offer at the top gives `UNRELIABLE_HEADLINE_MERCHANT` (the source name, not the resolved domain,
+  so the reason does not depend on the affiliation partners); `front.css.headline-max-shipping-days` (not set, at
+  least 1 or front-api does not start) gives `SLOW_HEADLINE_DELIVERY` above that number of days, never for an unknown
+  delivery time. A listed source keeps counting in `sentOffers` and in the merchant domains, and stays on the site.
+  Offers are read
   through `OfferFreshnessService` and the
   domains through `MerchantDomainsService.domainResolver()` (registrable domain, affiliation networks excluded).
   The cover (GOU-4566) must not be the "no image" icon of the batch (`PLACEHOLDER_IMAGE`), its resource must carry
@@ -811,9 +817,19 @@ page read it.
 - Stock of the headline offers (GOU-4907): among the products that pass every other rule, the report counts per
   vertical those whose headline offer is announced in stock, of unknown stock, out of stock or never read
   (`headlineStock`), and by source (`datasourceName`) those not announced in stock (`unconfirmedBySource`). The counts
-  are the same with `front.css.require-confirmed-stock` on or off: `inStock` is the number of products left with it on.
-  Both are `null` (`-` in `report.md`) in a report written before them. Only the report names the sources (site editor
-  endpoint and files of the host), never Metriks.
+  are the same with `front.css.require-confirmed-stock` on or off: `inStock` is the number of products left with it on,
+  as long as the two rules below are off, since these counts ignore them too. Both are `null` (`-` in `report.md`) in a
+  report written before them.
+- Source and delivery time of the headline offers (GOU-4949): among the products that pass every other rule
+  (`front.css.require-confirmed-stock` included when it is on), the report counts per vertical and by source
+  (`datasourceName`) the headline offers of unknown delivery time, of 7 days or less, 8 to 14, 15 to 30 and more than
+  30 days (`deliveryBySource`; `report.md` adds the verticals up). The counts are the same with
+  `front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days` set or not: with both off,
+  the total of a source is the number of products lost by listing it. `null` in a report written before them.
+- The sources are named by the dry run report (site editor endpoint and files of the host) and by the history and the
+  log of the synchronisation on the host, never by Metriks.
+- **Before setting `front.css.excluded-headline-merchants` or `front.css.headline-max-shipping-days`**: read these
+  counts. The synchronisation deletes the refused products it holds with no guard ("Deletes" below).
 - **Before turning `front.css.require-confirmed-stock` on**: wait for a complete read of the feeds by an api that keeps
   the stock state (GOU-4896), then read these counts. An offer not read since counts as never read, so its product is
   refused, and the synchronisation deletes the refused products it holds with no guard ("Deletes" below).
@@ -874,10 +890,10 @@ page read it.
 - Deletes (GOU-4569, GOU-4897): sent last, once every vertical is read, in two groups. A vertical whose read fails
   gives no delete in either group.
   1. **Headline offer**: the products read by the run whose reasons hold `NO_FRESH_OFFER`, `UNUSABLE_HEADLINE_OFFER`,
-     `STALE_HEADLINE_OFFER` or `UNCONFIRMED_HEADLINE_STOCK` (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place
-     of this list), other reasons or not. Always sent, whatever the guards: these reasons do not depend on the
-     affiliation partners. Counted in `offerDeleted` (part of `deleted`) of the report, Metriks `params.offerDeleted` of
-     `css.sync.deleted_24h`. When `offerDeleted` exceeds `max-delete-ratio` of the products held at the start of the
+     `STALE_HEADLINE_OFFER`, `UNCONFIRMED_HEADLINE_STOCK`, `UNRELIABLE_HEADLINE_MERCHANT` or `SLOW_HEADLINE_DELIVERY`
+     (`CssExclusionReason.HEADLINE_OFFER_REASONS`, the only place of this list), other reasons or not. Always sent,
+     whatever the guards: these reasons do not depend on the affiliation partners. Counted in `offerDeleted` (part of
+     `deleted`) of the report, Metriks `params.offerDeleted` of `css.sync.deleted_24h`. When `offerDeleted` exceeds `max-delete-ratio` of the products held at the start of the
      run, the run raises an alert that holds nothing back (GOU-4907): `WARN`, `offerDeleteAlert` in the report, Metriks
      `css.sync.offer_deletes_alert_24h`. A simulated run raises it too; without held product there is none.
   2. **Others**: gone from the index, outside the closed list, any other reason. Sent only if two guards pass: the
@@ -917,9 +933,9 @@ page read it.
   A run that throws is kept too (GOU-4496): `aborted`, `failure` = exception class or refusal reason (never its
   message, which may name a GTIN), counters reached before the failure; `lastRuns` also counts the `aborted` and
   `capped` runs and the failures by cause.
-  `headlineStock` (GOU-4907) gives the stock counts of the dry run for the products read by the run: the closed list
-  only when `gtins` is set. A run written before this field has `null`, never zeros. With `max-products-per-run`, a
-  capped run does not read every vertical: compare its counts with `examined`.
+  `headlineStock` (GOU-4907) and `deliveryBySource` (GOU-4949) give the counts of the dry run for the products read by
+  the run: the closed list only when `gtins` is set. A run written before these fields has `null`, never zeros.
+  With `max-products-per-run`, a capped run does not read every vertical: compare its counts with `examined`.
 - `front.css.sync.simulated=true`: whole job with the client that only logs (dry run).
 - **Activation (lot 3 provides)**: a CSS account (`account-id`), a service account authorised on it with scope
   `https://www.googleapis.com/auth/content` (`service-account-path` or `service-account-json` from the secret store,

@@ -1,10 +1,13 @@
 package org.open4goods.nudgerfrontapi.service.css;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.delivered;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.offer;
 import static org.open4goods.nudgerfrontapi.service.css.CssTestFixtures.product;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -174,6 +177,117 @@ class CssEligibilityServiceTest {
                 CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
         assertThat(evaluate(p).stockMeasured()).isFalse();
         assertThat(evaluateConfirmed(p).stockMeasured()).isFalse();
+    }
+
+    /** The rules of GOU-4949, with this limit in days (null for none) and these listed sources. */
+    private static CssEligibility evaluateMerchantAndDelivery(Product p, Integer maxDays, String... merchants) {
+        CssProperties properties = new CssProperties();
+        properties.setHeadlineMaxShippingDays(maxDays);
+        properties.setExcludedHeadlineMerchants(new LinkedHashSet<>(Arrays.asList(merchants)));
+        return CssTestFixtures.eligibility(properties).evaluate(p, CssTestFixtures.vertical(),
+                CssTestFixtures.resolver());
+    }
+
+    /** GOU-4949: off by default, listed with another case and spaces; the next offer never replaces the headline. */
+    @ParameterizedTest
+    @ValueSource(strings = { "shop-a.fr", "SHOP-A.fr", "  Shop-A.FR " })
+    void headlineOfferOfAListedMerchantIsExcludedWithoutFallback(String listed) {
+        AggregatedPrice headline = offer("shop-a.fr", 100);
+        Product p = product(headline, offer("shop-b.fr", 120));
+
+        CssEligibility off = evaluate(p);
+        CssEligibility on = evaluateMerchantAndDelivery(p, null, "shop-z.fr", listed);
+
+        assertThat(off.eligible()).isTrue();
+        assertThat(on.reasons()).containsExactly(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+        assertThat(on.rejectedForHeadlineOffer()).isTrue();
+        assertThat(on.merchantDomains()).containsExactly("shop-a.fr", "shop-b.fr");
+        for (CssEligibility result : List.of(off, on)) {
+            assertThat(result.headlineOffer()).isSameAs(headline);
+            assertThat(result.deliveryMeasured()).isTrue();
+            assertThat(result.stockMeasured()).isTrue();
+        }
+    }
+
+    /** GOU-4949: the spaces and the case of the source itself do not matter either. */
+    @Test
+    void sourceNameWithSpacesAndCapitalsMatchesTheList() {
+        AggregatedPrice headline = offer("shop-a.fr", 100);
+        headline.setDatasourceName(" Shop-A.fr ");
+
+        assertThat(evaluateMerchantAndDelivery(product(headline, offer("shop-b.fr", 120)), null, "shop-a.fr").reasons())
+                .containsExactly(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+    }
+
+    /** GOU-4949: a listed merchant below the top still makes the second merchant and the second offer. */
+    @Test
+    void listedMerchantThatIsNotTheHeadlineOfferChangesNothing() {
+        AggregatedPrice headline = offer("shop-a.fr", 100);
+        Product p = product(headline, offer("shop-b.fr", 120));
+
+        CssEligibility on = evaluateMerchantAndDelivery(p, null, "shop-b.fr");
+
+        assertThat(on).isEqualTo(evaluate(p));
+        assertThat(on.eligible()).isTrue();
+        assertThat(on.merchantDomains()).containsExactly("shop-a.fr", "shop-b.fr");
+        assertThat(service.sentOffers(p, headline)).hasSize(2);
+    }
+
+    /** GOU-4949: the source name decides, even when its domain cannot be resolved (partners not loaded). */
+    @Test
+    void listedMerchantIsRecognisedWithoutItsDomain() {
+        CssEligibility on = evaluateMerchantAndDelivery(product(offer("?portal", 100), offer("shop-b.fr", 120)), null,
+                "?portal");
+
+        assertThat(on.reasons()).containsExactlyInAnyOrder(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS,
+                CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+        assertThat(on.rejectedForHeadlineOffer()).isTrue();
+        assertThat(on.deliveryMeasured()).isFalse();
+    }
+
+    /** GOU-4949: an offer without source keeps its own reason, empty entries of the list match nothing. */
+    @Test
+    void headlineOfferWithoutSourceStaysUnusableAndEmptyEntriesMatchNothing() {
+        AggregatedPrice headline = offer("shop-a.fr", 100);
+        Product p = product(headline, offer("shop-b.fr", 120));
+        assertThat(evaluateMerchantAndDelivery(p, 7, "", " ", null).eligible()).isTrue();
+
+        headline.setDatasourceName(null);
+        headline.setShippingTime(40);
+        CssEligibility result = evaluateMerchantAndDelivery(p, 7, "", " ", null);
+
+        assertThat(result.reasons()).contains(CssExclusionReason.UNUSABLE_HEADLINE_OFFER).doesNotContain(
+                CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT, CssExclusionReason.SLOW_HEADLINE_DELIVERY);
+        assertThat(result.deliveryMeasured()).isFalse();
+    }
+
+    /** GOU-4949: with a limit of 14 days, only a known delivery time above it is refused; no limit by default. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({ ",true", "0,true", "14,true", "15,false", "60,false" })
+    void headlineOfferDeliveredAfterTheLimitIsExcluded(Integer days, boolean eligible) {
+        AggregatedPrice headline = delivered("shop-a.fr", 100, days);
+        Product p = product(headline, delivered("shop-b.fr", 120, 1));
+
+        CssEligibility off = evaluate(p);
+        CssEligibility on = evaluateMerchantAndDelivery(p, 14);
+
+        assertThat(off.eligible()).isTrue();
+        assertThat(on.reasons()).isEqualTo(eligible ? java.util.Set.of()
+                : java.util.Set.of(CssExclusionReason.SLOW_HEADLINE_DELIVERY));
+        assertThat(on.rejectedForHeadlineOffer()).isEqualTo(!eligible);
+        for (CssEligibility result : List.of(off, on)) {
+            assertThat(result.headlineOffer()).isSameAs(headline);
+            assertThat(result.deliveryMeasured()).isTrue();
+            assertThat(result.stockMeasured()).isTrue();
+        }
+    }
+
+    /** GOU-4949: the delivery time of the other offers does not matter. */
+    @Test
+    void slowDeliveryOfTheOtherOffersDoesNotMatter() {
+        Product p = product(delivered("shop-a.fr", 100, 2), delivered("shop-b.fr", 120, 60));
+
+        assertThat(evaluateMerchantAndDelivery(p, 14).eligible()).isTrue();
     }
 
     /**

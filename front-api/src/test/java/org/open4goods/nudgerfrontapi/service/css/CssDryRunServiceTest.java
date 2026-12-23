@@ -12,8 +12,10 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -167,6 +169,61 @@ class CssDryRunServiceTest {
                 .contains("| amazon.fr | 2 |");
     }
 
+    /**
+     * GOU-4949: the headline offers that pass every other rule, by source and delivery time, the same with the settings
+     * on or off, as the stock counts; a listed source below the top changes no line of the files.
+     */
+    @Test
+    void reportCountsTheSourceAndDeliveryTimeOfTheHeadlineOffersWhateverTheSettings() throws Exception {
+        List<Integer> days = Arrays.asList(null, 0, 7, 8, 14, 15, 30, 31);
+        when(repository.getProductsMatchingVerticalId(any())).thenAnswer(i -> Stream.concat(
+                days.stream().map(d -> deliveredFrom("shop-a.fr", d)),
+                Stream.of(deliveredFrom("shop-b.fr", 40), deliveredFrom("shop-b.fr", null),
+                        // Left out by another rule: a single merchant
+                        CssTestFixtures.product(CssTestFixtures.delivered("shop-a.fr", 100, 40)))));
+
+        CssDryRunReport.VerticalReport off = service().run().verticals().get("tv");
+        List<String> linesOff = Files.readAllLines(tmp.resolve("tv.ndjson"));
+        properties.setExcludedHeadlineMerchants(Set.of("shop-z.fr"));
+        CssDryRunReport.VerticalReport notAtTheTop = service().run().verticals().get("tv");
+        List<String> linesNotAtTheTop = Files.readAllLines(tmp.resolve("tv.ndjson"));
+        properties.setExcludedHeadlineMerchants(Set.of("SHOP-B.fr"));
+        properties.setHeadlineMaxShippingDays(14);
+        CssDryRunReport last = service().run();
+        CssDryRunReport.VerticalReport on = last.verticals().get("tv");
+
+        assertThat(off.eligible()).isEqualTo(10);
+        assertThat(off.exclusions()).doesNotContainKeys(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT,
+                CssExclusionReason.SLOW_HEADLINE_DELIVERY);
+        assertThat(notAtTheTop).isEqualTo(off);
+        assertThat(linesNotAtTheTop).hasSize(10).isEqualTo(linesOff);
+        assertThat(on.eligible()).isEqualTo(5);
+        assertThat(on.exclusions()).containsEntry(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT, 2L)
+                // 15, 30 and 31 days, the 40 days of shop-b.fr and the product of a single merchant
+                .containsEntry(CssExclusionReason.SLOW_HEADLINE_DELIVERY, 5L);
+        for (CssDryRunReport.VerticalReport tv : List.of(off, on)) {
+            assertThat(tv.deliveryBySource()).containsExactlyInAnyOrderEntriesOf(
+                    Map.of("shop-a.fr", new CssHeadlineDelivery(1, 2, 2, 2, 1), "shop-b.fr",
+                            new CssHeadlineDelivery(1, 0, 0, 0, 1)));
+            assertThat(tv.headlineStock()).isEqualTo(new CssHeadlineStock(0, 0, 0, 10));
+            assertThat(tv.unconfirmedBySource()).containsExactlyInAnyOrderEntriesOf(
+                    Map.of("shop-a.fr", 8L, "shop-b.fr", 2L));
+        }
+        assertThat(service().persistedReport()).contains(last);
+        assertThat(Files.readString(tmp.resolve("report.md"))).contains("| shop-a.fr | 8 | 1 | 2 | 2 | 2 | 1 |")
+                .contains("| **All** | 10 | 2 | 2 | 2 | 2 | 2 |");
+
+        // The confirmed stock rule is one of the other rules: no product of this index passes it
+        properties.setRequireConfirmedStock(true);
+        assertThat(service().run().verticals().get("tv").deliveryBySource()).isEmpty();
+    }
+
+    /** An eligible product whose headline offer, the cheapest, comes from {@code source} in this many days. */
+    private static Product deliveredFrom(String source, Integer days) {
+        return CssTestFixtures.product(CssTestFixtures.delivered(source, 100, days),
+                CssTestFixtures.offer("shop-z.fr", 110));
+    }
+
     /** An eligible product whose headline offer, the cheapest, comes from {@code source} with this stock. */
     private static Product stocked(String source, InStock stock) {
         return CssTestFixtures.product(CssTestFixtures.offer(source, 100, stock),
@@ -184,7 +241,10 @@ class CssDryRunServiceTest {
 
         assertThat(report.verticals().get("tv").headlineStock()).isNull();
         assertThat(report.verticals().get("tv").unconfirmedBySource()).isNull();
-        assertThat(report.toMarkdown()).contains("| tv | - | - | - | - |");
+        // Nor the delivery times of GOU-4949
+        assertThat(report.verticals().get("tv").deliveryBySource()).isNull();
+        assertThat(report.toMarkdown()).contains("| tv | - | - | - | - |")
+                .doesNotContain("Source and delivery time");
     }
 
     @Test

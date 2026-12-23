@@ -33,11 +33,15 @@ import java.util.Map;
  * @param headlineStock   stock announced for the headline offers of the products read by the run, whatever
  *                        {@code front.css.require-confirmed-stock} (GOU-4907); null in the runs written before this
  *                        field and in a run that failed before reading its state
+ * @param deliveryBySource delivery times announced for the headline offers of the products read by the run, by source
+ *                        ({@code datasourceName}), whatever {@code front.css.excluded-headline-merchants} and
+ *                        {@code front.css.headline-max-shipping-days} (GOU-4949); null in the same runs as
+ *                        {@code headlineStock}, and in those written before this field
  */
 public record CssSyncReport(long examined, long inserted, long renewed, long deleted, long unchanged, long expired,
         Map<String, Long> rejected, boolean capped, boolean aborted, String failure, long productErrors,
         long verticalErrors, long deletesWithheld, String deleteGuard, long offerDeleted, boolean offerDeleteAlert,
-        CssHeadlineStock headlineStock) {
+        CssHeadlineStock headlineStock, Map<String, CssHeadlineDelivery> deliveryBySource) {
 
     /**
      * The affiliation partners are not loaded, so the merchant domains of their portals are unknown: no delete, except
@@ -55,7 +59,7 @@ public record CssSyncReport(long examined, long inserted, long renewed, long del
     public CssSyncReport(long examined, long inserted, long renewed, long deleted, long unchanged, long expired,
             Map<String, Long> rejected, boolean capped, boolean aborted, String failure) {
         this(examined, inserted, renewed, deleted, unchanged, expired, rejected, capped, aborted, failure, 0, 0, 0,
-                null, 0, false, null);
+                null, 0, false, null, null);
     }
 
     /** A run that ended, failed or not by its own rules, without an unexpected failure. */
