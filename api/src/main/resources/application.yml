@@ -273,6 +273,12 @@ google-taxonomy:
 
 gen-ai-config:
 
+brand:
+  # Daily download of the brand referential (GOU-4967), in the time zone of the 13:00 batch (BatchService.batch): two
+  # hours before it, and after the end of a batch of up to 20 h, so that a batch reads a single referential. Without
+  # this key nothing is reloaded. front-api runs at another time: both download into the same cache folder.
+  reload-cron: 0 0 11 * * *
+
 feed:
   indexation:
     cron: 19 13 23 * * ?

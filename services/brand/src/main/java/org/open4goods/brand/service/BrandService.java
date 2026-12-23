@@ -10,8 +10,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.brand.config.BrandServiceProperties;
@@ -29,15 +31,21 @@ import org.open4goods.brand.model.ServiceBarometerEdition;
 import org.open4goods.brand.model.ServiceBarometerRating;
 import org.open4goods.brand.model.SiteConfidence;
 import org.open4goods.brand.model.SourcedReference;
+import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import tools.jackson.core.type.TypeReference;
 
 /**
  * Service responsible for resolving brands and associating them with companies.
+ *
+ * <p>The referential is read at startup, then by {@link #reloadReferential()}. Everything read from it lives in one
+ * {@link BrandIndex}, built apart and published by a single write of {@link #index}: a public method reads that field
+ * once, so that it never sees a half-built index nor two referentials.
  */
 public class BrandService {
 
@@ -47,20 +55,15 @@ public class BrandService {
             "FOR SAMSUNG", "OEM", "NO BRAND", "SANS MARQUE", "WITHOUT BRAND", "UNBRANDED", "GENERIC");
 
     private final SerialisationService serialisationService;
-    private final BrandReferentialLoader referentialLoader;
-    private final CompanyLoader companyLoader;
+    private final BrandReferentialLoader reloadReferentialLoader;
+    private final CompanyLoader reloadCompanyLoader;
 
+    /** Unknown brands since startup, kept by a reload. */
     private final Map<String, Long> missCounter = new ConcurrentHashMap<>();
-    private final Map<String, Brand> brandsByName = new ConcurrentHashMap<>();
-    private final Map<String, String> canonicalByIndexedName = new ConcurrentHashMap<>();
-    private final Map<String, List<BrandSourceEvidence>> evidenceByCanonicalName = new ConcurrentHashMap<>();
-    private final Map<String, Company> companiesById = new ConcurrentHashMap<>();
-    private final Map<String, List<CategoryManufacturer>> manufacturersByCanonicalName = new ConcurrentHashMap<>();
-    private final Map<String, Company> groupsById = new ConcurrentHashMap<>();
-    private final Map<String, List<ManufacturingSite>> displayedSitesByBrandAndVertical = new ConcurrentHashMap<>();
-    private final Map<String, List<ServiceBarometerRating>> serviceBarometerByCanonicalName = new ConcurrentHashMap<>();
+    /** Evidence added by {@link #addSourceEvidence}, on top of the sources of the referential; kept by a reload. */
+    private final Queue<BrandSourceEvidence> addedEvidence = new ConcurrentLinkedQueue<>();
     private Map<String, String> brandsAlias = new HashMap<>();
-    private BrandReferential referential = new BrandReferential();
+    private volatile BrandIndex index;
 
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService)
             throws Exception {
@@ -69,10 +72,12 @@ public class BrandService {
 
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
             BrandServiceProperties properties) throws Exception {
-        this(remoteFileCachingService, serialisationService,
+        this(serialisationService,
                 () -> loadCached(remoteFileCachingService, properties.getReferentialUrl(), properties.getRefreshInDays()),
                 companyId -> loadCached(remoteFileCachingService, properties.companyUrl(companyId),
-                        properties.getRefreshInDays()));
+                        properties.getRefreshInDays()),
+                () -> download(remoteFileCachingService, properties.getReferentialUrl()),
+                companyId -> download(remoteFileCachingService, properties.companyUrl(companyId)));
     }
 
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
@@ -83,10 +88,27 @@ public class BrandService {
 
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
             BrandReferentialLoader referentialLoader, CompanyLoader companyLoader) throws Exception {
+        this(serialisationService, referentialLoader, companyLoader, referentialLoader, companyLoader);
+    }
+
+    /**
+     * @param referentialLoader       reads the referential at startup
+     * @param companyLoader           reads a company at startup
+     * @param reloadReferentialLoader reads the referential in {@link #reloadReferential()}
+     * @param reloadCompanyLoader     reads a company in {@link #reloadReferential()}
+     */
+    private BrandService(SerialisationService serialisationService, BrandReferentialLoader referentialLoader,
+            CompanyLoader companyLoader, BrandReferentialLoader reloadReferentialLoader,
+            CompanyLoader reloadCompanyLoader) throws Exception {
         this.serialisationService = serialisationService;
-        this.referentialLoader = referentialLoader;
-        this.companyLoader = companyLoader;
-        loadBrandMappings();
+        this.reloadReferentialLoader = reloadReferentialLoader;
+        this.reloadCompanyLoader = reloadCompanyLoader;
+        try {
+            this.index = buildIndex(parseReferential(referentialLoader.load()), companyLoader, null);
+        } catch (Exception e) {
+            LOGGER.error("Error while loading brand mappings", e);
+            throw e;
+        }
     }
 
     /**
@@ -104,17 +126,37 @@ public class BrandService {
     }
 
     /**
-     * Loads the v3 remote referential. The in-memory index always resolves
-     * canonical names and synonyms to the same {@link Brand} instance.
+     * Downloads a remote resource whatever the age of its on-disk copy, then replaces that copy. A daily reload cannot
+     * rely on {@link RemoteFileCachingService#getResource}: a copy of 23 h 59 would still be fresh, and would be served
+     * for one more day. A failed download throws and leaves the copy as it is.
      */
-    protected void loadBrandMappings() throws Exception {
+    private static String download(RemoteFileCachingService rfc, String url) throws Exception {
+        CacheResourceConfig resource = new CacheResourceConfig();
+        resource.setUrl(url);
+        return Files.readString(rfc.retrieve(resource).toPath());
+    }
+
+    /**
+     * Downloads the referential again and puts it into service, without a restart (GOU-4967). Readers keep the
+     * previous one until the new one is complete. It also stays in service, with an error logged, when the new one
+     * cannot be read, is not supported or has no brand left. A company that cannot be read keeps its previous details.
+     * Never throws.
+     *
+     * <p>Scheduled only where {@code brand.reload-cron} is set (api and front-api, see their {@code application.yml}).
+     */
+    @Scheduled(cron = "${brand.reload-cron:-}")
+    public void reloadReferential() {
+        BrandIndex previous = index;
         try {
-            String mappingsStr = referentialLoader.load();
-            BrandReferential loaded = parseReferential(mappingsStr);
-            indexReferential(loaded);
+            BrandIndex reloaded = buildIndex(parseReferential(reloadReferentialLoader.load()), reloadCompanyLoader,
+                    previous);
+            if (reloaded.brandsByName().isEmpty() && !previous.brandsByName().isEmpty()) {
+                throw new IllegalStateException("The brand referential has no brand");
+            }
+            index = reloaded;
         } catch (Exception e) {
-            LOGGER.error("Error while loading brand mappings", e);
-            throw e;
+            LOGGER.error("Brand referential not reloaded, the previous one ({} brands) stays in service",
+                    previous.brandsByName().size(), e);
         }
     }
 
@@ -139,18 +181,16 @@ public class BrandService {
      * @return canonical brand, or an unknown brand carrying the normalized name
      */
     public Brand resolve(String brandName, Map<String, String> legacyAliases) {
-        String input = sanitizeBrand(brandName);
+        return resolve(index, brandName, legacyAliases);
+    }
+
+    private Brand resolve(BrandIndex current, String brandName, Map<String, String> legacyAliases) {
+        String input = lookupName(brandName, legacyAliases);
         if (StringUtils.isBlank(input)) {
             return new Brand("");
         }
 
-        String alias = resolveLegacyAlias(brandName, input, legacyAliases);
-        if (StringUtils.isNotBlank(alias)) {
-            input = sanitizeBrand(alias);
-        }
-
-        String canonicalName = canonicalByIndexedName.get(input);
-        Brand resolved = canonicalName == null ? null : brandsByName.get(canonicalName);
+        Brand resolved = current.brand(input);
         if (resolved == null) {
             resolved = new Brand(input);
             incrementUnknown(input);
@@ -159,6 +199,13 @@ public class BrandService {
             LOGGER.debug("Brand found in companies mapping: {}", resolved);
         }
         return resolved;
+    }
+
+    /** Normalized name to look up in the index, once the vertical alias is applied; empty for a blank name. */
+    private String lookupName(String brandName, Map<String, String> legacyAliases) {
+        String input = sanitizeBrand(brandName);
+        String alias = StringUtils.isBlank(input) ? null : resolveLegacyAlias(brandName, input, legacyAliases);
+        return StringUtils.isBlank(alias) ? input : sanitizeBrand(alias);
     }
 
     /**
@@ -170,11 +217,15 @@ public class BrandService {
      * @return canonical name of the reviewed brand, or empty when unknown
      */
     public Optional<String> reviewedCanonicalName(String brandName) {
+        return reviewedCanonicalName(index, brandName);
+    }
+
+    private Optional<String> reviewedCanonicalName(BrandIndex current, String brandName) {
         String normalized = sanitizeBrand(brandName);
         if (StringUtils.isBlank(normalized)) {
             return Optional.empty();
         }
-        return Optional.ofNullable(canonicalByIndexedName.get(normalized));
+        return Optional.ofNullable(current.canonicalByIndexedName().get(normalized));
     }
 
     /**
@@ -217,13 +268,10 @@ public class BrandService {
      * @param count number of matching source observations
      */
     public void addSourceEvidence(String rawName, String source, String sourceId, long count) {
-        Brand brand = resolve(rawName);
-        String canonical = brand.getBrandName();
-        if (StringUtils.isBlank(canonical)) {
+        if (StringUtils.isBlank(resolve(rawName).getBrandName())) {
             return;
         }
-        evidenceByCanonicalName.computeIfAbsent(canonical, ignored -> new ArrayList<>())
-                .add(new BrandSourceEvidence(source, sourceId, rawName, count));
+        addedEvidence.add(new BrandSourceEvidence(source, sourceId, rawName, count));
     }
 
     /**
@@ -267,12 +315,25 @@ public class BrandService {
         return missCounter;
     }
 
+    /**
+     * @return a copy of the evidence by canonical name: the sources of the referential in service, then those added by
+     *         {@link #addSourceEvidence}, attached to the brand their raw name resolves to in that referential
+     */
     public Map<String, List<BrandSourceEvidence>> getEvidenceByCanonicalName() {
-        return evidenceByCanonicalName;
+        BrandIndex current = index;
+        Map<String, List<BrandSourceEvidence>> evidence = new HashMap<>();
+        current.evidenceByCanonicalName()
+                .forEach((canonical, sources) -> evidence.put(canonical, new ArrayList<>(sources)));
+        for (BrandSourceEvidence added : addedEvidence) {
+            String name = lookupName(added.getRawName(), brandsAlias);
+            evidence.computeIfAbsent(current.canonicalByIndexedName().getOrDefault(name, name),
+                    ignored -> new ArrayList<>()).add(added);
+        }
+        return evidence;
     }
 
     public BrandReferential getReferential() {
-        return referential;
+        return index.referential();
     }
 
     /**
@@ -283,7 +344,7 @@ public class BrandService {
         if (StringUtils.isBlank(companyId)) {
             return Optional.empty();
         }
-        return Optional.ofNullable(companiesById.get(companyId));
+        return Optional.ofNullable(index.companiesById().get(companyId));
     }
 
     /**
@@ -327,12 +388,14 @@ public class BrandService {
      * @return the displayable sites, copies of the referential ones, never {@code null}
      */
     public List<ManufacturingSite> displayedManufacturingSites(String brandName, String verticalId) {
-        Optional<ManufacturerResolution> resolution = manufacturer(brandName, verticalId);
+        BrandIndex current = index;
+        Brand brand = resolve(current, brandName, brandsAlias);
+        Optional<ManufacturerResolution> resolution = manufacturer(current, brand, verticalId);
         if (resolution.isEmpty()) {
             return List.of();
         }
-        String key = resolve(brandName).getBrandName() + '\u0000' + StringUtils.defaultString(verticalId);
-        return displayedSitesByBrandAndVertical.computeIfAbsent(key,
+        String key = brand.getBrandName() + '\u0000' + StringUtils.defaultString(verticalId);
+        return current.displayedSitesByBrandAndVertical().computeIfAbsent(key,
                 ignored -> displayedSites(resolution.get(), verticalId));
     }
 
@@ -381,7 +444,7 @@ public class BrandService {
      * id).</li>
      * </ol>
      * The group is the company referenced by the manufacturer's
-     * {@code parentCompanyId}, loaded once through the {@link CompanyLoader}.
+     * {@code parentCompanyId}, loaded with the referential.
      * An unknown {@code company-id} or {@code parentCompanyId} never throws: the
      * company is then only known by its id.
      *
@@ -392,11 +455,16 @@ public class BrandService {
      *         has no company
      */
     public Optional<ManufacturerResolution> manufacturer(String brandName, String verticalId) {
-        Brand brand = resolve(brandName);
-        List<CategoryManufacturer> scoped = manufacturersByCanonicalName.getOrDefault(brand.getBrandName(), List.of());
+        BrandIndex current = index;
+        return manufacturer(current, resolve(current, brandName, brandsAlias), verticalId);
+    }
+
+    private static Optional<ManufacturerResolution> manufacturer(BrandIndex current, Brand brand, String verticalId) {
+        List<CategoryManufacturer> scoped = current.manufacturersByCanonicalName()
+                .getOrDefault(brand.getBrandName(), List.of());
         for (CategoryManufacturer candidate : scoped) {
             if (candidate.declaration().appliesTo(verticalId)) {
-                return Optional.of(new ManufacturerResolution(candidate.company(), groupOf(candidate.company()), true,
+                return Optional.of(new ManufacturerResolution(candidate.company(), current.groupOf(candidate.company()), true,
                         candidate.declaration().getSources()));
             }
         }
@@ -404,7 +472,7 @@ public class BrandService {
         if (company == null) {
             return Optional.empty();
         }
-        return Optional.of(new ManufacturerResolution(company, groupOf(company), false, List.of()));
+        return Optional.of(new ManufacturerResolution(company, current.groupOf(company), false, List.of()));
     }
 
     /**
@@ -417,7 +485,9 @@ public class BrandService {
      * @return the notes of the brand, empty when it has none or is unknown
      */
     public List<ServiceBarometerRating> serviceBarometer(String brandName) {
-        return serviceBarometerByCanonicalName.getOrDefault(resolve(brandName).getBrandName(), List.of());
+        BrandIndex current = index;
+        return current.serviceBarometerByCanonicalName()
+                .getOrDefault(resolve(current, brandName, brandsAlias).getBrandName(), List.of());
     }
 
     /**
@@ -432,12 +502,13 @@ public class BrandService {
      *         unknown
      */
     public List<BrandNews> news(String brandName) {
-        Brand brand = resolve(brandName);
-        if (brand.getCompany() == null || !brandsByName.containsKey(brand.getBrandName())) {
+        BrandIndex current = index;
+        Brand brand = resolve(current, brandName, brandsAlias);
+        if (brand.getCompany() == null || !current.brandsByName().containsKey(brand.getBrandName())) {
             return List.of();
         }
         return brand.getCompany().getNews().stream()
-                .filter(article -> reviewedCanonicalName(article.getBrand())
+                .filter(article -> reviewedCanonicalName(current, article.getBrand())
                         .filter(brand.getBrandName()::equals)
                         .isPresent())
                 .toList();
@@ -455,15 +526,16 @@ public class BrandService {
         if (StringUtils.isBlank(raw)) {
             return false;
         }
-        String canonical = resolve(brandName).getBrandName();
-        return referential.getServiceBarometerEditions().stream()
+        BrandIndex current = index;
+        String canonical = resolve(current, brandName, brandsAlias).getBrandName();
+        return current.referential().getServiceBarometerEditions().stream()
                 .flatMap(edition -> edition.getPublisherBrands().stream())
                 .anyMatch(publisher -> sanitizeBrand(publisher).equals(raw)
-                        || reviewedCanonicalName(publisher).orElse(sanitizeBrand(publisher)).equals(canonical));
+                        || reviewedCanonicalName(current, publisher).orElse(sanitizeBrand(publisher)).equals(canonical));
     }
 
     public Map<String, Company> getCompaniesById() {
-        return Map.copyOf(companiesById);
+        return Map.copyOf(index.companiesById());
     }
 
     private BrandReferential parseReferential(String mappingsStr) throws Exception {
@@ -482,16 +554,16 @@ public class BrandService {
         return parsed;
     }
 
-    private void indexReferential(BrandReferential loaded) {
-        referential = loaded;
-        brandsByName.clear();
-        canonicalByIndexedName.clear();
-        evidenceByCanonicalName.clear();
-        companiesById.clear();
-        manufacturersByCanonicalName.clear();
-        groupsById.clear();
-        displayedSitesByBrandAndVertical.clear();
-        serviceBarometerByCanonicalName.clear();
+    /**
+     * Builds the index of a referential, with its companies and their groups, without touching the one in service.
+     *
+     * @param loaded        the referential
+     * @param companyLoader reads the companies
+     * @param previous      the index in service, whose companies replace those that cannot be read; {@code null} at startup
+     */
+    private BrandIndex buildIndex(BrandReferential loaded, CompanyLoader companyLoader, BrandIndex previous) {
+        BrandIndex built = new BrandIndex(loaded);
+        CompanyReader companies = new CompanyReader(companyLoader, previous);
 
         for (BrandReferentialEntry entry : loaded.getBrands()) {
             String canonical = sanitizeBrand(StringUtils.defaultIfBlank(entry.getCanonicalName(), entry.getNormalizedName()));
@@ -505,45 +577,43 @@ public class BrandService {
             brand.setOfficialDomains(entry.getOfficialDomains());
 
             if (entry.getCompanyId() != null && !entry.getCompanyId().isBlank()) {
-                try {
-                    brand.setCompany(readCompany(entry.getCompanyId()));
-                } catch (Exception e) {
-                    LOGGER.warn("Failed to load company details for: {}, fallback to basic company details", entry.getCompanyId());
-                    Company fallbackCompany = new Company(entry.getCompanyId(), entry.getCompanyName());
-                    brand.setCompany(fallbackCompany);
-                }
-                Company resolvedCompany = brand.getCompany();
-                if (resolvedCompany != null) {
-                    if (resolvedCompany.getId() == null || resolvedCompany.getId().isBlank()) {
-                        resolvedCompany.setId(entry.getCompanyId());
-                    }
-                    companiesById.put(resolvedCompany.getId(), resolvedCompany);
-                }
+                Company company = companies.read(entry.getCompanyId())
+                        .orElseGet(() -> new Company(entry.getCompanyId(), entry.getCompanyName()));
+                brand.setCompany(company);
+                built.companiesById().put(company.getId(), company);
             } else if (entry.getCompanyName() != null && !entry.getCompanyName().isBlank()) {
                 Company basicCompany = new Company(null, entry.getCompanyName());
                 brand.setCompany(basicCompany);
             }
 
-            indexManufacturers(canonical, entry);
-            indexServiceBarometer(canonical, entry, loaded);
-            brandsByName.put(canonical, brand);
-            indexName(canonical, canonical);
-            indexName(entry.getCanonicalName(), canonical);
-            indexName(entry.getNormalizedName(), canonical);
-            entry.getSynonyms().forEach(synonym -> indexName(synonym, canonical));
+            indexManufacturers(built, companies, canonical, entry);
+            indexServiceBarometer(built, canonical, entry);
+            built.brandsByName().put(canonical, brand);
+            indexName(built, canonical, canonical);
+            indexName(built, entry.getCanonicalName(), canonical);
+            indexName(built, entry.getNormalizedName(), canonical);
+            entry.getSynonyms().forEach(synonym -> indexName(built, synonym, canonical));
             if (!entry.getSources().isEmpty()) {
-                evidenceByCanonicalName.put(canonical, new ArrayList<>(entry.getSources()));
+                built.evidenceByCanonicalName().put(canonical, entry.getSources());
+            }
+        }
+        for (Company company : built.companiesById().values()) {
+            String groupId = company.getParentCompanyId();
+            if (StringUtils.isNotBlank(groupId) && !built.companiesById().containsKey(groupId)) {
+                built.groupsById().computeIfAbsent(groupId, companies::readOrIdOnly);
             }
         }
         LOGGER.info("Loaded {} reviewed brand mappings and {} suggestions",
-                brandsByName.size(), loaded.getSuggestions().size());
+                built.brandsByName().size(), loaded.getSuggestions().size());
+        return built;
     }
 
     /**
      * Loads the companies of the category-scoped {@code manufacturers} entries.
      * Entries without a {@code company-id} or a category are skipped.
      */
-    private void indexManufacturers(String canonical, BrandReferentialEntry entry) {
+    private void indexManufacturers(BrandIndex built, CompanyReader companies, String canonical,
+            BrandReferentialEntry entry) {
         List<CategoryManufacturer> scoped = new ArrayList<>();
         for (BrandManufacturer declaration : entry.getManufacturers()) {
             if (declaration == null || StringUtils.isBlank(declaration.getCompanyId())
@@ -551,10 +621,11 @@ public class BrandService {
                 LOGGER.warn("Ignoring incomplete manufacturers entry for brand {}", canonical);
                 continue;
             }
-            scoped.add(new CategoryManufacturer(declaration, loadManufacturer(declaration.getCompanyId())));
+            scoped.add(new CategoryManufacturer(declaration, built.companiesById()
+                    .computeIfAbsent(declaration.getCompanyId(), companies::readOrIdOnly)));
         }
         if (!scoped.isEmpty()) {
-            manufacturersByCanonicalName.put(canonical, List.copyOf(scoped));
+            built.manufacturersByCanonicalName().put(canonical, List.copyOf(scoped));
         }
     }
 
@@ -563,12 +634,12 @@ public class BrandService {
      * family that the referential does not declare is kept and logged: it
      * never prevents the brand from loading.
      */
-    private void indexServiceBarometer(String canonical, BrandReferentialEntry entry, BrandReferential loaded) {
+    private void indexServiceBarometer(BrandIndex built, String canonical, BrandReferentialEntry entry) {
         if (entry.getServiceBarometer().isEmpty()) {
             return;
         }
         for (ServiceBarometerRating rating : entry.getServiceBarometer()) {
-            Optional<ServiceBarometerEdition> edition = loaded.serviceBarometerEdition(rating.getEdition());
+            Optional<ServiceBarometerEdition> edition = built.referential().serviceBarometerEdition(rating.getEdition());
             if (edition.isEmpty()) {
                 LOGGER.warn("Baromètre SAV note of brand {} references unknown edition {}", canonical,
                         rating.getEdition());
@@ -577,53 +648,13 @@ public class BrandService {
                         rating.getFamily(), rating.getEdition());
             }
         }
-        serviceBarometerByCanonicalName.put(canonical, List.copyOf(entry.getServiceBarometer()));
+        built.serviceBarometerByCanonicalName().put(canonical, List.copyOf(entry.getServiceBarometer()));
     }
 
-    private Company loadManufacturer(String companyId) {
-        Company known = companiesById.get(companyId);
-        if (known != null) {
-            return known;
-        }
-        Company company = loadCompanyOrIdOnly(companyId);
-        companiesById.put(companyId, company);
-        return company;
-    }
-
-    private Company groupOf(Company manufacturer) {
-        String parentId = manufacturer.getParentCompanyId();
-        if (StringUtils.isBlank(parentId)) {
-            return null;
-        }
-        Company known = companiesById.get(parentId);
-        if (known != null) {
-            return known;
-        }
-        return groupsById.computeIfAbsent(parentId, this::loadCompanyOrIdOnly);
-    }
-
-    private Company loadCompanyOrIdOnly(String companyId) {
-        try {
-            Company company = readCompany(companyId);
-            if (StringUtils.isBlank(company.getId())) {
-                company.setId(companyId);
-            }
-            return company;
-        } catch (Exception e) {
-            LOGGER.warn("Failed to load company details for: {}, keeping its id only", companyId);
-            return new Company(companyId, null);
-        }
-    }
-
-    private Company readCompany(String companyId) throws Exception {
-        String companyJson = companyLoader.loadCompany(companyId);
-        return serialisationService.jsonMapper().readValue(companyJson, Company.class);
-    }
-
-    private void indexName(String name, String canonicalName) {
+    private void indexName(BrandIndex built, String name, String canonicalName) {
         String normalized = sanitizeBrand(name);
         if (StringUtils.isNotBlank(normalized)) {
-            canonicalByIndexedName.put(normalized, canonicalName);
+            built.canonicalByIndexedName().put(normalized, canonicalName);
         }
     }
 
@@ -648,12 +679,87 @@ public class BrandService {
     }
 
     public Map<String, Brand> getBrandsByName() {
-        return Map.copyOf(brandsByName);
+        return Map.copyOf(index.brandsByName());
     }
 
     /**
      * A {@code manufacturers} entry with its loaded company.
      */
     private record CategoryManufacturer(BrandManufacturer declaration, Company company) {
+    }
+
+    /**
+     * Reads the companies of one load of the referential, each file once.
+     */
+    private final class CompanyReader {
+
+        private final CompanyLoader loader;
+        private final BrandIndex previous;
+        private final Map<String, Optional<Company>> read = new HashMap<>();
+
+        CompanyReader(CompanyLoader loader, BrandIndex previous) {
+            this.loader = loader;
+            this.previous = previous;
+        }
+
+        /**
+         * @return the company, that of the index in service when its file cannot be read, empty when there is none
+         */
+        Optional<Company> read(String companyId) {
+            return read.computeIfAbsent(companyId, this::load);
+        }
+
+        Company readOrIdOnly(String companyId) {
+            return read(companyId).orElseGet(() -> new Company(companyId, null));
+        }
+
+        private Optional<Company> load(String companyId) {
+            try {
+                Company company = serialisationService.jsonMapper().readValue(loader.loadCompany(companyId), Company.class);
+                if (StringUtils.isBlank(company.getId())) {
+                    company.setId(companyId);
+                }
+                return Optional.of(company);
+            } catch (Exception e) {
+                Optional<Company> known = Optional.ofNullable(previous).map(current -> current.company(companyId));
+                LOGGER.warn("Failed to load company details for: {}, {}", companyId,
+                        known.isPresent() ? "keeping the previous ones" : "fallback to basic company details");
+                return known;
+            }
+        }
+    }
+
+    /**
+     * Everything read from one version of the referential. Filled by {@link #buildIndex} before it is published, then
+     * only read, except {@code displayedSitesByBrandAndVertical}, a cache computed on demand from the rest.
+     */
+    private record BrandIndex(BrandReferential referential, Map<String, Brand> brandsByName,
+            Map<String, String> canonicalByIndexedName, Map<String, List<BrandSourceEvidence>> evidenceByCanonicalName,
+            Map<String, Company> companiesById, Map<String, Company> groupsById,
+            Map<String, List<CategoryManufacturer>> manufacturersByCanonicalName,
+            Map<String, List<ServiceBarometerRating>> serviceBarometerByCanonicalName,
+            Map<String, List<ManufacturingSite>> displayedSitesByBrandAndVertical) {
+
+        BrandIndex(BrandReferential referential) {
+            this(referential, new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(),
+                    new HashMap<>(), new HashMap<>(), new ConcurrentHashMap<>());
+        }
+
+        /** @return the reviewed brand of a normalized name or synonym, {@code null} when unknown */
+        Brand brand(String normalizedName) {
+            String canonical = canonicalByIndexedName.get(normalizedName);
+            return canonical == null ? null : brandsByName.get(canonical);
+        }
+
+        /** @return the company of a brand or a group, {@code null} when unknown */
+        Company company(String companyId) {
+            Company company = companiesById.get(companyId);
+            return company == null ? groupsById.get(companyId) : company;
+        }
+
+        Company groupOf(Company manufacturer) {
+            String parentId = manufacturer.getParentCompanyId();
+            return StringUtils.isBlank(parentId) ? null : company(parentId);
+        }
     }
 }

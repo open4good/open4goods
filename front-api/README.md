@@ -660,7 +660,9 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
 - **Known brand**: a brand with at least one rated product in an enabled vertical, inside the referential or not
   (the ranking links every ranked brand). Any other slug answers 404, a referential brand without rated product
   included. Two names giving the same slug: the first in alphabetical order is served and the collision is logged.
-- Cache: the scores come from the `BrandScoreService` cache; responses are `public, max-age=3600`.
+- Cache: the scores come from the `BrandScoreService` cache; responses are `public, max-age=3600`. The brand
+  referential is downloaded again every day at 11:30 (`brand.reload-cron`, GOU-4967): companies, sites, notes and
+  articles follow at once, the canonical names of the ranking and of the slugs at the next score refresh (2 h at most).
 
 ## Merchant domains count
 
