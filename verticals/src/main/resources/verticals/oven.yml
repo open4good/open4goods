@@ -844,6 +844,24 @@ excludingTokensFromCategoriesMatching:
   - HOLZHERD
   - GASTRONOMIE
 
+# Title rule (GOU-4944): the vertical is dropped when more than half of the distinct offer names (upper case, no accent)
+# contain one of these Java regular expressions, unless the EPREL group belongs to the vertical. Commercial cooking
+# (outside Regulation 65/2014) is filed by merchants under the built-in ovens: "fourneau" ranges, gastronorm (GN) and
+# baker (600 x 400) sizes, brands that only sell to professionals; so are wood and forge ovens and mini-ovens.
+# Replay: verticals/README.md.
+excludingPatternsFromTitles:
+  - '\bFOURNEAUX?\b'
+  # Not "cuisson professionnelle", said of household ovens.
+  - '\bPROFESSIONNEL\b'
+  - '\bGN ?[12] ?/ ?[1-9]\b'
+  - '\b[12]/[1-9] ?GN\b'
+  - '\b600 ?X ?400\b'
+  - '\b(BARTSCHER|BUFFALO|HENDI|INOXTREND|MODULINE|STALGAST)\b'
+  - '\bFOUR A BOIS\b'
+  - '\bFOUR DE FORGE'
+  # Some merchants call a 65 or 72 L built-in oven a "mini four".
+  - '^(?!.*\b([5-9]\d|1\d\d) ?(L|LITRES?)\b).*\bMINI[- ]?FOUR\b'
+
 # Icecat categories matched by id, whatever the language of their name (GOU-4372). The Icecat names under
 # matchingCategories."icecat.biz.yml" stay for the products completed before GOU-3919, which have no id yet.
 # 2286 is "FOURS" in the French Icecat feed (prod index, 2026-12-17).
@@ -907,8 +925,6 @@ matchingCategories:
     - "ELECTROMENAGER > CUISSON > MINI-FOUR"
   rueducommerce.fr:
     - "FOUR"
-  # The short format of the feed (chain alone) is left out on purpose (GOU-4935, 2026-12-23):
-  # a third of the products gained in the replay are out of scope (commercial cookers and convection ovens).
   ManoMano FR:
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR CHALEUR TOURNANTE | FOUR CHALEUR TOURNANTE"
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR GRILL | MINI FOUR GRILL"
@@ -916,6 +932,11 @@ matchingCategories:
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL | FOUR TRADITIONNEL"
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR VAPEUR | FOUR VAPEUR"
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > PETIT ELECTROMENAGER > APPAREIL DE CUISSON > FOUR A PIZZA ELECTRONIQUE | FOUR A PIZZA ELECTRONIQUE"
+    # Short format of the built-in categories, opened after the title exclusions above (GOU-4944). Not the mini-ovens
+    # nor the pizza ovens: their categories are excluded above (GOU-3285).
+    - "ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR CHALEUR TOURNANTE"
+    - "ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL"
+    - "ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR VAPEUR"
   manomano.fr:
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR CHALEUR TOURNANTE | FOUR CHALEUR TOURNANTE"
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR GRILL | MINI FOUR GRILL"

@@ -740,8 +740,18 @@ excludingPatternsFromTitles:
   - '^(?!.*\b(POUR|DE) CHAMBRE\b).*\bGLACIERE\b'
   - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITRES?)\b).*\bCOSMETIQUE'
   - '\bSKINCARE\b'
-  - '\b12 ?(/ ?24 ?)?V(OLTS?)?\b'
+  - '\b12 ?(/ ?24 ?)?V(OLTS?| ?DC?)?\b'
   - '\bVOITURE\b'
+  # Passed through the replay of the short ManoMano format (GOU-4944): medicine coolers, beauty fridges that do not say
+  # "cosmetique", thermoelectric boxes that cool and heat, portable fridges.
+  - '\bINSULINE\b'
+  - '\bMEDICAMENTS?\b'
+  - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(BEAUTE|BEAUTY|MAQUILLAGE)\b'
+  - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(REFROID\w+|FROID)( ET( DE)?|/)? ?(RE)?CHAU'
+  - '\b9 ?V ?/ ?2[234]0 ?V\b'
+  # From 40 L, "portable" is a merchant word for a mini-bar, unless the title says "portable a compresseur" (cool box).
+  - '^(?!.*\b([4-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(REFRIGERATEUR|FRIGO) PORTABLE\b'
+  - '\b(REFRIGERATEUR|FRIGO) PORTABLE A COMPRESSEUR\b'
   # Professional refrigeration (CHR), Regulation 2015/1094 (GOU-3468, decision ba8b2337 on GOU-3059). The merchant
   # categories already vote against it (FROID CHR, BUFFET REFRIGERE...), but other merchants file the same products
   # under a plain "REFRIGERATEUR" and outvote them. "Refrigerateur armoire" and "table top" stay: the type comes
@@ -755,6 +765,9 @@ excludingPatternsFromTitles:
   - '\bDESSERTE\b'
   - '\bARRIERE[- ]BAR\b'
   - '\bGN ?[12] ?/ ?[1-9]\b'
+  # GOU-4944: "Refrigerateur professionnel", "Armoire semi professionnel positive", pastry cabinets.
+  - '\b(REFRIGERATEUR|FRIGO|ARMOIRE)( ARMOIRE)? (SEMI[- ])?PROFESSIONNEL'
+  - '\bARMOIRE (FRIGORIFIQUE|PATISSIERE)\b'
   # CHR brands, only for the products whose titles name no type above (5 on 2026-12-03). Not Tefcold or Casselin:
   # their mini-bars and wine coolers fall under Regulation 2019/2016.
   - '\b(POLAR|COMBISTEEL|VIRTUS)\b'
@@ -831,10 +844,10 @@ matchingCategories:
     - "ELECTROMENAGER | ELECTROMENAGER > FROID > MINI-BAR – MINI FRIGO POUR BOISSON – FRIGO USB | FROID | MINI-BAR – MINI FRIGO POUR BOISSON – FRIGO USB"
     - "ELECTROMENAGER | ELECTROMENAGER > FROID > REFRIGERATEUR AMERICAIN | FROID | REFRIGERATEUR AMERICAIN"
     - "ELECTROMENAGER | ELECTROMENAGER > FROID > REFRIGERATEUR COMBINE | FROID | REFRIGERATEUR COMBINE"
-  # The short format of the feed (chain alone) is left out on purpose (GOU-4935, 2026-12-23):
-  # 8 to 13 % of the products gained in the replay are out of scope (commercial, cosmetic, not a refrigerator).
   ManoMano FR:
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR | REFRIGERATEUR"
+    # Short format of the same category, opened after the title exclusions above (GOU-4944).
+    - "ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR"
   icecat.biz.yml:
     - "REFRIGERATEURS-CONGELATEURS"
     - "FRIGOS AMERICAINS"

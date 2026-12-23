@@ -706,6 +706,11 @@ technicalFilters:
 matchingIcecatCategoryIds:
   - 1324
 
+# Commercial dishwashers (GOU-4944): outside Regulation 2019/2017, and other merchants file them as household ones.
+# The category votes against the vertical; an EPREL-registered product keeps it (GOU-1700).
+excludingTokensFromCategoriesMatching:
+  - LAVE-VAISSELLE PROFESSIONNEL
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
@@ -748,9 +753,8 @@ matchingCategories:
   ManoMano FR:
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-VAISSELLE | LAVE-VAISSELLE"
     - "ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-VAISSELLE | LAVE-VAISSELLE"
-    - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > MATERIEL PROFESSIONNEL DE CUISINE > EQUIPEMENT DE LAVAGE > LAVE-VAISSELLE PROFESSIONNEL | LAVE-VAISSELLE PROFESSIONNEL"
     # Short format of the same categories (GOU-4935): the feed moved to the chain alone, read in production on 2026-12-23.
-    # Not "... > LAVE-VAISSELLE PROFESSIONNEL": glass rinsers, sinks and commercial dishwashers in the replay.
+    # Not "... > LAVE-VAISSELLE PROFESSIONNEL", excluded above (GOU-4944).
     - "ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-VAISSELLE"
   cdiscount.com:
     - "ELECTROMENAGER | ELECTROMENAGER > LAVAGE-SECHAGE > LAVE-VAISSELLE | LAVAGE-SECHAGE | LAVE-VAISSELLE"

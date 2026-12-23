@@ -49,6 +49,10 @@ class ManoManoShortCategoriesTest {
 			"air-conditioner; 464 | HEATING & COOLING; PLOMBERIE CHAUFFAGE > CLIMATISEUR ET VENTILATEUR > CLIMATISEUR MOBILE > CLIMATISEUR MOBILE SILENCIEUX",
 			"air-conditioner; 464 | HEATING & COOLING; PLOMBERIE CHAUFFAGE > CLIMATISEUR ET VENTILATEUR > CLIMATISEUR MOBILE > CLIMATISEUR MOBILE REVERSIBLE",
 			"dishwasher; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-VAISSELLE",
+			"refrigerator; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR",
+			"oven; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR CHALEUR TOURNANTE",
+			"oven; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL",
+			"oven; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR VAPEUR",
 			"washing-machine; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > GROS ELECTROMENAGER > LAVE-LINGE",
 			"tv; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED",
 			"tv; 426 | GENERAL HOUSEHOLD; ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV AMBILIGHT" })
@@ -89,14 +93,31 @@ class ManoManoShortCategoriesTest {
 		assertThat(classify(categories, titles)).isEqualTo("air-conditioner");
 	}
 
-	/** Air coolers are out of scope; the others are left out by the replay of GOU-4935 (more than 10 % out of scope). */
+	/** Air coolers, mini-ovens and pizza ovens are out of scope (GOU-3285). */
 	@Test
 	void shortCategoriesLeftOut() {
 		assertThat(classify(AIR_CONDITIONERS + "RAFRAICHISSEUR D'AIR")).isNull();
-		assertThat(classify(
-				"ELECTROMENAGER > MATERIEL PROFESSIONNEL DE CUISINE > EQUIPEMENT DE LAVAGE > LAVE-VAISSELLE PROFESSIONNEL"))
+		assertThat(classify("ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR GRILL")).isNull();
+		assertThat(classify("ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR CHALEUR TOURNANTE")).isNull();
+		assertThat(classify("ELECTROMENAGER > PETIT ELECTROMENAGER > APPAREIL DE CUISSON > FOUR A PIZZA ELECTRONIQUE"))
 				.isNull();
-		assertThat(classify("ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL")).isNull();
-		assertThat(classify("ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR")).isNull();
+	}
+
+	/** Commercial dishwashers (GOU-4944): neither format matches, and the category outvotes another merchant. */
+	@Test
+	void professionalDishwashersAreNotDishwashers() {
+		String chain = "ELECTROMENAGER > MATERIEL PROFESSIONNEL DE CUISINE > EQUIPEMENT DE LAVAGE > LAVE-VAISSELLE PROFESSIONNEL";
+		String longFormat = "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | " + chain + " | LAVE-VAISSELLE PROFESSIONNEL";
+		for (String category : List.of(chain, longFormat)) {
+			assertThat(classify(category)).isNull();
+			Map<String, String> categories = new LinkedHashMap<>();
+			categories.put(MANOMANO, category);
+			categories.put("RueDuCommerce FR", "LAVE-VAISSELLE");
+			// Casselin 3611630000918
+			List<String> titles = List.of("Lave Vaisselle Professionnel - Panier 500x500 Mm - 3,6 Kw - Casselin");
+			assertThat(classify(categories, titles)).isNull();
+			assertThat(service.getVerticalForProduct(categories, titles, "dishwashers2019").getId())
+					.as("registered in EPREL").isEqualTo("dishwasher");
+		}
 	}
 }
