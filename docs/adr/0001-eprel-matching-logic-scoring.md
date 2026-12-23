@@ -365,3 +365,26 @@ compatible brand. Only the curated table can then match the product.
 GOU-4229 (14/12/2026): a code that is one unit of the selected record (its model split at commas, semicolons and
 spaced slashes) is not a conflict. The learned model `AS25S2SF1FA-BH / 1U25S2SM1FA` (Haier, 734350) gave the code
 `1U25S2SM1FA`, the outdoor unit registered alone (60698), and the split lost its record.
+
+## Amendment (GOU-4943, 23/12/2026): codes shared by several models
+
+Electro Depot registers `<article number> <model> <finish code>` (`978931 WF 714 A W566C`,
+`10012651 WD 12814 A/E W566C`) and its product feed often gives the finish code alone. Before GOU-3278 that code found
+the record of any model of the range; the aggregation then copied the model of the record on the product, and the exact
+search found the same record again at each batch. Codes of 7 characters (`WAD929C`) still matched at random.
+
+Switch `eprel-matching.shared-code-guard` (default `true`):
+
+1. A code is shared when at least two models of the brand carry it, in whole words, after different texts
+   (`SharedModelCodes`). A code at the start of the models is left out (`QW-NI15I47D34X-FR`/`-IT` are variants of one
+   model, settled by the suffix rules), as is a code that is itself a registered model. The codes come from the EPREL
+   models of the brand in the groups of the vertical; there is no list of codes or brands. Split system groups are left
+   out: a unit belongs to several systems there.
+2. A shared code is not searched and proves nothing. Among the models that carry it, the offer titles must name exactly
+   one in full, article number left out, separators ignored. None or several give no match. The same model under two
+   article numbers (`10001406` and `992210 14S40 B WAD929C`) counts as several.
+3. A product model equal to one of these EPREL models is forgotten when the titles do not name it and no other
+   reference of the product holds it. Such a product is searched again at the next batch, without waiting for its
+   refresh day. A record that names the GTIN of the product is never questioned.
+
+A brand borrowed from the EPREL record counts to refuse a shared code, but gives no new match unless a title names it.

@@ -13,7 +13,7 @@ tv, dishwasher, refrigerator, air-conditioner). Verdicts: 63 correct, 4 wrong, 3
 | `observed` | EPREL number attached in `products-moustik` on 30/11/2026 |
 | `expected` | number expected with the switches of `application.yml` (`null`: rejected) |
 | `pendingLever` | lever of the GOU-3271 analysis expected to fix a wrong match; until then the case keeps `observed` |
-| `revisedBy` | issue and reason when a match gets a more exact record (`expected` differs from `observed`): the Mitsubishi dual split (GOU-3279), the French Sharp record (GOU-3282) |
+| `revisedBy` | issue and reason when a match gets a more exact record (`expected` differs from `observed`): the Mitsubishi dual split (GOU-3279), the French Sharp record (GOU-3282), the Valberg model named by its title (GOU-4943) |
 | `product` | catalogue input: GTIN, brand, model, alternate models, MPN, SKU, offer titles |
 | `searchTier`, `candidates` | search strategy and EPREL numbers it returned |
 

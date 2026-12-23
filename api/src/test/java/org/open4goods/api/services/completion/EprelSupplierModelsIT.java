@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.EprelMatchingProperties;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.product.Product;
 import org.open4goods.services.eprelservice.config.EprelServiceProperties;
 import org.open4goods.services.eprelservice.service.EprelSearchService;
 import org.open4goods.testsupport.SharedElasticsearch;
@@ -37,6 +38,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 class EprelSupplierModelsIT {
 
     private static final String SMARTPHONES = "smartphonestablets20231669";
+    private static final String WASHERS = "washingmachines2019";
+    private static final String WASHER_DRIERS = "washerdriers2019";
 
     static ElasticsearchOperations operations;
     static EprelSearchService service;
@@ -65,7 +68,9 @@ class EprelSupplierModelsIT {
                 withdrawn,
                 record("2466010", "GOODTEL", "G7", SMARTPHONES),
                 record("2083217", "OUKITEL", "G7", "lightsources"),
-                record("2368936", "ulefone", "Armor X31 Pro", SMARTPHONES)));
+                record("2368936", "ulefone", "Armor X31 Pro", SMARTPHONES),
+                record("1450128", "VALBERG", "978931 WF 714 A W566C", WASHERS),
+                record("2459082", "VALBERG", "10012651 WD 12814 A/E W566C ", WASHER_DRIERS)));
         operations.indexOps(EprelProduct.class).refresh();
         service = new EprelSearchService(operations, new EprelServiceProperties());
     }
@@ -116,6 +121,23 @@ class EprelSupplierModelsIT {
         assertThat(service.searchByRegistrationNumber("2083217", List.of(SMARTPHONES))).isEmpty();
         assertThat(service.searchByRegistrationNumber("2648999", List.of(SMARTPHONES))).as("withdrawn").isEmpty();
         assertThat(service.searchByRegistrationNumber("1", List.of(SMARTPHONES))).isEmpty();
+    }
+
+    /**
+     * GOU-4943: the wrong record a finish code gave is replaced by the one the title names, read by prefix because EPREL
+     * keeps the trailing space of some models (added here to 2459082).
+     */
+    @Test
+    void replacesTheMatchOfAFinishCodeByTheModelOfTheTitle() {
+        Product product = EprelTitleReferenceMatchingTest.valbergAsInProd("3497670126517",
+                "Lave-linge Sechant 12 Kg / 8 Kg Valberg Wd 12814 A/e W566c");
+
+        EprelTitleReferenceMatchingTest.service(new EprelMatchingProperties(), service)
+                .processProduct(EprelTitleReferenceMatchingTest.washers(), product);
+
+        assertThat(product.getExternalIds().getEprel()).isEqualTo("2459082");
+        assertThat(product.getEprelDatas().getProductGroup()).isEqualTo(WASHER_DRIERS);
+        assertThat(product.model()).isEqualTo("W566C");
     }
 
     private static EprelProduct record(String number, String supplier, String model, String group) {

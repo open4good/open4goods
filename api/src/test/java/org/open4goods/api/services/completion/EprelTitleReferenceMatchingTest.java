@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -50,6 +50,8 @@ class EprelTitleReferenceMatchingTest {
 	private static final String DISPLAYS = "electronicdisplays";
 	private static final String FRIDGES = "refrigeratingappliances2019";
 	private static final String DISHWASHERS = "dishwashers2019";
+	private static final String WASHERS = "washingmachines2019";
+	private static final String WASHER_DRIERS = "washerdriers2019";
 
 	private static final List<EprelProduct> RECORDS = List.of(
 			record("2383628", "OUKITEL", "C1", SMARTPHONES, 2386067L),
@@ -91,7 +93,18 @@ class EprelTitleReferenceMatchingTest {
 			record("900601", "DOOGEE", "Blade10", SMARTPHONES, 900601L),
 			record("900602", "DOOGEE", "Blade10 Pro", SMARTPHONES, 900602L),
 			// Synthetic: a wine cooler whose catalogue MODEL is one of its titles (GOU-3413, 02/12).
-			record("900701", "CREATE", "WCR XL45", FRIDGES, 900701L));
+			record("900701", "CREATE", "WCR XL45", FRIDGES, 900701L),
+			// Electro Depot: article number, model, finish code of the range (GOU-4943, eprel-products prod, 23/12/2026).
+			record("1450128", "VALBERG", "978931 WF 714 A W566C", WASHERS, 1452118L),
+			record("2458538", "VALBERG", "10011546 WF 714 A-30 F W566C", WASHERS, 2460972L),
+			record("2459082", "VALBERG", "10012651 WD 12814 A/E W566C", WASHER_DRIERS, 2461488L),
+			record("2188800", "VALBERG", "992246 WD 8614 A-10/D W566C", WASHER_DRIERS, 2191054L),
+			record("880278", "VALBERG", "971683 WF 714 B B566C", WASHERS, 880278L),
+			record("2011265", "VALBERG", "988864 10S49 D WAD929C", DISHWASHERS, 2011265L),
+			record("2203334", "VALBERG", "10001405 12S47 D KAD929C ", DISHWASHERS, 2203334L),
+			record("1440123", "VALBERG", "978217 FBI 14S40 B KAD929C", DISHWASHERS, 1440123L),
+			record("2203336", "VALBERG", "10001406 14S40 B WAD929C", DISHWASHERS, 2203336L),
+			record("2203337", "VALBERG", "992210 14S40 B WAD929C", DISHWASHERS, 2203337L));
 
 	@Test
 	void oukitelG7IsReadInItsTitleBesideTheBrand() {
@@ -268,13 +281,13 @@ class EprelTitleReferenceMatchingTest {
 
 	@Test
 	void failedBrandModelReadLeavesTheProductUnmatchedAndIsNotKept() {
-		AtomicInteger failures = new AtomicInteger(1);
+		AtomicBoolean failing = new AtomicBoolean(true);
 		EprelCompletionService service = service(matching(p -> {
 		}), new FrozenEprelSearchService(RECORDS) {
 			@Override
 			public Optional<List<EprelProduct>> searchModelsBySupplier(Collection<String> suppliers,
 					Collection<String> eprelCategories, int limit) {
-				if (failures.getAndDecrement() > 0) {
+				if (failing.get()) {
 					throw new IllegalStateException("Result window is too large");
 				}
 				return super.searchModelsBySupplier(suppliers, eprelCategories, limit);
@@ -284,6 +297,7 @@ class EprelTitleReferenceMatchingTest {
 		Product second = product("6941749863065", "OUKITEL", "GO/256", "Smartphone Oukitel G6 robuste 8 Go/256 Go");
 
 		service.processProduct(vertical(SMARTPHONES), first);
+		failing.set(false);
 		service.processProduct(vertical(SMARTPHONES), second);
 
 		assertThat(first.getExternalIds().getEprel()).isNull();
@@ -302,6 +316,157 @@ class EprelTitleReferenceMatchingTest {
 
 		assertThat(on.searchSignature(vertical, product)).isNotEqualTo(off.searchSignature(vertical, product));
 		assertThat(on.searchSignature(vertical, withoutTitles)).isEqualTo(off.searchSignature(vertical, withoutTitles));
+	}
+
+	@Test
+	void finishCodeOfTheRangeKeepsTheRecordOfAnotherModelWithTheGuardOff() {
+		Product product = valbergAsInProd("3497670126517",
+				"Lave-linge Sechant 12 Kg / 8 Kg Valberg Wd 12814 A/e W566c");
+
+		completeWasher(product, matching(p -> p.setSharedCodeGuard(false)));
+
+		assertThat(product.getExternalIds().getEprel()).as("the learned model finds its own record again")
+				.isEqualTo("1450128");
+	}
+
+	@Test
+	void titleNamesTheModelBehindTheFinishCode() {
+		Product washerDrier = valbergAsInProd("3497670126517",
+				"Lave-linge Sechant 12 Kg / 8 Kg Valberg Wd 12814 A/e W566c");
+		Product otherSeparators = valbergAsInProd("3497679922462",
+				"Lave-linge Sechant 8 Kg / 6 Kg Valberg Wd 8614 A-10/d W566c",
+				"Lave-linge Sechant 8 Kg / 6 Kg Valberg Wd 8614 A 10/d W566c");
+		Product longerSibling = valbergAsInProd("3497670115467", "Lave-linge hublot VALBERG WF714A-30FW566C",
+				"Lave-linge Hublot 7 Kg Valberg Wf 714 A-30 F W566c");
+		longerSibling.getExternalIds().getMpn().add("WF714A-30FW566C");
+
+		List.of(washerDrier, otherSeparators, longerSibling).forEach(p -> completeWasher(p, matching(m -> {
+		})));
+
+		assertThat(washerDrier.getExternalIds().getEprel()).isEqualTo("2459082");
+		assertThat(washerDrier.getEprelDatas().getProductGroup()).isEqualTo(WASHER_DRIERS);
+		assertThat(washerDrier.model()).as("the model of the wrong record is forgotten").isEqualTo("W566C");
+		assertThat(otherSeparators.getExternalIds().getEprel()).isEqualTo("2188800");
+		assertThat(longerSibling.getExternalIds().getEprel()).as("not WF 714 A").isEqualTo("2458538");
+	}
+
+	@Test
+	void finishCodeAloneRemovesTheStoredMatch() {
+		Product product = valbergAsInProd("3497670126518", "Lave-linge Hublot 10kg Valberg Wf 1014 A-10 W566c");
+		EprelCompletionService service = service(matching(p -> {
+		}));
+		product.getDatasourceCodes().put(EprelCompletionService.EPREL_DS_NAME, System.currentTimeMillis());
+
+		assertThat(service.shouldProcess(washers(), product)).as("without waiting for the refresh day").isTrue();
+		service.processProduct(washers(), product);
+
+		assertThat(product.getExternalIds().getEprel()).isNull();
+		assertThat(product.getEprelDatas()).isNull();
+		assertThat(product.model()).isEqualTo("W566C");
+		assertThat(service.shouldProcess(washers(), product)).as("settled until the next refresh").isFalse();
+	}
+
+	@Test
+	void matchNamedByTheTitleIsKeptAndNotSearchedAgain() {
+		Product product = valbergAsInProd("3497670126519", "Lave-linge Hublot 7 Kg Valberg Wf 714 A W566c");
+		EprelCompletionService service = service(matching(p -> {
+		}));
+
+		service.processProduct(washers(), product);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("1450128");
+		assertThat(product.model()).isEqualTo("978931 WF 714 A W566C");
+		assertThat(service.shouldProcess(washers(), product)).isFalse();
+	}
+
+	@Test
+	void brandBorrowedFromTheWrongRecordDoesNotProtectIt() {
+		Product product = valbergAsInProd("3497670126517",
+				"Lave-linge Sechant 12 Kg / 8 Kg Valberg Wd 12814 A/e W566c");
+		product.getAkaBrands().clear();
+		assertThat(product.isBrandOnlyFromEprel()).isTrue();
+
+		completeWasher(product, matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2459082");
+	}
+
+	@Test
+	void codeOfOneModelOnlyStillMatches() {
+		// WAD929C is shared, KAD929C too; without its sibling, a long code still proves its only record.
+		Product product = product("3497670014050", "VALBERG", "KAD929C", "Lave-vaisselle 12 Couverts Valberg");
+		List<EprelProduct> single = RECORDS.stream()
+				.filter(r -> !"1440123".equals(r.getEprelRegistrationNumber())).toList();
+		FrozenEprelSearchService containing = new FrozenEprelSearchService(single) {
+			@Override
+			public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories) {
+				return searchByModelContaining(models, eprelCategories);
+			}
+		};
+
+		service(matching(p -> {
+		}), containing).processProduct(vertical(DISHWASHERS), product);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2203334");
+	}
+
+	@Test
+	void sharedCodeIsNoEvidenceForAProductWithoutBrand() {
+		FrozenEprelSearchService containing = new FrozenEprelSearchService(RECORDS) {
+			@Override
+			public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories) {
+				return searchByModelContaining(models, eprelCategories);
+			}
+		};
+		Product named = product("3497670014050", "", "KAD929C",
+				"Lave-vaisselle 12 Couverts 60 Cm Valberg 12s47 D Kad929c");
+		Product unnamed = product("3497670014051", "", "KAD929C", "Lave-vaisselle 12 Couverts Kad929c");
+
+		EprelCompletionService service = service(matching(p -> {
+		}), containing);
+		service.processProduct(vertical(DISHWASHERS), named);
+		service.processProduct(vertical(DISHWASHERS), unnamed);
+
+		assertThat(named.getExternalIds().getEprel()).as("trailing space of the record ignored").isEqualTo("2203334");
+		assertThat(unnamed.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void sameModelUnderTwoArticleNumbersIsNotGuessed() {
+		Product product = product("3497670014067", "VALBERG", "WAD929C",
+				"Lave-vaisselle 14 Couverts Valberg 14s40 B Wad929c");
+
+		assertThat(complete(product, DISHWASHERS, matching(p -> {
+		})).getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void modelHeldByAnotherReferenceOfTheProductIsKept() {
+		Product product = valbergAsInProd("3497670126520", "Lave-linge Valberg 7 Kg");
+		product.getExternalIds().getMpn().add("WF714A-W566C");
+
+		completeWasher(product, matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("1450128");
+	}
+
+	@Test
+	void sharedCodesFollowDifferentTextsAndAreNotModels() {
+		SharedModelCodes codes = SharedModelCodes.of(List.of("978931 WF 714 A W566C", "10012651 WD 12814 A/E W566C",
+				"971683 WF 714 B B566C", "QW-NI15I47D34X-FR", "QW-NI15I47D34X-IT", "CA6 N3B3HTX", "CA7 N3B3HTX",
+				"N3B3HTX"));
+
+		assertThat(codes.models("w566c")).containsExactlyInAnyOrder("978931 WF 714 A W566C",
+				"10012651 WD 12814 A/E W566C");
+		assertThat(codes.models("B566C")).as("one model").isEmpty();
+		assertThat(codes.models("NI15I47D34X")).as("variants after one text").isEmpty();
+		assertThat(codes.models("N3B3HTX")).as("a registered model").isEmpty();
+		assertThat(codes.withoutSharedCodes(List.of("W566C", "B566C"))).containsExactly("B566C");
+		assertThat(SharedModelCodes.withoutArticleNumber("10018444 - 14S44 C WAD929C3")).isEqualTo("14S44 C WAD929C3");
+		assertThat(SharedModelCodes.withoutArticleNumber("10011182_HI3231HD-EL")).isEqualTo("HI3231HD-EL");
+		assertThat(SharedModelCodes.withoutArticleNumber("WF 714 A W566C")).isEqualTo("WF 714 A W566C");
 	}
 
 	@Test
@@ -376,10 +541,34 @@ class EprelTitleReferenceMatchingTest {
 		when(apiProperties.logsFolder()).thenReturn(System.getProperty("java.io.tmpdir"));
 		when(apiProperties.aggLogLevel()).thenReturn(Level.WARN);
 		when(apiProperties.getEprelMatching()).thenReturn(matching);
+		when(apiProperties.getEprelRefreshDays()).thenReturn(2);
+		when(apiProperties.getEprelMissRefreshDays()).thenReturn(7);
 		AggregationFacadeService aggregationFacade = mock(AggregationFacadeService.class);
 		when(aggregationFacade.getStandardAggregator()).thenReturn(mock(StandardAggregator.class));
 		return new EprelCompletionService(mock(VerticalsConfigService.class), mock(ProductRepository.class),
 				apiProperties, search, aggregationFacade);
+	}
+
+	/** Electro Depot product as in products-moustik (prod, 23/12/2026): the wrong record gave it its model. */
+	static Product valbergAsInProd(String gtin, String... offerNames) {
+		Product product = product(gtin, "VALBERG", "978931 WF 714 A W566C", offerNames);
+		product.getAkaBrands().put("electrodepot.fr", "VALBERG");
+		product.getAkaModels().add("W566C");
+		EprelProduct wrong = RECORDS.stream().filter(r -> "1450128".equals(r.getEprelRegistrationNumber())).findFirst()
+				.orElseThrow();
+		product.setEprelDatas(wrong);
+		product.getExternalIds().setEprel(wrong.getEprelRegistrationNumber());
+		return product;
+	}
+
+	static VerticalConfig washers() {
+		VerticalConfig vertical = new VerticalConfig();
+		vertical.setEprelGroupNames(List.of(WASHERS, WASHER_DRIERS));
+		return vertical;
+	}
+
+	private static void completeWasher(Product product, EprelMatchingProperties matching) {
+		service(matching).processProduct(washers(), product);
 	}
 
 	private static Product complete(Product product, String eprelGroup, EprelMatchingProperties matching) {
@@ -437,7 +626,9 @@ class EprelTitleReferenceMatchingTest {
 
 		@Override
 		public List<EprelProduct> searchByModelPrefix(String modelPrefix, Collection<String> eprelCategories) {
-			return List.of();
+			String prefix = modelPrefix.trim().toLowerCase(Locale.ROOT);
+			return inGroups(eprelCategories)
+					.filter(r -> r.getModelIdentifier().toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
 		}
 
 		/** Lucene regexp of the GOU-3640 fallback, on the lowercase model as the keyword query does. */
@@ -460,6 +651,13 @@ class EprelTitleReferenceMatchingTest {
 					.filter(r -> suppliers.stream().anyMatch(s -> s.equalsIgnoreCase(r.getSupplierOrTrademark().trim())))
 					.toList();
 			return records.size() > limit ? Optional.empty() : Optional.of(records);
+		}
+
+		/** The last tier of {@link EprelSearchService#search(String, List, Collection)}: {@code *model*}. */
+		List<EprelProduct> searchByModelContaining(List<String> models, Collection<String> eprelCategories) {
+			return models.stream().map(model -> inGroups(eprelCategories).filter(r -> r.getModelIdentifier()
+					.toLowerCase(Locale.ROOT).contains(model.toLowerCase(Locale.ROOT))).toList())
+					.filter(found -> !found.isEmpty()).findFirst().orElse(List.of());
 		}
 
 		private Stream<EprelProduct> inGroups(Collection<String> eprelCategories) {
