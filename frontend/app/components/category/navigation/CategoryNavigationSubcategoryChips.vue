@@ -114,11 +114,6 @@ const overflowCount = computed(() =>
 
 .subcategory-chips__chip--toggle {
   cursor: pointer;
-  opacity: 0.8;
-}
-
-.subcategory-chips__chip--toggle:hover {
-  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

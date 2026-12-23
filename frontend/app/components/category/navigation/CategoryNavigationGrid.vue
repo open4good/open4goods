@@ -1,6 +1,6 @@
 <template>
   <section class="category-navigation-grid">
-    <v-container class="py-12 px-4" max-width="xl">
+    <v-container class="page-column py-12 px-4">
       <div class="category-navigation-grid__header">
         <div>
           <h2 class="text-headline-large font-weight-bold mb-2">
