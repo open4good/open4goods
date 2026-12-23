@@ -2453,6 +2453,18 @@
       "backFallback": "Retour à la catégorie",
       "backAriaFallback": "Revenir à la catégorie précédente"
     },
+    "header": {
+      "landmarks": "Repères",
+      "bestScore": "Meilleure note : {name} ({score}/20)",
+      "bestScoreTie": "Meilleure note à égalité : {name} ({score}/20)",
+      "lowestPrice": "Prix neuf le plus bas : {name} ({price})",
+      "lowestPriceTie": "Prix neuf le plus bas à égalité : {name} ({price})",
+      "bestScoreAndPrice": "Meilleure note ({score}/20) et prix neuf le plus bas ({price}) : {name}",
+      "noNewOffer": "Pas d'offre neuve",
+      "usedFrom": "Occasion dès {price}",
+      "refurbishedFrom": "Reconditionné dès {price}",
+      "viewOffer": "Voir l'offre chez {merchant} : {name}"
+    },
     "alerts": {
       "verticalMismatch": "Ces produits appartiennent à des catégories différentes. Certaines données ne sont pas comparables."
     },

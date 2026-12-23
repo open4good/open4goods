@@ -99,6 +99,13 @@ Props:
 
 - `token`, `placement`, `source`, `url`
 
+### Comparator placement (DA phase 4, lot 6a)
+
+`placement` of `affiliate-click` and `product-redirect` on `/comparer`
+(`pageType: compare`): `compare-header`, the "Voir l'offre" button of a product
+in the header, for its best new offer (GOU-4977). No other merchant link on the
+page.
+
 ### Product page placements (fiche produit v3, 2026-12)
 
 `placement` of `affiliate-click` and `product-redirect` on the product page:

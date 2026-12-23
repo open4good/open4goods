@@ -847,6 +847,10 @@ export default defineNuxtConfig({
       // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
+      // Comparator of the DA phase 4, lot 6 (6a GOU-4977): products header in columns with the merchant links, and the
+      // skeleton of the server render. Off by default (current page); NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=true on
+      // beta only, also read by 6b, removed by 6c.
+      compareHeaderV2Enabled: false,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
