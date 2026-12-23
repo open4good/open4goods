@@ -1,7 +1,9 @@
 package org.open4goods.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -13,7 +15,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -49,10 +53,12 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch.core.BulkRequest;
+import co.elastic.clients.elasticsearch.core.BulkResponse;
 
 /**
- * GOU-4803, GOU-4952: the sweep of the offers of a merchant once a pass validly read all its feeds, against a real Elasticsearch with the
- * production {@code product-mappings.json}. The products are found by {@code price.offerFeedKeys}, then take the newer
+ * GOU-4803, GOU-4952, GOU-4970: the sweep of the offers of a merchant once a pass validly read all its feeds, against
+ * a real Elasticsearch with the production {@code product-mappings.json}. The products are found by {@code price.offerFeedKeys}, then take the newer
  * offer state still in the indexation queue, and the offers of the feed are filtered in memory in {@code price.offers}
  * and {@code price.feedOffers}. A dry run counts and writes nothing; in mode on the expired offers leave the products,
  * whose prices are recomputed and written by the guarded script, which leaves a product changed between the read and
@@ -131,7 +137,7 @@ class FeedReadSweepServiceIT {
 
 	@Test
 	void aDryRunCountsThenOnExpiresTheOffersOfTheFeedAndKeepsConcurrentAndQueuedChanges() throws Exception {
-		FeedReadJournalService journal = journal();
+		FeedReadJournalService journal = journal("darty.yml");
 		// The realtime aggregation queued newer states of two products, not indexed yet (no worker)
 		Product queuedFresh = product(QUEUED_FRESH, QUEUED_LAST_CHANGE,
 				offer("darty.com", 589.0, NOW - HOUR / 2, FEED_A));
@@ -326,7 +332,7 @@ class FeedReadSweepServiceIT {
 	 */
 	@Test
 	void aSweepCutByTheStopOfTheApiRunsAfterTheRestart() throws Exception {
-		FeedReadJournalService journal = journal();
+		FeedReadJournalService journal = journal("darty.yml");
 		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
 		FeedReadSweepService stopped = service(repository, journal, Mode.DRY_RUN);
 		stopped.stop();
@@ -335,6 +341,72 @@ class FeedReadSweepServiceIT {
 
 		assertThat(service(repository, journal, Mode.DRY_RUN).sweepSettledReads(() -> NOW)).singleElement()
 				.satisfies(sweep -> assertThat(sweep.expiredBefore()).isEqualTo(READ));
+	}
+
+	/**
+	 * GOU-4970: the api stops during a write, which fails: the partial sweep is not recorded, and the group is swept
+	 * after the restart.
+	 */
+	@Test
+	void aSweepWhoseWriteIsCutByTheStopOfTheApiRunsAfterTheRestart() throws Exception {
+		List<Long> ids = List.of(3_000_000_000_051L, 3_000_000_000_052L, 3_000_000_000_053L);
+		FeedReadJournalService journal = journalOfExpiredProducts("boulanger.yml", ids);
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+		AtomicReference<FeedReadSweepService> running = new AtomicReference<>();
+		ElasticsearchClient cut = failingBulk(() -> running.get().stop());
+		running.set(service(repository, cut, journal, Mode.ON));
+
+		assertThat(running.get().sweepSettledReads(() -> NOW)).isEmpty();
+		assertThat(running.get().report()).isEmpty();
+		// Called directly: the failure of the write is the cause
+		running.set(service(repository, cut, journal, Mode.ON));
+		assertThatThrownBy(() -> running.get().sweep("boulanger.yml", READ, NOW))
+				.isInstanceOf(CancellationException.class).hasCauseInstanceOf(IOException.class);
+
+		assertThat(service(repository, journal, Mode.ON).sweepSettledReads(() -> NOW)).singleElement()
+				.satisfies(sweep -> assertThat(List.of(sweep.products(), sweep.updated(), sweep.failed()))
+						.containsExactly(3L, 3L, 0L));
+		assertThat(ids).allSatisfy(id -> assertThat(get(id).getPrice().getOffers()).isEmpty());
+	}
+
+	/** A write that fails while the api runs ends the sweep, recorded with its failures: not done again (GOU-4970). */
+	@Test
+	void aSweepWhoseWriteFailsWithoutAStopIsRecorded() throws Exception {
+		FeedReadJournalService journal = journalOfExpiredProducts("rueducommerce.yml",
+				List.of(3_000_000_000_061L, 3_000_000_000_062L, 3_000_000_000_063L));
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+		FeedReadSweepService service = service(repository, failingBulk(() -> { }), journal, Mode.ON);
+
+		List<GroupSweep> sweeps = service.sweepSettledReads(() -> NOW);
+
+		// Ended at its first page of two products
+		assertThat(sweeps).singleElement().satisfies(sweep -> assertThat(
+				List.of(sweep.products(), sweep.updated(), sweep.failed())).containsExactly(2L, 0L, 2L));
+		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
+		FeedReadSweepService restarted = service(repository, journal, Mode.ON);
+		assertThat(restarted.report()).extracting(GroupExpiryReport::lastSweep).containsExactlyElementsOf(sweeps);
+		assertThat(restarted.sweepSettledReads(() -> NOW)).isEmpty();
+	}
+
+	/** The client of the tests, whose bulks fail once the given action has run. */
+	private static ElasticsearchClient failingBulk(Runnable before) {
+		return new ElasticsearchClient(client._transport()) {
+			@Override
+			public BulkResponse bulk(BulkRequest request) throws IOException {
+				before.run();
+				throw new IOException("Connection closed");
+			}
+		};
+	}
+
+	/** Indexes products with one offer of the group, expired by the pass of the returned journal. */
+	private static FeedReadJournalService journalOfExpiredProducts(String group, List<Long> ids) throws Exception {
+		String feedKey = FeedKeys.of(group, URL_A);
+		operations.save(ids.stream()
+				.map(id -> product(id, LAST_CHANGE, offer("merchant.example", 599.0, NOW - 20 * HOUR, feedKey))).toList(),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+		return journal(group);
 	}
 
 	/** Indexation queues without workers: what is queued stays there. */
@@ -346,20 +418,21 @@ class FeedReadSweepServiceIT {
 	}
 
 	/**
-	 * A journal where feed A, the only one of its merchant, has three OK reads of 100 offers, then a valid one started
-	 * at {@link #READ} by a pass.
+	 * A journal where the feed of the group, the only one of its merchant, has three OK reads of 100 offers, then a
+	 * valid one started at {@link #READ} by a pass.
 	 */
-	private static FeedReadJournalService journal() throws Exception {
+	private static FeedReadJournalService journal(String group) throws Exception {
+		String feedKey = FeedKeys.of(group, URL_A);
 		long[] clock = { READ };
 		FeedReadJournalService journal = journal(clock);
-		DataSourceProperties darty = new DataSourceProperties();
-		darty.setDatasourceConfigName("darty.yml");
-		darty.setCsvDatasource(new CsvDataSourceProperties());
-		darty.getCsvDatasource().setDatasourceUrls(Set.of(URL_A));
+		DataSourceProperties datasource = new DataSourceProperties();
+		datasource.setDatasourceConfigName(group);
+		datasource.setCsvDatasource(new CsvDataSourceProperties());
+		datasource.getCsvDatasource().setDatasourceUrls(Set.of(URL_A));
 		for (long start : List.of(NOW - 96 * HOUR, NOW - 72 * HOUR, NOW - 48 * HOUR)) {
-			read(journal, FEED_A, start, null);
+			read(journal, feedKey, start, null);
 		}
-		read(journal, FEED_A, READ, journal.startPass(List.of(darty), List.of(darty)));
+		read(journal, feedKey, READ, journal.startPass(List.of(datasource), List.of(datasource)));
 		return journal;
 	}
 
@@ -408,7 +481,12 @@ class FeedReadSweepServiceIT {
 	}
 
 	private static FeedReadSweepService service(ProductRepository repository, FeedReadJournalService journal, Mode mode) {
-		return new FeedReadSweepService(repository, client, Product.INDEX_ALIAS, 2, mode, journal,
+		return service(repository, client, journal, mode);
+	}
+
+	private static FeedReadSweepService service(ProductRepository repository, ElasticsearchClient writer,
+			FeedReadJournalService journal, Mode mode) {
+		return new FeedReadSweepService(repository, writer, Product.INDEX_ALIAS, 2, mode, journal,
 				new OfferExpiryByFeedRead(mode, 0.7, journal));
 	}
 

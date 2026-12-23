@@ -107,7 +107,7 @@ public class FeedReadSweepService {
 
 	private final JsonStateFile<MeasureFile> measureFile;
 
-	/** Set when the api stops: the running sweep ends at its next page. */
+	/** Set when the api stops: the running sweep ends at its next page, or at its write if it fails. */
 	private volatile boolean stopping;
 
 	/**
@@ -182,7 +182,10 @@ public class FeedReadSweepService {
 		}
 	}
 
-	/** Ends the running sweep at its next page when the api stops: its group is swept again after the restart. */
+	/**
+	 * Ends the running sweep at its next page, or at its write if it fails, when the api stops: its group is swept again
+	 * after the restart.
+	 */
 	@EventListener(ContextClosedEvent.class)
 	public void stop() {
 		stopping = true;
@@ -233,7 +236,8 @@ public class FeedReadSweepService {
 	 * @param expiredBefore the offers of the group seen before this date have expired, epoch millis
 	 * @param now           current time, epoch millis
 	 * @return the counters, also logged on one line and written to the measure file
-	 * @throws CancellationException when the api stops before its last page: nothing is recorded
+	 * @throws CancellationException when the api stops before its last page, or during a write that then fails: nothing is
+	 *                               recorded
 	 */
 	public GroupSweep sweep(String group, long expiredBefore, long now) {
 		long started = System.currentTimeMillis();
@@ -298,6 +302,10 @@ public class FeedReadSweepService {
 						}
 					}
 				} catch (IOException | ElasticsearchException e) {
+					if (stopping) {
+						// Cut by the stop, not by Elasticsearch: a partial sweep recorded would not be done again
+						throw (CancellationException) new CancellationException("The api stops").initCause(e);
+					}
 					// Elasticsearch unavailable or overloaded: the realtime aggregation applies the rule meanwhile
 					failed += updates.size();
 					firstFailure = firstFailure == null ? e.getMessage() : firstFailure;
