@@ -606,7 +606,8 @@ Every downstream call should be wrapped in a thin service that:
   `/marques` reads `useBrandPagesEnabled()` (flag on and French edition).
 - Time limit of a front-api call a page can do without: `AbortSignal.timeout()` on the generated client, in the service
   (`BRAND_RANKING_TIMEOUT_MS`), not `timeout` on the page's `$fetch('/api/...')`: during SSR Nitro calls the route in
-  process and ignores the signal. The route answers 503, so the HTML without the block is not cached.
+  process and ignores the signal. The route answers 503, so the HTML without the block is not cached; the page calls it
+  with `retry: 0`, since ofetch sends a GET again after a 503.
 - Indexability (GOU-4662, CTO rule): a page served (200) is a brand rated in at least one enabled vertical, hence
   indexable; front-api answers 404 for any other brand. No intermediate `noindex` state: the page sets no `robots`
   meta. The canonical is absolute, `useCanonicalUrl('/marques/<slug>')` with the slug **returned by front-api**

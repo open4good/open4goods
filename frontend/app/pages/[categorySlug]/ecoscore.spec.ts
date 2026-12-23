@@ -771,6 +771,20 @@ describe('Category ecosystem Impact Score page', () => {
       expect(wrapper.findAll('.sticky-nav-stub__item')).toHaveLength(4)
     })
 
+    it('hides the block after a single call when front-api is too slow', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      brandRankingFetch.mockClear()
+      brandRankingFetch.mockImplementation(() => {
+        throw createH3Error({ statusCode: 503, statusMessage: 'TIMEOUT' })
+      })
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      expect(brandRankingFetch).toHaveBeenCalledOnce()
+      expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
+    })
+
     it('hides the block when no ranked brand has a page', async () => {
       useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockReturnValue({

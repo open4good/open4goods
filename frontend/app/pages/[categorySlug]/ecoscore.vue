@@ -759,6 +759,8 @@ const { data: brandRanking } =
         const ranking = await $fetch<BrandRankingDto>('/api/brands', {
           query: { verticalId },
           headers: requestHeaders,
+          // ofetch sends a GET again after a 503: that would double the time limit.
+          retry: 0,
         })
         return {
           minRatedProducts: ranking.minRatedProducts ?? null,
