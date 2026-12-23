@@ -171,6 +171,12 @@ const COVERAGE: Array<{
     states: ['no cookie, dark system'],
   },
   {
+    checks: ['radarTooltip'],
+    paths: [PRODUCT_PATH],
+    viewports: [PHONE, wide(1024), DESKTOP],
+    states: ['no cookie, dark system'],
+  },
+  {
     checks: ['darkSystem', 'nextPageDark'],
     paths: ['/', '/televiseurs'],
     viewports: [PHONE, DESKTOP],
