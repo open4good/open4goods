@@ -50,18 +50,17 @@ class BrandCriteriaVerticalsParityTest {
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
     }
 
-    /** Both download the brand referential into the same cache folder of the server (GOU-4967). */
+    /** Otherwise the pages and the scores rely on two versions of the brand referential for a while (GOU-4967). */
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
-    void bothModulesReloadTheBrandReferentialAtDifferentTimes(String profiles) throws Exception {
+    void bothModulesReloadTheBrandReferentialAtTheSameTime(String profiles) throws Exception {
         String cron = BrandService.class.getMethod("reloadReferential").getAnnotation(Scheduled.class).cron();
         String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, cron);
         String frontApi = resolve("classpath:/application.yml", profiles, cron);
 
         // "-", the default without the key, disables the reload
         assertThat(CronExpression.isValidExpression(api)).as("api %s", api).isTrue();
-        assertThat(CronExpression.isValidExpression(frontApi)).as("front-api %s", frontApi).isTrue();
-        assertThat(frontApi).isNotEqualTo(api);
+        assertThat(frontApi).isEqualTo(api);
     }
 
     @Test

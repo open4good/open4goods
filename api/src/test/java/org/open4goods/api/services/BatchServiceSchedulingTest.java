@@ -32,7 +32,7 @@ class BatchServiceSchedulingTest {
         assertThat(scheduled.cron()).isEqualTo("${feed.indexation.cron:19 13 23 * * ?}");
     }
 
-    /** A batch, which may last 20 h, must read a single referential: the reload runs shortly before it. */
+    /** A batch must read a single referential: the reload runs shortly before it, so long after the previous one. */
     @Test
     void brandReferentialIsReloadedEveryDayShortlyBeforeTheBatch() throws Exception {
         Scheduled reload = BrandService.class.getMethod("reloadReferential").getAnnotation(Scheduled.class);

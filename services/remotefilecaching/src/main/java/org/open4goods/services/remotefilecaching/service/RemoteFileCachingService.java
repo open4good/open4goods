@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.security.NoSuchAlgorithmException;
@@ -234,6 +235,47 @@ public class RemoteFileCachingService {
 	}
 
 
+
+	/**
+	 * Reads the content of a downloaded resource, and accepts it by returning normally.
+	 *
+	 * @param <T> what the content is read into
+	 */
+	@FunctionalInterface
+	public interface ContentReader<T> {
+
+		/**
+		 * @param content the whole resource, in UTF-8
+		 * @return the resource read, handed back to the caller
+		 * @throws Exception to refuse the content
+		 */
+		T read(String content) throws Exception;
+	}
+
+	/**
+	 * Downloads a text resource whatever the age of its cached copy, and replaces that copy only once {@code reader}
+	 * has accepted the new content. When the download fails or the content is refused, the cached copy is left as it is
+	 * and nothing else remains in the cache folder. Each call downloads to a file of its own, so that services sharing
+	 * a cache folder never write into each other's download.
+	 *
+	 * @param url remote resource URL
+	 * @param reader reads the content, or throws to refuse it
+	 * @return what {@code reader} returned
+	 * @throws Exception the download failure, or the exception of {@code reader}
+	 */
+	public <T> T refresh(final String url, final ContentReader<T> reader) throws Exception {
+		File cacheFile = resolveCacheFile(resourceFolder, url);
+		// Same folder as the cached copy, for an atomic rename
+		File tmpFile = File.createTempFile(TMP_PREFIX + cacheFile.getName() + "-", null, new File(resourceFolder));
+		try {
+			download(url, tmpFile);
+			T accepted = reader.read(Files.readString(tmpFile.toPath()));
+			Files.move(tmpFile.toPath(), cacheFile.toPath(), StandardCopyOption.ATOMIC_MOVE);
+			return accepted;
+		} finally {
+			FileUtils.deleteQuietly(tmpFile);
+		}
+	}
 
 	public File retrieve(final CacheResourceConfig conf) throws TechnicalException {
 

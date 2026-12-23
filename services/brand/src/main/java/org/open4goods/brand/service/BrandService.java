@@ -31,8 +31,8 @@ import org.open4goods.brand.model.ServiceBarometerEdition;
 import org.open4goods.brand.model.ServiceBarometerRating;
 import org.open4goods.brand.model.SiteConfidence;
 import org.open4goods.brand.model.SourcedReference;
-import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
+import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService.ContentReader;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,8 +55,8 @@ public class BrandService {
             "FOR SAMSUNG", "OEM", "NO BRAND", "SANS MARQUE", "WITHOUT BRAND", "UNBRANDED", "GENERIC");
 
     private final SerialisationService serialisationService;
-    private final BrandReferentialLoader reloadReferentialLoader;
-    private final CompanyLoader reloadCompanyLoader;
+    private final ReferentialSource reloadReferentialSource;
+    private final CompanySource reloadCompanySource;
 
     /** Unknown brands since startup, kept by a reload. */
     private final Map<String, Long> missCounter = new ConcurrentHashMap<>();
@@ -76,8 +76,9 @@ public class BrandService {
                 () -> loadCached(remoteFileCachingService, properties.getReferentialUrl(), properties.getRefreshInDays()),
                 companyId -> loadCached(remoteFileCachingService, properties.companyUrl(companyId),
                         properties.getRefreshInDays()),
-                () -> download(remoteFileCachingService, properties.getReferentialUrl()),
-                companyId -> download(remoteFileCachingService, properties.companyUrl(companyId)));
+                // Whatever the age of the cached copy: at 23 h 59 it would still be fresh, and served one more day
+                reader -> remoteFileCachingService.refresh(properties.getReferentialUrl(), reader),
+                (companyId, reader) -> remoteFileCachingService.refresh(properties.companyUrl(companyId), reader));
     }
 
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
@@ -88,23 +89,25 @@ public class BrandService {
 
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
             BrandReferentialLoader referentialLoader, CompanyLoader companyLoader) throws Exception {
-        this(serialisationService, referentialLoader, companyLoader, referentialLoader, companyLoader);
+        this(serialisationService, referentialLoader, companyLoader, reader -> reader.read(referentialLoader.load()),
+                (companyId, reader) -> reader.read(companyLoader.loadCompany(companyId)));
     }
 
     /**
      * @param referentialLoader       reads the referential at startup
      * @param companyLoader           reads a company at startup
-     * @param reloadReferentialLoader reads the referential in {@link #reloadReferential()}
-     * @param reloadCompanyLoader     reads a company in {@link #reloadReferential()}
+     * @param reloadReferentialSource reads the referential in {@link #reloadReferential()}
+     * @param reloadCompanySource     reads a company in {@link #reloadReferential()}
      */
     private BrandService(SerialisationService serialisationService, BrandReferentialLoader referentialLoader,
-            CompanyLoader companyLoader, BrandReferentialLoader reloadReferentialLoader,
-            CompanyLoader reloadCompanyLoader) throws Exception {
+            CompanyLoader companyLoader, ReferentialSource reloadReferentialSource,
+            CompanySource reloadCompanySource) throws Exception {
         this.serialisationService = serialisationService;
-        this.reloadReferentialLoader = reloadReferentialLoader;
-        this.reloadCompanyLoader = reloadCompanyLoader;
+        this.reloadReferentialSource = reloadReferentialSource;
+        this.reloadCompanySource = reloadCompanySource;
         try {
-            this.index = buildIndex(parseReferential(referentialLoader.load()), companyLoader, null);
+            this.index = buildIndex(parseReferential(referentialLoader.load()),
+                    (companyId, reader) -> reader.read(companyLoader.loadCompany(companyId)), null);
         } catch (Exception e) {
             LOGGER.error("Error while loading brand mappings", e);
             throw e;
@@ -126,21 +129,10 @@ public class BrandService {
     }
 
     /**
-     * Downloads a remote resource whatever the age of its on-disk copy, then replaces that copy. A daily reload cannot
-     * rely on {@link RemoteFileCachingService#getResource}: a copy of 23 h 59 would still be fresh, and would be served
-     * for one more day. A failed download throws and leaves the copy as it is.
-     */
-    private static String download(RemoteFileCachingService rfc, String url) throws Exception {
-        CacheResourceConfig resource = new CacheResourceConfig();
-        resource.setUrl(url);
-        return Files.readString(rfc.retrieve(resource).toPath());
-    }
-
-    /**
      * Downloads the referential again and puts it into service, without a restart (GOU-4967). Readers keep the
      * previous one until the new one is complete. It also stays in service, with an error logged, when the new one
      * cannot be read, is not supported or has no brand left. A company that cannot be read keeps its previous details.
-     * Never throws.
+     * A refused file never replaces its cached copy, which a restart may read. Never throws.
      *
      * <p>Scheduled only where {@code brand.reload-cron} is set (api and front-api, see their {@code application.yml}).
      */
@@ -148,12 +140,13 @@ public class BrandService {
     public void reloadReferential() {
         BrandIndex previous = index;
         try {
-            BrandIndex reloaded = buildIndex(parseReferential(reloadReferentialLoader.load()), reloadCompanyLoader,
-                    previous);
-            if (reloaded.brandsByName().isEmpty() && !previous.brandsByName().isEmpty()) {
-                throw new IllegalStateException("The brand referential has no brand");
-            }
-            index = reloaded;
+            index = reloadReferentialSource.load(content -> {
+                BrandIndex reloaded = buildIndex(parseReferential(content), reloadCompanySource, previous);
+                if (reloaded.brandsByName().isEmpty() && !previous.brandsByName().isEmpty()) {
+                    throw new IllegalStateException("The brand referential has no brand");
+                }
+                return reloaded;
+            });
         } catch (Exception e) {
             LOGGER.error("Brand referential not reloaded, the previous one ({} brands) stays in service",
                     previous.brandsByName().size(), e);
@@ -558,12 +551,12 @@ public class BrandService {
      * Builds the index of a referential, with its companies and their groups, without touching the one in service.
      *
      * @param loaded        the referential
-     * @param companyLoader reads the companies
+     * @param companySource reads the companies
      * @param previous      the index in service, whose companies replace those that cannot be read; {@code null} at startup
      */
-    private BrandIndex buildIndex(BrandReferential loaded, CompanyLoader companyLoader, BrandIndex previous) {
+    private BrandIndex buildIndex(BrandReferential loaded, CompanySource companySource, BrandIndex previous) {
         BrandIndex built = new BrandIndex(loaded);
-        CompanyReader companies = new CompanyReader(companyLoader, previous);
+        CompanyReader companies = new CompanyReader(companySource, previous);
 
         for (BrandReferentialEntry entry : loaded.getBrands()) {
             String canonical = sanitizeBrand(StringUtils.defaultIfBlank(entry.getCanonicalName(), entry.getNormalizedName()));
@@ -693,12 +686,12 @@ public class BrandService {
      */
     private final class CompanyReader {
 
-        private final CompanyLoader loader;
+        private final CompanySource source;
         private final BrandIndex previous;
         private final Map<String, Optional<Company>> read = new HashMap<>();
 
-        CompanyReader(CompanyLoader loader, BrandIndex previous) {
-            this.loader = loader;
+        CompanyReader(CompanySource source, BrandIndex previous) {
+            this.source = source;
             this.previous = previous;
         }
 
@@ -715,11 +708,7 @@ public class BrandService {
 
         private Optional<Company> load(String companyId) {
             try {
-                Company company = serialisationService.jsonMapper().readValue(loader.loadCompany(companyId), Company.class);
-                if (StringUtils.isBlank(company.getId())) {
-                    company.setId(companyId);
-                }
-                return Optional.of(company);
+                return Optional.of(source.load(companyId, content -> parse(companyId, content)));
             } catch (Exception e) {
                 Optional<Company> known = Optional.ofNullable(previous).map(current -> current.company(companyId));
                 LOGGER.warn("Failed to load company details for: {}, {}", companyId,
@@ -727,6 +716,34 @@ public class BrandService {
                 return known;
             }
         }
+
+        private Company parse(String companyId, String content) {
+            Company company = serialisationService.jsonMapper().readValue(content, Company.class);
+            if (company == null) {
+                throw new IllegalArgumentException("Empty company file");
+            }
+            if (StringUtils.isBlank(company.getId())) {
+                company.setId(companyId);
+            }
+            return company;
+        }
+    }
+
+    /**
+     * Reads the referential of a reload. The cached copy of the file, if any, is replaced once {@code reader} returns:
+     * the whole index is built by then.
+     */
+    @FunctionalInterface
+    private interface ReferentialSource {
+
+        BrandIndex load(ContentReader<BrandIndex> reader) throws Exception;
+    }
+
+    /** Reads a company; the cached copy of the file, if any, is replaced once {@code reader} returns. */
+    @FunctionalInterface
+    private interface CompanySource {
+
+        Company load(String companyId, ContentReader<Company> reader) throws Exception;
     }
 
     /**

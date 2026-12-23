@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.model.exceptions.TechnicalException;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.services.remotefilecaching.config.CacheResourceConfig;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
@@ -113,6 +114,36 @@ class RemoteFileCachingServiceTest {
      * Ensures a copy left under the former URL-derived name is moved to the hashed name, keeping its age, instead of
      * being downloaded again or left behind.
      */
+    @Test
+    void refreshReplacesTheCachedCopyOnlyOnceTheContentIsAccepted() throws Exception {
+        RemoteFileCachingService service = newService();
+        String url = remoteUrl("referential.json", "v1");
+        Path cached = service.getResource(url, 1).toPath();
+
+        writeRemote("referential.json", "v2");
+        Throwable refused = catchThrowable(() -> service.refresh(url, content -> {
+            throw new IllegalArgumentException("refused " + content);
+        }));
+        assertThat(refused).hasMessage("refused v2");
+        assertThat(cached).hasContent("v1");
+
+        // Two services sharing the folder: the second one downloads while the first one reads its own content
+        String read = service.refresh(url, first -> {
+            writeRemote("referential.json", "v3");
+            return first + service.refresh(url, second -> second);
+        });
+        assertThat(read).isEqualTo("v2v3");
+        assertThat(cached).hasContent("v2");
+
+        Files.delete(tempDir.resolve("remote").resolve("referential.json"));
+        assertThat(catchThrowable(() -> service.refresh(url, content -> content)))
+                .isInstanceOf(TechnicalException.class);
+        assertThat(cached).hasContent("v2");
+        try (var files = Files.list(cacheFolder())) {
+            assertThat(files).containsExactly(cached);
+        }
+    }
+
     @Test
     void adoptsACopyNamedAfterItsUrl() throws Exception {
         String url = remoteUrl("apiv3/" + SECRET + "/legacy.json", "remote");

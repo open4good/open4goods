@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -170,15 +171,9 @@ class BrandServiceTest {
     /** The on-disk copy is seconds old: a reload relying on its 24 h freshness would miss the correction. */
     @Test
     void reloadDownloadsTheCorrectionWhateverTheAgeOfTheCachedCopy(@TempDir Path dir) throws Exception {
-        Path remote = Files.createDirectory(dir.resolve("remote"));
-        Files.writeString(remote.resolve("referential.json"), referential("LGE"));
-        Files.writeString(remote.resolve("maker.json"), company("maker", "Maker", "group"));
-        Files.writeString(remote.resolve("group.json"), company("group", "Group", null));
-        BrandServiceProperties properties = new BrandServiceProperties();
-        properties.setReferentialUrl(remote.toUri() + "referential.json");
-        properties.setCompanyUrlTemplate(remote.toUri() + "{id}.json");
-        BrandService brandService = new BrandService(new RemoteFileCachingService(dir.resolve("cache").toString(),
-                new RemoteFileCachingProperties(), dir.resolve("tmp").toFile()), serialisationService, properties);
+        Path remote = publishReferential(dir);
+        BrandServiceProperties properties = remoteProperties(remote);
+        BrandService brandService = new BrandService(cachingService(dir), serialisationService, properties);
         assertThat(brandService.reviewedCanonicalName("GOLDSTAR")).isEmpty();
         assertThat(brandService.manufacturer("LG", "tv").orElseThrow().group().getName()).isEqualTo("Group");
 
@@ -196,6 +191,30 @@ class BrandServiceTest {
         brandService.reloadReferential();
 
         assertThat(brandService.reviewedCanonicalName("GOLDSTAR")).contains("LG");
+    }
+
+    /** The cached copies are read by the next startup, up to 24 h later: a refused file must not replace them. */
+    @ParameterizedTest
+    @ValueSource(strings = { "<html>", "{\"version\": 4, \"brands\": []}", "{\"version\": 3, \"brands\": []}",
+            "{\"version\": 3, \"brands\": [null]}", "valid" })
+    void refusedReloadLeavesTheCachedCopiesToTheNextStartup(String published, @TempDir Path dir) throws Exception {
+        Path remote = publishReferential(dir);
+        BrandServiceProperties properties = remoteProperties(remote);
+        RemoteFileCachingService cache = cachingService(dir);
+        BrandService brandService = new BrandService(cache, serialisationService, properties);
+
+        // "valid": the referential is accepted, its companies are not
+        Files.writeString(remote.resolve("referential.json"),
+                "valid".equals(published) ? referential("GOLDSTAR") : published);
+        Files.writeString(remote.resolve("maker.json"), "<html>");
+        Files.writeString(remote.resolve("group.json"), "null");
+        brandService.reloadReferential();
+
+        BrandService restarted = new BrandService(cache, serialisationService, properties);
+        assertThat(restarted.reviewedCanonicalName("valid".equals(published) ? "GOLDSTAR" : "LGE")).contains("LG");
+        assertThat(restarted.resolve("LG").getCompanyName()).isEqualTo("Maker");
+        assertThat(restarted.manufacturer("LG", "tv").orElseThrow().group().getName()).isEqualTo("Group");
+        assertThat(dir.resolve("cache")).isDirectoryNotContaining("glob:**tmp-*");
     }
 
     @Test
@@ -299,6 +318,26 @@ class BrandServiceTest {
         // Reviewed since as a synonym of LG
         assertThat(brandService.getEvidenceByCanonicalName()).containsOnlyKeys("LG");
         assertThat(brandService.getEvidenceByCanonicalName().get("LG")).extracting("sourceId").containsExactly("42");
+    }
+
+    private static Path publishReferential(Path dir) throws IOException {
+        Path remote = Files.createDirectory(dir.resolve("remote"));
+        Files.writeString(remote.resolve("referential.json"), referential("LGE"));
+        Files.writeString(remote.resolve("maker.json"), company("maker", "Maker", "group"));
+        Files.writeString(remote.resolve("group.json"), company("group", "Group", null));
+        return remote;
+    }
+
+    private static BrandServiceProperties remoteProperties(Path remote) {
+        BrandServiceProperties properties = new BrandServiceProperties();
+        properties.setReferentialUrl(remote.toUri() + "referential.json");
+        properties.setCompanyUrlTemplate(remote.toUri() + "{id}.json");
+        return properties;
+    }
+
+    private static RemoteFileCachingService cachingService(Path dir) {
+        return new RemoteFileCachingService(dir.resolve("cache").toString(), new RemoteFileCachingProperties(),
+                dir.resolve("tmp").toFile());
     }
 
     private static String referential(String synonym) {
