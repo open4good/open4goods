@@ -36,6 +36,12 @@ import org.open4goods.brand.model.Company;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 class BrandServiceTest {
 
@@ -245,7 +251,19 @@ class BrandServiceTest {
         }
 
         for (int restart = 0; restart < 2; restart++) {
-            BrandService restarted = new BrandService(cachingService(dir), serialisationService, properties);
+            ListAppender<ILoggingEvent> logs = new ListAppender<>();
+            logs.start();
+            Logger logger = (Logger) LoggerFactory.getLogger(BrandService.class);
+            logger.addAppender(logs);
+            BrandService restarted;
+            try {
+                restarted = new BrandService(cachingService(dir), serialisationService, properties);
+            } finally {
+                logger.detachAppender(logs);
+            }
+            assertThat(logs.list).filteredOn(event -> event.getLevel() == Level.ERROR).singleElement()
+                    .satisfies(event -> assertThat(event.getFormattedMessage())
+                            .contains("referential.json", "starting on its cached copy"));
             assertThat(restarted.reviewedCanonicalName("LGE")).contains("LG");
             assertThat(restarted.manufacturer("LG", "tv").orElseThrow().group().getName()).isEqualTo("Group");
             assertThat(copy).hasContent(referential("LGE"));

@@ -75,7 +75,7 @@ public class BrandService {
     public BrandService(RemoteFileCachingService remoteFileCachingService, SerialisationService serialisationService,
             BrandServiceProperties properties) throws Exception {
         this(serialisationService,
-                // A referential without any brand is refused, and the cached copy used instead
+                // A referential without any brand is refused here, not from a loader (local profile)
                 reader -> readAtStartup(remoteFileCachingService, properties.getReferentialUrl(),
                         properties.getRefreshInDays(), Level.ERROR, content -> requireBrands(reader.read(content))),
                 (companyId, reader) -> readAtStartup(remoteFileCachingService, properties.companyUrl(companyId),
@@ -770,8 +770,8 @@ public class BrandService {
     }
 
     /**
-     * Reads the referential, at startup or in a reload. The cached copy of the file, if any, is replaced once {@code reader} returns:
-     * the whole index is built by then.
+     * Reads the referential, at startup or in a reload. The cached copy of the file, if any, is replaced once
+     * {@code reader} returns: the whole index is built by then.
      */
     @FunctionalInterface
     private interface ReferentialSource {
