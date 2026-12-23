@@ -201,6 +201,10 @@ eprel-matching:
   # model or MPN) is the exact model of a record of another model and of a compatible brand: 2510ERA8BG beside a wrong
   # merchant code 24115RA8EG (GOU-4178). Only the curated table below can then settle the product.
   conflicting-code-guard: true
+  # A code that several EPREL models of the brand carry after different texts (Electro Depot finish code: W566C in
+  # 978931 WF 714 A W566C and 10012651 WD 12814 A/E W566C) proves no model: the only model the offer titles name,
+  # leading article number left out, is matched, and an earlier match they do not name is removed (GOU-4943).
+  shared-code-guard: true
   # Last, a product still without match is matched by the curated table of lever 9 (GOU-4048): GTIN, or brand and model,
   # to a verified EPREL number, with its proof (docs/operations/eprel-curated-matches.md). Off, the next search of a
   # product matched by the table removes that match, and leaves the other matches alone. On since the beta proof
