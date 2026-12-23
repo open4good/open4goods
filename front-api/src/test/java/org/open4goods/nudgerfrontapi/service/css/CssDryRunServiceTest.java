@@ -243,7 +243,8 @@ class CssDryRunServiceTest {
         assertThat(report.verticals().get("tv").unconfirmedBySource()).isNull();
         // Nor the delivery times of GOU-4949
         assertThat(report.verticals().get("tv").deliveryBySource()).isNull();
-        assertThat(report.toMarkdown()).contains("| tv | - | - | - | - |");
+        assertThat(report.toMarkdown()).contains("| tv | - | - | - | - |")
+                .doesNotContain("Source and delivery time");
     }
 
     @Test

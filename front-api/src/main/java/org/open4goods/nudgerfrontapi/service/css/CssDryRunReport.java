@@ -101,8 +101,11 @@ public record CssDryRunReport(String generatedAt, Map<String, VerticalReport> ve
         return md.toString();
     }
 
-    /** Every vertical together, the source with the most products first. Nothing for the reports without these counts. */
+    /** Every vertical together, the source with the most products first. Nothing in a report without these counts. */
     private void appendDeliveryTimes(StringBuilder md) {
+        if (verticals.values().stream().allMatch(v -> v.deliveryBySource() == null)) {
+            return;
+        }
         md.append("\n## Source and delivery time of the headline offers\n\n")
                 .append("Products that pass every other rule, whatever `front.css.excluded-headline-merchants` and "
                         + "`front.css.headline-max-shipping-days`.\n\n")
