@@ -120,6 +120,9 @@ public class VerticalsConfigService {
 	 */
 	static final String ICECAT_CATEGORIES_DATASOURCE = "icecat.biz.yml";
 
+	/** Datasource whose feed sends one category in two formats, see {@link #matchingKey(String, String)} (GOU-4945). */
+	static final String MANOMANO_DATASOURCE = "ManoMano FR";
+
 	/** The vertical of each {@code matchingIcecatCategoryIds} entry (GOU-4372). */
 	private volatile Map<Integer, VerticalConfig> icecatCategoryIdToVertical = Map.of();
 
@@ -275,22 +278,9 @@ public class VerticalsConfigService {
 
 		// Associating categoriesToVertical
 		synchronized (categoriesToVertical) {
+			Map<String, Map<String, VerticalConfig>> byDatasource = categoriesToVertical(configs.values());
 			categoriesToVertical.clear();
-			configs.values().forEach(c -> c.getMatchingCategories().entrySet().forEach(cc -> {
-				try {
-					if (!categoriesToVertical.containsKey(cc.getKey())) {
-						categoriesToVertical.put(cc.getKey(), new HashMap<String, VerticalConfig>());
-					}
-					if (null != cc.getValue()) {
-						cc.getValue().forEach(cat -> {
-							categoriesToVertical.get(cc.getKey()).put(cat, c);
-						});
-					}
-				} catch (Exception e) {
-					logger.error("Error loading categories matching map : {}", c, e);
-				}
-
-			}));
+			categoriesToVertical.putAll(byDatasource);
 		}
 
 		icecatCategoryIdToVertical = icecatCategoryIdToVertical(configs.values());
@@ -1315,30 +1305,10 @@ public class VerticalsConfigService {
 		VerticalConfig vc = null;
 
 		for (Entry<String, String> category : productCategoriessByDatasource.entrySet()) {
-			// The Icecat category by its id (GOU-4372)
-			if (icecatCategoryId != null && ICECAT_CATEGORIES_DATASOURCE.equals(category.getKey())) {
-				vc = icecatCategoryIdToVertical.get(icecatCategoryId);
-				if (null != vc) {
-					break;
-				}
-			}
-
-			// Searching in the specific category
-			Map<String, VerticalConfig> keys = categoriesToVertical.get(category.getKey());
-			if (null != keys) {
-
-				vc = keys.get(category.getValue());
-				if (null != vc) {
-					break;
-				}
-			}
-
-			// Searching in the ALL category
-			vc = categoriesToVertical.get("all").get(category.getValue());
+			vc = matchingVertical(category.getKey(), category.getValue(), icecatCategoryId);
 			if (null != vc) {
 				break;
 			}
-
 		}
 
 		// Looking for words exclusions in categories
@@ -1799,6 +1769,59 @@ public class VerticalsConfigService {
 	}
 
 	/**
+	 * The form under which a category is indexed and looked up in the {@code matchingCategories} of its datasource
+	 * (GOU-4945). {@value #MANOMANO_DATASOURCE} sends a category as its chain ({@code A > B > C}) or as
+	 * {@code id | English name | A | A > B > C | C}: both give the chain. Any other datasource, and a category without
+	 * chain, keep the category as it is. Excluding tokens and markers read the raw category, never this one.
+	 *
+	 * @param datasource the datasource name
+	 * @param category   the raw category, may be null
+	 * @return the category to compare
+	 */
+	static String matchingKey(String datasource, String category) {
+		if (category == null || !MANOMANO_DATASOURCE.equals(datasource)) {
+			return category;
+		}
+		for (String segment : category.split(" \\| ")) {
+			if (segment.contains(" > ")) {
+				return segment;
+			}
+		}
+		return category;
+	}
+
+	/**
+	 * Indexes the {@code matchingCategories} of the verticals, by datasource (or {@code all}) then by
+	 * {@link #matchingKey(String, String)}.
+	 *
+	 * @param verticals the loaded verticals
+	 * @return the vertical of each declared category
+	 * @throws IllegalStateException when two verticals declare the same {@value #MANOMANO_DATASOURCE} category,
+	 *                               whatever its format (GOU-4945)
+	 */
+	static Map<String, Map<String, VerticalConfig>> categoriesToVertical(Collection<VerticalConfig> verticals) {
+		Map<String, Map<String, VerticalConfig>> byDatasource = new HashMap<>();
+		for (VerticalConfig vertical : verticals) {
+			vertical.getMatchingCategories().forEach((datasource, categories) -> {
+				Map<String, VerticalConfig> byCategory = byDatasource.computeIfAbsent(datasource, k -> new HashMap<>());
+				if (categories == null) {
+					return;
+				}
+				for (String category : categories) {
+					String key = matchingKey(datasource, category);
+					VerticalConfig previous = byCategory.put(key, vertical);
+					if (previous != null && MANOMANO_DATASOURCE.equals(datasource)
+							&& !previous.getId().equals(vertical.getId())) {
+						throw new IllegalStateException(datasource + " category " + key
+								+ " is in the matchingCategories of " + previous.getId() + " and " + vertical.getId());
+					}
+				}
+			});
+		}
+		return byDatasource;
+	}
+
+	/**
 	 * Indexes the {@code matchingIcecatCategoryIds} of the verticals (GOU-4372).
 	 *
 	 * @param verticals the loaded verticals
@@ -1844,8 +1867,8 @@ public class VerticalsConfigService {
 
 	/**
 	 * The vertical a datasource category matches: the {@code matchingCategories}
-	 * of the datasource first, then those under {@code all}, as in the historical
-	 * rule. Package-private for the before/after replay of the tests (GOU-2317).
+	 * of the datasource first, by {@link #matchingKey(String, String)}, then those
+	 * under {@code all}, by the raw category. Package-private for the before/after replay of the tests (GOU-2317).
 	 *
 	 * @param datasource the datasource name
 	 * @param category   the category
@@ -1853,7 +1876,7 @@ public class VerticalsConfigService {
 	 */
 	VerticalConfig matchingVertical(String datasource, String category) {
 		Map<String, VerticalConfig> byDatasource = categoriesToVertical.get(datasource);
-		VerticalConfig matched = byDatasource == null ? null : byDatasource.get(category);
+		VerticalConfig matched = byDatasource == null ? null : byDatasource.get(matchingKey(datasource, category));
 		if (matched == null) {
 			Map<String, VerticalConfig> all = categoriesToVertical.get("all");
 			matched = all == null ? null : all.get(category);

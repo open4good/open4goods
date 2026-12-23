@@ -286,9 +286,25 @@ inclus") and `COQUE ET ETUI` (a real Xiaomi Mi 10).
 ### Two category formats of the ManoMano FR feed (GOU-4935)
 
 The feed `ManoMano FR` sent `464 | HEATING & COOLING | PLOMBERIE CHAUFFAGE | <chain> | <leaf>` and now sends `<chain>`
-alone, under the same key. A match is exact, so a category listed in the long format only stops matching, and the
-product leaves its vertical (and its URL) as soon as ManoMano is the row that decides the vote. List both formats of
-an accepted category; `ManoManoShortCategoriesTest` checks that they give the same vertical.
+alone, under the same key. For this datasource only, `VerticalsConfigService.matchingKey` reduces a category to its
+chain (the segment that holds ` > `), both when the YAML is loaded and when a product is classified (GOU-4945):
+
+- **Declare the chain only.** It opens every format; a category cannot be open in one format and closed in the other.
+- A category without ` > ` is compared as it is. Excluding tokens and markers still read the raw category.
+- The same chain in two verticals stops the loading (`IllegalStateException`), so every test of the module fails.
+- `manomano.fr`, a former feed, is another datasource: its long categories still match exactly.
+- The batch selects the products *without vertical* in Elasticsearch by the exact strings of the YAML
+  (`ProductRepository.getUnclassifiedProductsMatchingCategories`): it no longer loads the ones known by the long
+  format only. After loosening an exclusion, count them (`terms` on `datasourceCategories`) before relying on the batch.
+
+Replay of 2026-12-23 (production, connector) on the 13,029 products with offers under a declared category, in any
+format and from any datasource: no product changes vertical. 153 ManoMano rows match differently: 53 long rows not
+listed before now match (30 `tv`, 20 `refrigerator`, 2 `oven`, 1 `dishwasher`), and 100 rows of the three long `oven`
+entries that had no short format (`MINI FOUR GRILL`, `MINI FOUR CHALEUR TOURNANTE`, `FOUR A PIZZA ELECTRONIQUE`) no
+longer do. Removing these three entries costs no product: their excluding tokens already voted against `oven`.
+None of the products that the batch stops loading gets a vertical in the replay.
+
+The rest of this section is the history of the opening of the short format, when both formats had to be listed.
 
 Before/after replay of 2026-12-23 (production, connector) on the 8,605 products with offers under a short category,
 with titles, EPREL and Icecat:
