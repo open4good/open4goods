@@ -143,7 +143,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   next bucket starts with `GREATER_THAN_OR_EQUAL b`. `LOWER_THAN b` followed by `GREATER_THAN b`
   leaves the products at exactly `b` out of both buckets.
 - Reference count for a sub-category (the "Feasibility" comment of its YAML, the "fiche
-  pratique" routine): `products-moustik`, `vertical = {vertical-id}`, `offersCount >= 1`,
+  pratique" routine): alias `products`, `vertical = {vertical-id}`, `offersCount >= 1`,
   `excluded = false`, plus the `activatedFilters` with the operators above. Without
   `excluded = false` the count overstates the page total.
 - The category page titles each `group` of `subsets` with `category.fastFilters.groups.<group>`

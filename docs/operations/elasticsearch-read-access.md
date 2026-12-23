@@ -30,24 +30,23 @@ of a concrete name that is no longer behind the alias reads a frozen copy: on be
 `max(lastChange)` of `products-moustik` stays at 2026-12-21 08:11 UTC.
 
 - Read `products`. `list_indices` shows, for each alias, the concrete index behind it.
-- The connector allows the alias `products` once the change of GOU-4824 in the
-  `paperclip-es-readonly` service of 1box is deployed (update this section then).
-  Until then it refuses `products` (`index not allowed`): on beta, use the beta site,
-  the beta api or Ops (`ops_readonly` on `nudger-beta`) for current product data; in
-  prod, `products-moustik` is still the index behind `products` until the prod reindex.
+- The connector allows the alias `products` on both targets since 2026-12-23 (GOU-4824). It
+  compares exact names: a dated index (`products-20261221`) or a work index
+  (`products-next-replay`) stays refused (`index not allowed`).
+- The connector still allows `products-moustik`: on beta it is the frozen copy, never use it
+  for an acceptance; in prod it is the index behind `products` until the prod reindex.
 
 ## Which access for which check
 
 - **Prod data** (catalogue size, a product as users see it, clicks): the connector,
   `target: prod`.
 - **Acceptance of a change deployed on beta and not yet released** (new exclusion, new
-  field, reindex, batch result): the connector with `target: beta` on the alias `products`
-  once it allows it (see above); until then, for product data, Ops (`ops_readonly` on
-  `nudger-beta`), the beta site or the beta api.
+  field, reindex, batch result): the connector with `target: beta` on the alias
+  `products`.
 - State the cluster in every proof: "prod (connector)", "beta (connector)" or
   "beta (ops_readonly)".
 
 Each answer of the connector starts with `"target"` and each error with `<target>: `: quote
 it in the proof. Quick check of the cluster read: the TV count of `products` differs between
-the two (on 2026-12-04, on `products-moustik`: 13,641 in prod, 6,288 in beta). Until the
-connector allows `products`, run it through Ops, or on `products-moustik` in prod.
+the two (on 2026-12-04, on `products-moustik`, then behind the alias on both: 13,641 in
+prod, 6,288 in beta).
