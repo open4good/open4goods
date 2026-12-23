@@ -45,6 +45,29 @@ public final class FeedKeys {
 		if (feedLabel == null) {
 			return null;
 		}
-		return (datasourceConfigName == null ? "" : datasourceConfigName) + SEPARATOR + feedLabel;
+		return prefix(datasourceConfigName) + feedLabel;
+	}
+
+	/**
+	 * Returns the start shared by the keys of every feed of a datasource configuration (GOU-4952).
+	 *
+	 * @param datasourceConfigName name of the datasource configuration, {@code null} read as empty
+	 * @return the prefix of its feed keys
+	 */
+	public static String prefix(String datasourceConfigName) {
+		return (datasourceConfigName == null ? "" : datasourceConfigName) + SEPARATOR;
+	}
+
+	/**
+	 * Returns the datasource configuration of a feed key (GOU-4952): the feeds of a merchant split into several files
+	 * share it.
+	 *
+	 * @param feedKey a feed key
+	 * @return its datasource configuration name, or {@code null} when {@code feedKey} is not a feed key
+	 */
+	public static String datasourceConfigName(String feedKey) {
+		// The URL label holds no separator
+		int separator = feedKey == null ? -1 : feedKey.lastIndexOf(SEPARATOR);
+		return separator < 0 ? null : feedKey.substring(0, separator);
 	}
 }

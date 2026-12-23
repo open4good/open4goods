@@ -27,7 +27,8 @@ logging:
     org.open4goods.services.opendata: INFO
     # GOU-3099: one line per pass of the expired price sweep (when enabled).
     org.open4goods.api.services.PriceExpirySweepService: INFO
-    # GOU-4803: one line per feed sweep (expired offers, cameBack) and per settled read not swept, in dry-run and on.
+    # GOU-4803, GOU-4952: one line per merchant sweep (expired, moved offers, cameBack), and per merchant whose pass is
+    # not complete yet, in dry-run and on.
     org.open4goods.api.services.FeedReadSweepService: INFO
     # GOU-3418: one eprel_match line per vertical at the end of the batch (byGtin, byModel), also in eprel-match.log.
     org.open4goods.api.services.EprelMatchMetrics: INFO

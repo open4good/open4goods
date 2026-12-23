@@ -1,54 +1,61 @@
 # Offer expiry by feed read: read the measure, decide on `on` (GOU-4803)
 
-`api.offer-expiry.by-feed-read` makes an offer expire once a valid read of its
-feed no longer gives it, instead of after 48 hours. It has three modes:
+`api.offer-expiry.by-feed-read` makes an offer expire once every feed of its
+merchant was validly read again without it, in one feed pass, instead of after
+48 hours. The feeds of a merchant, its group, share a datasource configuration
+name: ManoMano has 36 of them and moves its products between them every night
+(GOU-4952). It has three modes:
 
 - `off` (default): the 48-hour rule, nothing else runs.
-- `dry-run`: the display is unchanged. After each valid read, the api counts
-  the offers of the feed that would expire and writes nothing.
+- `dry-run`: the display is unchanged. After each complete pass over a group,
+  the api counts the offers of the group that would expire and writes nothing.
 - `on`: the same sweep removes those offers from the products and recomputes
   their prices.
 
-The rule, the valid read and the settings are described in the
+The rule, the complete pass, the valid read and the settings are described in the
 "Expiration des offres par lecture de flux" section of
 [api/AGENTS.md](../../api/AGENTS.md). This page covers reading the measure and
 deciding when to switch to `on`. It only reads.
 
 ## Where the measure is
 
-The api writes one INFO line per feed sweep, logger `FeedReadSweepService`
+The api writes one INFO line per group and complete pass, logger `FeedReadSweepService`
 (kept at INFO in beta and prod by the `logging.level` keys of the api
 `application.yml`, although `org.open4goods` is at WARN there):
 
 ```text
-Sweep of feed <feedKey> (DRY_RUN, read started at <epoch ms>): 1200 products, 1180 offers (1100 shown),
-35 expired (20 shown), 0 updated, 0 noop, 0 failed, 3 of 41 previously expired came back in 850 ms
+Sweep of group <datasourceConfigName> (DRY_RUN, offers before <epoch ms>): 1200 products, 1180 offers (1100 shown),
+35 expired (20 shown), 12 moved shown, 0 updated, 0 noop, 0 failed, 3 of 41 previously expired came back in 850 ms
 ```
 
-`GET /feeds/expiry` on the api returns the last sweep of each feed since the
-api started, sorted by feed key. It needs the admin role, like the other
-`FeedController` routes. It returns an empty list in `off`. A feed is
-identified by its key (datasource configuration, scheme, host and a hash of
-the URL), never by its URL, which can carry an API key.
+`GET /feeds/expiry` on the api returns the last sweep of each group since the
+api started, sorted by name. It needs the admin role, like the other
+`FeedController` routes. It returns an empty list in `off`.
 
 | Field | Meaning |
 |---|---|
-| `readStartedAt` | start of the valid read swept, epoch ms |
-| `products` | products holding an offer of the feed (`price.offerFeedKeys`) |
-| `offers` | offers of the feed seen within 48 hours, shown (`price.offers`) or kept apart (`price.feedOffers`) |
+| `datasourceConfigName` | the group: every feed with this datasource configuration name |
+| `expiredBefore` | start of the complete pass swept, epoch ms; for a group of one feed, start of its valid read |
+| `products` | products holding an offer of a feed of the group (`price.offerFeedKeys`) |
+| `offers` | offers of the group seen within 48 hours, shown (`price.offers`) or kept apart (`price.feedOffers`) |
 | `offersShown` | among them, the offers in `price.offers`, so shown on the site |
-| `expired` | among them, offers seen before the start of the read: they would expire (`dry-run`) or did (`on`) |
+| `expired` | among them, offers seen before `expiredBefore`: they would expire (`dry-run`) or did (`on`) |
 | `expiredShown` | the expired offers that are in `price.offers`, so shown on the site |
+| `movedShown` | shown offers the group still gives, but that a rule judging each feed alone would have made disappear: the product moved to a feed read after its old one |
 | `updated`, `noop`, `failed` | `on` only: products written; left as they were because they changed since the sweep read them, or because their newer state still waits in the indexation queue (the next aggregation applies the same rule), or were deleted; updates that failed |
-| `previousExpired` | products with an expired offer at the previous sweep of the feed (at most 10 000 remembered per feed) |
-| `cameBack` | among them, products the new read gave the offer of the feed again |
+| `previousExpired` | products that the previous sweep left without any fresh offer of the group (at most 10 000 remembered per group) |
+| `cameBack` | among them, products to which the new pass gave an offer of the group again |
 
 ## How to read it
 
-- `expiredShown / offersShown` is the share of the shown offers of the feed
-  that a valid read no longer gives. Its expected value is the merchant's
-  catalogue turnover between two reads. `expired / offers` adds the offers kept
-  apart (`price.feedOffers`).
+- `expiredShown / offersShown` is the share of the shown offers of the merchant
+  that a complete pass no longer gives. Its expected value is the merchant's
+  catalogue turnover between two passes. `expired / offers` adds the offers kept
+  apart (`price.feedOffers`), among them the old copy of each moved product.
+- `movedShown / offersShown` tells whether a merchant moves its products between
+  its feeds: about 0 when it does not, or when it has one feed. A product moved
+  to a feed read before its old one is not counted, so it is a lower bound of
+  the moves.
 - The sweep reads each product from the index, then takes its newer offer
   state still waiting in the indexation queues (up to 5 000 products each): a
   read is settled once its products are handed to these queues, not once they
@@ -71,57 +78,67 @@ the URL), never by its URL, which can carry an API key.
     before the first write (`multiGetForAggregation`);
   - a merchant that removed an offer and listed it again.
 
-  The count is per product. A product whose fresh offer of the feed is in
+  The count is per product. A product whose fresh offer of the group is in
   another condition also counts.
-- A sweep happens only after a settled, valid read, and a read is valid only
-  when the journal holds an earlier `OK` read of the same feed to judge its
-  volume against. When a feed has no `Sweep of feed` line, check these causes
-  (`GET /feeds/reads`, admin role, gives its reads; a field without value is
-  absent from the response):
+- A sweep happens only once a pass is complete: each feed the group had when
+  the pass started has a settled, valid read queued by this pass. A read is
+  valid only when the journal holds an earlier `OK` read of the same feed to
+  judge its volume against. When a group has no `Sweep of group` line, look in
+  `GET /feeds/reads` (admin role; a field without value is absent from the
+  response): `passes` gives the start and the feeds of the last passes of the
+  group. The feeds that block the last pass are those without a settled read
+  whose `passStartedAt` is this start. For each of them, check these causes:
   - the mode is `off`: no sweep runs, for any feed;
   - it is not read yet: absent from `GET /feeds/reads`, or its last read is the
     one of the night before;
   - it is being read: `lastRead` has no `outcome`;
   - its read ended `OK` but waits for its fragments to be aggregated:
-    `lastRead` has no `settledAt`. The wait lasts up to `settle-timeout` (6
+    the read has no `settledAt`. The wait lasts up to `settle-timeout` (6
     hours by default) after the end of the read, and the sweep comes at the
     next check (`sweep-interval`, 5 minutes by default);
-  - it is its first `OK` read in the journal: no WARN, only the INFO line `Feed
-    read of <feedKey> started at <epoch ms> settled but not the last valid read
-    of the feed: not swept`. In `GET /feeds/reads`, `okReads` of the feed holds
-    a single read and `okGapMs` is absent. If the journal starts empty, no feed is swept the first night: the first results come after the
-    second one;
+  - it was still queued or being read by the previous pass when this one
+    started: its read carries the `passStartedAt` of the previous pass, which it
+    completes;
+  - it was only read by hand (`POST /feeds/by-key`...): its read has no
+    `passStartedAt` and completes no pass, except for a group of one feed;
+  - it is its first `OK` read in the journal: no WARN, `okReads` of the feed
+    holds a single read and `okGapMs` is absent. If the journal starts empty,
+    nothing is swept the first night: the first results come after the second
+    one;
+  - it is `<datasourceConfigName> | no URL`: the network gave a feed without
+    URL;
   - its read was not settled within `settle-timeout` (`WARN ... deferred to the
     next read`), or the api restarted before it was;
-  - its volume dropped (`WARN ... makes no offer expire`, with the same INFO
-    line as above);
-  - its read failed or was interrupted (`lastRead.outcome` is `FAILED` or
-    `INTERRUPTED`);
-  - the sweep itself failed (`ERROR Sweep of feed ... failed: deferred to its
-    next read`).
+  - its volume dropped (`WARN ... makes no offer expire`);
+  - its read failed or was interrupted (`outcome` is `FAILED` or
+    `INTERRUPTED`).
+
+  When the pass is complete, the sweep itself may have failed (`ERROR Sweep of
+  group ... failed: deferred to its next pass`). The INFO line `Group ... not
+  swept` only says that feeds were settled while the pass was not complete.
 
 ## Deciding on `on`
 
 The measure lives in the api process only: a restart (each release) empties
-`GET /feeds/expiry` and the products remembered for `cameBack`. A feed gets a
+`GET /feeds/expiry` and the products remembered for `cameBack`. A group gets a
 `cameBack` only after two sweeps with no restart in between, and only those
-cycles count. `on` therefore needs, per feed:
+cycles count. `on` therefore needs, per group:
 
-- two nights of valid reads when the journal already holds an earlier `OK` read
-  of the feed;
+- two nights of complete passes when the journal already holds an earlier `OK`
+  read of each of its feeds;
 - three nights when it does not: the first read is only the volume reference,
   the second gives the first sweep, the third the first `cameBack`.
 
 The journal is a file, written in every mode (`off` included) and kept across
-restarts. Once the reference read has ended `OK`, a restart before the next
-feed pass starts costs nothing. A restart between the start of that pass and
-the first sweep of the feed costs it one night: a queued feed is not read, a
+restarts, with the passes. Once the reference read has ended `OK`, a restart
+before the next feed pass starts costs nothing. A restart between the start of a
+pass and the sweep of the group costs it one night: a queued feed is not read, a
 running read is `INTERRUPTED`, and an `OK` read not settled yet never is (the
 reads waiting to settle are not in the file). `previousExpired = 0` means no previous
-sweep to compare with, or nothing expired at that sweep, not a safe feed.
+sweep to compare with, or nothing expired at that sweep, not a safe merchant.
 Keeping the measure across restarts is a follow-up.
 
-Then, per feed, compare `cameBack / previousExpired` with the ERROR lines
+Then, per group, compare `cameBack / previousExpired` with the ERROR lines
 listed above over the same window:
 
 - When `cameBack` stays low and does not follow aggregation errors, the
@@ -134,9 +151,9 @@ The sweep has no cap on products per pass and runs on the shared
 `TaskScheduler` (5 threads): cap it or give it its own executor before `on`.
 
 Switching modes needs a restart. Reads waiting to settle are lost on restart,
-and the first sweep after it comes from the first valid read settled after it. Reads
+and the first sweep after it comes from the first pass completed after it. Reads
 settled before the restart stay settled in the journal file (`dry-run` settles
 reads like `on`, `off` never does): from `dry-run` to `on`, the aggregation
-applies the last valid read settled in `dry-run` at once, product by product,
-without a sweep for it; from `off` to `on`, expiry starts with the first valid
-read settled after the restart.
+applies the last pass completed in `dry-run` at once, product by product,
+without a sweep for it; from `off` to `on`, expiry starts with the first pass
+completed after the restart.

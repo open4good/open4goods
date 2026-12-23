@@ -345,8 +345,8 @@ public class PriceAggregationService extends AbstractAggregationService {
 				dedicatedLogger.info("price too old for datafragment {}, removing it", df);
 
 			} else if (feedReadExpiry.isExpired(df)) {
-				// Its feed ended a valid read without it since it was seen (GOU-4803)
-				dedicatedLogger.info("offer of feed {} absent from the last valid read of its feed, removing it", df.getFeedKey());
+				// Every feed of its merchant was read again without it since it was seen (GOU-4803, GOU-4952)
+				dedicatedLogger.info("offer of feed {} absent from every feed of its datasource configuration, removing it", df.getFeedKey());
 			} else {
 				offersByMerchant.computeIfAbsent(pricMerchanteKey(df), key -> new ArrayList<>()).add(df);
 			}

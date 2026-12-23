@@ -16,9 +16,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 import org.apache.commons.lang3.StringUtils;
 import org.open4goods.api.dto.FeedReadJournalReport;
+import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.FeedReadHistory;
 import org.open4goods.api.services.store.FragmentProgress;
@@ -49,6 +53,12 @@ import tools.jackson.databind.json.JsonMapper;
  * {@link #report()}; the feed indexation pass queues the datasources in {@link #readOrder(Collection)}.
  * </p>
  * <p>
+ * The journal also keeps the last feed passes of each datasource configuration (GOU-4952): their start and the feeds
+ * they had to read ({@link #startPass}, {@link #passes(String)}). A read carries the start of the pass that queued it
+ * ({@link FeedRead#passStartedAt()}), so a feed still queued by an earlier pass, or read by hand, never counts for
+ * another one.
+ * </p>
+ * <p>
  * Two limits for GOU-4803:
  * </p>
  * <ul>
@@ -73,6 +83,18 @@ public class FeedReadJournalService implements FeedReadListener {
 	 */
 	public static final int KEPT_OK_READS = MEDIAN_OK_READS + 2;
 
+	/**
+	 * Feed passes kept per datasource configuration: as many as the {@code OK} reads of a feed, an older pass has no
+	 * read left to be judged on.
+	 */
+	public static final int KEPT_PASSES = KEPT_OK_READS;
+
+	/**
+	 * Label standing for a configured feed without URL (Awin line without the URL column): never read, it keeps the
+	 * passes of its group incomplete.
+	 */
+	private static final String NO_URL = "no URL";
+
 	private static final JsonMapper JSON = JsonMapper.builder()
 			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
 			.build();
@@ -85,6 +107,12 @@ public class FeedReadJournalService implements FeedReadListener {
 
 	/** Reads per feed key, guarded by {@code this}. */
 	private final Map<String, FeedReadHistory> histories = new HashMap<>();
+
+	/** Last feed passes per datasource configuration, newest first, guarded by {@code this}. */
+	private final Map<String, List<FeedPass>> passes = new TreeMap<>();
+
+	/** Changes with every change of the journal, see {@link #version()}. Written under {@code this}. */
+	private volatile long version;
 
 	/** Aggregation progress of the queued fragments; without it, no read is ever settled. */
 	private volatile FragmentProgress fragmentProgress;
@@ -117,8 +145,69 @@ public class FeedReadJournalService implements FeedReadListener {
 		readPersisted();
 	}
 
+	/**
+	 * Records the start of a feed pass (GOU-4952), before its first feed is queued: per datasource configuration it
+	 * reads, the feeds expected. The datasources are then queued with the returned start, which their reads carry.
+	 *
+	 * @param configured every datasource configured, whatever the pass reads: a pass restricted to a provider is
+	 *                   incomplete for a configuration that also has feeds elsewhere
+	 * @param toRead     datasources the pass reads
+	 * @return start of the pass (epoch ms)
+	 */
+	public synchronized long startPass(Collection<DataSourceProperties> configured,
+			Collection<DataSourceProperties> toRead) {
+		long startedAt = clock.millis();
+		Map<String, Set<String>> expected = new TreeMap<>();
+		toRead.forEach(ds -> expected.computeIfAbsent(groupOf(ds), group -> new TreeSet<>()).addAll(expectedKeys(ds)));
+		for (DataSourceProperties ds : configured) {
+			expected.computeIfPresent(groupOf(ds), (group, keys) -> {
+				keys.addAll(expectedKeys(ds));
+				return keys;
+			});
+		}
+		expected.forEach((group, keys) -> {
+			List<FeedPass> kept = new ArrayList<>(KEPT_PASSES);
+			kept.add(new FeedPass(group, startedAt, List.copyOf(keys)));
+			passes.getOrDefault(group, List.of()).stream().limit(KEPT_PASSES - 1L).forEach(kept::add);
+			passes.put(group, List.copyOf(kept));
+		});
+		persist();
+		return startedAt;
+	}
+
+	private static String groupOf(DataSourceProperties datasource) {
+		return Objects.requireNonNullElse(datasource.getDatasourceConfigName(), "");
+	}
+
+	/**
+	 * Feed keys a pass has to read for a datasource, {@link #NO_URL} standing for a missing URL.
+	 */
+	private static List<String> expectedKeys(DataSourceProperties datasource) {
+		List<String> keys = new ArrayList<>(feedKeys(datasource));
+		if (keys.isEmpty() || datasource.getCsvDatasource().getDatasourceUrls().stream().anyMatch(StringUtils::isBlank)) {
+			keys.add(FeedKeys.fromLabel(datasource.getDatasourceConfigName(), NO_URL));
+		}
+		return keys;
+	}
+
+	/**
+	 * @param datasourceConfigName a datasource configuration
+	 * @return its last feed passes, newest first, at most {@link #KEPT_PASSES}
+	 */
+	public synchronized List<FeedPass> passes(String datasourceConfigName) {
+		return datasourceConfigName == null ? List.of() : passes.getOrDefault(datasourceConfigName, List.of());
+	}
+
+	/**
+	 * @return a number that changes with every change of the journal: what was computed from the journal holds as long
+	 *         as it is the same
+	 */
+	public long version() {
+		return version;
+	}
+
 	@Override
-	public synchronized void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+	public synchronized void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
 		if (StringUtils.isBlank(feedKey)) {
 			return;
 		}
@@ -127,7 +216,8 @@ public class FeedReadJournalService implements FeedReadListener {
 			logger.warn("Feed read of {} started at {} never ended, replaced by the read started at {}", feedKey,
 					previous.lastRead().startedAt(), startedAt);
 		}
-		histories.put(feedKey, new FeedReadHistory(feedKey, datasourceConfigName, new FeedRead(startedAt, null, null, 0, 0),
+		histories.put(feedKey, new FeedReadHistory(feedKey, datasourceConfigName,
+				new FeedRead(startedAt, null, null, 0, 0, null, passStartedAt),
 				previous == null ? List.of() : previous.okReads()));
 		persist();
 	}
@@ -146,7 +236,8 @@ public class FeedReadJournalService implements FeedReadListener {
 			return;
 		}
 		FeedReadOutcome ending = outcome == null ? FeedReadOutcome.FAILED : outcome;
-		FeedRead ended = new FeedRead(startedAt, clock.millis(), ending, linesRead, offersIndexed);
+		FeedRead ended = new FeedRead(startedAt, clock.millis(), ending, linesRead, offersIndexed, null,
+				history.lastRead().passStartedAt());
 		List<FeedRead> okReads = history.okReads();
 		if (ending == FeedReadOutcome.OK) {
 			// Its fragments may still wait in the aggregation queue: settled once they are aggregated (GOU-4803)
@@ -242,7 +333,8 @@ public class FeedReadJournalService implements FeedReadListener {
 				.map(read -> read.startedAt() == startedAt ? read.settled(now) : read).toList();
 		histories.put(feedKey, new FeedReadHistory(feedKey, history.datasourceConfigName(),
 				last.startedAt() == startedAt && !last.running() ? last.settled(now) : last, okReads));
-		settledReads.add(new SettledRead(feedKey, startedAt));
+		settledReads.add(new SettledRead(feedKey, startedAt, okReads.stream()
+				.filter(read -> read.startedAt() == startedAt).findFirst().map(FeedRead::passStartedAt).orElse(null)));
 		// Nobody drains them in off
 		if (settledReads.size() > MAX_SETTLED_READS) {
 			settledReads.remove(0);
@@ -324,13 +416,20 @@ public class FeedReadJournalService implements FeedReadListener {
 				.map(ReadRank::datasource).toList();
 	}
 
-	private ReadRank rank(DataSourceProperties datasource) {
-		String name = datasource.getDatasourceConfigName();
-		// A network can give a null URL (Awin line without the URL column) or no URL set
-		List<String> keys = datasource.getCsvDatasource() == null || datasource.getCsvDatasource().getDatasourceUrls() == null
+	/**
+	 * Keys of the feeds of a datasource, sorted. A network can give a null URL (Awin line without the URL column) or no
+	 * URL set: left out.
+	 */
+	private static List<String> feedKeys(DataSourceProperties datasource) {
+		return datasource.getCsvDatasource() == null || datasource.getCsvDatasource().getDatasourceUrls() == null
 				? List.of()
 				: datasource.getCsvDatasource().getDatasourceUrls().stream().filter(StringUtils::isNotBlank)
-						.map(url -> FeedKeys.of(name, url)).sorted().toList();
+						.map(url -> FeedKeys.of(datasource.getDatasourceConfigName(), url)).sorted().toList();
+	}
+
+	private ReadRank rank(DataSourceProperties datasource) {
+		String name = datasource.getDatasourceConfigName();
+		List<String> keys = feedKeys(datasource);
 		if (keys.isEmpty()) {
 			return new ReadRank(datasource, null, String.valueOf(name));
 		}
@@ -380,7 +479,12 @@ public class FeedReadJournalService implements FeedReadListener {
 		FeedReadJournalReport.Feed maxAge = largest(feeds, FeedReadJournalReport.Feed::lastOkAgeMs);
 		return new FeedReadJournalReport(now, maxGap == null ? null : maxGap.maxOkGapMs(),
 				maxGap == null ? null : maxGap.feedKey(), maxAge == null ? null : maxAge.lastOkAgeMs(),
-				maxAge == null ? null : maxAge.feedKey(), feeds);
+				maxAge == null ? null : maxAge.feedKey(), feeds, allPasses());
+	}
+
+	/** The passes kept, by datasource configuration, newest first. */
+	private synchronized List<FeedPass> allPasses() {
+		return passes.values().stream().flatMap(List::stream).toList();
 	}
 
 	private static Long maxOkGap(List<FeedRead> okReads) {
@@ -398,17 +502,18 @@ public class FeedReadJournalService implements FeedReadListener {
 	}
 
 	/**
-	 * Writes the journal through a temporary file renamed over the journal file. A failure is logged; the journal is
-	 * written again at the next event.
+	 * Marks the journal changed, then writes it through a temporary file renamed over the journal file. A failure is
+	 * logged; the journal is written again at the next event.
 	 */
 	private void persist() {
+		version++;
 		Path tmp = journalFile.resolveSibling(journalFile.getFileName() + ".tmp");
 		try {
 			Path folder = journalFile.toAbsolutePath().getParent();
 			if (folder != null) {
 				Files.createDirectories(folder);
 			}
-			Files.writeString(tmp, JSON.writeValueAsString(new JournalFile(histories())), StandardCharsets.UTF_8);
+			Files.writeString(tmp, JSON.writeValueAsString(new JournalFile(histories(), allPasses())), StandardCharsets.UTF_8);
 			Files.move(tmp, journalFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException | JacksonException e) {
 			logger.error("Cannot write the feed read journal to {}", journalFile, e);
@@ -447,12 +552,20 @@ public class FeedReadJournalService implements FeedReadListener {
 			FeedRead last = history.lastRead();
 			if (last.running()) {
 				// The JVM stopped during the read without reporting it (killed, out of memory)
-				last = new FeedRead(last.startedAt(), null, FeedReadOutcome.INTERRUPTED, last.linesRead(), last.offersIndexed());
+				last = new FeedRead(last.startedAt(), null, FeedReadOutcome.INTERRUPTED, last.linesRead(), last.offersIndexed(),
+						null, last.passStartedAt());
 				interrupted++;
 			}
 			histories.put(history.feedKey(),
 					new FeedReadHistory(history.feedKey(), history.datasourceConfigName(), last, history.okReads()));
 		}
+		// Absent from a file written before GOU-4952: the next pass is the first one kept
+		for (FeedPass pass : persisted.passes() == null ? List.<FeedPass>of() : persisted.passes()) {
+			if (pass != null && pass.datasourceConfigName() != null) {
+				passes.computeIfAbsent(pass.datasourceConfigName(), group -> new ArrayList<>()).add(pass);
+			}
+		}
+		passes.replaceAll((group, kept) -> List.copyOf(kept));
 		logger.info("Read back the reads of {} feeds from {}, {} running reads recorded as INTERRUPTED", histories.size(),
 				journalFile, interrupted);
 	}
@@ -472,15 +585,18 @@ public class FeedReadJournalService implements FeedReadListener {
 	 *
 	 * @param feedKey   key of the feed
 	 * @param startedAt start of the read
+	 * @param passStartedAt start of the feed pass that queued it, {@code null} outside a pass
 	 */
-	public record SettledRead(String feedKey, long startedAt) {
+	public record SettledRead(String feedKey, long startedAt, Long passStartedAt) {
 	}
 
 	/**
 	 * Content of the journal file.
 	 *
-	 * @param feeds reads of every feed, sorted by key
+	 * @param feeds  reads of every feed, sorted by key
+	 * @param passes last feed passes of every datasource configuration, newest first; {@code null} in a file written
+	 *               before GOU-4952
 	 */
-	record JournalFile(List<FeedReadHistory> feeds) {
+	record JournalFile(List<FeedReadHistory> feeds, List<FeedPass> passes) {
 	}
 }

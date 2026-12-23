@@ -1,10 +1,12 @@
 package org.open4goods.api.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
@@ -39,6 +41,9 @@ class BatchServiceFeedOrderTest {
 
 	private static final long HOUR = 3_600_000L;
 
+	/** Start of the passes, as the clock of the journal gives it. */
+	private static final long PASS = Instant.parse("2026-12-21T08:00:00Z").toEpochMilli();
+
 	@TempDir
 	Path folder;
 
@@ -54,7 +59,7 @@ class BatchServiceFeedOrderTest {
 		FeedService feedService = mock(FeedService.class);
 		when(feedService.getFeedsUrl(null)).thenReturn(new HashSet<>(Set.of(recent, old, never)));
 		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
-		when(feedIndexingService.start(any(), anyString())).thenReturn(true);
+		when(feedIndexingService.start(any(), anyString(), any())).thenReturn(true);
 		BatchService batchService = new BatchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
 				mock(VerticalsConfigService.class), mock(ProductRepository.class), feedIndexingService, feedService,
 				mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
@@ -67,7 +72,7 @@ class BatchServiceFeedOrderTest {
 		InOrder order = inOrder(feedIndexingService);
 		for (int pass = 0; pass < 2; pass++) {
 			for (DataSourceProperties ds : List.of(never, old, recent)) {
-				order.verify(feedIndexingService).start(ds, ds.getDatasourceConfigName());
+				order.verify(feedIndexingService).start(ds, ds.getDatasourceConfigName(), PASS);
 			}
 		}
 	}
@@ -92,7 +97,7 @@ class BatchServiceFeedOrderTest {
 
 		InOrder order = inOrder(feedIndexingService);
 		for (DataSourceProperties ds : List.of(nullUrl, noUrlSet, never)) {
-			order.verify(feedIndexingService).start(ds, ds.getDatasourceConfigName());
+			order.verify(feedIndexingService).start(ds, ds.getDatasourceConfigName(), PASS);
 		}
 	}
 
@@ -103,6 +108,7 @@ class BatchServiceFeedOrderTest {
 	void aJournalFailureStillQueuesEveryFeed() {
 		FeedReadJournalService journal = mock(FeedReadJournalService.class);
 		when(journal.readOrder(any())).thenThrow(new IllegalStateException("journal down"));
+		when(journal.startPass(any(), any())).thenThrow(new IllegalStateException("journal down"));
 		DataSourceProperties a = datasource("a.yml");
 		DataSourceProperties b = datasource("b.yml");
 		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
@@ -111,13 +117,44 @@ class BatchServiceFeedOrderTest {
 
 		batchService.fetchFeeds(null);
 
-		verify(feedIndexingService).start(a, "a.yml");
-		verify(feedIndexingService).start(b, "b.yml");
+		verify(feedIndexingService).start(a, "a.yml", null);
+		verify(feedIndexingService).start(b, "b.yml", null);
+	}
+
+	/**
+	 * GOU-4952: the pass is recorded with the feeds of each merchant, and its start given to each feed queued. A pass
+	 * over one provider still expects the feeds the merchant has at the others.
+	 */
+	@Test
+	void aPassOverOneProviderExpectsEveryFeedOfItsMerchants() {
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"),
+				Clock.fixed(Instant.ofEpochMilli(PASS), ZoneOffset.UTC));
+		DataSourceProperties awin = datasource("manomano.fr");
+		DataSourceProperties effinity = datasource("manomano.fr");
+		effinity.getCsvDatasource().setDatasourceUrls(Set.of("https://effinity.example/feed.csv"));
+		FeedIndexingService feedIndexingService = mock(FeedIndexingService.class);
+		FeedService feedService = mock(FeedService.class);
+		when(feedService.getFeedsUrl(null)).thenReturn(Set.of(awin, effinity));
+		when(feedService.getFeedsUrl("awin")).thenReturn(Set.of(awin));
+		BatchService batchService = batchService(feedIndexingService, feedService);
+		batchService.setFeedReadJournal(journal);
+
+		batchService.fetchFeeds("awin");
+
+		verify(feedIndexingService).start(awin, "manomano.fr", PASS);
+		verifyNoMoreInteractions(feedIndexingService);
+		assertThat(journal.passes("manomano.fr")).singleElement()
+				.satisfies(pass -> assertThat(pass.startedAt()).isEqualTo(PASS))
+				.satisfies(pass -> assertThat(pass.feedKeys()).hasSize(2));
 	}
 
 	private static BatchService batchService(FeedIndexingService feedIndexingService, Set<DataSourceProperties> datasources) {
 		FeedService feedService = mock(FeedService.class);
 		when(feedService.getFeedsUrl(null)).thenReturn(new HashSet<>(datasources));
+		return batchService(feedIndexingService, feedService);
+	}
+
+	private static BatchService batchService(FeedIndexingService feedIndexingService, FeedService feedService) {
 		return new BatchService(mock(AggregationFacadeService.class), mock(CompletionFacadeService.class),
 				mock(VerticalsConfigService.class), mock(ProductRepository.class), feedIndexingService, feedService,
 				mock(SerialisationService.class), mock(ResourceService.class), mock(ApiProperties.class));
@@ -125,7 +162,7 @@ class BatchServiceFeedOrderTest {
 
 	private static void ok(FeedReadJournalService journal, DataSourceProperties ds, long startedAt) {
 		String key = FeedKeys.of(ds.getDatasourceConfigName(), ds.getCsvDatasource().getDatasourceUrls().iterator().next());
-		journal.readStarted(key, ds.getDatasourceConfigName(), startedAt);
+		journal.readStarted(key, ds.getDatasourceConfigName(), startedAt, null);
 		journal.readEnded(key, startedAt, FeedReadOutcome.OK, 10, 10);
 	}
 

@@ -2,6 +2,7 @@ package org.open4goods.api.dto;
 
 import java.util.List;
 
+import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
 
 /**
@@ -15,9 +16,10 @@ import org.open4goods.api.model.FeedRead;
  * @param maxLastOkAgeMs      largest {@code lastOkAgeMs} of the feeds: a feed no longer read {@code OK} shows here
  * @param maxLastOkAgeFeedKey feed of {@code maxLastOkAgeMs}
  * @param feeds               feeds of the journal, sorted by key
+ * @param passes              last feed passes of each datasource configuration, newest first (GOU-4952)
  */
 public record FeedReadJournalReport(long generatedAt, Long maxOkGapMs, String maxOkGapFeedKey, Long maxLastOkAgeMs,
-		String maxLastOkAgeFeedKey, List<Feed> feeds) {
+		String maxLastOkAgeFeedKey, List<Feed> feeds, List<FeedPass> passes) {
 
 	/**
 	 * Reads of one feed.

@@ -7,17 +7,21 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
-import org.open4goods.api.services.FeedReadSweepService.FeedSweep;
+import org.open4goods.api.services.FeedReadSweepService.GroupSweep;
 import org.open4goods.api.services.store.FragmentProgress;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.Product;
@@ -46,7 +50,7 @@ import ch.qos.logback.core.read.ListAppender;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
 /**
- * GOU-4803: the sweep of the offers of a feed after a valid read of it, against a real Elasticsearch with the
+ * GOU-4803, GOU-4952: the sweep of the offers of a merchant once a pass validly read all its feeds, against a real Elasticsearch with the
  * production {@code product-mappings.json}. The products are found by {@code price.offerFeedKeys}, then take the newer
  * offer state still in the indexation queue, and the offers of the feed are filtered in memory in {@code price.offers}
  * and {@code price.feedOffers}. A dry run counts and writes nothing; in mode on the expired offers leave the products,
@@ -83,7 +87,8 @@ class FeedReadSweepServiceIT {
 	private static final long QUEUED_LAST_CHANGE = NOW - HOUR / 4;
 	private static final long CONCURRENT_LAST_CHANGE = NOW - HOUR / 60;
 
-	private static final String FEED_A = FeedKeys.of("darty.yml", "https://feeds.example.org/darty.csv?key=secret");
+	private static final String URL_A = "https://feeds.example.org/darty.csv?key=secret";
+	private static final String FEED_A = FeedKeys.of("darty.yml", URL_A);
 	private static final String FEED_B = FeedKeys.of("darty-awin.yml", "https://productdata.awin.com/fid/1/feed.csv");
 
 	static ElasticsearchClient client;
@@ -159,7 +164,7 @@ class FeedReadSweepServiceIT {
 		logs.start();
 		sweepLogger.addAppender(logs);
 		sweepLogger.setLevel(Level.INFO);
-		List<FeedSweep> dryRun;
+		List<GroupSweep> dryRun;
 		try {
 			dryRun = service(repository, journal, Mode.DRY_RUN).sweepSettledReads(() -> NOW);
 		} finally {
@@ -167,14 +172,14 @@ class FeedReadSweepServiceIT {
 			sweepLogger.setLevel(null);
 		}
 		assertThat(logs.list).extracting(ILoggingEvent::getFormattedMessage)
-				.filteredOn(line -> line.startsWith("Sweep of feed "))
+				.filteredOn(line -> line.startsWith("Sweep of group "))
 				.singleElement().asString()
-				.contains(FEED_A, "7 products, 7 offers (6 shown), 5 expired (4 shown)").doesNotContain("secret");
+				.contains("darty.yml", "7 products, 7 offers (6 shown), 5 expired (4 shown)").doesNotContain("secret");
 
 		// QUEUED_FRESH counts its queued fresh offer, not the expired one of the index
 		assertThat(dryRun).singleElement().satisfies(sweep -> {
-			assertThat(sweep.feedKey()).isEqualTo(FEED_A);
-			assertThat(sweep.readStartedAt()).isEqualTo(READ);
+			assertThat(sweep.datasourceConfigName()).isEqualTo("darty.yml");
+			assertThat(sweep.expiredBefore()).isEqualTo(READ);
 			assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(),
 					sweep.expiredShown())).containsExactly(7L, 7L, 6L, 5L, 4L);
 			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(0L, 0L, 0L);
@@ -185,7 +190,7 @@ class FeedReadSweepServiceIT {
 		// On
 		armed.set(true);
 		FeedReadSweepService on = service(repository, journal, Mode.ON);
-		FeedSweep sweep = on.sweep(FEED_A, READ, NOW);
+		GroupSweep sweep = on.sweep("darty.yml", READ, NOW);
 
 		assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(), sweep.expiredShown()))
 				.containsExactly(7L, 7L, 6L, 5L, 4L);
@@ -233,9 +238,81 @@ class FeedReadSweepServiceIT {
 		cameBack.getPrice().refreshDatasources();
 		operations.save(cameBack, IndexCoordinates.of(Product.INDEX_ALIAS));
 		refresh();
-		FeedSweep next = on.sweep(FEED_A, NOW - 3 * HOUR / 2, NOW);
+		GroupSweep next = on.sweep("darty.yml", NOW - 3 * HOUR / 2, NOW);
 		assertThat(next.previousExpired()).isEqualTo(5);
 		assertThat(next.cameBack()).isEqualTo(1);
+	}
+
+	/**
+	 * GOU-4952: the two feeds of ManoMano are read in one pass, feed A first. Nothing is swept until feed Z is read too,
+	 * then the merchant is swept once: only the product neither feed gives has expired, and the product that moved from
+	 * A to Z counts in {@code movedShown}. The merchant whose name starts the same is not touched.
+	 */
+	@Test
+	void aMerchantOfSeveralFeedsIsSweptOnceItsPassIsComplete() throws Exception {
+		String urlA = "https://productdata.awin.com/fid/10/feed.csv";
+		String urlZ = "https://productdata.awin.com/fid/36/feed.csv";
+		String feedA = FeedKeys.of("manomano.fr", urlA);
+		String feedZ = FeedKeys.of("manomano.fr", urlZ);
+		String retired = FeedKeys.of("manomano.fr", "https://productdata.awin.com/fid/99/feed.csv");
+		String otherMerchant = FeedKeys.of("manomano.fr-pro", urlA);
+		long pass = NOW - 6 * HOUR;
+		long before = NOW - 28 * HOUR;
+		long gone = 3_000_000_000_041L;
+		long moved = 3_000_000_000_042L;
+		// Read in Z before A lost it: the rule by feed would not have made it disappear
+		long movedEarly = 3_000_000_000_043L;
+		long goneFromRetired = 3_000_000_000_044L;
+		long other = 3_000_000_000_045L;
+		Product movedProduct = product(moved, LAST_CHANGE, offer("manomano.fr", 90.0, pass + 4 * HOUR, feedZ));
+		movedProduct.getPrice().getFeedOffers().add(offer("manomano.fr", 91.0, before, feedA));
+		movedProduct.getPrice().refreshDatasources();
+		Product movedEarlyProduct = product(movedEarly, LAST_CHANGE, offer("manomano.fr", 80.0, pass + HOUR, feedZ));
+		movedEarlyProduct.getPrice().getFeedOffers().add(offer("manomano.fr", 81.0, before, feedA));
+		movedEarlyProduct.getPrice().refreshDatasources();
+		operations.save(List.of(product(gone, LAST_CHANGE, offer("manomano.fr", 70.0, before, feedA)), movedProduct,
+				movedEarlyProduct, product(goneFromRetired, LAST_CHANGE, offer("manomano.fr", 60.0, before, retired)),
+				product(other, LAST_CHANGE, offer("manomano-pro.fr", 50.0, before, otherMerchant))),
+				IndexCoordinates.of(Product.INDEX_ALIAS));
+		refresh();
+
+		long[] clock = { pass };
+		FeedReadJournalService journal = journal(clock);
+		DataSourceProperties manomano = new DataSourceProperties();
+		manomano.setDatasourceConfigName("manomano.fr");
+		manomano.setCsvDatasource(new CsvDataSourceProperties());
+		manomano.getCsvDatasource().setDatasourceUrls(Set.of(urlA, urlZ));
+		read(journal, feedA, before, null);
+		read(journal, feedZ, before, null);
+		ProductRepository repository = new ProductRepository(withoutWorkers(), operations);
+		FeedReadSweepService service = service(repository, journal, Mode.ON);
+
+		journal.startPass(List.of(manomano), List.of(manomano));
+		clock[0] = pass + 3 * HOUR;
+		read(journal, feedA, pass + 2 * HOUR, pass);
+		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
+		assertThat(get(gone).getPrice().getOffers()).hasSize(1);
+
+		clock[0] = pass + 5 * HOUR;
+		read(journal, feedZ, pass + HOUR, pass);
+		List<GroupSweep> sweeps = service.sweepSettledReads(() -> NOW);
+
+		assertThat(sweeps).singleElement().satisfies(sweep -> {
+			assertThat(sweep.datasourceConfigName()).isEqualTo("manomano.fr");
+			assertThat(sweep.expiredBefore()).isEqualTo(pass);
+			assertThat(List.of(sweep.products(), sweep.offers(), sweep.offersShown(), sweep.expired(),
+					sweep.expiredShown(), sweep.movedShown())).containsExactly(4L, 6L, 4L, 4L, 2L, 1L);
+			assertThat(List.of(sweep.updated(), sweep.noop(), sweep.failed())).containsExactly(4L, 0L, 0L);
+		});
+		assertThat(get(gone).getPrice().getOffers()).isEmpty();
+		assertThat(get(goneFromRetired).getPrice().getOffers()).isEmpty();
+		assertThat(get(moved).getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(feedZ);
+		assertThat(get(moved).getPrice().getFeedOffers()).isEmpty();
+		assertThat(get(other).getPrice().getOffers()).hasSize(1);
+		// Swept once per pass; a read queued by hand afterwards sweeps nothing
+		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
+		read(journal, feedA, pass + 5 * HOUR, null);
+		assertThat(service.sweepSettledReads(() -> NOW)).isEmpty();
 	}
 
 	/** Indexation queues without workers: what is queued stays there. */
@@ -247,13 +324,42 @@ class FeedReadSweepServiceIT {
 	}
 
 	/**
-	 * A journal where feed A has three OK reads of 100 offers, then a valid one started at {@link #READ}; the
-	 * fragments are aggregated as soon as queued.
+	 * A journal where feed A, the only one of its merchant, has three OK reads of 100 offers, then a valid one started
+	 * at {@link #READ} by a pass.
 	 */
 	private static FeedReadJournalService journal() throws Exception {
+		long[] clock = { READ };
+		FeedReadJournalService journal = journal(clock);
+		DataSourceProperties darty = new DataSourceProperties();
+		darty.setDatasourceConfigName("darty.yml");
+		darty.setCsvDatasource(new CsvDataSourceProperties());
+		darty.getCsvDatasource().setDatasourceUrls(Set.of(URL_A));
+		for (long start : List.of(NOW - 96 * HOUR, NOW - 72 * HOUR, NOW - 48 * HOUR)) {
+			read(journal, FEED_A, start, null);
+		}
+		read(journal, FEED_A, READ, journal.startPass(List.of(darty), List.of(darty)));
+		return journal;
+	}
+
+	/** An empty journal at the given time, whose fragments are aggregated as soon as queued. */
+	private static FeedReadJournalService journal(long[] clock) throws Exception {
 		Path file = Files.createTempDirectory("feed-read-sweep").resolve("journal.json");
-		FeedReadJournalService journal = new FeedReadJournalService(file, Clock.fixed(Instant.ofEpochMilli(NOW),
-				ZoneOffset.UTC));
+		FeedReadJournalService journal = new FeedReadJournalService(file, new Clock() {
+			@Override
+			public Instant instant() {
+				return Instant.ofEpochMilli(clock[0]);
+			}
+
+			@Override
+			public ZoneId getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(ZoneId zone) {
+				return this;
+			}
+		});
 		journal.setFragmentProgress(new FragmentProgress() {
 			@Override
 			public long queuedFragments() {
@@ -265,11 +371,13 @@ class FeedReadSweepServiceIT {
 				return 0;
 			}
 		});
-		for (long start : List.of(NOW - 96 * HOUR, NOW - 72 * HOUR, NOW - 48 * HOUR, READ)) {
-			journal.readStarted(FEED_A, "darty.yml", start);
-			journal.readEnded(FEED_A, start, FeedReadOutcome.OK, 100, 100);
-		}
 		return journal;
+	}
+
+	/** An OK read of 100 offers. */
+	private static void read(FeedReadJournalService journal, String feedKey, long start, Long pass) {
+		journal.readStarted(feedKey, FeedKeys.datasourceConfigName(feedKey), start, pass);
+		journal.readEnded(feedKey, start, FeedReadOutcome.OK, 100, 100);
 	}
 
 	private static FeedReadSweepService service(ProductRepository repository, FeedReadJournalService journal, Mode mode) {

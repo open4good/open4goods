@@ -15,15 +15,17 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
  *                      aggregated (GOU-4803): handed to the indexation queues, not yet written to the index, a failed
  *                      batch counting as well; {@code null} before, and forever when the api stopped first (its queued
  *                      fragments were lost)
+ * @param passStartedAt start of the feed pass that queued the read ({@link FeedPass#startedAt()}, GOU-4952),
+ *                      {@code null} for a read queued by hand ({@code POST /feeds/by-key}...)
  */
 public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed,
-		Long settledAt) {
+		Long settledAt, Long passStartedAt) {
 
 	/**
-	 * A read not settled.
+	 * A read not settled, queued outside a feed pass.
 	 */
 	public FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, long linesRead, long offersIndexed) {
-		this(startedAt, endedAt, outcome, linesRead, offersIndexed, null);
+		this(startedAt, endedAt, outcome, linesRead, offersIndexed, null, null);
 	}
 
 	/**
@@ -38,6 +40,6 @@ public record FeedRead(long startedAt, Long endedAt, FeedReadOutcome outcome, lo
 	 * @return this read, settled
 	 */
 	public FeedRead settled(long at) {
-		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at);
+		return new FeedRead(startedAt, endedAt, outcome, linesRead, offersIndexed, at, passStartedAt);
 	}
 }

@@ -505,7 +505,7 @@ public class FeedIndexingWorker implements Runnable {
 							continue;
 						}
 						logger.info("will index {}", ds.getDatasourceConfigName());
-						fetch(ds);
+						fetch(ds, feed.passStartedAt());
 						logger.info("indexed {}", ds.getDatasourceConfigName());
 					} finally {
 						csvService.ended(feed);
@@ -525,7 +525,17 @@ public class FeedIndexingWorker implements Runnable {
 		}
 	}
 
+	/** Reads the feeds of a datasource outside a feed pass. */
 	public void fetch(DataSourceProperties dsProperties) {
+		fetch(dsProperties, null);
+	}
+
+	/**
+	 * Reads the feeds of a datasource.
+	 *
+	 * @param passStartedAt start of the feed pass that queued it, {@code null} outside a pass (GOU-4952)
+	 */
+	void fetch(DataSourceProperties dsProperties, Long passStartedAt) {
 		String safeName = IdHelper.azCharAndDigitsPointsDash(dsProperties.getName()).toLowerCase();
 		Logger dedicatedLogger = csvService.createDatasourceLogger(safeName, dsProperties, logsFolder + "/feeds/");
 		String dsConfName = dsProperties.getDatasourceConfigName();
@@ -573,7 +583,7 @@ public class FeedIndexingWorker implements Runnable {
 			// Read journal (GOU-4801): FAILED unless the file is read to its end
 			CurrentRead read = new CurrentRead(FeedKeys.fromLabel(dsConfName, feedLabel), startedAt);
 			currentRead.set(read);
-			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt());
+			csvService.feedReadStarted(read.feedKey(), dsConfName, read.startedAt(), passStartedAt);
 			FeedReadOutcome outcome = FeedReadOutcome.FAILED;
 			// Exceptions of the reader itself (unclosed quote...): the rest of the file may be lost
 			int readerErrors = 0;

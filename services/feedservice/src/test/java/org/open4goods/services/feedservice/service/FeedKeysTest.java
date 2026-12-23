@@ -47,4 +47,16 @@ class FeedKeysTest {
 		assertThat(FeedKeys.fromLabel("a.yml", null)).isNull();
 		assertThat(FeedKeys.of(null, "https://feeds.example.org/x.csv")).startsWith(" | ");
 	}
+
+	@Test
+	void theConfigurationNameIsReadBackFromTheKey() {
+		String url = "https://feeds.example.org/catalog.csv";
+
+		assertThat(FeedKeys.datasourceConfigName(FeedKeys.of("manomano.fr", url))).isEqualTo("manomano.fr");
+		assertThat(FeedKeys.datasourceConfigName(FeedKeys.of("a | b", url))).isEqualTo("a | b");
+		assertThat(FeedKeys.datasourceConfigName(FeedKeys.of(null, url))).isEmpty();
+		assertThat(FeedKeys.datasourceConfigName("not a feed key")).isNull();
+		assertThat(FeedKeys.datasourceConfigName(null)).isNull();
+		assertThat(FeedKeys.of("manomano.fr", url)).startsWith(FeedKeys.prefix("manomano.fr"));
+	}
 }

@@ -6,19 +6,25 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.OfferExpiryByFeedRead;
 import org.open4goods.api.services.store.FragmentProgress;
+import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
@@ -31,8 +37,8 @@ import org.open4goods.services.feedservice.service.FeedKeys;
 import org.slf4j.LoggerFactory;
 
 /**
- * GOU-4803: the price aggregation expires an offer once its feed ended a valid and settled read without it, keeps one
- * offer per feed apart from the displayed one when enabled, and changes nothing when off. The rule reads a real feed
+ * GOU-4803, GOU-4952: the price aggregation expires an offer once every feed of its datasource configuration ended, in
+ * one feed pass, a valid and settled read without it, keeps one offer per feed apart from the displayed one when enabled, and changes nothing when off. The rule reads a real feed
  * read journal (GOU-4801), so the median of the previous {@code OK} reads is computed as in production.
  */
 class PriceAggregationFeedReadExpiryTest {
@@ -42,24 +48,60 @@ class PriceAggregationFeedReadExpiryTest {
 	private static final long NOW = Instant.parse("2026-12-21T08:00:00Z").toEpochMilli();
 
 	/** Feed of darty.com read directly. */
-	private static final String FEED_A = FeedKeys.of("darty.yml", "https://feeds.example.org/darty.csv?key=secret");
+	private static final String URL_A = "https://feeds.example.org/darty.csv?key=secret";
+	private static final String FEED_A = FeedKeys.of("darty.yml", URL_A);
 
 	/** Another feed giving the same datasource name, through a network. */
-	private static final String FEED_B = FeedKeys.of("darty-awin.yml", "https://productdata.awin.com/fid/1/feed.csv");
+	private static final String URL_B = "https://productdata.awin.com/fid/1/feed.csv";
+	private static final String FEED_B = FeedKeys.of("darty-awin.yml", URL_B);
+
+	/** Feeds of one merchant, which moves its products between them. */
+	private static final String MANO = "manomano.fr";
+	private static final String URL_MANO_A = "https://productdata.awin.com/fid/10/feed.csv";
+	private static final String URL_MANO_Z = "https://productdata.awin.com/fid/36/feed.csv";
+	private static final String MANO_A = FeedKeys.of(MANO, URL_MANO_A);
+	private static final String MANO_Z = FeedKeys.of(MANO, URL_MANO_Z);
+
+	/** Starts of the passes of the night before (N) and of the last night (N+1). */
+	private static final long NIGHT = NOW - 34 * HOUR;
+	private static final long NEXT_NIGHT = NOW - 10 * HOUR;
 
 	@TempDir
 	Path folder;
 
 	private FeedReadJournalService journal;
 
+	/** Time given by the clock of the journal. */
+	private long clockMillis = NOW;
+
 	/** Fragments queued and aggregated, as the realtime aggregation counts them. */
 	private final MutableProgress progress = new MutableProgress();
 
 	@BeforeEach
 	void setUp() {
-		journal = new FeedReadJournalService(folder.resolve("journal.json"), Clock.fixed(Instant.ofEpochMilli(NOW),
-				ZoneOffset.UTC));
-		journal.setFragmentProgress(progress);
+		journal = startJournal();
+	}
+
+	/** Opens the journal, reading back its file as a start of the api does. */
+	private FeedReadJournalService startJournal() {
+		FeedReadJournalService started = new FeedReadJournalService(folder.resolve("journal.json"), new Clock() {
+			@Override
+			public Instant instant() {
+				return Instant.ofEpochMilli(clockMillis);
+			}
+
+			@Override
+			public ZoneId getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(ZoneId zone) {
+				return this;
+			}
+		});
+		started.setFragmentProgress(progress);
+		return started;
 	}
 
 	@Test
@@ -84,7 +126,7 @@ class PriceAggregationFeedReadExpiryTest {
 	@EnumSource(value = FeedReadOutcome.class, names = { "FAILED", "INTERRUPTED" })
 	void aFailedOrInterruptedReadExpiresNothing(FeedReadOutcome outcome) {
 		validHistory(FEED_A);
-		journal.readStarted(FEED_A, "darty.yml", NOW - 2 * HOUR);
+		journal.readStarted(FEED_A, "darty.yml", NOW - 2 * HOUR, pass(NOW - 2 * HOUR, "darty.yml", URL_A));
 		journal.readEnded(FEED_A, NOW - 2 * HOUR, outcome, 3, 2);
 		Product product = product(offer("darty.com", ProductCondition.NEW, 499, NOW - 30 * HOUR, FEED_A));
 
@@ -171,6 +213,159 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(product.getOffersCount()).isEqualTo(1);
 		assertThat(product.getPrice().getMinPrice().getPrice()).isEqualTo(489);
 		assertThat(product.getPrice().getOfferFeedKeys()).containsExactly(FEED_B);
+	}
+
+	/**
+	 * GOU-4952: ManoMano moves a product from feed A to feed Z between two nights, and A is read first. The offer stays
+	 * during the whole pass, also when Z was read after A the night before: that read of Z is no evidence.
+	 */
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void anOfferMovedToAnotherFeedOfItsMerchantNeverExpires(boolean otherFeedReadLastTheNightBefore) {
+		manoHistory();
+		pass(NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NIGHT + (otherFeedReadLastTheNightBefore ? 1 : 5) * HOUR, NIGHT, 100);
+		read(MANO_Z, NIGHT + (otherFeedReadLastTheNightBefore ? 5 : 1) * HOUR, NIGHT, 100);
+		Product product = product(mano(499, NIGHT + (otherFeedReadLastTheNightBefore ? 1 : 5) * HOUR + 1, MANO_A));
+		aggregation(Mode.ON).refreshPrices(product, NIGHT + 6 * HOUR);
+		assertThat(product.getPrice().getOffers()).hasSize(1);
+
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		aggregation(Mode.ON).refreshPrices(product, NEXT_NIGHT);
+		assertThat(product.getPrice().getOffers()).hasSize(1);
+		// The rule by feed made it expire here
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		aggregation(Mode.ON).refreshPrices(product, NEXT_NIGHT + 2 * HOUR);
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(MANO_A);
+
+		// Feed Z gives it again
+		product.getPrice().getOffers().add(mano(489, NEXT_NIGHT + 6 * HOUR + 1, MANO_Z));
+		read(MANO_Z, NEXT_NIGHT + 6 * HOUR, NEXT_NIGHT, 100);
+		aggregation(Mode.ON).refreshPrices(product, NOW);
+		assertThat(product.getPrice().getOffers()).extracting(AggregatedPrice::getFeedKey).containsExactly(MANO_Z);
+		// The copy of feed A has expired
+		assertThat(product.getPrice().getFeedOffers()).isEmpty();
+	}
+
+	@Test
+	void anOfferNoFeedOfItsMerchantGivesExpiresOnceTheLastOneIsSettled() {
+		manoHistory();
+		Product product = product(mano(499, NIGHT + HOUR, MANO_A));
+		OfferExpiryByFeedRead expiry = expiry(Mode.ON);
+
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		assertThat(offersLeft(expiry, product)).isEqualTo(1);
+		// The last feed is read, its fragments wait
+		progress.queued = 5;
+		read(MANO_Z, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, 100);
+		assertThat(offersLeft(expiry, product)).isEqualTo(1);
+
+		progress.aggregated = 5;
+		assertThat(offersLeft(expiry, product)).isZero();
+		assertThat(expiry.expiredBefore(MANO)).hasValue(NEXT_NIGHT);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "FAILED", "INTERRUPTED", "FALLING", "NOT_READ" })
+	void aFeedNotValidlyReadKeepsTheOffersOfItsWholeMerchant(String read) {
+		manoHistory();
+		Product product = product(mano(499, NIGHT + HOUR, MANO_A));
+
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		if (read.equals("FALLING")) {
+			read(MANO_Z, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, 69);
+		} else if (!read.equals("NOT_READ")) {
+			journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT);
+			journal.readEnded(MANO_Z, NEXT_NIGHT + 2 * HOUR, FeedReadOutcome.valueOf(read), 100, 100);
+		}
+
+		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
+		// The complete pass before still applies
+		assertThat(expiry(Mode.ON).expiredBefore(MANO)).hasValue(NIGHT - 24 * HOUR);
+	}
+
+	/**
+	 * A feed read by hand, or still queued by the pass before when the next one starts, does not complete the pass: the
+	 * feeds were not read together. The late read completes its own pass.
+	 */
+	@Test
+	void aReadQueuedOutsideThePassDoesNotCompleteIt() {
+		manoHistory();
+		Product product = product(mano(499, NIGHT + HOUR, MANO_A));
+		pass(NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NIGHT + HOUR, NIGHT, 100);
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, 100);
+		OfferExpiryByFeedRead expiry = expiry(Mode.ON);
+
+		read(MANO_Z, NEXT_NIGHT + 3 * HOUR, null, 100);
+		assertThat(offersLeft(expiry, product)).isEqualTo(1);
+		assertThat(expiry.expiredBefore(MANO)).hasValue(NIGHT - 24 * HOUR);
+
+		read(MANO_Z, NEXT_NIGHT + 4 * HOUR, NIGHT, 100);
+		assertThat(offersLeft(expiry, product)).isEqualTo(1);
+		assertThat(expiry.expiredBefore(MANO)).hasValue(NIGHT);
+	}
+
+	/**
+	 * A feed taken out of the configuration no longer blocks its merchant, and its offers expire with the others.
+	 */
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void aFeedNoLongerConfiguredDoesNotBlockItsMerchant(boolean oneFeedLeft) {
+		String urlB = "https://productdata.awin.com/fid/11/feed.csv";
+		String[] left = oneFeedLeft ? new String[] { URL_MANO_A } : new String[] { URL_MANO_A, urlB };
+		manoHistory();
+		pass(NIGHT, MANO, URL_MANO_A, URL_MANO_Z, urlB);
+		for (String url : List.of(URL_MANO_A, urlB)) {
+			read(FeedKeys.of(MANO, url), NIGHT + HOUR, NIGHT, 100);
+		}
+		Product product = product(mano(499, NIGHT + 2 * HOUR, MANO_Z));
+
+		pass(NEXT_NIGHT, MANO, left);
+		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
+		for (String url : left) {
+			read(FeedKeys.of(MANO, url), NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		}
+
+		assertThat(offersLeft(expiry(Mode.ON), product)).isZero();
+	}
+
+	/** The api restarts in the middle of a pass: its queue is lost, the pass is never complete, the next one is. */
+	@Test
+	void aRestartInTheMiddleOfAPassLeavesItIncomplete() {
+		manoHistory();
+		Product product = product(mano(499, NIGHT + HOUR, MANO_A));
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		journal.settleReads();
+		journal.readStarted(MANO_Z, MANO, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT);
+
+		journal = startJournal();
+		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
+		// The complete pass before the restart is kept
+		assertThat(expiry(Mode.ON).expiredBefore(MANO)).hasValue(NIGHT - 24 * HOUR);
+		read(MANO_Z, NEXT_NIGHT + 4 * HOUR, null, 100);
+		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
+
+		long afterRestart = NEXT_NIGHT + 5 * HOUR;
+		pass(afterRestart, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, afterRestart + HOUR, afterRestart, 100);
+		read(MANO_Z, afterRestart + 2 * HOUR, afterRestart, 100);
+		assertThat(offersLeft(expiry(Mode.ON), product)).isZero();
+	}
+
+	/** A merchant of one feed keeps the rule by feed: a valid read queued by hand expires its offers too. */
+	@Test
+	void theOnlyFeedOfAMerchantReadByHandExpiresItsOffers() {
+		validHistory(FEED_A);
+		read(FEED_A, NOW - 2 * HOUR, null, 100);
+		Product product = product(offer("darty.com", ProductCondition.NEW, 499, NOW - 30 * HOUR, FEED_A));
+
+		assertThat(offersLeft(expiry(Mode.ON), product)).isZero();
+		assertThat(expiry(Mode.ON).expiredBefore("darty.yml")).hasValue(NOW - 2 * HOUR);
 	}
 
 	/**
@@ -293,9 +488,49 @@ class PriceAggregationFeedReadExpiryTest {
 		okRead(feedKey, NOW - 48 * HOUR, 100);
 	}
 
+	/** A pass over a merchant of one feed, whose read ends OK. */
 	private void okRead(String feedKey, long startedAt, long offersIndexed) {
-		journal.readStarted(feedKey, "conf.yml", startedAt);
+		String url = feedKey.equals(FEED_A) ? URL_A : URL_B;
+		read(feedKey, startedAt, pass(startedAt, FeedKeys.datasourceConfigName(feedKey), url), offersIndexed);
+	}
+
+	/** Three complete passes over the two feeds of ManoMano, the last one the night before {@link #NIGHT}. */
+	private void manoHistory() {
+		for (int nights = 3; nights >= 1; nights--) {
+			long start = pass(NIGHT - nights * 24 * HOUR, MANO, URL_MANO_A, URL_MANO_Z);
+			read(MANO_A, start + HOUR, start, 100);
+			read(MANO_Z, start + 2 * HOUR, start, 100);
+		}
+	}
+
+	/** Starts a pass over the feeds of a datasource configuration, one datasource per feed as networks give them. */
+	private long pass(long startedAt, String configName, String... urls) {
+		List<DataSourceProperties> datasources = Arrays.stream(urls).map(url -> {
+			DataSourceProperties datasource = new DataSourceProperties();
+			datasource.setDatasourceConfigName(configName);
+			datasource.setCsvDatasource(new CsvDataSourceProperties());
+			datasource.getCsvDatasource().setDatasourceUrls(Set.of(url));
+			return datasource;
+		}).toList();
+		clockMillis = startedAt;
+		assertThat(journal.startPass(datasources, datasources)).isEqualTo(startedAt);
+		clockMillis = NOW;
+		return startedAt;
+	}
+
+	/** A read ending OK, queued by the pass started at {@code pass}, {@code null} by hand. */
+	private void read(String feedKey, long startedAt, Long pass, long offersIndexed) {
+		journal.readStarted(feedKey, FeedKeys.datasourceConfigName(feedKey), startedAt, pass);
 		journal.readEnded(feedKey, startedAt, FeedReadOutcome.OK, offersIndexed, offersIndexed);
+	}
+
+	private int offersLeft(OfferExpiryByFeedRead expiry, Product product) {
+		new PriceAggregationService(LoggerFactory.getLogger(getClass()), null, expiry).refreshPrices(product, NOW);
+		return product.getPrice().getOffers().size();
+	}
+
+	private static AggregatedPrice mano(double price, long seenAt, String feedKey) {
+		return offer("manomano.fr", ProductCondition.NEW, price, seenAt, feedKey);
 	}
 
 	private OfferExpiryByFeedRead expiry(Mode mode) {

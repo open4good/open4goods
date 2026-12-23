@@ -115,6 +115,10 @@ URL. The outcome (`FeedReadOutcome`) is:
 The api keeps the journal in a file (`FeedReadJournalService`, see `api/AGENTS.md`) and queues the feeds of each
 pass from the oldest last `OK` read to the most recent.
 
+`FeedIndexingService.start(datasource, name, passStartedAt)` queues a datasource for a feed pass: the start of the pass is
+given back to the listener with each read (`readStarted`), so the api knows which reads belong to one pass (GOU-4952). It
+is `null` for a datasource queued by hand, and a datasource already queued keeps the pass that queued it.
+
 `FeedIndexingService.start` does not queue a datasource already queued or being read (INFO log, returns `false`).
 The queue key is the configuration name and the `FeedKeys` keys of its URLs: networks give one datasource per feed
 of a merchant under the same configuration name.

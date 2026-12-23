@@ -6,7 +6,7 @@ import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.services.BatchService;
 import org.open4goods.api.services.FeedReadJournalService;
 import org.open4goods.api.services.FeedReadSweepService;
-import org.open4goods.api.services.FeedReadSweepService.FeedSweep;
+import org.open4goods.api.services.FeedReadSweepService.GroupSweep;
 import org.open4goods.commons.model.dto.api.IndexationResponse;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.services.feedservice.model.QueuedFeedSummary;
@@ -85,7 +85,9 @@ public class FeedController {
                     + "offers indexed; outcome null while it runs) and its last OK reads, newest first, with the time "
                     + "between the starts of its two last OK reads (okGapMs), the largest such time over its kept OK "
                     + "reads (maxOkGapMs) and the time since the start of its last OK read (lastOkAgeMs); the journal "
-                    + "gives the largest maxOkGapMs and lastOkAgeMs with their feed. Dates and durations are in "
+                    + "gives the largest maxOkGapMs and lastOkAgeMs with their feed, and the last feed passes of each "
+                    + "datasource configuration (passes: start and feeds to read; a read carries the start of its pass "
+                    + "in passStartedAt, absent for a feed read by hand). Dates and durations are in "
                     + "milliseconds. A feed is identified by its key: datasource configuration, then scheme, host and a "
                     + "hash of the URL, never the URL itself.")
     @ApiResponse(responseCode = "200", description = "Feed read journal, sorted by feed key")
@@ -95,14 +97,16 @@ public class FeedController {
 
     @GetMapping("/feeds/expiry")
     @Operation(
-            summary = "Read the last sweep of each feed by the expiry of offers by feed read",
-            description = "GOU-4803. Per feed, its last sweep in this JVM after a valid read (api.offer-expiry.by-feed-read "
-                    + "dry-run or on): start of the read, products and offers of the feed within 48 h, offers seen before "
-                    + "the read (expired; those shown on the site), products written, unchanged and failed in mode on, "
-                    + "and how many products whose offer was expired at the previous sweep the read gave again "
-                    + "(cameBack). Empty in off. A feed is identified by its key, never its URL.")
-    @ApiResponse(responseCode = "200", description = "Last sweep of each feed, sorted by feed key")
-    public List<FeedSweep> feedExpiry() {
+            summary = "Read the last sweep of each merchant by the expiry of offers by feed read",
+            description = "GOU-4803, GOU-4952. Per datasource configuration (all the feeds of a merchant), its last sweep "
+                    + "in this JVM after a feed pass read all its feeds (api.offer-expiry.by-feed-read dry-run or on): "
+                    + "date before which its offers have expired (expiredBefore), products and offers within 48 h, offers "
+                    + "seen before that date (expired; those shown on the site), offers shown that a rule by feed would "
+                    + "have made disappear although another feed of the merchant gives them (movedShown), products "
+                    + "written, unchanged and failed in mode on, and how many products left without offer at the previous "
+                    + "sweep got one again (cameBack). Empty in off.")
+    @ApiResponse(responseCode = "200", description = "Last sweep of each datasource configuration, sorted by name")
+    public List<GroupSweep> feedExpiry() {
         FeedReadSweepService sweep = feedReadSweepService.getIfAvailable();
         return sweep == null ? List.of() : sweep.lastSweeps();
     }

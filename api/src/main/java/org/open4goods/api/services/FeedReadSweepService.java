@@ -3,23 +3,28 @@ package org.open4goods.api.services;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.services.FeedReadJournalService.SettledRead;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
+import org.open4goods.services.feedservice.service.FeedKeys;
 import org.open4goods.services.productrepository.services.ProductIndexWriter.ScriptedUpdate;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
@@ -40,15 +45,16 @@ import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
 import co.elastic.clients.json.JsonData;
 
 /**
- * Sweep of the offers of a feed after a valid read of it (GOU-4803, lot 3 of GOU-4800, PR 2), in dry run and on; no
- * bean in off.
+ * Sweep of the offers of a group, the feeds of one datasource configuration, once a feed pass read them all (GOU-4803,
+ * by group since GOU-4952), in dry run and on; no bean in off.
  *
  * <p>Every {@code api.offer-expiry.sweep-interval}, settles the reads whose fragments are aggregated
- * ({@link FeedReadJournalService#settleReads()}, the wait bounded by {@code settle-timeout}), then sweeps the feed of
- * each settled read that is its last valid read ({@link OfferExpiryByFeedRead#validReadStart}). The sweep reads the
- * products whose {@code price.offerFeedKeys} holds the feed, by pages ({@code search_after}), and counts the offers of
- * the feed, in {@code price.offers} and {@code price.feedOffers}, still within 48 h, and among them those seen before
- * the start of the read: expired. In mode on, the products with an expired offer lose it, get their prices recomputed
+ * ({@link FeedReadJournalService#settleReads()}, the wait bounded by {@code settle-timeout}), then sweeps each
+ * group whose last pass they complete ({@link OfferExpiryByFeedRead#expiredBefore}): one sweep per group and pass,
+ * whatever its number of feeds. The sweep reads the products whose {@code price.offerFeedKeys} holds a feed of the
+ * group, configured or not any more, by pages ({@code search_after}), and counts the offers of the group, in
+ * {@code price.offers} and {@code price.feedOffers}, still within 48 h, and among them those seen before the start of
+ * the pass: expired. In mode on, the products with an expired offer lose it, get their prices recomputed
  * ({@link PriceAggregationService#refreshPrices}) and written by the guarded script of the expired price sweep
  * ({@link PriceExpirySweepService#UPDATE_SCRIPT}: {@code noop} when {@code lastChange} moved since the read). In dry
  * run nothing is written.
@@ -56,9 +62,9 @@ import co.elastic.clients.json.JsonData;
  * <p>Each page read from the index takes the newer offer states still in the indexation queues: a settled read has
  * handed its products to these queues, which may not have written them yet.
  *
- * <p>Measure, one INFO line and one {@link FeedSweep} per feed ({@code GET /feeds/expiry}). {@code cameBack} counts
- * the products whose offer of the feed was expired at the previous sweep of the feed (in this JVM) and that the read
- * gave again: an upper bound of the wrong expiries, whatever their cause (failed aggregation batch, product lookup
+ * <p>Measure, one INFO line and one {@link GroupSweep} per group ({@code GET /feeds/expiry}). {@code cameBack} counts
+ * the products left without any offer of the group by its previous sweep (in this JVM) and to which the pass gave one
+ * again: an upper bound of the wrong expiries, whatever their cause (failed aggregation batch, product lookup
  * failed, products rejected by Elasticsearch, update lost by an aggregation reading the index before an earlier write,
  * merchant listing an offer again).
  */
@@ -66,7 +72,7 @@ public class FeedReadSweepService {
 
 	private static final Logger logger = LoggerFactory.getLogger(FeedReadSweepService.class);
 
-	/** Products remembered per feed for {@link FeedSweep#cameBack()}. */
+	/** Products remembered per group for {@link GroupSweep#cameBack()}. */
 	static final int MAX_REMEMBERED_PRODUCTS = 10_000;
 
 	private final ProductRepository productRepository;
@@ -80,35 +86,38 @@ public class FeedReadSweepService {
 	/** Same rule as the realtime aggregation; per-offer lines not logged, the sweep logs its counters. */
 	private final PriceAggregationService priceAggregation;
 
-	/** Last sweep of each feed. */
-	private final Map<String, FeedSweep> lastSweeps = new ConcurrentHashMap<>();
+	/** Last sweep of each group. */
+	private final Map<String, GroupSweep> lastSweeps = new ConcurrentHashMap<>();
 
-	/** Products with an expired offer at the last sweep of each feed. */
+	/** Products with only expired offers of the group at the last sweep of each group. */
 	private final Map<String, Set<Long>> expiredProducts = new ConcurrentHashMap<>();
 
 	/**
-	 * Counters of the sweep of a feed.
+	 * Counters of the sweep of a group.
 	 *
-	 * @param feedKey         key of the feed
-	 * @param readStartedAt   start of the valid read swept
-	 * @param mode            {@code DRY_RUN}: counted only; {@code ON}: expired offers removed
-	 * @param products        products holding an offer of the feed
-	 * @param offers          offers of the feed within 48 h, shown or kept apart
-	 * @param offersShown     those of {@code price.offers}, shown on the site
-	 * @param expired         offers of the feed within 48 h seen before the start of the read
-	 * @param expiredShown    those of {@code price.offers}
-	 * @param updated         products written (mode on)
-	 * @param noop            products left as they were: changed since the read, or deleted (mode on)
-	 * @param failed          updates that failed (mode on)
-	 * @param previousExpired products with an expired offer at the previous sweep of the feed, at most
-	 *                        {@value #MAX_REMEMBERED_PRODUCTS}
-	 * @param cameBack        those to which the read gave the offer of the feed again
-	 * @param sweptAt         end of the sweep, epoch ms
-	 * @param durationMs      duration of the sweep
+	 * @param datasourceConfigName datasource configuration of the feeds of the group
+	 * @param expiredBefore        start of the complete pass swept, or of the valid read for a group of one feed: the
+	 *                             offers seen before it have expired, epoch ms
+	 * @param mode                 {@code DRY_RUN}: counted only; {@code ON}: expired offers removed
+	 * @param products             products holding an offer of the group
+	 * @param offers               offers of the group within 48 h, shown or kept apart
+	 * @param offersShown          those of {@code price.offers}, shown on the site
+	 * @param expired              offers of the group within 48 h seen before {@code expiredBefore}
+	 * @param expiredShown         those of {@code price.offers}
+	 * @param movedShown           shown offers not expired that a rule by feed would have made disappear: the product
+	 *                             moved to a feed read after the one that no longer gives it
+	 * @param updated              products written (mode on)
+	 * @param noop                 products left as they were: changed since they were read, or deleted (mode on)
+	 * @param failed               updates that failed (mode on)
+	 * @param previousExpired      products left with expired offers of the group only by its previous sweep, at most
+	 *                             {@value #MAX_REMEMBERED_PRODUCTS}
+	 * @param cameBack             those to which the pass gave an offer of the group again
+	 * @param sweptAt              end of the sweep, epoch ms
+	 * @param durationMs           duration of the sweep
 	 */
-	public record FeedSweep(String feedKey, long readStartedAt, Mode mode, long products, long offers,
-			long offersShown, long expired, long expiredShown, long updated, long noop, long failed, long previousExpired, long cameBack, long sweptAt,
-			long durationMs) {
+	public record GroupSweep(String datasourceConfigName, long expiredBefore, Mode mode, long products, long offers,
+			long offersShown, long expired, long expiredShown, long movedShown, long updated, long noop, long failed,
+			long previousExpired, long cameBack, long sweptAt, long durationMs) {
 	}
 
 	/**
@@ -147,55 +156,66 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * Settles the reads whose fragments are aggregated, then sweeps the feed of each one that is its last valid read.
+	 * Settles the reads whose fragments are aggregated, then sweeps once each group whose last complete pass holds one
+	 * of them: the read that settles last completes the pass.
 	 *
-	 * @param clock current time, epoch millis, read for each feed: a sweep can take a while
+	 * @param clock current time, epoch millis, read for each group: a sweep can take a while
 	 * @return the sweeps run
 	 */
-	public List<FeedSweep> sweepSettledReads(LongSupplier clock) {
+	public List<GroupSweep> sweepSettledReads(LongSupplier clock) {
 		journal.settleReads();
-		List<FeedSweep> sweeps = new ArrayList<>();
+		Map<String, List<SettledRead>> settled = new LinkedHashMap<>();
 		for (SettledRead read : journal.drainSettledReads()) {
-			OptionalLong valid = offerExpiry.validReadStart(read.feedKey());
-			if (valid.isPresent() && valid.getAsLong() == read.startedAt()) {
-				try {
-					sweeps.add(sweep(read.feedKey(), read.startedAt(), clock.getAsLong()));
-				} catch (RuntimeException e) {
-					// Elasticsearch unavailable: the next valid read of the feed sweeps it, the other feeds go on
-					logger.error("Sweep of feed {} (read started at {}) failed: deferred to its next read",
-							read.feedKey(), read.startedAt(), e);
-				}
-			} else {
-				logger.info("Feed read of {} started at {} settled but not the last valid read of the feed: not swept",
-						read.feedKey(), read.startedAt());
+			String group = FeedKeys.datasourceConfigName(read.feedKey());
+			if (group != null) {
+				settled.computeIfAbsent(group, key -> new ArrayList<>()).add(read);
 			}
 		}
+		List<GroupSweep> sweeps = new ArrayList<>();
+		settled.forEach((group, reads) -> {
+			OptionalLong expiredBefore = offerExpiry.expiredBefore(group);
+			if (expiredBefore.isPresent() && reads.stream().anyMatch(read -> read.startedAt() == expiredBefore.getAsLong()
+					|| Objects.equals(read.passStartedAt(), expiredBefore.getAsLong()))) {
+				try {
+					sweeps.add(sweep(group, expiredBefore.getAsLong(), clock.getAsLong()));
+				} catch (RuntimeException e) {
+					// Elasticsearch unavailable: the next complete pass of the group sweeps it, the other groups go on
+					logger.error("Sweep of group {} (offers before {}) failed: deferred to its next pass", group,
+							expiredBefore.getAsLong(), e);
+				}
+			} else {
+				logger.info("Group {} not swept: {} feed reads settled, but no feed pass is complete with them", group,
+						reads.size());
+			}
+		});
 		return sweeps;
 	}
 
 	/**
-	 * Sweeps the offers of a feed against a valid read of it. Each page read from the index first gets the newest offer
-	 * state of its products still in the indexation queues ({@link ProductRepository#applyNewerOfferStates}): a read is
-	 * settled once its fragments are handed to these queues, not written. The products are not changed between the read
-	 * and this call, as the method requires, and a product taking a queued state takes its {@code lastChange} too, so
-	 * its update in mode on stays {@code noop} until the queued write is indexed.
+	 * Sweeps the offers of a group against a complete pass over its feeds. Each page read from the index first gets the
+	 * newest offer state of its products still in the indexation queues
+	 * ({@link ProductRepository#applyNewerOfferStates}): a read is settled once its fragments are handed to these
+	 * queues, not written. The products are not changed between the read and this call, as the method requires, and a
+	 * product taking a queued state takes its {@code lastChange} too, so its update in mode on stays {@code noop} until
+	 * the queued write is indexed.
 	 *
-	 * @param feedKey   key of the feed
-	 * @param readStart start of the read: the offers of the feed seen before it have expired
-	 * @param now       current time, epoch millis
+	 * @param group         datasource configuration of the feeds
+	 * @param expiredBefore the offers of the group seen before this date have expired, epoch millis
+	 * @param now           current time, epoch millis
 	 * @return the counters, also logged on one line
 	 */
-	public FeedSweep sweep(String feedKey, long readStart, long now) {
+	public GroupSweep sweep(String group, long expiredBefore, long now) {
 		long started = System.currentTimeMillis();
 		long aliveSince = now - ProductRepository.VALID_UNTIL_DURATION;
-		Set<Long> previous = expiredProducts.getOrDefault(feedKey, Set.of());
+		Set<Long> previous = expiredProducts.getOrDefault(group, Set.of());
 		Set<Long> expiredNow = new HashSet<>();
-		long products = 0, offers = 0, offersShown = 0, expired = 0, expiredShown = 0, updated = 0, noop = 0, failed = 0;
+		long products = 0, offers = 0, offersShown = 0, expired = 0, expiredShown = 0, movedShown = 0, updated = 0, noop = 0, failed = 0;
 		long cameBack = 0;
 		String firstFailure = null;
+		Map<String, Optional<FeedRead>> lastValidReads = new HashMap<>();
 		List<Object> after = null;
 		while (true) {
-			SearchHits<Product> hits = productRepository.search(query(feedKey, after), index);
+			SearchHits<Product> hits = productRepository.search(query(group, after), index);
 			List<ScriptedUpdate> updates = new ArrayList<>();
 			List<Product> page = new ArrayList<>();
 			for (SearchHit<Product> hit : hits.getSearchHits()) {
@@ -205,29 +225,21 @@ public class FeedReadSweepService {
 			productRepository.applyNewerOfferStates(page);
 			for (Product product : page) {
 				products++;
-				List<AggregatedPrice> ofFeed = new ArrayList<>();
-				product.getPrice().getOffers().stream().filter(o -> feedKey.equals(o.getFeedKey())).forEach(ofFeed::add);
-				int shown = ofFeed.size();
-				product.getPrice().getFeedOffers().stream().filter(o -> feedKey.equals(o.getFeedKey())).forEach(ofFeed::add);
+				List<AggregatedPrice> shown = aliveOffers(product.getPrice().getOffers(), group, aliveSince);
+				List<AggregatedPrice> ofGroup = new ArrayList<>(shown);
+				ofGroup.addAll(aliveOffers(product.getPrice().getFeedOffers(), group, aliveSince));
 				// By identity: offers are equal on their price only
 				Set<AggregatedPrice> stale = Collections.newSetFromMap(new IdentityHashMap<>());
-				boolean fresh = false;
-				for (int i = 0; i < ofFeed.size(); i++) {
-					AggregatedPrice offer = ofFeed.get(i);
-					if (offer.getTimeStamp() == null || offer.getTimeStamp() < aliveSince) {
-						continue;
-					}
-					offers++;
-					offersShown += i < shown ? 1 : 0;
-					fresh |= offer.getTimeStamp() >= readStart;
-					if (offer.getTimeStamp() < readStart) {
-						stale.add(offer);
-						expired++;
-						expiredShown += i < shown ? 1 : 0;
-					}
-				}
+				ofGroup.stream().filter(offer -> offer.getTimeStamp() < expiredBefore).forEach(stale::add);
+				offers += ofGroup.size();
+				offersShown += shown.size();
+				expired += stale.size();
+				expiredShown += shown.stream().filter(stale::contains).count();
+				movedShown += shown.stream().filter(offer -> !stale.contains(offer) && expiredByFeed(offer, ofGroup,
+						feedKey -> lastValidReads.computeIfAbsent(feedKey, offerExpiry::lastValidRead))).count();
+				boolean fresh = stale.size() < ofGroup.size();
 				cameBack += fresh && previous.contains(product.getId()) ? 1 : 0;
-				if (!stale.isEmpty() && expiredNow.size() < MAX_REMEMBERED_PRODUCTS) {
+				if (!stale.isEmpty() && !fresh && expiredNow.size() < MAX_REMEMBERED_PRODUCTS) {
 					expiredNow.add(product.getId());
 				}
 				if (!stale.isEmpty() && mode == Mode.ON) {
@@ -259,23 +271,48 @@ public class FeedReadSweepService {
 				break;
 			}
 		}
-		expiredProducts.put(feedKey, expiredNow);
-		FeedSweep sweep = new FeedSweep(feedKey, readStart, mode, products, offers, offersShown, expired, expiredShown,
-				updated, noop,
-				failed, previous.size(), cameBack, System.currentTimeMillis(), System.currentTimeMillis() - started);
-		lastSweeps.put(feedKey, sweep);
-		logger.info("Sweep of feed {} ({}, read started at {}): {} products, {} offers ({} shown), {} expired ({} shown), "
-				+ "{} updated, {} noop, {} failed, {} of {} previously expired came back in {} ms{}", feedKey, mode,
-				readStart, products, offers, offersShown, expired, expiredShown, updated, noop, failed, cameBack,
-				previous.size(),
-				sweep.durationMs(), firstFailure == null ? "" : ", first failure: " + firstFailure);
+		expiredProducts.put(group, expiredNow);
+		GroupSweep sweep = new GroupSweep(group, expiredBefore, mode, products, offers, offersShown, expired, expiredShown,
+				movedShown, updated, noop, failed, previous.size(), cameBack, System.currentTimeMillis(),
+				System.currentTimeMillis() - started);
+		lastSweeps.put(group, sweep);
+		logger.info("Sweep of group {} ({}, offers before {}): {} products, {} offers ({} shown), {} expired ({} shown), "
+				+ "{} moved shown, {} updated, {} noop, {} failed, {} of {} previously expired came back in {} ms{}",
+				group, mode, expiredBefore, products, offers, offersShown, expired, expiredShown, movedShown, updated, noop,
+				failed, cameBack, previous.size(), sweep.durationMs(),
+				firstFailure == null ? "" : ", first failure: " + firstFailure);
 		return sweep;
 	}
 
 	/**
-	 * @return the last sweep of each feed in this JVM, sorted by feed key
+	 * Offers of the group seen within 48 h.
 	 */
-	public List<FeedSweep> lastSweeps() {
+	private static List<AggregatedPrice> aliveOffers(Set<AggregatedPrice> offers, String group, long aliveSince) {
+		return offers.stream().filter(offer -> group.equals(FeedKeys.datasourceConfigName(offer.getFeedKey())))
+				.filter(offer -> offer.getTimeStamp() != null && offer.getTimeStamp() >= aliveSince).toList();
+	}
+
+	/**
+	 * Whether the rule by feed, before GOU-4952, would have made a shown offer disappear although its group still gives
+	 * it: its own feed was read again without it, or it replaced the offer that another feed gave for the same merchant
+	 * and condition, once a read of that feed had ended without it. Fragments are aggregated in the order they are
+	 * read: an offer seen after the end of a read was not there yet when this read was settled.
+	 */
+	private static boolean expiredByFeed(AggregatedPrice shown, List<AggregatedPrice> ofGroup,
+			Function<String, Optional<FeedRead>> lastValidRead) {
+		return ofGroup.stream().anyMatch(offer -> {
+			boolean replaced = offer != shown && Objects.equals(offer.getDatasourceName(), shown.getDatasourceName())
+					&& offer.getProductState() == shown.getProductState();
+			return (offer == shown || replaced) && lastValidRead.apply(offer.getFeedKey())
+					.filter(read -> offer.getTimeStamp() < read.startedAt())
+					.filter(read -> offer == shown || shown.getTimeStamp() > read.endedAt()).isPresent();
+		});
+	}
+
+	/**
+	 * @return the last sweep of each group in this JVM, sorted by datasource configuration
+	 */
+	public List<GroupSweep> lastSweeps() {
 		return List.copyOf(new TreeMap<>(lastSweeps).values());
 	}
 
@@ -299,11 +336,13 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * Products holding an offer of the feed, sorted by the stable tie-break of the repository for {@code search_after}.
+	 * Products holding an offer of a feed of the group, configured or not any more, sorted by the stable tie-break of
+	 * the repository for {@code search_after}.
 	 */
-	NativeQuery query(String feedKey, List<Object> after) {
+	NativeQuery query(String group, List<Object> after) {
 		NativeQueryBuilder builder = new NativeQueryBuilder()
-				.withQuery(q -> q.bool(b -> b.filter(f -> f.term(t -> t.field("price.offerFeedKeys").value(feedKey)))))
+				.withQuery(q -> q.bool(b -> b.filter(
+						f -> f.prefix(p -> p.field("price.offerFeedKeys").value(FeedKeys.prefix(group))))))
 				.withSourceFilter(ProductRepository.customSourceFilter(PriceExpirySweepService.SOURCE_FIELDS, null))
 				.withSort(Sort.by(ProductRepository.stableSortTieBreak()))
 				.withPageable(PageRequest.of(0, pageSize));

@@ -15,7 +15,7 @@ public interface FeedReadListener {
 	/** Listener that does nothing, used when the application registers none. */
 	FeedReadListener NONE = new FeedReadListener() {
 		@Override
-		public void readStarted(String feedKey, String datasourceConfigName, long startedAt) {
+		public void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt) {
 		}
 
 		@Override
@@ -29,8 +29,11 @@ public interface FeedReadListener {
 	 * @param feedKey              key of the feed ({@link FeedKeys})
 	 * @param datasourceConfigName datasource configuration of the feed
 	 * @param startedAt            start of the read (epoch ms), which identifies it
+	 * @param passStartedAt        start of the feed pass that queued the read, as given to
+	 *                             {@link FeedIndexingService#start(org.open4goods.commons.config.yml.datasource.DataSourceProperties, String, Long)};
+	 *                             {@code null} for a read queued outside a pass (GOU-4952)
 	 */
-	void readStarted(String feedKey, String datasourceConfigName, long startedAt);
+	void readStarted(String feedKey, String datasourceConfigName, long startedAt, Long passStartedAt);
 
 	/**
 	 * Called once the read of a feed URL ends, or when the api stops during it ({@link FeedReadOutcome#INTERRUPTED}).

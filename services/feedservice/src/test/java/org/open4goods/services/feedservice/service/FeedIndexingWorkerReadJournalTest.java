@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -115,7 +116,7 @@ class FeedIndexingWorkerReadJournalTest {
         String key = FeedKeys.of("shop.yml", url);
         assertThat(key).doesNotContain(SECRET);
         ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
-        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture());
+        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull());
         verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.OK, 2, 2);
     }
 
@@ -213,7 +214,7 @@ class FeedIndexingWorkerReadJournalTest {
         worker.logImportInterruptedByShutdown();
 
         ArgumentCaptor<Long> started = ArgumentCaptor.forClass(Long.class);
-        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture());
+        verify(csvService).feedReadStarted(eq(key), eq("shop.yml"), started.capture(), isNull());
         verify(csvService).feedReadEnded(key, started.getValue(), FeedReadOutcome.INTERRUPTED, 0, 0);
 
         slowReleased.countDown();

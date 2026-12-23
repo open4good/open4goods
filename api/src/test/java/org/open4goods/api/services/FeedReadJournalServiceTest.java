@@ -16,6 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.FeedReadJournalReport;
+import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
@@ -96,7 +97,7 @@ class FeedReadJournalServiceTest {
 		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), CLOCK);
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
 
-		journal.readStarted(KEY, "darty.yml", 2 * HOUR);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null);
 
 		assertThat(journal.lastRead(KEY)).contains(new FeedRead(2 * HOUR, null, null, 0, 0));
 		assertThat(journal.lastRead(KEY).orElseThrow().running()).isTrue();
@@ -126,7 +127,7 @@ class FeedReadJournalServiceTest {
 		Path file = folder.resolve("journal.json");
 		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
-		journal.readStarted(KEY, "darty.yml", 2 * HOUR);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null);
 
 		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.INTERRUPTED, 30, 25);
 		journal.readEnded(KEY, 2 * HOUR, FeedReadOutcome.OK, 100, 100);
@@ -144,7 +145,7 @@ class FeedReadJournalServiceTest {
 		Path file = folder.resolve("journal.json");
 		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
 		read(journal, KEY, 1 * HOUR, FeedReadOutcome.OK, 100);
-		journal.readStarted(KEY, "darty.yml", 2 * HOUR);
+		journal.readStarted(KEY, "darty.yml", 2 * HOUR, null);
 
 		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
 
@@ -310,6 +311,48 @@ class FeedReadJournalServiceTest {
 		assertThat(journal.readOrder(List.of(a, b, d, e, noUrl))).containsExactly(a, b, noUrl, d, e);
 	}
 
+	/**
+	 * GOU-4952: a pass keeps, per datasource configuration it reads, the feeds expected, and survives a restart. A
+	 * configuration that also has feeds outside the pass expects them too; a missing URL is a feed never read.
+	 */
+	@Test
+	void aPassKeepsTheFeedsExpectedPerDatasourceConfiguration() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		DataSourceProperties first = datasource("manomano.fr", "https://awin.example/1.csv");
+		DataSourceProperties elsewhere = datasource("manomano.fr", "https://effinity.example/2.csv");
+		DataSourceProperties notRead = datasource("fnac.com", "https://fnac.example/feed.csv");
+		DataSourceProperties noUrl = datasource("nourl.com");
+
+		long start = journal.startPass(List.of(first, elsewhere, notRead, noUrl), List.of(first, noUrl));
+
+		assertThat(start).isEqualTo(NOW.toEpochMilli());
+		assertThat(journal.passes("manomano.fr"))
+				.containsExactly(new FeedPass("manomano.fr", start, List.of(key(first), key(elsewhere))));
+		assertThat(journal.passes("nourl.com"))
+				.containsExactly(new FeedPass("nourl.com", start, List.of("nourl.com | no URL")));
+		assertThat(journal.passes("fnac.com")).isEmpty();
+		journal.readStarted(key(first), "manomano.fr", start + 1, start);
+		journal.readEnded(key(first), start + 1, FeedReadOutcome.OK, 10, 10);
+
+		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
+		assertThat(restarted.report().passes()).hasSize(2).isEqualTo(journal.report().passes());
+		assertThat(restarted.okReads(key(first))).extracting(FeedRead::passStartedAt).containsExactly(start);
+	}
+
+	@Test
+	void onlyTheLastPassesAreKeptNewestFirst() {
+		Path file = folder.resolve("journal.json");
+		DataSourceProperties datasource = datasource("darty.yml", URL);
+		for (int day = 1; day <= 7; day++) {
+			new FeedReadJournalService(file, Clock.fixed(Instant.ofEpochMilli(day), ZoneOffset.UTC))
+					.startPass(List.of(datasource), List.of(datasource));
+		}
+
+		assertThat(new FeedReadJournalService(file, CLOCK).passes("darty.yml")).extracting(FeedPass::startedAt)
+				.containsExactly(7L, 6L, 5L, 4L, 3L);
+	}
+
 	private static String key(DataSourceProperties datasource) {
 		return FeedKeys.of(datasource.getDatasourceConfigName(),
 				datasource.getCsvDatasource().getDatasourceUrls().iterator().next());
@@ -326,7 +369,7 @@ class FeedReadJournalServiceTest {
 	}
 
 	private static void read(FeedReadJournalService journal, String key, long startedAt, FeedReadOutcome outcome, long indexed) {
-		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt);
+		journal.readStarted(key, key.substring(0, key.indexOf(' ')), startedAt, null);
 		journal.readEnded(key, startedAt, outcome, indexed, indexed);
 	}
 }
