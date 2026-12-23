@@ -86,7 +86,7 @@ Le seuil se compare au **manifest publié**, qui reste celui du dernier passage 
 baisse voulue (nettoyage du périmètre d'une verticale, produits déplacés vers une nouvelle verticale) serait refusée à
 chaque passe et le jeu vieillirait. Pour l'accepter (GOU-3770), jeu par jeu et sans baisser `min-rows-ratio` :
 
-1. vérifier que la baisse est voulue : le compte de l'index (`products-moustik`, agrégation `vertical`) égale les
+1. vérifier que la baisse est voulue : le compte de l'index (alias `products`, agrégation `vertical`) égale les
    lignes du log de refus, et la baisse s'explique par des changements mergés ;
 2. ajouter le jeu dans `open-data-config.accepted-rows` de `application-prod.yml`, avec les lignes attendues ; le log
    de refus donne la ligne à écrire (`if the drop is wanted, set open-data-config.accepted-rows.<id>: <lignes>`) ;

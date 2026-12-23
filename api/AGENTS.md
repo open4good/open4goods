@@ -96,7 +96,7 @@ Preuve : `ApiGoogleSsoAccessTest` (contexte complet servi par Tomcat, y compris 
 ## Mapping de l'index produits
 
 `ProductIndexMappingRunner` (GOU-1835, `ApplicationRunner`) est la seule écriture du mapping de l'index produits
-(alias `products` sur `products-moustik`, défaut de `product-index.name` depuis GOU-4677) : index absent → création
+(alias `products` sur un index concret, défaut de `product-index.name` depuis GOU-4677) : index absent → création
 avec settings et mapping sous le seul nom `products-moustik` (alias absent = échec, jamais d'index `products`), présent → `index.mapping.total_fields.limit` de
 `product-settings.json` posé s'il dépasse celui de l'index (jamais baissé, GOU-4461), puis `putMapping` de
 `product-mappings.json`. ES rejette un document qui ajoute un champ au-delà de la limite (le reste du bulk passe) :
@@ -621,7 +621,7 @@ Après une reprise du run, ces compteurs ne couvrent que la partie reprise.
 
 **Exécution en prod** (Ops), dans l'ordre :
 
-1. Vérifier que le champ existe dans l'index : `GET products-moustik/_mapping/field/nature` doit renvoyer `keyword`.
+1. Vérifier que le champ existe dans l'index : `GET products/_mapping/field/nature` doit renvoyer `keyword`.
 2. Lancer le dry-run et publier son résultat sur GOU-2234.
 3. `natureMinMarkedCategoryShare` est fixé à 0,5 dans `_default.yml` (GOU-2430) ; l'écriture attend le déploiement de ce changement.
 4. Lancer l'écriture, sans `threshold`, après le premier batch de 13 h qui suit le déploiement de #3649, hors des

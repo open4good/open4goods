@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  stripFlaggedDynamicImports,
+  stripUnprefetchedDynamicImports,
   stripHeavyChunkPreloads,
 } from './manifest-preload'
 
@@ -20,7 +20,7 @@ describe('stripHeavyChunkPreloads', () => {
   })
 })
 
-describe('stripFlaggedDynamicImports', () => {
+describe('stripUnprefetchedDynamicImports', () => {
   it('removes the v1 error page from the dynamic imports and keeps its preload', () => {
     const errorPage = 'components/shared/error/ErrorPageV1.vue'
     const manifest = {
@@ -31,7 +31,7 @@ describe('stripFlaggedDynamicImports', () => {
       [errorPage]: { name: 'ErrorPageV1', preload: true, prefetch: true },
       'pages/index.vue': { dynamicImports: [errorPage] },
     }
-    stripFlaggedDynamicImports(manifest)
+    stripUnprefetchedDynamicImports(manifest)
     expect(
       manifest['node_modules/nuxt/dist/app/entry.js'].dynamicImports
     ).toEqual(['pages/index.vue', 'layouts/default.vue'])
@@ -46,7 +46,7 @@ describe('stripFlaggedDynamicImports', () => {
         dynamicImports: [grid, 'components/product/TopRatedInset.vue'],
       },
     }
-    stripFlaggedDynamicImports(manifest)
+    stripUnprefetchedDynamicImports(manifest)
     expect(manifest['pages/blog/[slug].vue'].dynamicImports).toEqual([grid])
   })
 })

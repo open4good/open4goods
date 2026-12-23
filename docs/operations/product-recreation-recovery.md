@@ -19,15 +19,15 @@ creating a product.
 
 ## Count the damaged products (read only)
 
-`$ES` is the production Elasticsearch endpoint, the index is
-`products-moustik`. `eprelDatas`, `datasourceCodes` and
+`$ES` is the production Elasticsearch endpoint, `products` the alias of the
+products index. `eprelDatas`, `datasourceCodes` and
 `categoriesByDatasources` are not indexed, so the queries read `_source`
 through runtime fields: run them once, not in a loop.
 
 ### Products without vertical but with an EPREL group
 
 ```bash
-curl -s "$ES/products-moustik/_search" -H 'Content-Type: application/json' -d '{
+curl -s "$ES/products/_search" -H 'Content-Type: application/json' -d '{
   "size": 0,
   "track_total_hits": true,
   "runtime_mappings": {
@@ -61,7 +61,7 @@ the GTINs of Search Console and of a `sitemap/fr/product-pages.xml` taken before
 
 ```bash
 # 1. Ids created since 2026-11-04 (creationDate is epoch millis, mapped as long), with offers
-curl -s "$ES/products-moustik/_search?scroll=2m" -H 'Content-Type: application/json' -d '{
+curl -s "$ES/products/_search?scroll=2m" -H 'Content-Type: application/json' -d '{
   "size": 5000, "_source": false,
   "query": { "bool": { "filter": [
     { "range": { "creationDate": { "gte": 1793750400000 } } },
@@ -105,7 +105,7 @@ Expected among them: `7333394145372` (Electrolux E62LB200S) and
    (Leisure).
 2. After the queue has drained, a product still without vertical has no
    category matching its vertical any more. Read its categories with
-   `curl "$ES/products-moustik/_doc/{gtin}?_source_includes=categoriesByDatasources"`
+   `curl "$ES/products/_doc/{gtin}?_source_includes=categoriesByDatasources"`
    and ask the CTO to add the category to the vertical `matchingCategories`
    (no manual write of `vertical`).
 3. Recreated products, for each id of `recreated-ids.txt`:

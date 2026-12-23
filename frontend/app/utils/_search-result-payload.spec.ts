@@ -8,8 +8,11 @@ import type {
 } from '~~/shared/api-client'
 
 import {
+  formatAttributeValue,
+  resolvePopularAttributes,
+} from './_product-attributes'
+import {
   aggregationsOnlySearchResponse,
-  pickSearchGridVerticalFields,
   pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
@@ -129,6 +132,33 @@ describe('slimSearchProduct', () => {
     expect(slim.offers).not.toHaveProperty('bestNewOffer')
   })
 
+  it('keeps the label of a value code, shown on the card (GOU-4925)', () => {
+    const slim = slimSearchProduct({
+      gtin: 3,
+      attributes: {
+        indexedAttributes: {
+          LOADING_TYPE: {
+            name: 'LOADING_TYPE',
+            value: 'FRONT_LOADING',
+            label: 'Frontal',
+          },
+          CAPACITY: { name: 'CAPACITY', value: '8', numericValue: 8 },
+        },
+      },
+    })
+    const indexed = slim.attributes?.indexedAttributes
+
+    expect(indexed?.LOADING_TYPE?.label).toBe('Frontal')
+    expect(indexed?.CAPACITY).not.toHaveProperty('label')
+
+    const [loadingType] = resolvePopularAttributes(slim, [
+      { key: 'LOADING_TYPE', name: 'Type de chargement' },
+    ])
+    expect(formatAttributeValue(loadingType!, key => key, String)).toBe(
+      'Frontal'
+    )
+  })
+
   it('does not mutate the source product', () => {
     const product = buildProduct(1)
     slimSearchProduct(product)
@@ -220,48 +250,24 @@ describe('aggregationsOnlySearchResponse', () => {
 })
 
 describe('pickSearchVerticalFields', () => {
-  it('keeps the fields the search page reads (GOU-3610)', () => {
-    const popularAttributes = [{ key: 'DIAGONALE_POUCES', name: 'Diagonale' }]
-
-    expect(
-      pickSearchVerticalFields({
-        id: 'tv',
-        verticalHomeTitle: 'Téléviseurs',
-        verticalHomeUrl: 'televiseurs',
-        popularAttributes,
-        subCategories: [{ id: 'oled' }],
-        nudgeToolConfig: { mdiIcon: 'mdi-television' },
-      } as VerticalConfigDto)
-    ).toEqual({
+  it('keeps the fields the search page and its illustrated grid read (GOU-3610, GOU-4710)', () => {
+    const kept = {
       id: 'tv',
       verticalHomeTitle: 'Téléviseurs',
       verticalHomeUrl: 'televiseurs',
-      popularAttributes,
-    })
-  })
-})
-
-describe('pickSearchGridVerticalFields', () => {
-  it('adds what the illustrated grid of the empty state reads (GOU-4710)', () => {
-    expect(
-      pickSearchGridVerticalFields({
-        id: 'tv',
-        verticalHomeTitle: 'Téléviseurs',
-        verticalHomeUrl: 'televiseurs',
-        enabled: true,
-        order: 1,
-        imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
-        mdiIcon: 'mdi-television',
-        subCategories: [{ id: 'oled' }],
-      } as VerticalConfigDto)
-    ).toEqual({
-      id: 'tv',
-      verticalHomeTitle: 'Téléviseurs',
-      verticalHomeUrl: 'televiseurs',
+      popularAttributes: [{ key: 'DIAGONALE_POUCES', name: 'Diagonale' }],
       enabled: true,
       order: 1,
       imageSmall: 'https://static.nudger.fr/images/verticals/tv-100.webp',
       mdiIcon: 'mdi-television',
-    })
+    }
+
+    expect(
+      pickSearchVerticalFields({
+        ...kept,
+        subCategories: [{ id: 'oled' }],
+        nudgeToolConfig: { mdiIcon: 'mdi-television' },
+      } as VerticalConfigDto)
+    ).toEqual(kept)
   })
 })

@@ -243,7 +243,8 @@ What each target does:
   stops `check` and `test` too (Access must write it first). `test` reads
   the role, tries the account and compares the file, and writes nothing.
   There is no `rollback`: delete the user, the role and the file by hand.
-  The index name is `Product.DEFAULT_REPO` (no alias is defined in the code);
+  The role names `products*`: the alias `products` (`Product.INDEX_ALIAS`) and the
+  concrete indexes behind it;
   proof: the `_authenticate` line of `source` and the `es-ops-readonly` checks of
   `scripts/tests/infra-secrets.test.sh`.
 
@@ -281,7 +282,8 @@ What each target does:
   file `/etc/open4goods/ops-es-index-admin.curlrc` (mode 600, root when the
   deploy user is root, one `user = "ops_index_admin:<value>"` line) and checks
   `GET _security/_authenticate` with `curl -K` on that file. Ops writes with
-  `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/products-moustik/...`;
+  `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/<index>/...`, `<index>` being the
+  concrete index that `GET _alias/products` returns;
   cluster health and the follow-up of an `_update_by_query` task stay with
   `ops_readonly` (cluster `monitor`). Secret: `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD`
   in the GitHub Environment of the chosen `env` (Access, `kind=hex32`, one value

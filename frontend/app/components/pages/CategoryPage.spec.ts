@@ -115,27 +115,18 @@ describe('CategoryPage (GOU-4714)', () => {
     window.location.hash = ''
   })
 
-  it('compacte la barre et les filtres rapides, et met la note de classement et l’avis « non notés » sous la liste', async () => {
+  it('rend la barre et les filtres rapides, et met la note de classement et l’avis « non notés » sous la liste', async () => {
     const wrapper = await mountPage()
 
-    expect(wrapper.find('.category-results-toolbar--compact').exists()).toBe(
-      true
-    )
-    // Choice of 20/12: no list search, on mobile and desktop.
-    expect(
-      wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
-    ).toBe(false)
-    expect(
-      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
-    ).toBe(false)
-    expect(wrapper.find('.category-fast-filters--compact').exists()).toBe(true)
+    expect(wrapper.find('.category-results-toolbar').exists()).toBe(true)
+    expect(wrapper.find('.category-fast-filters').exists()).toBe(true)
     // The intro stays in the banner (MDC renders it from the mocked async data: its slot only is checked here).
     expect(wrapper.find('.page-banner__intro').exists()).toBe(true)
 
     expect(wrapper.get(NOTE).attributes('href')).toBe(
       '/classement-et-referencement'
     )
-    // As on the search page v2: list, pagination, then the note (GOU-4817).
+    // As on the search page: list, pagination, then the note (GOU-4817).
     const order = wrapper
       .findAll(`.list-product-grid, .category-pagination, ${NOTE}`)
       .map(element =>

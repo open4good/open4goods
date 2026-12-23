@@ -32,7 +32,7 @@ export const stripHeavyChunkPreloads = (
  * The entry chunk lists the dynamic imports of `error.vue`, and the SSR prefetches them on every page.
  * The modules of `UNPREFETCHED_DYNAMIC_IMPORTS` leave these lists (GOU-4007).
  */
-export const stripFlaggedDynamicImports = (
+export const stripUnprefetchedDynamicImports = (
   manifest: Record<string, ManifestEntryLike>
 ): void => {
   for (const entry of Object.values(manifest)) {

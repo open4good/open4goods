@@ -1,19 +1,26 @@
 # Products index mapping at startup (GOU-1835)
 
 This note says which application writes the settings and mapping of the
-products index (alias `products` over `products-moustik`), when, and which log lines to look for when
+products index (alias `products`), when, and which log lines to look for when
 it fails.
 
 ## Which index
 
 The index is the Spring property `product-index.name`, default the alias
-`products` over the concrete index `products-moustik`
+`products` over one concrete index
 ([product-index-alias.md](product-index-alias.md), ADR 0026, GOU-4647,
 GOU-4677). The `api` creates the index only when the property names
 `products-moustik`; under the alias it never creates it (an absent alias is a
 failed attempt), and the field limit below is read and raised on each concrete
-index behind it. The `GET products-moustik/...` commands below answer the same
-through `products`.
+index behind it.
+
+The concrete index changes at each clean reindex
+([product-index-reindex.md](product-index-reindex.md), step 7): `products-moustik`
+until the first one, `products-20261221` on beta since 2026-12-21. The commands
+below read the alias `products`. Where they name `<index>` (close, settings,
+open, cluster health), use the concrete index that `GET _alias/products`
+returns: an index no longer behind the alias is a frozen copy, so a command on
+it changes nothing for the applications.
 
 ## Vertical indexes (ADR 0026, lot 2)
 
@@ -96,8 +103,8 @@ Before GOU-4461 the limit was only read when the index was created. It is now
 2,000 and the `api` raises it on the existing index at startup.
 
 Check the margin, read only:
-`GET products-moustik/_settings/index.mapping.total_fields.limit` and the
-number of fields of `GET products-moustik/_mapping`.
+`GET products/_settings/index.mapping.total_fields.limit` and the
+number of fields of `GET products/_mapping`.
 
 `ui` and `front-api` never write to the products index at startup. The
 `Product` document has `createIndex = false` and `alwaysWriteMapping = false`.
@@ -144,8 +151,8 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    beta and prod through the `logging.level` keys of the api `application.yml` (GOU-4723), although
    `org.open4goods` is at WARN there.
 3. Check the mapping, read only, with the Ops account:
-   `GET products-moustik/_mapping/field/impactScoreMeta.*` must list the new
-   properties (`GET products-moustik/_mapping/field/nature` for the
+   `GET products/_mapping/field/impactScoreMeta.*` must list the new
+   properties (`GET products/_mapping/field/nature` for the
    `nature` keyword, `.../_mapping/field/sources` for the `sources` keyword,
    `.../_mapping/field/price.datasources` for the `price.datasources`
    keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
@@ -196,32 +203,34 @@ expire after 2 days).
 analyzers `german_unstemmed` and `english_unstemmed` of `product-settings.json`.
 The analysis settings are only read when the index is created (at startup the
 `api` sets only `index.mapping.total_fields.limit` on the existing index, see
-"Field budget"): on the existing `products-moustik`, the `PUT _mapping` fails
+"Field budget"): on an index created before GOU-4403, the `PUT _mapping` fails
 (`analyzer [german_unstemmed] has not been configured`) and **no new field of
 that release reaches the index** until Ops adds the analyzers. The field limit
 is set before the `PUT _mapping` and is not held back by that failure. The
 French search reads `offerNames` only and does not change at any step.
 
 Ops, on beta first, then on production, **before** the release that carries
-GOU-4403 restarts the `api` (an index can hold unused analyzers):
+GOU-4403 restarts the `api` (an index can hold unused analyzers). An index
+created by a clean reindex already has them: run the check of step 3 first, and
+if it lists them, skip steps 1 and 2.
 
 1. Copy the `analysis` object of `model/src/main/resources/product-settings.json`
    at the release tag.
-2. `POST products-moustik/_close`, then
-   `PUT products-moustik/_settings` with `{"analysis": <that object>}`, then
-   `POST products-moustik/_open`. The index serves no search between close and
+2. `POST <index>/_close`, then
+   `PUT <index>/_settings` with `{"analysis": <that object>}`, then
+   `POST <index>/_open`. The index serves no search between close and
    open: do it at low traffic, and wait for
-   `GET _cluster/health/products-moustik?wait_for_status=yellow`.
-3. Check: `GET products-moustik/_settings?filter_path=**.analysis` lists
+   `GET _cluster/health/<index>?wait_for_status=yellow`.
+3. Check: `GET products/_settings?filter_path=**.analysis` lists
    `german_unstemmed`, `english_unstemmed` and the unchanged `french`.
 4. Deploy and restart the `api`; its log shows `action MAPPING_UPDATED`
    (after `index.mapping.total_fields.limit raised from <old> to <new>` on the
    first startup that carries GOU-4461), and
-   `GET products-moustik/_mapping/field/offerNames` lists the `de` and `en`
+   `GET products/_mapping/field/offerNames` lists the `de` and `en`
    fields.
 5. Reindex in place the products that have a vertical and an offer, so that
    they fill the sub-fields:
-   `POST products-moustik/_update_by_query?conflicts=proceed&wait_for_completion=false&requests_per_second=500`
+   `POST products/_update_by_query?conflicts=proceed&wait_for_completion=false&requests_per_second=500`
    with the body
    `{"query":{"bool":{"filter":[{"exists":{"field":"vertical"}},{"range":{"offersCount":{"gt":0}}}]}}}`
    (about 49 k documents in production on 2026-12-18), then follow the task
@@ -270,8 +279,8 @@ grep -A60 'Products index mapping' /opt/open4goods/logs/nohup-api.log
 
 1. Read the `Caused by` of the three WARN lines.
 2. Check the index state, read only, with the Ops account:
-   `GET products-moustik/_settings?filter_path=**.blocks` (no block expected)
-   and `GET _cluster/health/products-moustik`.
+   `GET products/_settings?filter_path=**.blocks` (no block expected)
+   and `GET _cluster/health/<index>`.
 3. Once Elasticsearch is healthy, restart the `api` through the usual release
    procedure: the next startup puts the mapping again. Nothing else depends on
    it; `ui` and `front-api` do not need a restart.
@@ -306,11 +315,17 @@ restart the `api`, check
 `GET products/_mapping?filter_path=*.mappings.properties.attributes.properties.indexed.properties.WEIGHT.properties.provenance`
 (an existing key, `"enabled": false` once a product carrying it is written;
 `_mapping/field` does not return it, see step 3 of the deploy order)
-and `GET products-moustik/_mapping?filter_path=**.dynamic_templates` (lists
+and `GET products/_mapping?filter_path=**.dynamic_templates` (lists
 `disable_indexed_provenance`), then let the batch run; beta first, then
 production. `ProductRepositoryValueProvenanceIT` checks the template, the
 read-back of an older document and the additive update on a real
 Elasticsearch.
+
+These two checks only apply to an index not created by a clean reindex. On one
+that is (`products-20261221` on beta), neither lists anything (`{}` or an empty
+list) and that is expected: `product-mappings-lean.json` empties `dynamic_templates` and sets
+`attributes.indexed` to `"enabled": false`, so no attribute key is mapped and the
+provenance only lives in `_source`. Do not hold the batch back for it.
 
 ## Vertical indexes (ADR 0026, lot 2a, GOU-4648)
 

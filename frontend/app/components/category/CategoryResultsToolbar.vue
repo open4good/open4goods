@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="category-results-toolbar"
-    :class="{ 'category-results-toolbar--compact': compact }"
-  >
+  <div class="category-results-toolbar">
     <v-progress-linear
       v-if="loading"
       class="category-results-toolbar__loading"
@@ -103,45 +100,6 @@
           </v-btn>
         </v-btn-toggle>
       </div>
-
-      <NuxtLink
-        v-if="showSort && !compact"
-        class="category-results-toolbar__ranking-link"
-        :to="rankingPolicyPath"
-        data-testid="results-toolbar-ranking-link"
-      >
-        <v-icon icon="mdi-information-outline" size="small" />
-        {{ t('category.products.rankingPolicyLink') }}
-      </NuxtLink>
-    </div>
-
-    <div
-      v-if="showSearch && !compact"
-      class="category-results-toolbar__section category-results-toolbar__section--center"
-    >
-      <div
-        class="category-results-toolbar__search category-results-toolbar__search--v1"
-      >
-        <v-tooltip
-          location="bottom"
-          :text="t('category.products.tooltips.search')"
-        >
-          <template #activator="{ props: searchProps }">
-            <v-text-field
-              v-bind="searchProps"
-              :model-value="searchTerm"
-              :label="t('category.products.searchPlaceholder')"
-              prepend-inner-icon="mdi-magnify"
-              clearable
-              hide-details
-              density="comfortable"
-              class="category-results-toolbar__search-input"
-              data-testid="results-toolbar-search-input"
-              @update:model-value="emit('update:searchTerm', $event)"
-            />
-          </template>
-        </v-tooltip>
-      </div>
     </div>
 
     <div
@@ -198,10 +156,6 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CategoryViewMode } from '~/utils/_category-filter-state'
 import CategoryResultsCount from '~/components/category/CategoryResultsCount.vue'
-import {
-  normalizeLocale,
-  resolveLocalizedRoutePath,
-} from '~~/shared/utils/localized-routes'
 
 type SortItem = {
   title: string
@@ -219,6 +173,11 @@ type SortGroupItem =
 
 type SortOption = SortItem | SortGroupItem
 
+/**
+ * List bar of the category and search pages (DA phase 4, GOU-4708): one line,
+ * filters, count and sort. The page renders `CategoryResultsNote` under its
+ * list, which carries the ranking criteria link (art. D111-6 C. conso).
+ */
 const props = withDefaults(
   defineProps<{
     /**
@@ -233,8 +192,6 @@ const props = withDefaults(
     sortItems: SortOption[]
     sortField: string | null
     sortOrder: 'asc' | 'desc'
-    searchTerm?: string
-    showSearch?: boolean
     showSort?: boolean
     showViewToggle?: boolean
     showResultsCount?: boolean
@@ -242,17 +199,9 @@ const props = withDefaults(
     filtersCount?: number
     activeFiltersCount?: number
     loading?: boolean
-    /**
-     * DA phase 4 list bar (GOU-4708): one line (filters, count, sort), no search
-     * field and no ranking link. The page then renders `CategoryResultsNote`
-     * under the list, which carries that link (art. D111-6 C. conso).
-     */
-    compact?: boolean
   }>(),
   {
     desktopBreakpoint: 'lg',
-    searchTerm: '',
-    showSearch: true,
     showSort: true,
     showViewToggle: true,
     showResultsCount: true,
@@ -260,27 +209,17 @@ const props = withDefaults(
     filtersCount: 0,
     activeFiltersCount: 0,
     loading: false,
-    compact: false,
   }
 )
 
 const emit = defineEmits<{
   'toggle-filters': []
-  'update:searchTerm': [string]
   'update:sortField': [string | null]
   'update:sortOrder': ['asc' | 'desc']
   'update:viewMode': [CategoryViewMode]
 }>()
 
-const { t, locale } = useI18n()
-
-// Ranking criteria page (art. D111-6 C. conso), linked next to the sort control.
-const rankingPolicyPath = computed(() =>
-  resolveLocalizedRoutePath(
-    'ranking-and-listing',
-    normalizeLocale(locale.value)
-  )
-)
+const { t } = useI18n()
 
 // Written out so the Vuetify utility guard (tests/vuetify-utilities.spec.ts) sees them.
 const BREAKPOINT_CLASSES = {
@@ -320,21 +259,25 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
 </script>
 
 <style scoped lang="sass">
+// One line on an opaque page surface, a rule under it (GOU-4708).
 .category-results-toolbar
   position: sticky
   top: 76px
   z-index: 4
   display: flex
-  flex-direction: column
-  gap: var(--space-12)
-  margin-bottom: var(--space-16)
+  flex-wrap: wrap
+  align-items: center
+  gap: var(--space-8)
+  margin-bottom: var(--space-12)
   width: 100%
-  background: rgba(var(--v-theme-surface-page), 0.96)
-  padding: var(--space-12)
-  border-radius: var(--radius-card, 8px)
-  border: 1px solid rgba(var(--v-theme-border-subtle), 0.32)
-  box-shadow: var(--shadow-2, 0 10px 24px -20px rgba(var(--v-theme-shadow-primary-600), 0.36))
-  backdrop-filter: blur(10px)
+  background: rgb(var(--v-theme-surface-page))
+  padding: var(--space-8) var(--space-12)
+  border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
+
+  // The paragraph margin of the count pushed it off the centre of the row.
+  :deep(.category-page__results-count)
+    margin: 0
+    white-space: nowrap
 
   &__loading
     position: absolute
@@ -350,11 +293,11 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     gap: var(--space-12)
 
   &__section--left
+    flex: 1 1 auto
+    flex-wrap: nowrap
     justify-content: flex-start
-
-  &__section--center
-    justify-content: center
-    flex-grow: 1
+    gap: var(--space-8)
+    min-width: 0
 
   &__section--right
     justify-content: flex-end
@@ -365,10 +308,10 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     align-items: center
     gap: var(--space-8)
 
-  // A floor: the grid column of the desktop toolbar gives its free room to the search, and a
-  // select without one shrank to 47 px, label and value hidden (GOU-4706).
+  // A width that shows "Score d'impact", with a floor: a select without one shrank to 47 px, label and value
+  // hidden (GOU-4706).
   &__sort-select
-    flex: 0 1 220px
+    flex: 0 1 260px
     min-width: 200px
 
   &__sort-order
@@ -377,27 +320,6 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
     border-radius: var(--radius-control, 8px)
     border: 1px solid rgba(var(--v-theme-border-primary), 0.15)
     background: rgba(var(--v-theme-surface-page), 0.4)
-
-  &__ranking-link
-    display: inline-flex
-    align-items: center
-    gap: var(--space-4)
-    font-size: 0.8125rem
-    color: rgb(var(--v-theme-text-secondary))
-    text-decoration: underline
-    text-underline-offset: 2px
-
-    &:hover,
-    &:focus-visible
-      color: rgb(var(--v-theme-action-secondary))
-
-  &__search
-    flex: 1 1 100%
-    min-width: 0
-    max-width: 520px
-
-  &__search-input
-    width: 100%
 
   &__view-toggle
     border-radius: var(--radius-control, 8px)
@@ -419,114 +341,53 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
       max-height: 2.5rem
       overflow: hidden
 
+// Under the desktop breakpoint, the scoped `display: flex` outranked `d-none`: an empty row (GOU-4714).
+@media (max-width: 839.98px)
+  .category-results-toolbar__section--right.d-md-flex
+    display: none
+
+@media (max-width: 1144.98px)
+  .category-results-toolbar__section--right.d-lg-flex
+    display: none
+
 @media (min-width: 960px)
   .category-results-toolbar
     display: grid
-    grid-template-columns: minmax(280px, auto) minmax(260px, 1fr) auto
-    align-items: center
-    gap: var(--space-12)
+    grid-template-columns: minmax(0, 1fr) auto
 
   .category-results-toolbar__section
     flex-wrap: nowrap
 
-  .category-results-toolbar__section--center
-    justify-content: center
-
-  .category-results-toolbar__section--right
-    justify-content: flex-end
-
-  .category-results-toolbar__search
-    flex: 0 1 460px
-
+// Mobile: Filters, count and sort fit 360 px; the order toggle and the clear
+// icon of the select stay on the desktop bar, as on the approved mock-up (GOU-4593).
 @media (max-width: 959px)
   .category-results-toolbar
-    position: sticky
     top: 64px
-    border-radius: 0
     margin-inline: calc(-1 * var(--space-12))
     width: calc(100% + 2 * var(--space-12))
 
-  .category-results-toolbar__section--center
-    justify-content: center
-
-  .category-results-toolbar__section--right
-    justify-content: flex-end
-
-  // Full row: the sort options load after hydration, so a width taken from the
+  // A fixed basis: the sort options load after hydration, so a width taken from the
   // selected label would grow at hydration (GOU-3204).
   .category-results-toolbar__sort
-    flex: 1 1 100%
-    width: auto
+    flex: 0 1 168px
+    margin-inline-start: auto
 
   .category-results-toolbar__sort-select
     flex: 1 1 auto
-    min-width: 130px
+    min-width: 0
+
+  .category-results-toolbar__sort-order,
+  .category-results-toolbar__sort-select :deep(.v-field__clearable)
+    display: none
+
+  // Active filters, when the page gives them, go on a second line.
+  .category-results-toolbar__section--right
+    flex: 1 1 100%
 
   .category-results-toolbar__active-filters
     max-width: 100%
 
-// Compact bar (GOU-4708): one line on an opaque page surface, a rule under it.
-.category-results-toolbar--compact
-  flex-direction: row
-  flex-wrap: wrap
-  align-items: center
-  gap: var(--space-8)
-  margin-bottom: var(--space-12)
-  padding: var(--space-8) var(--space-12)
-  background: rgb(var(--v-theme-surface-page))
-  border: 0
-  border-bottom: 1px solid rgb(var(--v-theme-border-subtle))
-  border-radius: 0
-  box-shadow: none
-  backdrop-filter: none
-
-  .category-results-toolbar__section--left
-    flex: 1 1 auto
-    flex-wrap: nowrap
-    gap: var(--space-8)
-    min-width: 0
-
-  // The paragraph margin of the count pushed it off the centre of the row.
-  :deep(.category-page__results-count)
-    margin: 0
-    white-space: nowrap
-
-// Under the desktop breakpoint, the scoped `display: flex` outranked `d-none`: an empty row (GOU-4714).
-@media (max-width: 839.98px)
-  .category-results-toolbar--compact .category-results-toolbar__section--right.d-md-flex
-    display: none
-
-@media (max-width: 1144.98px)
-  .category-results-toolbar--compact .category-results-toolbar__section--right.d-lg-flex
-    display: none
-
-@media (min-width: 960px)
-  .category-results-toolbar--compact
-    grid-template-columns: minmax(0, 1fr) auto
-
-  // The search column is gone: the select takes a width that shows "Score d'impact".
-  .category-results-toolbar--compact .category-results-toolbar__sort-select
-    flex-basis: 260px
-
-// Mobile: Filters, count and sort fit 360 px; the order toggle and the clear
-// icon of the select stay on the desktop bar, as on the approved mock-up (GOU-4593).
-@media (max-width: 959px)
-  .category-results-toolbar--compact .category-results-toolbar__sort
-    flex: 0 1 168px
-    margin-inline-start: auto
-
-  .category-results-toolbar--compact .category-results-toolbar__sort-select
-    min-width: 0
-
-  .category-results-toolbar--compact .category-results-toolbar__sort-order,
-  .category-results-toolbar--compact .category-results-toolbar__sort-select :deep(.v-field__clearable)
-    display: none
-
-  // Active filters, when the page gives them, go on a second line.
-  .category-results-toolbar--compact .category-results-toolbar__section--right
-    flex: 1 1 100%
-
-  .category-results-toolbar--compact [data-testid='results-toolbar-filter-button']
+  .category-results-toolbar [data-testid='results-toolbar-filter-button']
     min-width: 0
     padding-inline: var(--space-12)
 
@@ -539,9 +400,4 @@ const hasSortItems = computed(() => availableSortItems.value.length > 0)
 
 :deep(.category-results-toolbar__sort-menu .v-divider)
   margin: var(--space-4) 0
-
-// DA v1 : le libellé de v-field est à l'opacité 0,6 de Vuetify sur un texte à 87 % (2,72:1) → text.tertiary opaque.
-.category-results-toolbar__search--v1 :deep(.v-field .v-label)
-  opacity: 1
-  color: rgb(var(--v-theme-text-tertiary))
 </style>
