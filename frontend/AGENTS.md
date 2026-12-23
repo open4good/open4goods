@@ -98,7 +98,8 @@
   1440 px, where its image is the LCP element: `HomeSolutionSection` takes `priority-image` (`eager`,
   `fetchpriority="high"`, its size) and its `SectionReveal` the `none` transition, otherwise the image waits for the
   hydration. The highlights show once (`#home-promises`), with `plain-titles` (no emoji). Flag off, the page is the
-  current one (`pages/index.spec.ts` checks both).
+  current one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
+  (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>` otherwise.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key

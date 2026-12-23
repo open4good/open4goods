@@ -316,6 +316,9 @@ const props = withDefaults(
     enableVoice?: boolean
     scanMobile?: boolean
     scanDesktop?: boolean
+    // On a small screen, a scanned code runs the search of the page instead of opening `/<code>` (home banner,
+    // GOU-4978: a code out of the catalogue shows an empty search, not a 404).
+    scanSearchMobile?: boolean
     suggestMobile?: boolean
     suggestDesktop?: boolean
     voiceMobile?: boolean
@@ -330,6 +333,7 @@ const props = withDefaults(
     enableVoice: true,
     scanMobile: true,
     scanDesktop: true,
+    scanSearchMobile: false,
     suggestMobile: true,
     suggestDesktop: true,
     voiceMobile: true,
@@ -1026,7 +1030,14 @@ const handleScannerDecode = (rawValue: string | null) => {
 
   closeScannerDialog()
   lastCommittedValue.value = normalized
+  // Its watcher is synchronous: the page holds the code before the submit below.
   internalSearch.value = normalized
+
+  // Read when the code comes in, so the server render does not depend on the width.
+  if (props.scanSearchMobile && isMobile.value) {
+    emit('submit')
+    return
+  }
 
   router.push(`/${encodeURIComponent(normalized)}`)
 }

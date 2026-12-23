@@ -53,6 +53,7 @@ const { t } = useI18n()
           :aria-label="t('pwa.landing.search.ariaLabel')"
           :min-chars="minSuggestionQueryLength"
           :voice-desktop="true"
+          :scan-search-mobile="true"
           @update:model-value="emit('update:searchQuery', $event)"
           @submit="emit('submit')"
           @select-category="emit('select-category', $event)"

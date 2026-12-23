@@ -616,7 +616,7 @@ const HomeHeroSectionStub = defineComponent({
   },
 })
 
-const mountHomePage = async () => {
+const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
   const component = (await import('./index.vue')).default
   return mountSuspended(component, {
     global: {
@@ -643,6 +643,7 @@ const mountHomePage = async () => {
         HomeBlogCarousel: HomeBlogCarouselStub,
         HomeHeroSection: HomeHeroSectionStub,
         HomeCrawlLinksSection: true,
+        ...stubs,
       },
     },
   })
@@ -823,6 +824,28 @@ describe('Home page', () => {
       await wrapper.find('.home-banner form').trigger('submit')
       expect(routerPush).toHaveBeenCalledWith('/localized/search?q=four')
     })
+
+    // The real field: a code read on a small screen searches, as the scan button of the mobile landing does.
+    it.each([
+      { smallScreen: true, target: '/localized/search?q=4006381333931' },
+      { smallScreen: false, target: '/4006381333931' },
+    ])(
+      'opens $target for a scanned code (small screen: $smallScreen)',
+      async ({ smallScreen, target }) => {
+        useRuntimeConfig().public.homeV2Enabled = true
+        smAndDownMock.value = smallScreen
+
+        const wrapper = await mountHomePage({ SearchSuggestField: false })
+        const field = wrapper
+          .findComponent({ name: 'HomeBannerSection' })
+          .findComponent({ name: 'SearchSuggestField' })
+        ;(
+          field.vm as unknown as { handleScannerDecode: (code: string) => void }
+        ).handleScannerDecode('4006381333931')
+
+        expect(routerPush.mock.calls).toEqual([[target]])
+      }
+    )
   })
 
   it('does not register FAQ, SearchAction or breadcrumb structured data', async () => {
