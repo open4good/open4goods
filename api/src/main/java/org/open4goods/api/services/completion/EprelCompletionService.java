@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -205,7 +206,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * <p>A product holding the model of the record its table entry gives, learned from the table match before
 	 * GOU-4195, is searched again at once: the search forgets that model, see {@link #curatedRecordModel}.
 	 *
-	 * <p>So is a product holding a model code its offer titles contradict (GOU-4854), see {@link #contradictedModels}.
+	 * <p>So is a product holding a model code its offer titles contradict (GOU-4854), see {@link #contradictedModels},
+	 * and one holding a model that only a code shared by several models proves (GOU-4943), see {@link #unprovenModels}.
 	 */
 	@Override
 	public boolean shouldProcess(VerticalConfig vertical, Product data) {
@@ -222,7 +224,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 		if (curatedRecordModel(vertical, data).filter(model -> holdsModel(data, model)).isPresent()) {
 			return true;
 		}
-		if (!contradictedModels(vertical, data).isEmpty()) {
+		if (!contradictedModels(vertical, data).isEmpty() || !unprovenModels(vertical, data).isEmpty()) {
 			return true;
 		}
 		if (data.getEprelDatas() != null) {
@@ -287,7 +289,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 * @return the signature
 	 */
 	long searchSignature(VerticalConfig vertical, Product data) {
-		List<String> models = withEprelModelAlias(vertical, data, modelCandidates(data));
+		List<String> models = withEprelModelAlias(vertical, data,
+				sharedCodes(data.brand(), vertical).withoutSharedCodes(modelCandidates(data)));
 		return searchSignature(data.gtin(),
 				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
 						titleReferenceInputs(data), smartphoneReferenceInputs(vertical), curatedMatchInputs(vertical, data)),
@@ -399,7 +402,13 @@ public class EprelCompletionService extends AbstractCompletionService {
 				logger.info("Forgot model {} of {}: all its offer titles name another model", model, data);
 			}
 		}
-		List<String> catalogueModels = modelCandidates(data);
+		// The model of a record found by a code of the whole range would find it again (GOU-4943).
+		for (String model : unprovenModels(vertical, data)) {
+			if (data.forgetModel(model, ModelCandidateSource.EPREL)) {
+				logger.info("Forgot model {} of {}: only a code shared by several models proves it", model, data);
+			}
+		}
+		List<String> catalogueModels = sharedCodes(data.brand(), vertical).withoutSharedCodes(modelCandidates(data));
 		List<String> models = withEprelModelAlias(vertical, data, catalogueModels);
 		List<String> numericModels = numericModelCandidates(data);
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
@@ -432,6 +441,21 @@ public class EprelCompletionService extends AbstractCompletionService {
 				selected = Optional.of(preferMarketSuffix(selected.get(), results, data, models, vertical));
 			}
 		}
+		boolean titleMatch = false;
+		if (!rejectedAsAmbiguous && (selected.isEmpty() || !hasSameGtin(data.gtin(), selected.get()))) {
+			Optional<EprelProduct> titled = selectSharedCodeReference(data, data.brand(), vertical);
+			// The record another code of the product found stays, unless fewer titles name it.
+			if (titled.isPresent() && (selected.isEmpty() || namedMore(data, titled.get(), selected.get()))) {
+				selected = titled;
+				titleMatch = true;
+			}
+		}
+		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get()) && StringUtils.isBlank(data.brand())) {
+			EprelProduct found = selected.get();
+			selected = withoutSharedCodeEvidence(found, data, models, vertical);
+			titleMatch = selected.isPresent() && selected.get() != found;
+			rejectedAsAmbiguous |= selected.isEmpty();
+		}
 		boolean numericMatch = false;
 		if (selected.isEmpty() && !numericModels.isEmpty()) {
 			selected = selectSameBrandNumericModel(data, numericModels, vertical);
@@ -449,7 +473,6 @@ public class EprelCompletionService extends AbstractCompletionService {
 			selected = selectWithOtherSeparators(data, models, suffixlessModels, vertical);
 			suffixMatch = selected.isPresent();
 		}
-		boolean titleMatch = false;
 		if (selected.isEmpty() && !rejectedAsAmbiguous && apiProperties.getEprelMatching().isTitleReferences()) {
 			selected = selectTitleReference(data, vertical);
 			titleMatch = selected.isPresent();
@@ -512,6 +535,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 			}
 			EprelProduct eprelData = resolveLatestVersion(selected.get(), vertical);
 
+			// The record replaces the whole previous contribution, at each search: an attribute it does not publish must
+			// not keep the value of another appliance, and products replaced earlier are cleaned too (GOU-4943, as
+			// GOU-4166). The aggregation offers the EPREL brand again; the datasource code is written back below.
+			data.removeDatasourceData(getDatasourceName());
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
 			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a
@@ -1737,6 +1764,11 @@ public class EprelCompletionService extends AbstractCompletionService {
      */
     private List<String> brandModels(String brand, String compactBrand, List<String> groups)
     {
+        return brandModelsAndCodes(brand, compactBrand, groups).models();
+    }
+
+    private BrandModels brandModelsAndCodes(String brand, String compactBrand, List<String> groups)
+    {
         EprelMatchingProperties matching = apiProperties.getEprelMatching();
         BrandModelsKey key = new BrandModelsKey(compactBrand, groups == null ? List.of() : List.copyOf(groups));
         long now = clock.millis();
@@ -1744,7 +1776,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         BrandModels cached = brandModelCache.get(key);
         if (cached != null && now - cached.loadedAt() <= maxAge)
         {
-            return cached.models();
+            return cached;
         }
         if (brandModelCache.size() >= BRAND_MODEL_CACHE_SWEEP_SIZE)
         {
@@ -1762,7 +1794,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         {
             // A fallback rule: a failed read leaves the product to the other rules and is retried next time.
             logger.warn("EPREL models of brand {} in {} not read: {}", brand, key.groups(), e.getMessage());
-            return List.of();
+            return new BrandModels(List.of(), SharedModelCodes.NONE, now);
         }
         List<String> models = records
                 .map(list -> list.stream()
@@ -1774,15 +1806,202 @@ public class EprelCompletionService extends AbstractCompletionService {
                         .distinct()
                         .toList())
                 .orElse(List.of());
-        brandModelCache.put(key, new BrandModels(models, now));
-        return models;
+        BrandModels loaded = new BrandModels(models, SharedModelCodes.of(models), now);
+        brandModelCache.put(key, loaded);
+        return loaded;
+    }
+
+    /**
+     * Returns the codes that several EPREL models of the brand share in the groups of the vertical
+     * (GOU-4943), see {@link SharedModelCodes}. None without brand, when the rule is off, or for a vertical of split
+     * systems: a unit belongs to several systems there, which {@link #narrowSplitSystems} settles. A brand borrowed
+     * from the EPREL record counts: these codes only remove evidence.
+     */
+    private SharedModelCodes sharedCodes(String brand, VerticalConfig vertical)
+    {
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        String compactBrand = ProductModelCandidateHelper.compactModel(brand);
+        List<String> groups = vertical == null ? null : vertical.getEprelGroupNames();
+        if (!matching.isSharedCodeGuard() || compactBrand == null || groups == null || groups.isEmpty()
+                || groups.stream().anyMatch(matching.getSplitSystemGroups()::contains))
+        {
+            return SharedModelCodes.NONE;
+        }
+        return brandModelsAndCodes(brand, compactBrand, groups).sharedCodes();
+    }
+
+    /** The EPREL models that carry a shared code of the product, in any of its references. */
+    private Set<String> sharedCodeModels(Product product, SharedModelCodes codes)
+    {
+        return catalogueReferences(product, true).flatMap(reference -> codes.models(reference).stream())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /**
+     * Returns the only model, among those that carry a shared code of the product, that its offer titles name in full,
+     * article number left out: "Valberg Wd 12814 A/e W566c" names {@code 10012651 WD 12814 A/E W566C}. Empty when the
+     * titles name none, or several (the same model under two article numbers included).
+     */
+    private Optional<String> titledSharedCodeModel(Product product, String brand, VerticalConfig vertical,
+            Set<String> models)
+    {
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        Map<String, String> byCompactModel = new LinkedHashMap<>();
+        models.forEach(model -> byCompactModel.putIfAbsent(ProductModelCandidateHelper.compactModel(model), model));
+        TitleReferenceMatcher matcher = new TitleReferenceMatcher(matching.getTitleReferenceShortModelLength(),
+                vertical.getEprelGroupNames().contains(matching.getSmartphoneReferenceGroup()));
+        String named = matcher.onlyNamed(brand, product.getOfferNames(),
+                byCompactModel.values().stream().map(SharedModelCodes::withoutArticleNumber).toList())
+                .map(ProductModelCandidateHelper::compactModel).orElse(null);
+        List<String> titled = byCompactModel.values().stream()
+                .filter(model -> named != null && named.equals(ProductModelCandidateHelper.compactModel(
+                        SharedModelCodes.withoutArticleNumber(model))))
+                .toList();
+        if (titled.size() > 1)
+        {
+            logger.info("Titles of {} name several EPREL models {}", product, titled);
+        }
+        return titled.size() == 1 ? Optional.of(titled.getFirst()) : Optional.empty();
+    }
+
+    /**
+     * Returns the canonical and alternate models of the product that are the EPREL model of its brand carrying one of
+     * its shared codes, when nothing else proves them (GOU-4943): the offer titles do not name that model alone, and
+     * no other reference of the product holds it without its article number. Such a model was learned from an earlier
+     * match. None when the GTIN proves the EPREL record of the product.
+     */
+    private List<String> unprovenModels(VerticalConfig vertical, Product product)
+    {
+        if (product.getEprelDatas() != null && hasSameGtin(product.gtin(), product.getEprelDatas()))
+        {
+            return List.of();
+        }
+        Set<String> models = sharedCodeModels(product, sharedCodes(product.brand(), vertical));
+        if (models.isEmpty())
+        {
+            return List.of();
+        }
+        Map<String, String> byCompactModel = new LinkedHashMap<>();
+        models.forEach(model -> byCompactModel.putIfAbsent(ProductModelCandidateHelper.compactModel(model), model));
+        String titled = titledSharedCodeModel(product, product.brand(), vertical, models)
+                .map(ProductModelCandidateHelper::compactModel).orElse(null);
+        return Stream.concat(Stream.ofNullable(product.model()),
+                product.getAkaModels() == null ? Stream.empty() : product.getAkaModels().stream())
+                .filter(held -> {
+                    String compact = ProductModelCandidateHelper.compactModel(held);
+                    return byCompactModel.containsKey(compact) && !compact.equals(titled)
+                            && !hasOtherReferenceOf(product, held, byCompactModel);
+                })
+                .distinct().toList();
+    }
+
+    /**
+     * Whether a reference of the product written otherwise holds the model without its article number
+     * ({@code CH3E7F0S} for {@code CH 3E7F0S}): a source gave it, not the EPREL record. Another EPREL model of the
+     * shared codes is no such reference.
+     */
+    private boolean hasOtherReferenceOf(Product product, String held, Map<String, String> modelsByCompactModel)
+    {
+        String compactHeld = ProductModelCandidateHelper.compactModel(held);
+        String model = ProductModelCandidateHelper.compactModel(
+                SharedModelCodes.withoutArticleNumber(modelsByCompactModel.get(compactHeld)));
+        String spelling = StringUtils.normalizeSpace(held);
+        return catalogueReferences(product, true)
+                .filter(reference -> !StringUtils.normalizeSpace(reference).equalsIgnoreCase(spelling))
+                .map(ProductModelCandidateHelper::compactModel)
+                .filter(Objects::nonNull)
+                .anyMatch(reference -> reference.contains(model)
+                        && (reference.equals(compactHeld) || !modelsByCompactModel.containsKey(reference)));
+    }
+
+    /**
+     * Matches a product whose references hold a code shared by several EPREL models of its brand to the only one its
+     * offer titles name (GOU-4943), see {@link #titledSharedCodeModel}. The records of that model must name no other
+     * GTIN; among them, {@link #candidatePreference} decides. A brand no catalogue source gives must be named by a
+     * title.
+     *
+     * @param product product being completed
+     * @param brand brand of the product, or EPREL supplier for a product without brand
+     * @param vertical vertical giving the EPREL groups
+     * @return the record, or empty without shared code, without model named or when several are
+     */
+    private Optional<EprelProduct> selectSharedCodeReference(Product product, String brand, VerticalConfig vertical)
+    {
+        Set<String> models = sharedCodeModels(product, sharedCodes(brand, vertical));
+        boolean catalogueBrand = StringUtils.isNotBlank(product.brand()) && !product.isBrandOnlyFromEprel();
+        Optional<String> titled = models.isEmpty() || !(catalogueBrand || titlesName(product, brand)) ? Optional.empty()
+                : titledSharedCodeModel(product, brand, vertical, models);
+        if (titled.isEmpty())
+        {
+            return Optional.empty();
+        }
+        String compactBrand = ProductModelCandidateHelper.compactModel(brand);
+        ReferenceMatcher.CandidateView<EprelProduct> view = candidateView(vertical);
+        Long productGtin = ReferenceMatcher.numericGtin(product.gtin());
+        String compactModel = ProductModelCandidateHelper.compactModel(titled.get());
+        // By prefix: EPREL keeps the trailing spaces of some models ("10001405 12S47 D KAD929C ").
+        Optional<EprelProduct> selected = eprelSearchService
+                .searchByModelPrefix(titled.get(), vertical.getEprelGroupNames()).stream()
+                .filter(Objects::nonNull)
+                .filter(candidate -> compactModel.equals(
+                        ProductModelCandidateHelper.compactModel(candidate.getModelIdentifier())))
+                .filter(candidate -> compactBrand.equals(
+                        ProductModelCandidateHelper.compactModel(candidate.getSupplierOrTrademark())))
+                .filter(candidate -> !ReferenceMatcher.hasConflictingGtin(productGtin, candidate, view))
+                .max(candidatePreference(vertical));
+        selected.ifPresent(record -> logger.info("EPREL {} ({}) matched {}: the only model of its shared codes its "
+                + "titles name", record.getEprelRegistrationNumber(), record.getModelIdentifier(), product));
+        return selected;
+    }
+
+    /**
+     * Whether more offer titles name the model of the titled record, article number left out, than the model of the
+     * record found. A title naming the record found does not count for the other ({@code CI 3E7L0W2}, {@code CI 3E7L0W}).
+     */
+    private boolean namedMore(Product product, EprelProduct titled, EprelProduct found)
+    {
+        String titledModel = ProductModelCandidateHelper.compactModel(
+                SharedModelCodes.withoutArticleNumber(titled.getModelIdentifier()));
+        String foundModel = ProductModelCandidateHelper.compactModel(
+                SharedModelCodes.withoutArticleNumber(found.getModelIdentifier()));
+        List<String> others = product.getOfferNames().stream().map(ProductModelCandidateHelper::compactModel)
+                .filter(title -> title != null && !title.contains(foundModel)).toList();
+        return others.stream().filter(title -> title.contains(titledModel)).count()
+                > product.getOfferNames().size() - others.size();
+    }
+
+    private boolean titlesName(Product product, String brand)
+    {
+        String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(brand);
+        return normalizedBrand != null && product.getOfferNames() != null && product.getOfferNames().stream()
+                .map(ProductModelCandidateHelper::normalizePhrase)
+                .anyMatch(title -> title != null && containsWholePhrase(title, normalizedBrand));
+    }
+
+    /**
+     * Checks the record found for a product without brand, whose shared codes are not known before the record gives
+     * its supplier (GOU-4943): a record that only such a code proves is replaced by the one the titles name, or left.
+     */
+    private Optional<EprelProduct> withoutSharedCodeEvidence(EprelProduct selected, Product product,
+            List<String> modelCandidates, VerticalConfig vertical)
+    {
+        String supplier = selected.getSupplierOrTrademark();
+        SharedModelCodes codes = sharedCodes(supplier, vertical);
+        List<String> proofs = codes.withoutSharedCodes(modelCandidates);
+        if (proofs.size() == modelCandidates.size() || getModelEvidenceScore(selected, proofs) > 0)
+        {
+            return Optional.of(selected);
+        }
+        logger.info("Leaving EPREL {} ({}) of {}: only a code shared by several models proves it",
+                selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product);
+        return selectSharedCodeReference(product, supplier, vertical);
     }
 
     private record BrandModelsKey(String compactBrand, List<String> groups)
     {
     }
 
-    private record BrandModels(List<String> models, long loadedAt)
+    private record BrandModels(List<String> models, SharedModelCodes sharedCodes, long loadedAt)
     {
     }
 

@@ -104,18 +104,7 @@ final class TitleReferenceMatcher
         {
             return new Outcome(null, "no brand model");
         }
-        Map<String, Label> titlesByText = new LinkedHashMap<>();
-        if (offerNames != null)
-        {
-            for (String title : offerNames)
-            {
-                String normalized = ProductModelCandidateHelper.normalizePhrase(title);
-                if (normalized != null)
-                {
-                    titlesByText.computeIfAbsent(normalized, text -> new Label(text, normalizedBrand)).raws.add(title);
-                }
-            }
-        }
+        Map<String, Label> titlesByText = titlesByText(offerNames, normalizedBrand);
         List<Label> titles = List.copyOf(titlesByText.values());
         Set<String> normalizedTitles = titlesByText.keySet();
         Label longModel = longModel(catalogueModel, normalizedTitles, normalizedBrand);
@@ -124,27 +113,7 @@ final class TitleReferenceMatcher
             return new Outcome(null, "no title");
         }
 
-        Map<String, Named> named = new LinkedHashMap<>();
-        for (String model : brandModels)
-        {
-            String words = ProductModelCandidateHelper.normalizePhrase(model);
-            String compact = words == null ? null : words.replace(" ", "");
-            if (compact == null || named.containsKey(compact) || !isReference(compact))
-            {
-                continue;
-            }
-            boolean shortModel = compact.length() <= shortModelLength;
-            int titleHits = (int) titles.stream().filter(title -> names(title, compact, words, shortModel)).count();
-            boolean inLongModel = longModel != null && names(longModel, compact, words, shortModel);
-            if (titleHits > 0 || inLongModel)
-            {
-                named.put(compact, new Named(model, compact, titleHits, inLongModel));
-            }
-        }
-        List<Named> kept = named.values().stream()
-                .filter(candidate -> named.keySet().stream().noneMatch(
-                        other -> other.length() > candidate.compact().length() && other.contains(candidate.compact())))
-                .toList();
+        List<Named> kept = named(titles, longModel, brandModels);
         if (kept.isEmpty())
         {
             return new Outcome(null, "no model of the brand named");
@@ -164,6 +133,71 @@ final class TitleReferenceMatcher
         }
         return new Outcome(null, winner.model() + " named by " + winner.titleHits() + " of " + titles.size()
                 + " titles only");
+    }
+
+    /**
+     * Finds the only model the offer titles name, whatever the number of titles that name it (GOU-4943): for models
+     * that already carry a code of the product, one title is enough. The models a longer named model prolongs are left
+     * out, as in {@link #match}.
+     *
+     * @param brand catalogue brand
+     * @param offerNames offer titles of the product
+     * @param models models to look for
+     * @return the model, or empty when the titles name none or several
+     */
+    Optional<String> onlyNamed(String brand, Collection<String> offerNames, Collection<String> models)
+    {
+        String normalizedBrand = ProductModelCandidateHelper.normalizePhrase(brand);
+        if (normalizedBrand == null)
+        {
+            return Optional.empty();
+        }
+        List<Named> named = named(titlesByText(offerNames, normalizedBrand).values(), null, models);
+        return named.size() == 1 ? Optional.of(named.getFirst().model()) : Optional.empty();
+    }
+
+    /** The labels of the offer titles, by normalized text. */
+    private static Map<String, Label> titlesByText(Collection<String> offerNames, String normalizedBrand)
+    {
+        Map<String, Label> titlesByText = new LinkedHashMap<>();
+        if (offerNames != null)
+        {
+            for (String title : offerNames)
+            {
+                String normalized = ProductModelCandidateHelper.normalizePhrase(title);
+                if (normalized != null)
+                {
+                    titlesByText.computeIfAbsent(normalized, text -> new Label(text, normalizedBrand)).raws.add(title);
+                }
+            }
+        }
+        return titlesByText;
+    }
+
+    /** The models the labels name, without those a longer named model prolongs. */
+    private List<Named> named(Collection<Label> titles, Label longModel, Collection<String> brandModels)
+    {
+        Map<String, Named> named = new LinkedHashMap<>();
+        for (String model : brandModels)
+        {
+            String words = ProductModelCandidateHelper.normalizePhrase(model);
+            String compact = words == null ? null : words.replace(" ", "");
+            if (compact == null || named.containsKey(compact) || !isReference(compact))
+            {
+                continue;
+            }
+            boolean shortModel = compact.length() <= shortModelLength;
+            int titleHits = (int) titles.stream().filter(title -> names(title, compact, words, shortModel)).count();
+            boolean inLongModel = longModel != null && names(longModel, compact, words, shortModel);
+            if (titleHits > 0 || inLongModel)
+            {
+                named.put(compact, new Named(model, compact, titleHits, inLongModel));
+            }
+        }
+        return named.values().stream()
+                .filter(candidate -> named.keySet().stream().noneMatch(
+                        other -> other.length() > candidate.compact().length() && other.contains(candidate.compact())))
+                .toList();
     }
 
     /** Whether the label names the model, ending a commercial name in one of its texts when required. */
