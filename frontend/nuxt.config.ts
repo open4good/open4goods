@@ -848,9 +848,6 @@ export default defineNuxtConfig({
       // full width. On by default (GOU-4820); NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED=false brings the previous page back,
       // removed by 5c.
       searchPageV2Enabled: true,
-      // Category and sub-category pages and /categories of the DA phase 4, lot 4 (4b GOU-4714, 4a GOU-4715). On by
-      // default since GOU-4715; NUXT_PUBLIC_CATEGORY_PAGES_V2_ENABLED=false brings back the former pages, removed by 4d.
-      categoryPagesV2Enabled: true,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
