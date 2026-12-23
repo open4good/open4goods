@@ -10,9 +10,9 @@ page (GOU-1995):
   `/ranking-and-listing` (en-US), in `frontend/shared/utils/localized-routes.ts`;
 - page `frontend/app/pages/ranking-and-listing/index.vue`, texts under
   `rankingPolicy` in `frontend/i18n/locales/*.json`;
-- linked from the footer (`TheMainFooterContent.vue`), from the sort control
-  of listings (`CategoryResultsToolbar.vue`; with its `compact` bar, from the
-  note under the list, `CategoryResultsNote.vue`, GOU-4708) and from the "Liens d'affiliation"
+- linked from the footer (`TheMainFooterContent.vue`), from the note under the
+  list of the category and search pages (`CategoryResultsNote.vue`, GOU-4708)
+  and from the "Liens d'affiliation"
   paragraph of the legal notice (`frontend/server/utils/static-full-pages.ts`);
 - listed in the sitemap through `LOCALIZED_ROUTE_PATHS`.
 

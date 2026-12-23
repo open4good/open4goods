@@ -1,5 +1,5 @@
 <template>
-  <div class="search-page" :class="{ 'search-page--v2': searchPageV2Enabled }">
+  <div class="search-page">
     <PageHeader
       :eyebrow="t('search.hero.eyebrow')"
       :title="heroTitle"
@@ -7,13 +7,9 @@
       :breadcrumbs="heroBreadcrumbs"
       layout="single-column"
       container="lg"
-      :class="searchPageV2Enabled ? 'mb-2' : 'mb-8'"
+      class="mb-2"
     >
-      <form
-        class="search-hero__form"
-        :class="searchPageV2Enabled ? 'mt-3' : 'mt-6'"
-        @submit.prevent="handleSearchSubmit"
-      >
+      <form class="search-hero__form mt-3" @submit.prevent="handleSearchSubmit">
         <SearchSuggestField
           v-model="searchInput"
           class="search-hero__field"
@@ -112,8 +108,7 @@
 
     <v-container
       v-if="shouldShowResults"
-      class="search-page__results mx-auto w-100"
-      :class="searchPageV2Enabled ? 'pt-2 pb-8' : 'py-10 px-4'"
+      class="search-page__results mx-auto w-100 pt-2 pb-8"
       fluid
     >
       <v-alert
@@ -148,9 +143,9 @@
       </v-alert>
 
       <template v-else>
-        <!-- v2 (GOU-4710): the h1 says there is no result, then one tip and the rated categories. -->
+        <!-- GOU-4710: the h1 says there is no result, then one tip and the rated categories. -->
         <div
-          v-if="showNoResultsHero && searchPageV2Enabled"
+          v-if="showNoResultsHero"
           class="search-page__empty-state"
           data-test="search-empty-state"
         >
@@ -168,30 +163,6 @@
             {{ t('category.filters.reset') }}
           </v-btn>
         </div>
-        <div v-else-if="showNoResultsHero" class="search-page__no-results">
-          <v-icon
-            icon="mdi-magnify-close"
-            size="80"
-            class="search-page__no-results-icon mb-6"
-          />
-          <h2 class="text-headline-small font-weight-bold mb-4">
-            {{ t('search.states.empty.title', { query: normalizedQuery }) }}
-          </h2>
-          <p class="text-body-large mb-6">
-            {{ t('search.states.empty.description') }}
-          </p>
-          <v-btn
-            v-if="isFiltered"
-            variant="tonal"
-            color="action-secondary"
-            size="large"
-            class="search-page__clear-filters"
-            @click="clearFilters"
-          >
-            {{ t('category.filters.reset') }}
-          </v-btn>
-        </div>
-
         <v-row
           v-else
           class="search-page__layout"
@@ -205,28 +176,6 @@
           -->
           <v-col v-if="hasVerticalResults" cols="12">
             <section class="search-page__column">
-              <!-- v2: the banner meta gives the count, each group its one-line header. -->
-              <div
-                v-if="!searchPageV2Enabled"
-                class="search-page__column-header d-flex justify-center"
-              >
-                <div class="search-page__column-heading text-center">
-                  <v-icon
-                    icon="mdi-star-check-outline"
-                    size="22"
-                    class="search-page__column-heading-icon"
-                    aria-hidden="true"
-                  />
-                  <h2 class="text-title-large font-weight-bold mb-0">
-                    {{
-                      t('search.columns.verticals.title', {
-                        count: evaluatedProductsCount,
-                      })
-                    }}
-                  </h2>
-                </div>
-              </div>
-
               <div
                 v-if="!limitedGroups.length && !pending"
                 class="search-page__empty"
@@ -243,11 +192,11 @@
                 </p>
               </div>
 
-              <template v-else-if="searchPageV2Enabled">
+              <!-- The banner meta gives the count of the rated products, each group its one-line header. -->
+              <template v-else>
                 <SearchResultGroup
                   v-for="group in limitedGroups"
                   :key="group.key"
-                  compact
                   :title="group.title"
                   :products="group.products"
                   :count-label="group.countLabel"
@@ -261,61 +210,6 @@
                 />
                 <CategoryResultsNote v-if="!hasGlobalResults" />
               </template>
-
-              <v-expansion-panels
-                v-else
-                v-model="openPanels"
-                multiple
-                class="search-page__panels"
-              >
-                <v-expansion-panel
-                  v-for="group in limitedGroups"
-                  :key="group.key"
-                >
-                  <v-expansion-panel-title>
-                    <div class="search-page__panel-title">
-                      <span>{{ group.title }}</span>
-                      <span
-                        v-if="group.countLabel"
-                        class="search-page__panel-count"
-                      >
-                        {{ group.countLabel }}
-                      </span>
-                    </div>
-                  </v-expansion-panel-title>
-                  <v-expansion-panel-text>
-                    <div class="search-page__panel-meta">
-                      <v-btn
-                        v-if="group.verticalHomeUrl"
-                        :to="group.verticalHomeUrl"
-                        variant="text"
-                        color="action-secondary"
-                        class="px-0"
-                        :aria-label="
-                          t('search.groups.viewCategoryAria', {
-                            title: group.title,
-                          })
-                        "
-                      >
-                        {{ t('search.groups.viewCategory') }}
-                        <v-icon
-                          icon="mdi-arrow-right"
-                          size="small"
-                          aria-hidden="true"
-                        />
-                      </v-btn>
-                    </div>
-                    <ListProductGrid
-                      :products="group.products"
-                      :popular-attributes="group.popularAttributes"
-                      :list-tracking="{
-                        pageType: 'search',
-                        vertical: group.verticalId,
-                      }"
-                    />
-                  </v-expansion-panel-text>
-                </v-expansion-panel>
-              </v-expansion-panels>
             </section>
           </v-col>
 
@@ -323,20 +217,9 @@
             <section class="search-page__column">
               <div
                 class="search-page__column-header search-page__column-header--with-actions d-flex"
-                :class="{ 'justify-center': !searchPageV2Enabled }"
               >
-                <div
-                  class="search-page__column-title"
-                  :class="{ 'text-center': !searchPageV2Enabled }"
-                >
+                <div class="search-page__column-title">
                   <div class="search-page__column-heading">
-                    <v-icon
-                      v-if="!searchPageV2Enabled"
-                      icon="mdi-star-off-outline"
-                      size="22"
-                      class="search-page__column-heading-icon"
-                      aria-hidden="true"
-                    />
                     <h2 class="text-title-large font-weight-bold mb-0">
                       {{ globalColumnTitle }}
                     </h2>
@@ -349,17 +232,14 @@
 
               <CategoryResultsToolbar
                 desktop-breakpoint="md"
-                :compact="searchPageV2Enabled"
                 :results-count="rightColumnResultsCount"
                 :view-mode="viewMode"
                 :sort-items="sortItems"
                 :sort-field="sortField"
                 :sort-order="sortOrder"
-                :search-term="searchTerm"
                 :show-filters-button="true"
                 :filters-count="activeFilters.length"
                 @toggle-filters="filtersOpen = true"
-                @update:search-term="searchTerm = $event"
                 @update:sort-field="sortField = $event"
                 @update:sort-order="sortOrder = $event"
                 @update:view-mode="viewMode = $event"
@@ -421,8 +301,8 @@
                 @update:model-value="onPageChange"
               />
 
-              <!-- The compact bar drops the ranking criteria link (art. D111-6 C. conso): under the list. -->
-              <CategoryResultsNote v-if="searchPageV2Enabled" />
+              <!-- The bar has no ranking criteria link (art. D111-6 C. conso): under the list. -->
+              <CategoryResultsNote />
             </section>
           </v-col>
 
@@ -430,7 +310,6 @@
             <SearchResultGroup
               class="search-page__accessories"
               data-test="search-accessories"
-              :compact="searchPageV2Enabled"
               :title="t('search.accessories.title')"
               :products="accessoryProducts"
               :count-label="
@@ -498,7 +377,6 @@ import {
 } from '~/utils/_field-localization'
 import {
   aggregationsOnlySearchResponse,
-  pickSearchGridVerticalFields,
   pickSearchVerticalFields,
   slimGlobalSearchResponse,
   slimProductSearchResponse,
@@ -547,20 +425,10 @@ const countOthers = computed(
   () => stats.value?.productsWithoutVerticalCount ?? 0
 )
 
-// Search results of the DA phase 4, lot 5a (GOU-4709): reduced banner, one-line group headers, compact list bar,
-// full width. Off, the page is the DA v1 one.
-const searchPageV2Enabled =
-  useRuntimeConfig().public.searchPageV2Enabled === true
-
 // DA v1 banner (docs/design/bandeau-en-tete.md): the h1 names the query, the counts are on the meta
-// line without count-up. v2 (GOU-4710): the h1 says when nothing is found, a short title without a query.
+// line without count-up. The h1 says when nothing is found, a short title without a query (GOU-4710).
 const heroTitle = computed(() => {
   const query = routeQuery.value.trim()
-  if (!searchPageV2Enabled) {
-    return query
-      ? t('search.hero.resultsTitle', { query })
-      : t('search.hero.title')
-  }
   if (!query) {
     return t('search.hero.noQueryTitle')
   }
@@ -573,7 +441,7 @@ const heroTitle = computed(() => {
 })
 const formatCount = (count: number) =>
   new Intl.NumberFormat(locale.value).format(count)
-// v2: rated, then not rated, in one line; the rated part goes when nothing is rated, the line when nothing is
+// Rated, then not rated, in one line; the rated part goes when nothing is rated, the line when nothing is
 // counted. front-api returns GLOBAL_SEARCH_RATED_LIMIT rated products at most: at that count the search says
 // "plus de 20" (GOU-4710); the catalogue counts are totals.
 const countsMeta = (rated: number, notRated: number, ratedCapped: boolean) => {
@@ -604,24 +472,15 @@ const countsMeta = (rated: number, notRated: number, ratedCapped: boolean) => {
   }
   return parts.length ? parts.join(' · ') : undefined
 }
-const heroMeta = computed(() => {
-  if (searchPageV2Enabled) {
-    return routeQuery.value.trim()
-      ? countsMeta(
-          evaluatedProductsCount.value,
-          rightColumnResultsCount.value,
-          true
-        )
-      : countsMeta(countEvaluated.value, countOthers.value, false)
-  }
-  if (!countEvaluated.value) {
-    return undefined
-  }
-  return t('search.hero.subtitle', {
-    reviewed: formatCount(countEvaluated.value),
-    others: formatCount(countOthers.value),
-  })
-})
+const heroMeta = computed(() =>
+  routeQuery.value.trim()
+    ? countsMeta(
+        evaluatedProductsCount.value,
+        rightColumnResultsCount.value,
+        true
+      )
+    : countsMeta(countEvaluated.value, countOthers.value, false)
+)
 const heroBreadcrumbs = [
   { label: t('navigation.home'), href: '/' },
   { label: t('search.hero.breadcrumb') },
@@ -635,7 +494,6 @@ onMounted(() => {
   isMounted.value = true
 })
 const filterRequest = ref<FilterRequestDto>({ filters: [], filterGroups: [] })
-const openPanels = ref<number[]>([])
 
 watch(
   routeQuery,
@@ -1100,24 +958,15 @@ const clearFilters = () => {
 }
 
 const { data: verticalsData } = await useAsyncData<VerticalConfigDto[]>(
-  // Its own key in v2: the fields differ (GOU-4710).
-  searchPageV2Enabled ? 'search-verticals-v2' : 'search-verticals',
+  'search-verticals',
   () =>
     $fetch<VerticalConfigDto[]>('/api/categories', {
       headers: requestHeaders,
       params: { onlyEnabled: true },
     }),
-  // Fields read by the result groups and the category suggestions: the full
-  // configs (sub-categories, nudge tool) weigh about 100 kB in the payload. v2
-  // adds those of the illustrated grid of the empty state (GOU-4710).
-  {
-    transform: verticals =>
-      (verticals ?? []).map(
-        searchPageV2Enabled
-          ? pickSearchGridVerticalFields
-          : pickSearchVerticalFields
-      ),
-  }
+  // Fields read by the result groups, the category suggestions and the illustrated grid of the empty state
+  // (GOU-4710): the full configs (sub-categories, nudge tool) weigh about 100 kB in the payload.
+  { transform: verticals => (verticals ?? []).map(pickSearchVerticalFields) }
 )
 
 const verticals = computed(() => verticalsData.value ?? [])
@@ -1231,17 +1080,6 @@ const limitedGroups = computed(() => {
     .filter((group): group is SearchGroup => group !== null)
 })
 
-// Every category group starts open: a closed v-expansion-panel renders no
-// content, so brand queries spanning several categories ("samsung", "bosch")
-// showed collapsed headers and left the evaluated products out of the HTML.
-watch(
-  limitedGroups,
-  groups => {
-    openPanels.value = groups.map((_, index) => index)
-  },
-  { immediate: true }
-)
-
 const missingVerticalProducts = computed(() =>
   extractProducts(data.value?.missingVerticalResults ?? [])
 )
@@ -1346,9 +1184,9 @@ const rightColumnResultsCount = computed(() => {
   )
 })
 
-// v2 without a query (GOU-4710): the list is the most offered products of the catalogue, rated or not.
+// Without a query (GOU-4710): the list is the most offered products of the catalogue, rated or not.
 const globalColumnTitle = computed(() =>
-  searchPageV2Enabled && showLatestProducts.value
+  showLatestProducts.value
     ? t('search.columns.products.mostOfferedTitle')
     : t('search.columns.products.title', {
         count: rightColumnResultsCount.value,
@@ -1356,7 +1194,7 @@ const globalColumnTitle = computed(() =>
 )
 const globalColumnSubtitle = computed(() =>
   t(
-    searchPageV2Enabled && showLatestProducts.value
+    showLatestProducts.value
       ? 'search.columns.products.mostOfferedSubtitle'
       : 'search.columns.products.subtitle'
   )
@@ -1387,7 +1225,7 @@ const hasAccessoryResults = computed(() => accessoryProducts.value.length > 0)
 
 const hasVerticalResults = computed(() => limitedGroups.value.length > 0)
 const hasGlobalResults = computed(() => rightColumnProducts.value.length > 0)
-// A failed search shows the error alert: the page then does not say that nothing was found, and the v2 h1 keeps the
+// A failed search shows the error alert: the page then does not say that nothing was found, and the h1 keeps the
 // title with the query (GOU-4820).
 const hasLoadError = computed(() =>
   Boolean(
@@ -1537,7 +1375,10 @@ function formatFallbackVerticalTitle(verticalId: string): string {
 </script>
 
 <style scoped lang="sass">
+// Full width (choice B of GOU-4593, GOU-4709): the page sets the column width read by its banner and its results
+// (`--layout-content-max-width`, 1 200 px otherwise) to the window; their content keeps the banner padding as edge.
 .search-page
+  --layout-content-max-width: 100vw
   display: flex
   flex-direction: column
   gap: 0
@@ -1548,6 +1389,10 @@ function formatFallbackVerticalTitle(verticalId: string): string {
   &__results
     max-width: var(--layout-content-max-width)
     margin: 0 auto
+    padding-inline: var(--space-16)
+
+    @media (min-width: 960px)
+      padding-inline: var(--space-24)
 
   &__filters-drawer
      border-left: 1px solid rgba(var(--v-theme-border-primary), 0.12)
@@ -1569,20 +1414,7 @@ function formatFallbackVerticalTitle(verticalId: string): string {
   &__alert-description
     margin: 0
 
-  &__no-results
-    display: flex
-    flex-direction: column
-    align-items: center
-    justify-content: center
-    text-align: center
-    padding: 4rem 2rem
-    min-height: 400px
-
-  &__no-results-icon
-    color: rgb(var(--v-theme-text-secondary))
-    opacity: 0.5
-
-  // v2 (GOU-4710): tip and grid in the page column. The height keeps the footer out of the first screen: its text
+  // GOU-4710: tip and grid in the page column. The height keeps the footer out of the first screen: its text
   // was the LCP element of the empty state at 1440 px, larger than the h1 of the banner.
   &__empty-state
     min-height: 60vh
@@ -1607,6 +1439,9 @@ function formatFallbackVerticalTitle(verticalId: string): string {
 
   &__layout
     row-gap: 2.5rem
+
+    > .v-col
+      padding-top: 0
 
   &__column
     display: flex
@@ -1634,43 +1469,14 @@ function formatFallbackVerticalTitle(verticalId: string): string {
   &__column-heading
     display: inline-flex
     align-items: center
-    justify-content: center
-    gap: 0.5rem
-    text-align: center
+    justify-content: flex-start
+    text-align: start
     width: 100%
-
-  &__column-heading-icon
-    color: rgba(var(--v-theme-action-secondary), 0.85)
 
   &__column-subtitle
     margin: 0
     color: rgb(var(--v-theme-text-secondary))
     font-size: 0.95rem
-
-  &__panels
-    border-radius: 1rem
-    overflow: hidden
-    border: 1px solid rgba(var(--v-theme-border-subtle), 0.4)
-
-    :deep(.v-expansion-panel)
-      background: rgb(var(--v-theme-surface-page))
-
-  &__panel-title
-    display: flex
-    align-items: center
-    justify-content: space-between
-    width: 100%
-    font-weight: 600
-    color: rgb(var(--v-theme-text-primary))
-
-  &__panel-count
-    font-size: 0.9rem
-    color: rgb(var(--v-theme-text-secondary))
-
-  &__panel-meta
-    display: flex
-    justify-content: flex-end
-    margin-bottom: 0.5rem
 
 .search-hero
   &__form
@@ -1700,29 +1506,4 @@ function formatFallbackVerticalTitle(verticalId: string): string {
     margin-top: 0.75rem
     font-size: 0.95rem
     color: rgb(var(--v-theme-text-secondary))
-
-// DA phase 4, lot 5a (GOU-4709). Full width (choice B of GOU-4593): the page sets the column width read by its
-// banner and its results (`--layout-content-max-width`, 1 200 px otherwise) to the window; their content keeps the
-// banner padding as edge.
-.search-page--v2
-  --layout-content-max-width: 100vw
-
-  .search-page__results
-    padding-inline: var(--space-16)
-
-  .search-page__layout > .v-col
-    padding-top: 0
-
-  .search-page__column-heading
-    justify-content: flex-start
-    text-align: start
-
-@media (min-width: 960px)
-  .search-page--v2 .search-page__results
-    padding-inline: var(--space-24)
-
-// DA v1: action.secondary on its 12 % tonal underlay is 4.21:1 on surface.page (docs/design/couleurs.md § 1), so the
-// light v1 theme writes the label in text.primary.
-.v-theme--nudger-v1 .search-page__clear-filters
-  color: rgb(var(--v-theme-text-primary)) !important
 </style>

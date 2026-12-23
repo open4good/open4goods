@@ -22,9 +22,9 @@ import {
 } from '~~/shared/utils/localized-routes'
 
 /**
- * Note under a product list whose `CategoryResultsToolbar` is `compact`
+ * Note under the product list of a page with `CategoryResultsToolbar`
  * (GOU-4708): the "not rated" notice, when the page asks for it, then the
- * ranking criteria link (art. D111-6 C. conso) the compact bar no longer shows.
+ * ranking criteria link (art. D111-6 C. conso) the bar does not show.
  */
 withDefaults(defineProps<{ showNotRatedNotice?: boolean }>(), {
   showNotRatedNotice: false,

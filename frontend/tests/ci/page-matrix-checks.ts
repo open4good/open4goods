@@ -628,8 +628,8 @@ const errorToast = stateSnackbar({
 // Page banner of the DA v1 (docs/design/bandeau-en-tete.md, choice 9 A, GOU-3887)
 
 const SEARCH_BANNER_MAX_HEIGHT = 213
-// Without a query, measured with the v1 title on two lines in the 1 200 px page column (GOU-4010). The v2 title,
-// on by default since GOU-4820, takes one line: 209 px.
+// Without a query, measured with a title on two lines in the 1 200 px page column (GOU-4010). The current title takes
+// one line: 209 px.
 const SEARCH_NO_QUERY_BANNER_MAX_HEIGHT = 259
 
 /**
@@ -658,8 +658,7 @@ const banner = async ({ page, path, width }: Visit) => {
 
   const box = await banner.boundingBox()
   if (path.startsWith('/rechercher')) {
-    // Without a query, the catalogue counts of the stats fixture; with one, the counts of its results
-    // (search v2, on by default since GOU-4820).
+    // Without a query, the catalogue counts of the stats fixture; with one, the counts of its results.
     await expect(banner.locator('.page-banner__meta')).toContainText(
       path === '/rechercher' ? /11\s876/ : /910 non notés/
     )
@@ -756,16 +755,16 @@ const banner = async ({ page, path, width }: Visit) => {
  * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
  * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages and the
  * rated grid of `/categories` (GOU-4833), all `.page-column`, from 1145 px, Vuetify's lg breakpoint (GOU-4021).
- * Two pages are full width (choice B of GOU-4593): the category page v2 (GOU-4714, on by default since GOU-4715)
- * and the search page v2 (on by default since GOU-4820); their edge is the banner padding at every width. Fails when a block of the banner, or from
+ * Two pages are full width (choice B of GOU-4593): the category page (GOU-4714)
+ * and the search page (GOU-4709); their edge is the banner padding at every width. Fails when a block of the banner, or from
  * 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls sideways.
  */
 const COLUMN_WIDTH = 1200
 const COLUMN_GUTTER = 16
 // Fluid content, no page column: comparison table.
 const FLUID_CONTENT_PAGES = ['/comparer']
-// Full width: the page column is the window (`--layout-content-max-width: 100vw`). Category page v2 (GOU-4715)
-// and search page v2 (GOU-4820).
+// Full width: the page column is the window (`--layout-content-max-width: 100vw`). Category page (GOU-4714)
+// and search page (GOU-4709).
 const FULL_WIDTH_PAGES = ['/televiseurs', '/rechercher?q=lave-linge']
 const BANNER_BLOCKS = [
   '.page-banner__breadcrumbs .category-navigation-breadcrumbs__link',
