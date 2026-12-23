@@ -109,18 +109,6 @@
             @reset="onResetSubsets"
           />
         </div>
-
-        <CategoryActiveFilters
-          v-if="hasActiveFilters"
-          class="category-page__active-filters d-lg-none"
-          :filters="manualFilters"
-          :subset-clauses="activeSubsetClauses"
-          :field-metadata="filterFieldMap"
-          :value-labels="aggregationValueLabels"
-          @remove-filter="onRemoveManualFilter"
-          @remove-subset-clause="onRemoveSubsetClause"
-          @clear-all="clearAllFilters"
-        />
       </div>
 
       <!--
@@ -630,6 +618,7 @@ import {
   type CategoryViewMode,
 } from '~/utils/_category-filter-state'
 import { mergeFilterRequests } from '~/utils/_merge-filter-requests'
+import { removeManualFilter } from '~/utils/_remove-manual-filter'
 import { collectAggregationValueLabels } from '~/utils/_aggregation-value-labels'
 import {
   buildFilterRequestFromSubsets,
@@ -2684,17 +2673,12 @@ const onRemoveManualFilter = (
   type: 'term' | 'range',
   term: string | null
 ) => {
-  const next = (manualFilters.value.filters ?? []).filter(filter => {
-    if (filter.field !== field) {
-      return true
-    }
-
-    if (type === 'term') {
-      return !(filter.operator === 'term' && filter.terms?.includes(term ?? ''))
-    }
-
-    return filter.operator !== 'range'
-  })
+  const next = removeManualFilter(
+    manualFilters.value.filters ?? [],
+    field,
+    type,
+    term
+  )
 
   manualFilters.value = next.length ? { filters: next } : {}
   emitFilterChange({
@@ -2870,9 +2854,6 @@ const clearAllFilters = () => {
   &__fast-filters-groups
     flex: 1 1 auto
     min-width: 0
-
-  &__active-filters
-    width: 100%
 
   &__search
     position: relative

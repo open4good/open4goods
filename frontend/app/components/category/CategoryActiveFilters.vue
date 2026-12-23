@@ -120,41 +120,30 @@ const formatTermLabel = (mapping: string, term: string) =>
     ? t(CONDITION_LABEL_KEYS[term])
     : term)
 
-const createManualLabel = (filter: Filter) => {
+const resolveFieldLabel = (mapping: string) =>
+  resolveFilterFieldTitle(metadata.value[mapping], t, mapping)
+
+const createRangeLabel = (filter: Filter) => {
   const mapping = filter.field ?? ''
-  const fieldLabel = resolveFilterFieldTitle(
-    metadata.value[mapping],
-    t,
-    mapping
-  )
-
-  if (filter.operator === 'term') {
-    const term = filter.terms?.[0] ?? ''
-    return term
-      ? `${fieldLabel}: ${formatTermLabel(mapping, term)}`
-      : fieldLabel
-  }
-
   const priceField = isPriceField(mapping)
   const minLabel = formatChipBoundary(filter.min ?? null, priceField)
   const maxLabel = formatChipBoundary(filter.max ?? null, priceField)
-  return `${fieldLabel}: ${minLabel} → ${maxLabel}`
+  return `${resolveFieldLabel(mapping)}: ${minLabel} → ${maxLabel}`
 }
 
 const manualFilterChips = computed<ManualFilterChip[]>(() => {
-  return activeFilters.value.map(filter => {
+  return activeFilters.value.flatMap<ManualFilterChip>(filter => {
     const mapping = filter.field ?? ''
 
     if (filter.operator === 'term') {
-      const term = filter.terms?.[0] ?? ''
-      return {
+      return (filter.terms ?? []).map(term => ({
         kind: 'manual' as const,
         id: `${mapping}-${term}`,
         field: mapping,
         type: 'term' as const,
         term,
-        label: createManualLabel(filter),
-      }
+        label: `${resolveFieldLabel(mapping)}: ${formatTermLabel(mapping, term)}`,
+      }))
     }
 
     return {
@@ -163,7 +152,7 @@ const manualFilterChips = computed<ManualFilterChip[]>(() => {
       field: mapping,
       type: 'range' as const,
       term: null,
-      label: createManualLabel(filter),
+      label: createRangeLabel(filter),
     }
   })
 })

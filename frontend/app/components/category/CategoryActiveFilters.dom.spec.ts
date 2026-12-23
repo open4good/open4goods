@@ -166,6 +166,29 @@ describe('CategoryActiveFilters', () => {
     expect(manualEvents[0]).toEqual(['brand', 'term', 'Acme'])
   })
 
+  // GOU-4915: only the first value had a chip.
+  it('renders one chip per value of a field and removes the closed one', async () => {
+    const wrapper = mountComponent({
+      filters: {
+        filters: [
+          { field: 'brand', operator: 'term', terms: ['CANDY', 'BOSCH'] },
+        ],
+      },
+      subsetClauses: [],
+    })
+
+    const chips = wrapper.findAll('.v-chip-stub')
+    expect(chips.map(chip => chip.text())).toEqual([
+      'Brand: CANDY',
+      'Brand: BOSCH',
+    ])
+
+    await chips[1]?.trigger('click')
+    expect(wrapper.emitted('remove-filter')).toEqual([
+      ['brand', 'term', 'BOSCH'],
+    ])
+  })
+
   it('shows the label of a value code in its chip (ADR 0025)', () => {
     const wrapper = mount(CategoryActiveFilters, {
       props: {
