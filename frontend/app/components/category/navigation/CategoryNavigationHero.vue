@@ -17,7 +17,7 @@
       <div class="category-navigation-hero__background-overlay" />
     </div>
 
-    <v-container class="py-16 px-4" max-width="lg">
+    <v-container class="page-column py-16 px-4">
       <v-row align="center" class="g-8">
         <v-col cols="12" md="7" class="d-flex flex-column gap-6">
           <div class="category-navigation-hero__header">

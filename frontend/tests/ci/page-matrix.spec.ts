@@ -90,6 +90,13 @@ const COVERAGE: Array<{
     states: ['light cookie'],
   },
   {
+    // The stub serves the root navigation for any slug: only the layout is read.
+    checks: ['categoryHeroColumn'],
+    paths: ['/categories/maison-et-jardin'],
+    viewports: [PHONE, DESKTOP],
+    states: ['light cookie'],
+  },
+  {
     checks: ['wideLayout'],
     paths: [
       '/televiseurs',

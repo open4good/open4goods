@@ -832,6 +832,41 @@ const bannerColumn = async ({ page, path }: Visit) => {
 }
 
 /**
+ * Banner of `/categories/<slug>` (`CategoryNavigationHero`) on the page column, like "Parcourir les catégories" under
+ * it (GOU-4955). Fails when the trail, the title of the banner or the title of the block leaves the content edge, or
+ * when the page scrolls sideways.
+ */
+const categoryHeroColumn = async ({ page }: Visit) => {
+  const layout = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    overflow:
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+    lefts: [
+      '.category-navigation-breadcrumbs__list',
+      '.category-navigation-hero__title',
+      '.category-navigation-grid h2',
+    ].map(selector => ({
+      selector,
+      left: document.querySelector(selector)?.getBoundingClientRect().left,
+    })),
+  }))
+
+  expect(layout.overflow).toBeLessThanOrEqual(0)
+  const edge = Math.max(
+    16,
+    (layout.viewport - COLUMN_WIDTH) / 2 + COLUMN_GUTTER
+  )
+  for (const { selector, left } of layout.lefts) {
+    expect(left, selector).toBeDefined()
+    expect(
+      Math.abs(left! - edge),
+      `${selector} at ${left} px`
+    ).toBeLessThanOrEqual(1)
+  }
+}
+
+/**
  * Wide layout of the accessibility mode (`applyAccessibilityLayout`): the containers take the window minus twice
  * the gap, the banner follows them, the category banner (GOU-4020) as the plain one (GOU-4021). Fails when the
  * title of the banner and the content edge of the page are more than 1 px apart, or when the page scrolls sideways.
@@ -1183,6 +1218,10 @@ export const CHECKS = {
   bannerColumn: {
     title: 'banner content on the page column',
     run: bannerColumn,
+  },
+  categoryHeroColumn: {
+    title: 'taxonomy banner and category block on the page column',
+    run: categoryHeroColumn,
   },
   listCards: {
     title: 'each list card fits in the page column',

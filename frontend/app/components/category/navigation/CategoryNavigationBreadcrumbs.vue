@@ -209,7 +209,13 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 
 .category-navigation-breadcrumbs--pills
   .category-navigation-breadcrumbs__link--current {
-  background: rgba(var(--v-theme-hero-overlay-soft), 0.28);
-  opacity: 0.95;
+  background: rgba(var(--v-theme-hero-overlay-soft), 0.14);
+}
+
+/* Colour of the banner title, for this variant only: the base rule also serves the page banners (GOU-4955). */
+.category-navigation-breadcrumbs--pills
+  .category-navigation-breadcrumbs__item:last-child
+  .category-navigation-breadcrumbs__label {
+  color: rgb(var(--v-theme-text-neutral-strong));
 }
 </style>
