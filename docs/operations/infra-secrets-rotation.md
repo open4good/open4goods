@@ -281,7 +281,8 @@ What each target does:
   file `/etc/open4goods/ops-es-index-admin.curlrc` (mode 600, root when the
   deploy user is root, one `user = "ops_index_admin:<value>"` line) and checks
   `GET _security/_authenticate` with `curl -K` on that file. Ops writes with
-  `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/products-moustik/...`;
+  `curl -s -K /etc/open4goods/ops-es-index-admin.curlrc http://<es>:9200/<index>/...`, `<index>` being the
+  concrete index that `GET _alias/products` returns;
   cluster health and the follow-up of an `_update_by_query` task stay with
   `ops_readonly` (cluster `monitor`). Secret: `INFRA_ES_OPS_INDEX_ADMIN_PASSWORD`
   in the GitHub Environment of the chosen `env` (Access, `kind=hex32`, one value
