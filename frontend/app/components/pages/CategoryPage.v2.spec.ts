@@ -326,6 +326,37 @@ describe('CategoryPage, categoryPagesV2Enabled (GOU-4714)', () => {
     ])
   })
 
+  // GOU-4915: the block was rendered twice under 1280 px, and closing a chip removed every value of the field.
+  it('affiche un seul bloc de filtres actifs et ne retire que la valeur fermée', async () => {
+    const BRAND = 'attributes.referentielAttributes.BRAND'
+    const wrapper = await mountPage(
+      false,
+      null,
+      buildCategoryHash({
+        filters: {
+          filters: [
+            { field: BRAND, operator: 'term', terms: ['CANDY', 'BOSCH'] },
+          ],
+        },
+      })
+    )
+    const blocks = () =>
+      wrapper.findAll('[data-testid="category-active-filters"]')
+    const chips = () => wrapper.findAll('.category-active-filters__chip')
+    const closeFirstChip = () =>
+      chips()[0]!.get('.v-chip__close').trigger('click')
+
+    expect(blocks()).toHaveLength(1)
+    expect(chips()).toHaveLength(2)
+
+    await closeFirstChip()
+    await vi.waitFor(() => expect(chips()).toHaveLength(1))
+    expect(chips()[0]!.text()).toContain('BOSCH')
+
+    await closeFirstChip()
+    await vi.waitFor(() => expect(blocks()).toHaveLength(0))
+  })
+
   // GOU-4911: the real drawer of Vuetify, which closes on every route change by default.
   describe('panneau de filtres sur mobile', () => {
     const drawerOpen = (wrapper: {
