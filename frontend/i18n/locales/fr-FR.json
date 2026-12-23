@@ -214,9 +214,9 @@
     "promises": {
       "title": "Nos engagements",
       "titles": {
-        "impact": "Impact Score : guider vos achats",
-        "price": "Comparateur de prix",
-        "ethics": "Ouvert et éthique"
+        "impact": "ImpactScore : une note sur 20",
+        "price": "Prix : l'historique de chaque offre",
+        "ethics": "Ouvert : code et données publics"
       },
       "ariaLabel": "Nos promesses et engagements pour comparer en connaissance de cause"
     },

@@ -334,9 +334,9 @@
     },
     "promises": {
       "titles": {
-        "impact": "Impact Score: guiding your purchases",
-        "price": "Price comparison",
-        "ethics": "Open and ethical"
+        "impact": "ImpactScore: a score out of 20",
+        "price": "Price: the history of every offer",
+        "ethics": "Open: public code and data"
       },
       "ariaLabel": "Our promises and commitments to compare with full information"
     },
