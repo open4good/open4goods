@@ -734,9 +734,61 @@ test.describe('status of a front-api error in the server routes', () => {
         })
         expect(response.status()).toBe(page)
         expect(droppedCookies(response)).toHaveLength(dropped)
-        expectPrivatePage(response.headers(), await response.text())
+        const html = await response.text()
+        expectPrivatePage(response.headers(), html)
+        expect(html.includes('data-test="questions-editor"')).toBe(page === 200)
       })
     }
+
+    test('path in another case, which opens the page too: renewed', async ({
+      request,
+    }) => {
+      renewAs(EDITOR)
+      const response = await request.get(`${APP_URL}/Admin/questions`, {
+        headers: { ...HTML, cookie: cookieHeader({ refresh_token }) },
+      })
+      expect(response.status()).toBe(200)
+      expect(refreshCookies).toEqual([`refresh-token=${refresh_token}`])
+      const html = await response.text()
+      expectPrivatePage(response.headers(), html)
+      expect(html).toContain('data-test="questions-editor"')
+    })
+
+    // The three callers of `fetchRefreshedTokens`: without a limit, each waits the 300 s of undici.
+    test('renewal without an answer: an outage after 5 s, the session is kept', async ({
+      request,
+    }) => {
+      let release = () => {}
+      refreshHold = new Promise(resolve => (release = resolve))
+      const options = {
+        headers: {
+          ...HTML,
+          cookie: cookieHeader({
+            access_token: signedAccessToken(EDITOR, -MINUTE),
+            refresh_token,
+          }),
+        },
+        maxRedirects: 0,
+        timeout: 15000,
+      }
+      try {
+        const [page, route, gate] = await Promise.all([
+          request.get(`${APP_URL}/admin/questions`, options),
+          request.post(`${APP_URL}/auth/refresh`, options),
+          request.get(`${APP_URL}/_beta-access/refresh?redirect=/`, options),
+        ])
+        expect(refreshCookies).toHaveLength(3)
+        expect.soft(page.status()).toBe(200)
+        expect.soft(await page.text()).toContain('data-test="questions-editor"')
+        expect.soft(route.status()).toBe(502)
+        expect.soft(gate.status()).toBe(302)
+        for (const response of [page, route, gate]) {
+          expect.soft(droppedCookies(response), response.url()).toHaveLength(0)
+        }
+      } finally {
+        release()
+      }
+    })
 
     test('questions switched off: the page opens with the error of front-api', async ({
       page,

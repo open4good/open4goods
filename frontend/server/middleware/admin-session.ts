@@ -9,7 +9,8 @@ import {
 } from '../utils/auth-session'
 import { isOfetchError } from '../utils/ofetch-error'
 
-const ADMIN_PAGE = /^\/admin(?:[/?]|$)/
+/** Case-insensitive, as the routes of the pages. */
+const ADMIN_PAGE = /^\/admin(?:[/?]|$)/i
 
 /**
  * Renews an expired session before an admin page renders (GOU-4906). The page answers 403 from the roles of the access
