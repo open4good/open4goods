@@ -135,6 +135,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 	private static final String TITLE_REFERENCES_SIGNATURE = "title-references";
 
 	private static final String SMARTPHONE_REFERENCES_SIGNATURE = "smartphone-references";
+	/** Marker of the brand groups in the search signature, see {@link #smartphoneReferenceInputs}. */
+	private static final String BRAND_GROUP_SIGNATURE = "brand-group:";
 
 	/** Key of the product datasource codes marking a match from the curated table (GOU-4048). */
 	public static final String CURATED_MATCH_CODE = Product.EPREL_CURATED_MATCH_CODE;
@@ -293,7 +295,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 				sharedCodes(data.brand(), vertical).withoutSharedCodes(modelCandidates(data)));
 		return searchSignature(data.gtin(),
 				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
-						titleReferenceInputs(data), smartphoneReferenceInputs(vertical), curatedMatchInputs(vertical, data)),
+						titleReferenceInputs(data), smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data)),
 				vertical == null ? null : vertical.getEprelGroupNames());
 	}
 
@@ -327,9 +329,26 @@ public class EprelCompletionService extends AbstractCompletionService {
 		return List.of(TITLE_REFERENCES_SIGNATURE);
 	}
 
-	/** Smartphone references input of the signature: a marker when the rule reads the EPREL groups of the vertical. */
-	private List<String> smartphoneReferenceInputs(VerticalConfig vertical) {
-		return isSmartphoneReferenceVertical(vertical) ? List.of(SMARTPHONE_REFERENCES_SIGNATURE) : List.of();
+	/**
+	 * Smartphone references input of the signature: a marker when the rule reads the EPREL groups of the vertical, then
+	 * the brand groups of a product the alias tables can resolve (GOU-4694): the record of the resolved model is
+	 * accepted under an equivalent brand only, so a new group makes the products left without match searched again.
+	 */
+	private List<String> smartphoneReferenceInputs(VerticalConfig vertical, Product product) {
+		List<String> inputs = new ArrayList<>();
+		if (isSmartphoneReferenceVertical(vertical)) {
+			inputs.add(SMARTPHONE_REFERENCES_SIGNATURE);
+		}
+		EprelMatchingProperties matching = apiProperties.getEprelMatching();
+		String brand = ProductModelCandidateHelper.compactModel(product.brand());
+		if (brand != null && matching.isBrandEquivalenceOnEqualModel() && vertical != null
+				&& !vertical.getEprelModelAliases().isEmpty()) {
+			matching.getBrandGroups().stream()
+					.filter(group -> group.stream().map(ProductModelCandidateHelper::compactModel).anyMatch(brand::equals))
+					.map(group -> BRAND_GROUP_SIGNATURE + String.join(",", group))
+					.forEach(inputs::add);
+		}
+		return inputs;
 	}
 
 	/** Curated table input of the signature: the number of the product's table entry, when the source is on. */
@@ -414,7 +433,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
 				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data),
-						smartphoneReferenceInputs(vertical), curatedMatchInputs(vertical, data)),
+						smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data)),
 				vertical.getEprelGroupNames()));
 		// The trace of a curated match changes only at the outcomes below: an exception keeps it, and the match stays
 		// removable.
@@ -1596,7 +1615,7 @@ public class EprelCompletionService extends AbstractCompletionService {
                 boolean sameCore = other.getProductModelCoreId() != null
                         && other.getProductModelCoreId().equals(selected.getProductModelCoreId());
                 if (otherModel != null && !isSameModel(otherModel, selectedModel) && !sameCore
-                        && hasCompatibleBrand(brand, other))
+                        && hasCompatibleBrand(brand, other, List.of(code), vertical))
                 {
                     logger.warn("Rejecting EPREL {} ({}) for {}: its code {} is the model of EPREL {} ({})",
                             selected.getEprelRegistrationNumber(), selected.getModelIdentifier(), product, code,
@@ -2053,7 +2072,8 @@ public class EprelCompletionService extends AbstractCompletionService {
         }
         for (EprelModelAliasTable table : vertical.getEprelModelAliases())
         {
-            Optional<String> resolved = table.resolveEprelModel(product.brand(), labels);
+            Optional<String> resolved = table.excludes(product.gtin()) ? Optional.empty()
+                    : table.resolveEprelModel(product.brand(), labels);
             if (resolved.isEmpty())
             {
                 continue;

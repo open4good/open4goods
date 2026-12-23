@@ -29,6 +29,16 @@ source: >-
   per code, read 2026-12-20, URL in each comment); EPREL index eprel-products
 checkedOn: "2026-12-20"
 enabled: true
+# Chinese versions sold under the exact name of the European phone (offers of prod and beta, 2026-12-23): no name sets
+# them apart, and the EPREL record is the one of another hardware. Note 15 Pro+: 50 MP, 7000 mAh, 90 W, against 200 MP,
+# 6500 mAh, 100 W (gsmarena.com news-70772). Note 15 Pro 5G: 7000 mAh against 6580 (notebookcheck.net 1188798).
+# Note 14 Pro+: 6200 mAh against 5110 (mi.com/ph/support/faq/details/KA-524881).
+excludedGtins:
+  - "9331522024887" # Redmi Note 15 Pro+ 5G 12/256 Go
+  - "9331522024917" # Redmi Note 15 Pro+ 5G 12/256 Go
+  - "9331539350948" # Redmi Note 15 Pro+ 5G 16/512 Go
+  - "9331522024559" # Redmi Note 15 Pro 5G 12/256 Go
+  - "9313448901008" # Redmi Note 14 Pro+ 5G 12/512 Go
 models:
   # Xiaomi
   - eprelModel: 24129PN74G # gsmchoice.com/en/catalogue/xiaomi/15/
