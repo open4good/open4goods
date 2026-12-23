@@ -145,7 +145,7 @@ class EprelMatchingRegressionTest {
 				.allSatisfy(c -> assertThat(c.expected()).isEqualTo(c.observed()));
 		assertThat(cases).filteredOn(c -> c.revisedBy() != null)
 				.extracting(c -> c.vertical() + " #" + c.pick())
-				.containsExactly("washing-machine #7", "air-conditioner #3");
+				.containsExactly("washing-machine #7", "dishwasher #8", "air-conditioner #3");
 		assertThat(cases).allSatisfy(c -> assertThat(c.candidates())
 				.allSatisfy(number -> assertThat(records).containsKey(number)));
 	}
@@ -200,12 +200,12 @@ class EprelMatchingRegressionTest {
 	}
 
 	@Test
-	void valbergKeepsItsModelAndLeavesTheIntegratedSibling() {
+	void valbergTakesTheModelItsTitleNamesNotTheIntegratedSibling() {
 		RegressionCase valberg = byPick("dishwasher", 8);
 
 		Product product = complete(valberg, new EprelMatchingProperties());
 
-		assertThat(product.getExternalIds().getEprel()).isNotEqualTo("306722").isEqualTo(valberg.expected());
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2411709").isEqualTo(valberg.expected());
 		assertThat(product.model()).isEqualTo(valberg.product().model());
 	}
 
@@ -387,7 +387,8 @@ class EprelMatchingRegressionTest {
 			p -> p.setDotAndParenthesisSeparators(false),
 			p -> p.setSuffixedRecordSearch(false),
 			p -> p.setTitleReferences(false),
-			p -> p.setConflictingCodeGuard(false));
+			p -> p.setConflictingCodeGuard(false),
+			p -> p.setSharedCodeGuard(false));
 
 	private static EprelMatchingProperties properties(Consumer<EprelMatchingProperties> customizer) {
 		EprelMatchingProperties properties = new EprelMatchingProperties();

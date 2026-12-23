@@ -177,6 +177,14 @@ public class EprelMatchingProperties {
 	private boolean conflictingCodeGuard = true;
 
 	/**
+	 * When true, a product code that several EPREL models of the catalogue brand carry after different texts proves
+	 * no model (GOU-4943): {@code W566C} ends {@code 978931 WF 714 A W566C} and {@code 10012651 WD 12814 A/E W566C}.
+	 * The offer titles then name the model, without its leading article number; none or several give no match, and a
+	 * model an earlier match taught the product is forgotten when the titles do not name it.
+	 */
+	private boolean sharedCodeGuard = true;
+
+	/**
 	 * When true, a product left without match by every other rule is matched by the curated table of lever 9
 	 * (GOU-4048, {@code EprelCuratedMatchTable}): its GTIN, or its catalogue brand and model, gives a verified EPREL
 	 * registration number. The match keeps its source in the product; turned off, the next search of such a product
@@ -373,6 +381,14 @@ public class EprelMatchingProperties {
 
 	public void setConflictingCodeGuard(boolean conflictingCodeGuard) {
 		this.conflictingCodeGuard = conflictingCodeGuard;
+	}
+
+	public boolean isSharedCodeGuard() {
+		return sharedCodeGuard;
+	}
+
+	public void setSharedCodeGuard(boolean sharedCodeGuard) {
+		this.sharedCodeGuard = sharedCodeGuard;
 	}
 
 	public boolean isCuratedMatches() {
