@@ -35,6 +35,7 @@ const props = withDefaults(defineProps<PageHeaderProps>(), {
   descriptionBlocId: undefined,
   descriptionHtml: undefined,
   meta: undefined,
+  metaLink: undefined,
 
   // Height defaults
   minHeight: null,
@@ -131,6 +132,7 @@ const hasBannerMedia = () =>
       :breadcrumbs="bannerBreadcrumbs"
       :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
       :meta="meta"
+      :meta-link="metaLink"
     >
       <template v-if="hasBannerIntro()" #intro>
         <slot name="subtitle">

@@ -7,6 +7,7 @@
       container="lg"
       background="image"
       :meta="heroMeta"
+      :meta-link="heroMetaLink"
       :class="{ 'mb-8': !headerV2 }"
     >
       <template v-if="!headerV2" #subtitle>
@@ -92,6 +93,8 @@
         :entries="products"
         :criteria-sets-differ="criteriaSetsDiffer"
         :mixed-verticals="hasMixedVerticals"
+        :criteria-label="criteriaCountLabel"
+        :updated-label="provenanceUpdatedLabel"
         @remove="handleRemove"
       />
       <section v-else class="compare-section">
@@ -1125,7 +1128,20 @@ const normalizedVerticalTitle = computed(() => {
   }
 })
 
-// v2: the category goes from the title to the meta, whose line is kept while the products load.
+// v2: the category goes from the title to the meta, as a link to its page. The meta line is kept while the products
+// load.
+const heroCategory = computed(() =>
+  headerV2 && !loading.value && productCount.value && !hasMixedVerticals.value
+    ? rawVerticalTitle.value
+    : ''
+)
+
+const heroMetaLink = computed(() =>
+  heroCategory.value && heroBackLink.value
+    ? { label: heroCategory.value, to: heroBackLink.value }
+    : undefined
+)
+
 const heroMeta = computed(() => {
   if (!headerV2) {
     return productCount.value ? compareSummary.value : undefined
@@ -1135,10 +1151,7 @@ const heroMeta = computed(() => {
     return '\u00A0'
   }
 
-  return [
-    hasMixedVerticals.value ? '' : rawVerticalTitle.value,
-    compareSummary.value,
-  ]
+  return [heroMetaLink.value ? '' : heroCategory.value, compareSummary.value]
     .filter(Boolean)
     .join(' · ')
 })
@@ -1757,7 +1770,9 @@ const productLink = (entry: CompareProductEntry) => {
   .compare-page__content
     gap: 2rem
 
+  // Vuetify lets an alert grow (`flex: 1 1`): in this column, alone on the page, it would fill the window.
   > .v-alert
+    flex: none
     margin: var(--space-16) var(--space-16) 0
 
 .compare-page__hero-back

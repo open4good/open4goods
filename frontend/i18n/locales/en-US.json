@@ -2589,7 +2589,8 @@
       "noNewOffer": "No new offer",
       "usedFrom": "Second-hand from {price}",
       "refurbishedFrom": "Refurbished from {price}",
-      "viewOffer": "See the offer at {merchant}: {name}"
+      "viewOffer": "See the offer at {merchant}: {name}",
+      "viewUsedOffer": "{offer} at {merchant}: {name}"
     },
     "alerts": {
       "verticalMismatch": "These products belong to different categories. Some metrics may not be comparable."

@@ -65,6 +65,15 @@
         </component>
 
         <ImpactScoreNote size="list" v-bind="column.note" />
+        <!-- Owner rule (docs/impactscore/decisions.md): "x criteria out of y" and the date next to the score. An
+             empty line keeps the columns level when one product only has neither. -->
+        <p
+          v-if="hasDetails"
+          class="compare-products__details"
+          data-testid="compare-score-details"
+        >
+          {{ column.details }}
+        </p>
         <p class="compare-products__line">{{ column.entry.brand ?? '—' }}</p>
         <h3 class="compare-products__model" :title="column.model">
           <NuxtLink
@@ -105,7 +114,13 @@
             height="40"
             class="compare-products__offer"
             data-testid="compare-offer-link"
-            @click="trackOfferClick(column)"
+            @click="
+              trackOfferClick(
+                column.entry,
+                column.entry.product.offers?.bestNewOffer,
+                column.offerHref
+              )
+            "
           >
             {{ t('product.hero.buyBox.ctaFallback') }}
           </v-btn>
@@ -114,8 +129,39 @@
           {{ t('compare.header.noNewOffer') }}
         </p>
 
-        <p v-if="column.usedPrice" class="compare-products__used">
+        <a
+          v-if="column.usedPrice && column.usedHref"
+          :href="column.usedHref"
+          target="_blank"
+          :rel="AFFILIATE_LINK_REL"
+          :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
+          :aria-label="
+            t('compare.header.viewUsedOffer', {
+              offer: column.usedPrice,
+              merchant: column.usedMerchant,
+              name: column.name,
+            })
+          "
+          class="compare-products__used compare-products__used--link"
+          data-testid="compare-used-offer-link"
+          @click="
+            trackOfferClick(
+              column.entry,
+              column.entry.product.offers?.bestOccasionOffer,
+              column.usedHref
+            )
+          "
+          >{{ column.usedPrice }}</a
+        >
+        <p v-else-if="column.usedPrice" class="compare-products__used">
           {{ column.usedPrice }}
+        </p>
+        <!-- Without a new offer, the merchant of the used one is the only merchant of the column. -->
+        <p
+          v-if="column.usedPrice && column.usedMerchant && !column.newPrice"
+          class="compare-products__line"
+        >
+          {{ column.usedMerchant }}
         </p>
 
         <v-btn
@@ -152,10 +198,7 @@
         {{ t('components.impactScore.v2.differentCriteria') }}
       </v-alert>
       <!-- Charter rule I1: one sentence, three facts, link to the ranking policy. -->
-      <p
-        v-if="columns.some(column => column.offerHref)"
-        class="compare-products__disclosure"
-      >
+      <p v-if="hasMerchantLink" class="compare-products__disclosure">
         {{ t('topRatedInset.disclosure') }}
         <NuxtLink :to="rankingPolicyPath" class="compare-products__policy">
           {{ t('topRatedInset.rankingPolicy') }}
@@ -171,6 +214,7 @@ import { NuxtLink } from '#components'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type { CompareProductEntry } from '~/services/compare/CompareService'
+import type { ProductAggregatedPriceDto } from '~~/shared/api-client'
 import { productModelLabel, productInitials } from '~/utils/_compare-product'
 import {
   resolveImpactScoreNote,
@@ -201,12 +245,18 @@ const props = withDefaults(
     criteriaSetsDiffer?: boolean
     /** Products of several categories: their scores do not compare. */
     mixedVerticals?: boolean
+    /** "x criteria out of y" of a product, null when unknown or already said by its status. */
+    criteriaLabel?: (entry: CompareProductEntry) => string | null
+    /** Date of the last update of a product, null when unknown. */
+    updatedLabel?: (entry: CompareProductEntry) => string | null
   }>(),
   {
     entries: () => [],
     loading: false,
     criteriaSetsDiffer: false,
     mixedVerticals: false,
+    criteriaLabel: () => null,
+    updatedLabel: () => null,
   }
 )
 
@@ -240,11 +290,25 @@ interface ProductColumn {
   model: string
   name: string
   note: ImpactScoreNoteData
+  /** Criteria count and date of the last update; empty without either. */
+  details: string
   /** Formatted price of the best new offer; null without one, never the price of a used offer. */
   newPrice: string | null
   merchant: string
   offerHref: string | undefined
   usedPrice: string | null
+  usedMerchant: string
+  usedHref: string | undefined
+}
+
+const detailsOf = (entry: CompareProductEntry): string => {
+  const updated = props.updatedLabel(entry)
+  return [
+    props.criteriaLabel(entry),
+    updated && `${t('compare.provenance.updatedLabel')} ${updated}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 const usedPriceLabel = (entry: CompareProductEntry): string | null => {
@@ -264,6 +328,7 @@ const columns = computed<ProductColumn[]>(() =>
   props.entries.map(entry => {
     const offers = entry.product.offers
     const offer = offers?.bestNewOffer
+    const usedOffer = offers?.bestOccasionOffer
     const model = productModelLabel(entry)
     return {
       entry,
@@ -271,14 +336,27 @@ const columns = computed<ProductColumn[]>(() =>
       model,
       name: [entry.brand, model].filter(Boolean).join(' '),
       note: resolveImpactScoreNote(entry.product),
+      details: detailsOf(entry),
       newPrice: formatOfferPrice(offer, n, offers?.bestPrice?.currency),
       merchant: offer?.datasourceName ?? '',
       offerHref: offer
         ? resolveOfferHref(offer, affiliationContentPath.value)
         : undefined,
       usedPrice: usedPriceLabel(entry),
+      usedMerchant: usedOffer?.datasourceName ?? '',
+      usedHref: usedOffer
+        ? resolveOfferHref(usedOffer, affiliationContentPath.value)
+        : undefined,
     }
   })
+)
+
+const hasDetails = computed(() => columns.value.some(({ details }) => details))
+const hasMerchantLink = computed(() =>
+  columns.value.some(
+    ({ newPrice, offerHref, usedPrice, usedHref }) =>
+      (newPrice && offerHref) || (usedPrice && usedHref)
+  )
 )
 
 interface Landmark {
@@ -391,12 +469,15 @@ const landmarks = computed<string[]>(() => {
   return lines
 })
 
-const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
+const trackOfferClick = (
+  entry: CompareProductEntry,
+  offer: ProductAggregatedPriceDto | undefined,
+  link: string | undefined
+) => {
   if (!isClientContribLink(link)) {
     return
   }
   const { product } = entry
-  const offer = product.offers?.bestNewOffer
   const token = extractTokenFromLink(link)
   const merchantName = offer?.datasourceName ?? null
   const gtin = product.gtin ?? product.base?.gtin ?? entry.gtin
@@ -442,8 +523,9 @@ const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
   list-style: none
 
 .compare-products__card
-  // Room for every line, used price included: the skeleton and the products have the same height.
-  min-height: 352px
+  // Room for every line of two products, used price included: they have the height of the skeleton. The narrow columns
+  // of three products on a phone wrap more and are a little taller.
+  min-height: 400px
   display: flex
   flex-direction: column
   align-items: flex-start
@@ -486,6 +568,12 @@ const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
   font-size: 1.5rem
   font-weight: 600
   color: rgb(var(--v-theme-text-tertiary))
+
+// Kept to three lines (five in narrow columns, two above 960 px): the prices stay level from a column to the next.
+.compare-products__details
+  min-height: calc(3 * 1.35em)
+  margin: 0
+  font-size: 0.75rem
 
 .compare-products__line
   width: 0
@@ -540,6 +628,13 @@ const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
 .compare-products__used
   margin: var(--space-4) 0 0
 
+.compare-products__used--link
+  display: inline-flex
+  align-items: center
+  min-height: 24px
+  color: rgb(var(--v-theme-text-link))
+  text-underline-offset: 2px
+
 .compare-products__remove
   margin-top: auto
   min-width: 0
@@ -582,6 +677,7 @@ const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
   text-underline-offset: 2px
 
 .compare-products__model-link:focus-visible,
+.compare-products__used--link:focus-visible,
 .compare-products__policy:focus-visible
   outline: 2px solid rgb(var(--v-theme-focus-ring))
   outline-offset: 2px
@@ -602,6 +698,9 @@ const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
   .compare-products--dense .compare-products__model
     font-size: 0.8125rem
 
+  .compare-products--dense .compare-products__details
+    min-height: calc(5 * 1.35em)
+
   .compare-products--dense .compare-products__price
     font-size: 1rem
 
@@ -618,8 +717,10 @@ const trackOfferClick = ({ entry, offerHref: link }: ProductColumn) => {
     margin-inline: calc(220px + 2rem) 1rem
 
   .compare-products__card
-    min-height: 368px
     padding: var(--space-12) var(--space-16) var(--space-8)
+
+  .compare-products__details
+    min-height: calc(2 * 1.35em)
 
   .compare-products__media
     height: 104px

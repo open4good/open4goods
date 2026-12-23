@@ -2463,7 +2463,8 @@
       "noNewOffer": "Pas d'offre neuve",
       "usedFrom": "Occasion dès {price}",
       "refurbishedFrom": "Reconditionné dès {price}",
-      "viewOffer": "Voir l'offre chez {merchant} : {name}"
+      "viewOffer": "Voir l'offre chez {merchant} : {name}",
+      "viewUsedOffer": "{offer} chez {merchant} : {name}"
     },
     "alerts": {
       "verticalMismatch": "Ces produits appartiennent à des catégories différentes. Certaines données ne sont pas comparables."

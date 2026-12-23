@@ -24,7 +24,17 @@
           {{ title }}
         </component>
         <p
-          v-if="meta"
+          v-if="meta && metaLink"
+          class="page-banner__meta text-body-medium"
+          :aria-live="metaLive ? 'polite' : undefined"
+        >
+          <NuxtLink :to="metaLink.to" class="page-banner__meta-link">{{
+            metaLink.label
+          }}</NuxtLink>
+          · {{ meta }}
+        </p>
+        <p
+          v-else-if="meta"
           class="page-banner__meta text-body-medium"
           :aria-live="metaLive ? 'polite' : undefined"
         >
@@ -86,6 +96,8 @@ withDefaults(
     meta?: string | null
     // The meta counts what a filter of the page keeps (`/categories` v2, GOU-4715): announced when it changes.
     metaLive?: boolean
+    // Link before the meta, in the same line: the category of the comparator (GOU-4977). None by default.
+    metaLink?: { label: string; to: string } | null
     chips?: PageBannerChip[]
     chipsAriaLabel?: string
   }>(),
@@ -97,6 +109,7 @@ withDefaults(
     breadcrumbAriaLabel: '',
     meta: null,
     metaLive: false,
+    metaLink: null,
     chips: () => [],
     chipsAriaLabel: '',
   }
@@ -174,6 +187,12 @@ const hasAside = computed(() => Boolean(slots.aside))
 
     :deep(strong)
       color: rgb(var(--v-theme-text-primary))
+
+  // The vertical padding makes the target 24 px high at least, without a taller line.
+  &__meta-link
+    padding-block: var(--space-4)
+    color: rgb(var(--v-theme-text-link))
+    text-underline-offset: 2px
 
   &__chips
     display: flex

@@ -142,6 +142,7 @@ const messages: Record<string, string> = {
   'compare.header.usedFrom': 'Occasion dès {price}',
   'compare.header.refurbishedFrom': 'Reconditionné dès {price}',
   'compare.header.viewOffer': "Voir l'offre chez {merchant} : {name}",
+  'compare.header.viewUsedOffer': '{offer} chez {merchant} : {name}',
   'topRatedInset.disclosure':
     'Liens affiliés : Nudger peut percevoir une commission si vous achetez, sans surcoût pour vous et sans effet sur le classement.',
   'category.products.compare.itemsCount': '{count} produits',
@@ -849,11 +850,18 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     offers?: Record<string, unknown>
     criteria?: number
     fullSlug?: string
+    lastChange?: number
   }
 
   const product = (
     model: string,
-    { score = 12, offers = {}, criteria = 5, fullSlug }: ProductOptions = {}
+    {
+      score = 12,
+      offers = {},
+      criteria = 5,
+      fullSlug,
+      lastChange,
+    }: ProductOptions = {}
   ) =>
     createEntry({
       gtin: model,
@@ -865,7 +873,7 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
       product: {
         fullSlug,
         identity: { brand: 'Marque', model },
-        base: { vertical: 'washing-machine' },
+        base: { vertical: 'washing-machine', lastChange },
         offers,
         attributes: {},
         scores: {
@@ -1010,6 +1018,112 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
 
     expect(cards[1]!.find('a[href^="/contrib/"]').exists()).toBe(false)
     expect(cards[1]!.text()).toContain("Pas d'offre neuve")
+  })
+
+  it('states the criteria count and the update date next to the score, nothing for what is missing', async () => {
+    const lastChange = Date.UTC(2026, 11, 12, 13, 5)
+    const date = new Intl.DateTimeFormat('fr-FR', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(lastChange)
+    const wrapper = await run([
+      product('A', { criteria: 7, lastChange }),
+      product('B', { criteria: 6 }),
+      product('C', { score: null, lastChange }),
+      product('D', { score: null }),
+    ])
+
+    expect(
+      wrapper
+        .findAll('.impact-score-note + [data-testid="compare-score-details"]')
+        .map(details => details.text())
+    ).toEqual([
+      `7 critères sur 8 · Dernière mise à jour ${date}`,
+      '6 critères sur 8',
+      `Dernière mise à jour ${date}`,
+      '',
+    ])
+  })
+
+  it('has no line under the score when no product has a count or a date', async () => {
+    const wrapper = await run([
+      product('A', { score: null }),
+      product('B', { score: null }),
+    ])
+
+    expect(wrapper.find('[data-testid="compare-score-details"]').exists()).toBe(
+      false
+    )
+  })
+
+  it('links the used offer as every merchant link, and names the merchant of a product only sold used', async () => {
+    const usedOffer = {
+      price: 342.99,
+      currency: 'EUR',
+      condition: 'OCCASION',
+      datasourceName: 'occasion.example',
+      affiliationToken: 'token-occasion',
+    }
+    const wrapper = await run([
+      product('A', { offers: { bestOccasionOffer: usedOffer } }),
+      product('B', {
+        offers: {
+          bestOccasionOffer: {
+            ...usedOffer,
+            condition: 'REFURBISHED',
+            affiliationToken: undefined,
+          },
+        },
+      }),
+    ])
+    const cards = wrapper.findAll('.compare-products__card')
+    const link = cards[0]!.get('[data-testid="compare-used-offer-link"]')
+
+    expect(link.text()).toBe(`Occasion dès ${euro(342.99)}`)
+    expect(link.attributes()).toMatchObject({
+      href: '/contrib/token-occasion',
+      target: '_blank',
+      rel: AFFILIATE_LINK_REL,
+      referrerpolicy: AFFILIATE_LINK_REFERRER_POLICY,
+      'aria-label': `Occasion dès ${euro(342.99)} chez occasion.example : Marque A`,
+    })
+    expect(cards[0]!.text()).toContain('occasion.example')
+    expect(cards[0]!.find('[data-testid="compare-offer-link"]').exists()).toBe(
+      false
+    )
+    expect(wrapper.text()).toContain('Liens affiliés')
+
+    trackProductRedirect.mockClear()
+    trackAffiliateClick.mockClear()
+    await link.trigger('click')
+    expect(trackProductRedirect).toHaveBeenCalledExactlyOnceWith({
+      token: 'token-occasion',
+      placement: 'compare-header',
+      source: 'occasion.example',
+      url: '/contrib/token-occasion',
+    })
+    expect(trackAffiliateClick).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        placement: 'compare-header',
+        merchantName: 'occasion.example',
+        gtin: 'A',
+        price: 342.99,
+        condition: 'OCCASION',
+      })
+    )
+
+    // No URL: the price stays a text.
+    expect(cards[1]!.find('a[target="_blank"]').exists()).toBe(false)
+    expect(cards[1]!.text()).toContain(`Reconditionné dès ${euro(342.99)}`)
+  })
+
+  it('links the category of the banner to its page', async () => {
+    const wrapper = await run([product('A'), product('B')])
+    const meta = wrapper.get('.page-banner__meta')
+
+    expect(meta.text()).toBe('Machines à laver · 2 produits')
+    expect(meta.get('a').text()).toBe('Machines à laver')
+    expect(meta.get('a').attributes('href')).toBe('/lave-linges')
   })
 
   it('never shows a used price as the new one, and names a refurbished offer', async () => {
