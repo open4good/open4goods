@@ -76,7 +76,9 @@ valueDerivations:
       - "\\bSIDE[- ]?BY[- ]?SIDE\\b"
       - "\\bCOTE[- ]A[- ]COTE\\b"
   - value: "AMERICAN_STYLE"
-    # "... > REFRIGERATEUR AMERICAIN", Icecat "FRIGOS AMERICAINS"
+    # "... > REFRIGERATEUR AMERICAIN", Icecat "FRIGOS AMERICAINS". Merchants file combined and multi-door fridges there:
+    # the category counts only with one "américain" title (GOU-4936)
+    categoryNeedsTitle: true
     categoryPatterns:
       - "\\bAMERICAINS?\\b"
     titlePatterns:
@@ -119,23 +121,12 @@ valueDerivations:
       - "\\b2 PORTES\\b"
       - "\\bDOUBLE[- ]PORTES?\\b"
       - "\\bFRIDGE[- ]FREEZER\\b"
-  # A multi-door fridge is not "américain" for the merchants that tell them apart
-  - value: "NC"
-    overrides:
-      - "AMERICAN_STYLE"
-    categoryPatterns:
-      - "\\bMULTI[- ]?PORTES?\\b"
-    titlePatterns:
-      - "\\bMULTI[- ]?PORTES?\\b"
-      - "\\b4 PORTES\\b"
-      - "\\bFRENCH[- ]?DOOR\\b"
-      - "\\bPORTES? FRANCAISES?\\b"
-      - "\\bCROSS[- ]?DOOR\\b"
-  # A multi-door fridge, four doors or more, is not side-by-side: the Icecat "side-by-side refrigerator" title is put
-  # on every "américain" (GOU-4701)
+  # A multi-door fridge, four doors or more, is neither side-by-side nor "américain": the Icecat "side-by-side
+  # refrigerator" title is put on every "américain" (GOU-4701), and merchants file it in "américain" (GOU-4936)
   - value: "NC"
     overrides:
       - "SIDE_BY_SIDE"
+      - "AMERICAN_STYLE"
     minTitles: 1
     attributes:
       - "DOOR_COUNT"
@@ -153,7 +144,8 @@ valueDerivations:
       - "\\bFRENCH[- ]?DOOR\\b"
       - "\\bPORTES? FRANCAISES?\\b"
       - "\\bCROSS[- ]?DOOR\\b"
-  # A fridge with the freezer on top or at the bottom, or a "double porte" one, is not "américain" (GOU-4533)
+  # A fridge with the freezer on top or at the bottom, a "double porte" (GOU-4533) or a combined one (GOU-4936) is not
+  # "américain"
   - value: "NC"
     overrides:
       - "AMERICAN_STYLE"
@@ -161,6 +153,7 @@ valueDerivations:
     titlePatterns:
       - "\\bCONGELATEUR (EN )?(HAUT|BAS)\\b"
       - "\\b(TOP|BOTTOM)[- ]?FREEZER"
+      - "\\bCOMBI(NE)?S?\\b"
       - "\\bDOUBLE[- ]PORTES?\\b"
 # Labels of the value codes by language (ADR 0025 section 10, GOU-4417); technical tokens are written as they are.
 values:

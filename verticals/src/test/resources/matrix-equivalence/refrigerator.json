@@ -1200,6 +1200,7 @@
         "titlePatterns" : [ "\\bSIDE[- ]?BY[- ]?SIDE\\b", "\\bCOTE[- ]A[- ]COTE\\b" ],
         "value" : "SIDE_BY_SIDE"
       }, {
+        "categoryNeedsTitle" : true,
         "categoryPatterns" : [ "\\bAMERICAINS?\\b" ],
         "minTitles" : 2,
         "titlePatterns" : [ "\\b(REFRIGERATEUR|FRIGO|FRIGIDAIRE)S? AMERICAINS?\\b" ],
@@ -1227,23 +1228,17 @@
         "titlePatterns" : [ "\\bCOMBINES?\\b", "\\bREFRIGERATEURS?[- ]CONGELATEURS?\\b", "\\b2 PORTES\\b", "\\bDOUBLE[- ]PORTES?\\b", "\\bFRIDGE[- ]FREEZER\\b" ],
         "value" : "NC"
       }, {
-        "categoryPatterns" : [ "\\bMULTI[- ]?PORTES?\\b" ],
-        "minTitles" : 2,
-        "overrides" : [ "AMERICAN_STYLE" ],
-        "titlePatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\b4 PORTES\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
-        "value" : "NC"
-      }, {
         "attributePatterns" : [ "^\\s*([4-9]|[1-9][0-9])\\b" ],
         "attributes" : [ "DOOR_COUNT" ],
         "categoryPatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
         "minTitles" : 1,
-        "overrides" : [ "SIDE_BY_SIDE" ],
+        "overrides" : [ "SIDE_BY_SIDE", "AMERICAN_STYLE" ],
         "titlePatterns" : [ "\\bMULTI[- ]?PORTES?\\b", "\\b[4-9] PORTES\\b", "\\bQUATRE PORTES\\b", "\\bFRENCH[- ]?DOOR\\b", "\\bPORTES? FRANCAISES?\\b", "\\bCROSS[- ]?DOOR\\b" ],
         "value" : "NC"
       }, {
         "minTitles" : 1,
         "overrides" : [ "AMERICAN_STYLE" ],
-        "titlePatterns" : [ "\\bCONGELATEUR (EN )?(HAUT|BAS)\\b", "\\b(TOP|BOTTOM)[- ]?FREEZER", "\\bDOUBLE[- ]PORTES?\\b" ],
+        "titlePatterns" : [ "\\bCONGELATEUR (EN )?(HAUT|BAS)\\b", "\\b(TOP|BOTTOM)[- ]?FREEZER", "\\bCOMBI(NE)?S?\\b", "\\bDOUBLE[- ]PORTES?\\b" ],
         "value" : "NC"
       } ],
       "values" : {

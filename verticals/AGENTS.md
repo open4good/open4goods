@@ -195,7 +195,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   `WASHING_MACHINE_TYPE` (washer-dryer over front or top), `FREEZER_TYPE`, `REFRIGERATOR_TYPE` (GOU-4443: `ONE_DOOR`
   added; "combiné" vetoes one-door and table-top, "multi-portes" vetoes American and is not read as a value; GOU-4533: one title "congélateur haut/bas",
   "double porte" vetoes American, one "side-by-side" title is enough; GOU-4701: one "multi-portes", "4 portes",
-  "French door" or "cross door" title or category, or `DOOR_COUNT` of 4 or more, vetoes side-by-side) and
+  "French door" or "cross door" title or category, or `DOOR_COUNT` of 4 or more, vetoes side-by-side; GOU-4936: the
+  same signals and one "combiné" or "combi" title veto American, whose merchant category counts only with one
+  "américain" title, `categoryNeedsTitle: true`) and
   `OVEN_INSTALLATION_TYPE` (built-in, free-standing cooker; the parent "fours et cuisinières" is excluded) use it;
   the Baromètre SAV families of brands-company-mapping route on them.
   `overridesSources` on an entry (GOU-4448, empty by default) lets a value read in a merchant category replace an

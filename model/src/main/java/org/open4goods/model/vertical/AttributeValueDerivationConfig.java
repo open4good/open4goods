@@ -38,11 +38,13 @@ import java.util.List;
  * @param overridesSourceClasses source classes ({@code MERCHANT}) whose indexed value this entry replaces (GOU-4505),
  *                          empty by default: same rules as {@code overridesSources}, every source of the indexed value
  *                          being of a listed class
+ * @param categoryNeedsTitle whether a merchant category counts only when at least one offer title is matched by a title
+ *                          pattern (GOU-4936), no when absent
  */
 public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
 		List<String> overrides, List<String> overridesSources, List<String> overridesValues,
-		AttributeNumericRangeConfig numericRange, List<String> overridesSourceClasses) {
+		AttributeNumericRangeConfig numericRange, List<String> overridesSourceClasses, Boolean categoryNeedsTitle) {
 
 	public AttributeValueDerivationConfig {
 		attributes = attributes == null ? List.of() : attributes;
@@ -57,12 +59,12 @@ public record AttributeValueDerivationConfig(String value, List<String> attribut
 		overridesSourceClasses = overridesSourceClasses == null ? List.of() : overridesSourceClasses;
 	}
 
-	/** An entry without numeric range nor source classes to override (GOU-4448, GOU-4462). */
+	/** An entry without numeric range, source classes to override nor title needed by a category (GOU-4448, GOU-4462). */
 	public AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 			List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
 			List<String> overrides, List<String> overridesSources, List<String> overridesValues) {
 		this(value, attributes, attributePatterns, categoryPatterns, titlePatterns, minTitles, excludedPatterns,
-				overrides, overridesSources, overridesValues, null, null);
+				overrides, overridesSources, overridesValues, null, null, null);
 	}
 
 	/** @return whether the entry replaces an indexed value of some datasources */

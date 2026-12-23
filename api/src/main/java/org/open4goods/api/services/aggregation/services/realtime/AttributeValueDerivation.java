@@ -161,13 +161,16 @@ final class AttributeValueDerivation {
 		}
 
 		List<Pattern> categoryPatterns = compile(conf.categoryPatterns());
-		if (product.getCategoriesByDatasources() != null) {
+		List<Pattern> titlePatterns = compile(conf.titlePatterns());
+		boolean categoriesCount = !Boolean.TRUE.equals(conf.categoryNeedsTitle())
+				|| fromTitles(product.getOfferNames(), titlePatterns, excluded, 1) != null;
+		if (categoriesCount && product.getCategoriesByDatasources() != null) {
 			product.getCategoriesByDatasources().forEach((datasource, category) -> addSource(derived, datasource,
 					CATEGORY_SOURCE_NAME, find(category, categoryPatterns, excluded)));
 		}
 
 		addSource(derived, AttributeRealtimeAggregationService.OFFER_NAMES_DATASOURCE, key,
-				fromTitles(product.getOfferNames(), compile(conf.titlePatterns()), excluded, conf.minTitles()));
+				fromTitles(product.getOfferNames(), titlePatterns, excluded, conf.minTitles()));
 
 		addRangeSource(derived, conf.numericRange(), indexed);
 

@@ -1089,7 +1089,8 @@ l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM
 Une liste `valueDerivations` de ces blocs dérive l'un de plusieurs codes (GOU-4440) : chaque entrée qui trouve un
 signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est donnée que s'il reste un seul code, sinon
 aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
-seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Exemples : `LOADING_TYPE`,
+seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Avec `categoryNeedsTitle: true` (GOU-4936, `false`
+par défaut), la catégorie marchande d'une entrée ne compte que si au moins un titre répond à ses `titlePatterns`. Exemples : `LOADING_TYPE`,
 `WASHING_MACHINE_TYPE`, `FREEZER_TYPE`, `REFRIGERATOR_TYPE`, `OVEN_INSTALLATION_TYPE` (GOU-4443).
 Une entrée peut lister des datasources dans `overridesSources` (GOU-4448, vide par défaut) : un passage séparé, après
 la dérivation, remplace la valeur indexée par la valeur dérivée seulement si la dérivation laisse ce seul code, si une
