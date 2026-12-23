@@ -53,35 +53,11 @@ const mountGroup = (props: SearchResultGroupProps) =>
       stubs: {
         ListProductGrid: ListProductGridStub,
         NuxtLink: NuxtLinkStub,
-        VIcon: createStub('span'),
       },
     },
   })
 
 describe('SearchResultGroup', () => {
-  it('renders the title, count and navigation link', () => {
-    const wrapper = mountGroup({
-      title: 'Coffee makers',
-      products: emptyProducts,
-      countLabel: '4 produits',
-      verticalHomeUrl: '/cafetieres',
-      categoryLinkLabel: 'Accéder à la catégorie',
-      categoryLinkAria: 'Accéder à la catégorie Cafetières',
-    })
-
-    expect(wrapper.find('h2').text()).toBe('Coffee makers')
-    expect(wrapper.find('.search-result-group__count').text()).toBe(
-      '4 produits'
-    )
-
-    const link = wrapper.get('[data-test="search-result-group-link"]')
-    expect(link.attributes('href')).toBe('/cafetieres')
-    expect(link.attributes('aria-label')).toBe(
-      'Accéder à la catégorie Cafetières'
-    )
-    expect(link.text()).toContain('Accéder à la catégorie')
-  })
-
   it('does not render the link when no category URL is provided', () => {
     const wrapper = mountGroup({
       title: 'Mixers',
@@ -119,11 +95,12 @@ describe('SearchResultGroup', () => {
       categoryLinkLabel: 'Browse this category',
     })
 
-    expect(wrapper.find('.search-result-group__count').exists()).toBe(false)
+    expect(wrapper.find('.search-result-group__bar').exists()).toBe(true)
+    expect(wrapper.find('.search-result-group__bar-count').exists()).toBe(false)
   })
 
-  // GOU-4709: one-line header of the search results v2, with the category sent by list-product-click.
-  it('renders the compact header on one line and tracks the category', () => {
+  // GOU-4709: one-line header, with the category sent by list-product-click.
+  it('renders the header on one line and tracks the category', () => {
     const wrapper = mountGroup({
       title: 'Lave-linge',
       products: emptyProducts,
@@ -132,11 +109,8 @@ describe('SearchResultGroup', () => {
       categoryLinkLabel: 'Voir la catégorie',
       categoryLinkAria: 'Voir la catégorie Lave-linge',
       vertical: 'washing-machine',
-      compact: true,
     })
 
-    expect(wrapper.classes()).toContain('search-result-group--compact')
-    expect(wrapper.find('.search-result-group__header').exists()).toBe(false)
     const bar = wrapper.get('header.search-result-group__bar')
     expect(bar.element.children).toHaveLength(3)
     expect(bar.get('h2').text()).toBe('Lave-linge')

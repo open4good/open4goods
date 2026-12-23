@@ -117,7 +117,7 @@ const hasAside = computed(() => Boolean(slots.aside))
   // Background and rule span the window; the content sits in the page column (`page-column`, 1 200 px, 16 px
   // gutter), its edge on the content edge of that column: 136 px at 1440 px. Under 1 216 px the banner padding
   // (16, then 24 px) still sets the edge, as before. The category page shares the column (GOU-4020). A full-width
-  // page (search v2) sets the column to the window: the edge is the banner padding.
+  // page (search, categories) sets the column to the window: the edge is the banner padding.
   &__inner
     display: grid
     grid-template-columns: minmax(0, 1fr)

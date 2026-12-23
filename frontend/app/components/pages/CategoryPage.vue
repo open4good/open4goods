@@ -98,7 +98,6 @@
             class="category-page__fast-filters-groups"
             :subsets="category.subsets ?? []"
             :active-subset-ids="activeSubsetIds"
-            compact
             @toggle-subset="onToggleSubset"
             @reset="onResetSubsets"
           />
@@ -280,7 +279,6 @@
           <meta itemprop="numberOfItems" :content="String(resultsCount)" />
 
           <CategoryResultsToolbar
-            compact
             :results-count="resultsCount"
             :view-mode="viewMode"
             :sort-items="sortItems"
@@ -418,8 +416,8 @@
               class="category-page__pagination"
             />
             <!--
-              The compact bar drops the ranking criteria link (art. D111-6 C. conso): under the list and its
-              pagination, as on the search page v2 (GOU-4817).
+              The bar has no ranking criteria link (art. D111-6 C. conso): under the list and its
+              pagination, as on the search page (GOU-4817).
             -->
             <CategoryResultsNote
               v-if="currentProducts.length"
@@ -3065,7 +3063,7 @@ const clearAllFilters = () => {
   .category-page__filters-actions
     padding: var(--space-8) 0
 
-// DA phase 4, lot 4b (GOU-4714). Full width (choice B of GOU-4593), as the search page v2: the column read by the
+// DA phase 4, lot 4b (GOU-4714). Full width (choice B of GOU-4593), as the search page: the column read by the
 // banner and the content spans the window, with the banner padding as edge (16, then 24 px).
 .category-page
   --layout-content-max-width: 100vw

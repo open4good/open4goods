@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Search page of the DA phase 4 (lots 5a and 5b, GOU-4709, GOU-4710) on the default CI server, without
- * `NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`: the flag is on by default since GOU-4820. front-api is answered by the
- * recorded searches of " lave-linge " (20 rated products, the cap of front-api, 910 not rated, 8 accessories)
- * and " zzqxwvk " (nothing).
+ * Search page of the DA phase 4 (lots 5a and 5b, GOU-4709, GOU-4710) on the default CI server. front-api is
+ * answered by the recorded searches of " lave-linge " (20 rated products, the cap of front-api, 910 not rated,
+ * 8 accessories) and " zzqxwvk " (nothing).
  * Fails when the first product moves below the targets of GOU-4560, when the ranking criteria link leaves the
  * place under the list, when the accessories lose their one-line header, when the empty state does not give its
  * tip and the rated categories in the first screen at 390 px or loses the h1 as LCP element at 1440 px, on a CLS
@@ -77,7 +76,6 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport)
     await page.goto(RESULTS_PATH, { waitUntil: 'networkidle' })
 
-    await expect(page.locator('.search-page--v2')).toHaveCount(1)
     // 20 rated products is the cap of front-api: not a total (GOU-4710).
     await expect(page.locator('.page-banner__meta')).toHaveText(
       /^plus de 20 produits notés · 910 non notés$/
@@ -102,12 +100,11 @@ for (const viewport of VIEWPORTS) {
     ])
     expect(noteTop).toBeGreaterThanOrEqual(listBottom)
 
-    // Accessories: the compact header, title and count, without category link.
+    // Accessories: the one-line header, title and count, without category link.
     const accessories = page.locator('[data-test="search-accessories"]')
-    await expect(accessories).toHaveClass(/search-result-group--compact/)
-    await expect(accessories.locator('.search-result-group__bar')).toContainText(
-      'Accessoires et pièces détachées'
-    )
+    await expect(
+      accessories.locator('.search-result-group__bar')
+    ).toContainText('Accessoires et pièces détachées')
 
     expect((await readVitals(page)).cls).toBeLessThan(0.1)
   })
@@ -203,7 +200,11 @@ const textsUnderAA = (page: Page, scope: string) =>
       const fg = rgba(style.color)
       fg.a *= opacity(element)
       const fills: Array<ReturnType<typeof rgba>> = []
-      for (let node: Element | null = element; node; node = node.parentElement) {
+      for (
+        let node: Element | null = element;
+        node;
+        node = node.parentElement
+      ) {
         const fill = rgba(getComputedStyle(node).backgroundColor)
         if (fill.a > 0) fills.push(fill)
         if (fill.a >= 0.99) break

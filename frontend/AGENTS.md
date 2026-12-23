@@ -88,34 +88,32 @@
   `formatAttributeText` (`app/utils/_number-formatting.ts`, GOU-4920): radar tooltip, "Pourquoi cette note" and the
   score details table. Keep the raw value upstream: numeric checks read it.
 - Page banner (`docs/design/bandeau-en-tete.md`, GOU-3886): `components/shared/hero/PageBanner.vue` is the common v1 model (breadcrumb, left h1, one meta line, intro clamped to 2 lines, one action), tone `plain` (white with a rule) or `gradient` (category banner, `couleurs.md` § 4.2). `CategoryHero` renders it, with the tone given by the page (`banner="gradient"` on `CategoryPage.vue` only). `PageHeader` (search, compare, blog index and the other pages built on it) and `ImpactScoreHero` render it too (GOU-3887): no eyebrow, background image, animation or secondary CTA (`PageHeaderProps` still accepts the eyebrow and background props, unused), `subtitle`/`description` as the intro, `actions` or the default slot as the action, the `meta` prop as the meta line, `Accueil › title` as breadcrumb when the page gives none, and the media column moved under the banner; it reads its slots at render, not in a `computed` (`useSlots()` is not reactive), so a slot a page adds after loading still reaches the banner (`/comparer` back link, GOU-4690). The content templates render it too (GOU-4006): `TheArticle` (Accueil › Blog, author · date · reading time, the summary as intro; `pages/blog/[slug].vue` has no back button), `BuyingGuideRenderer`, `CmsFullPageRenderer`, `DocsPageRenderer` (over the content and the table of contents) and `/impact-score/versions`; the banner h1 replaces the header one. `app/error.vue` renders it too (GOU-4007), through `components/shared/error/ErrorPageV1.vue` loaded async so the entry chunk stays within its budget (when that chunk fails to load, `error.vue` renders its own section instead): the status message as meta, the description as intro and, on a 404, the search field as the action, the helper, the categories, the buttons and the debug details under it in the page column; eyebrow and status card go, and `v-main` keeps the app bar room after hydration. Its breadcrumb links are 24 px high (WCAG 2.5.8, GOU-4713), the 4 px taken from the gap under the breadcrumb. `tests/ci/page-matrix.spec.ts` checks the banner, one visible h1 per page, breadcrumb links of 24 px at least, the 213 px of the search banner at 1440 px for `/rechercher?q=lave-linge` (259 px without a query, measured with the v1 h1 on two lines; the v2 h1 takes one line, 209 px) and AA contrast of its texts (on the 404, of the category chips and buttons under it too, GOU-4141, and of the placeholder of its focused search, GOU-4147), light and dark, and that no list card of `/televiseurs` overflows its box or cuts its price or compare button at 1280 and 1440 px (GOU-4073, list card B since GOU-4362).
-- Illustrated grid of the rated categories (DA phase 4, C2, GOU-4707): `components/shared/navigation/CategoryIllustratedGrid.vue`, one link per enabled vertical with a home page (`imageSmall`, or its `mdiIcon`), in the `order` of the verticals. It takes the `VerticalConfigDto[]` the page already loads and makes no call. Its styles stay in the component, which Nuxt inlines in the server render of the page that renders it, not in a global sheet (CTO condition of GOU-4593). Measured in GOU-4710: with `inlineStyles: false` the build does not inline them, `config/style-chunks.ts` puts them in `styles-content` since the search page renders it (0.2 KB gzip). It is for /categories (lot 4), the empty search state (lot 5) and the home page (lot 7), each behind its flag.
-- Search results v2, lot 5b (GOU-4710), behind the flag of lot 5a below. Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
+- Illustrated grid of the rated categories (DA phase 4, C2, GOU-4707): `components/shared/navigation/CategoryIllustratedGrid.vue`, one link per enabled vertical with a home page (`imageSmall`, or its `mdiIcon`), in the `order` of the verticals. It takes the `VerticalConfigDto[]` the page already loads and makes no call. Its styles stay in the component, which Nuxt inlines in the server render of the page that renders it, not in a global sheet (CTO condition of GOU-4593). Measured in GOU-4710: with `inlineStyles: false` the build does not inline them, `config/style-chunks.ts` puts them in `styles-content` since the search page renders it (0.2 KB gzip). `/categories` (GOU-4715) and the empty search state (GOU-4710) render it; the home page will (lot 7), behind its flag.
+- Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
-  categories page; the verticals carry the fields of the grid (`pickSearchGridVerticalFields`, key
-  `search-verticals-v2`, the flag off keeps its payload). The block is 60vh high at least: the footer text was the LCP
+  categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key
+  `search-verticals`). The block is 60vh high at least: the footer text was the LCP
   element of the empty state at 1440 px, larger than a short h1. front-api returns 20 rated products at most
   (`GLOBAL_SEARCH_RATED_LIMIT` of `app/constants/search.ts`, `GLOBAL_SEARCH_LIMIT` of `SearchService`): at that count
   the meta reads "plus de 20 produits notés", without rated product it reads "N produits non notés" alone. A group
-  counts the products it shows (4 or 8, under the limit). The accessories take the `compact` header. Without a query:
+  counts the products it shows (4 or 8, under the limit). The accessories take the one-line header. Without a query:
   "Rechercher un produit", the catalogue counts in the same format, and "Produits les plus proposés" over the list
   (sorted by offers, rated or not). `tests/ci/search-page-v2.spec.ts` checks it on the default CI server.
-- Search results v2 (DA phase 4, lot 5a, GOU-4709): behind `runtimeConfig.public.searchPageV2Enabled`
-  (`NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`, on by default since GOU-4820, `false` brings the previous page back;
-  removed by lot 5c). `pages/search/index.vue` keeps
+- Search page (DA phase 4, lot 5a, GOU-4709; the only render since GOU-4712): `pages/search/index.vue` keeps
   its banner, search field and h1 (the LCP element), with French guillemets around the query (`search.hero.resultsHeading`: vue-i18n
   literal interpolation `{'\u00AB\u00A0'}`, since `text_replacements.py` forbids the guillemets in JSON) and the counts
   of the results as meta (rated, then not rated, none without results). Each category group is a `SearchResultGroup`
-  `compact` (one-line header: category, count, "Voir la catégorie") instead of an expansion panel; the products
-  without category take the `compact` `CategoryResultsToolbar`, and `CategoryResultsNote` follows the last list.
-  Full width (choice B of GOU-4593): the root class `search-page--v2` sets `--layout-content-max-width` to `100vw`,
-  read by the banner and `search-page__results` (1 200 px otherwise); the category pages v2 set the same variable on
-  their root (GOU-4714, below). The compact group header wraps its link to a second line rather than overflowing the
+  (one-line header: category, count, "Voir la catégorie"); the products
+  without category take the one-line `CategoryResultsToolbar`, and `CategoryResultsNote` follows the last list.
+  Full width (choice B of GOU-4593): the root `search-page` sets `--layout-content-max-width` to `100vw`,
+  read by the banner and `search-page__results` (1 200 px otherwise); the category pages set the same variable on
+  their root (GOU-4714, below). The group header wraps its link to a second line rather than overflowing the
   category title; whether it wraps depends on the length of the title, not on a width ("Ordinateurs portables" wraps
   at 390 px, not at 1440 px).
-- Category and sub-category pages (DA phase 4, lot 4b, GOU-4714; the only render since GOU-4717): compact `CategoryResultsToolbar`
+- Category and sub-category pages (DA phase 4, lot 4b, GOU-4714; the only render since GOU-4717): one-line `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
   `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
-  Full width as the search page v2 (set on the root `category-page`, edge 16 then 24 px); the intro and FAQ answers of
+  Full width as the search page (set on the root `category-page`, edge 16 then 24 px); the intro and FAQ answers of
   the hub keep a reading measure (60ch, about 80 characters), and the Top 5 links, the offer links of the price rows
   and their offers menu are 24 px targets (GOU-4817).
   Under 600 px `CategoryHero` `compact` hides the current page of the trail in CSS only (HTML and `BreadcrumbList`
@@ -130,7 +128,7 @@
   ("N résultats", "Aucun résultat"). `CategoryNavigationHero` remains on
   `/categories/<slug>` only.
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
-- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search v2 since GOU-4820 and the category pages v2 since GOU-4715, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
+- Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search and the category pages, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
 ### Design token glossary
 
@@ -301,10 +299,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   most) and the H1 renders in a real 700. Fonts: one variable file (axis 400 to 700) plus its
   italic, not preloaded; weights are 400, 600 and 700 only (`docs/design/typographie.md`).
 - The default CI server renders the DA v1 (GOU-4203) and sets `NUXT_CATEGORY_HUBS_PREVIEW=true`, as beta.
-- `tests/ci/search-page-v2.spec.ts` (GOU-4710) runs on the default CI server, without
-  `NUXT_PUBLIC_SEARCH_PAGE_V2_ENABLED`: the search page v2 is on by default since GOU-4820, which removed the second
-  server that set the flag. The spec fails when the first product of `lave-linge` is below 320 px at 390 px or 360 px
-  at 1440 px, when the ranking criteria link is not under the list, when the accessories lose their compact header,
+- `tests/ci/search-page-v2.spec.ts` (GOU-4710) runs on the default CI server. It fails when the first product of
+  `lave-linge` is below 320 px at 390 px or 360 px at 1440 px, when the ranking criteria link is not under the list, when the accessories lose their one-line header,
   when the empty state of `zzqxwvk` does not give its tip and a link per rated category in the first screen at 390 px
   or loses the h1 as LCP element at 1440 px, on a CLS of 0.1 or more, and on a text of the empty state, the group
   headers or the ranking note under AA, light and dark. `tests/ci/page-matrix.spec.ts` reads the counts of the
