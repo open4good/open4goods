@@ -204,6 +204,12 @@ const hasAside = computed(() => Boolean(slots.aside))
       color: rgb(var(--v-theme-text-secondary))
       opacity: 1
 
+    // Same for the placeholder of a search (0.38 light, 0.5 dark: under AA, GOU-4147), `/categories` and the 404,
+    // once the label floats: before, Vuetify hides the placeholder under the label.
+    :deep([role='search'] .v-field--active input::placeholder)
+      color: rgb(var(--v-theme-text-secondary))
+      opacity: 1
+
   &__chip
     flex: none
     display: inline-flex

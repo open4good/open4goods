@@ -31,22 +31,28 @@ After publish, the workflow fetches the SSR server through localhost, extracts
 reachable. Monitoring uses the same failure label, `frontend_asset_failure`, for
 dynamic import errors and `_nuxt` 5xx responses.
 
-Recommended Nginx behavior for production is to serve existing Nuxt assets from
-disk before proxying to Nitro:
+## Serving the kept chunks
 
-```nginx
-location = /_nuxt/builds/latest.json {
-    root /opt/open4goods/bin/frontend-ssr/.output/public;
-    add_header Cache-Control "public, max-age=0, must-revalidate" always;
-    try_files $uri @frontend_ssr;
-}
+Nitro only serves the files listed in the manifest of its own build: a kept chunk of
+an earlier build answers 404 there, even though it is on disk. Caddy fills that gap.
+The rule is the `nuxt_kept` snippet of the `caddy` role in
+[open4good/fleet](https://github.com/open4good/fleet) (decision F39), used by the
+beta and production sites; nothing about it is configured in this repository.
 
-location /_nuxt/ {
-    root /opt/open4goods/bin/frontend-ssr/.output/public;
-    add_header Cache-Control "public, max-age=31536000, immutable" always;
-    try_files $uri @frontend_ssr;
-}
-```
+| Request under `/_nuxt/`              | Answer                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| File of the running build            | Nitro, unchanged                                                                                     |
+| `builds/latest.json`                 | Nitro only, `max-age=0, must-revalidate`                                                             |
+| Nitro answers 404, file kept on disk | Caddy, from `/opt/open4goods/bin/frontend-ssr/.output/public`, `public, max-age=31536000, immutable` |
+| Nitro answers 404, file not on disk  | Nitro's 404, `no-store`                                                                              |
+
+The change reaches a server through the Fleet workflow (`tags: caddy`), beta first;
+production needs its own approval (GOU-4872).
+
+The post-publish check above calls Nitro directly, so this fallback cannot hide a chunk
+missing from the new build. To check the fallback itself, request a file that is on
+disk but absent from `.output/server/index.mjs`, and read `cf-cache-status`: on a `HIT`,
+Cloudflare answered, not Caddy.
 
 Use `scripts/deploy/preserve-nuxt-assets.sh` (without `--ssh`) to test asset
 preservation locally, `scripts/tests/frontend-assets.test.sh` to check it, and
