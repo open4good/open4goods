@@ -749,8 +749,9 @@ excludingPatternsFromTitles:
   - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(BEAUTE|BEAUTY|MAQUILLAGE)\b'
   - '^(?!.*\b([2-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(REFROID\w+|FROID)( ET( DE)?|/)? ?(RE)?CHAU'
   - '\b9 ?V ?/ ?2[234]0 ?V\b'
-  # From 50 L, "portable" is a merchant word for a small household fridge.
-  - '^(?!.*\b([5-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(REFRIGERATEUR|FRIGO) PORTABLE\b'
+  # From 40 L, "portable" is a merchant word for a mini-bar, unless the title says "portable a compresseur" (cool box).
+  - '^(?!.*\b([4-9]\d|\d{3,}) ?(L|LITRES?)\b).*\b(REFRIGERATEUR|FRIGO) PORTABLE\b'
+  - '\b(REFRIGERATEUR|FRIGO) PORTABLE A COMPRESSEUR\b'
   # Professional refrigeration (CHR), Regulation 2015/1094 (GOU-3468, decision ba8b2337 on GOU-3059). The merchant
   # categories already vote against it (FROID CHR, BUFFET REFRIGERE...), but other merchants file the same products
   # under a plain "REFRIGERATEUR" and outvote them. "Refrigerateur armoire" and "table top" stay: the type comes

@@ -274,6 +274,7 @@ class VerticalTitleExclusionTest {
             "Mini-réfrigérateur 15 L, Refroidissement Et Chauffage 2 En 1, Ac/dc, Noir, Fohere",
             "Mini Réfrigérateur Evvo F10 Refroidissement Chauffage 10 Litres",
             "Petit Frigo Extra Silencieux 4l 9v/240v, Rose",
+            "Mini réfrigérateur portable Yashe 6 L violet",
             "Muvip 44 Litres Réfrigérateur Portable À Compresseur - Double Zone",
             "Indelb Cruise 130 - 130l Frigo, 12/24vdc - 60w, Vanlife" })
     void refrigeratorsOutOfScopeOfTheShortManoManoFormatLeave(String title) {
@@ -285,6 +286,7 @@ class VerticalTitleExclusionTest {
             "Mini Réfrigérateur 44l - Petit Frigo Pour 46 Canettes - Thermostat Réglable",
             "Réfrigérateur Minibar - Tm42 - Tefcold",
             "Mini-réfrigérateur Portable Mf1050, Capacité 50 Litres - 43 X 46 X H 48 Cm",
+            "Mini Réfrigérateur Portable 40L, Mini Frigo de Chambre ou Hôtel - Silencieux",
             "Refrigerateur - Frigo Armoire - Indesit - Mlins1411w4e - Classe E - 367 L",
             "Bosch – Réfrigérateur Pose-libre 1 Porte 324 L – Froid Ventilé",
             "Petit Réfrigérateur 46 L, Pour Boissons, Fruits Et Produits De Beauté" })

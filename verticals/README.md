@@ -317,12 +317,21 @@ other merchants file the same machines as household ones, so removing the entry 
 | `refrigerator` | 861 (917 without the title rule) | 435 | 7 to 11 of 138 (5 to 8 %): same draw of 150 as above, 8 left by the title rule, 4 without a usable title. Drinks display cabinets, a 12 V fridge whose title gives no voltage, a beauty fridge (one title of two), a lamp, a massage table |
 | `oven` | 141 (272 without the title rule) | 86 | 8 of 140 (6 %), all titles read, 1 without a usable title: two commercial ovens, two countertop ovens, four products that are not ovens (a blanket, an iron...) |
 
-Products of these 8,605 that leave their vertical (all titles read): 19 `dishwasher` (Casselin, Bartscher, Combisteel,
-Maxima, Stalgast, Elettrobar commercial machines, none registered in EPREL), 17 `oven` (15 commercial ones, a commercial
-21 L convection oven and a camper oven), 11 `air-conditioner` (outdoor units sold alone), 7 `refrigerator` (thermoelectric
-boxes of 4 to 20 L) and 1 `freezer` (a commercial cabinet: its refrigerator row now ties with the freezer one). False
-positives of the new patterns on the titles of 4,408 EPREL-registered refrigerators and ovens: two car or 15 L portable
-boxes would leave without EPREL, no household appliance.
+Products with offers that leave their vertical, all titles read. Replayed: these 8,605 and the 471 products already in
+one of the four verticals that the change can reach (a word of a new pattern in a title, the commercial category, or
+any `air-conditioner`), read in production the same day. All but one have a price under 7 days.
+
+| Vertical | Lost | What they are |
+|---|---|---|
+| `oven` | 100 | commercial ranges and ovens (Redfox, Stalgast, Bartscher, Casselin, Hendi, Gastro M...), 2 camper ovens, a 30 L mini-oven |
+| `refrigerator` | 34 | boxes of 4 to 20 L, most of them thermoelectric or for make-up, USB coolers, a vehicle cool box |
+| `dishwasher` | 20 | every product of the commercial category (Casselin, Bartscher, Combisteel, Maxima, Stalgast, Elettrobar), none registered in EPREL |
+| `air-conditioner` | 13 | outdoor units sold alone |
+| `freezer` | 1 | a commercial cabinet: its refrigerator row now ties with the freezer one |
+
+False positives of the new patterns on the titles of 4,408 EPREL-registered refrigerators and ovens: two cool boxes would
+leave without EPREL, no household appliance.
+
 ### Removing a dead feed key (GOU-2916)
 
 A `matchingCategories` key is a feed name. A product keeps the categories of the feeds that once described it, and
@@ -429,8 +438,8 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   units with "et", "avec" or "+" (GOU-4944).
 - `refrigerator` also excludes (GOU-4944) "refrigerateur professionnel", "armoire (semi) professionnel", "armoire
   frigorifique" and "patissiere", medicine and insulin coolers, `12 VDC`, `9V/240V`, beauty fridges and boxes that cool
-  and heat (both unless the title gives 20 L or more) and "refrigerateur portable" (unless 50 L or more, where it is a
-  merchant word for a household mini-fridge).
+  and heat (both unless the title gives 20 L or more) and "refrigerateur portable" (unless 40 L or more, where it is a
+  merchant word for a mini-bar; "portable a compresseur" is a cool box whatever its volume).
 - `oven` (GOU-4944) excludes `FOURNEAU`, "professionnel" (not "cuisson professionnelle"), the gastronorm (`GN 1/1`) and
   baker (`600 x 400`) sizes, the brands `BARTSCHER`, `BUFFALO`, `HENDI`, `INOXTREND`, `MODULINE` and `STALGAST`, wood and
   forge ovens, and mini-ovens (unless 50 L or more: some merchants call a 72 L built-in oven a "mini four"). An EPREL
