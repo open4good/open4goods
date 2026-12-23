@@ -2,11 +2,19 @@ package org.open4goods.brand.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -16,6 +24,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -217,6 +226,115 @@ class BrandServiceTest {
         assertThat(dir.resolve("cache")).isDirectoryNotContaining("glob:**tmp-*");
     }
 
+    /** Each restart has its own caching service, as in production: its negative cache lives in memory. */
+    @ParameterizedTest
+    @ValueSource(strings = { "unreachable", "", "<html>", "{\"version\": 3, \"brands\": [{\"canonicalName\": \"L",
+            "{\"version\": 4, \"brands\": []}", "{\"version\": 3, \"brands\": []}", "{\"version\": 3, \"brands\": [null]}" })
+    void startsOnTheOutdatedCopyWhenTheNewReferentialIsUnusable(String published, @TempDir Path dir) throws Exception {
+        Path remote = publishReferential(dir);
+        BrandServiceProperties properties = remoteProperties(remote);
+        new BrandService(cachingService(dir), serialisationService, properties);
+        ageCachedCopies(dir);
+        Path copy = cachedCopy(dir, properties.getReferentialUrl());
+        FileTime copyDate = Files.getLastModifiedTime(copy);
+
+        if ("unreachable".equals(published)) {
+            Files.delete(remote.resolve("referential.json"));
+        } else {
+            Files.writeString(remote.resolve("referential.json"), published);
+        }
+
+        for (int restart = 0; restart < 2; restart++) {
+            BrandService restarted = new BrandService(cachingService(dir), serialisationService, properties);
+            assertThat(restarted.reviewedCanonicalName("LGE")).contains("LG");
+            assertThat(restarted.manufacturer("LG", "tv").orElseThrow().group().getName()).isEqualTo("Group");
+            assertThat(copy).hasContent(referential("LGE"));
+            // Still outdated: the next startup tries the remote file again
+            assertThat(Files.getLastModifiedTime(copy)).isEqualTo(copyDate);
+        }
+        assertThat(dir.resolve("cache")).isDirectoryNotContaining("glob:**tmp-*");
+
+        Files.writeString(remote.resolve("referential.json"), referential("GOLDSTAR"));
+        BrandService repaired = new BrandService(cachingService(dir), serialisationService, properties);
+        assertThat(repaired.reviewedCanonicalName("GOLDSTAR")).contains("LG");
+        assertThat(copy).hasContent(referential("GOLDSTAR"));
+    }
+
+    @Test
+    void startsOnTheOutdatedCopyOfAnUnusableCompany(@TempDir Path dir) throws Exception {
+        Path remote = publishReferential(dir);
+        BrandServiceProperties properties = remoteProperties(remote);
+        new BrandService(cachingService(dir), serialisationService, properties);
+        ageCachedCopies(dir);
+        Files.writeString(remote.resolve("maker.json"), "<html>");
+        Files.delete(remote.resolve("group.json"));
+
+        for (int restart = 0; restart < 2; restart++) {
+            BrandService restarted = new BrandService(cachingService(dir), serialisationService, properties);
+            assertThat(restarted.resolve("LG").getCompanyName()).isEqualTo("Maker");
+            assertThat(restarted.manufacturer("LG", "tv").orElseThrow().group().getName()).isEqualTo("Group");
+        }
+    }
+
+    @Test
+    void startsOnRecentCopiesWithoutAnyDownload(@TempDir Path dir) throws Exception {
+        Path remote = publishReferential(dir);
+        BrandServiceProperties properties = remoteProperties(remote);
+        new BrandService(cachingService(dir), serialisationService, properties);
+        Files.writeString(remote.resolve("referential.json"), referential("GOLDSTAR"));
+        Files.writeString(remote.resolve("maker.json"), company("maker", "Maker renamed", "group"));
+
+        RemoteFileCachingService cache = spy(cachingService(dir));
+        BrandService restarted = new BrandService(cache, serialisationService, properties);
+
+        assertThat(restarted.reviewedCanonicalName("LGE")).contains("LG");
+        assertThat(restarted.resolve("LG").getCompanyName()).isEqualTo("Maker");
+        verify(cache, never()).refresh(anyString(), any());
+        verify(cache, never()).download(anyString(), any());
+        verify(cache, never()).retrieve(any());
+    }
+
+    /** Left by a version that did not check what it cached, or that supported another schema. */
+    @ParameterizedTest
+    @ValueSource(strings = { "<html>", "{\"version\": 2, \"brands\": []}", "{\"version\": 3, \"brands\": []}" })
+    void downloadsAgainARecentCopyThatIsUnusable(String cached, @TempDir Path dir) throws Exception {
+        BrandServiceProperties properties = remoteProperties(publishReferential(dir));
+        new BrandService(cachingService(dir), serialisationService, properties);
+        Files.writeString(cachedCopy(dir, properties.getReferentialUrl()), cached);
+
+        BrandService restarted = new BrandService(cachingService(dir), serialisationService, properties);
+
+        assertThat(restarted.reviewedCanonicalName("LGE")).contains("LG");
+        assertThat(cachedCopy(dir, properties.getReferentialUrl())).hasContent(referential("LGE"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "unreachable", "<html>", "{\"version\": 4, \"brands\": []}",
+            "{\"version\": 3, \"brands\": []}" })
+    void firstStartupFailsOnAnUnusableReferentialAndCachesNothing(String published, @TempDir Path dir)
+            throws Exception {
+        Path remote = publishReferential(dir);
+        BrandServiceProperties properties = remoteProperties(remote);
+        if ("unreachable".equals(published)) {
+            Files.delete(remote.resolve("referential.json"));
+        } else {
+            Files.writeString(remote.resolve("referential.json"), published);
+        }
+
+        assertThatThrownBy(() -> new BrandService(cachingService(dir), serialisationService, properties))
+                .isInstanceOf(Exception.class);
+        assertThat(dir.resolve("cache")).isEmptyDirectory();
+    }
+
+    /** The local profile of front-api starts on such a loader. */
+    @Test
+    void startsOnAnEmptyReferentialGivenByALoader() throws Exception {
+        BrandService brandService = service("{\"version\":3,\"brands\":[]}");
+
+        assertThat(brandService.getBrandsByName()).isEmpty();
+        assertThat(brandService.resolve("LG").getBrandName()).isEqualTo("LG");
+    }
+
     @Test
     void readersNeverSeeAKnownBrandAsUnknownDuringAReload() throws Exception {
         CountDownLatch reloading = new CountDownLatch(1);
@@ -338,6 +456,19 @@ class BrandServiceTest {
     private static RemoteFileCachingService cachingService(Path dir) {
         return new RemoteFileCachingService(dir.resolve("cache").toString(), new RemoteFileCachingProperties(),
                 dir.resolve("tmp").toFile());
+    }
+
+    private static Path cachedCopy(Path dir, String url) {
+        return dir.resolve("cache").resolve(RemoteFileCachingService.cacheFileName(url));
+    }
+
+    /** Makes every cached copy older than the 24 h of {@code refreshInDays}. */
+    private static void ageCachedCopies(Path dir) throws IOException {
+        try (Stream<Path> copies = Files.list(dir.resolve("cache"))) {
+            for (Path copy : copies.toList()) {
+                Files.setLastModifiedTime(copy, FileTime.from(Instant.now().minus(Duration.ofDays(2))));
+            }
+        }
     }
 
     private static String referential(String synonym) {
