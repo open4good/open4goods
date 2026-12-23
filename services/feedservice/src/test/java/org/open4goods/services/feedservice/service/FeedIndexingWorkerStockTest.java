@@ -123,6 +123,50 @@ class FeedIndexingWorkerStockTest {
         assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(InStock.OUTOFSTOCK);
     }
 
+    /**
+     * GOU-4950: a row on pre-order, by its {@code pre_order} column or by its delay, is kept with an unknown stock; an
+     * announced shortage stays one. {@code null} is an absent column.
+     *
+     * @throws Exception when parsing fails
+     */
+    @ParameterizedTest(name = "in_stock {0}, pre_order {1}, delay {2}, quantity {3} -> {4}")
+    @CsvSource(nullValues = "null", value = {
+            "1, 1, null, null, UNKNOWN",
+            "1, true, null, null, UNKNOWN",
+            "1, YES, null, null, UNKNOWN",
+            "0, 1, null, null, OUTOFSTOCK",
+            "1, '', null, null, INSTOCK",
+            "1, 0, null, null, INSTOCK",
+            "1, no, null, null, INSTOCK",
+            "1, null, null, null, INSTOCK",
+            "0, '', null, null, OUTOFSTOCK",
+            "null, 1, null, null, UNKNOWN",
+            // The quantity settles the stock of a row without availability: a pre-order does not become in stock
+            "null, 1, null, 3, UNKNOWN",
+            "null, 1, null, 0, OUTOFSTOCK",
+            "null, 0, null, 3, INSTOCK",
+            "1, 1, null, 10, UNKNOWN",
+            "1, null, En pré-commande, null, UNKNOWN",
+            "1, '', Précommande : 3 semaines, null, UNKNOWN",
+            "null, null, En pré-commande, 3, UNKNOWN",
+            "0, null, En pré-commande, null, OUTOFSTOCK",
+            "1, null, Expédié sous 24h, null, INSTOCK",
+            // Availability PREORDER is unchanged
+            "PREORDER, 1, null, null, OUTOFSTOCK" })
+    void readsAPreOrderAsUnknownStock(String inStock, String preOrder, String delay, String quantity, InStock expected)
+            throws Exception {
+        Map<String, String> row = stockRow(inStock, quantity);
+        row.put("pre_order", preOrder);
+        row.put("delivery_time", delay);
+        row.values().removeIf(Objects::isNull);
+
+        DataFragment fragment = worker().parseCsvLine(awinConfig(), row, "shop.example", LOGGER,
+                "https://example.com/feed.csv.gz");
+
+        assertThat(fragment.getInStock()).isEqualTo(expected);
+        assertThat(new AggregatedPrice(fragment).getStockStatus()).isEqualTo(expected);
+    }
+
     private static FeedIndexingWorker worker() {
         return new FeedIndexingWorker(mock(FeedIndexingService.class), mock(DataFragmentCompletionService.class),
                 mock(DataFragmentIndexer.class), 0, "target/logs", mock(RemoteFileCachingService.class));

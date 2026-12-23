@@ -39,6 +39,50 @@ class OfferLogisticsParserTest {
         assertThat(ShippingTimeParser.parse("2 semaines")).isEqualTo(14);
     }
 
+    /** GOU-4950: the unit is the one of the number, abbreviations included, and a range gives its upper bound in days. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            // Ranges
+            "En stock sous 3 à 6 semaines | 42", "3 à 5 jours | 5", "24 à 48h | 2", "24h à 48h | 2", "24-48h | 2",
+            "24/48h | 2", "24h/48h | 2", "entre 24h et 48h | 2", "3 ou 4 jours | 4", "1 à 2 mois | 60",
+            "48h à 5 jours | 5", "5 jours ou 24h en express | 5", "Livré sous 3 jours à 19h | 3",
+            "3 sem. à 6 sem. | 42", "2 semaines à 3 | 21", "Retrait sous 2/3 j | 3",
+            "3 \u2013 5 jours | 5", "3 to 5 business days | 5", "Délai en semaines : 3 à 6 | 42",
+            "3 à 5 jours (48h en express) | 5", "Commandé avant 16h, livré sous 3 à 5 jours | 5",
+            // One number
+            "Livré sous 3 sem. | 21", "2 semaines | 14", "Expédié sous 5 j | 5", "Expédié sous 5 j. ouvrés | 5",
+            "Expédié sous 24h | 1", "48h | 2", "Retrait en magasin sous 1h | 1", "2 mois | 60", "2 months | 60",
+            "3\u00a0semaines | 21", "5 working days | 5", "Délai en jours : 5 | 5", "1,5 jour | 2", "0 jour | 0",
+            // An "h" elsewhere in the text is no hour
+            "5 jours chez vous | 5", "Acheminé en 2 semaines | 14",
+            // Without any unit: a lone number or a range is in days, as before
+            "7 | 7", "Livraison 3-5 | 5" })
+    void readsTheUnitOfAShippingTime(String value, int days) throws InvalidParameterException {
+        assertThat(ShippingTimeParser.parse(value)).isEqualTo(days);
+    }
+
+    /** GOU-4950: no delay is made up from a text that gives none, nor from a number without unit. */
+    @ParameterizedTest
+    @ValueSource(strings = { "Livré par Boutique Exemple", "Produit MarketPlace", "En pré-commande", "Livraison 7j/7",
+            "Livraison 7 jours sur 7", "7 jours/7",
+            "Disponible le 15 janvier", "Lot de 5 jouets", "Livraison J+3", "15/01/2027" })
+    void readsNoDelayWithoutAUnit(String value) throws InvalidParameterException {
+        assertThat(ShippingTimeParser.parse(value)).isNull();
+    }
+
+    @Test
+    void refusesAShippingTimeTooLargeForANumberOfDays() {
+        assertThatThrownBy(() -> ShippingTimeParser.parse("99999999999 jours")).isInstanceOf(ArithmeticException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "null", value = { "En pré-commande | true", "Précommande : 3 semaines | true",
+            "PRE COMMANDE | true", "Expédié sous 24h après commande | false", "Livré par Boutique Exemple | false",
+            "'' | false", "null | false" })
+    void recognisesADelayThatAnnouncesAPreOrder(String value, boolean expected) {
+        assertThat(ShippingTimeParser.announcesPreOrder(value)).isEqualTo(expected);
+    }
+
     /**
      * Verifies common stock quantity formats.
      *

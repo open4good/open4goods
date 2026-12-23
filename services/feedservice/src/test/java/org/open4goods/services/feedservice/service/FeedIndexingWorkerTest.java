@@ -31,6 +31,7 @@ import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.price.Currency;
+import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.remotefilecaching.config.RemoteFileCachingProperties;
@@ -134,6 +135,18 @@ class FeedIndexingWorkerTest {
                     + "1,parasol,https://shop.example/parasol,222722,3760313249233,1079.90,1299.90,Parasol\n"
                     + "2,table,https://shop.example/table,222723,3701741538728,,," + "x".repeat(10_000) + "\n")
                     .getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        // Stock, pre-order and delay columns of a feed read with the default column names
+        server.createContext("/preorder/", exchange -> {
+            byte[] body = ("name;price;productURL;in_stock;pre_order;delivery_time;colour\n"
+                    + "a;10;https://shop.example/a;1;1;Expédié sous 5 j;red\n"
+                    + "b;11;https://shop.example/b;1;0;En stock sous 3 à 6 semaines;red\n"
+                    + "c;12;https://shop.example/c;1;;En pré-commande;red\n"
+                    + "d;13;https://shop.example/d;0;1;Livré sous 3 sem.;red\n").getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(body);
@@ -415,6 +428,28 @@ class FeedIndexingWorkerTest {
                 .filteredOn(message -> message.startsWith("No price extracted"))
                 .singleElement().satisfies(message -> assertThat(message)
                         .contains("Variant Price").doesNotContain("xxxx").hasSizeLessThan(1000));
+    }
+
+    /**
+     * GOU-4950: the {@code pre_order} and delay columns of a CSV file, read by their default names, give the stock and
+     * the shipping time; {@code pre_order} does not become an attribute of the product.
+     */
+    @Test
+    void preOrderAndDelayColumnsOfAFileGiveStockAndShippingTime() throws Exception {
+        when(csvService.detectSchema(any(File.class), any(Charset.class)))
+                .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(';'));
+        DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
+
+        newWorker(indexer).fetch(datasource(baseUrl() + "/preorder/feed.csv"));
+
+        ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
+        verify(indexer, org.mockito.Mockito.times(4)).index(fragments.capture(), anyString());
+        assertThat(fragments.getAllValues()).extracting(DataFragment::getInStock).containsExactly(InStock.UNKNOWN,
+                InStock.INSTOCK, InStock.UNKNOWN, InStock.OUTOFSTOCK);
+        assertThat(fragments.getAllValues()).extracting(DataFragment::getShippingTime).containsExactly(5, 42, null, 21);
+        assertThat(fragments.getAllValues()).allSatisfy(fragment -> assertThat(fragment.getAttributes())
+                .extracting(attribute -> attribute.getName().toLowerCase())
+                .contains("colour").noneMatch(name -> name.contains("order")));
     }
 
     private FeedIndexingWorker newWorker() {
