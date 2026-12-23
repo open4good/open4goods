@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  stripFlaggedDynamicImports,
+  stripUnprefetchedDynamicImports,
   stripHeavyChunkPreloads,
 } from './manifest-preload'
 
@@ -20,7 +20,7 @@ describe('stripHeavyChunkPreloads', () => {
   })
 })
 
-describe('stripFlaggedDynamicImports', () => {
+describe('stripUnprefetchedDynamicImports', () => {
   it('removes the v1 error page from the dynamic imports and keeps its preload', () => {
     const errorPage = 'components/shared/error/ErrorPageV1.vue'
     const manifest = {
@@ -31,11 +31,22 @@ describe('stripFlaggedDynamicImports', () => {
       [errorPage]: { name: 'ErrorPageV1', preload: true, prefetch: true },
       'pages/index.vue': { dynamicImports: [errorPage] },
     }
-    stripFlaggedDynamicImports(manifest)
+    stripUnprefetchedDynamicImports(manifest)
     expect(
       manifest['node_modules/nuxt/dist/app/entry.js'].dynamicImports
     ).toEqual(['pages/index.vue', 'layouts/default.vue'])
     expect(manifest['pages/index.vue'].dynamicImports).toEqual([])
     expect(manifest[errorPage]).toMatchObject({ preload: true, prefetch: true })
+  })
+
+  it('removes the top rated inset, which most articles do not render (GOU-4645)', () => {
+    const grid = 'components/product/GuideProductGrid.vue'
+    const manifest = {
+      'pages/blog/[slug].vue': {
+        dynamicImports: [grid, 'components/product/TopRatedInset.vue'],
+      },
+    }
+    stripUnprefetchedDynamicImports(manifest)
+    expect(manifest['pages/blog/[slug].vue'].dynamicImports).toEqual([grid])
   })
 })

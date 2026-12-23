@@ -28,7 +28,7 @@ import {
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyThemes } from './config/theme/palettes'
 import {
-  stripFlaggedDynamicImports,
+  stripUnprefetchedDynamicImports,
   stripHeavyChunkPreloads,
 } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
@@ -844,9 +844,6 @@ export default defineNuxtConfig({
       // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
-      // "Top rated" inset after the standfirst of articles and guides (DA lot 3, GOU-4641). On by default
-      // (GOU-4643); NUXT_PUBLIC_TOP_RATED_INSET_ENABLED=false hides it, flag removed once the lab check is clean.
-      topRatedInsetEnabled: true,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.
@@ -902,10 +899,10 @@ export default defineNuxtConfig({
       }
     },
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
-    // A module behind a feature flag is not prefetched on every page (GOU-4007).
+    // The modules of `UNPREFETCHED_DYNAMIC_IMPORTS` are not prefetched on every page (GOU-4007).
     'build:manifest'(manifest) {
       stripHeavyChunkPreloads(manifest)
-      stripFlaggedDynamicImports(manifest)
+      stripUnprefetchedDynamicImports(manifest)
     },
     // Width and height of the local body images, read with sharp at build time: no layout shift
     // when they load (GOU-3379, config/content-image-dimensions.ts).

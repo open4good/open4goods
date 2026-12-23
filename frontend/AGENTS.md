@@ -462,10 +462,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   `tests/ci/blocking-stylesheets.spec.ts`). `CategoryProductCardGrid` remains for `ProductAlternatives` and
   `NudgeToolStepRecommendations`; `CategoryProductListView` is no longer rendered by a page (removal: another card).
 - "Top rated" inset of DA lot 3 (GOU-4526 variant B, GOU-4641): after the standfirst (first top-level paragraph) of
-  articles and guides, the top of the Impact Score ranking of the page's category, behind
-  `runtimeConfig.public.topRatedInsetEnabled` (`NUXT_PUBLIC_TOP_RATED_INSET_ENABLED`, on by default since GOU-4643, `false` hides it; removed once the
-  lab check after its release is clean). `shared/utils/top-rated-inset.ts` gives the insertion point and the category:
-  the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a
+  articles and guides, the top of the Impact Score ranking of the page's category. `shared/utils/top-rated-inset.ts`
+  gives the insertion point and the category: the `vertical` of the first `::guide-product-grid` of an article (not its `tags`), `GuideContext.verticalId` for a
   guide; no category, no inset. It reuses `GuideProductGrid` with `trackingPlacement="top-rated-inset"`, sent as
   `placement` with `product-widget-click` and `list-product-click` so its clicks are not mixed with the widgets of the
   body, and `ratedOnly` (stopgap while the Impact Score sort of front-api ranks products not rated in V2 among the
@@ -474,8 +472,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   itself, named by its h2 (`aria-labelledby`), and with `hideWhenEmpty` renders no element at all without product.
   2 list cards B unchanged, the lead dated at render in `Europe/Paris` ("1er" on the first of the month,
   `formatTopRatedInsetDay`), the affiliate sentence (rule I1) and "Voir le classement complet". `BlogArticleBody` and
-  `BuyingGuideRenderer` insert its node when the flag is on, rendered on the server and hydrated on scroll; the
-  component is in `FLAGGED_DYNAMIC_IMPORTS` (`config/manifest-preload.ts`): flag off, no `<head>` link. A grid with
+  `BuyingGuideRenderer` insert its node, rendered on the server and hydrated on scroll; the component is in
+  `UNPREFETCHED_DYNAMIC_IMPORTS` (`config/manifest-preload.ts`): no `<head>` link on an article without inset. A grid with
   `trackingPlacement` provides it to its offer lines (`useOfferPlacement`): `product-redirect` and `affiliate-click`
   carry `placement = top-rated-inset` instead of `price-row`.
 

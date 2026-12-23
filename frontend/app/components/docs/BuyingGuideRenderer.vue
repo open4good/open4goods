@@ -342,21 +342,17 @@ onBeforeUnmount(() => {
 })
 
 // "Top rated" inset of DA lot 3 (GOU-4642): after the standfirst, for the vertical of the guide's
-// category. Server rendered, hydrated on scroll; behind `topRatedInsetEnabled`, never prefetched
-// (`config/manifest-preload.ts`).
+// category. Server rendered, hydrated on scroll.
 const TopRatedInsetOnScroll = defineLazyHydratedComponent(
   () => import('~/components/product/TopRatedInset.vue')
 )
-const runtimeConfig = useRuntimeConfig()
 const renderedDoc = computed(() => {
   const body = props.doc.body as
     { type: 'minimark'; value?: BlogMinimarkNode[] } | undefined
-  const vertical = runtimeConfig.public.topRatedInsetEnabled
-    ? resolveTopRatedInsetVertical({
-        pageType: 'guide',
-        verticalId: props.guideContext.verticalId,
-      })
-    : null
+  const vertical = resolveTopRatedInsetVertical({
+    pageType: 'guide',
+    verticalId: props.guideContext.verticalId,
+  })
   if (!vertical || !Array.isArray(body?.value)) {
     return props.doc
   }
