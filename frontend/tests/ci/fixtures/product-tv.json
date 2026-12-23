@@ -32,6 +32,7 @@
     },
     "identity": {
       "brand": "PHILIPS",
+      "brandSlug": "philips",
       "model": "40PFS6009/12",
       "bestName": "PHILIPS 40PFS6009/12",
       "randomModel": "40PFH6009/12",

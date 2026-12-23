@@ -1,5 +1,5 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import enUS from '../../../i18n/locales/en-US.json'
@@ -100,7 +100,7 @@ describe('ranking and listing page (GOU-1995)', () => {
 
     expect(
       wrapper.find('[data-testid="ranking-policy-updated"]').text()
-    ).toContain('22 décembre 2026')
+    ).toContain('23 décembre 2026')
 
     const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
     expect(hrefs).toContain('/impact-score')
@@ -131,6 +131,35 @@ describe('ranking and listing page (GOU-1995)', () => {
     expect(section.text()).toContain(
       frMessages['rankingPolicy.sections.defaultSort.hubTop']
     )
+  })
+
+  describe('brand ranking of a category (GOU-4664)', () => {
+    const selector = '[data-testid="ranking-policy-section-brands"]'
+
+    afterEach(() => {
+      useRuntimeConfig().public.brandPagesEnabled = false
+    })
+
+    it('is described while the brand pages are on', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      const wrapper = await mountPage()
+
+      const text = wrapper.get(selector).text()
+      for (const paragraph of ['p1', 'p2']) {
+        expect(text).toContain(
+          frMessages[`rankingPolicy.sections.brands.${paragraph}`]
+        )
+      }
+      // Same products as the category page: `SearchService.verticalProductsQuery`.
+      expect(text).toContain('proposés par au moins un marchand référencé')
+    })
+
+    it('is not described while they are off', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = false
+      const wrapper = await mountPage()
+
+      expect(wrapper.find(selector).exists()).toBe(false)
+    })
   })
 
   it('has the same keys in fr-FR and en-US', () => {

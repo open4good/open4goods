@@ -4,7 +4,7 @@ import { scrollThrough } from './scroll-through'
 /**
  * Texts of the product page that stayed under WCAG 2.x AA with the DA v1 themes (GOU-4090, beta acceptance
  * GOU-3894): price verdict card, occasion chip of the offers table, method link, not-rated block, breadcrumb,
- * affiliate disclosure and the "no new offer" block, which also stayed light in dark A. Measured in light and
+ * affiliate disclosure, link to the brand page (GOU-4664) and the "no new offer" block, which also stayed light in dark A. Measured in light and
  * dark, at 390 and 1440 px, against the worst stop of a gradient background (the verdict card is one), which
  * tests/ci/page-matrix.spec.ts does not measure.
  */
@@ -19,6 +19,8 @@ const PAGES = [
       '.impact-score-panel__context-link',
       '.product-hero__breadcrumbs',
       '.product-buy-box__legal',
+      '.product-hero__brand',
+      '.product-hero__brand-link',
     ],
   },
   {

@@ -579,7 +579,7 @@ Every downstream call should be wrapped in a thin service that:
 - Page `/marques/{slug}` (`app/pages/marques/[slug].vue`, French file path like `/questions/suivi/{token}`: a route of
   `LOCALIZED_ROUTE_PATHS` would enter the main-pages sitemap). SSR from `GET /api/brands/{slug}`, which proxies
   front-api `GET /brands/{slug}` (`useBrandsService`, `public, max-age=3600`).
-- Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, beta only; same switch as
+- Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, on in beta and prod; same switch as
   `front.brands.enabled` on front-api, both enabled together): off, the page and the route answer 404 without calling
   front-api. The flag is removed by a later card.
 - Sitemap `brand-pages.xml` (GOU-4663, `server/plugins/sitemap-brands.ts`): one `/marques/<slug>` per slug of front-api
@@ -594,7 +594,13 @@ Every downstream call should be wrapped in a thin service that:
   share the rank), each with its mean ImpactScore on 20; a brand links to `/marques/<slug>` only with the slug the api
   gives, never one built from its name, and stays plain text without it. Flag off, the page fetches nothing; a failed
   or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
-  `docs/business/ranking-and-listing-disclosure.md`.
+  `docs/business/ranking-and-listing-disclosure.md`. The product page links its brand on a "Marque :" line under the h1
+  (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. A page that links to
+  `/marques` reads `useBrandPagesEnabled()` (flag on and French edition).
+- Time limit of a front-api call a page can do without: `AbortSignal.timeout()` on the generated client, in the service
+  (`BRAND_RANKING_TIMEOUT_MS`), not `timeout` on the page's `$fetch('/api/...')`: during SSR Nitro calls the route in
+  process and ignores the signal. The route answers 503, so the HTML without the block is not cached; the page calls it
+  with `retry: 0`, since ofetch sends a GET again after a 503.
 - Indexability (GOU-4662, CTO rule): a page served (200) is a brand rated in at least one enabled vertical, hence
   indexable; front-api answers 404 for any other brand. No intermediate `noindex` state: the page sets no `robots`
   meta. The canonical is absolute, `useCanonicalUrl('/marques/<slug>')` with the slug **returned by front-api**
@@ -658,7 +664,7 @@ Every downstream call should be wrapped in a thin service that:
   - conflicting notes of the brand for the same family;
   - a brand excluded only by the api property `impactscore.brand-reliability-excluded-brands`;
   - a TV of the LED or OLED family the brand is not rated in.
-- Never on this page: factory, distance, visitor geolocation, link from the product page (decisions of 02/12).
+- Never on this page: factory, distance, visitor geolocation (decisions of 02/12).
 
 ## Plausible return-visit marker (GOU-3241)
 

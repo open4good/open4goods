@@ -45,7 +45,7 @@
       </v-card>
 
       <section
-        v-for="section in SECTIONS"
+        v-for="section in sections"
         :id="section.id"
         :key="section.id"
         class="ranking-policy-page__section"
@@ -95,6 +95,7 @@
 import { computed } from 'vue'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
+import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
 import {
   normalizeLocale,
   resolveLocalizedRoutePath,
@@ -110,7 +111,7 @@ definePageMeta({
   name: 'ranking-and-listing',
 })
 
-const RANKING_POLICY_UPDATED_AT = '2026-12-22'
+const RANKING_POLICY_UPDATED_AT = '2026-12-23'
 
 const SUMMARY_ITEM_KEYS = [
   'defaultSort',
@@ -135,6 +136,7 @@ const SECTIONS = [
     id: 'default-sort',
     paragraphs: ['p1', 'p2', 'p3', 'hubTop'],
   },
+  { key: 'brands', id: 'brands', paragraphs: ['p1', 'p2'] },
   {
     key: 'otherSorts',
     id: 'other-sorts',
@@ -157,6 +159,12 @@ const SECTIONS = [
 
 const { t, locale } = useI18n()
 const requestURL = useRequestURL()
+
+// The brand ranking is described only where the site shows it (GOU-4664).
+const brandPagesEnabled = useBrandPagesEnabled()
+const sections = computed(() =>
+  SECTIONS.filter(({ key }) => key !== 'brands' || brandPagesEnabled)
+)
 
 const currentLocale = computed(() => normalizeLocale(locale.value))
 

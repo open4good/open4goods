@@ -9,6 +9,14 @@ import type { DomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
+ * Time limit of the brand ranking call. The page of the category renders without
+ * the block rather than waiting for the Elasticsearch aggregation of a cold cache,
+ * which goes on in front-api and fills it. The route then answers 5xx, so that the
+ * HTML without the block is not cached (GOU-4664).
+ */
+export const BRAND_RANKING_TIMEOUT_MS = 2500
+
+/**
  * Brand pages service (GOU-3433, lot 1): reads `GET /brands/{slug}` of
  * front-api, `GET /brands/slugs` for the sitemap (GOU-4663) and `GET /brands?verticalId=` for the
  * brands of a category (GOU-4664). Server only, like every backend client.
@@ -53,13 +61,16 @@ export const useBrandsService = (domainLanguage: DomainLanguage) => {
   const getBrandRanking = async (
     verticalId: string
   ): Promise<BrandRankingDto> =>
-    resolveApi().getBrandRanking({
-      verticalId,
-      domainLanguage:
-        domainLanguage === 'fr'
-          ? GetBrandRankingDomainLanguageEnum.Fr
-          : GetBrandRankingDomainLanguageEnum.En,
-    })
+    resolveApi().getBrandRanking(
+      {
+        verticalId,
+        domainLanguage:
+          domainLanguage === 'fr'
+            ? GetBrandRankingDomainLanguageEnum.Fr
+            : GetBrandRankingDomainLanguageEnum.En,
+      },
+      { signal: AbortSignal.timeout(BRAND_RANKING_TIMEOUT_MS) }
+    )
 
   return { getBrand, getBrandSlugs, getBrandRanking }
 }

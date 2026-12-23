@@ -15,6 +15,8 @@ import {
 } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { createCsrfFetch } from '~/utils/_csrf-fetch'
+import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
 import type {
   BrandRankingDto,
   VerticalConfigFullDto,
@@ -769,6 +771,62 @@ describe('Category ecosystem Impact Score page', () => {
       expect(brandRankingFetch).toHaveBeenCalled()
       expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
       expect(wrapper.findAll('.sticky-nav-stub__item')).toHaveLength(4)
+    })
+
+    it('hides the block after a single call when front-api is too slow', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      brandRankingFetch.mockClear()
+      brandRankingFetch.mockImplementation(() => {
+        throw createH3Error({ statusCode: 503, statusMessage: 'TIMEOUT' })
+      })
+
+      const wrapper = await mountPage()
+      await flushPromises()
+
+      expect(brandRankingFetch).toHaveBeenCalledOnce()
+      expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
+    })
+
+    // app/plugins/csrf-fetch.ts replaces globalThis.$fetch on each SSR render: the HTML
+    // without the block is cached unless its own render is the one marked as degraded.
+    it('marks its own render as degraded when another one starts meanwhile', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      brandRankingFetch.mockImplementation(() => {
+        throw createH3Error({ statusCode: 503, statusMessage: 'TIMEOUT' })
+      })
+      const nuxtApp = useNuxtApp()
+      const initialFetch = nuxtApp.$fetch
+      const initialGlobalFetch = globalThis.$fetch
+      const ownContext: Record<string, unknown> = {}
+      const otherContext: Record<string, unknown> = {}
+      const startRender = (context: Record<string, unknown>) => {
+        const renderFetch = createCsrfFetch({
+          isServer: true,
+          readCookie: () => null,
+          writeCookie: () => {},
+          getServerContext: () => context,
+        }) as typeof globalThis.$fetch
+        globalThis.$fetch = renderFetch
+        return renderFetch
+      }
+
+      try {
+        nuxtApp.$fetch = startRender(ownContext)
+        selectCategoryBySlugMock.mockImplementationOnce(async () => {
+          startRender(otherContext)
+          return categoryFixture
+        })
+
+        const wrapper = await mountPage()
+        await flushPromises()
+
+        expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
+        expect(ownContext[HTML_CACHE_DEGRADED_CONTEXT_KEY]).toBe(true)
+        expect(otherContext).toEqual({})
+      } finally {
+        nuxtApp.$fetch = initialFetch
+        globalThis.$fetch = initialGlobalFetch
+      }
     })
 
     it('hides the block when no ranked brand has a page', async () => {
