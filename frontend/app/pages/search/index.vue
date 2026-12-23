@@ -232,17 +232,14 @@
 
               <CategoryResultsToolbar
                 desktop-breakpoint="md"
-                compact
                 :results-count="rightColumnResultsCount"
                 :view-mode="viewMode"
                 :sort-items="sortItems"
                 :sort-field="sortField"
                 :sort-order="sortOrder"
-                :search-term="searchTerm"
                 :show-filters-button="true"
                 :filters-count="activeFilters.length"
                 @toggle-filters="filtersOpen = true"
-                @update:search-term="searchTerm = $event"
                 @update:sort-field="sortField = $event"
                 @update:sort-order="sortOrder = $event"
                 @update:view-mode="viewMode = $event"
@@ -304,7 +301,7 @@
                 @update:model-value="onPageChange"
               />
 
-              <!-- The compact bar drops the ranking criteria link (art. D111-6 C. conso): under the list. -->
+              <!-- The bar has no ranking criteria link (art. D111-6 C. conso): under the list. -->
               <CategoryResultsNote />
             </section>
           </v-col>

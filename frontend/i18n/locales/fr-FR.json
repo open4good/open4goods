@@ -773,10 +773,6 @@
         "storage": "Stockage",
         "volume": "Volume"
       },
-      "navigation": {
-        "next": "Défiler vers les filtres rapides suivants",
-        "previous": "Défiler vers les filtres rapides précédents"
-      },
       "operator": {
         "greaterThan": "≥ {value}",
         "lowerThan": "≤ {value}",
@@ -962,7 +958,6 @@
         "one": "{count} produit",
         "other": "{count} produits"
       },
-      "searchPlaceholder": "Rechercher des produits",
       "sort": {
         "fields": {
           "brand": "Marque",
@@ -984,7 +979,6 @@
       "sortOrderAsc": "Ordre croissant",
       "sortOrderDesc": "Ordre décroissant",
       "tooltips": {
-        "search": "Rechercher parmi ces produits",
         "sortAscending": "Trier les produits du plus bas au plus haut",
         "sortDescending": "Trier les produits du plus haut au plus bas",
         "sortField": "Modifier le critère de tri des produits",

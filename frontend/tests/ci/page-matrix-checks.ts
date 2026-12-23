@@ -755,7 +755,7 @@ const banner = async ({ page, path, width }: Visit) => {
  * the banner padding still sets the edge, as before: 16 px, then 24 px from 960 px. The category content (filters,
  * grid) shares the column (GOU-4020), as the content container of the PageHeader and ImpactScore pages and the
  * rated grid of `/categories` (GOU-4833), all `.page-column`, from 1145 px, Vuetify's lg breakpoint (GOU-4021).
- * Two pages are full width (choice B of GOU-4593): the category page v2 (GOU-4714, on by default since GOU-4715)
+ * Two pages are full width (choice B of GOU-4593): the category page (GOU-4714)
  * and the search page (GOU-4709); their edge is the banner padding at every width. Fails when a block of the banner, or from
  * 1 216 px the content of the page, is more than 1 px off that edge, or when the page scrolls sideways.
  */
@@ -763,7 +763,7 @@ const COLUMN_WIDTH = 1200
 const COLUMN_GUTTER = 16
 // Fluid content, no page column: comparison table.
 const FLUID_CONTENT_PAGES = ['/comparer']
-// Full width: the page column is the window (`--layout-content-max-width: 100vw`). Category page v2 (GOU-4715)
+// Full width: the page column is the window (`--layout-content-max-width: 100vw`). Category page (GOU-4714)
 // and search page (GOU-4709).
 const FULL_WIDTH_PAGES = ['/televiseurs', '/rechercher?q=lave-linge']
 const BANNER_BLOCKS = [

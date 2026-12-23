@@ -301,16 +301,8 @@ describe('search page', () => {
           categoryLinkAria: 'Voir la catégorie Lave-linge',
         }),
       ])
-      // Compact bar: no list search nor ranking link, which moves under the last list.
-      expect(wrapper.find('.category-results-toolbar--compact').exists()).toBe(
-        true
-      )
-      expect(
-        wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
-      ).toBe(false)
-      expect(
-        wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
-      ).toBe(false)
+      // The ranking link is under the last list, not in the bar.
+      expect(wrapper.find('.category-results-toolbar').exists()).toBe(true)
       expect(wrapper.get(notes).attributes('href')).toBe(
         '/classement-et-referencement'
       )

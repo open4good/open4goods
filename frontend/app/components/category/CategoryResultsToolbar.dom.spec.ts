@@ -1,13 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h } from 'vue'
 
 import CategoryResultsToolbar from './CategoryResultsToolbar.vue'
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string) => key,
-    locale: ref('fr-FR'),
   }),
 }))
 
@@ -97,26 +96,6 @@ const VSelectStub = defineComponent({
   },
 })
 
-const VTextFieldStub = defineComponent({
-  name: 'VTextField',
-  props: {
-    modelValue: { type: String, default: '' },
-  },
-  emits: ['update:modelValue'],
-  setup(props, { attrs, emit }) {
-    return () =>
-      h('input', {
-        ...attrs,
-        class: [
-          'v-text-field-stub',
-          resolveClassList((attrs as Record<string, unknown>).class),
-        ].join(' '),
-        value: props.modelValue,
-        onInput: () => emit('update:modelValue', 'query'),
-      })
-  },
-})
-
 const VTooltipStub = defineComponent({
   name: 'VTooltip',
   setup(_, { slots }) {
@@ -155,16 +134,6 @@ const VProgressLinearStub = defineComponent({
   },
 })
 
-const NuxtLinkStub = defineComponent({
-  name: 'NuxtLink',
-  props: {
-    to: { type: String, default: '' },
-  },
-  setup(props, { attrs, slots }) {
-    return () => h('a', { ...attrs, href: props.to }, slots.default?.())
-  },
-})
-
 const CategoryResultsCountStub = defineComponent({
   name: 'CategoryResultsCount',
   props: {
@@ -189,7 +158,6 @@ describe('CategoryResultsToolbar', () => {
         ],
         sortField: 'price.minPrice.price',
         sortOrder: 'desc',
-        searchTerm: 'phone',
         showFiltersButton: true,
         filtersCount: 2,
         activeFiltersCount: 2,
@@ -199,14 +167,12 @@ describe('CategoryResultsToolbar', () => {
           VBtn: VBtnStub,
           VBtnToggle: VBtnToggleStub,
           VSelect: VSelectStub,
-          VTextField: VTextFieldStub,
           VTooltip: VTooltipStub,
           VIcon: VIconStub,
           VBadge: VBadgeStub,
           VChip: VChipStub,
           VProgressLinear: VProgressLinearStub,
           CategoryResultsCount: CategoryResultsCountStub,
-          NuxtLink: NuxtLinkStub,
         },
       },
     })
@@ -221,11 +187,8 @@ describe('CategoryResultsToolbar', () => {
     expect(wrapper.emitted('toggle-filters')).toHaveLength(1)
   })
 
-  it('emits search, sort, and view updates', async () => {
+  it('emits sort and view updates', async () => {
     const wrapper = mountComponent()
-
-    await wrapper.find('.v-text-field-stub').trigger('input')
-    expect(wrapper.emitted('update:searchTerm')?.[0]).toEqual(['query'])
 
     await wrapper.find('.v-select-stub').trigger('click')
     expect(wrapper.emitted('update:sortField')?.[0]).toEqual(['offersCount'])
@@ -287,21 +250,6 @@ describe('CategoryResultsToolbar', () => {
     expect(section.find('.active-filters-stub').exists()).toBe(true)
   })
 
-  it('links the sort control to the ranking and listing page (GOU-1995)', async () => {
-    const wrapper = mountComponent()
-    const link = wrapper.find('[data-testid="results-toolbar-ranking-link"]')
-
-    expect(link.exists()).toBe(true)
-    expect(link.attributes('href')).toBe('/classement-et-referencement')
-    expect(link.text()).toContain('category.products.rankingPolicyLink')
-
-    await wrapper.setProps({ showSort: false })
-
-    expect(
-      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
-    ).toBe(false)
-  })
-
   it('renders active filter count and loading state', async () => {
     const wrapper = mountComponent()
 
@@ -320,33 +268,10 @@ describe('CategoryResultsToolbar', () => {
     ).toBe(true)
   })
 
-  it('renders the default bar with its search field and ranking link', () => {
+  it('renders filters, count and sort on one line, without search nor link (GOU-4708)', () => {
     const wrapper = mountComponent()
 
-    expect(wrapper.classes()).not.toContain('category-results-toolbar--compact')
-    expect(
-      wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
-    ).toBe(true)
-    expect(
-      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
-    ).toBe(true)
-  })
-
-  it('renders the compact bar on one line without search nor ranking link (GOU-4708)', async () => {
-    const wrapper = mountComponent()
-    await wrapper.setProps({ compact: true })
-
-    expect(wrapper.classes()).toContain('category-results-toolbar--compact')
-    expect(
-      wrapper.find('[data-testid="results-toolbar-search-input"]').exists()
-    ).toBe(false)
-    expect(
-      wrapper.find('.category-results-toolbar__section--center').exists()
-    ).toBe(false)
-    expect(
-      wrapper.find('[data-testid="results-toolbar-ranking-link"]').exists()
-    ).toBe(false)
-
+    expect(wrapper.find('input, a').exists()).toBe(false)
     const left = wrapper.find('.category-results-toolbar__section--left')
     expect(
       left.find('[data-testid="results-toolbar-filter-button"]').exists()

@@ -896,10 +896,6 @@
         "storage": "Storage",
         "volume": "Volume"
       },
-      "navigation": {
-        "next": "Scroll next quick filters",
-        "previous": "Scroll previous quick filters"
-      },
       "operator": {
         "greaterThan": "≥ {value}",
         "lowerThan": "≤ {value}",
@@ -1080,7 +1076,6 @@
         "one": "{count} product",
         "other": "{count} products"
       },
-      "searchPlaceholder": "Search products",
       "sort": {
         "fields": {
           "brand": "Brand",
@@ -1102,7 +1097,6 @@
       "sortOrderAsc": "Ascending order",
       "sortOrderDesc": "Descending order",
       "tooltips": {
-        "search": "Search within these products",
         "sortAscending": "Sort products from lowest to highest",
         "sortDescending": "Sort products from highest to lowest",
         "sortField": "Change the field used to sort products",
