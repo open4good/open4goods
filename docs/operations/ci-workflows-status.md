@@ -151,6 +151,9 @@ déploiements déclenchent donc le contrôle.
   ajouter ses fiches. Le batch régénère `names.url.fr` : un slug qui dérive
   est suivi (ci-dessous) et signalé dans le rapport ; une fiche qui disparaît
   (404) ou part ailleurs se remplace dans ce fichier.
+  Choisir une fiche qui a un enregistrement EPREL : EPREL confirme sa
+  verticale, donc un changement de catégorie marchande ne déplace pas son URL
+  (GOU-4932).
 - **Redirections** (GOU-3604) : une 301 ou 308 est suivie, 3 sauts au plus,
   seulement vers le même site, le même préfixe de verticale
   (`/<verticalHomeUrl>/`) et le même EAN (chiffres en tête du dernier
