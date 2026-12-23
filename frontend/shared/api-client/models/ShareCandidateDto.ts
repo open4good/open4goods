@@ -52,9 +52,9 @@ export interface ShareCandidateDto {
    */
   bestPrice?: ProductAggregatedPriceDto
   /**
-   * Confidence score associated to the match
+   * Confidence of the match, a score between 0 and 1; null until a calibrated measure exists (a search relevance score is not a confidence)
    */
-  confidence?: number
+  confidence?: number | null
 }
 
 /**
@@ -87,7 +87,12 @@ export function ShareCandidateDtoFromJSONTyped(
       json['bestPrice'] == null
         ? undefined
         : ProductAggregatedPriceDtoFromJSON(json['bestPrice']),
-    confidence: json['confidence'] == null ? undefined : json['confidence'],
+    confidence:
+      json['confidence'] === undefined
+        ? undefined
+        : json['confidence'] === null
+          ? null
+          : json['confidence'],
   }
 }
 

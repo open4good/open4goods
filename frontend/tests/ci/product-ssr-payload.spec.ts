@@ -68,7 +68,11 @@ test('the product page payload keeps the vertical config and the release body ou
   expect(rawPayload).toBeDefined()
   const payload = decodePayload(JSON.parse(rawPayload!))
 
-  expect(payload.data['product-8718863041000']).toBeDefined()
+  // The slug of the brand page survives to the payload, for the link under the h1 (GOU-4664).
+  expect(payload.data['product-8718863041000']).toMatchObject({
+    identity: { brandSlug: 'philips' },
+  })
+  expect(html).toContain('href="/marques/philips"')
   expect(payload.state['$scategories-current'] ?? null).toBeNull()
   // The footer badge reads the name only; the notes come from the build (`reports/releases`).
   expect(payload.data['latest-release']).toEqual({

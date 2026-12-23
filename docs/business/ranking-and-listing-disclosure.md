@@ -51,15 +51,23 @@ The ImpactScore page of a category (`/<category>/ecoscore`, section "Marques
 notees dans cette categorie", `CategoryBrandRanking.vue`, GOU-4664) lists the
 brands of the category from front-api `GET /brands?verticalId=`, in its order.
 A brand's score is the mean ImpactScore of its rated products in the category,
-rounded to two decimals; only brands with at least `minRatedProducts` rated
-products (5) are listed. Brands are ordered by that score, descending, then by
-name; equal scores share the rank and the next rank is skipped (1, 2, 2, 4).
+rounded to two decimals. Only the products the category page lists count
+(`SearchService.verticalProductsQuery`: at least one offer, updated recently,
+not excluded), so a rated product without offer is left out. Only brands with
+at least `minRatedProducts` (5) of these products are listed. Brands are
+ordered by that score, descending, then by name; equal scores share the rank
+and the next rank is skipped (1, 2, 2, 4).
+The page shows the score with its two decimals, the precision of the ranking.
 No commission, programme or merchant takes part. Each brand links to its page
 only through the slug front-api gives.
 
-The block is behind `brandPagesEnabled` (beta only). The public page does not
-describe it yet: the pull request that turns the flag on in production adds
-it to the page texts and updates `RANKING_POLICY_UPDATED_AT`.
+The block is behind `brandPagesEnabled`, on in beta and, since 20/12/2026
+(GOU-4608), in production, and shown in the French edition only
+(`useBrandPagesEnabled`). The public page describes it in its "Classement des
+marques" section (`rankingPolicy.sections.brands`), rendered under the same
+condition: turning the flag off removes the block and its description together.
+The section states the threshold of 5 products: change it with
+`BrandScoreService.MIN_RATED_PRODUCTS`.
 
 ## The text describes the code
 
@@ -72,7 +80,7 @@ to one of these behaviours:
 | Default listing sort (ImpactScore, descending) | `frontend/app/utils/_category-initial-sort.ts`, `CategoryPage.vue` (`PRIMARY_SORT_STRATEGY`) |
 | Unrated products last, GTIN tie-break | `ProductController.sanitizeSort`, `SearchService.withStableTieBreak` (front-api) |
 | Top 5 of the category hubs: rated products of the default order, one line per model (brand and model normalized, capacity does not split), best ranked variant shown, order unchanged | `frontend/app/components/category/CategoryHubEditorial.vue`, `frontend/app/utils/_distinct-models.ts` |
-| Brands rated in a category (beta, `brandPagesEnabled`): mean ImpactScore of the brand's rated products, at least `minRatedProducts` of them, descending, then name, equal scores share the rank, no commission input | `BrandScoreService`, `BrandPageService.ranking` (front-api), `frontend/app/components/category/CategoryBrandRanking.vue` |
+| Brands rated in a category (`brandPagesEnabled`): mean ImpactScore of the brand's rated products listed on the category page (with an offer), at least `minRatedProducts` of them, descending, then name, equal scores share the rank, no commission input | `BrandScoreService`, `BrandPageService.ranking` (front-api), `frontend/app/components/category/CategoryBrandRanking.vue` |
 | Other sorts | `ProductDto.ProductDtoSortableFields`, `SearchService.resolveVerticalFields` |
 | Price used for sorting (lowest, new and used) | `PriceAggregationService.computeMinPrice` (api) |
 | Search relevance and suggestions | `SearchService.globalSearch`, `OFFER_NAMES_DENSITY_SCRIPT` |

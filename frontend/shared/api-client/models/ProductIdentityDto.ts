@@ -24,6 +24,10 @@ export interface ProductIdentityDto {
    */
   brand?: string
   /**
+   * Slug of the brand page (GET /brands/{slug}) of the product's canonical brand; null when that page does not answer 200 (brand without rated product in an enabled vertical, brand pages disabled)
+   */
+  brandSlug?: string | null
+  /**
    * Preferred model extracted from referential attributes
    */
   model?: string
@@ -75,6 +79,12 @@ export function ProductIdentityDtoFromJSONTyped(
   }
   return {
     brand: json['brand'] == null ? undefined : json['brand'],
+    brandSlug:
+      json['brandSlug'] === undefined
+        ? undefined
+        : json['brandSlug'] === null
+          ? null
+          : json['brandSlug'],
     model: json['model'] == null ? undefined : json['model'],
     bestName: json['bestName'] == null ? undefined : json['bestName'],
     randomModel: json['randomModel'] == null ? undefined : json['randomModel'],
@@ -105,6 +115,7 @@ export function ProductIdentityDtoToJSONTyped(
 
   return {
     brand: value['brand'],
+    brandSlug: value['brandSlug'],
     model: value['model'],
     bestName: value['bestName'],
     randomModel: value['randomModel'],

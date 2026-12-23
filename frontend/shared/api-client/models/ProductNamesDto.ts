@@ -48,7 +48,7 @@ export interface ProductNamesDto {
    */
   metaTitle?: string
   /**
-   * Backend-computed meta description (at most 160 characters): impact score out of 20, two key features and the price range of the current offers, each omitted when missing. Falls back to the stored product meta description when no product name is available.
+   * Backend-computed meta description (at most 160 characters): impact score out of 20 with the decimal separator of the language, key features (the last ones dropped first when too long) and the price range of the offers summarised by the JSON-LD AggregateOffer (the fresh offers of the headline offer's condition bucket), each omitted when missing. Falls back to the stored product meta description when no product name is available.
    */
   metaDescription?: string
   /**

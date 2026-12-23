@@ -596,6 +596,7 @@ import CategoryImpactBrandPart from '~/components/category/CategoryImpactBrandPa
 import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue'
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import { useCategories } from '~/composables/categories/useCategories'
+import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
 import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
@@ -614,6 +615,10 @@ definePageMeta({ lazy: true })
 
 const route = useRoute()
 const requestURL = useRequestURL()
+// Client of this request, captured before the first `await`: another SSR render
+// replaces `globalThis.$fetch` meanwhile, and a failed call would then mark that
+// render as degraded instead of this one (GOU-4664).
+const { $fetch: csrfFetch } = useNuxtApp()
 const { t, locale } = useI18n()
 const display = useDisplay()
 
@@ -733,8 +738,11 @@ try {
 }
 
 // Brands rated in the category (GOU-4664), linked to their page. Off with
-// brandPagesEnabled, nothing is fetched; a failure hides the block, never the page.
-const brandPagesEnabled = Boolean(useRuntimeConfig().public.brandPagesEnabled)
+// brandPagesEnabled or outside the French edition, nothing is fetched; a failure
+// hides the block, never the page. The time limit is on the front-api call of the
+// route (BRAND_RANKING_TIMEOUT_MS): a `timeout` here has no effect during SSR, where
+// Nitro calls the route in process and ignores the abort signal.
+const brandPagesEnabled = useBrandPagesEnabled()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
 type CategoryBrandRankingData = {
@@ -752,9 +760,11 @@ const { data: brandRanking } =
       }
 
       try {
-        const ranking = await $fetch<BrandRankingDto>('/api/brands', {
+        const ranking = await csrfFetch<BrandRankingDto>('/api/brands', {
           query: { verticalId },
           headers: requestHeaders,
+          // ofetch sends a GET again after a 503: that would double the time limit.
+          retry: 0,
         })
         return {
           minRatedProducts: ranking.minRatedProducts ?? null,
