@@ -50,6 +50,7 @@ const useMetriksFetch = <T>(
   key: string,
   enabled: Ref<boolean>
 ) => {
+  // eslint-disable-next-line no-restricted-globals -- never called on the server (`server: false`)
   const response = useFetch<T>(url, {
     key,
     server: false,

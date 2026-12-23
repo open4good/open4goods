@@ -23,7 +23,6 @@ mockNuxtImport('useRoute', () => () => ({
   query: {},
   hash: '',
 }))
-mockNuxtImport('useRequestFetch', () => () => requestFetchMock)
 mockNuxtImport('navigateTo', () => vi.fn())
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: () => ({
@@ -160,6 +159,7 @@ describe('ProductPage, label of the brand criterion (GOU-4469)', () => {
   beforeEach(() => {
     // The product is cached under its GTIN by useAsyncData.
     clearNuxtData()
+    useNuxtApp().$fetch = requestFetchMock as unknown as typeof $fetch
     requestFetchMock.mockReset()
     selectCategoryBySlugMock.mockReset()
     selectCategoryBySlugMock.mockResolvedValue(CATEGORY)

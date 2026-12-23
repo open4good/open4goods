@@ -1,5 +1,9 @@
 import { CSRF_COOKIE_NAME } from '~~/shared/utils/csrf'
 import {
+  RENDER_FETCH_CONTEXT_KEY,
+  type RenderFetchSlot,
+} from '~~/shared/utils/render-fetch'
+import {
   buildCsrfCookie,
   createCsrfFetch,
   readCookieValue,
@@ -34,7 +38,17 @@ export default defineNuxtPlugin(nuxtApp => {
   // An ofetch instance, like Nuxt's own $fetch: Nitro's type only adds the
   // response types of the server routes.
   const typedCsrfFetch = csrfFetch as typeof globalThis.$fetch
-  globalThis.$fetch = typedCsrfFetch
+  if (import.meta.server) {
+    // Never `globalThis.$fetch`, which other renders use at the same time: `server/plugins/render-fetch.ts` sends
+    // the bare `$fetch` calls of this render to this client (GOU-4961).
+    const slot = nuxtApp.ssrContext?.event.context[RENDER_FETCH_CONTEXT_KEY] as
+      RenderFetchSlot | undefined
+    if (slot) {
+      slot.client = typedCsrfFetch
+    }
+  } else {
+    globalThis.$fetch = typedCsrfFetch
+  }
   nuxtApp.$fetch = typedCsrfFetch
 })
 

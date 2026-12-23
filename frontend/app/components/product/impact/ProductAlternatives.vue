@@ -125,9 +125,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, n } = useI18n()
-// CSRF-aware client of this request (plugins/csrf-fetch.ts). Captured at setup:
-// globalThis.$fetch is swapped on every SSR request, so it may belong to a
-// concurrent render once the relaxation loop has awaited (GOU-1226).
+// CSRF-aware client of this request (plugins/csrf-fetch.ts).
 const { $fetch: csrfFetch } = useNuxtApp()
 
 const hasInteracted = ref(false)

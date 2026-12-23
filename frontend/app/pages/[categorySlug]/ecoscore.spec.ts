@@ -28,7 +28,10 @@ const brandRankingFetch = vi.hoisted(() => vi.fn())
 registerEndpoint('/api/brands', (event: H3Event) =>
   brandRankingFetch(getQuery(event))
 )
-const impactScoreStatsMock = vi.fn()
+const impactScoreStatsMock = vi.hoisted(() => vi.fn())
+registerEndpoint('/api/categories/tv/impact-score-stats', () =>
+  impactScoreStatsMock()
+)
 const useSeoMetaMock = vi.hoisted(() => vi.fn())
 const mdAndDown = ref(false)
 const localeRef = ref('en-US')
@@ -184,7 +187,6 @@ mockNuxtImport(
   () => () => new URL(`https://example.com${route.fullPath}`)
 )
 mockNuxtImport('useSeoMeta', () => useSeoMetaMock)
-mockNuxtImport('useRequestFetch', () => () => impactScoreStatsMock)
 mockNuxtImport(
   'createError',
   () => (input: { statusMessage?: string } & Record<string, unknown>) => {
@@ -492,9 +494,7 @@ describe('Category ecosystem Impact Score page', () => {
       'Display criterion utility'
     )
 
-    expect(impactScoreStatsMock).toHaveBeenCalledWith(
-      '/api/categories/tv/impact-score-stats'
-    )
+    expect(impactScoreStatsMock).toHaveBeenCalledOnce()
     expect(wrapper.find('[data-test="impact-method"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-test="coverage"] li')).toHaveLength(3)
     expect(wrapper.findAll('[data-test="distribution"] li')).toHaveLength(5)
@@ -787,8 +787,7 @@ describe('Category ecosystem Impact Score page', () => {
       expect(wrapper.find('#category-impact-brands').exists()).toBe(false)
     })
 
-    // app/plugins/csrf-fetch.ts replaces globalThis.$fetch on each SSR render: the HTML
-    // without the block is cached unless its own render is the one marked as degraded.
+    // The HTML without the block is cached unless its own render is the one marked as degraded.
     it('marks its own render as degraded when another one starts meanwhile', async () => {
       useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockImplementation(() => {

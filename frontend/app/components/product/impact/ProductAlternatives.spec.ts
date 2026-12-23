@@ -74,8 +74,7 @@ describe('ProductAlternatives', () => {
   })
 
   const fetchMock = vi.fn()
-  // globalThis.$fetch is swapped on every SSR request: the component must use
-  // the client of its own nuxtApp (GOU-1226).
+  // The component must use the client of its own nuxtApp (GOU-1226).
   const globalFetchMock = vi.fn(() =>
     Promise.reject(new Error('globalThis.$fetch must not be used'))
   )

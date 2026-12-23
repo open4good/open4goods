@@ -377,7 +377,6 @@ const ProductVigilanceSection = defineAsyncComponent(
 
 const route = useRoute()
 const requestURL = useRequestURL()
-const requestFetch = useRequestFetch()
 const domainHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const runtimeConfig = useRuntimeConfig()
 // Gates the whole "Poser ma question" section, so a disabled flag leaves no empty flex item.
@@ -469,7 +468,7 @@ const {
   async () => {
     productLoadError.value = null
     try {
-      return await requestFetch<ProductDto>(`/api/products/${gtin}`, {
+      return await csrfFetch<ProductDto>(`/api/products/${gtin}`, {
         query: { include: PRODUCT_COMPONENTS },
         headers: domainHeaders,
       })
