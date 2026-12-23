@@ -615,6 +615,10 @@ definePageMeta({ lazy: true })
 
 const route = useRoute()
 const requestURL = useRequestURL()
+// Client of this request, captured before the first `await`: another SSR render
+// replaces `globalThis.$fetch` meanwhile, and a failed call would then mark that
+// render as degraded instead of this one (GOU-4664).
+const { $fetch: csrfFetch } = useNuxtApp()
 const { t, locale } = useI18n()
 const display = useDisplay()
 
@@ -756,7 +760,7 @@ const { data: brandRanking } =
       }
 
       try {
-        const ranking = await $fetch<BrandRankingDto>('/api/brands', {
+        const ranking = await csrfFetch<BrandRankingDto>('/api/brands', {
           query: { verticalId },
           headers: requestHeaders,
           // ofetch sends a GET again after a 503: that would double the time limit.

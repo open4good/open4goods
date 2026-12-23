@@ -4507,7 +4507,7 @@
       },
       "brands": {
         "title": "Classement des marques",
-        "p1": "Sur la page Impact Score d'une catégorie, la liste \"Marques notées dans cette catégorie\" classe les marques selon leur score, du plus élevé au plus bas. Le score d'une marque est la moyenne de l'Impact Score de ses produits notés dans la catégorie, arrondie à deux décimales. Une marque y figure à partir de 5 produits notés.",
+        "p1": "Sur la page Impact Score d'une catégorie, la liste \"Marques notées dans cette catégorie\" classe les marques selon leur score, du plus élevé au plus bas. Le score d'une marque est la moyenne de l'Impact Score de ses produits notés dans la catégorie et proposés par au moins un marchand référencé, arrondie à deux décimales. Une marque y figure à partir de 5 de ces produits.",
         "p2": "Deux marques au même score partagent le même rang et sont présentées par ordre alphabétique. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce classement."
       },
       "otherSorts": {

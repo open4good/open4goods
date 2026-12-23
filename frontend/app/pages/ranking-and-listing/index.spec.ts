@@ -150,6 +150,8 @@ describe('ranking and listing page (GOU-1995)', () => {
           frMessages[`rankingPolicy.sections.brands.${paragraph}`]
         )
       }
+      // Same products as the category page: `SearchService.verticalProductsQuery`.
+      expect(text).toContain('proposés par au moins un marchand référencé')
     })
 
     it('is not described while they are off', async () => {
