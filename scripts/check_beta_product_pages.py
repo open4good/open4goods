@@ -27,6 +27,10 @@ Before the check, ``--wait-timeout`` seconds at most are spent waiting for the f
 200 (services restarting after the deploy). Requests are sequential and spaced by ``--delay``
 seconds; a 403 or 429 stops the run instead of retrying.
 
+Another deploy may restart the services during the check (GOU-4973): a 5xx or a failed connection is
+retried for ``--retry-timeout`` seconds at most, a budget shared by the whole run. An answer that
+recovers is listed in the report; one that lasts longer than the budget fails its page.
+
 The protected beta is reached with the secrets of the ``beta`` GitHub Environment (GOU-3902):
 ``BETA_ACCESS_TOKEN`` is sent as the ``X-Nudger-Beta-Access`` header (the beta no longer accepts Basic
 auth, GOU-3905). The value is never printed. With ``--require-auth`` and the variable unset, the run fails
@@ -258,6 +262,41 @@ def wait_until_ready(
         sleep(interval)
 
 
+class RetryingFetch:
+    """Retries a 5xx or a failed connection, within ``budget`` seconds of waiting shared by all the requests of the run."""
+
+    def __init__(
+        self,
+        fetch: Fetch,
+        budget: float,
+        interval: float,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._fetch = fetch
+        self._remaining = budget
+        self._interval = interval
+        self._sleep = sleep
+        self._clock = clock
+        self.recovered: dict[str, str] = {}
+
+    def __call__(self, url: str) -> Response:
+        response = first = self._fetch(url)
+        while self._transient(response) and self._remaining >= self._interval:
+            print(f"Retrying {url}: {response.status or response.error} ({self._remaining:.0f} s left)", flush=True)
+            started = self._clock()
+            self._sleep(self._interval)
+            response = self._fetch(url)
+            self._remaining -= max(self._interval, self._clock() - started)
+        if self._transient(first) and not self._transient(response):
+            self.recovered[url] = f"HTTP {first.status}" if first.status else str(first.error)
+        return response
+
+    @staticmethod
+    def _transient(response: Response) -> bool:
+        return response.status is None or response.status >= 500
+
+
 def _vertical_prefix(path: str) -> str | None:
     """``/<verticalHomeUrl>/`` of a product path, ``None`` when the path has a single segment."""
     segments = path.split("/")
@@ -350,7 +389,9 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
-def report(base_url: str, results: list[CheckResult], stopped: str | None = None) -> str:
+def report(
+    base_url: str, results: list[CheckResult], stopped: str | None = None, recovered: dict[str, str] | None = None
+) -> str:
     failures = [result for result in results if not result.ok]
     warned = [result for result in results if result.ok and result.warnings]
     summary = f"{len(results)} page(s) checked on {base_url}: {len(results) - len(failures)} OK, {len(failures)} failing."
@@ -390,6 +431,16 @@ def report(base_url: str, results: list[CheckResult], stopped: str | None = None
             lines.append(
                 f"| {result.page.vertical} | `{_cell(result.page.path)}` | redirected to `{_cell(result.redirected_to)}` |"
             )
+    if recovered:
+        lines += [
+            "",
+            f"{len(recovered)} request(s) answered only after a retry (services restarting during the check?):",
+            "",
+            "| Page | First answer |",
+            "| --- | --- |",
+        ]
+        for url, first in recovered.items():
+            lines.append(f"| `{_cell(url.removeprefix(base_url))}` | {_cell(first)} |")
     return "\n".join(lines) + "\n"
 
 
@@ -409,6 +460,10 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
     parser.add_argument("--delay", type=float, default=0.5, help="Seconds between two checked pages.")
     parser.add_argument("--wait-timeout", type=float, default=0.0, help="Seconds to wait for the first page.")
     parser.add_argument("--wait-interval", type=float, default=15.0, help="Seconds between two readiness probes.")
+    parser.add_argument(
+        "--retry-timeout", type=float, default=0.0, help="Seconds of retries on a 5xx, shared by all the pages."
+    )
+    parser.add_argument("--retry-interval", type=float, default=10.0, help="Seconds between two retries.")
     parser.add_argument(
         "--require-auth",
         action="store_true",
@@ -437,8 +492,9 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None, sleep=time.s
                 stopped = f"HTTP 401 on {pages[0].path}: set {ACCESS_TOKEN_ENV} (beta access)"
             publish(report(base_url, [], stopped))
             return 1
-    results, stopped = check_pages(base_url, pages, fetch, args.delay, sleep)
-    publish(report(base_url, results, stopped))
+    retrying = RetryingFetch(fetch, args.retry_timeout, args.retry_interval, sleep)
+    results, stopped = check_pages(base_url, pages, retrying, args.delay, sleep)
+    publish(report(base_url, results, stopped, retrying.recovered))
     return 0 if not stopped and all(result.ok for result in results) else 1
 
 

@@ -222,6 +222,18 @@ jobs:
                         if name in {"src", "href"} and value and "/_nuxt/" in value:
                             self.assets.add(value)
 
+            # A Beta Build may restart front-api during this check: a page that answers 5xx is retried until this
+            # deadline, shared by all the pages (GOU-4973).
+            deadline = time.monotonic() + 300
+
+            def fetch_page(url, delay=5):
+                while True:
+                    status, headers, body = fetch(url, attempts=12, delay=delay)
+                    if status < 500 or time.monotonic() + delay > deadline:
+                        return status, headers, body
+                    print(f"Waiting for {url}: HTTP {status}")
+                    time.sleep(delay)
+
             def fetch(url, attempts=1, delay=2):
                 request = urllib.request.Request(url, headers={"User-Agent": "open4goods-post-publish-asset-check/1.0"})
                 last_error = None
@@ -242,7 +254,7 @@ jobs:
             failures = []
             checked = 0
             for page in pages:
-                status, _, body = fetch(page, attempts=12, delay=5)
+                status, _, body = fetch_page(page)
                 if status >= 400:
                     failures.append((status, page, {}, "page failed"))
                     continue
@@ -300,9 +312,10 @@ jobs:
 
       - name: Check product pages on Beta (HTTP, JSON-LD, AggregateOffer.lowPrice)
         # Waits 10 min at most for the first page (services restarting), then checks every page before the
-        # verdict; the failures table is in the job summary.
+        # verdict; the failures table is in the job summary. The other workflow may restart the services during
+        # the check: a 5xx is retried, for 5 min at most over the whole run (GOU-4973).
         env:
           BETA_ACCESS_TOKEN: ${{ secrets.BETA_ACCESS_TOKEN }}
         run: >-
           python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
-          --wait-timeout 600 --require-auth
+          --wait-timeout 600 --retry-timeout 300 --require-auth
