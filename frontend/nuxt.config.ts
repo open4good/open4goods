@@ -899,7 +899,7 @@ export default defineNuxtConfig({
       }
     },
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
-    // A module behind a feature flag is not prefetched on every page (GOU-4007).
+    // The modules of `UNPREFETCHED_DYNAMIC_IMPORTS` are not prefetched on every page (GOU-4007).
     'build:manifest'(manifest) {
       stripHeavyChunkPreloads(manifest)
       stripUnprefetchedDynamicImports(manifest)
