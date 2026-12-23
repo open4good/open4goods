@@ -353,7 +353,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
   Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
   module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
-  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (212 KB gzip) and
+  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (215 KB gzip) and
   `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
   when an icon of the server HTML changes its path, or on a hydration message.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for

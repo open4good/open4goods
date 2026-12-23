@@ -7,15 +7,18 @@
  * entry: every page adds its route record to the entry, so a budget set at the measured
  * size blocks any new page (the /assistant-ia page added 0.5 KB, ADR 0022), while a
  * regression of the GOU-2698 kind is hundreds of KB. GOU-4343 moved the `mdi-*` icon table and
- * the @mdi/js paths of the pages out of the entry (246.9 KB to 209.5 KB): a budget over 212 KB
- * would let them come back unnoticed.
+ * the @mdi/js paths of the pages out of the entry (246.9 KB to 209.5 KB): their return adds about
+ * 37 KB, far over the headroom, and tests/ci/mdi-icon-hydration.spec.ts looks for the table itself.
+ * GOU-4902 raised the budget from 212 KB to 215 KB: @nuxtjs/i18n 10.8 and vue-i18n 11.5 add 3.8 KB
+ * (208.7 KB to 212.5 KB) of library runtime, first the HTML sanitizer of @intlify/shared. The client
+ * needs the message compiler (no `dropMessageCompiler`): it receives the messages as plain text.
  *
  * Usage: node scripts/check-entry-chunk-size.mjs [budgetKb]
  */
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const BUDGET_KB = Number(process.argv[2] ?? 212)
+const BUDGET_KB = Number(process.argv[2] ?? 215)
 const manifest = readFileSync(
   new URL('../.output/server/chunks/virtual/precomputed.mjs', import.meta.url),
   'utf8'
