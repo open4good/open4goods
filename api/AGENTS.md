@@ -909,7 +909,8 @@ Propriétés `api.offer-expiry.*` (`OfferExpiryProperties`) :
 valeur liée : `off`, et le booléen YAML `off`, ne créent pas le bean ; rien ne tourne en `off`). Il tourne sur son
 propre exécuteur à un fil (`feedReadSweepScheduler`, GOU-4953), hors du `TaskScheduler` partagé ; ce bean n'est pas
 candidat à l'injection, pour que les autres `@Scheduled` gardent le partagé. À l'arrêt de l'api, le balayage en cours
-s'arrête à la page suivante sans rien enregistrer. Toutes les `sweep-interval` :
+s'arrête à la page suivante, ou à son écriture si elle échoue, sans rien enregistrer (GOU-4970). Toutes les
+`sweep-interval` :
 
 1. `settleReads()`, seul endroit qui règle les lectures (aussi à chaque page d'un balayage, qui peut être long).
 2. Pour chaque groupe dont la dernière passe complète (`expiredBefore`) est plus récente que son dernier balayage, **un**
