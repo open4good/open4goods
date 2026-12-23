@@ -129,6 +129,13 @@ final class CssTestFixtures {
         return o;
     }
 
+    /** An offer whose feed gives this delivery time in days, null when it gives none. */
+    static AggregatedPrice delivered(String datasource, double price, Integer days) {
+        AggregatedPrice o = offer(datasource, price);
+        o.setShippingTime(days);
+        return o;
+    }
+
     /** An eligible product: two merchants, image, title, valid GTIN, slug. */
     static Product product(AggregatedPrice... offers) {
         Product p = new Product();

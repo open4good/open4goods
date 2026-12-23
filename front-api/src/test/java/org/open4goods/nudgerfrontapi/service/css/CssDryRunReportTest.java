@@ -18,9 +18,12 @@ class CssDryRunReportTest {
         Map<String, CssDryRunReport.VerticalReport> verticals = new TreeMap<>();
         verticals.put("tv", new CssDryRunReport.VerticalReport(10, 3, tv,
                 new CssDryRunReport.ImageReport(1, 4, 2), new CssHeadlineStock(3, 2, 1, 0),
-                Map.of("shop-a.fr", 1L, "shop-b.fr", 2L)));
+                Map.of("shop-a.fr", 1L, "shop-b.fr", 2L),
+                Map.of("shop-a.fr", new CssHeadlineDelivery(1, 0, 0, 0, 0), "shop-b.fr",
+                        new CssHeadlineDelivery(1, 1, 1, 1, 1))));
         verticals.put("fridge", new CssDryRunReport.VerticalReport(5, 5, new EnumMap<>(CssExclusionReason.class),
-                null, new CssHeadlineStock(1, 4, 0, 0), Map.of("shop-a.fr", 4L)));
+                null, new CssHeadlineStock(1, 4, 0, 0), Map.of("shop-a.fr", 4L),
+                Map.of("shop-a.fr", new CssHeadlineDelivery(0, 5, 0, 0, 2))));
         CssDryRunReport report = new CssDryRunReport("2026-11-10T10:00:00Z", verticals);
 
         assertThat(report.examined()).isEqualTo(15);
@@ -31,6 +34,8 @@ class CssDryRunReportTest {
                 .contains("| fridge | 5 | 5 | - | - | - |")
                 .contains("| tv | 3 | 2 | 1 | 0 |").contains("| fridge | 1 | 4 | 0 | 0 |")
                 // Every vertical together, the heaviest source first
-                .endsWith("| shop-a.fr | 5 |\n| shop-b.fr | 2 |\n");
+                .contains("| shop-a.fr | 5 |\n| shop-b.fr | 2 |\n")
+                .endsWith("| shop-a.fr | 8 | 1 | 5 | 0 | 0 | 2 |\n| shop-b.fr | 5 | 1 | 1 | 1 | 1 | 1 |\n"
+                        + "| **All** | 13 | 2 | 6 | 1 | 1 | 3 |\n");
     }
 }

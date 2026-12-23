@@ -824,8 +824,8 @@ page read it.
   (`front.css.require-confirmed-stock` included when it is on), the report counts per vertical and by source
   (`datasourceName`) the headline offers of unknown delivery time, of 7 days or less, 8 to 14, 15 to 30 and more than
   30 days (`deliveryBySource`; `report.md` adds the verticals up). The counts are the same with
-  `front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days` set or not: the total of a source
-  is the number of products lost by listing it. `null` in a report written before them.
+  `front.css.excluded-headline-merchants` and `front.css.headline-max-shipping-days` set or not: with both off,
+  the total of a source is the number of products lost by listing it. `null` in a report written before them.
 - The sources are named by the dry run report (site editor endpoint and files of the host) and by the history and the
   log of the synchronisation on the host, never by Metriks.
 - **Before setting `front.css.excluded-headline-merchants` or `front.css.headline-max-shipping-days`**: read these
