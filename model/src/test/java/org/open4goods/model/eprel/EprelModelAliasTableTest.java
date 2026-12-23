@@ -172,4 +172,20 @@ class EprelModelAliasTableTest {
         assertThat(EprelModelAliasTable.words("Honor X5c Plus Dual SIM 4+256GB")).isEqualTo(
                 "honor x 5 c plus dual sim 4 256 gb");
     }
+
+    /** GOU-4694: a listed GTIN is excluded with or without leading zeros, an absent one never is. */
+    @Test
+    void excludedGtinsIgnoreLeadingZeros() {
+        EprelModelAliasTable table = new EprelModelAliasTable();
+        assertThat(table.excludes("9331522024887")).isFalse();
+
+        table.setExcludedGtins(List.of("9331522024887", "0190997043644"));
+
+        assertThat(table.excludes("9331522024887")).isTrue();
+        assertThat(table.excludes("09331522024887")).isTrue();
+        assertThat(table.excludes("190997043644")).isTrue();
+        assertThat(table.excludes("9331522024888")).isFalse();
+        assertThat(table.excludes(null)).isFalse();
+        assertThat(table.excludes("")).isFalse();
+    }
 }

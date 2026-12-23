@@ -88,7 +88,7 @@ accepted only if its model is equal to a product model (score 3) and the brands 
 - equal once the vertical `brandsAlias` applied (`AEG` → `Electrolux`);
 - in the same entry of `eprel-matching.brand-groups` (AEG/Electrolux; Bosch, Siemens, Balay, Gaggenau, Neff;
   Whirlpool, Hotpoint, Ariston, Indesit; Candy, Hoover, Rosieres; Brandt, Fagor, De Dietrich, Sauter;
-  Smart Tech/Smartek), a composite supplier such as `HOTPOINT/ARISTON` counting each of its brands;
+  Smart Tech/Smartek; Xiaomi, Redmi, POCO since GOU-4694), a composite supplier such as `HOTPOINT/ARISTON` counting each of its brands;
 - a catalogue brand listed in `eprel-matching.placeholder-brands` (`SUPERMERCHANT*`, `NON RENSEIGNE`, `OEM`).
 
 The tables default to `EprelMatchingProperties` and can be overridden in `application.yml`. The longer sibling search

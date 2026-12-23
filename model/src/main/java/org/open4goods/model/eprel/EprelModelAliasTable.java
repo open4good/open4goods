@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.util.ProductModelCandidateHelper;
 
 /**
@@ -71,6 +72,12 @@ public class EprelModelAliasTable
     private String source;
 
     private String checkedOn;
+
+    /**
+     * GTINs the table never resolves: a phone of another market sold under the exact name of a registered one, that
+     * no name can set apart (GOU-4694: Chinese Redmi Note 15 Pro+). Quoted digits, leading zeros ignored.
+     */
+    private List<String> excludedGtins = new ArrayList<>();
 
     private boolean enabled = true;
 
@@ -146,6 +153,19 @@ public class EprelModelAliasTable
                         || alias.otherModels().stream().anyMatch(other -> sameCode(compact, other)))
                 .map(EprelModelAlias::eprelModel)
                 .toList();
+    }
+
+    /**
+     * Tells whether the table must not resolve a product, whatever its titles.
+     *
+     * @param gtin GTIN of the product, with or without leading zeros
+     * @return true when the GTIN is listed in {@code excludedGtins}
+     */
+    public boolean excludes(String gtin)
+    {
+        String digits = StringUtils.stripStart(gtin, "0");
+        return StringUtils.isNotEmpty(digits)
+                && excludedGtins.stream().anyMatch(excluded -> digits.equals(StringUtils.stripStart(excluded, "0")));
     }
 
     /**
@@ -308,6 +328,19 @@ public class EprelModelAliasTable
     public void setCheckedOn(String checkedOn)
     {
         this.checkedOn = checkedOn;
+    }
+
+    /**
+     * @return GTINs the table never resolves, see {@link #excludes(String)}
+     */
+    public List<String> getExcludedGtins()
+    {
+        return excludedGtins;
+    }
+
+    public void setExcludedGtins(List<String> excludedGtins)
+    {
+        this.excludedGtins = excludedGtins == null ? new ArrayList<>() : excludedGtins;
     }
 
     /**

@@ -101,6 +101,17 @@ class EprelConflictingCodeMatchingTest {
 		assertThat(fold.getExternalIds().getEprel()).isEqualTo("2284559");
 	}
 
+	/** GOU-4694: under XIAOMI too, the record of another Redmi model conflicts (Xiaomi, Redmi, POCO brand group). */
+	@Test
+	void anotherExactCodeUnderAnEquivalentBrandLeavesNoMatch() {
+		Product product = product(GTIN, "XIAOMI", "24115RA8EG", "Xiaomi Redmi Note 15 Pro+ 5G - 256 Go - Noir");
+		product.getAkaModels().add("2510ERA8BG");
+
+		service(matching(p -> {}), search()).processProduct(vertical(SMARTPHONES), product);
+
+		assertThat(product.getEprelDatas()).isNull();
+	}
+
 	/** Prod: the catalogue model is a marketplace code, the merchant code comes before the product code. */
 	private static Product noteFifteenAsInProd() {
 		Product product = product(GTIN, "REDMI", "MZB0MI4EU", "Xiaomi Redmi Note 15 Pro+ 5G - 256 Go - Noir");

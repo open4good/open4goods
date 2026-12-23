@@ -290,7 +290,11 @@ pas seulement les smartphones.
    HONOR 100, Google 96, OPPO 85, realme 84, OnePlus 57, Nothing 30, Fairphone 7). Contrôle : sur les 462 fiches déjà
    rattachées par une autre voie et reconnues par une table, 458 donnent le même modèle. Un téléphone chinois que les
    marchands présentent comme son équivalent européen a une autre batterie (Redmi K80 et K90 Pro Max, moto g100 pro) :
-   son nom a une entrée sans `eprelModel`. Une table active donne aussi le nom affiché d'un modèle technique
+   son nom a une entrée sans `eprelModel`. Un téléphone chinois vendu sous le nom exact de l'européen est écarté par son
+   GTIN (`excludedGtins` dans `xiaomi.yml`) : la table ne le résout jamais. EPREL enregistre les Redmi et les POCO sous
+   leur propre marque, alors que le catalogue les range souvent sous XIAOMI : le groupe `Xiaomi`, `Redmi`, `POCO` de
+   `eprel-matching.brand-groups` accepte la fiche sur un modèle égal. Sans lui, les 113 fiches de ce type lues en bêta le
+   2026-12-23 avaient un code résolu, mais aucune fiche EPREL. Une table active donne aussi le nom affiché d'un modèle technique
    (front-api, `ProductCommercialNameService`).
 4. Garder le rejet des ambiguïtés : un faux rattachement donnerait une classe de réparabilité
    fausse à un produit.

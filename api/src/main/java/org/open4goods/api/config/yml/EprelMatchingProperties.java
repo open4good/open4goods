@@ -71,7 +71,9 @@ public class EprelMatchingProperties {
 			List.of("Smart Tech", "Smartek"),
 			List.of("Linarie", "LeCepage"),
 			List.of("Koenig", "H.Koenig", "Les Petits Champs", "Maison Cavist"),
-			List.of("Climadiff", "Avintage")));
+			List.of("Climadiff", "Avintage"),
+			// The catalogue files most Redmi and POCO phones under XIAOMI, EPREL under Redmi and POCO (GOU-4694).
+			List.of("Xiaomi", "Redmi", "POCO")));
 
 	/**
 	 * Catalogue brands that name no manufacturer (marketplace sellers, placeholders), compared in compact form; a
