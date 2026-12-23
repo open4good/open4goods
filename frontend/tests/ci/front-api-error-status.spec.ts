@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -41,6 +42,26 @@ const sessionToken = (username: string, expiresIn: number) =>
     .concat(TOKEN_MARK)
     .join('.')
 
+const JWT_SECRET = 'jwt-secret-of-this-spec'
+const JWT = /eyJ[\w-]+\.eyJ/
+
+/** Access token that the server routes accept too: they check its signature and its use. */
+const signedAccessToken = (roles: string[], expiresIn: number) => {
+  const content = [
+    { alg: 'HS256' },
+    {
+      sub: 'signed',
+      roles,
+      token_use: 'access',
+      exp: Math.floor((Date.now() + expiresIn) / 1000),
+    },
+  ]
+    .map(part => Buffer.from(JSON.stringify(part)).toString('base64url'))
+    .join('.')
+  const signature = createHmac('sha256', JWT_SECRET).update(content)
+  return `${content}.${signature.digest('base64url')}`
+}
+
 /** Sends the code exchange with Google, whose URL is a constant, to the stub. */
 const googleTokenRedirect = (stubUrl: string) =>
   `data:text/javascript,${encodeURIComponent(`
@@ -62,6 +83,17 @@ let refreshCookies: string[] = []
 let renewedTokens = {}
 /** Holds the answers of front-api to a refresh while pending. */
 let refreshHold = Promise.resolve()
+/** Status of front-api for the editor questions: 404 when the feature is off. */
+let questionsStatus = 200
+/** Authorization header of each editor call received by front-api. */
+let editorTokens: string[] = []
+
+const QUESTION = {
+  id: 'q1',
+  question: 'Quelle taille pour mon salon ?',
+  verticalId: 'tv',
+  status: 'awaiting_review',
+}
 
 /** Session cookies deleted by a response. */
 const droppedCookies = (response: APIResponse) =>
@@ -102,6 +134,20 @@ test.describe('status of a front-api error in the server routes', () => {
         res.end('[]')
         return
       }
+      if (req.url?.startsWith('/questions/editor')) {
+        editorTokens.push(req.headers.authorization ?? '')
+        res.writeHead(questionsStatus, { 'content-type': 'application/json' })
+        res.end(
+          JSON.stringify(
+            questionsStatus !== 200
+              ? {}
+              : req.url.startsWith('/questions/editor/')
+                ? QUESTION
+                : { data: [QUESTION] }
+          )
+        )
+        return
+      }
       res.writeHead(isGoogle ? googleStatus : isAuth ? frontApiStatus : 404, {
         'content-type': 'application/json',
       })
@@ -139,6 +185,7 @@ test.describe('status of a front-api error in the server routes', () => {
           FORCE_COLOR: '0',
           NITRO_CLUSTER_WORKERS: '1',
           NUXT_API_URL: stubUrl,
+          NUXT_JWT_SECRET: JWT_SECRET,
           NUXT_BETA_ACCESS_ENABLED: 'true',
           NUXT_PUBLIC_GOOGLE_SSO_ENABLED: 'true',
           NUXT_GOOGLE_OAUTH_CLIENT_ID: 'client-id',
@@ -171,10 +218,13 @@ test.describe('status of a front-api error in the server routes', () => {
     googleStatus = 200
     refreshCookies = []
     refreshHold = Promise.resolve()
+    questionsStatus = 200
+    editorTokens = []
   })
 
   test.afterEach(() => {
     expect(appLog).not.toContain(TOKEN_MARK)
+    expect(appLog).not.toMatch(JWT)
   })
 
   const googleCallback = (request: APIRequestContext) => {
@@ -513,6 +563,191 @@ test.describe('status of a front-api error in the server routes', () => {
       await page.clock.runFor(5 * MINUTE)
       expect(refreshRequests).toBe(0)
       await expect(account(page)).toHaveCount(0)
+    })
+  })
+
+  // The page answers 403 from the session read by the server, hence `/admin/**` rendered there (GOU-4906).
+  test.describe('/admin/questions opened directly', () => {
+    const EDITOR = ['ROLE_SITEEDITOR']
+    const refresh_token = sessionToken('editor', 24 * 60 * MINUTE)
+    const HTML = { accept: 'text/html' }
+
+    const renewAs = (roles: string[]) => {
+      frontApiStatus = 200
+      renewedTokens = {
+        accessToken: signedAccessToken(roles, 15 * MINUTE),
+        refreshToken: sessionToken('renewed', 7 * 24 * 60 * MINUTE),
+      }
+    }
+
+    const cookieHeader = (cookies: Record<string, string>) =>
+      Object.entries(cookies)
+        .map(([name, value]) => `${name}=${value}`)
+        .join('; ')
+
+    /** Never in a shared cache nor in an index, whoever opens it. */
+    const expectPrivatePage = (
+      headers: Record<string, string>,
+      html: string
+    ) => {
+      expect.soft(headers['cache-control']).toMatch(/^(private, )?no-store$/)
+      expect.soft(headers['cloudflare-cdn-cache-control']).toBeUndefined()
+      expect.soft(html).toMatch(/<meta name="robots" content="noindex/)
+      expect.soft(html).not.toMatch(JWT)
+      expect.soft(html).not.toContain(TOKEN_MARK)
+    }
+
+    const collectErrors = (page: Page) => {
+      const errors: string[] = []
+      page.on('pageerror', error => errors.push(error.message))
+      page.on('console', message => {
+        if (/hydration/i.test(message.text())) errors.push(message.text())
+      })
+      return errors
+    }
+
+    /** The page as the server sent it, then its list once loaded in the browser. */
+    const expectEditorPage = async (
+      page: Page,
+      response: Awaited<ReturnType<Page['goto']>>
+    ) => {
+      expect(response?.status()).toBe(200)
+      const html = (await response?.text()) ?? ''
+      expectPrivatePage(response?.headers() ?? {}, html)
+      expect(html).toContain('data-test="questions-editor"')
+      // The list loads in the browser: until then the server HTML must not say that no question is waiting.
+      expect(html).not.toContain('Aucune question en attente')
+      await expect(page.getByText(QUESTION.question)).toBeVisible()
+      await expect(page.getByRole('alert')).toHaveCount(0)
+    }
+
+    const openWith = async (
+      page: Page,
+      context: BrowserContext,
+      cookies: Record<string, string>
+    ) => {
+      await context.addCookies(
+        Object.entries(cookies).map(([name, value]) => ({
+          name,
+          value,
+          url: APP_URL,
+          httpOnly: true,
+        }))
+      )
+      return page.goto(`${APP_URL}/admin/questions`)
+    }
+
+    test('editor: opened, then reloaded', async ({ page, context }) => {
+      const errors = collectErrors(page)
+      const access_token = signedAccessToken(EDITOR, 15 * MINUTE)
+      await expectEditorPage(
+        page,
+        await openWith(page, context, { access_token, refresh_token })
+      )
+      await expectEditorPage(page, await page.reload())
+      expect(new Set(editorTokens)).toEqual(new Set([`Bearer ${access_token}`]))
+      expect(refreshCookies).toEqual([])
+      expect(errors).toEqual([])
+    })
+
+    for (const [name, expired] of [
+      ['expired', { access_token: signedAccessToken(EDITOR, -MINUTE) }],
+      ['missing', {}],
+    ] as const) {
+      test(`editor, access token ${name}: renewed before the render`, async ({
+        page,
+        context,
+      }) => {
+        renewAs(EDITOR)
+        const errors = collectErrors(page)
+        await expectEditorPage(
+          page,
+          await openWith(page, context, { ...expired, refresh_token })
+        )
+        const { accessToken } = renewedTokens as { accessToken: string }
+        expect(refreshCookies).toEqual([`refresh-token=${refresh_token}`])
+        expect(new Set(editorTokens)).toEqual(
+          new Set([`Bearer ${accessToken}`])
+        )
+        expect(errors).toEqual([])
+      })
+    }
+
+    for (const [name, cookies] of [
+      ['anonymous', {}],
+      [
+        'other role',
+        { access_token: signedAccessToken(['ROLE_BETA_ACCESS'], MINUTE) },
+      ],
+      [
+        'read-only session',
+        { access_token: signedAccessToken(['ROLE_ADMIN_READ'], MINUTE) },
+      ],
+      [
+        'editor expired, no refresh token',
+        { access_token: signedAccessToken(EDITOR, -MINUTE) },
+      ],
+    ] as const) {
+      test(`403: ${name}`, async ({ request }) => {
+        const response = await request.get(`${APP_URL}/admin/questions`, {
+          headers: { ...HTML, cookie: cookieHeader(cookies) },
+        })
+        expect(response.status()).toBe(403)
+        const html = await response.text()
+        expectPrivatePage(response.headers(), html)
+        expect(html).not.toContain('data-test="questions-editor"')
+        expect(refreshCookies).toEqual([])
+      })
+    }
+
+    test('403: session renewed without the editor role', async ({
+      request,
+    }) => {
+      renewAs(['ROLE_BETA_ACCESS'])
+      const response = await request.get(`${APP_URL}/admin/questions`, {
+        headers: {
+          ...HTML,
+          cookie: cookieHeader({
+            access_token: signedAccessToken(EDITOR, -MINUTE),
+            refresh_token,
+          }),
+        },
+      })
+      expect(response.status()).toBe(403)
+      expectPrivatePage(response.headers(), await response.text())
+    })
+
+    for (const [status, page, dropped] of [
+      [401, 403, 2],
+      [503, 200, 0],
+    ] as const) {
+      test(`renewal answered ${status}: ${page}`, async ({ request }) => {
+        frontApiStatus = status
+        const response = await request.get(`${APP_URL}/admin/questions`, {
+          headers: {
+            ...HTML,
+            cookie: cookieHeader({
+              access_token: signedAccessToken(EDITOR, -MINUTE),
+              refresh_token,
+            }),
+          },
+        })
+        expect(response.status()).toBe(page)
+        expect(droppedCookies(response)).toHaveLength(dropped)
+        expectPrivatePage(response.headers(), await response.text())
+      })
+    }
+
+    test('questions switched off: the page opens with the error of front-api', async ({
+      page,
+      context,
+    }) => {
+      questionsStatus = 404
+      const response = await openWith(page, context, {
+        access_token: signedAccessToken(EDITOR, 15 * MINUTE),
+      })
+      expect(response?.status()).toBe(200)
+      await expect(page.getByRole('alert')).toBeVisible()
     })
   })
 })
