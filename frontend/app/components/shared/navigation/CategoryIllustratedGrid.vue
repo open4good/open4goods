@@ -32,6 +32,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { VerticalConfigDto } from '~~/shared/api-client'
+import { isRatedVertical } from '~/utils/rated-verticals'
 
 type CategoryIllustratedGridVertical = Pick<
   VerticalConfigDto,
@@ -45,7 +46,7 @@ type CategoryIllustratedGridVertical = Pick<
 >
 
 const props = defineProps<{
-  verticals: CategoryIllustratedGridVertical[]
+  verticals: readonly CategoryIllustratedGridVertical[]
   ariaLabel?: string
 }>()
 
@@ -54,20 +55,19 @@ const { t } = useI18n()
 // A vertical left out of the order goes last, as in the prototype (GOU-4593).
 const UNORDERED = Number.MAX_SAFE_INTEGER
 
-// Rated means enabled: a disabled vertical (hidden launch) or one without a home page is left out.
+// Rated means enabled: a disabled vertical (hidden launch) or one without a home page is left out
+// (`isRatedVertical`, shared with the pages that put a heading above the grid).
 const items = computed(() =>
   props.verticals
-    .filter(vertical => vertical?.enabled !== false)
+    .filter(isRatedVertical)
     .map(vertical => ({
       id: vertical.id,
       order: vertical.order ?? UNORDERED,
-      url: vertical.verticalHomeUrl?.trim().replace(/^\/+/, ''),
+      url: `/${vertical.verticalHomeUrl?.trim().replace(/^\/+/, '')}`,
       title: vertical.verticalHomeTitle?.trim(),
       image: vertical.imageSmall,
       icon: vertical.mdiIcon || 'mdi-shape-outline',
     }))
-    .filter(item => item.url && item.title)
-    .map(item => ({ ...item, url: `/${item.url}` }))
     .sort((a, b) => a.order - b.order)
 )
 </script>

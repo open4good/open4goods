@@ -1,7 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import SearchSuggestField from './SearchSuggestField.vue'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import type {
   CategorySuggestionItem,
   ProductSuggestionItem,
@@ -16,6 +16,7 @@ interface ComponentVM {
   isFieldFocused: boolean
   handleSelection: (item: SuggestionItem) => Promise<void>
   loadSuggestions: (query: string) => Promise<void>
+  handleScannerDecode: (rawValue: string | null) => void
 }
 
 // Mock dependencies
@@ -35,6 +36,17 @@ vi.mock('vue-i18n', async importOriginal => ({
   }),
 }))
 
+const smAndDownMock = ref(false)
+
+vi.mock('vuetify', async importOriginal => {
+  const actual = await importOriginal<typeof import('vuetify')>()
+
+  return {
+    ...actual,
+    useDisplay: () => ({ ...actual.useDisplay(), smAndDown: smAndDownMock }),
+  }
+})
+
 const pushMock = vi.fn()
 const replaceMock = vi.fn()
 mockNuxtImport('useRouter', original => {
@@ -52,6 +64,7 @@ describe('SearchSuggestField', () => {
     vi.stubGlobal('$fetch', fetchMock)
     fetchMock.mockReset()
     pushMock.mockReset()
+    smAndDownMock.value = false
   })
 
   it('fetches and displays suggestions when typing, and does NOT update input on selection', async () => {
@@ -192,6 +205,37 @@ describe('SearchSuggestField', () => {
 
     expect(formatSuggestionPrice(vm.products[0]!)).toBe('499.99 EUR')
   })
+
+  // GOU-4978: only the home banner sets the prop; without it (menus, search page, 404…) a code opens `/<code>` at any
+  // width. The width is read when the code comes in, not at the render.
+  it.each([
+    { scanSearchMobile: true, smallScreen: true, searches: true },
+    { scanSearchMobile: true, smallScreen: false, searches: false },
+    { scanSearchMobile: undefined, smallScreen: true, searches: false },
+    { scanSearchMobile: undefined, smallScreen: false, searches: false },
+  ])(
+    'runs the search or opens the product of a scanned code ($scanSearchMobile, small screen: $smallScreen)',
+    async ({ scanSearchMobile, smallScreen, searches }) => {
+      const wrapper = await mountSuspended(SearchSuggestField, {
+        props: {
+          modelValue: '',
+          label: 'Search',
+          placeholder: 'Search...',
+          scanSearchMobile,
+        },
+      })
+      smAndDownMock.value = smallScreen
+
+      ;(wrapper.vm as unknown as ComponentVM).handleScannerDecode(
+        ' 4006381333931 '
+      )
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([['4006381333931']])
+      expect(wrapper.emitted('submit') ?? []).toHaveLength(searches ? 1 : 0)
+      expect(pushMock.mock.calls).toEqual(searches ? [] : [['/4006381333931']])
+      wrapper.unmount()
+    }
+  )
 
   describe('DA v1 note', () => {
     const openSuggestions = async () => {

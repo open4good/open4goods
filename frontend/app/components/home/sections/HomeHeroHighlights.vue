@@ -32,6 +32,8 @@ const props = withDefaults(
     enableLinks?: boolean
     scrollTargetId?: string
     variant?: 'hero' | 'section'
+    // Titles without emoji (home page v2, GOU-4978).
+    plainTitles?: boolean
   }>(),
   {
     partnersCount: undefined,
@@ -47,6 +49,7 @@ const props = withDefaults(
     enableLinks: true,
     scrollTargetId: '',
     variant: 'section',
+    plainTitles: false,
   }
 )
 
@@ -58,19 +61,24 @@ const scrollTargetId = computed(() => props.scrollTargetId?.trim() ?? '')
 const isScrollEnabled = computed(() => Boolean(scrollTargetId.value))
 const isHeroVariant = computed(() => props.variant === 'hero')
 
+const resolveTitle = (highlight: 'impact' | 'price' | 'ethics') =>
+  props.plainTitles
+    ? t(`home.promises.titles.${highlight}`)
+    : t(`home.hero.highlights.${highlight}.title`)
+
 const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
   if (isHeroVariant.value) {
     return [
       {
-        title: t('home.hero.highlights.impact.title'),
+        title: resolveTitle('impact'),
         segments: [{ text: t('home.hero.highlights.impact.subtitle') }],
       },
       {
-        title: t('home.hero.highlights.price.title'),
+        title: resolveTitle('price'),
         segments: [{ text: t('home.hero.highlights.price.subtitle') }],
       },
       {
-        title: t('home.hero.highlights.ethics.title'),
+        title: resolveTitle('ethics'),
         segments: [
           {
             text: t('home.hero.highlights.ethics.subtitle'),
@@ -91,7 +99,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
 
   return [
     {
-      title: t('home.hero.highlights.impact.title'),
+      title: resolveTitle('impact'),
       icon: 'mdi-leaf',
       segments: [
         { text: t('home.hero.impactHighlight.lead') + ' ' },
@@ -104,7 +112,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ],
     },
     {
-      title: t('home.hero.highlights.price.title'),
+      title: resolveTitle('price'),
       icon: 'mdi-currency-eur',
       segments: [
         { text: 'Sans se faire avoir sur les prix ! ' },
@@ -117,7 +125,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
       ],
     },
     {
-      title: t('home.hero.highlights.ethics.title'),
+      title: resolveTitle('ethics'),
       icon: 'mdi-shield-check',
       segments: [
         {
