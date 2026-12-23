@@ -907,6 +907,8 @@ matchingCategories:
     - "ELECTROMENAGER > CUISSON > MINI-FOUR"
   rueducommerce.fr:
     - "FOUR"
+  # The short format of the feed (chain alone) is left out on purpose (GOU-4935, 2026-12-23):
+  # a third of the products gained in the replay are out of scope (commercial cookers and convection ovens).
   ManoMano FR:
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR CHALEUR TOURNANTE | FOUR CHALEUR TOURNANTE"
     - "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR GRILL | MINI FOUR GRILL"
