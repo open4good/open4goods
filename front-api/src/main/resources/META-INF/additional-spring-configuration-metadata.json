@@ -928,6 +928,18 @@
       "defaultValue": false
     },
     {
+      "name": "front.css.excluded-headline-merchants",
+      "type": "java.util.Set<java.lang.String>",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Sources (datasourceName, trimmed, case insensitive) refused as headline offer: the product is not eligible (UNRELIABLE_HEADLINE_MERCHANT) and no other offer replaces it. A listed source that is not the headline offer changes nothing. The held products it refuses are deleted from Google with no guard: read the counts by source of the dry run report first. Empty by default (GOU-4949)."
+    },
+    {
+      "name": "front.css.headline-max-shipping-days",
+      "type": "java.lang.Integer",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Longest delivery time of the headline offer, in days, at least 1 (front-api does not start otherwise): above it, the product is not eligible (SLOW_HEADLINE_DELIVERY) and no other offer replaces it. An unknown delivery time is accepted. The held products it refuses are deleted from Google with no guard: read the counts by delivery time of the dry run report first. Not set by default, no limit (GOU-4949)."
+    },
+    {
       "name": "front.css.sync.enabled",
       "type": "java.lang.Boolean",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",

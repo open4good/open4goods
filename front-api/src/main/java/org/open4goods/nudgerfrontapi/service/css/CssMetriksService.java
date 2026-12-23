@@ -391,6 +391,8 @@ public class CssMetriksService {
             case UNUSABLE_HEADLINE_OFFER -> "offre principale sans prix, sans lien ou en rupture";
             case STALE_HEADLINE_OFFER -> "offre principale trop ancienne";
             case UNCONFIRMED_HEADLINE_STOCK -> "offre principale non annoncée en stock";
+            case UNRELIABLE_HEADLINE_MERCHANT -> "marchand de l'offre principale écarté par réglage";
+            case SLOW_HEADLINE_DELIVERY -> "délai de livraison de l'offre principale trop long";
             case SINGLE_OFFER_IN_HEADLINE_CONDITION -> "une seule offre dans l'état de l'offre principale";
             case PLACEHOLDER_IMAGE -> "icône « pas d'image »";
             case COVER_SIZE_UNKNOWN -> "couverture de dimensions inconnues";

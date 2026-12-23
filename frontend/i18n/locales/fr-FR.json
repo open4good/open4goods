@@ -4313,6 +4313,8 @@
           "UNUSABLE_HEADLINE_OFFER": "Offre principale sans prix, sans lien ou en rupture",
           "STALE_HEADLINE_OFFER": "Offre principale trop ancienne",
           "UNCONFIRMED_HEADLINE_STOCK": "Offre principale non annoncée en stock",
+          "UNRELIABLE_HEADLINE_MERCHANT": "Marchand de l'offre principale écarté par réglage",
+          "SLOW_HEADLINE_DELIVERY": "Délai de livraison de l'offre principale trop long",
           "SINGLE_OFFER_IN_HEADLINE_CONDITION": "Une seule offre dans l'état de l'offre principale",
           "PLACEHOLDER_IMAGE": "Icône \"pas d'image\"",
           "COVER_SIZE_UNKNOWN": "Couverture de dimensions inconnues",

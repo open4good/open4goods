@@ -256,6 +256,7 @@ public class CssSyncService implements DisposableBean {
         String deleteGuard;
         boolean offerDeleteAlert;
         CssHeadlineStock headlineStock = CssHeadlineStock.NONE;
+        final Map<String, CssHeadlineDelivery> deliveryBySource = new TreeMap<>();
         /** Deletes of the products no longer eligible, sent once every vertical is read. */
         final List<Call> deletes = new ArrayList<>();
         int consecutiveFailures, inFlight;
@@ -348,7 +349,7 @@ public class CssSyncService implements DisposableBean {
         CssSyncReport report(String failure) {
             return new CssSyncReport(examined, inserted, renewed, deleted, unchanged, expired, new TreeMap<>(rejected),
                     capped, aborted || failure != null, failure, productErrors, verticalErrors, deletesWithheld,
-                    deleteGuard, offerDeleted, offerDeleteAlert, headlineStock);
+                    deleteGuard, offerDeleted, offerDeleteAlert, headlineStock, new TreeMap<>(deliveryBySource));
         }
 
         void failed(String reason, String message, String id) {
@@ -576,6 +577,9 @@ public class CssSyncService implements DisposableBean {
         CssEligibility result = eligibilityService.evaluate(product, vertical, resolver);
         if (result.stockMeasured()) {
             run.headlineStock = run.headlineStock.plus(result.headlineOffer().getStockStatus());
+        }
+        if (result.deliveryMeasured()) {
+            CssHeadlineDelivery.count(run.deliveryBySource, result.headlineOffer());
         }
         if (!result.eligible()) {
             return id != null && run.state.entries().containsKey(id)

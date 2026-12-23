@@ -267,6 +267,7 @@ public class CssDryRunService {
         CssDryRunReport.ImageReport images = CssDryRunReport.ImageReport.NONE;
         CssHeadlineStock headlineStock = CssHeadlineStock.NONE;
         Map<String, Long> unconfirmedBySource = new TreeMap<>();
+        Map<String, CssHeadlineDelivery> deliveryBySource = new TreeMap<>();
         Map<CssExclusionReason, Long> exclusions = new EnumMap<>(CssExclusionReason.class);
         JsonFormat.Printer printer = JsonFormat.printer().omittingInsignificantWhitespace();
         try (BufferedWriter out = Files.newBufferedWriter(file, StandardCharsets.UTF_8); Stream<Product> products = productRepository.getProductsMatchingVerticalId(vertical)) {
@@ -281,6 +282,9 @@ public class CssDryRunService {
                         unconfirmedBySource.merge(headline.getDatasourceName(), 1L, Long::sum);
                     }
                 }
+                if (result.deliveryMeasured()) {
+                    CssHeadlineDelivery.count(deliveryBySource, result.headlineOffer());
+                }
                 if (result.eligible()) {
                     out.write(printer.print(mapper.map(product, vertical)));
                     out.newLine();
@@ -294,6 +298,6 @@ public class CssDryRunService {
             throw e.getCause();
         }
         return new CssDryRunReport.VerticalReport(examined, eligible, exclusions, images, headlineStock,
-                unconfirmedBySource);
+                unconfirmedBySource, deliveryBySource);
     }
 }

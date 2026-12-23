@@ -40,7 +40,9 @@ import org.springframework.util.StringUtils;
  * and the affiliation networks exclusion are the rules of the merchant domains count), an image, a real title, a
  * valid GTIN and a canonical URL. Its headline offer, the one the top of the product page puts forward, must have a
  * merchant link, have been seen less than {@code front.css.headline-max-age} ago (GOU-4562) and, with
- * {@code front.css.require-confirmed-stock}, be announced in stock (GOU-4907), and its condition
+ * {@code front.css.require-confirmed-stock}, be announced in stock (GOU-4907). When the settings ask for it, its
+ * source must not be in {@code front.css.excluded-headline-merchants} nor its delivery time exceed
+ * {@code front.css.headline-max-shipping-days} (GOU-4949). Its condition
  * bucket must hold at least {@value #MIN_SENT_OFFERS} offers in its currency ({@link #sentOffers}, GOU-4732). A product excluded from the catalogue is never sent (GOU-4536): its vertical is
  * not proven, so Google would receive a projector as a television.
  * </p>
@@ -231,8 +233,8 @@ public class CssEligibilityService {
     /**
      * Tells whether the headline offer can be sent: a price, a currency, a merchant and a URL (its {@code /contrib/}
      * link), not known to be out of stock, seen less than {@code front.css.headline-max-age} ago, announced in stock when
-     * {@code front.css.require-confirmed-stock} asks for it (GOU-4907), with at least
-     * {@value #MIN_SENT_OFFERS} {@link #sentOffers} (GOU-4732). Checked only when the product has a usable offer:
+     * {@code front.css.require-confirmed-stock} asks for it (GOU-4907), from a source and with a delivery time the
+     * settings accept (GOU-4949), with at least {@value #MIN_SENT_OFFERS} {@link #sentOffers} (GOU-4732). Checked only when the product has a usable offer:
      * otherwise {@link CssExclusionReason#NO_FRESH_OFFER} says it.
      *
      * @return the headline offer, null without usable offer
@@ -254,10 +256,24 @@ public class CssEligibilityService {
         if (properties.isRequireConfirmedStock() && headline.getStockStatus() != InStock.INSTOCK) {
             reasons.add(CssExclusionReason.UNCONFIRMED_HEADLINE_STOCK);
         }
+        if (isExcludedMerchant(headline.getDatasourceName())) {
+            reasons.add(CssExclusionReason.UNRELIABLE_HEADLINE_MERCHANT);
+        }
+        Integer maxShippingDays = properties.getHeadlineMaxShippingDays();
+        if (maxShippingDays != null && headline.getShippingTime() != null
+                && headline.getShippingTime() > maxShippingDays) {
+            reasons.add(CssExclusionReason.SLOW_HEADLINE_DELIVERY);
+        }
         if (sentOffers(product, headline).size() < MIN_SENT_OFFERS) {
             reasons.add(CssExclusionReason.SINGLE_OFFER_IN_HEADLINE_CONDITION);
         }
         return headline;
+    }
+
+    private boolean isExcludedMerchant(String datasourceName) {
+        String name = datasourceName.trim();
+        return properties.getExcludedHeadlineMerchants().stream()
+                .anyMatch(m -> m != null && m.trim().equalsIgnoreCase(name));
     }
 
     private static boolean isOutOfStock(AggregatedPrice offer) {

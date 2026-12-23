@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.Min;
 
 /**
  * Settings of the Google CSS product pages: preparation and dry run (GOU-2080), synchronisation with Google
@@ -16,6 +19,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * ({@code GET /api/metriks/css} always exists and then reports the module as disabled).
  * </p>
  */
+@Validated
 @ConfigurationProperties("front.css")
 public class CssProperties {
 
@@ -83,6 +87,24 @@ public class CssProperties {
      * offer read before the stock state was kept (GOU-4896) is refused too: needs a complete read of the feeds first.
      */
     private boolean requireConfirmedStock = false;
+
+    /**
+     * Sources ({@code datasourceName}, compared trimmed, case insensitive) whose offer is refused as headline offer
+     * (GOU-4949): the product is not sent and no other offer replaces it. Listed but not at the top of the page, the
+     * source changes nothing: it still counts in the offers and in the merchant domains. Empty by default. The dry run
+     * and the synchronisation count the headline offers by source either way: read these counts first, since the
+     * products refused are deleted from Google with no guard ({@link Sync#getMaxDeleteRatio()} only warns).
+     */
+    private Set<String> excludedHeadlineMerchants = new LinkedHashSet<>();
+
+    /**
+     * Longest delivery time of the headline offer, in days (GOU-4949): above it the product is not sent and no other
+     * offer replaces it. An unknown delivery time is accepted. Not set by default: no limit. At least 1, otherwise
+     * front-api does not start: 0 would refuse, and delete from Google with no guard, nearly every product of known
+     * delivery time. Same counts to read first as {@link #excludedHeadlineMerchants}.
+     */
+    @Min(1)
+    private Integer headlineMaxShippingDays;
 
     /** Synchronisation with Google (GOU-2081), disabled by default. */
     private Sync sync = new Sync();
@@ -226,6 +248,22 @@ public class CssProperties {
         this.requireConfirmedStock = requireConfirmedStock;
     }
 
+    public Set<String> getExcludedHeadlineMerchants() {
+        return excludedHeadlineMerchants;
+    }
+
+    public void setExcludedHeadlineMerchants(Set<String> excludedHeadlineMerchants) {
+        this.excludedHeadlineMerchants = excludedHeadlineMerchants;
+    }
+
+    public Integer getHeadlineMaxShippingDays() {
+        return headlineMaxShippingDays;
+    }
+
+    public void setHeadlineMaxShippingDays(Integer headlineMaxShippingDays) {
+        this.headlineMaxShippingDays = headlineMaxShippingDays;
+    }
+
     /**
      * Settings of the synchronisation with the Google CSS API ({@code front.css.sync.*}).
      * <p>
@@ -299,8 +337,8 @@ public class CssProperties {
          * exclusion reason. Above it, the run sends none of these deletes and logs a warning: such a wave is more
          * likely an incident (missing merchant domains, empty index) than real changes. The withheld products are not
          * renewed and expire at Google by themselves. The products read by the run and rejected for their headline
-         * offer (none fresh, unusable, stale or of unconfirmed stock) do not count in this share and are always deleted
-         * (GOU-4897). When they exceed the same share on their own, the run logs a warning and the Metriks page shows an
+         * offer (none fresh, unusable, stale, of unconfirmed stock, from an excluded merchant or delivered too late) do
+         * not count in this share and are always deleted (GOU-4897). When they exceed the same share on their own, the run logs a warning and the Metriks page shows an
          * alert, without holding any of them back (GOU-4907).
          */
         private double maxDeleteRatio = 0.10;
