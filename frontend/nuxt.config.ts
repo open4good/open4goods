@@ -464,6 +464,15 @@ export default defineNuxtConfig({
     database: { type: 'sqlite', filename: ':memory:' },
   },
 
+  mdc: {
+    highlight: {
+      // Engine of the code blocks <MDC> parses at render time (Nuxt Content colours its own at build time).
+      // The default engine imports `shiki/wasm`, which `nitro.experimental.wasm` resolves to a raw `.wasm`
+      // that Vite cannot bundle for the SSR (GOU-4904, https://github.com/nuxt/content/issues/4001).
+      shikiEngine: 'javascript',
+    },
+  },
+
   vueuse: {
     // Keep browser storage in the browser. SSR cookie-backed storage emits
     // anonymous Set-Cookie headers for UI state and prevents CDN page caching.
