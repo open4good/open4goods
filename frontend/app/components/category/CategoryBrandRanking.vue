@@ -62,12 +62,14 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 
-// Fixed fraction digits and locale: same string on the server and the client.
+// Two decimals, the precision front-api ranks on: with one, "2. X 12,4" then
+// "3. Y 12,4" would contradict "same score, same rank". Fixed fraction digits
+// and locale: same string on the server and the client.
 const scoreFormat = computed(
   () =>
     new Intl.NumberFormat(locale.value, {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     })
 )
 

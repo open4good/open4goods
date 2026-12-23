@@ -45,6 +45,19 @@
             title-class="product-hero__title"
             description-class="product-hero__short-description"
           />
+          <!-- Only with the slug front-api gives, never one built from the
+               name (GOU-4664); without it, the h1 alone names the brand. -->
+          <p
+            v-if="brandPagePath"
+            class="product-hero__brand text-body-medium"
+            data-test="product-hero-brand"
+          >
+            {{ t('product.hero.brandLabel') }}
+            {{ ' ' }}
+            <NuxtLink :to="brandPagePath" class="product-hero__brand-link">{{
+              productBrandName
+            }}</NuxtLink>
+          </p>
         </header>
 
         <ul
@@ -140,6 +153,7 @@ import {
   resolveProductLongName,
   resolveProductShortName,
 } from '~/utils/_product-title-resolver'
+import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
 import { useProductGallery } from '~/composables/useProductGallery'
 import { useHeroAlternative } from '~/composables/useHeroAlternative'
 
@@ -247,6 +261,13 @@ const productBrandName = computed(() =>
 const productModelName = computed(() =>
   normalizeString(props.product.identity?.model)
 )
+const brandPagesEnabled = useBrandPagesEnabled()
+const brandPagePath = computed(() => {
+  const slug = normalizeString(props.product.identity?.brandSlug)
+  return brandPagesEnabled && slug && productBrandName.value
+    ? `/marques/${encodeURIComponent(slug)}`
+    : null
+})
 const brandModelLine = computed(() => {
   const parts = [productBrandName.value, productModelName.value].filter(
     value => value.length
@@ -603,6 +624,23 @@ const heroBreadcrumbProps = computed(() => ({
   margin: 0.3rem 0 0;
   font-size: 1.05rem;
   color: rgba(var(--v-theme-on-surface), 0.78);
+}
+
+.product-hero__brand {
+  margin: 0;
+  color: rgb(var(--v-theme-text-secondary));
+}
+
+/* 24 px target (WCAG 2.5.8), in width too: "LG" is narrower. */
+.product-hero__brand-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  color: rgb(var(--v-theme-text-link));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
 }
 
 .product-hero__specs {

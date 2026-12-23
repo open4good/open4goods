@@ -2831,6 +2831,7 @@
       "bestPriceTitle": "Meilleur prix",
       "outOfStockPriceTitle": "Offre en rupture de stock",
       "breadcrumbAriaLabel": "Fil d'Ariane du produit",
+      "brandLabel": "Marque :",
       "compare": {
         "add": "Comparaison",
         "ariaAdd": "Ajouter {name} à la comparaison",
@@ -4503,6 +4504,11 @@
         "p3": "Les produits qui n'ont pas encore d'Impact Score sont placés après les produits notés. À Impact Score égal, l'ordre est départagé par le code-barres (GTIN) du produit, pour rester le même d'une page à l'autre.",
         "hubTop": "Sur la page d'une catégorie, l'encart \"Top 5\" reprend les premiers produits notés de ce classement, avec une ligne par modèle : même marque et même modèle, quels que soient le coloris ou le stockage. La ligne montre la variante la mieux classée et l'ordre du classement ne change pas.",
         "methodLink": "Lire la méthode de l'Impact Score"
+      },
+      "brands": {
+        "title": "Classement des marques",
+        "p1": "Sur la page Impact Score d'une catégorie, la liste \"Marques notées dans cette catégorie\" classe les marques selon leur score, du plus élevé au plus bas. Le score d'une marque est la moyenne de l'Impact Score de ses produits notés dans la catégorie, arrondie à deux décimales. Une marque y figure à partir de 5 produits notés.",
+        "p2": "Deux marques au même score partagent le même rang et sont présentées par ordre alphabétique. Aucune commission, aucun programme d'affiliation ni aucun marchand n'intervient dans ce classement."
       },
       "otherSorts": {
         "title": "Autres tris",

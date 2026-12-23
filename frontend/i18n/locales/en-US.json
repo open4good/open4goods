@@ -194,9 +194,7 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": [
-          "Search a product (e.g. television, smartphone...)"
-        ]
+        "placeholders": ["Search a product (e.g. television, smartphone...)"]
       },
       "highlights": [
         {
@@ -2938,6 +2936,7 @@
       "bestPriceTitle": "Best price",
       "outOfStockPriceTitle": "Out-of-stock offer",
       "breadcrumbAriaLabel": "Product breadcrumb",
+      "brandLabel": "Brand:",
       "compare": {
         "add": "Add to compare",
         "ariaAdd": "Add {name} to compare",
@@ -4547,6 +4546,11 @@
         "p3": "Products that do not have an Impact Score yet come after rated products. When two products have the same Impact Score, their barcode (GTIN) breaks the tie, so the order stays the same from one page to the next.",
         "hubTop": "On a category page, the \"Top 5\" block takes the first rated products of this ranking, with one line per model: same brand and same model, whatever the colour or the storage. The line shows the best ranked variant and the order of the ranking does not change.",
         "methodLink": "Read the Impact Score method"
+      },
+      "brands": {
+        "title": "Brand ranking",
+        "p1": "On the Impact Score page of a category, the \"Brands rated in this category\" list ranks the brands by their score, from highest to lowest. A brand's score is the mean Impact Score of its rated products in the category, rounded to two decimals. A brand is listed from 5 rated products.",
+        "p2": "Two brands with the same score share the same rank and are listed in alphabetical order. No commission, affiliate programme or merchant takes part in this ranking."
       },
       "otherSorts": {
         "title": "Other sorts",

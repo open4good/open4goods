@@ -119,6 +119,11 @@ function findNetworkFailure(error: unknown): NetworkFailure | null {
       return { code, message: current.message }
     }
 
+    // `AbortSignal.timeout()`: a DOMException, whose `code` is a number.
+    if (current.name === 'TimeoutError') {
+      return { code: 'TIMEOUT', message: current.message }
+    }
+
     current = current.cause
   }
 

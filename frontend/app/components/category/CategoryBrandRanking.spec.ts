@@ -74,8 +74,21 @@ describe('CategoryBrandRanking', () => {
       '5',
     ])
     const text = (index: number) => items[index]!.text().replace(/\s+/g, ' ')
-    expect(text(0)).toBe('1. PHILIPS 13,0/20')
-    expect(text(2)).toBe('2. SAMSUNG 12,4/20')
+    expect(text(0)).toBe('1. PHILIPS 13,04/20')
+    expect(text(2)).toBe('2. SAMSUNG 12,40/20')
+  })
+
+  it('shows the hundredths that separate two ranks', async () => {
+    const wrapper = await mountRanking([
+      { slug: 'x', name: 'X', average: 12.44, rank: 2 },
+      { slug: 'y', name: 'Y', average: 12.36, rank: 3 },
+    ])
+
+    expect(
+      wrapper
+        .findAll('.category-brand-ranking__score')
+        .map(score => score.text())
+    ).toEqual(['12,44/20', '12,36/20'])
   })
 
   it('states the score, the order and the threshold of the ranking', async () => {

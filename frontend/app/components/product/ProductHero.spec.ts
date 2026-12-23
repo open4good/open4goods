@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
@@ -35,6 +35,7 @@ const createI18nInstance = () =>
         product: {
           hero: {
             breadcrumbAriaLabel: 'Breadcrumb',
+            brandLabel: 'Marque :',
             missingBreadcrumbTitle: 'Missing',
             gtinTooltip: 'GTIN country',
             compare: {
@@ -223,6 +224,68 @@ describe('ProductHero', () => {
     const headings = wrapper.findAll('h1')
     expect(headings).toHaveLength(1)
     expect(headings[0]?.text()).toBe('ELECTROLUX E62LB200S')
+  })
+
+  describe('link to the brand page (GOU-4664)', () => {
+    const mountWithSlug = (brandSlug?: string | null) =>
+      mountSuspended(ProductHero, {
+        props: {
+          product: {
+            ...baseProduct,
+            identity: {
+              brand: 'CONTINENTAL EDISON',
+              model: 'CELED55',
+              brandSlug,
+            },
+          },
+          breadcrumbs: [{ title: 'Category' }],
+          popularAttributes: [],
+          hasCategory: true,
+        },
+        global: { plugins: [createI18nInstance()], stubs },
+      })
+
+    afterEach(() => {
+      useRuntimeConfig().public.brandPagesEnabled = false
+    })
+
+    it('links the brand through the slug of front-api', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = true
+      // Not the slug the name would give: it must come from the API as is.
+      const wrapper = await mountWithSlug('edison-served-slug')
+
+      const line = wrapper.get('[data-test="product-hero-brand"]')
+      expect(line.text().replace(/\s+/g, ' ')).toBe(
+        'Marque : CONTINENTAL EDISON'
+      )
+      expect(line.get('a').attributes('href')).toBe(
+        '/marques/edison-served-slug'
+      )
+      expect(line.get('a').text()).toBe('CONTINENTAL EDISON')
+      // The h1 stays free of links.
+      expect(wrapper.find('h1 a').exists()).toBe(false)
+    })
+
+    it.each([undefined, null, '', '  '])(
+      'has no link to a brand page with the slug %j',
+      async brandSlug => {
+        useRuntimeConfig().public.brandPagesEnabled = true
+        const wrapper = await mountWithSlug(brandSlug)
+
+        expect(wrapper.find('[data-test="product-hero-brand"]').exists()).toBe(
+          false
+        )
+        expect(wrapper.html()).not.toContain('/marques/')
+        expect(wrapper.get('h1').text()).not.toBe('')
+      }
+    )
+
+    it('has no link to a brand page while brandPagesEnabled is off', async () => {
+      useRuntimeConfig().public.brandPagesEnabled = false
+      const wrapper = await mountWithSlug('continental-edison')
+
+      expect(wrapper.html()).not.toContain('/marques/')
+    })
   })
 
   it('renders correctly', async () => {
