@@ -206,11 +206,13 @@ describe('SearchSuggestField', () => {
     expect(formatSuggestionPrice(vm.products[0]!)).toBe('499.99 EUR')
   })
 
-  // GOU-4978: the width is read when the code comes in, not at the render.
+  // GOU-4978: only the home banner sets the prop; without it (menus, search page, 404…) a code opens `/<code>` at any
+  // width. The width is read when the code comes in, not at the render.
   it.each([
     { scanSearchMobile: true, smallScreen: true, searches: true },
     { scanSearchMobile: true, smallScreen: false, searches: false },
-    { scanSearchMobile: false, smallScreen: true, searches: false },
+    { scanSearchMobile: undefined, smallScreen: true, searches: false },
+    { scanSearchMobile: undefined, smallScreen: false, searches: false },
   ])(
     'runs the search or opens the product of a scanned code ($scanSearchMobile, small screen: $smallScreen)',
     async ({ scanSearchMobile, smallScreen, searches }) => {
