@@ -392,43 +392,6 @@ jobs:
           path: frontend/app/public/reports
 
       ############################################
-      # ✅ tag: publish full reports to a dedicated branch reports/<tag>
-      ############################################
-      - name: 🧾 Publish full reports to reports/<tag> branch
-        if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
-        shell: bash
-        env:
-          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
-          VERSION_DISPLAY: ${{ steps.meta.outputs.version }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin --prune
-
-          REPORTS_BRANCH="reports/${SAFE_VERSION}"
-          WT_DIR="$(mktemp -d)"
-
-          if git ls-remote --exit-code --heads origin "${REPORTS_BRANCH}" >/dev/null 2>&1; then
-            git worktree add "${WT_DIR}" "origin/${REPORTS_BRANCH}"
-          else
-            git worktree add -b "${REPORTS_BRANCH}" "${WT_DIR}" HEAD
-          fi
-
-          mkdir -p "${WT_DIR}/frontend/app/public/reports"
-          rsync -a --delete "frontend/app/public/reports/" "${WT_DIR}/frontend/app/public/reports/"
-
-          git -C "${WT_DIR}" add -f frontend/app/public/reports
-          if git -C "${WT_DIR}" diff --cached --quiet; then
-            echo "Reports branch already up to date."
-          else
-            git -C "${WT_DIR}" commit -m "chore: publish reports for ${VERSION_DISPLAY}"
-            git -C "${WT_DIR}" push origin "HEAD:${REPORTS_BRANCH}"
-          fi
-
-          git worktree remove "${WT_DIR}" --force
-
-      ############################################
       # Deploy JARs to Production Server
       ############################################
       - name: 📦 Gather JARs for Deployment
@@ -737,3 +700,49 @@ jobs:
             ui/target/ui-0.0.1-SNAPSHOT.jar
             target/site/taglist/taglist.xml
             reports-${{ steps.meta.outputs.safe_version }}.tgz
+
+      ############################################
+      # 🧾 tag: publish full reports to a dedicated branch reports/<tag>
+      ############################################
+      - name: 🧾 Publish full reports to reports/<tag> branch
+        # Last step and never fails the release: nothing reads these branches (GOU-4924). A new branch is an orphan
+        # commit holding the reports only: GitHub refuses this job's token on a commit whose .github/workflows files
+        # differ from main. An existing branch keeps its history and its other files.
+        if: env.MODE != 'test' && steps.meta.outputs.is_tag == 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SAFE_VERSION: ${{ steps.meta.outputs.safe_version }}
+          VERSION_DISPLAY: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          trap 'echo "::warning title=Reports branch not published::reports/${SAFE_VERSION} was not pushed. Production is deployed; the same reports are in the GitHub Release archive."' ERR
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          REPORTS_DIR="frontend/app/public/reports"
+          REMOTE_REF="refs/heads/reports/${SAFE_VERSION}"
+          # Separate index: the checked-out tree is left alone.
+          GIT_INDEX_FILE="$(mktemp -d)/index"
+          export GIT_INDEX_FILE
+
+          parent=()
+          existing="$(git ls-remote origin "${REMOTE_REF}" | cut -f1)"
+          if [ -n "${existing}" ]; then
+            git fetch --no-tags origin "${REMOTE_REF}"
+            git read-tree "${existing}"
+            git rm -r -f --cached --quiet --ignore-unmatch "${REPORTS_DIR}"
+            parent=(-p "${existing}")
+          else
+            git read-tree --empty
+          fi
+
+          git add -f "${REPORTS_DIR}"
+          tree="$(git write-tree)"
+          if [ -n "${existing}" ] && [ "${tree}" = "$(git rev-parse "${existing}^{tree}")" ]; then
+            echo "Reports branch already up to date."
+            exit 0
+          fi
+          commit="$(git commit-tree "${tree}" "${parent[@]}" -m "chore: publish reports for ${VERSION_DISPLAY}")"
+          git push origin "${commit}:${REMOTE_REF}"

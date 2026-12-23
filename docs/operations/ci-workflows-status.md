@@ -267,6 +267,13 @@ nomme un tag existant (`v1.2.3` ou `refs/tags/v1.2.3`, GOU-3449) garde les
 notes et la GitHub Release de ce tag ; le build fait le checkout de ce ref, pas
 de `main`.
 
+La dernière étape d'une release taguée pousse les rapports (site Maven,
+couverture, notes) sur la branche `reports/<tag>`, une branche orpheline qui ne
+contient que `frontend/app/public/reports` (GOU-4924). Aucun service ne lit ces
+branches, et la GitHub Release porte la même archive (`reports-<tag>.tgz`) : un
+échec de cette étape laisse la release verte, avec l'avertissement "Reports
+branch not published" sur le run.
+
 ## IndexNow après une release (GOU-4628)
 
 Après la publication du frontend d'une release taguée, l'étape "🔔 Tell IndexNow
