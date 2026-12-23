@@ -20,7 +20,7 @@ jobs:
           node-version: "24"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10.34.9
+          version: 10.34.10
       # Store and browsers written on main only by frontend-caches.yml (GOU-4810), restored here: a cache saved by a
       # PR or a merge-queue group stays on that ref alone (30 copies of 292 MB of Chromium, Maven cache evicted).
       - name: Locate the pnpm store
@@ -63,7 +63,7 @@ jobs:
           node-version: "24"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10.34.9
+          version: 10.34.10
       - name: Locate the pnpm store
         id: pnpm-store
         working-directory: frontend
@@ -108,7 +108,7 @@ jobs:
           node-version: "24"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 10.34.9
+          version: 10.34.10
       - name: Locate the pnpm store
         id: pnpm-store
         working-directory: frontend
