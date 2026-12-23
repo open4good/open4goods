@@ -1145,7 +1145,7 @@
       "userBetterIs" : "GREATER",
       "valueDerivations" : [ {
         "attributePatterns" : [ "\\S.*" ],
-        "attributes" : [ "ENERGYCLASSWASHANDDRY", "RATEDCAPACITYWASHANDDRY" ],
+        "attributes" : [ "ENERGYCLASSWASHANDDRY", "RATEDCAPACITYWASHANDDRY", "ENERGYANNUALWASHANDDRY", "WATERANNUALWASHANDDRY" ],
         "categoryPatterns" : [ "\\bLAVE[- ]?LINGE SECHANT", "\\bAVEC SECHE[- ]?LINGE\\b", "\\bWASHER[- ]?DRYER", "\\bLAVANTE[- ]?SECHANTE" ],
         "minTitles" : 2,
         "overrides" : [ "FRONT_LOADING", "TOP_LOADING" ],
@@ -1183,6 +1183,16 @@
         },
         "overrides" : [ "FRONT_LOADING" ],
         "value" : "TOP_LOADING"
+      }, {
+        "eprelGroups" : [ "washingmachines", "washingmachines2019" ],
+        "minTitles" : 2,
+        "numericRange" : {
+          "attribute" : "HEIGHT",
+          "max" : 100.0,
+          "sources" : [ "eprel", "icecat.biz" ]
+        },
+        "overrides" : [ "WASHER_DRYER" ],
+        "value" : "NC"
       } ],
       "values" : {
         "FRONT_LOADING" : {

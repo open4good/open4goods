@@ -1,6 +1,7 @@
 package org.open4goods.api.services.aggregation.services.realtime;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,13 +61,13 @@ final class AttributeValueDerivation {
 	static IndexedAttribute derive(Product product, AttributeConfig attrConf, AttributesConfig attributesConfig,
 			Map<String, IndexedAttribute> indexed) {
 		Map<String, IndexedAttribute> candidates = new LinkedHashMap<>();
-		Set<String> overridden = new HashSet<>();
+		Map<String, Set<String>> overriddenBy = new HashMap<>();
 		for (AttributeValueDerivationConfig conf : attrConf.valueDerivationEntries()) {
 			IndexedAttribute derived = deriveOne(product, attrConf.getKey(), conf, attributesConfig, indexed);
 			if (derived == null) {
 				continue;
 			}
-			overridden.addAll(conf.overrides());
+			overriddenBy.computeIfAbsent(conf.value(), value -> new HashSet<>()).addAll(conf.overrides());
 			if (!REJECTED_VALUE.equals(conf.value())) {
 				candidates.merge(conf.value(), derived, (first, next) -> {
 					first.getSource().addAll(next.getSource());
@@ -74,7 +75,11 @@ final class AttributeValueDerivation {
 				});
 			}
 		}
-		candidates.keySet().removeAll(overridden);
+		// A value dropped by an NC entry drops nothing itself (GOU-4939)
+		Set<String> rejected = overriddenBy.getOrDefault(REJECTED_VALUE, Set.of());
+		candidates.keySet().removeAll(rejected);
+		overriddenBy.keySet().removeAll(rejected);
+		overriddenBy.values().forEach(candidates.keySet()::removeAll);
 		return candidates.size() == 1 ? candidates.values().iterator().next() : null;
 	}
 
@@ -139,10 +144,19 @@ final class AttributeValueDerivation {
 						&& conf.numericRange().attribute().equals(source.getName())));
 	}
 
-	/** @return the value of one entry with a source per signal found, or {@code null} without signal */
+	/** @return whether the EPREL record of the product is in one of the groups; always without group (GOU-4939) */
+	private static boolean inEprelGroups(Product product, List<String> groups) {
+		return groups.isEmpty() || (product.getEprelDatas() != null
+				&& groups.stream().anyMatch(group -> group.equalsIgnoreCase(product.getEprelDatas().getProductGroup())));
+	}
+
+	/**
+	 * @return the value of one entry with a source per signal found, or {@code null} without signal or outside its
+	 *         {@code eprelGroups}
+	 */
 	private static IndexedAttribute deriveOne(Product product, String key, AttributeValueDerivationConfig conf,
 			AttributesConfig attributesConfig, Map<String, IndexedAttribute> indexed) {
-		if (StringUtils.isBlank(conf.value())) {
+		if (StringUtils.isBlank(conf.value()) || !inEprelGroups(product, conf.eprelGroups())) {
 			return null;
 		}
 		List<Pattern> excluded = compile(conf.excludedPatterns());
