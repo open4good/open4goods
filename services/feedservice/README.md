@@ -73,6 +73,15 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - **Shopify exports (GOU-4853).** `Variant Price` and `Variant Barcode(s)` are default price and GTIN columns. The
   export has no currency column: the price takes the datasource currency (EUR for Kwanko). A row without price is
   reported by its column names, cut at 500 characters, never by its values.
+- **Pre-order (GOU-4950).** A true `pre_order` column (`1`, `true`, `yes`), or a delay that says "pré-commande", gives
+  the offer the stock state `UNKNOWN`, as a back order does, even with `in_stock` at 1 or a quantity: the offer is kept.
+  Its quantity is kept too, and the JSON-LD of the product page reads only the quantity: with one, such an offer is still
+  `InStock` there. A shortage (`in_stock` or quantity at 0) stays `OUTOFSTOCK`. An availability `PREORDER` is still read
+  `OUTOFSTOCK`. The `pre_order` column never becomes a product attribute.
+- **Delay (GOU-4950).** `ShippingTimeParser` gives days from the unit of the number: hours (rounded up to a day), days
+  (`j`), weeks (`sem.`) or months (30 days). A range gives its upper bound ("3 à 6 semaines": 42). A number without any
+  unit in a sentence gives no delay, nor do opening days ("7j/7") and hours ("9h-18h") or the time to return an item: an
+  unknown delay is better than a wrong one that looks right.
 - **TradeTracker used goods.** `feed.providers.tradetracker.tradetracker.used-keywords` (default: occasion,
   reconditionné, seconde main, refurbished, pre owned...) is matched, accent and case insensitive on whole words,
   against the campaign and feed names; a match sets the datasource default condition to OCCASION. The `utm_campaign`

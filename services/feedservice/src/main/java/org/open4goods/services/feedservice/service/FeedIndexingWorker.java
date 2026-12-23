@@ -236,6 +236,10 @@ public class FeedIndexingWorker implements Runnable {
 	        "disponibilité",
 	        "stock");
 
+	/** Also read as "Pre Order" or "preorder", see {@link #comparableCsvHeader}. */
+	private static final String PRE_ORDER_COLUMN = "pre_order";
+	private static final Set<String> PRE_ORDER_VALUES = Set.of("1", "true", "yes");
+
 	private static final List<String> DEFAULT_QUANTITY_IN_STOCK_COLUMNS = List.of(
 	        "quantity",
 	        "quantity_in_stock",
@@ -979,8 +983,13 @@ public class FeedIndexingWorker implements Runnable {
 	    setRating(dataFragment, item, config, dedicatedLogger);
 	    setDescription(dataFragment, item, config);
 	    addResources(dataFragment, item, config, dedicatedLogger);
+	    boolean preOrder = readPreOrder(item, config.getCsvDatasource());
 	    boolean explicitStockAvailability = setInStock(dataFragment, item, config, dedicatedLogger);
 	    setShippingDetails(dataFragment, item, config, dedicatedLogger, explicitStockAvailability);
+	    if (preOrder && dataFragment.getInStock() == InStock.INSTOCK) {
+	        // On pre-order, as on back order, the offer is kept but not in stock; an announced shortage stays one
+	        dataFragment.setInStock(InStock.UNKNOWN);
+	    }
 	    boolean refurbishedFromName = false;
 	    boolean occasionFromUtm = false;
 	    boolean refurbishedOverNewState = false;
@@ -1364,7 +1373,7 @@ public class FeedIndexingWorker implements Runnable {
 	/**
 	 * Sets the stock availability of the DataFragment: {@code UNKNOWN} when no column gives a recognised value (empty,
 	 * absent or unrecognised), so that an offer is never announced in stock by default (GOU-4896). Such an offer is
-	 * kept: only {@code OUTOFSTOCK} removes one. {@link #setQuantityInStock} may settle it afterwards.
+	 * kept: only {@code OUTOFSTOCK} removes one. {@link #setQuantityInStock} then {@link #readPreOrder} may settle it.
 	 *
 	 * @param dataFragment DataFragment to set stock availability
 	 * @param item Map representing a CSV line
@@ -1392,6 +1401,23 @@ public class FeedIndexingWorker implements Runnable {
 	        }
 	    }
 	    return false;
+	}
+
+	/**
+	 * Tells whether a row is on pre-order (GOU-4950): its {@code pre_order} column is true, or its shipping time says
+	 * so. Read before {@link #setShippingTime}, which removes the shipping time from the row. The {@code pre_order}
+	 * column is removed whatever its value, so that it does not become an attribute of the product.
+	 *
+	 * @param item Map representing a CSV line
+	 * @param csvProperties CsvDataSourceProperties for configuration settings
+	 * @return true when the row announces a pre-order
+	 */
+	private boolean readPreOrder(Map<String, String> item, CsvDataSourceProperties csvProperties) {
+	    String value = StringUtils.trimToEmpty(getFromCsvRow(item, PRE_ORDER_COLUMN)).toLowerCase(Locale.ROOT);
+	    removeFromSource(item, PRE_ORDER_COLUMN);
+	    return PRE_ORDER_VALUES.contains(value)
+	            || candidateColumns(csvProperties.getShippingTime(), DEFAULT_SHIPPING_TIME_COLUMNS).stream()
+	                    .anyMatch(column -> ShippingTimeParser.announcesPreOrder(getFromCsvRow(item, column)));
 	}
 
 	/**
