@@ -464,8 +464,8 @@ public class BrandService {
                 .getOrDefault(brand.getBrandName(), List.of());
         for (CategoryManufacturer candidate : scoped) {
             if (candidate.declaration().appliesTo(verticalId)) {
-                return Optional.of(new ManufacturerResolution(candidate.company(), current.groupOf(candidate.company()), true,
-                        candidate.declaration().getSources()));
+                return Optional.of(new ManufacturerResolution(candidate.company(),
+                        current.groupOf(candidate.company()), true, candidate.declaration().getSources()));
             }
         }
         Company company = brand.getCompany();

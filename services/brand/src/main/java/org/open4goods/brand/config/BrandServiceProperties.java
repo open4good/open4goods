@@ -6,8 +6,8 @@ import java.util.List;
 /**
  * Configuration for {@link org.open4goods.brand.service.BrandService}: where the
  * brand/company referential is fetched from and, at startup, the age above which
- * its local copy is downloaded again (the daily reload always downloads it). Defaults point at the public {@code open4good/brands-company-mapping}
- * repository. The referential is loaded through {@code RemoteFileCachingService}
+ * its local copy is downloaded again (the daily reload always downloads it).
+ * Defaults point at the public {@code open4good/brands-company-mapping} repository. The referential is loaded through {@code RemoteFileCachingService}
  * so a transient GitHub outage does not break application startup.
  */
 public class BrandServiceProperties {
