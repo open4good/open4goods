@@ -1,15 +1,12 @@
 <template>
-  <div
-    class="category-page"
-    :class="{ 'category-page--v2': categoryPagesV2Enabled }"
-  >
+  <div class="category-page">
     <CategoryHero
       v-if="category"
       :title="pageTitle"
       :description="pageDescription"
       :breadcrumbs="pageBreadcrumbs"
       banner="gradient"
-      :compact="categoryPagesV2Enabled"
+      compact
       :right-info-card="activeSubCategory?.heroBlock ?? null"
       :subcategories="!isSubCategoryPage ? relatedSubCategories : null"
       :parent-url="
@@ -38,22 +35,19 @@
     <v-container
       v-if="category"
       fluid
-      class="category-page__container category-page__container--column"
-      :class="categoryPagesV2Enabled ? 'pt-4 pb-6' : 'py-6'"
+      class="category-page__container category-page__container--column pt-4 pb-6"
     >
       <CategorySizeGuideLink
         v-if="!isSubCategoryPage"
-        :class="categoryPagesV2Enabled ? 'mb-2' : 'mb-4'"
+        class="mb-2"
         :vertical-id="category.id"
       />
 
       <div
         v-if="!isSubCategoryPage && (hasFastFilters || isDesktop)"
-        class="category-page__fast-filters"
+        class="category-page__fast-filters mb-3"
         :class="{
           'category-page__fast-filters--desktop-only': !hasFastFilters,
-          'mb-3': categoryPagesV2Enabled,
-          'mb-6': !categoryPagesV2Enabled,
         }"
       >
         <div class="category-page__fast-filters-row">
@@ -104,7 +98,7 @@
             class="category-page__fast-filters-groups"
             :subsets="category.subsets ?? []"
             :active-subset-ids="activeSubsetIds"
-            :compact="categoryPagesV2Enabled"
+            compact
             @toggle-subset="onToggleSubset"
             @reset="onResetSubsets"
           />
@@ -286,19 +280,17 @@
           <meta itemprop="numberOfItems" :content="String(resultsCount)" />
 
           <CategoryResultsToolbar
-            :compact="categoryPagesV2Enabled"
+            compact
             :results-count="resultsCount"
             :view-mode="viewMode"
             :sort-items="sortItems"
             :sort-field="sortField"
             :sort-order="sortOrder"
-            :search-term="searchTerm"
             :show-filters-button="true"
             :filters-count="activeFiltersCount"
             :active-filters-count="activeFiltersCount"
             :loading="loadingProducts"
             @toggle-filters="filtersDrawer = true"
-            @update:search-term="searchTerm = $event"
             @update:sort-field="onToolbarSortFieldUpdate"
             @update:sort-order="onToolbarSortOrderUpdate"
             @update:view-mode="viewMode = $event"
@@ -375,13 +367,6 @@
             than the ones displayed in the toolbar (GOU-1940).
           -->
           <template v-else-if="!productError">
-            <p
-              v-if="showNotRatedAfterRatedNotice && !categoryPagesV2Enabled"
-              class="category-page__not-rated-notice text-body-medium text-medium-emphasis mb-3"
-              role="note"
-            >
-              {{ t('components.impactScore.v2.notRatedAfterRated') }}
-            </p>
             <v-fade-transition hide-on-leave>
               <component
                 :is="viewComponent"
@@ -437,7 +422,7 @@
               pagination, as on the search page v2 (GOU-4817).
             -->
             <CategoryResultsNote
-              v-if="categoryPagesV2Enabled && currentProducts.length"
+              v-if="currentProducts.length"
               :show-not-rated-notice="showNotRatedAfterRatedNotice"
             />
           </template>
@@ -683,9 +668,6 @@ const { trackFilterChange, trackSortUsage } = useAnalytics()
 type FilterChangeOverrides = Partial<Parameters<typeof trackFilterChange>[0]>
 
 const { editRoles } = useRuntimeConfig().public
-// DA phase 4, lot 4b (GOU-4714); off, the category pages are the DA v1 ones.
-const categoryPagesV2Enabled =
-  useRuntimeConfig().public.categoryPagesV2Enabled === true
 const isAdmin = computed(
   () =>
     isLoggedIn.value && hasAdminAccess(roles.value, { allowedRoles: editRoles })
@@ -1384,12 +1366,6 @@ const onToggleFiltersVisibility = () => {
 
 const viewMode = ref<CategoryViewMode>(CATEGORY_DEFAULT_VIEW_MODE)
 const pageNumber = ref(initialPageNumber)
-const searchTerm = ref('')
-const MIN_QUERY_LENGTH = 3
-const normalizedSearchTerm = computed(() => (searchTerm.value ?? '').trim())
-const hasMinimumSearchLength = computed(
-  () => normalizedSearchTerm.value.length >= MIN_QUERY_LENGTH
-)
 const sortField = ref<string | null>(null)
 const sortOrder = ref<'asc' | 'desc'>('desc')
 const activeSubsetIds = ref<string[]>([])
@@ -1495,12 +1471,7 @@ const applyHashPayload = (payload: CategoryHashState | null) => {
     viewMode.value = nextViewMode
   }
 
-  // v2 has no list search: the term of an older link would filter the list with no field to clear it.
-  const nextSearchTerm = categoryPagesV2Enabled ? '' : (payload?.search ?? '')
-  if (searchTerm.value !== nextSearchTerm) {
-    searchTerm.value = nextSearchTerm
-  }
-
+  // The page has no list search: the `search` term of an older link is ignored, nothing could clear it (GOU-4817).
   const sortEntry = payload?.sort?.sorts?.[0]
   const nextSortField = sortEntry?.field ?? null
   const nextSortOrder = sortEntry?.order ?? 'desc'
@@ -2185,7 +2156,6 @@ const skeletonCardCount = computed(() => (isDesktop.value ? 9 : 4))
 const isDefaultQueryState = computed(() => {
   const hasDefaultFilters = !manualFilters.value.filters?.length
   const hasDefaultSubsets = activeSubsetIds.value.length === 0
-  const hasDefaultSearch = searchTerm.value === ''
   const hasDefaultPaging =
     pageNumber.value === initialPageNumber &&
     viewMode.value === CATEGORY_DEFAULT_VIEW_MODE
@@ -2195,11 +2165,7 @@ const isDefaultQueryState = computed(() => {
     sortOrder.value === 'desc'
 
   return (
-    hasDefaultFilters &&
-    hasDefaultSubsets &&
-    hasDefaultSearch &&
-    hasDefaultPaging &&
-    hasDefaultSort
+    hasDefaultFilters && hasDefaultSubsets && hasDefaultPaging && hasDefaultSort
   )
 })
 
@@ -2309,9 +2275,6 @@ const fetchProducts = async ({ silent = false }: { silent?: boolean } = {}) => {
           verticalId: verticalId.value,
           pageNumber: pageNumber.value,
           pageSize: pageSize.value,
-          query: hasMinimumSearchLength.value
-            ? normalizedSearchTerm.value
-            : undefined,
           sort: sortRequest.value,
           filters: combinedFilters.value,
           aggs: buildAggregationRequest(
@@ -2388,18 +2351,6 @@ watch(
 )
 
 watch(
-  () => searchTerm.value,
-  () => {
-    if (!shouldFetchFreshProducts.value) {
-      return
-    }
-
-    pageNumber.value = 0
-    debouncedFetch()
-  }
-)
-
-watch(
   () => pageNumber.value,
   () => {
     if (!shouldFetchFreshProducts.value) {
@@ -2443,7 +2394,6 @@ const hashState = computed<CategoryHashState>(() => ({
   filters: manualFilters.value.filters?.length ? manualFilters.value : {},
   activeSubsets: activeSubsetIds.value,
   view: viewMode.value,
-  search: searchTerm.value || undefined,
   sort: sortRequest.value,
   impactExpanded: impactExpanded.value || undefined,
   technicalExpanded: technicalExpanded.value || undefined,
@@ -2758,7 +2708,6 @@ const handleNudgeNavigate = () => {
 const clearAllFilters = () => {
   manualFilters.value = {}
   activeSubsetIds.value = []
-  searchTerm.value = ''
   filterSearchTerm.value = ''
   impactExpanded.value = false
   technicalExpanded.value = false
@@ -2780,12 +2729,12 @@ const clearAllFilters = () => {
   flex-direction: column
 
   &__container
-    --category-page-gutter: clamp(0.75rem, 1.6vw, 2rem)
+    --category-page-gutter: var(--space-16)
     max-width: none
     padding-inline: var(--category-page-gutter)
 
-  // DA v1 (GOU-4020): the page column (`--layout-content-max-width`), so the content edge meets the one of the
-  // page banner, 136 px at 1440 px. Under it, the fluid gutter still sets the edge, as before.
+  // The page column (`--layout-content-max-width`, the window here), so the content edge meets the one of the page
+  // banner (GOU-4020).
   &__container--column
     max-width: calc(var(--layout-content-max-width) - 2 * var(--space-16) + 2 * var(--category-page-gutter))
 
@@ -2854,16 +2803,6 @@ const clearAllFilters = () => {
   &__fast-filters-groups
     flex: 1 1 auto
     min-width: 0
-
-  &__search
-    position: relative
-    min-width: min(260px, 100%)
-    width: 100%
-    max-width: 420px
-    flex: 1 1 100%
-
-  &__search-input
-    width: 100%
 
   &__sort
     display: flex
@@ -3128,11 +3067,8 @@ const clearAllFilters = () => {
 
 // DA phase 4, lot 4b (GOU-4714). Full width (choice B of GOU-4593), as the search page v2: the column read by the
 // banner and the content spans the window, with the banner padding as edge (16, then 24 px).
-.category-page--v2
+.category-page
   --layout-content-max-width: 100vw
-
-  .category-page__container
-    --category-page-gutter: var(--space-16)
 
   // The size guide reads as a link of the page (text.link), not in the browser blue, on a 24 px target.
   :deep(.category-size-guide-link__anchor)
@@ -3163,7 +3099,7 @@ const clearAllFilters = () => {
     min-height: 24px
 
 @media (min-width: 960px)
-  .category-page--v2 .category-page__container
+  .category-page__container
     --category-page-gutter: var(--space-24)
 </style>
 

@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * `/categories` of the DA phase 4, lot 4a (GOU-4715), on the default CI server (`categoryPagesV2Enabled` on by
- * default), front-api answered by `category-navigation.json` (7 rated categories). Fails when the page loses the
+ * `/categories` of the DA phase 4, lot 4a (GOU-4715), on the default CI server, front-api answered by `category-navigation.json` (7 rated categories). Fails when the page loses the
  * white banner, its h1 or the count of the rated categories as meta, when the grid of the rated categories does
  * not follow the banner in the vertical order or starts below the first screen, when the category search of the
  * banner stops filtering the grid, when its meta does not count what the search finds, rated or not (GOU-4833), on a
@@ -104,7 +103,6 @@ for (const viewport of VIEWPORTS) {
     await expect(banner.locator('h1')).toHaveText('Catégories de produits')
     const meta = banner.locator('.page-banner__meta')
     await expect(meta).toHaveText('7 catégories notées')
-    await expect(page.locator('.category-navigation-hero')).toHaveCount(0)
 
     const links = page.locator('[data-testid="categories-rated"] a')
     expect(
