@@ -202,6 +202,10 @@ excludingTokensFromCategoriesMatching:
 # + 2 UNITES") and stays, as does a monobloc "sans unite exterieure". Replay of 2026-12-01: verticals/README.md.
 excludingPatternsFromTitles:
   - '\bUNITE (INTERIEURE|EXTERIEURE)\b'
+  # Outdoor unit named "groupe exterieur" (GOU-4944), not a monobloc "sans groupe exterieur".
+  - '(?<!\bSANS )\bGROUPE EXTERIEUR\b'
+  # "Multi-split 2 sorties": the outdoor unit counts its outlets, a complete set names its indoor units.
+  - '^(?!.*(\bET|\bAVEC|\+) ?(\d+ )?(UNITES?|SPLITS?)\b).*\b[2-6] SORTIES\b'
   - '\b(DRV|VRF|VRV)\b'
   - '\bBACHE\b'
   - '\bHOUSSE\b'
@@ -216,6 +220,8 @@ keepingPatternsFromTitles:
   - 'SANS UNITE EXTERIEURE'
   - '\bUNITE (INTERIEURE|EXTERIEURE)\b.*(\bET|\+) ?(\d+ )?UNITES?\b'
   - '\bUNITE (INTERIEURE|EXTERIEURE) ?(ET|/|\+) ?(INTERIEURE|EXTERIEURE)\b'
+  - '\bGROUPE EXTERIEUR\b.*(\bET|\+) ?(\d+ )?UNITES?\b'
+  - '\bUNITES? INTERIEURES?\b.*(\bET|\+) ?(\d+ )?GROUPE EXTERIEUR\b'
   # German (GOU-4402): titles are normalised as the categories, Ü is U; (U|UE) also reads the spelt-out form.
   - '\bKOMPLETT'
   - '\bINNEN- ?(UND|\+|/) ?AUSSEN'

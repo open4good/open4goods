@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -30,6 +32,9 @@ class VerticalTitleExclusionTest {
     private static final Map<String, String> REFRIGERATOR_CATEGORY = Map.of("Cdiscount FR",
             "ELECTROMENAGER | ELECTROMENAGER > FROID > MINI-BAR – MINI FRIGO POUR BOISSON – FRIGO USB | FROID"
                     + " | MINI-BAR – MINI FRIGO POUR BOISSON – FRIGO USB");
+
+    private static final Map<String, String> OVEN_CATEGORY = Map.of("ManoMano FR",
+            "ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL");
 
     private static VerticalsConfigService service;
 
@@ -252,5 +257,90 @@ class VerticalTitleExclusionTest {
         }
         assertThat(service.getConfigById("refrigerator").getEprelGroupNames())
                 .doesNotContain("professionalrefrigeratedstoragecabinets");
+    }
+
+    /** GOU-4944, titles read in the short ManoMano categories (production) on 23/12/2026: one per new pattern. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Réfrigérateur Professionnel 562 Litres Modèle Hk 601 S/s - Saro",
+            "Armoire Semi Professionnel Positive Porte Pleine 600l - 775 X 720 X 1885 Mm - Ref Ebf60rs - Atosa",
+            "Armoire Frigorifique Ventilée 400l Inox Aisi 441 Classe D Porte Réversible - Diamond",
+            "Armoire pâtissière 1 porte pleine 700L 710x800x2030mm Gris",
+            "Réfrigérateur Portable – Refroidisseur D'Insuline 2-8°c – Autonomie 6h",
+            "Mini Réfrigérateur À Médicaments Pour Les Voyages",
+            "Mini-réfrigérateur/frigo Beauté, Capacité 4 L, 20,3 X 26,3 X 28 Cm, Rose",
+            "Mini Réfrigérateur Evvo F6 Beauty Thermoelectrique Led",
+            "Mini Frigo 6l Maquillage Avec Miroir Led, 3 Luminosités, Silencieux 26db, Rose",
+            "Mini-réfrigérateur 15 L, Refroidissement Et Chauffage 2 En 1, Ac/dc, Noir, Fohere",
+            "Mini Réfrigérateur Evvo F10 Refroidissement Chauffage 10 Litres",
+            "Petit Frigo Extra Silencieux 4l 9v/240v, Rose",
+            "Muvip 44 Litres Réfrigérateur Portable À Compresseur - Double Zone",
+            "Indelb Cruise 130 - 130l Frigo, 12/24vdc - 60w, Vanlife" })
+    void refrigeratorsOutOfScopeOfTheShortManoManoFormatLeave(String title) {
+        assertThat(refrigerator(title)).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Mini Réfrigérateur 44l - Petit Frigo Pour 46 Canettes - Thermostat Réglable",
+            "Réfrigérateur Minibar - Tm42 - Tefcold",
+            "Mini-réfrigérateur Portable Mf1050, Capacité 50 Litres - 43 X 46 X H 48 Cm",
+            "Refrigerateur - Frigo Armoire - Indesit - Mlins1411w4e - Classe E - 367 L",
+            "Bosch – Réfrigérateur Pose-libre 1 Porte 324 L – Froid Ventilé",
+            "Petit Réfrigérateur 46 L, Pour Boissons, Fruits Et Produits De Beauté" })
+    void householdRefrigeratorsOfTheShortManoManoFormatStay(String title) {
+        assertThat(refrigerator(title)).isEqualTo("refrigerator");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Fourneau Électrique 4 Plaques - Four Convection - Diamond",
+            "Fourneaux Gaz Sur Four Gaz (8 À 13 Kw) - 6 Brûleurs - Série 900 - Afi Collin Lucy",
+            "Four à Convection Professionnel 21L",
+            "Four Remise En Température 7 Niveaux Gn 1/1 - Série Rrs",
+            "Four Mixte À Vapeur Silverteam 2 Tactile - 5x 2/3 Gn",
+            "Four À Convection - 16 Niveaux 600 X 400 - Manuel, Numérique Ou Tactile - Vesta",
+            "Four À Haute Vitesse Combiturbo - 3500 W - Hendi",
+            "Four À Bois D'Extérieur En Pierre Stromboli – Isolé Liège Et Céramique",
+            "Fervi – Four De Forgeage Lpg 668 – Température 1300-1400° C",
+            "Mini Four Électrique 32l, Température 100-230°c, Minuteur 60min, 3 Modes De Cuisson" })
+    void ovensOutOfScopeOfTheShortManoManoFormatLeave(String title) {
+        assertThat(vertical(OVEN_CATEGORY, null, title)).isNull();
+        assertThat(vertical(OVEN_CATEGORY, "ovens", title)).as("registered in EPREL").isEqualTo("oven");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Four Encastrable Bosch Hba214eb3 71 L, 3400 W, Noir",
+            "Four À Convection Beko Bbima13300xs 3300w 72l",
+            "Four Électrique Foster Ke Multifunzione 90x60 103 Litres",
+            "Four Encastrable Vitrokitchen Hg602nn, Gaz, 60 L, Noir",
+            "Electrolux LOE8F38X, Four Multifonction 72l Avec Commandes Précises Pour Une Cuisson Professionnelle",
+            "Beko - Mini Four Électrique BBIS13300XMSE 72 L 3000 W" })
+    void builtInOvensOfTheShortManoManoFormatStay(String title) {
+        assertThat(vertical(OVEN_CATEGORY, null, title)).isEqualTo("oven");
+    }
+
+    /** 3760256649565 (Gree) and 4573535482147 (Daikin): outdoor units that do not say "unité extérieure" (GOU-4944). */
+    @Test
+    void airConditionerOutdoorGroupsSoldAloneLeave() {
+        assertThat(airConditioner(null, "Groupe Extérieur Climatiseur Multi-split Gree 5,0 Kw - 2 Unités Intérieures"
+                + " Max, R32 (gwhd(18)nk6oo)")).isNull();
+        assertThat(airConditioner(null, "Daikin Multi 2 Sorties 6.8kw R32 Unité Extérieure Multi-split Performante Et"
+                + " Économe. - Daikin", "Daikin – Climatiseur Multi-split 2 Sorties 6.8 Kw R32 – Technologie Inverter"
+                + " – Économie D'Énergie – Fonctionnement Silencieux")).isNull();
+    }
+
+    /** 4062321486884 (Bosch) and 3665626075206 (Airwell): a set and a monobloc. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Ensemble mono-spli 5,3kW CLIMATE 6000I (groupe extérieur + unité intérieure) - BOSCH - 7733701845",
+            "Climatiseur mono-split 5,3kW (groupe extérieur + unité intérieure) - BOSCH",
+            "Climatiseur bi-split 5,3kW, groupe extérieur et 2 unités murales",
+            "Climatiseur bi-split, 2 unités intérieures + groupe extérieur",
+            "Climatiseur bi-split, groupe extérieur 2 sorties + 2 unités murales",
+            "Airwell - Climatiseur sans groupe extérieur Monobloc 2,5kW Froid Seul - 7MB050001" })
+    void airConditionerSetsNamingTheOutdoorGroupStay(String title) {
+        assertThat(airConditioner(null, title)).isEqualTo("air-conditioner");
     }
 }

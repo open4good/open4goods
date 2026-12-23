@@ -297,14 +297,32 @@ with titles, EPREL and Icecat:
 |---|---|---|---|---|
 | `air-conditioner` | 2,673, and 1 from `refrigerator` | 528 | 0 of 30 read; about 40 USB coolers, wall heaters or tables under 200 EUR | added |
 | `dishwasher` (household) | 234, and 7 from `washing-machine` | 157 | 17 of 234 (7 %), all titles read | added |
-| `dishwasher` (`LAVE-VAISSELLE PROFESSIONNEL`) | 524 | 472 | nearly all 30 read: commercial machines, glass rinsers, sinks | left out |
-| `oven` | 272 | 213 | 11 of 30 read: commercial cookers and convection ovens, a wood oven | left out |
-| `refrigerator` | 917 | 475 | 12 to 19 of 150 read (8 to 13 %), 4 of 30 in the first draw: commercial, cosmetic, a lamp | left out |
+| `dishwasher` (`LAVE-VAISSELLE PROFESSIONNEL`) | 524 | 472 | nearly all 30 read: commercial machines, glass rinsers, sinks | left out, then excluded (GOU-4944) |
+| `oven` | 272 | 213 | 11 of 30 read: commercial cookers and convection ovens, a wood oven | left out, then opened (GOU-4944) |
+| `refrigerator` | 917 | 475 | 12 to 19 of 150 read (8 to 13 %), 4 of 30 in the first draw: commercial, cosmetic, a lamp | left out, then opened (GOU-4944) |
 
 No product loses its vertical. `tv` gains nothing (no product under `TV AMBILIGHT`). The two
 `BRICOLAGE - OUTILLAGE - QUINCAILLERIE` categories of `air-conditioner` have no short format: no product carries it,
 and `QUINCAILLERIE` votes against the vertical anyway.
 
+**Refrigerators and ovens opened after title exclusions, commercial dishwashers excluded (GOU-4944).** The title rules
+of [`refrigerator` and `oven`](#products-outside-the-perimeter-of-a-vertical-gou-3285) drop what the first replay let through,
+then the short format is listed. For `oven`, only the built-in categories: mini-ovens and pizza ovens stay excluded by
+their tokens (GOU-3285). `dishwasher` no longer lists `... > LAVE-VAISSELLE PROFESSIONNEL` and excludes it by token: the
+other merchants file the same machines as household ones, so removing the entry was not enough. Replay of the same
+8,605 products:
+
+| Vertical | Gained | Price under 7 days | Out of scope among the gained |
+|---|---|---|---|
+| `refrigerator` | 861 (917 without the title rule) | 435 | 7 to 11 of 138 (5 to 8 %): same draw of 150 as above, 8 left by the title rule, 4 without a usable title. Drinks display cabinets, a 12 V fridge whose title gives no voltage, a beauty fridge (one title of two), a lamp, a massage table |
+| `oven` | 141 (272 without the title rule) | 86 | 8 of 140 (6 %), all titles read, 1 without a usable title: two commercial ovens, two countertop ovens, four products that are not ovens (a blanket, an iron...) |
+
+Products of these 8,605 that leave their vertical (all titles read): 19 `dishwasher` (Casselin, Bartscher, Combisteel,
+Maxima, Stalgast, Elettrobar commercial machines, none registered in EPREL), 17 `oven` (15 commercial ones, a commercial
+21 L convection oven and a camper oven), 11 `air-conditioner` (outdoor units sold alone), 7 `refrigerator` (thermoelectric
+boxes of 4 to 20 L) and 1 `freezer` (a commercial cabinet: its refrigerator row now ties with the freezer one). False
+positives of the new patterns on the titles of 4,408 EPREL-registered refrigerators and ovens: two car or 15 L portable
+boxes would leave without EPREL, no household appliance.
 ### Removing a dead feed key (GOU-2916)
 
 A `matchingCategories` key is a feed name. A product keeps the categories of the feeds that once described it, and
@@ -406,6 +424,17 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   of other merchants outvotes them. "Refrigerateur armoire" and "table top" stay, and so do the mini-bars of CHR brands
   registered in EPREL under Regulation 2019/2016. Replay of 2026-12-03 on the 4,955 `refrigerator` products of
   `products-moustik`: 54 leave, none of them a household fridge, none moves to `freezer`.
+- `air-conditioner` also excludes the outdoor unit named `GROUPE EXTERIEUR` (not "sans groupe exterieur") and the titles
+  with a number of outlets ("multi-split 2 sorties": the outdoor unit counts them), unless the title names the indoor
+  units with "et", "avec" or "+" (GOU-4944).
+- `refrigerator` also excludes (GOU-4944) "refrigerateur professionnel", "armoire (semi) professionnel", "armoire
+  frigorifique" and "patissiere", medicine and insulin coolers, `12 VDC`, `9V/240V`, beauty fridges and boxes that cool
+  and heat (both unless the title gives 20 L or more) and "refrigerateur portable" (unless 50 L or more, where it is a
+  merchant word for a household mini-fridge).
+- `oven` (GOU-4944) excludes `FOURNEAU`, "professionnel" (not "cuisson professionnelle"), the gastronorm (`GN 1/1`) and
+  baker (`600 x 400`) sizes, the brands `BARTSCHER`, `BUFFALO`, `HENDI`, `INOXTREND`, `MODULINE` and `STALGAST`, wood and
+  forge ovens, and mini-ovens (unless 50 L or more: some merchants call a 72 L built-in oven a "mini four"). An EPREL
+  `ovens` product stays.
 - `smartphones` (GOU-4695) excludes the phones outside Regulation 2023/1669 that merchants file as smartphones
   (Cdiscount "TELEPHONE PORTABLE", "SMARTPHONE ANDROID"): keypad, flip, senior and mini phones, by type, by a screen
   under 3 inches or by feature phone range (Nokia 105 to 8210, Doro, Maxcom, Gigaset GL, Logicom Fleep...), landline
