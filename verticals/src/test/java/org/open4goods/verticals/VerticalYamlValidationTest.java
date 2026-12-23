@@ -629,7 +629,7 @@ class VerticalYamlValidationTest {
     @Test
     void noPopularAttributeIsAYesNoAttribute() {
         // A listing card shows the value without the attribute name: a wine cooler read "Oui · 251 L · G" (GOU-4956)
-        List<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault();
+        Collection<VerticalConfig> verticals = verticalsConfigService.getConfigsWithoutDefault();
         assertThat(verticals).as("Every vertical is checked, the hidden ones included").hasSameSizeAs(verticalResources);
 
         List<String> refused = new ArrayList<>();
