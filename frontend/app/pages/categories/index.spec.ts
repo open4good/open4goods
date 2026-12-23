@@ -1,11 +1,11 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { clearNuxtData, useNuxtApp, useRuntimeConfig } from '#imports'
+import { clearNuxtData, useNuxtApp } from '#imports'
 import { flushPromises } from '@vue/test-utils'
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import enUS from '../../../i18n/locales/en-US'
 import CategoriesPage from './index.vue'
 
-// GOU-4715: /categories of the DA phase 4, lot 4a, behind categoryPagesV2Enabled.
+// GOU-4715: /categories of the DA phase 4, lot 4a.
 const vertical = (
   id: string,
   verticalHomeUrl: string | undefined,
@@ -44,22 +44,15 @@ const NAVIGATION = {
 
 const mounted: Array<{ unmount: () => void }> = []
 
-const mountPage = async (enabled: boolean, navigation = NAVIGATION) => {
-  const config = useRuntimeConfig().public
-  const previous = config.categoryPagesV2Enabled
-  config.categoryPagesV2Enabled = enabled
+const mountPage = async (navigation = NAVIGATION) => {
   registerEndpoint('/api/categories/navigation', () => navigation)
   clearNuxtData(['category-navigation-root'])
-  try {
-    const wrapper = await mountSuspended(CategoriesPage, {
-      route: '/categories',
-    })
-    await flushPromises()
-    mounted.push(wrapper)
-    return wrapper
-  } finally {
-    config.categoryPagesV2Enabled = previous
-  }
+  const wrapper = await mountSuspended(CategoriesPage, {
+    route: '/categories',
+  })
+  await flushPromises()
+  mounted.push(wrapper)
+  return wrapper
 }
 
 const gridLinks = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
@@ -71,9 +64,9 @@ afterEach(() => {
   mounted.splice(0).forEach(wrapper => wrapper.unmount())
 })
 
-describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
+describe('/categories (GOU-4715)', () => {
   it('renders the white banner with the count of the rated categories, then their grid over the browse grid', async () => {
-    const wrapper = await mountPage(true)
+    const wrapper = await mountPage()
 
     const banner = wrapper.find('[data-testid="page-banner"]')
     expect(banner.classes()).toContain('page-banner--plain')
@@ -82,7 +75,6 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
     expect(meta.text()).toBe('2 catégories notées')
     expect(meta.attributes('aria-live')).toBe('polite')
     expect(banner.find('[role="search"] input').exists()).toBe(true)
-    expect(wrapper.find('.category-navigation-hero').exists()).toBe(false)
 
     const rated = wrapper.find('[data-testid="categories-rated"]')
     expect(rated.find('h2').text()).toBe('Catégories notées')
@@ -98,7 +90,7 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
   })
 
   it('filters the grid with the category search of the banner', async () => {
-    const wrapper = await mountPage(true)
+    const wrapper = await mountPage()
     const input = wrapper.find('[data-testid="page-banner"] input')
 
     await input.setValue('four')
@@ -154,7 +146,7 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
       })
 
       it('counts the rated categories without search, what the search finds otherwise', async () => {
-        const wrapper = await mountPage(true)
+        const wrapper = await mountPage()
         const input = wrapper.find('[data-testid="page-banner"] input')
         const meta = () => wrapper.find('.page-banner__meta').text()
         const search = async (term: string) => {
@@ -182,7 +174,7 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
       })
 
       it('agrees with a single rated category', async () => {
-        const wrapper = await mountPage(true, {
+        const wrapper = await mountPage({
           ...NAVIGATION,
           descendantVerticals: NAVIGATION.descendantVerticals.slice(0, 1),
         })
@@ -191,15 +183,4 @@ describe('/categories, categoryPagesV2Enabled (GOU-4715)', () => {
       })
     }
   )
-
-  it('keeps the current page with the flag off', async () => {
-    const wrapper = await mountPage(false)
-
-    expect(wrapper.find('.category-navigation-hero').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="page-banner"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="categories-rated"]').exists()).toBe(
-      false
-    )
-    expect(wrapper.find('.category-navigation-grid').exists()).toBe(true)
-  })
 })
