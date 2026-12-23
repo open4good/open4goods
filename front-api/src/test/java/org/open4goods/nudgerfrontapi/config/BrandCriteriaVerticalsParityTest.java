@@ -10,6 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
@@ -21,6 +22,8 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronExpression;
 
 /**
  * GOU-4408 (condition of the CTO review of GOU-4406): front-api reads the same
@@ -45,6 +48,19 @@ class BrandCriteriaVerticalsParityTest {
         assertThat(frontApi).as("front-api %s", profiles).isNotNull();
         assertThat(ImpactScoreMethodology.parseBrandCriteriaVerticals(frontApi)).as(profiles)
                 .isEqualTo(ImpactScoreMethodology.parseBrandCriteriaVerticals(api));
+    }
+
+    /** Otherwise the pages and the scores rely on two versions of the brand referential for a while (GOU-4967). */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void bothModulesReloadTheBrandReferentialAtTheSameTime(String profiles) throws Exception {
+        String cron = BrandService.class.getMethod("reloadReferential").getAnnotation(Scheduled.class).cron();
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, cron);
+        String frontApi = resolve("classpath:/application.yml", profiles, cron);
+
+        // "-", the default without the key, disables the reload
+        assertThat(CronExpression.isValidExpression(api)).as("api %s", api).isTrue();
+        assertThat(frontApi).isEqualTo(api);
     }
 
     @Test
@@ -80,6 +96,13 @@ class BrandCriteriaVerticalsParityTest {
     }
 
     private static String flag(String configLocation, String profiles) {
+        String unset = "unset";
+        String value = resolve(configLocation, profiles,
+                "${" + VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY + ":" + unset + "}");
+        return unset.equals(value) ? null : value;
+    }
+
+    private static String resolve(String configLocation, String profiles, String placeholder) {
         SpringApplication application = new SpringApplication(EmptyConfiguration.class);
         application.setWebApplicationType(WebApplicationType.NONE);
         application.setBannerMode(Banner.Mode.OFF);
@@ -88,7 +111,7 @@ class BrandCriteriaVerticalsParityTest {
                 "--spring.profiles.active=" + profiles,
                 "--spring.docker.compose.enabled=false",
                 "--logging.register-shutdown-hook=false")) {
-            return context.getEnvironment().getProperty(VerticalsConfigService.BRAND_CRITERIA_VERTICALS_PROPERTY);
+            return context.getEnvironment().resolveRequiredPlaceholders(placeholder);
         }
     }
 

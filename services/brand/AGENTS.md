@@ -9,6 +9,19 @@
 - Production reads `brands-company-mapping.json` and `brands/{company-id}.json` from the `main` branch of
   `open4good/brands-company-mapping`. Schema changes stay additive: this loader ships to production
   before any JSON on `main` uses a new field.
+- The referential is read at startup (on-disk copies younger than `refreshInDays`, default 1, are reused), then once a
+  day by `BrandService.reloadReferential()`, which downloads every file whatever the age of its copy: a correction
+  merged on `main` reaches api and front-api within about a day, without a restart. The time is `brand.reload-cron` in
+  the `application.yml` of api and front-api (11:00 in both, two hours before the 13:00 batch of the api: only a batch
+  of more than 22 h reads two referentials); without that key nothing is reloaded (`ui`, which reads no brand data).
+- A reload builds a new `BrandIndex` apart and publishes it with one write. A public method of `BrandService` reads
+  `index` once and passes it on, never twice. This holds per method, not per page: a caller of several methods may see
+  the reload between two calls. The miss counter and the evidence added by `addSourceEvidence` survive a reload.
+- If the referential cannot be downloaded or read, has another version or no brand left, the previous index stays in
+  service with an error `Brand referential not reloaded`, until the next day or a restart; a company file that cannot
+  be read keeps its previous details. A reload replaces the cached copy of a file only once accepted
+  (`RemoteFileCachingService.refresh`): a refused file is not left to the next startup. The startup itself still goes
+  through `getResource`, which replaces an outdated copy without checking it.
 - `company-id` is the brand-wide company. The optional `manufacturers` array
   (`[{ "categories": [vertical ids], "company-id", "sources": [] }]`) overrides it for the verticals it lists.
   `BrandService.manufacturer(brand, vertical)` returns that manufacturer and its group (`parentCompanyId`);

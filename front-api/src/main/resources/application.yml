@@ -25,6 +25,11 @@ springdoc:
 impactscore:
   brand-reliability-verticals: ""
 
+brand:
+  # Daily download of the brand referential (GOU-4967), at the time of the api, so that both serve the same one.
+  # Without this key nothing is reloaded.
+  reload-cron: 0 0 11 * * *
+
 front:
   resource-root-path: "${FRONT_RESOURCE_ROOT_PATH:https://static.nudger.fr}"
   max-page-size: 50

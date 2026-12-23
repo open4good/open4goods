@@ -7,6 +7,9 @@ archive extraction.
 
 - Download files with configurable timeouts.
 - Refresh files based on a configurable period.
+- `refresh(url, reader)` downloads a text resource whatever the age of its
+  cached copy, and replaces that copy only once `reader` has accepted the
+  content; a refused or failed download leaves the copy as it is.
 - Supports GZIP decompression when retrieving archives.
 - Names cached files after the SHA-256 of their URL (see below).
 - Logs only the scheme, host and port of a URL, followed by the cache file
@@ -21,7 +24,8 @@ Remote URLs can carry credentials: Effinity and Awin take the API key as a path
 segment, MaxMind as a query value. A cached file is therefore named
 `RemoteFileCachingService.cacheFileName(url)`, the lowercase hexadecimal
 SHA-256 of the full URL, with no extension and no fragment of the URL. The
-temporary download file is `tmp-<sha256>`. Callers that build a cache path
+temporary download file is `tmp-<sha256>`, followed by a unique suffix for
+`refresh`. Callers that build a cache path
 themselves (`IcecatFileDownloadService`) use
 `RemoteFileCachingService.resolveCacheFile(folder, url)`.
 
