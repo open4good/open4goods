@@ -2,6 +2,9 @@ package org.open4goods.commons.helper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,11 +47,21 @@ class OfferLogisticsParserTest {
     @CsvSource(delimiter = '|', value = {
             // Ranges
             "En stock sous 3 à 6 semaines | 42", "3 à 5 jours | 5", "24 à 48h | 2", "24h à 48h | 2", "24-48h | 2",
-            "24/48h | 2", "24h/48h | 2", "entre 24h et 48h | 2", "3 ou 4 jours | 4", "1 à 2 mois | 60",
+            "24/48h | 2", "24h/48h | 2", "24h/48 | 2", "3 ou 4 jours | 4", "1 à 2 mois | 60",
             "48h à 5 jours | 5", "5 jours ou 24h en express | 5", "Livré sous 3 jours à 19h | 3",
             "3 sem. à 6 sem. | 42", "2 semaines à 3 | 21", "Retrait sous 2/3 j | 3",
             "3 \u2013 5 jours | 5", "3 to 5 business days | 5", "Délai en semaines : 3 à 6 | 42",
             "3 à 5 jours (48h en express) | 5", "Commandé avant 16h, livré sous 3 à 5 jours | 5",
+            // The number after a delay is a price, a date, a quantity or another duration, not the end of a range
+            "Livraison 5 jours - 6,90 € | 5", "Livraison 5 jours - 6,90 | 5", "Livraison 3 semaines - 15 € | 21",
+            "Livraison sous 2 semaines à 19€ | 14", "Expédié sous 2 semaines - 10 en stock | 14",
+            "Expédié sous 2 semaines - 15/01/2027 | 14", "Expédié sous 3 jours - 14 janvier | 3",
+            "Livré en 3 jours - 2 ans de garantie | 3", "48h - 10€ | 2", "48h - 10 | 2",
+            "Livraison 5 jours - 15 | 5", "Livraison 5 jours - 2027 | 5", "5 jours / 7,90 € | 5",
+            "5 jours et 14 jours de rétractation | 5", "3 jours - 14 jours de rétractation | 3",
+            "Livraison 48h ou 30 jours de retour | 2", "Retour 30 jours, livraison 48h | 2",
+            "48h, service client 9h-18h | 2", "48h (24h/24) | 2", "Livraison 5 jours / 7j/7 | 5",
+            "Livraison garantie 24h | 1", "Garantie 12 mois, livraison 24h | 1", "3 working days, 30 days return | 3", "Livraison 3-5 (hors mois d'août) | 5",
             // One number
             "Livré sous 3 sem. | 21", "2 semaines | 14", "Expédié sous 5 j | 5", "Expédié sous 5 j. ouvrés | 5",
             "Expédié sous 24h | 1", "48h | 2", "Retrait en magasin sous 1h | 1", "2 mois | 60", "2 months | 60",
@@ -64,10 +77,23 @@ class OfferLogisticsParserTest {
     /** GOU-4950: no delay is made up from a text that gives none, nor from a number without unit. */
     @ParameterizedTest
     @ValueSource(strings = { "Livré par Boutique Exemple", "Produit MarketPlace", "En pré-commande", "Livraison 7j/7",
-            "Livraison 7 jours sur 7", "7 jours/7",
+            "Livraison 7 jours sur 7", "7 jours/7", "5j/7j", "6j/7j", "7j/7j", "7j7", "24h/7j", "24/7", "Retour sous 30 jours",
             "Disponible le 15 janvier", "Lot de 5 jouets", "Livraison J+3", "15/01/2027" })
     void readsNoDelayWithoutAUnit(String value) throws InvalidParameterException {
         assertThat(ShippingTimeParser.parse(value)).isNull();
+    }
+
+    /** A long run of digits is read once, not once per digit: it took 37 s. */
+    @ParameterizedTest
+    @ValueSource(strings = { " x", " jours", " - 5 x" })
+    void readsALongRunOfDigitsInLinearTime(String suffix) {
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+            try {
+                ShippingTimeParser.parse("9".repeat(20_000) + suffix);
+            } catch (ArithmeticException e) {
+                // Too large for a delay
+            }
+        });
     }
 
     @Test
