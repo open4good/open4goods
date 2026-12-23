@@ -188,11 +188,15 @@ describe('ProductImpactRadarChart', () => {
   // GOU-4918: with one series and one data item per product, ECharts gives `series0` as `seriesName`.
   describe('tooltip', () => {
     const best = 'Le mieux : <img src=x onerror=alert(1)> & Co'
-    const tooltipOf = (name: string) => {
+    const tooltipOf = (
+      name: string,
+      attributeValue = '2 <ans>',
+      value = 45.97701149425288
+    ) => {
       const wrapper = mount(ProductImpactRadarChart, {
         props: {
           axes: [
-            { id: 'warranty', name: 'Garantie', attributeValue: '2 <ans>' },
+            { id: 'warranty', name: 'Garantie', attributeValue },
             { id: 'weight', name: 'Poids <b>', attributeValue: null },
           ],
           series: [
@@ -200,8 +204,8 @@ describe('ProductImpactRadarChart', () => {
               ...series[0]!,
               key: 'current',
               label: 'Ce produit : MIELE - G 5000',
-              values: [45.97701149425288, 80],
-              rawValues: [45.97701149425288, 20],
+              values: [value, 80],
+              rawValues: [value, 20],
             },
             {
               ...series[1]!,
@@ -221,12 +225,12 @@ describe('ProductImpactRadarChart', () => {
           tooltip: { formatter: (params: unknown) => string }
         }
       }
-      const { value } = option.series[0]!.data.find(item => item.name === name)!
+      const item = option.series[0]!.data.find(entry => entry.name === name)!
       const element = document.createElement('div')
       element.innerHTML = option.tooltip.formatter({
         name,
         seriesName: 'series0',
-        value,
+        value: item.value,
       })
       return element
     }
@@ -241,6 +245,22 @@ describe('ProductImpactRadarChart', () => {
         'Poids &lt;b&gt;: 20',
       ])
     })
+
+    // GOU-4920: « 8,4 (8.4) » repeated the value, with a decimal point.
+    it.each([
+      ['8.4', 8.4, 'Garantie: 8,4'],
+      ['2', 2, 'Garantie: 2'],
+      ['8.456', 55, 'Garantie: 55 (8,46)'],
+      ['A', 100, 'Garantie: 100 (A)'],
+    ])(
+      'shows the attribute %s of the value %s only when it adds something',
+      (attributeValue, value, expected) => {
+        const name = 'Ce produit : MIELE - G 5000'
+        const tooltip = tooltipOf(name, attributeValue, value)
+
+        expect(tooltip.innerHTML.split('<br>')[1]).toBe(expected)
+      }
+    )
 
     it('gives the best product its own values, without the attributes of the page, and escapes its label', () => {
       const tooltip = tooltipOf(best)

@@ -210,6 +210,7 @@ import ProductAttributeSourcingLabel from '~/components/product/attributes/Produ
 import ProductImpactSubscoreCard from './ProductImpactSubscoreCard.vue'
 import type { ScoreView } from './impact-types'
 import { resolveBrandCriterionScore } from '~/utils/_impact-score-brand-part'
+import { formatAttributeText } from '~/utils/_number-formatting'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
@@ -305,12 +306,13 @@ const formatAttributeValue = (score: ScoreView) => {
   if (!raw) {
     return '—'
   }
+  const text = formatAttributeText(raw, n)
 
   const suffix =
     score.attributeSuffix?.toString().trim() ||
     score.unit?.toString().trim() ||
     ''
-  return suffix.length ? `${raw} ${suffix}` : raw
+  return suffix.length ? `${text} ${suffix}` : text
 }
 
 const displayScores = computed<DetailedScore[]>(() =>

@@ -334,6 +334,33 @@ describe('ProductImpactDetailsTable', () => {
     expect(headers?.cellProps?.class).toBe('impact-details__col-value')
   })
 
+  // GOU-4920: the column and the value stacked under the label on phones.
+  it.each([
+    ['31.8', 'kWh', '31,8 kWh'],
+    ['8,456', null, '8,46'],
+    ['A', null, 'A'],
+    ['2 ans', null, '2 ans'],
+  ])(
+    'shows the raw value %s (unit %s) as %s',
+    async (attributeValue, attributeSuffix, expected) => {
+      const wrapper = mountComponent([
+        {
+          id: 'CRITERION',
+          label: 'Criterion',
+          relativeValue: 3,
+          attributeValue,
+          attributeSuffix,
+          participateInScores: [],
+        },
+      ])
+      await nextTick()
+
+      const row = wrapper.get('.row-subscore')
+      expect(row.get('.impact-details__label-value').text()).toBe(expected)
+      expect(row.get('.impact-details__attribute').text()).toBe(expected)
+    }
+  )
+
   it('uses the French decimal comma for the score', async () => {
     const frI18n = createI18n({
       legacy: false,

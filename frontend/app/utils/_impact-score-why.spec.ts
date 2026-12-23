@@ -93,6 +93,20 @@ describe('computeWhyHighlights', () => {
   })
 })
 
+describe('computeWhyHighlights value', () => {
+  it.each([
+    ['31.8', 'fr-FR', '31,8 kWh'],
+    ['31.8', 'en-US', '31.8 kWh'],
+  ])('formats %s in %s as %s', (attributeValue, locale, expected) => {
+    const { strengths } = computeWhyHighlights(
+      [criterion('A', 5, { attributeValue, attributeSuffix: 'kWh' })],
+      undefined,
+      locale
+    )
+    expect(strengths[0]?.value).toBe(expected)
+  })
+})
+
 describe('resolveWhyVariant', () => {
   it('maps position levels and Non noté to variants', () => {
     expect(resolveWhyVariant({ status: 'RATED', level: 'excellent' })).toBe(

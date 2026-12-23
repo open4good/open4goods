@@ -32,6 +32,7 @@ import type { EChartsOption } from 'echarts'
 import { useI18n } from 'vue-i18n'
 import { ensureECharts } from '~/utils/echarts-loader'
 import { escapeHtml } from '~/utils/_escape-html'
+import { formatAttributeText } from '~/utils/_number-formatting'
 import { useChartColors } from '~/composables/useChartColors'
 
 let echartsRegistered = false
@@ -126,9 +127,14 @@ const formatTooltip = (params: unknown): string => {
         ? n(shownValue, { maximumFractionDigits: 2 })
         : '–'
     // The attributes are those of the product of the page, not of the best or the worst.
-    const attribute =
+    const attributeText =
       entry?.key === 'current' && axis.attributeValue
-        ? ` (${escapeHtml(axis.attributeValue)})`
+        ? formatAttributeText(axis.attributeValue, n)
+        : ''
+    // A numeric attribute is often the value itself: do not repeat it.
+    const attribute =
+      attributeText && attributeText !== renderedValue
+        ? ` (${escapeHtml(attributeText)})`
         : ''
 
     return `${escapeHtml(axis.name)}: ${renderedValue}${attribute}`
