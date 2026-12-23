@@ -599,8 +599,9 @@ import {
 } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { format } from 'date-fns'
-import { fr, enUS } from 'date-fns/locale'
+import { format } from 'date-fns/format'
+import { enUS } from 'date-fns/locale/en-US'
+import { fr } from 'date-fns/locale/fr'
 import {
   mdiAccountMultipleCheckOutline,
   mdiAlertOutline,

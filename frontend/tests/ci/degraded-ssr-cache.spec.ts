@@ -113,8 +113,8 @@ test.describe('shared cache of a page whose internal call fails', () => {
       .poll(() => answers(`${APP_URL}/robots.txt`), { timeout: 25000 })
       .toBe(true)
 
-    // The first product page of a process blocks it for several seconds, and its internal calls may then fail:
-    // a real `no-store`, which is not the one under test.
+    // The first product page of a process blocks it for about a second (6 s before GOU-4969, and its internal calls often
+    // failed: a real `no-store`, which is not the one under test).
     await open(request, PRODUCT_PATH)
   })
 
