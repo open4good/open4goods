@@ -677,11 +677,11 @@ test.describe('status of a front-api error in the server routes', () => {
       ['anonymous', {}],
       [
         'other role',
-        { access_token: signedAccessToken(['ROLE_BETA_ACCESS'], MINUTE) },
+        { access_token: signedAccessToken(['ROLE_BETA_ACCESS'], 15 * MINUTE) },
       ],
       [
         'read-only session',
-        { access_token: signedAccessToken(['ROLE_ADMIN_READ'], MINUTE) },
+        { access_token: signedAccessToken(['ROLE_ADMIN_READ'], 15 * MINUTE) },
       ],
       [
         'editor expired, no refresh token',
