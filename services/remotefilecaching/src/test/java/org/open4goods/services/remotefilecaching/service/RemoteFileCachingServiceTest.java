@@ -114,7 +114,9 @@ class RemoteFileCachingServiceTest {
     void refreshReplacesTheCachedCopyOnlyOnceTheContentIsAccepted() throws Exception {
         RemoteFileCachingService service = newService();
         String url = remoteUrl("referential.json", "v1");
+        assertThat(service.cachedCopy(url)).doesNotExist();
         Path cached = service.getResource(url, 1).toPath();
+        assertThat(service.cachedCopy(url).toPath()).isEqualTo(cached);
 
         writeRemote("referential.json", "v2");
         Throwable refused = catchThrowable(() -> service.refresh(url, content -> {

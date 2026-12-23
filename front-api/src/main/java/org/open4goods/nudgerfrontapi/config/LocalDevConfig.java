@@ -72,7 +72,7 @@ public class LocalDevConfig {
      * Builds the {@link BrandService} from an empty in-memory referential instead of
      * {@code AppConfig}'s GitHub-backed one: {@code BrandService}'s constructor loads the
      * referential synchronously and throws if that load fails, and
-     * {@code RemoteFileCachingService.getResource()} has no cached copy to fall back to on a
+     * {@code RemoteFileCachingService} has no cached copy to fall back to on a
      * first, offline run.
      */
     @Bean

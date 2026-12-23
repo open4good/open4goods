@@ -237,6 +237,16 @@ public class RemoteFileCachingService {
 
 
 	/**
+	 * Returns the cached copy of a remote resource as it is, whatever its age, without downloading anything.
+	 *
+	 * @param url remote resource URL
+	 * @return the cached file, which may not exist
+	 */
+	public File cachedCopy(final String url) {
+		return resolveCacheFile(resourceFolder, url);
+	}
+
+	/**
 	 * Reads the content of a downloaded resource, and accepts it by returning normally.
 	 *
 	 * @param <T> what the content is read into
@@ -264,7 +274,7 @@ public class RemoteFileCachingService {
 	 * @throws Exception the download failure, or the exception of {@code reader}
 	 */
 	public <T> T refresh(final String url, final ContentReader<T> reader) throws Exception {
-		File cacheFile = resolveCacheFile(resourceFolder, url);
+		File cacheFile = cachedCopy(url);
 		// Same folder as the cached copy, for an atomic rename
 		File tmpFile = File.createTempFile(TMP_PREFIX + cacheFile.getName() + "-", null, new File(resourceFolder));
 		try {
