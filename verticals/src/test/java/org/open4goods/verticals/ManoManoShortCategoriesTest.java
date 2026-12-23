@@ -1,11 +1,13 @@
 package org.open4goods.verticals;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,11 +19,13 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * The two category formats of the ManoMano FR feed (GOU-4935), values as indexed in production on 2026-12-23: the long
- * one ({@code id | English name | root | chain | leaf}) and the short one (the chain alone).
+ * one ({@code id | English name | root | chain | leaf}) and the short one (the chain alone). The YAML declares the
+ * chain only, {@link VerticalsConfigService#matchingKey} reduces both formats to it (GOU-4945).
  */
 class ManoManoShortCategoriesTest {
 
 	private static final String MANOMANO = "ManoMano FR";
+	private static final String REFRIGERATORS = "ELECTROMENAGER > GROS ELECTROMENAGER > REFRIGERATEUR";
 	private static final String AIR_CONDITIONERS = "PLOMBERIE CHAUFFAGE > CLIMATISEUR ET VENTILATEUR > ";
 
 	private static VerticalsConfigService service;
@@ -61,6 +65,69 @@ class ManoManoShortCategoriesTest {
 		String leaf = chain.substring(chain.lastIndexOf(" > ") + 3);
 		assertThat(classify(chain)).isEqualTo(vertical);
 		assertThat(classify(String.join(" | ", prefix, root, chain, leaf))).isEqualTo(vertical);
+		assertThat(classify(String.join(" | ", root, chain, leaf))).isEqualTo(vertical);
+	}
+
+	@Test
+	void yamlDeclaresTheChainOnly() {
+		assertThat(service.getConfigsWithoutDefault())
+				.flatExtracting(vertical -> vertical.getMatchingCategories().getOrDefault(MANOMANO, Set.of()))
+				.isNotEmpty()
+				.allSatisfy(category -> assertThat(category).contains(" > ").doesNotContain(" | "));
+	}
+
+	@Test
+	void categoryWithoutChainIsUnchanged() {
+		for (String category : List.of("REFRIGERATEUR", "426 | GENERAL HOUSEHOLD | REFRIGERATEUR", "")) {
+			assertThat(VerticalsConfigService.matchingKey(MANOMANO, category)).isEqualTo(category);
+			assertThat(service.matchingVertical(MANOMANO, category)).isNull();
+		}
+		assertThat(VerticalsConfigService.matchingKey(MANOMANO, null)).isNull();
+	}
+
+	/** Cdiscount FR and manomano.fr send the same shape: their categories still match as they are. */
+	@Test
+	void otherDatasourcesAreNotReduced() {
+		String longFormat = "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | " + REFRIGERATORS + " | REFRIGERATEUR";
+		assertThat(service.matchingVertical(MANOMANO, longFormat).getId()).isEqualTo("refrigerator");
+		for (String datasource : List.of("Cdiscount FR", "manomano.fr", "all")) {
+			assertThat(VerticalsConfigService.matchingKey(datasource, longFormat)).isEqualTo(longFormat);
+			assertThat(service.matchingVertical(datasource, longFormat)).isNull();
+		}
+	}
+
+	/** One row against one: the historical rule breaks the tie, with the same lookup as the vote. */
+	@Test
+	void bothFormatsBreakATieTheSameWay() {
+		for (String category : List.of(REFRIGERATORS,
+				"426 | GENERAL HOUSEHOLD | ELECTROMENAGER | " + REFRIGERATORS + " | REFRIGERATEUR")) {
+			Map<String, String> categories = new LinkedHashMap<>();
+			categories.put(MANOMANO, category);
+			categories.put("RueDuCommerce FR", "LAVE-VAISSELLE");
+			assertThat(classify(categories, List.of())).isEqualTo("refrigerator");
+		}
+	}
+
+	@Test
+	void sameCategoryInTwoVerticalsIsRefusedWhateverItsFormat() {
+		String longFormat = "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | " + REFRIGERATORS + " | REFRIGERATEUR";
+		VerticalConfig refrigerator = vertical("refrigerator", MANOMANO, REFRIGERATORS);
+		VerticalConfig freezer = vertical("freezer", MANOMANO, longFormat);
+
+		assertThatThrownBy(() -> VerticalsConfigService.categoriesToVertical(List.of(refrigerator, freezer)))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContainingAll(REFRIGERATORS, "refrigerator", "freezer");
+
+		VerticalConfig bothFormats = vertical("refrigerator", MANOMANO, REFRIGERATORS, longFormat);
+		assertThat(VerticalsConfigService.categoriesToVertical(List.of(bothFormats)).get(MANOMANO))
+				.containsOnlyKeys(REFRIGERATORS);
+	}
+
+	private static VerticalConfig vertical(String id, String datasource, String... categories) {
+		VerticalConfig vertical = new VerticalConfig();
+		vertical.setId(id);
+		vertical.setMatchingCategories(Map.of(datasource, Set.of(categories)));
+		return vertical;
 	}
 
 	/** Airwell 3665626075206: only its ManoMano category matches a vertical. */
@@ -93,14 +160,19 @@ class ManoManoShortCategoriesTest {
 		assertThat(classify(categories, titles)).isEqualTo("air-conditioner");
 	}
 
-	/** Air coolers, mini-ovens and pizza ovens are out of scope (GOU-3285). */
+	/** Air coolers, mini-ovens and pizza ovens are out of scope (GOU-3285): neither format matches. */
 	@Test
-	void shortCategoriesLeftOut() {
-		assertThat(classify(AIR_CONDITIONERS + "RAFRAICHISSEUR D'AIR")).isNull();
-		assertThat(classify("ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR GRILL")).isNull();
-		assertThat(classify("ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR CHALEUR TOURNANTE")).isNull();
-		assertThat(classify("ELECTROMENAGER > PETIT ELECTROMENAGER > APPAREIL DE CUISSON > FOUR A PIZZA ELECTRONIQUE"))
-				.isNull();
+	void categoriesLeftOut() {
+		for (String chain : List.of(AIR_CONDITIONERS + "CLIMATISEUR MOBILE > RAFRAICHISSEUR D'AIR",
+				"ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR GRILL",
+				"ELECTROMENAGER > GROS ELECTROMENAGER > MINI FOUR > MINI FOUR CHALEUR TOURNANTE",
+				"ELECTROMENAGER > PETIT ELECTROMENAGER > APPAREIL DE CUISSON > FOUR A PIZZA ELECTRONIQUE")) {
+			String leaf = chain.substring(chain.lastIndexOf(" > ") + 3);
+			for (String category : List.of(chain, "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | " + chain + " | " + leaf)) {
+				assertThat(service.matchingVertical(MANOMANO, category)).as(category).isNull();
+				assertThat(classify(category)).as(category).isNull();
+			}
+		}
 	}
 
 	/** Commercial dishwashers (GOU-4944): neither format matches, and the category outvotes another merchant. */
