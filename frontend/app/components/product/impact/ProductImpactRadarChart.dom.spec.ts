@@ -51,7 +51,7 @@ const drawnTexts = (option: EChartsOption, width: number) => {
     renderer: 'svg',
     ssr: true,
     width,
-    height: 360,
+    height: 380,
   })
   chart.setOption({ ...option, animation: false })
   const texts = chart
@@ -139,12 +139,12 @@ describe('ProductImpactRadarChart', () => {
 
     // Check Energy axis (max should be based on 100)
     // 100 * 1.1 = 110
-    expect(indicators[0]!.name).toBe('Energy')
+    expect(indicators[0]!.name).toBe('1')
     expect(indicators[0]!.max).toBeCloseTo(110)
 
     // Check Score axis (max should be based on 8)
     // 8 * 1.1 = 8.8
-    expect(indicators[1]!.name).toBe('Score')
+    expect(indicators[1]!.name).toBe('2')
     expect(indicators[1]!.max).toBeCloseTo(8.8)
   })
 
@@ -207,8 +207,9 @@ describe('ProductImpactRadarChart', () => {
     )
   })
 
-  // GOU-4911: at 390 px the canvas is 271 px wide, and the axis names and the legend were cut.
-  describe('in a narrow container', () => {
+  // GOU-4911, GOU-4914: the axis names and the legend were cut. The canvas is 271 px wide on a page of 390 px,
+  // 233 px at 1024 px and 352 px at 1440 px.
+  describe('at every container width', () => {
     const names = [
       "Consommation d'eau",
       'Efficacité énergétique',
@@ -221,7 +222,7 @@ describe('ProductImpactRadarChart', () => {
       'Classe énergétique',
     ]
     const labels = [
-      'Ce produit : ELECTROLUX - XLR7FH11YV 914505122',
+      'Ce produit : ELECTROLUX - E62LB200S 911572124',
       'Le mieux : ZHONGSHAN QIAOLEKANG APPLICANE TECHNOLOGY CO., LTD. - QLK-T18',
       'Le pire : WHIRLPOOL - WFC 3B16',
     ]
@@ -243,7 +244,7 @@ describe('ProductImpactRadarChart', () => {
       return { wrapper, option }
     }
 
-    it.each([271, 213])(
+    it.each([213, 233, 271, 352, 720])(
       'draws every text whole and apart from the others at %i px',
       width => {
         const { wrapper, option } = mountAt(width)
@@ -258,11 +259,12 @@ describe('ProductImpactRadarChart', () => {
           expect(a.left, a.text).toBeGreaterThanOrEqual(0)
           expect(a.right, a.text).toBeLessThanOrEqual(width)
           expect(a.top, a.text).toBeGreaterThanOrEqual(0)
-          expect(a.bottom, a.text).toBeLessThanOrEqual(360)
+          expect(a.bottom, a.text).toBeLessThanOrEqual(380)
           texts.slice(index + 1).forEach(b => {
+            // Two lines less than 2 px apart count as an overlap.
             const overlap =
               Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
-              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -2
             expect(overlap, `${a.text} / ${b.text}`).toBe(false)
           })
         })
@@ -272,19 +274,5 @@ describe('ProductImpactRadarChart', () => {
         ).toEqual(names)
       }
     )
-
-    it('keeps the names around the radar and the same layout in a wide container', () => {
-      const { option } = mountAt(352)
-
-      expect(option.radar).toMatchObject({
-        indicator: names.map(name => ({ name })),
-        radius: '64%',
-        center: ['50%', '40%'],
-        axisName: { fontSize: 13 },
-      })
-      expect(option.radar).not.toHaveProperty('clockwise')
-      expect(option.legend).toMatchObject({ padding: [16, 24, 0, 24] })
-      expect(option.legend).not.toHaveProperty('textStyle')
-    })
   })
 })

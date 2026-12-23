@@ -35,12 +35,10 @@ import { useChartColors } from '~/composables/useChartColors'
 
 let echartsRegistered = false
 
-/**
- * Below this container width, the axis names do not fit around the radar, even on several lines (9 axes for a
- * dishwasher, 12 for a TV): the axes carry their number and the list under the chart gives the names (GOU-4911).
- * Same value in the `@container` rule of the styles.
- */
-const COMPACT_MAX_WIDTH = 340
+/** Largest radius that leaves the bottom of the 380 px chart to a legend on five lines. */
+const MAX_RADIUS = 100
+/** Room above the radar for the number of the first axis (15 px gap, 13 px text). */
+const AXIS_NUMBER_ROOM = 30
 
 interface RadarAxisEntry {
   id: string
@@ -68,10 +66,8 @@ const props = defineProps<{
 
 const chartContainer = ref<HTMLElement | null>(null)
 const { width, height } = useElementSize(chartContainer)
+const radius = computed(() => Math.min(width.value * 0.32, MAX_RADIUS))
 const canRenderChart = computed(() => width.value > 0 && height.value > 0)
-const isCompact = computed(
-  () => width.value > 0 && width.value < COMPACT_MAX_WIDTH
-)
 
 const VueECharts = defineAsyncComponent(async () => {
   if (import.meta.client) {
@@ -134,7 +130,8 @@ const option = computed<EChartsOption | null>(() => {
     }
 
     return {
-      name: isCompact.value ? String(index + 1) : entry.name,
+      // A number, whatever the width: the list under the chart gives the names (GOU-4914).
+      name: String(index + 1),
       max: max,
       min: min,
     }
@@ -197,16 +194,15 @@ const option = computed<EChartsOption | null>(() => {
       data: props.series.map(entry => entry.label),
       bottom: 0,
       left: 'center',
-      // Compact: the legend takes the whole width and its labels wrap (25 px icon, 5 px gap).
-      padding: isCompact.value ? 0 : [16, 24, 0, 24],
-      ...(isCompact.value && {
-        textStyle: {
-          width: width.value - 32,
-          overflow: 'break' as const,
-          lineHeight: 16,
-        },
-      }),
-      itemGap: 12,
+      // The legend takes the whole width and its labels wrap (25 px icon, 5 px gap).
+      padding: 0,
+      textStyle: {
+        width: width.value - 32,
+        overflow: 'break',
+        lineHeight: 16,
+      },
+      // ECharts centres each label on its row: below 20 px, one of 4 lines touches one of 2 above it.
+      itemGap: 20,
       icon: 'circle',
       selected: props.series.reduce(
         (acc, entry) => {
@@ -218,7 +214,7 @@ const option = computed<EChartsOption | null>(() => {
     },
     radar: {
       indicator,
-      radius: '64%',
+      radius: radius.value,
       axisName: {
         fontSize: 13,
       },
@@ -230,9 +226,9 @@ const option = computed<EChartsOption | null>(() => {
           ],
         },
       },
-      // Compact: higher, for a legend on several lines, and numbered clockwise.
-      center: ['50%', isCompact.value ? '32%' : '40%'],
-      ...(isCompact.value && { clockwise: true }),
+      // At the top of the chart, to leave the room to the legend, and numbered clockwise.
+      center: ['50%', radius.value + AXIS_NUMBER_ROOM],
+      clockwise: true,
     },
     series: [
       {
@@ -246,7 +242,6 @@ const option = computed<EChartsOption | null>(() => {
 
 <style scoped>
 .impact-radar {
-  container-type: inline-size;
   width: 100%;
   height: 100%;
   background: rgba(var(--v-theme-surface-glass), 0.9);
@@ -262,19 +257,12 @@ const option = computed<EChartsOption | null>(() => {
 }
 
 .impact-radar__chart {
-  height: 360px;
+  height: 380px;
 }
 
 .impact-radar__placeholder {
-  height: 360px;
+  height: 380px;
   border-radius: 18px;
   background: rgba(148, 163, 184, 0.12);
-}
-
-/* COMPACT_MAX_WIDTH: in CSS, so that the server HTML already has the right height. */
-@container (min-width: 340px) {
-  .impact-radar__axes {
-    display: none;
-  }
 }
 </style>
