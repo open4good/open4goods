@@ -28,6 +28,7 @@
             <ImpactScore
               v-if="score"
               :score="score.average ?? 0"
+              :fraction-digits="2"
               variant="badge"
               :show-methodology="false"
             />
@@ -166,8 +167,8 @@ const productCount = computed(() => props.vertical.productCount ?? 0)
 // Fixed fraction digits and locale: same string on the server and the client.
 const formatScore = (value: number): string =>
   new Intl.NumberFormat(locale.value, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(value)
 
 const rankLabel = computed(() => {

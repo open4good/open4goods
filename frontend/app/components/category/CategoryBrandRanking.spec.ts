@@ -99,6 +99,7 @@ describe('CategoryBrandRanking', () => {
       "Le score d'une marque est la moyenne de l'ImpactScore de ses produits notés"
     )
     expect(intro).toContain('Aucune commission ni aucun marchand')
+    expect(intro).toContain('au moins un marchand référencé')
     expect(intro).toContain('à partir de 5 produits notés')
     expect(wrapper.get('ol').attributes('aria-label')).toBe(
       'Marques classées par score'

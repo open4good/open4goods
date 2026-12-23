@@ -752,8 +752,8 @@
       "brands": {
         "title": "Marques notées dans cette catégorie",
         "navigation": "Marques notées",
-        "intro": "Le score d'une marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Les marques sont classées du meilleur score au moins bon ; deux marques au même score partagent le même rang. Aucune commission ni aucun marchand n'intervient dans ce classement.",
-        "threshold": "Une marque est classée à partir de {min} produits notés.",
+        "intro": "Le score d'une marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie, en ne comptant que les produits proposés par au moins un marchand référencé. Les marques sont classées du meilleur score au moins bon ; deux marques au même score partagent le même rang. Aucune commission ni aucun marchand n'intervient dans ce classement.",
+        "threshold": "Une marque est classée à partir de {min} produits notés proposés par au moins un marchand référencé.",
         "score": "{score}/20",
         "listLabel": "Marques classées par score"
       }
@@ -4941,10 +4941,10 @@
       "verticalAverage": "Moyenne de la catégorie",
       "products": "Produits notés",
       "productsLink": "Voir les {count} produits {brand} | Voir le produit {brand} | Voir les {count} produits {brand}",
-      "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie. Aucun critère propre à la marque n'entre dans ce calcul.",
+      "method": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie, en ne comptant que ceux proposés par au moins un marchand référencé. Aucun critère propre à la marque n'entre dans ce calcul.",
       "methodLink": "Comprendre l'ImpactScore",
       "empty": "Aucune catégorie notée pour cette marque.",
-      "methodWithBrandPart": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie."
+      "methodWithBrandPart": "Le score de la marque est la moyenne de l'ImpactScore de ses produits notés dans la catégorie, en ne comptant que ceux proposés par au moins un marchand référencé."
     },
     "manufacturing": {
       "title": "Fabrication",
