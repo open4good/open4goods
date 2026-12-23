@@ -21,7 +21,7 @@
     {
       "name": "product-index.reindex-target",
       "type": "java.lang.String",
-      "description": "Clean reindex of the global products index (ADR 0026, section 6): concrete name of the new lean index, for instance products-20270115. When set, every product write of the api also goes to the alias products-next (require_alias), and the ids to replay after the copy are recorded in products-next-replay. At api startup, GlobalReindexService creates this index with the lean mapping, its alias products-next and the index products-next-replay. The nightly batch does not run while it is set. Empty by default: no double write. Procedure: docs/operations/product-index-reindex.md."
+      "description": "Clean reindex of the global products index (ADR 0026, section 6): concrete name of the new lean index, for instance products-20270115. When set, every product write of the api also goes to the alias products-next (require_alias), and the ids to replay after the copy are recorded in products-next-replay. At api startup, GlobalReindexService creates this index with the lean mapping, its alias products-next and the index products-next-replay; it logs an ERROR and creates nothing while a configured vertical is missing from product-index.vertical-indexes. The nightly batch does not run while it is set. Empty by default: no double write. Procedure: docs/operations/product-index-reindex.md."
     },
     {
       "name": "product-index.reindex-codec",

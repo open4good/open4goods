@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Supplier;
 
 import org.open4goods.api.services.productindex.GlobalReindexService;
@@ -152,8 +151,7 @@ public class ProductIndexMappingRunner implements ApplicationRunner {
      * @return true when every configured vertical is written to its own index; the others are logged
      */
     static boolean everyVerticalIndexed(Collection<String> verticalIndexes, Collection<String> verticals) {
-        Set<String> missing = new TreeSet<>(verticals);
-        missing.removeAll(verticalIndexes);
+        Set<String> missing = GlobalReindexService.verticalsWithoutIndex(verticalIndexes, verticals);
         if (verticals.isEmpty() || !missing.isEmpty()) {
             LOGGER.info("Products index mapping: scores and attributes.indexed stay dynamic, verticals {} have no index"
                     + " of their own ({})", missing, ProductIndexWriter.VERTICAL_INDEXES_PROPERTY);

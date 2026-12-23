@@ -269,3 +269,6 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
   api startup, `GlobalReindexService` now puts the lean mapping on a new index that exists already and is lean (a
   failure is logged at ERROR, the alias is put anyway). It runs once the singletons are created
   (`SmartInitializingSingleton`), before the web server and the scheduled tasks start, so before any double write.
+- 2026-12-23 (GOU-4938): `GlobalReindexService` refuses the reindex (ERROR, nothing created) while a configured vertical
+  is missing from `product-index.vertical-indexes`: its filters and sorts on scores would break at the switch. The
+  runbook holds the figures of the beta run (GOU-4781).

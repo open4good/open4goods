@@ -5,12 +5,17 @@ import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.open4goods.model.product.Product;
+import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.productrepository.services.ProductIndexWriter;
+import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +49,10 @@ import co.elastic.clients.elasticsearch.core.search.Hit;
  * <li>After the copy, {@link #replay()} copies each recorded id again from the global index, or deletes it from the
  * new one when the global index no longer holds it.</li>
  * </ul>
+ * The lean mapping does not index the scores nor the indexed attributes: the searches on them need the index of each
+ * vertical. While a configured vertical is missing from {@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY}, the
+ * startup logs an ERROR naming it and creates nothing (GOU-4938).
+ * <p>
  * The lean mapping is {@code product-mappings.json} overlaid with {@code product-mappings-lean.json}: {@code scores},
  * {@code attributes.indexed} and the legacy root objects of the production index are {@code enabled: false}.
  */
@@ -65,6 +74,11 @@ public class GlobalReindexService implements SmartInitializingSingleton {
 	/** {@code index.codec} of the new global index, blank: the default */
 	private final String codec;
 
+	/** Verticals written to their own index */
+	private final List<String> verticalIndexes;
+
+	private final VerticalsConfigService verticalsConfigService;
+
 	private final AtomicBoolean replaying = new AtomicBoolean();
 
 	/**
@@ -79,11 +93,15 @@ public class GlobalReindexService implements SmartInitializingSingleton {
 
 	public GlobalReindexService(ElasticsearchOperations operations, ElasticsearchClient client,
 			@Value("${" + ProductIndexWriter.REINDEX_TARGET_PROPERTY + ":}") String target,
-			@Value("${product-index.reindex-codec:}") String codec) {
+			@Value("${product-index.reindex-codec:}") String codec,
+			@Value("${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}") List<String> verticalIndexes,
+			VerticalsConfigService verticalsConfigService) {
 		this.operations = operations;
 		this.client = client;
 		this.target = target;
 		this.codec = codec;
+		this.verticalIndexes = verticalIndexes;
+		this.verticalsConfigService = verticalsConfigService;
 	}
 
 	/**
@@ -135,10 +153,33 @@ public class GlobalReindexService implements SmartInitializingSingleton {
 	}
 
 	/**
+	 * @param verticalIndexes verticals written to their own index
+	 * @param verticals the configured verticals
+	 * @return the configured verticals without an index of their own, sorted
+	 */
+	public static Set<String> verticalsWithoutIndex(Collection<String> verticalIndexes, Collection<String> verticals) {
+		Set<String> missing = new TreeSet<>(verticals);
+		missing.removeAll(verticalIndexes);
+		return missing;
+	}
+
+	/**
 	 * Creates the new global index, its alias and the replay index, each when absent; a failure is logged. A new index
-	 * that exists already is given the lean mapping again ({@link #putLeanMapping}).
+	 * that exists already is given the lean mapping again ({@link #putLeanMapping}). Does nothing but log an ERROR
+	 * while a configured vertical has no index of its own, or when no vertical is configured.
 	 */
 	public void createTarget() {
+		List<String> verticals = verticalsConfigService.getConfigsWithoutDefault().stream().map(VerticalConfig::getId)
+				.toList();
+		Set<String> missing = verticalsWithoutIndex(verticalIndexes, verticals);
+		if (verticals.isEmpty() || !missing.isEmpty()) {
+			LOGGER.error("Clean reindex refused: verticals {} of the {} configured are missing from {}, their filters and"
+					+ " sorts on scores would break on the lean index {}. Nothing created nor changed; complete the list"
+					+ " or remove {}, then restart the api (docs/operations/product-index-reindex.md)", missing,
+					verticals.size(), ProductIndexWriter.VERTICAL_INDEXES_PROPERTY, target,
+					ProductIndexWriter.REINDEX_TARGET_PROPERTY);
+			return;
+		}
 		IndexOperations products = operations.indexOps(Product.class);
 		try {
 			if (client.indices().exists(r -> r.index(target)).value()) {

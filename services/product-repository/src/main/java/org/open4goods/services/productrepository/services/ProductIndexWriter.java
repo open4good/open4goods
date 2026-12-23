@@ -757,6 +757,8 @@ public class ProductIndexWriter {
 
 		/**
 		 * Records the ids to replay in {@value #REPLAY_INDEX}. A failure is logged with the ids, to replay by hand.
+		 * Nothing is recorded when the api startup created neither the new global index nor the replay index: the
+		 * record would auto-create the latter, with nothing to replay to (GOU-4938).
 		 */
 		void recordReplay(ElasticsearchClient client) {
 			if (replay.isEmpty()) {
@@ -766,6 +768,10 @@ public class ProductIndexWriter {
 			List<BulkOperation> records = replay.stream().map(id -> BulkOperation.of(b -> b.index(i -> i.index(REPLAY_INDEX)
 					.id(id).document(at)))).toList();
 			try {
+				if (!client.indices().exists(r -> r.index(REPLAY_INDEX)).value()
+						&& !client.indices().existsAlias(r -> r.name(NEXT_GLOBAL_ALIAS)).value()) {
+					return;
+				}
 				BulkResponse response = client.bulk(b -> b.operations(records));
 				if (response.errors()) {
 					throw new IllegalStateException(response.items().stream().filter(i -> i.error() != null)
