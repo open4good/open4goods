@@ -1089,7 +1089,8 @@ l'attribut reste absent : la valeur contraire n'est jamais déduite. `OVEN_STEAM
 Une liste `valueDerivations` de ces blocs dérive l'un de plusieurs codes (GOU-4440) : chaque entrée qui trouve un
 signal est candidate et écarte les codes de ses `overrides` ; la valeur n'est donnée que s'il reste un seul code, sinon
 aucune (deux marchands en désaccord ne donnent rien). Une entrée `value: "NC"` ne donne aucune valeur et écarte
-seulement ses `overrides` (un titre "combiné" peut écarter "1 porte"). Avec `categoryNeedsTitle: true` (GOU-4936, `false`
+seulement ses `overrides` (un titre "combiné" peut écarter "1 porte") ; un code ainsi écarté n'écarte plus rien
+lui-même (GOU-4939). Avec `categoryNeedsTitle: true` (GOU-4936, `false`
 par défaut), la catégorie marchande d'une entrée ne compte que si au moins un titre répond à ses `titlePatterns`. Exemples : `LOADING_TYPE`,
 `WASHING_MACHINE_TYPE`, `FREEZER_TYPE`, `REFRIGERATOR_TYPE`, `OVEN_INSTALLATION_TYPE` (GOU-4443).
 Une entrée peut lister des datasources dans `overridesSources` (GOU-4448, vide par défaut) : un passage séparé, après
@@ -1111,8 +1112,14 @@ en être). `LOADING_TYPE` et `WASHING_MACHINE_TYPE` : largeur EPREL ≥ 55 cm, h
 seul ; une valeur portée aussi par EPREL reste. Exception (GOU-4625) : le "Top-load" d'Icecat, seul ou avec un
 marchand, est remplacé à 55 cm ou plus (`overridesSources: [icecat.biz]` et `overridesSourceClasses: [MERCHANT]` se
 combinent : chaque source de la valeur doit figurer dans l'une ou l'autre liste). Le séchant de `WASHING_MACHINE_TYPE`
-garde sa priorité ; il se lit aussi dans les attributs bruts EPREL `ENERGYCLASSWASHANDDRY` et
-`RATEDCAPACITYWASHANDDRY`, que seule une lavante-séchante porte.
+garde sa priorité ; il se lit aussi dans les attributs bruts EPREL `ENERGYCLASSWASHANDDRY`,
+`RATEDCAPACITYWASHANDDRY`, `ENERGYANNUALWASHANDDRY` et `WATERANNUALWASHANDDRY` (ces deux derniers : ancien règlement,
+GOU-4939), que seule une lavante-séchante porte.
+`eprelGroups` (GOU-4939, vide par défaut : tout produit) est une condition, pas un signal : l'entrée ne compte que si
+`eprelDatas.productGroup` du produit est listé, comparé sans casse ; un produit sans fiche EPREL n'y répond jamais.
+`WASHING_MACHINE_TYPE` : une entrée `NC` limitée à `washingmachines` et `washingmachines2019`, avec une hauteur EPREL ou
+Icecat de 100 cm au plus, écarte le séchant d'une catégorie ou d'un titre marchand. Une colonne lavage + séchage, dans
+le même groupe EPREL, dépasse les bornes `HEIGHT` de la verticale : sans hauteur indexée, elle reste séchante.
 
 ### Slug produit figé
 

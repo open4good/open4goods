@@ -191,7 +191,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - `valueDerivations` (a list of the same blocks, in priority order) derives one of several codes (GOU-4440): each
   entry with a signal is a candidate and drops the codes of its `overrides`; the value is given when a single code
   remains, else none (merchants that disagree give no value). An entry with `value: "NC"` gives no value and only
-  drops its `overrides` (a "combiné" title can veto a one-door value). `LOADING_TYPE` and the routing attributes
+  drops its `overrides` (a "combiné" title can veto a one-door value); a code it drops drops nothing itself (GOU-4939). `LOADING_TYPE` and the routing attributes
   `WASHING_MACHINE_TYPE` (washer-dryer over front or top), `FREEZER_TYPE`, `REFRIGERATOR_TYPE` (GOU-4443: `ONE_DOOR`
   added; "combiné" vetoes one-door and table-top, "multi-portes" vetoes American and is not read as a value; GOU-4533: one title "congélateur haut/bas",
   "double porte" vetoes American, one "side-by-side" title is enough; GOU-4701: one "multi-portes", "4 portes",
@@ -210,7 +210,13 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   55 cm is front-loading over top, at most 45 cm top over front; a merchant loading type alone is replaced, and an
   Icecat "Top-load" from 55 cm (GOU-4625: `overridesSources` and `overridesSourceClasses` combine, each source of the
   value being listed in one of them). `WASHING_MACHINE_TYPE` also reads a washer-dryer in the EPREL raw attributes
-  `ENERGYCLASSWASHANDDRY` and `RATEDCAPACITYWASHANDDRY`, which only washer-dryers carry.
+  `ENERGYCLASSWASHANDDRY`, `RATEDCAPACITYWASHANDDRY`, `ENERGYANNUALWASHANDDRY` and `WATERANNUALWASHANDDRY` (the last two:
+  former regulation, GOU-4939), which only washer-dryers carry.
+  `eprelGroups` (GOU-4939, empty by default: any product) is a condition, not a signal: the entry counts only when the
+  EPREL product group of the product is listed. `WASHING_MACHINE_TYPE`: in `washingmachines*`, an EPREL or Icecat
+  `HEIGHT` of at most 100 cm vetoes a merchant washer-dryer; a washer and dryer tower, in the same group, is above the
+  `HEIGHT` bounds of the vertical, has no indexed height and stays a washer-dryer. Raising these bounds is safe, the
+  100 cm limit still tells them apart.
   Rules: `api/AGENTS.md`.
 - The ranked `sources` of a matrix only rank datasources in a legacy matrix: `ANY` still lets a source not listed
   win when it is alone. To refuse a datasource for an attribute in every vertical, list it in `excludedSources` of

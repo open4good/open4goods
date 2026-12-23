@@ -16,7 +16,8 @@ import java.util.List;
  * <p>Among the {@code valueDerivations} of an attribute (GOU-4440), the entries with a signal are candidates; a
  * candidate drops the values listed in its {@code overrides}. The value is given when a single value remains, else
  * none: two merchants that disagree give no value. An entry whose value is {@code NC} gives no value and only drops
- * its {@code overrides} (a "combined fridge-freezer" title vetoes "one door").
+ * its {@code overrides} (a "combined fridge-freezer" title vetoes "one door"); the values it drops drop nothing
+ * themselves (GOU-4939).
  *
  * @param value             value given by a signal, as indexed ({@code OUI})
  * @param attributes        attributes read, by key of their configuration ({@code OVEN_COOKING_MODES}) or by raw
@@ -40,11 +41,15 @@ import java.util.List;
  *                          being of a listed class
  * @param categoryNeedsTitle whether a merchant category counts only when at least one offer title is matched by a title
  *                          pattern (GOU-4936), no when absent
+ * @param eprelGroups       EPREL product groups ({@code washingmachines2019}) the product must belong to for the entry to
+ *                          count (GOU-4939): a condition, never a signal; empty by default: any product, with or
+ *                          without EPREL record
  */
 public record AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 		List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
 		List<String> overrides, List<String> overridesSources, List<String> overridesValues,
-		AttributeNumericRangeConfig numericRange, List<String> overridesSourceClasses, Boolean categoryNeedsTitle) {
+		AttributeNumericRangeConfig numericRange, List<String> overridesSourceClasses, Boolean categoryNeedsTitle,
+		List<String> eprelGroups) {
 
 	public AttributeValueDerivationConfig {
 		attributes = attributes == null ? List.of() : attributes;
@@ -57,14 +62,18 @@ public record AttributeValueDerivationConfig(String value, List<String> attribut
 		overridesSources = overridesSources == null ? List.of() : overridesSources;
 		overridesValues = overridesValues == null ? List.of() : overridesValues;
 		overridesSourceClasses = overridesSourceClasses == null ? List.of() : overridesSourceClasses;
+		eprelGroups = eprelGroups == null ? List.of() : eprelGroups;
 	}
 
-	/** An entry without numeric range, source classes to override nor title needed by a category (GOU-4448, GOU-4462). */
+	/**
+	 * An entry without numeric range, source classes to override, title needed by a category nor EPREL group (GOU-4448,
+	 * GOU-4462).
+	 */
 	public AttributeValueDerivationConfig(String value, List<String> attributes, List<String> attributePatterns,
 			List<String> categoryPatterns, List<String> titlePatterns, Integer minTitles, List<String> excludedPatterns,
 			List<String> overrides, List<String> overridesSources, List<String> overridesValues) {
 		this(value, attributes, attributePatterns, categoryPatterns, titlePatterns, minTitles, excludedPatterns,
-				overrides, overridesSources, overridesValues, null, null, null);
+				overrides, overridesSources, overridesValues, null, null, null, null);
 	}
 
 	/** @return whether the entry replaces an indexed value of some datasources */

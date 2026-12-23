@@ -26,6 +26,7 @@ import org.open4goods.model.attribute.Attribute;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.SourcedAttribute;
+import org.open4goods.model.eprel.EprelProduct;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.AttributeConfig;
 import org.open4goods.model.vertical.AttributeNumericRangeConfig;
@@ -425,6 +426,51 @@ class AttributeValueDerivationsTest {
 	}
 
 	/**
+	 * GOU-4939: on a product EPREL registers as a washing machine, a height of at most 100 cm drops the washer-dryer of
+	 * a merchant; a washer and dryer tower of the same group keeps it. Categories and titles as in
+	 * {@link #derivedValue}, then the EPREL group (empty: no record) and the raw attributes ({@code datasource:name=value},
+	 * {@code ;}-separated); expected {@code WASHING_MACHINE_TYPE}.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			// Candy EY 27S7-S (8059019115641), bêta 23/12/2026
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT||washingmachines2019|eprel:DIMENSIONHEIGHT=85;eprel:DIMENSIONWIDTH=60|FRONT_LOADING",
+			// Washer-dryer titles are dropped too
+			"|Lave-linge séchant Whirlpool FFS 9269 SB FR;Whirlpool FFS 9269 SB FR lavante-séchante|washingmachines2019|eprel:DIMENSIONHEIGHT=85;eprel:DIMENSIONWIDTH=60|FRONT_LOADING",
+			// 8016361939554: former group, dimensions of Icecat only
+			"Darty FR=LAVE-LINGE SECHANT||washingmachines|icecat.biz:HAUTEUR=85;icecat.biz:CHARGEMENT=Frontal|FRONT_LOADING",
+			// LG tower (8806084115218): its height is out of the bounds of the vertical, so not indexed
+			"Darty FR=LAVE-LINGE SECHANT||washingmachines2019|eprel:DIMENSIONHEIGHT=189;eprel:DIMENSIONWIDTH=60|WASHER_DRYER",
+			"Darty FR=LAVE-LINGE SECHANT||washingmachines2019|eprel:DIMENSIONWIDTH=60|WASHER_DRYER",
+			// Between the limit and the bounds of the vertical
+			"Darty FR=LAVE-LINGE SECHANT||washingmachines2019|eprel:DIMENSIONHEIGHT=110;eprel:DIMENSIONWIDTH=60|WASHER_DRYER",
+			// A merchant height does not count
+			"Darty FR=LAVE-LINGE SECHANT||washingmachines2019|darty.com:HAUTEUR=85;eprel:DIMENSIONWIDTH=60|WASHER_DRYER",
+			// A real washer-dryer, and a product without EPREL record
+			"Darty FR=LAVE-LINGE SECHANT||washerdriers2019|eprel:DIMENSIONHEIGHT=85;eprel:DIMENSIONWIDTH=60|WASHER_DRYER",
+			"Darty FR=LAVE-LINGE SECHANT|||icecat.biz:HAUTEUR=85;icecat.biz:CHARGEMENT=Frontal|WASHER_DRYER",
+			// Former regulation: Samsung 8806090607110, Bosch 4242003828779
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT||washerdriers|eprel:ENERGYANNUALWASHANDDRY=1700|WASHER_DRYER",
+			"Darty FR=GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT||washerdriers|eprel:WATERANNUALWASHANDDRY=11400|WASHER_DRYER" })
+	void theEprelGroupAndHeightDropAMerchantWasherDryer(String categories, String titles, String eprelGroup,
+			String attributes, String expected) throws Exception {
+		Product product = product(categories, titles);
+		if (eprelGroup != null) {
+			EprelProduct eprel = new EprelProduct();
+			eprel.setProductGroup(eprelGroup);
+			product.setEprelDatas(eprel);
+		}
+		for (String attribute : attributes.split(";")) {
+			String[] parts = attribute.split("[:=]", 3);
+			addSource(product, parts[1], parts[2], parts[0]);
+		}
+
+		service.onProduct(product, realVerticals.getConfigById("washing-machine"));
+
+		assertThat(product.getAttributes().getIndexed().get("WASHING_MACHINE_TYPE").getValue()).isEqualTo(expected);
+	}
+
+	/**
 	 * GOU-4625: an Icecat "Top-load" on a front-loader of at least 55 cm is replaced, alone or with a merchant value
 	 * (Electrolux LFR62E114S, Samsung WW70K5410UW); on a top of 40 cm it stays.
 	 */
@@ -500,7 +546,7 @@ class AttributeValueDerivationsTest {
 		type.setValueDerivations(List.of(new AttributeValueDerivationConfig("FRONT", null, null, null, null, null,
 				null, null, null, null,
 				new AttributeNumericRangeConfig("WIDTH", sources == null ? null : List.of(sources), 55.0, null),
-				null, null)));
+				null, null, null)));
 		AttributesConfig attributesConfig = new AttributesConfig();
 		attributesConfig.setConfigs(List.of(type));
 		IndexedAttribute width = new IndexedAttribute("WIDTH", "60");
