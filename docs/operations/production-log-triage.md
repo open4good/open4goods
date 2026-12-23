@@ -8,11 +8,11 @@ SSR container logs.
 
 | Signal | Threshold | Owner | Response |
 | --- | --- | --- | --- |
-| Frontend 502/504 | Any deployment burst or more than 5 in 5 minutes | Frontend and operations | Keep the active color running, inspect container restart count and Nginx upstream errors, then roll back the handover if the new color is not stable. |
+| Frontend 502/504 | Any deployment burst or more than 5 in 5 minutes | Frontend and operations | Keep the active color running, inspect container restart count and Caddy upstream errors, then roll back the handover if the new color is not stable. |
 | Remote resource URL exposes query values | Any occurrence | Security and service owner | Treat credentials as disclosed, rotate them with approval, and redact the logging call before redeploying. |
 | EPREL no-match volume | More than 10 per minute after refresh throttling | API data pipeline | Check datasource refresh timestamps and upstream coverage; do not repeatedly query unchanged negative results. |
 | Image decode/hash failures | More than 10 per minute | API data pipeline | Check source format and ImageMagick fallback; preserve a terminal resource status instead of retrying unchanged files. |
-| `No image conversion slot within ...` (WARN, ui) | More than 10 per minute | UI | `.webp` cache misses are queued: `ImageResizeInterceptor` converts at most 2 at a time and answers 503 with `Retry-After` after 30 s. Each source is decoded at most 4096 x 4096 pixels (larger ones are subsampled, `decoded at 1/n` WARN), so the cache keeps a lower resolution for them. These two bounds keep the `ui` heap from an OOM (GOU-1952): look for a crawler burst in the Nginx access log before raising them. |
+| `No image conversion slot within ...` (WARN, ui) | More than 10 per minute | UI | `.webp` cache misses are queued: `ImageResizeInterceptor` converts at most 2 at a time and answers 503 with `Retry-After` after 30 s. Each source is decoded at most 4096 x 4096 pixels (larger ones are subsampled, `decoded at 1/n` WARN), so the cache keeps a lower resolution for them. These two bounds keep the `ui` heap from an OOM (GOU-1952): look for a crawler burst in the Caddy access log before raising them. |
 | `Products index mapping: ... failed after 3 attempts` (ERROR, api) | Any occurrence | API | The api runs with the mapping already in the index. Read the `Caused by` of the three WARN lines before it, then follow [products index mapping](product-index-mapping.md#after-an-error). |
 
 ## Spring services: process, stdout and heap dumps
@@ -52,7 +52,7 @@ caches before and after (`cache.weighted.size`, `cache.max.weight`,
   `brands/{id}.json`.
 - Never log remote URL query values. They can contain signed URLs or access
   credentials.
-- Nginx access logs are rotated daily or at 256 MB and reopened after rotation.
+- Caddy access logs (`/var/log/caddy/<site>.log`) are rolled by Caddy itself at 100 MiB and kept 14 days (`roll_keep_for 336h`, `roll_keep 1000`; `access` snippet of the `caddy` role in `open4good/fleet`, `common.Caddyfile.j2`).
   Application, batch, crawler, and JVM logs are rotated daily or at 128 MB
   with `copytruncate` because their processes retain file handles.
 - Retain 14 compressed rotations. Do not delete current production logs or
@@ -62,8 +62,8 @@ caches before and after (`cache.weighted.size`, `cache.max.weight`,
 
 1. Run the frontend publish script in check-only mode before a handover.
 2. Start only the inactive frontend color and require two successful local
-   probes with an unchanged Docker restart count before switching Nginx.
-3. Check Nginx errors and frontend 5xx responses after the switch, before
+   probes with an unchanged Docker restart count before switching Caddy.
+3. Check Caddy errors and frontend 5xx responses after the switch, before
    stopping the old color.
 4. Record the active color, deployment timestamp, and any rollback in the
    deployment log.

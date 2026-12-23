@@ -46,8 +46,9 @@ beta and production sites; nothing about it is configured in this repository.
 | Nitro answers 404, file kept on disk | Caddy, from `/opt/open4goods/bin/frontend-ssr/.output/public`, `public, max-age=31536000, immutable` |
 | Nitro answers 404, file not on disk  | Nitro's 404, `no-store`                                                                              |
 
-The change reaches a server through the Fleet workflow (`tags: caddy`), beta first;
-production needs its own approval (GOU-4872).
+The change reaches a server through the Fleet workflow (`tags: caddy`), beta first.
+The rule is in service on beta and production (GOU-4872, 22 December 2026); any later change in
+production needs its own approval.
 
 The post-publish check above calls Nitro directly, so this fallback cannot hide a chunk
 missing from the new build. To check the fallback itself, request a file that is on
