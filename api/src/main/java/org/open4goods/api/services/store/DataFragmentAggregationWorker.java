@@ -54,11 +54,16 @@ public class DataFragmentAggregationWorker implements Runnable {
 					long batch = service.takeBatch(buffer, dequeuePageSize);
 					
 					if (batch >= 0) {
+						boolean aggregated = false;
 						try {
 							// Aggregating
-							service.aggregateAndstore(buffer);
+							aggregated = service.aggregateAndstore(buffer);
 						} finally {
-							service.batchAggregated(batch);
+							if (aggregated) {
+								service.batchAggregated(batch);
+							} else {
+								service.batchLost(batch, buffer);
+							}
 						}
 						logger.info("{} has handled {} DataFragments. {} Remaining in queue", workerName, buffer.size(), service.getQueue().size());
 					}

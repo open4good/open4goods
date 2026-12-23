@@ -2,13 +2,20 @@ package org.open4goods.api.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.api.config.yml.OfferExpiryProperties;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
@@ -19,6 +26,12 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 
@@ -50,6 +63,70 @@ class OfferExpiryConfigTest {
 		for (String on : new String[] { "dry-run", "on", "true" }) {
 			runner().withPropertyValues("api.offer-expiry.by-feed-read=" + on, "api.offer-expiry.sweep-page-size=200")
 					.run(context -> assertThat(context).hasSingleBean(FeedReadSweepService.class));
+		}
+	}
+
+	/**
+	 * GOU-4953: the sweep runs on its own thread, the other scheduled methods and the injections keep the shared
+	 * scheduler, and the scheduler of the sweep stops with the context.
+	 */
+	@Test
+	void theSweepRunsOnItsOwnThread() {
+		BlockingQueue<String> sweepThreads = new LinkedBlockingQueue<>();
+		AtomicReference<ThreadPoolTaskScheduler> sweepScheduler = new AtomicReference<>();
+		new ApplicationContextRunner().withUserConfiguration(OfferExpiryConfig.class, SharedScheduling.class)
+				.withBean(FeedReadJournalService.class,
+						() -> new FeedReadJournalService(folder.resolve("journal.json"), Clock.systemUTC()) {
+							@Override
+							public synchronized void settleReads() {
+								sweepThreads.add(Thread.currentThread().getName());
+							}
+						})
+				.withBean(ProductRepository.class, () -> Mockito.mock(ProductRepository.class))
+				.withBean(ElasticsearchClient.class, () -> Mockito.mock(ElasticsearchClient.class))
+				.withPropertyValues("api.offer-expiry.by-feed-read=dry-run", "api.offer-expiry.sweep-interval=PT0.05S")
+				.run(context -> {
+					assertThat(sweepThreads.poll(20, TimeUnit.SECONDS)).isEqualTo("feed-read-sweep-1");
+					assertThat(context.getBean(SharedScheduling.class).threads.poll(20, TimeUnit.SECONDS)).startsWith("shared-");
+					assertThat(context.getBean(TaskScheduler.class)).isSameAs(context.getBean("threadPoolTaskScheduler"));
+					sweepScheduler.set(context.getBean(FeedReadSweepService.SCHEDULER, ThreadPoolTaskScheduler.class));
+				});
+		assertThat(sweepScheduler.get().getScheduledThreadPoolExecutor().isTerminated()).isTrue();
+	}
+
+	/** GOU-4953: an unreadable measure starts empty, is kept aside, and never prevents the api from starting. */
+	@ParameterizedTest
+	@ValueSource(strings = { "", "{\"groups\": [{\"lastSweep\"", "[]" })
+	void anUnreadableMeasureStartsEmpty(String content) throws Exception {
+		Path measure = folder.resolve("offer-expiry-measure.json");
+		Files.writeString(measure, content);
+
+		runner().withPropertyValues("api.offer-expiry.by-feed-read=dry-run").run(context -> {
+			assertThat(context).hasNotFailed();
+			assertThat(context.getBean(FeedReadSweepService.class).report()).isEmpty();
+		});
+
+		assertThat(measure).doesNotExist();
+		assertThat(folder.toFile().list()).singleElement().asString().startsWith("offer-expiry-measure.json.corrupt-");
+	}
+
+	/** The shared scheduler of the api, with a scheduled method that names no scheduler. */
+	@Configuration
+	@EnableScheduling
+	static class SharedScheduling {
+
+		final BlockingQueue<String> threads = new LinkedBlockingQueue<>();
+
+		@Bean
+		TaskScheduler threadPoolTaskScheduler() {
+			ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+			scheduler.setThreadNamePrefix("shared-");
+			return scheduler;
+		}
+
+		@Scheduled(fixedDelay = 50)
+		void other() {
+			threads.add(Thread.currentThread().getName());
 		}
 	}
 

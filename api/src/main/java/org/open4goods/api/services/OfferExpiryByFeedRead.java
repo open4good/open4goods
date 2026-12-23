@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
+import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
 import org.open4goods.services.feedservice.service.FeedKeys;
@@ -111,8 +112,9 @@ public class OfferExpiryByFeedRead {
 	}
 
 	/**
-	 * Returns the date before which the offers of a group have expired, settling first the reads whose fragments are
-	 * aggregated: the start of its last complete pass, or of the last valid read of its feed for a group of one feed.
+	 * Returns the date before which the offers of a group have expired: the start of its last complete pass, or of the
+	 * last valid read of its feed for a group of one feed. Asked for each offer of each aggregation: it is computed again
+	 * only when the journal changed, and otherwise takes no lock (GOU-4953). The sweep settles the reads.
 	 *
 	 * @param datasourceConfigName datasource configuration of the group
 	 * @return the date (epoch ms), empty when no kept pass of the group is complete
@@ -121,7 +123,6 @@ public class OfferExpiryByFeedRead {
 		if (journal == null || datasourceConfigName == null) {
 			return OptionalLong.empty();
 		}
-		journal.settleReads();
 		// Read before the journal: a change meanwhile makes the next call compute it again
 		long version = journal.version();
 		GroupExpiry known = groupExpiries.get(datasourceConfigName);
@@ -161,6 +162,24 @@ public class OfferExpiryByFeedRead {
 		warnFailedRead(feedKey);
 		return journal.okReads(feedKey).stream()
 				.anyMatch(read -> Objects.equals(read.passStartedAt(), pass.startedAt()) && isValid(feedKey, read));
+	}
+
+	/**
+	 * Records in the journal the passes of a group that a settled but not valid read keeps incomplete (GOU-4953). Only the
+	 * last two are judged: the journal no longer holds the {@code OK} reads before the older ones.
+	 *
+	 * @param datasourceConfigName datasource configuration of the group
+	 * @param after                epoch ms, the passes started until this date are not judged
+	 */
+	void recordInvalidReads(String datasourceConfigName, long after) {
+		journal.passes(datasourceConfigName).stream().limit(2)
+				.filter(pass -> pass.incompleteBy() == null && pass.startedAt() > after)
+				.forEach(pass -> pass.feedKeys().forEach(feedKey -> journal.okReads(feedKey).stream()
+						.filter(read -> Objects.equals(read.passStartedAt(), pass.startedAt()) && read.settledAt() != null)
+						.filter(read -> !isValid(feedKey, read))
+						.forEach(read -> journal.passIncomplete(datasourceConfigName, pass.startedAt(),
+								journal.okReadsBefore(feedKey, read.startedAt()).isEmpty() ? PassIncompleteCause.NO_REFERENCE
+										: PassIncompleteCause.VOLUME_DROP))));
 	}
 
 	/**

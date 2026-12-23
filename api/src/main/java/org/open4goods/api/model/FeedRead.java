@@ -12,9 +12,9 @@ import org.open4goods.services.feedservice.model.FeedReadOutcome;
  * @param linesRead     lines read from the file
  * @param offersIndexed offers sent to indexation
  * @param settledAt     date (epoch ms) the fragments queued before the end of an {@code OK} read were all seen
- *                      aggregated (GOU-4803): handed to the indexation queues, not yet written to the index, a failed
- *                      batch counting as well; {@code null} before, and forever when the api stopped first (its queued
- *                      fragments were lost)
+ *                      aggregated (GOU-4803): handed to the indexation queues, not yet written to the index;
+ *                      {@code null} before, and forever when the api stopped first (its queued fragments were lost) or
+ *                      when one of their batches failed (GOU-4953)
  * @param passStartedAt start of the feed pass that queued the read ({@link FeedPass#startedAt()}, GOU-4952),
  *                      {@code null} for a read queued by hand ({@code POST /feeds/by-key}...)
  */

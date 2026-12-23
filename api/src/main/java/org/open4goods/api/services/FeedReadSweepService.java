@@ -1,6 +1,7 @@
 package org.open4goods.api.services;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -14,13 +15,15 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
+import org.open4goods.api.dto.GroupExpiryReport;
 import org.open4goods.api.model.FeedRead;
-import org.open4goods.api.services.FeedReadJournalService.SettledRead;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
@@ -30,6 +33,8 @@ import org.open4goods.services.productrepository.services.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.helpers.NOPLogger;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
@@ -50,8 +55,9 @@ import co.elastic.clients.json.JsonData;
  *
  * <p>Every {@code api.offer-expiry.sweep-interval}, settles the reads whose fragments are aggregated
  * ({@link FeedReadJournalService#settleReads()}, the wait bounded by {@code settle-timeout}), then sweeps each
- * group whose last pass they complete ({@link OfferExpiryByFeedRead#expiredBefore}): one sweep per group and pass,
- * whatever its number of feeds. The sweep reads the products whose {@code price.offerFeedKeys} holds a feed of the
+ * group whose last complete pass ({@link OfferExpiryByFeedRead#expiredBefore}) is newer than its last sweep: one sweep per
+ * group and pass, whatever its number of feeds. A pass completed or a sweep cut just before a restart is thus swept after
+ * it (GOU-4953). The sweep reads the products whose {@code price.offerFeedKeys} holds a feed of the
  * group, configured or not any more, by pages ({@code search_after}), and counts the offers of the group, in
  * {@code price.offers} and {@code price.feedOffers}, still within 48 h, and among them those seen before the start of
  * the pass: expired. In mode on, the products with an expired offer lose it, get their prices recomputed
@@ -63,10 +69,11 @@ import co.elastic.clients.json.JsonData;
  * handed its products to these queues, which may not have written them yet.
  *
  * <p>Measure, one INFO line and one {@link GroupSweep} per group ({@code GET /feeds/expiry}). {@code cameBack} counts
- * the products left without any offer of the group by its previous sweep (in this JVM) and to which the pass gave one
+ * the products left without any offer of the group by its previous sweep and to which the pass gave one
  * again: an upper bound of the wrong expiries, whatever their cause (failed aggregation batch, product lookup
  * failed, products rejected by Elasticsearch, update lost by an aggregation reading the index before an earlier write,
- * merchant listing an offer again).
+ * merchant listing an offer again). The last sweep of each group and the products remembered for {@code cameBack} are
+ * written after each sweep to {@link #MEASURE_FILE}, next to the journal, and read back at startup (GOU-4953).
  */
 public class FeedReadSweepService {
 
@@ -74,6 +81,12 @@ public class FeedReadSweepService {
 
 	/** Products remembered per group for {@link GroupSweep#cameBack()}. */
 	static final int MAX_REMEMBERED_PRODUCTS = 10_000;
+
+	/** File of the measure, in the folder of the feed read journal. */
+	static final String MEASURE_FILE = "offer-expiry-measure.json";
+
+	/** Bean name of the scheduler of the sweep, which can last for hours: its own thread (GOU-4953). */
+	public static final String SCHEDULER = "feedReadSweepScheduler";
 
 	private final ProductRepository productRepository;
 	private final ElasticsearchClient client;
@@ -86,11 +99,16 @@ public class FeedReadSweepService {
 	/** Same rule as the realtime aggregation; per-offer lines not logged, the sweep logs its counters. */
 	private final PriceAggregationService priceAggregation;
 
-	/** Last sweep of each group. */
-	private final Map<String, GroupSweep> lastSweeps = new ConcurrentHashMap<>();
+	/** Last sweep of each group and what the next one compares with. */
+	private final Map<String, GroupMeasure> measures = new ConcurrentHashMap<>();
 
-	/** Products with only expired offers of the group at the last sweep of each group. */
-	private final Map<String, Set<Long>> expiredProducts = new ConcurrentHashMap<>();
+	/** {@code expiredBefore} of the last sweep of each group, ended or failed. */
+	private final Map<String, Long> sweptBefore = new ConcurrentHashMap<>();
+
+	private final JsonStateFile<MeasureFile> measureFile;
+
+	/** Set when the api stops: the running sweep ends at its next page. */
+	private volatile boolean stopping;
 
 	/**
 	 * Counters of the sweep of a group.
@@ -142,11 +160,20 @@ public class FeedReadSweepService {
 		this.journal = Objects.requireNonNull(journal, "journal");
 		this.offerExpiry = Objects.requireNonNull(offerExpiry, "offerExpiry");
 		this.priceAggregation = new PriceAggregationService(NOPLogger.NOP_LOGGER, null, offerExpiry);
+		this.measureFile = new JsonStateFile<>(journal.sibling(MEASURE_FILE), MeasureFile.class, "offer expiry measure",
+				Clock.systemUTC());
+		measureFile.read().map(MeasureFile::groups).orElse(List.of()).stream()
+				.filter(measure -> measure != null && measure.lastSweep() != null
+						&& measure.lastSweep().datasourceConfigName() != null)
+				.forEach(measure -> {
+					measures.put(measure.lastSweep().datasourceConfigName(), measure);
+					sweptBefore.put(measure.lastSweep().datasourceConfigName(), measure.lastSweep().expiredBefore());
+				});
 	}
 
 	/** Scheduled check; an error is logged and the next check runs as planned. */
 	@Scheduled(fixedDelayString = "${api.offer-expiry.sweep-interval:PT5M}",
-			initialDelayString = "${api.offer-expiry.sweep-interval:PT5M}")
+			initialDelayString = "${api.offer-expiry.sweep-interval:PT5M}", scheduler = SCHEDULER)
 	public void scheduledSweep() {
 		try {
 			sweepSettledReads(System::currentTimeMillis);
@@ -155,39 +182,42 @@ public class FeedReadSweepService {
 		}
 	}
 
+	/** Ends the running sweep at its next page when the api stops: its group is swept again after the restart. */
+	@EventListener(ContextClosedEvent.class)
+	public void stop() {
+		stopping = true;
+	}
+
 	/**
-	 * Settles the reads whose fragments are aggregated, then sweeps once each group whose last complete pass holds one
-	 * of them: the read that settles last completes the pass.
+	 * Settles the reads whose fragments are aggregated, then sweeps once each group whose last complete pass was not
+	 * swept yet: the read that settles last completes the pass.
 	 *
 	 * @param clock current time, epoch millis, read for each group: a sweep can take a while
 	 * @return the sweeps run
 	 */
 	public List<GroupSweep> sweepSettledReads(LongSupplier clock) {
 		journal.settleReads();
-		Map<String, List<SettledRead>> settled = new LinkedHashMap<>();
-		for (SettledRead read : journal.drainSettledReads()) {
-			String group = FeedKeys.datasourceConfigName(read.feedKey());
-			if (group != null) {
-				settled.computeIfAbsent(group, key -> new ArrayList<>()).add(read);
-			}
-		}
 		List<GroupSweep> sweeps = new ArrayList<>();
-		settled.forEach((group, reads) -> {
+		for (String group : journal.groups()) {
+			long swept = sweptBefore.getOrDefault(group, Long.MIN_VALUE);
+			offerExpiry.recordInvalidReads(group, swept);
 			OptionalLong expiredBefore = offerExpiry.expiredBefore(group);
-			if (expiredBefore.isPresent() && reads.stream().anyMatch(read -> read.startedAt() == expiredBefore.getAsLong()
-					|| Objects.equals(read.passStartedAt(), expiredBefore.getAsLong()))) {
-				try {
-					sweeps.add(sweep(group, expiredBefore.getAsLong(), clock.getAsLong()));
-				} catch (RuntimeException e) {
-					// Elasticsearch unavailable: the next complete pass of the group sweeps it, the other groups go on
-					logger.error("Sweep of group {} (offers before {}) failed: deferred to its next pass", group,
-							expiredBefore.getAsLong(), e);
-				}
-			} else {
-				logger.info("Group {} not swept: {} feed reads settled, but no feed pass is complete with them", group,
-						reads.size());
+			if (expiredBefore.isEmpty() || expiredBefore.getAsLong() <= swept) {
+				continue;
 			}
-		});
+			try {
+				sweeps.add(sweep(group, expiredBefore.getAsLong(), clock.getAsLong()));
+			} catch (CancellationException e) {
+				logger.info("Sweep of group {} (offers before {}) stopped with the api: done again after the restart", group,
+						expiredBefore.getAsLong());
+				return sweeps;
+			} catch (RuntimeException e) {
+				// Elasticsearch unavailable: the next complete pass of the group sweeps it, the other groups go on
+				logger.error("Sweep of group {} (offers before {}) failed: deferred to its next pass", group,
+						expiredBefore.getAsLong(), e);
+			}
+			sweptBefore.put(group, expiredBefore.getAsLong());
+		}
 		return sweeps;
 	}
 
@@ -202,12 +232,14 @@ public class FeedReadSweepService {
 	 * @param group         datasource configuration of the feeds
 	 * @param expiredBefore the offers of the group seen before this date have expired, epoch millis
 	 * @param now           current time, epoch millis
-	 * @return the counters, also logged on one line
+	 * @return the counters, also logged on one line and written to the measure file
+	 * @throws CancellationException when the api stops before its last page: nothing is recorded
 	 */
 	public GroupSweep sweep(String group, long expiredBefore, long now) {
 		long started = System.currentTimeMillis();
 		long aliveSince = now - ProductRepository.VALID_UNTIL_DURATION;
-		Set<Long> previous = expiredProducts.getOrDefault(group, Set.of());
+		GroupMeasure measure = measures.get(group);
+		Set<Long> previous = measure == null ? Set.of() : measure.expiredProducts();
 		Set<Long> expiredNow = new HashSet<>();
 		long products = 0, offers = 0, offersShown = 0, expired = 0, expiredShown = 0, movedShown = 0, updated = 0, noop = 0, failed = 0;
 		long cameBack = 0;
@@ -215,6 +247,11 @@ public class FeedReadSweepService {
 		Map<String, Optional<FeedRead>> lastValidReads = new HashMap<>();
 		List<Object> after = null;
 		while (true) {
+			if (stopping) {
+				throw new CancellationException("The api stops");
+			}
+			// A sweep can be long: the reads aggregated meanwhile are settled, a restart would lose them
+			journal.settleReads();
 			SearchHits<Product> hits = productRepository.search(query(group, after), index);
 			List<ScriptedUpdate> updates = new ArrayList<>();
 			List<Product> page = new ArrayList<>();
@@ -271,11 +308,11 @@ public class FeedReadSweepService {
 				break;
 			}
 		}
-		expiredProducts.put(group, expiredNow);
 		GroupSweep sweep = new GroupSweep(group, expiredBefore, mode, products, offers, offersShown, expired, expiredShown,
 				movedShown, updated, noop, failed, previous.size(), cameBack, System.currentTimeMillis(),
 				System.currentTimeMillis() - started);
-		lastSweeps.put(group, sweep);
+		measures.put(group, new GroupMeasure(sweep, expiredNow));
+		measureFile.write(new MeasureFile(List.copyOf(new TreeMap<>(measures).values())));
 		logger.info("Sweep of group {} ({}, offers before {}): {} products, {} offers ({} shown), {} expired ({} shown), "
 				+ "{} moved shown, {} updated, {} noop, {} failed, {} of {} previously expired came back in {} ms{}",
 				group, mode, expiredBefore, products, offers, offersShown, expired, expiredShown, movedShown, updated, noop,
@@ -310,10 +347,16 @@ public class FeedReadSweepService {
 	}
 
 	/**
-	 * @return the last sweep of each group in this JVM, sorted by datasource configuration
+	 * @return the last sweep and the incomplete passes of each group that has one of them, sorted by datasource
+	 *         configuration
 	 */
-	public List<GroupSweep> lastSweeps() {
-		return List.copyOf(new TreeMap<>(lastSweeps).values());
+	public List<GroupExpiryReport> report() {
+		Set<String> groups = new TreeSet<>(measures.keySet());
+		groups.addAll(journal.groups());
+		return groups.stream().map(group -> {
+			GroupMeasure measure = measures.get(group);
+			return new GroupExpiryReport(group, journal.incompletePasses(group), measure == null ? null : measure.lastSweep());
+		}).filter(report -> report.lastSweep() != null || !report.incompletePasses().isEmpty()).toList();
 	}
 
 	/**
@@ -350,5 +393,27 @@ public class FeedReadSweepService {
 			builder.withSearchAfter(after);
 		}
 		return builder.build();
+	}
+
+	/**
+	 * What is kept of the last sweep of a group.
+	 *
+	 * @param lastSweep       its counters
+	 * @param expiredProducts products it left with expired offers of the group only, at most
+	 *                        {@value #MAX_REMEMBERED_PRODUCTS}
+	 */
+	record GroupMeasure(GroupSweep lastSweep, Set<Long> expiredProducts) {
+
+		GroupMeasure {
+			expiredProducts = expiredProducts == null ? Set.of() : expiredProducts;
+		}
+	}
+
+	/**
+	 * Content of the measure file.
+	 *
+	 * @param groups measure of each group, sorted by datasource configuration
+	 */
+	record MeasureFile(List<GroupMeasure> groups) {
 	}
 }

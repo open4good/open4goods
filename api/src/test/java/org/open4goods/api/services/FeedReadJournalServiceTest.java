@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.api.dto.FeedReadJournalReport;
 import org.open4goods.api.model.FeedPass;
 import org.open4goods.api.model.FeedRead;
+import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.services.feedservice.model.FeedReadOutcome;
@@ -330,13 +331,17 @@ class FeedReadJournalServiceTest {
 		assertThat(journal.passes("manomano.fr"))
 				.containsExactly(new FeedPass("manomano.fr", start, List.of(key(first), key(elsewhere))));
 		assertThat(journal.passes("nourl.com"))
-				.containsExactly(new FeedPass("nourl.com", start, List.of("nourl.com | no URL")));
+				.containsExactly(new FeedPass("nourl.com", start, List.of("nourl.com | no URL"),
+						PassIncompleteCause.NO_URL));
 		assertThat(journal.passes("fnac.com")).isEmpty();
 		journal.readStarted(key(first), "manomano.fr", start + 1, start);
 		journal.readEnded(key(first), start + 1, FeedReadOutcome.OK, 10, 10);
 
 		FeedReadJournalService restarted = new FeedReadJournalService(file, CLOCK);
-		assertThat(restarted.report().passes()).hasSize(2).isEqualTo(journal.report().passes());
+		// The restart lost the feed not read yet (GOU-4953)
+		assertThat(restarted.report().passes()).containsExactly(
+				journal.passes("manomano.fr").getFirst().incomplete(PassIncompleteCause.RESTART),
+				journal.passes("nourl.com").getFirst());
 		assertThat(restarted.okReads(key(first))).extracting(FeedRead::passStartedAt).containsExactly(start);
 	}
 
