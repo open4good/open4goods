@@ -8,6 +8,10 @@ import type {
 } from '~~/shared/api-client'
 
 import {
+  formatAttributeValue,
+  resolvePopularAttributes,
+} from './_product-attributes'
+import {
   aggregationsOnlySearchResponse,
   pickSearchGridVerticalFields,
   pickSearchVerticalFields,
@@ -127,6 +131,33 @@ describe('slimSearchProduct', () => {
       datasourceName: 'darty.com',
     })
     expect(slim.offers).not.toHaveProperty('bestNewOffer')
+  })
+
+  it('keeps the label of a value code, shown on the card (GOU-4925)', () => {
+    const slim = slimSearchProduct({
+      gtin: 3,
+      attributes: {
+        indexedAttributes: {
+          LOADING_TYPE: {
+            name: 'LOADING_TYPE',
+            value: 'FRONT_LOADING',
+            label: 'Frontal',
+          },
+          CAPACITY: { name: 'CAPACITY', value: '8', numericValue: 8 },
+        },
+      },
+    })
+    const indexed = slim.attributes?.indexedAttributes
+
+    expect(indexed?.LOADING_TYPE?.label).toBe('Frontal')
+    expect(indexed?.CAPACITY).not.toHaveProperty('label')
+
+    const [loadingType] = resolvePopularAttributes(slim, [
+      { key: 'LOADING_TYPE', name: 'Type de chargement' },
+    ])
+    expect(formatAttributeValue(loadingType!, key => key, String)).toBe(
+      'Frontal'
+    )
   })
 
   it('does not mutate the source product', () => {

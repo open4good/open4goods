@@ -91,7 +91,12 @@ const slimAttributes = (
     ? Object.fromEntries(
         Object.entries(attributes.indexedAttributes).map(([key, attribute]) => [
           key,
-          pickDefined(attribute, ['name', 'value', 'numericValue'] as const),
+          pickDefined(attribute, [
+            'name',
+            'value',
+            'label',
+            'numericValue',
+          ] as const),
         ])
       )
     : undefined
