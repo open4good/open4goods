@@ -51,3 +51,6 @@ excluded-brand-cleanup:
 # prod needs its own PR, once the guard ignores the units of the selected record.
 eprel-matching:
   conflicting-code-guard: false
+  # GOU-4943: the shared code guard stays off in prod until its beta proof. It changes the energy class and the score of
+  # published products (116 Electro Depot matches replaced, 8 removed). Its own PR turns it on.
+  shared-code-guard: false

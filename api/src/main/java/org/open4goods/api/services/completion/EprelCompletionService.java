@@ -535,6 +535,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 			}
 			EprelProduct eprelData = resolveLatestVersion(selected.get(), vertical);
 
+			// The record replaces the whole previous contribution, at each search: an attribute it does not publish must
+			// not keep the value of another appliance, and products replaced earlier are cleaned too (GOU-4943, as
+			// GOU-4166). The aggregation offers the EPREL brand again; the datasource code is written back below.
+			data.removeDatasourceData(getDatasourceName());
 			data.setEprelDatas(eprelData);
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
 			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a

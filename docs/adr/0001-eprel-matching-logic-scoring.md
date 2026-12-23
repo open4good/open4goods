@@ -373,7 +373,7 @@ Electro Depot registers `<article number> <model> <finish code>` (`978931 WF 714
 the record of any model of the range; the aggregation then copied the model of the record on the product, and the exact
 search found the same record again at each batch. Codes of 7 characters (`WAD929C`) still matched at random.
 
-Switch `eprel-matching.shared-code-guard` (default `true`):
+Switch `eprel-matching.shared-code-guard` (default `true`, `false` in prod until the beta proof):
 
 1. A code is shared when at least two models of the brand carry it, in whole words, after different texts
    (`SharedModelCodes`). A code at the start of the models is left out (`QW-NI15I47D34X-FR`/`-IT` are variants of one
@@ -389,3 +389,10 @@ Switch `eprel-matching.shared-code-guard` (default `true`):
    refresh day. A record that names the GTIN of the product is never questioned.
 
 A brand borrowed from the EPREL record counts to refuse a shared code, but gives no new match unless a title names it.
+
+Limit: a product does not keep the source of its models, so rule 3 also forgets a model a merchant gave when it is
+written in one form only and no title names it (`CI 3E7L0W`).
+
+Whatever the switch, each search removes the whole previous `eprel` contribution before it applies the retained record:
+an attribute the new record does not publish no longer keeps the value of the former appliance (3497670126517 kept the
+7 kg of 1450128 after moving to 2459082, a 12 kg washer-drier).
