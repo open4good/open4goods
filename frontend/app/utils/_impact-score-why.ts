@@ -4,6 +4,7 @@ import {
   isImpactScoreNotRated,
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
+import { formatAttributeText, isNumericValue } from '~/utils/_number-formatting'
 
 /** Midpoint of the 0-5 relative scale, normalised on the category distribution. */
 export const RELATIVE_SCALE_MIDPOINT = 2.5
@@ -35,21 +36,16 @@ const isFiniteNumber = (value: unknown): value is number =>
 
 const formatValue = (
   value: string | number | null | undefined,
-  suffix: string | null | undefined
+  suffix: string | null | undefined,
+  locale: string
 ): string | null => {
   if (value == null) return null
-  const text = String(value).trim()
+  const text = formatAttributeText(value, (number, options) =>
+    new Intl.NumberFormat(locale, options).format(number)
+  )
   if (!text.length) return null
   const unit = suffix?.trim()
   return unit && !text.endsWith(unit) ? `${text} ${unit}` : text
-}
-
-/** True when the displayed value is a plain number (not a class such as "A"). */
-const isNumericValue = (value: string | number | null | undefined): boolean => {
-  if (typeof value === 'number') return Number.isFinite(value)
-  if (typeof value !== 'string') return false
-  const text = value.trim().replace(',', '.')
-  return text.length > 0 && Number.isFinite(Number(text))
 }
 
 /**
@@ -99,7 +95,7 @@ export const computeWhyHighlights = (
     .map(score => ({
       id: String(score.id),
       label: score.label,
-      value: formatValue(score.attributeValue, score.attributeSuffix),
+      value: formatValue(score.attributeValue, score.attributeSuffix, locale),
       categoryAverage: formatAverage(score, locale),
       deviation: (score.relativeValue as number) - RELATIVE_SCALE_MIDPOINT,
       weight: isFiniteNumber(score.coefficient) ? score.coefficient : 0,
