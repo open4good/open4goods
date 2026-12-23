@@ -1,9 +1,11 @@
 """Tests for scripts/check_beta_product_pages.py (GOU-3083): fixtures with and without lowPrice, redirects (GOU-3604),
-products without offer as warnings unless they are the majority of their vertical (GOU-4294)."""
+products without offer as warnings unless they are the majority of their vertical (GOU-4294), 5xx retried within a
+shared budget (GOU-4973)."""
 
 from __future__ import annotations
 
 import contextlib
+import http.client
 import importlib.util
 import io
 import json
@@ -362,6 +364,96 @@ class MainTest(unittest.TestCase):
         self.assertNotIn("tok-123", output)
         self.assertNotIn("secret", output)
         self.assertNotIn("cWE6c2VjcmV0", output)
+
+
+class RetryTest(unittest.TestCase):
+    """A 5xx during the check is retried within a budget shared by the run (GOU-4973)."""
+
+    OK = checker.Response(200, None, OK_HTML)
+
+    def setUp(self) -> None:
+        self.now = 0.0
+        self.requested: list[str] = []
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+    def retrying(self, answers: dict[str, list[checker.Response]], budget: float = 60, cost: float = 0):
+        """Answers of each URL in order, the last one for ever; ``cost`` is the duration of a request."""
+
+        def fetch(url: str) -> checker.Response:
+            self.requested.append(url)
+            self.now += cost
+            return answers[url].pop(0) if len(answers[url]) > 1 else answers[url][0]
+
+        return checker.RetryingFetch(fetch, budget, 10, self.sleep, lambda: self.now)
+
+    def test_passing_5xx_and_refused_connection_are_retried_and_recorded(self) -> None:
+        fetch = self.retrying(
+            {"/a": [checker.Response(503, None, ""), checker.Response(None, None, "", "refused"), self.OK], "/b": [self.OK]}
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual((fetch("/a").status, fetch("/b").status), (200, 200))
+        self.assertEqual(self.requested, ["/a", "/a", "/a", "/b"])
+        self.assertEqual(fetch.recovered, {"/a": "HTTP 503"})
+
+    def test_lasting_5xx_fails_and_the_budget_is_shared_by_the_pages(self) -> None:
+        down = checker.Response(500, None, "")
+        fetch = self.retrying({"/a": [down], "/b": [down]})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual((fetch("/a").status, fetch("/b").status), (500, 500))
+        self.assertEqual(self.requested, ["/a"] * 7 + ["/b"])
+        self.assertEqual(self.now, 60)
+        self.assertEqual(fetch.recovered, {})
+
+    def test_slow_answers_count_in_the_budget(self) -> None:
+        fetch = self.retrying({"/a": [checker.Response(None, None, "", "timed out")]}, cost=30)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(fetch("/a").status)
+        self.assertEqual(len(self.requested), 3)
+
+    def test_other_statuses_are_not_retried(self) -> None:
+        for status in (301, 302, 401, 404):
+            with self.subTest(status=status):
+                self.requested.clear()
+                fetch = self.retrying({"/a": [checker.Response(status, "/b", ""), self.OK]})
+                self.assertEqual(fetch("/a").status, status)
+                self.assertEqual(self.requested, ["/a"])
+                self.assertEqual(fetch.recovered, {})
+
+    def test_refused_source_is_not_retried(self) -> None:
+        def fetch(_url: str) -> checker.Response:
+            self.requested.append(_url)
+            raise checker.SourceRefused("answered 429")
+
+        with self.assertRaises(checker.SourceRefused):
+            checker.RetryingFetch(fetch, 60, 10, self.sleep, lambda: self.now)("/a")
+        self.assertEqual(self.requested, ["/a"])
+
+    def test_an_answer_cut_by_a_restart_is_an_error_to_retry(self) -> None:
+        response = unittest.mock.MagicMock()
+        response.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"<html>")
+        with unittest.mock.patch("urllib.request.OpenerDirector.open", return_value=response):
+            answer = checker.http_fetch(1)("https://beta.example/a")
+        self.assertIsNone(answer.status)
+        self.assertIn("IncompleteRead", answer.error)
+
+    def test_the_run_reports_the_recovered_page_and_passes(self) -> None:
+        answers = [checker.Response(503, None, ""), self.OK]
+        with tempfile.TemporaryDirectory() as folder:
+            pages = Path(folder) / "pages.json"
+            pages.write_text(json.dumps({"pages": [{"vertical": "oven", "path": "/fours/a"}]}), encoding="utf-8")
+            stdout = io.StringIO()
+            with unittest.mock.patch.dict(os.environ, {}, clear=True), contextlib.redirect_stdout(stdout):
+                code = checker.main(
+                    ["--base-url", "https://beta.example", "--pages", str(pages), "--retry-timeout", "300"],
+                    fetch=lambda _url: answers.pop(0),
+                    sleep=lambda _seconds: None,
+                )
+        self.assertEqual(code, 0)
+        self.assertIn("1 OK, 0 failing", stdout.getvalue())
+        self.assertIn("1 request(s) answered only after a retry", stdout.getvalue())
+        self.assertIn("| `/fours/a` | HTTP 503 |", stdout.getvalue())
 
 
 class WithoutOfferTest(unittest.TestCase):

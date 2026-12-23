@@ -176,7 +176,13 @@ déploiements déclenchent donc le contrôle.
 - **Déroulé** : attente de 10 min au plus que la première fiche réponde 200
   (redémarrage des services), puis les fiches une à une, espacées de 0,5 s.
   Un 401 arrête l'attente tout de suite ; un 403 ou un 429 arrête le run sans
-  réessayer. Toutes les fiches sont contrôlées avant le verdict : le tableau
+  réessayer. L'autre workflow peut redémarrer les services pendant le contrôle
+  (GOU-4973) : une 5xx ou une connexion refusée est réessayée toutes les 10 s,
+  dans un délai de 5 min partagé par tout le run (`--retry-timeout 300`). Le
+  rapport liste les pages qui n'ont répondu qu'après un nouvel essai ; une
+  erreur qui dure plus longtemps fait échouer sa fiche. L'étape
+  `Validate published Beta Nuxt assets` de `frontend-ci.yml` réessaie de même
+  ses deux pages, toutes les 5 s pendant 5 min au plus. Toutes les fiches sont contrôlées avant le verdict : le tableau
   des échecs et celui des avertissements sont dans le résumé du job
   (`$GITHUB_STEP_SUMMARY`) et le job passe au rouge s'il y a au moins un échec.
 - **Accès** : le job lit le secret `BETA_ACCESS_TOKEN` de l'environnement
@@ -188,7 +194,8 @@ déploiements déclenchent donc le contrôle.
 - **Test** : `scripts/tests/check_beta_product_pages_test.py` (fixtures de
   `scripts/tests/fixtures/beta-product-pages/` : une fiche conforme passe, la
   même sans `lowPrice` échoue ; redirections admises et refusées ; fiche
-  sans offre en avertissement, majorité d'une verticale en échec). Il tourne dans `Lint Suite` sur chaque PR.
+  sans offre en avertissement, majorité d'une verticale en échec ; 5xx
+  passagère réessayée, 5xx durable en échec). Il tourne dans `Lint Suite` sur chaque PR.
 
 Lancement à la main, en lecture seule (la prod est publique) :
 

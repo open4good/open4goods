@@ -263,9 +263,10 @@ jobs:
 
       - name: Check product pages on Beta (HTTP, JSON-LD, AggregateOffer.lowPrice)
         # Waits 10 min at most for the first page (services restarting), then checks every page before the
-        # verdict; the failures table is in the job summary.
+        # verdict; the failures table is in the job summary. The other workflow may restart the services during
+        # the check: a 5xx is retried, for 5 min at most over the whole run (GOU-4973).
         env:
           BETA_ACCESS_TOKEN: ${{ secrets.BETA_ACCESS_TOKEN }}
         run: >-
           python3 scripts/check_beta_product_pages.py --base-url https://beta.nudger.fr
-          --wait-timeout 600 --require-auth
+          --wait-timeout 600 --retry-timeout 300 --require-auth
