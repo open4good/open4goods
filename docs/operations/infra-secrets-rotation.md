@@ -243,7 +243,8 @@ What each target does:
   stops `check` and `test` too (Access must write it first). `test` reads
   the role, tries the account and compares the file, and writes nothing.
   There is no `rollback`: delete the user, the role and the file by hand.
-  The index name is `Product.DEFAULT_REPO` (no alias is defined in the code);
+  The role names `products*`: the alias `products` (`Product.INDEX_ALIAS`) and the
+  concrete indexes behind it;
   proof: the `_authenticate` line of `source` and the `es-ops-readonly` checks of
   `scripts/tests/infra-secrets.test.sh`.
 

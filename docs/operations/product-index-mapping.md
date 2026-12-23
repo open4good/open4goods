@@ -18,7 +18,7 @@ The concrete index changes at each clean reindex
 ([product-index-reindex.md](product-index-reindex.md), step 7): `products-moustik`
 until the first one, `products-20261221` on beta since 2026-12-21. The commands
 below read the alias `products`. Where they name `<index>` (close, settings,
-open), use the concrete index that `GET _alias/products` returns: an index no
+open, cluster health), use the concrete index that `GET _alias/products` returns: an index no
 longer behind the alias is a frozen copy, so a command on it changes nothing for
 the applications.
 
@@ -211,7 +211,8 @@ French search reads `offerNames` only and does not change at any step.
 
 Ops, on beta first, then on production, **before** the release that carries
 GOU-4403 restarts the `api` (an index can hold unused analyzers). An index
-created by a clean reindex already has them: check with step 3 first.
+created by a clean reindex already has them: run the check of step 3 first, and
+if it lists them, skip steps 1 and 2.
 
 1. Copy the `analysis` object of `model/src/main/resources/product-settings.json`
    at the release tag.
@@ -319,6 +320,12 @@ and `GET products/_mapping?filter_path=**.dynamic_templates` (lists
 production. `ProductRepositoryValueProvenanceIT` checks the template, the
 read-back of an older document and the additive update on a real
 Elasticsearch.
+
+These two checks only apply to an index that is not lean. On an index created by
+a clean reindex (`products-20261221` on beta), both return nothing and that is
+expected: `product-mappings-lean.json` empties `dynamic_templates` and sets
+`attributes.indexed` to `"enabled": false`, so no attribute key is mapped and the
+provenance only lives in `_source`. Do not hold the batch back for it.
 
 ## Vertical indexes (ADR 0026, lot 2a, GOU-4648)
 
