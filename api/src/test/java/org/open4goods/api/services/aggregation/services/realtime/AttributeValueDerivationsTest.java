@@ -110,9 +110,16 @@ class AttributeValueDerivationsTest {
 			// A freezer on top, a "double porte" title is not American; one side-by-side title wins over it (GOU-4533)
 			"refrigerator|REFRIGERATOR_TYPE|Cdiscount FR=ELECTROMENAGER > FROID > REFRIGERATEUR AMERICAIN|Réfrigérateur - HAIER - 34005946 - 480 L - Congélateur haut|",
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur Beko RDNE650E40DZXBRN Double Porte;Beko RDNE650E40DZXBRN réfrigérateur-congélateur|",
-			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur américain 4 portes LG GML945PZ8F|AMERICAN_STYLE",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur américain 4 portes LG GML945PZ8F|",
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Réfrigérateur américain LG GSLV71PZTF No Frost 635 L|AMERICAN_STYLE",
-			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Samsung RS68A8840S9 Réfrigérateur 609 L|AMERICAN_STYLE",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Samsung RS68A8840S9 Réfrigérateur 609 L|",
+			// The American category needs an "américain" title; one "combiné" or "multi-portes" title vetoes it (GOU-4936)
+			"refrigerator|REFRIGERATOR_TYPE|RueDuCommerce FR=REFRIGERATEUR AMERICAIN;Cdiscount FR=REFRIGERATEUR COMBINE|Réfrigérateur Combiné Continental Edison CEFC225NFS|",
+			"refrigerator|REFRIGERATOR_TYPE|Cdiscount FR=REFRIGERATEUR AMERICAIN|LG GBBSJ10EPY - Réfrigérateur Américain 333 L;Réfrigérateur Combiné LG 333 L Gris - GBBSJ10EPY|",
+			"refrigerator|REFRIGERATOR_TYPE|Cdiscount FR=REFRIGERATEUR AMERICAIN|Cecotec Réfrigérateur Américain Combi 456L|",
+			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|Haier HCR3818EWMM Frigo Américain 463 L;Réfrigérateur multi portes Haier HCR3818EWMM|",
+			"refrigerator|REFRIGERATOR_TYPE||Réfrigérateur américain Haier HFW7819EWMP;Haier HFW7819EWMP|",
+			"refrigerator|REFRIGERATOR_TYPE||Réfrigérateur américain Beko GN163241DXBN;Beko GN163241DXBN frigo américain 2 portes|AMERICAN_STYLE",
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|LG GSS6871MC réfrigérateur side-by-side 634 L|SIDE_BY_SIDE",
 			// The Icecat "side-by-side refrigerator" title of a multi-door one gives no side-by-side (GOU-4701)
 			"refrigerator|REFRIGERATOR_TYPE|Darty FR=REFRIGERATEUR AMERICAIN|LG GML860EPFE side-by-side refrigerator;Réfrigérateur Américain 4 Portes LG GML860EPFE;Réfrigérateur multi-portes LG GML860EPFE|",
@@ -161,6 +168,19 @@ class AttributeValueDerivationsTest {
 	@CsvSource(delimiter = '|', value = { "4|", "5|", "2|SIDE_BY_SIDE" })
 	void fourDoorsAreNotSideBySide(String doors, String expected) throws Exception {
 		Product fridge = product(null, "Samsung RF65 side-by-side refrigerator");
+		addSource(fridge, "NOMBRE DE PORTES", doors, "icecat.biz");
+
+		service.onProduct(fridge, realVerticals.getConfigById("refrigerator"));
+
+		IndexedAttribute derived = fridge.getAttributes().getIndexed().get("REFRIGERATOR_TYPE");
+		assertThat(derived == null ? null : derived.getValue()).isEqualTo(expected);
+	}
+
+	/** Four doors or more are not American, two doors still are (GOU-4936). */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "4|", "2|AMERICAN_STYLE" })
+	void fourDoorsAreNotAmerican(String doors, String expected) throws Exception {
+		Product fridge = product("Darty FR=REFRIGERATEUR AMERICAIN", "Réfrigérateur américain Haier HFR3718ENMD 402 L");
 		addSource(fridge, "NOMBRE DE PORTES", doors, "icecat.biz");
 
 		service.onProduct(fridge, realVerticals.getConfigById("refrigerator"));
@@ -480,7 +500,7 @@ class AttributeValueDerivationsTest {
 		type.setValueDerivations(List.of(new AttributeValueDerivationConfig("FRONT", null, null, null, null, null,
 				null, null, null, null,
 				new AttributeNumericRangeConfig("WIDTH", sources == null ? null : List.of(sources), 55.0, null),
-				null)));
+				null, null)));
 		AttributesConfig attributesConfig = new AttributesConfig();
 		attributesConfig.setConfigs(List.of(type));
 		IndexedAttribute width = new IndexedAttribute("WIDTH", "60");
