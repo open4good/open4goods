@@ -57,8 +57,8 @@ factualSummary:
   enabled: true
 
 popularAttributes:
-  - WINE_STORAGE
   - TOTAL_VOLUME
+  - NOISE_LEVEL
   - CLASSE_ENERGY
 
 commonAttributes:
