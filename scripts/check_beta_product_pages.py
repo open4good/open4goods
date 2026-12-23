@@ -44,6 +44,7 @@ Example::
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import math
 import os
@@ -236,7 +237,7 @@ def http_fetch(timeout: float) -> Fetch:
             if error.code in (403, 429):
                 raise SourceRefused(f"{url} answered {error.code}") from error
             return Response(error.code, error.headers.get("Location"), "")
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as error:
             return Response(None, None, "", str(getattr(error, "reason", error)))
 
     return fetch

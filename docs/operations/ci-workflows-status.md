@@ -180,8 +180,9 @@ déploiements déclenchent donc le contrôle.
   (GOU-4973) : une 5xx ou une connexion refusée est réessayée toutes les 10 s,
   dans un délai de 5 min partagé par tout le run (`--retry-timeout 300`). Le
   rapport liste les pages qui n'ont répondu qu'après un nouvel essai ; une
-  erreur qui dure plus longtemps fait échouer sa fiche. L'étape `Validate published Beta Nuxt assets` de `frontend-ci.yml` suit la même règle pour ses
-  deux pages. Toutes les fiches sont contrôlées avant le verdict : le tableau
+  erreur qui dure plus longtemps fait échouer sa fiche. L'étape
+  `Validate published Beta Nuxt assets` de `frontend-ci.yml` réessaie de même
+  ses deux pages, toutes les 5 s pendant 5 min au plus. Toutes les fiches sont contrôlées avant le verdict : le tableau
   des échecs et celui des avertissements sont dans le résumé du job
   (`$GITHUB_STEP_SUMMARY`) et le job passe au rouge s'il y a au moins un échec.
 - **Accès** : le job lit le secret `BETA_ACCESS_TOKEN` de l'environnement

@@ -5,6 +5,7 @@ shared budget (GOU-4973)."""
 from __future__ import annotations
 
 import contextlib
+import http.client
 import importlib.util
 import io
 import json
@@ -428,6 +429,14 @@ class RetryTest(unittest.TestCase):
         with self.assertRaises(checker.SourceRefused):
             checker.RetryingFetch(fetch, 60, 10, self.sleep, lambda: self.now)("/a")
         self.assertEqual(self.requested, ["/a"])
+
+    def test_an_answer_cut_by_a_restart_is_an_error_to_retry(self) -> None:
+        response = unittest.mock.MagicMock()
+        response.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"<html>")
+        with unittest.mock.patch("urllib.request.OpenerDirector.open", return_value=response):
+            answer = checker.http_fetch(1)("https://beta.example/a")
+        self.assertIsNone(answer.status)
+        self.assertIn("IncompleteRead", answer.error)
 
     def test_the_run_reports_the_recovered_page_and_passes(self) -> None:
         answers = [checker.Response(503, None, ""), self.OK]
