@@ -104,14 +104,14 @@ Le contournement par cookie se fait dans l'expression : sur les plans hors Enter
 peut pas inclure de cookie. Une requête de connecté ne correspond donc pas à la règle, et Cloudflare ne lui
 sert jamais une page stockée.
 
-Nginx transmet `Cache-Control`, `Cloudflare-CDN-Cache-Control` et `Vary` tels quels (comportement par
-défaut de `proxy_pass`). Il ne doit pas ajouter de `Set-Cookie` sur les pages.
+Caddy transmet `Cache-Control`, `Cloudflare-CDN-Cache-Control` et `Vary` tels quels (comportement par
+défaut de `reverse_proxy`). Il ne doit pas ajouter de `Set-Cookie` sur les pages.
 
 ### Déploiements
 
 Une page stockée peut vivre jusqu'à 70 minutes (`600 s` de fraîcheur et `3 600 s` de `stale-while-revalidate`).
-Elle référence les chunks `/_nuxt/` de son build : le déploiement en garde deux générations
-(`frontend-asset-hardening.md`). Si plusieurs déploiements tombent dans cet intervalle, purger le cache HTML
+Elle référence les chunks `/_nuxt/` de son build : le déploiement garde les chunks des builds
+précédents : 14 jours en bêta, sans limite en production (`frontend-asset-hardening.md`). Si plusieurs déploiements tombent dans cet intervalle, purger le cache HTML
 de la zone après le déploiement.
 
 ### Vérification après activation
