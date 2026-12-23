@@ -593,8 +593,11 @@ export default defineNuxtConfig({
         'vue-hotjar',
         'lz-string',
         'isomorphic-dompurify',
-        'date-fns',
-        'date-fns/locale',
+        'date-fns/differenceInMonths',
+        'date-fns/differenceInYears',
+        'date-fns/format',
+        'date-fns/locale/en-US',
+        'date-fns/locale/fr',
       ],
     },
     plugins: [

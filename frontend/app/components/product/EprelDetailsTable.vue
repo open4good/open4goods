@@ -49,8 +49,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { format, differenceInMonths, differenceInYears } from 'date-fns'
-import { fr, enUS } from 'date-fns/locale'
+import { differenceInMonths } from 'date-fns/differenceInMonths'
+import { differenceInYears } from 'date-fns/differenceInYears'
+import { format } from 'date-fns/format'
+import { enUS } from 'date-fns/locale/en-US'
+import { fr } from 'date-fns/locale/fr'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import type { ProductEprelDto } from '~~/shared/api-client'
 
