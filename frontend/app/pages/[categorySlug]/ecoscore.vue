@@ -615,9 +615,6 @@ definePageMeta({ lazy: true })
 
 const route = useRoute()
 const requestURL = useRequestURL()
-// Client of this request, captured before the first `await`: another SSR render
-// replaces `globalThis.$fetch` meanwhile, and a failed call would then mark that
-// render as degraded instead of this one (GOU-4664).
 const { $fetch: csrfFetch } = useNuxtApp()
 const { t, locale } = useI18n()
 const display = useDisplay()
@@ -724,12 +721,14 @@ const methodologyV2Note = computed(() => {
   })
 })
 
+const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const impactScoreStats = ref<ImpactScoreStatsDto | null>(null)
 
 try {
   if (category.value?.id) {
-    impactScoreStats.value = await useRequestFetch()<ImpactScoreStatsDto>(
-      `/api/categories/${encodeURIComponent(category.value.id)}/impact-score-stats`
+    impactScoreStats.value = await csrfFetch<ImpactScoreStatsDto>(
+      `/api/categories/${encodeURIComponent(category.value.id)}/impact-score-stats`,
+      { headers: requestHeaders }
     )
   }
 } catch (error) {
@@ -743,7 +742,6 @@ try {
 // route (BRAND_RANKING_TIMEOUT_MS): a `timeout` here has no effect during SSR, where
 // Nitro calls the route in process and ignores the abort signal.
 const brandPagesEnabled = useBrandPagesEnabled()
-const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 
 type CategoryBrandRankingData = {
   minRatedProducts: number | null

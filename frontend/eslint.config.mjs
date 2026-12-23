@@ -35,6 +35,18 @@ const ofetchErrorRestriction = {
     'Use isOfetchError (server/utils/ofetch-error.ts): `instanceof FetchError` fails on the production build.',
 }
 
+// Nuxt's own clients skip plugins/csrf-fetch.ts: a call that fails during the render does not mark the page as
+// degraded, and the shared cache keeps the incomplete HTML (GOU-4961). `useFetch` calls `useRequestFetch` on the server.
+const unmarkedFetchRestrictions = [
+  'useRequestFetch',
+  'useFetch',
+  'useLazyFetch',
+].map(name => ({
+  name,
+  message:
+    "Use the client of the request, `const { $fetch: csrfFetch } = useNuxtApp()`, with `useAsyncData` if needed: Nuxt's own client does not mark a failed render as uncacheable (GOU-4961).",
+}))
+
 const sharedOverrides = [
   {
     rules: {
@@ -110,10 +122,18 @@ const sharedOverrides = [
       'no-restricted-imports': [
         'error',
         {
-          paths: [ofetchFetchRestriction],
+          paths: [
+            ofetchFetchRestriction,
+            {
+              name: '#imports',
+              importNames: unmarkedFetchRestrictions.map(({ name }) => name),
+              message: unmarkedFetchRestrictions[0].message,
+            },
+          ],
           patterns: [apiServicesRestriction],
         },
       ],
+      'no-restricted-globals': ['error', ...unmarkedFetchRestrictions],
     },
   },
   {

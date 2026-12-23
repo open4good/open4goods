@@ -12,9 +12,8 @@ import {
   type Page,
 } from '@playwright/test'
 
-// The production build holds two copies of ofetch (GOU-4888): Nitro's, and the one of the Vue server bundle.
-// `app/plugins/csrf-fetch.ts` puts a client of the second one on `globalThis.$fetch` at the first page render: from
-// then on, the errors read by the server routes are no instance of the `FetchError` a route imports. Vitest cannot see
+// The production build holds two copies of ofetch (GOU-4888): Nitro's, and the one of the Vue server bundle. The
+// errors of a `$fetch` client of the second one are no instance of the `FetchError` a route imports. Vitest cannot see
 // it (one copy, `$fetch` mocked), hence this check on the build. Own app server: one worker, so that the page and the
 // routes share the same process, and the beta gate and Google SSO switched on.
 const APP_PORT = Number(process.env.CI_ERROR_STATUS_APP_PORT ?? 4109)
@@ -154,7 +153,7 @@ test.describe('status of a front-api error in the server routes', () => {
       .poll(() => answers(`${APP_URL}/robots.txt`), { timeout: 25000 })
       .toBe(true)
 
-    // The render that replaces `globalThis.$fetch`: without it, the routes read every status.
+    // A page render first: it must not change the client of the routes (GOU-4961).
     expect((await request.get(`${APP_URL}/contact`)).status()).toBe(200)
   })
 

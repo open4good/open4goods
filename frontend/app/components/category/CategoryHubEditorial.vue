@@ -148,8 +148,8 @@ const props = defineProps<{
 const TOP_SIZE = 5
 
 const { t, locale } = useI18n()
-const requestFetch = useRequestFetch()
 const { $fetch: csrfFetch } = useNuxtApp()
+const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const headingId = useId()
 
 // The first TOP_SIZE rated models of a ranked list, best variant of each.
@@ -166,8 +166,9 @@ const rankedModels = (products: ProductCardDto[]) =>
 const { data } = await useAsyncData(
   `category-hub-${props.verticalId}`,
   async () => {
-    const { hub } = await requestFetch<CategoryHubResponse>(
-      `/api/category-hubs/${encodeURIComponent(props.verticalId)}`
+    const { hub } = await csrfFetch<CategoryHubResponse>(
+      `/api/category-hubs/${encodeURIComponent(props.verticalId)}`,
+      { headers: requestHeaders }
     )
     if (!hub) {
       return null
@@ -175,8 +176,9 @@ const { data } = await useAsyncData(
 
     let lastScoredAt: number | null = null
     try {
-      const stats = await requestFetch<ImpactScoreStatsDto>(
-        `/api/categories/${encodeURIComponent(props.verticalId)}/impact-score-stats`
+      const stats = await csrfFetch<ImpactScoreStatsDto>(
+        `/api/categories/${encodeURIComponent(props.verticalId)}/impact-score-stats`,
+        { headers: requestHeaders }
       )
       lastScoredAt = stats?.lastScoredAt ?? null
     } catch (error) {

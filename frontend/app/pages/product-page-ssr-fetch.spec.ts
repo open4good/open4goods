@@ -59,7 +59,6 @@ mockNuxtImport('useI18n', () => () => ({
 mockNuxtImport('useRoute', () => () => routeMock)
 
 mockNuxtImport('useRequestURL', () => () => new URL('https://beta.nudger.fr/'))
-mockNuxtImport('useRequestFetch', () => () => requestFetchMock)
 mockNuxtImport('useRequestHeaders', () => () => ({
   host: 'beta.nudger.fr',
   'x-forwarded-host': 'beta.nudger.fr',
@@ -141,6 +140,7 @@ const mountProductPage = async () => {
 
 describe('ProductPage SSR fetch (GOU-468)', () => {
   beforeEach(() => {
+    useNuxtApp().$fetch = requestFetchMock as unknown as typeof $fetch
     requestFetchMock.mockClear()
     requestFetchMock.mockResolvedValue(productMockData)
     selectCategoryBySlugMock.mockReset()

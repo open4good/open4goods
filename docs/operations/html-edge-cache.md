@@ -30,6 +30,12 @@ Pour une page publique, deux en-têtes s'ajoutent :
 `max-age=0` fait revalider le navigateur à chaque visite : après une connexion, il ne réutilise jamais la
 page anonyme.
 
+Un appel interne en échec rend `no-store` la page qui l'a fait, et elle seule (GOU-4961). Le client `$fetch` du
+rendu (`frontend/app/plugins/csrf-fetch.ts`) marque la requête. `frontend/server/plugins/render-fetch.ts` relie
+chaque `$fetch` au rendu d'où il part, même quand plusieurs rendus se croisent dans le même processus.
+`useRequestFetch` et `useFetch` échappent à ce marquage : ESLint les refuse dans `frontend/app/`.
+Contrôle sur le build : `frontend/tests/ci/degraded-ssr-cache.spec.ts`.
+
 Les TTL se règlent sans build : `NUXT_HTML_CACHE_S_MAXAGE` et `NUXT_HTML_CACHE_STALE_WHILE_REVALIDATE`
 (secondes) dans l'environnement du service `frontend-ssr`.
 
