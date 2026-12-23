@@ -269,6 +269,12 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  /** Fixed number of decimals for the displayed score (brand scores, ranked
+   * on the value rounded to the hundredth). Default: up to one decimal. */
+  fractionDigits: {
+    type: Number as PropType<number | null>,
+    default: null,
+  },
   /** Show the raw Min/Max scale bounds alongside the /20 score. Product
    * hero/impact usages disable this — showing a second numeric scale next
    * to the score reads as two conflicting scores. */
@@ -514,8 +520,8 @@ const badgeTone = computed(() => {
 
 const formattedScoreValue = computed(() =>
   n(displayScore.value, {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
+    maximumFractionDigits: props.fractionDigits ?? 1,
+    minimumFractionDigits: props.fractionDigits ?? 0,
   })
 )
 

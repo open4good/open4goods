@@ -114,10 +114,10 @@ describe('/marques/[slug] page', () => {
       'Samsung Electronics'
     )
     expect(tv.get('[data-test="brand-group"]').text()).toBe('Samsung Group')
-    expect(tv.get('[data-test="brand-score"]').text()).toContain('12,4')
+    expect(tv.get('[data-test="brand-score"]').text()).toContain('12,37')
     expect(tv.get('[data-test="brand-rank"]').text()).toBe('3e sur 17')
     expect(tv.get('[data-test="brand-vertical-average"]').text()).toBe(
-      '11,8/20'
+      '11,84/20'
     )
     expect(tv.get('[data-test="brand-product-count"]').text()).toBe('412')
     expect(tv.get('[data-test="brand-method-link"]').attributes('href')).toBe(
