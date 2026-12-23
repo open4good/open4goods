@@ -382,7 +382,8 @@ Switch `eprel-matching.shared-code-guard` (default `true`):
    out: a unit belongs to several systems there.
 2. A shared code is not searched and proves nothing. Among the models that carry it, the offer titles must name exactly
    one in full, article number left out, separators ignored. None or several give no match. The same model under two
-   article numbers (`10001406` and `992210 14S40 B WAD929C`) counts as several.
+   article numbers (`10001406` and `992210 14S40 B WAD929C`) counts as several. A record found by another code of the
+   product stays, unless fewer titles name it (Candy 8059019127880 mixes the titles of two appliances).
 3. A product model equal to one of these EPREL models is forgotten when the titles do not name it and no other
    reference of the product holds it. Such a product is searched again at the next batch, without waiting for its
    refresh day. A record that names the GTIN of the product is never questioned.

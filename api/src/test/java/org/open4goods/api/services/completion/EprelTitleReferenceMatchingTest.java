@@ -104,7 +104,14 @@ class EprelTitleReferenceMatchingTest {
 			record("2203334", "VALBERG", "10001405 12S47 D KAD929C ", DISHWASHERS, 2203334L),
 			record("1440123", "VALBERG", "978217 FBI 14S40 B KAD929C", DISHWASHERS, 1440123L),
 			record("2203336", "VALBERG", "10001406 14S40 B WAD929C", DISHWASHERS, 2203336L),
-			record("2203337", "VALBERG", "992210 14S40 B WAD929C", DISHWASHERS, 2203337L));
+			record("2203337", "VALBERG", "992210 14S40 B WAD929C", DISHWASHERS, 2203337L),
+			// Candy: one code after two range prefixes (GOU-4943, eprel-products prod, 23/12/2026).
+			record("2608906", "Candy", "BP 410BL10UC-S", WASHERS, 2611356L),
+			record("2609015", "Candy", "BR 410BL10UC-S", WASHERS, 2611483L),
+			record("2577363", "Candy", "EWY 474SG7-S", WASHER_DRIERS, 2579813L),
+			record("1295587", "Candy", "CI 3E7L0W", DISHWASHERS, 1297497L),
+			record("1295650", "Candy", "CF 3E7L0W", DISHWASHERS, 1297560L),
+			record("1950079", "Candy", "CI 3E7L0W2", DISHWASHERS, 1952145L));
 
 	@Test
 	void oukitelG7IsReadInItsTitleBesideTheBrand() {
@@ -430,6 +437,44 @@ class EprelTitleReferenceMatchingTest {
 
 		assertThat(named.getExternalIds().getEprel()).as("trailing space of the record ignored").isEqualTo("2203334");
 		assertThat(unnamed.getExternalIds().getEprel()).isNull();
+	}
+
+	@Test
+	void modelMostTitlesNameComesBeforeTheCodeOfAnotherAppliance() {
+		// Its titles mix two appliances; 474SG7-S has one model only and wins the search.
+		Product product = product("8059019127880", "CANDY", "BP 410BL10UC-S", "EWY 474SG7-S",
+				"Lave-linge Hublot Candy Br 410bl10uc-s 10 Kg 1400 Tr/min Blanc", "BR 410BL10UC-S");
+		product.getAkaModels().addAll(List.of("410BL10UC-S", "474SG7-S"));
+		FrozenEprelSearchService containing = new FrozenEprelSearchService(RECORDS) {
+			@Override
+			public List<EprelProduct> search(String gtin, List<String> models, Collection<String> eprelCategories) {
+				return searchByModelContaining(models, eprelCategories);
+			}
+		};
+
+		Product mostlyOther = product("8059019127881", "CANDY", "474SG7-S", "EWY 474SG7-S", "Candy EWY 474SG7-S",
+				"BR 410BL10UC-S");
+		mostlyOther.getAkaModels().add("410BL10UC-S");
+
+		EprelCompletionService service = service(matching(p -> {
+		}), containing);
+		service.processProduct(washers(), product);
+		service.processProduct(washers(), mostlyOther);
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("2609015");
+		assertThat(mostlyOther.getExternalIds().getEprel()).as("the record found is named more").isEqualTo("2577363");
+	}
+
+	@Test
+	void titleOfTheLongerModelDoesNotNameItsSibling() {
+		Product product = product("8059019094199", "CANDY", "CI 3E7L0W2",
+				"Lave vaisselle encastrable candy CI 3E7L0W 13.0 couverts 60.0 cm", "Candy RapidO CI 3E7L0W2 13 couverts");
+		product.getAkaModels().add("3E7L0W");
+
+		complete(product, DISHWASHERS, matching(p -> {
+		}));
+
+		assertThat(product.getExternalIds().getEprel()).isEqualTo("1950079");
 	}
 
 	@Test

@@ -442,6 +442,14 @@ public class EprelCompletionService extends AbstractCompletionService {
 			}
 		}
 		boolean titleMatch = false;
+		if (!rejectedAsAmbiguous && (selected.isEmpty() || !hasSameGtin(data.gtin(), selected.get()))) {
+			Optional<EprelProduct> titled = selectSharedCodeReference(data, data.brand(), vertical);
+			// The record another code of the product found stays, unless fewer titles name it.
+			if (titled.isPresent() && (selected.isEmpty() || namedMore(data, titled.get(), selected.get()))) {
+				selected = titled;
+				titleMatch = true;
+			}
+		}
 		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get()) && StringUtils.isBlank(data.brand())) {
 			EprelProduct found = selected.get();
 			selected = withoutSharedCodeEvidence(found, data, models, vertical);
@@ -464,10 +472,6 @@ public class EprelCompletionService extends AbstractCompletionService {
 				.isDotAndParenthesisSeparators() || apiProperties.getEprelMatching().isSuffixedRecordSearch())) {
 			selected = selectWithOtherSeparators(data, models, suffixlessModels, vertical);
 			suffixMatch = selected.isPresent();
-		}
-		if (selected.isEmpty() && !rejectedAsAmbiguous) {
-			selected = selectSharedCodeReference(data, data.brand(), vertical);
-			titleMatch = selected.isPresent();
 		}
 		if (selected.isEmpty() && !rejectedAsAmbiguous && apiProperties.getEprelMatching().isTitleReferences()) {
 			selected = selectTitleReference(data, vertical);
@@ -1944,6 +1948,22 @@ public class EprelCompletionService extends AbstractCompletionService {
         selected.ifPresent(record -> logger.info("EPREL {} ({}) matched {}: the only model of its shared codes its "
                 + "titles name", record.getEprelRegistrationNumber(), record.getModelIdentifier(), product));
         return selected;
+    }
+
+    /**
+     * Whether more offer titles name the model of the titled record, article number left out, than the model of the
+     * record found. A title naming the record found does not count for the other ({@code CI 3E7L0W2}, {@code CI 3E7L0W}).
+     */
+    private boolean namedMore(Product product, EprelProduct titled, EprelProduct found)
+    {
+        String titledModel = ProductModelCandidateHelper.compactModel(
+                SharedModelCodes.withoutArticleNumber(titled.getModelIdentifier()));
+        String foundModel = ProductModelCandidateHelper.compactModel(
+                SharedModelCodes.withoutArticleNumber(found.getModelIdentifier()));
+        List<String> others = product.getOfferNames().stream().map(ProductModelCandidateHelper::compactModel)
+                .filter(title -> title != null && !title.contains(foundModel)).toList();
+        return others.stream().filter(title -> title.contains(titledModel)).count()
+                > product.getOfferNames().size() - others.size();
     }
 
     private boolean titlesName(Product product, String brand)
