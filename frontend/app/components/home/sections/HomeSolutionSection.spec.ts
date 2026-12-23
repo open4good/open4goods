@@ -23,9 +23,10 @@ const createStub = (tag: string, className = '') =>
     },
   })
 
-const mountComponent = () =>
+const mountComponent = (props: { priorityImage?: boolean } = {}) =>
   mountSuspended(HomeSolutionSection, {
     props: {
+      ...props,
       benefits: [
         {
           icon: 'mdi-leaf',
@@ -57,5 +58,24 @@ describe('HomeSolutionSection', () => {
     expect(image.classes()).toContain('home-tilt-lock--unlocked')
 
     await wrapper.unmount()
+  })
+
+  // Home page v2 (GOU-4978): the image is in the first screen at 1440 px, where a lazy image was the LCP element.
+  it('loads the image lazily, or at once with its room kept when it has priority', async () => {
+    const lazy = await mountComponent()
+    const attributes = lazy.find('.home-solution__image').attributes()
+    expect(attributes.loading).toBe('lazy')
+    expect(attributes).not.toHaveProperty('fetchpriority')
+    expect(attributes).not.toHaveProperty('width')
+    await lazy.unmount()
+
+    const priority = await mountComponent({ priorityImage: true })
+    expect(priority.find('.home-solution__image').attributes()).toMatchObject({
+      loading: 'eager',
+      fetchpriority: 'high',
+      width: '1024',
+      height: '1536',
+    })
+    await priority.unmount()
   })
 })

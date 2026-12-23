@@ -111,7 +111,7 @@ Key variables in `.env`:
 
 ### Route Configuration
 
-- Admin routes (`/admin/**`) are client-side only (`ssr: false`)
+- Admin routes (`/admin/**`) render on the server: only it reads the session cookies (`httpOnly`), hence the 403 and the renewal of an expired session (`server/middleware/admin-session.ts`)
 - Blog routes use SWR caching (60s)
 - File-based routing with dynamic segments
 

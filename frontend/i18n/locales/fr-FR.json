@@ -207,8 +207,17 @@
         "viewAll": "Toutes les Catégories"
       }
     },
+    "banner": {
+      "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
+      "categoriesTitle": "Les catégories notées"
+    },
     "promises": {
       "title": "Nos engagements",
+      "titles": {
+        "impact": "ImpactScore : une note sur 20",
+        "price": "Prix : l'historique de chaque offre",
+        "ethics": "Ouvert : code et données publics"
+      },
       "ariaLabel": "Nos promesses et engagements pour comparer en connaissance de cause"
     },
     "parallax": {

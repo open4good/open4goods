@@ -16,7 +16,8 @@ export const useQuestionsEditor = () => {
   // Editor details: the list shows the private original question, which the summaries lack.
   const items = ref<QuestionEditorDetailDto[]>([])
   const selected = ref<QuestionEditorDetailDto | null>(null)
-  const loading = ref(false)
+  // The first load runs in the browser: the server HTML must not say that the list is empty.
+  const loading = ref(true)
   const busy = ref(false)
   const error = ref<string | null>(null)
 

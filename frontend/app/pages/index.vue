@@ -10,6 +10,7 @@ import type {
 } from '~~/shared/api-client'
 import type { BlogPost } from '~~/shared/utils/blog-post'
 
+import HomeBannerSection from '~/components/home/sections/HomeBannerSection.vue'
 import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
 import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
 import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
@@ -60,6 +61,10 @@ const localePath = useLocalePath()
 const requestURL = useRequestURL()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const display = useDisplay()
+
+// Home page of the DA phase 4, lot 7 (GOU-4594): one banner for every width instead of the mobile landing and the
+// desktop hero, and the highlights shown once.
+const homeV2Enabled = Boolean(useRuntimeConfig().public.homeV2Enabled)
 
 const searchQuery = ref('')
 
@@ -692,8 +697,17 @@ useHead(() => ({
 
 <template>
   <div>
+    <HomeBannerSection
+      v-if="homeV2Enabled"
+      v-model:search-query="searchQuery"
+      :verticals="rawCategories"
+      :min-suggestion-query-length="MIN_SUGGESTION_QUERY_LENGTH"
+      @submit="handleSearchSubmit"
+      @select-category="handleCategorySuggestion"
+      @select-product="handleProductSuggestion"
+    />
     <PwaMobileLanding
-      v-if="shouldRenderMobileLanding"
+      v-else-if="shouldRenderMobileLanding"
       v-model:search-query="searchQuery"
       class="d-md-none"
       :verticals="rawCategories"
@@ -702,8 +716,11 @@ useHead(() => ({
       @select-category="handleCategorySuggestion"
       @select-product="handleProductSuggestion"
     />
-    <div class="home-page">
-      <div class="home-page__desktop-hero d-none d-md-block">
+    <div class="home-page" :class="{ 'home-page--v2': homeV2Enabled }">
+      <div
+        v-if="!homeV2Enabled"
+        class="home-page__desktop-hero d-none d-md-block"
+      >
         <ClientOnly>
           <HomeHeroSection
             v-if="!isMobileLayout"
@@ -753,14 +770,16 @@ useHead(() => ({
           </SectionReveal>
           -->
 
+            <!-- v2: this section starts in the first screen at 1440 px, it shows from the server render. -->
             <SectionReveal
               class="home-page__section"
-              transition="slide-y-reverse"
+              :transition="homeV2Enabled ? 'none' : 'slide-y-reverse'"
             >
               <template #default="{ reveal }">
                 <HomeSolutionSection
                   :benefits="solutionBenefits"
                   :reveal="reveal"
+                  :priority-image="homeV2Enabled"
                 />
               </template>
             </SectionReveal>
@@ -789,6 +808,7 @@ useHead(() => ({
                     productsWithoutVerticalCount
                   "
                   variant="section"
+                  :plain-titles="homeV2Enabled"
                 />
               </div>
             </template>
@@ -883,6 +903,10 @@ useHead(() => ({
   gap: 0
   padding-top: var(--cat-overlap)
   background: transparent
+
+// No hero overlaps the sections any more.
+.home-page--v2 .home-page__sections
+  padding-top: 0
 
 .home-page__parallax
   border-radius: 0

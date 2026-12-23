@@ -110,6 +110,7 @@ import CategoryNavigationVerticalHighlights from '~/components/category/navigati
 import PageBanner from '~/components/shared/hero/PageBanner.vue'
 import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllustratedGrid.vue'
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
+import { isRatedVertical } from '~/utils/rated-verticals'
 import { useDocsContent, type DocsDoc } from '~/composables/useDocsContent'
 
 const { t } = useI18n()
@@ -254,17 +255,11 @@ const highlightedVerticals = computed(() => {
   )
 })
 
-// Rated categories of the grid among those the search keeps: enabled, with a home page, as
-// `CategoryIllustratedGrid` shows them.
+// Rated categories of the grid among those the search keeps, as `CategoryIllustratedGrid` shows them.
 const ratedVerticals = computed(() =>
   highlightedVerticals.value.flatMap(category => {
     const vertical = category.vertical
-    return vertical &&
-      vertical.enabled !== false &&
-      vertical.verticalHomeUrl?.trim() &&
-      vertical.verticalHomeTitle?.trim()
-      ? [vertical]
-      : []
+    return vertical && isRatedVertical(vertical) ? [vertical] : []
   })
 )
 

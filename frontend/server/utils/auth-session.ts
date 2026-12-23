@@ -22,7 +22,13 @@ interface SessionCookieNames {
  */
 const FRONT_API_REFRESH_COOKIE = 'refresh-token'
 
-/** Calls front-api's `POST /auth/refresh` with the refresh token cookie. */
+/** A page render waits for this call (GOU-4906). */
+const REFRESH_TIMEOUT_MS = 5000
+
+/**
+ * Calls front-api's `POST /auth/refresh` with the refresh token cookie. Past the timeout, the error carries no status:
+ * an outage for the callers, which keep the session.
+ */
 export const fetchRefreshedTokens = (
   apiUrl: string,
   refreshToken: string
@@ -32,6 +38,7 @@ export const fetchRefreshedTokens = (
     headers: {
       cookie: `${FRONT_API_REFRESH_COOKIE}=${refreshToken}`,
     },
+    signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
   })
 
 const sessionCookieOptions = (): CookieSerializeOptions => {

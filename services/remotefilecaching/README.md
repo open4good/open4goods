@@ -10,6 +10,8 @@ archive extraction.
 - `refresh(url, reader)` downloads a text resource whatever the age of its
   cached copy, and replaces that copy only once `reader` has accepted the
   content; a refused or failed download leaves the copy as it is.
+- `cachedCopy(url)` returns the cached copy as it is, without any download, for
+  a caller that chooses itself between that copy and `refresh`.
 - Supports GZIP decompression when retrieving archives.
 - Names cached files after the SHA-256 of their URL (see below).
 - Logs only the scheme, host and port of a URL, followed by the cache file
