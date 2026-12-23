@@ -80,6 +80,7 @@ describe('GET /_beta-access/refresh', () => {
       {
         method: 'POST',
         headers: { cookie: 'refresh-token=refresh-abc' },
+        signal: expect.any(AbortSignal),
       }
     )
     expect(response.status).toBe(302)

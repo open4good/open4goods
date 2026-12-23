@@ -372,7 +372,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   Playwright traces are in the `guide-render-traces` artifact when the step fails.
 - `tests/ci/front-api-error-status.spec.ts` (GOU-4888) starts its own app server (port 4109, `CI_ERROR_STATUS_APP_PORT`)
   and stub: 401, 404 and 500 from front-api through the auth routes, after a page render, then the session renewal in a
-  browser whose clock is driven (`page.clock`, GOU-4887).
+  browser whose clock is driven (`page.clock`, GOU-4887). Last, `/admin/questions` opened directly (GOU-4906): 200 with
+  its list for an editor, expired session included, 403 for anyone else, never cacheable and `noindex`.
 - Scroll a page through `scrollThrough` (`tests/ci/scroll-through.ts`, GOU-4835), not with a local loop: a page that
   stops answering for 10 s fails with its JavaScript stack and the CPU time of its renderer. A stack is a loop in our
   code: fix it. No stack and a CPU near 0 is the known freeze of Chromium 158 and 159 on the product page: the main
