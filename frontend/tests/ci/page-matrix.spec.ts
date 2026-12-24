@@ -178,6 +178,12 @@ const COVERAGE: Array<{
     states: ['no cookie, dark system'],
   },
   {
+    checks: ['alternativesFit'],
+    paths: [PRODUCT_PATH],
+    viewports: [{ width: 360, height: 844 }, PHONE, DESKTOP],
+    states: ['no cookie, dark system'],
+  },
+  {
     checks: ['radarTooltip'],
     paths: [PRODUCT_PATH],
     viewports: [PHONE, wide(1024), DESKTOP],
