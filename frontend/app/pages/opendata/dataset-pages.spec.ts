@@ -71,9 +71,7 @@ const mountPage = async (page: 'gtin' | 'isbn') => {
       stubs: {
         PageHeader: stub('PageHeader'),
         OpendataExploreProducts: stub('OpendataExploreProducts'),
-        OpendataMirrors: stub('OpendataMirrors'),
         OpendataLicenseSection: stub('OpendataLicenseSection'),
-        OpendataCitation: stub('OpendataCitation'),
         OpendataFaqSection: stub('OpendataFaqSection'),
       },
     },
@@ -170,7 +168,7 @@ describe.each(['gtin', 'isbn'] as const)(
     it('publishes in the JSON-LD the same figures as the manifest', async () => {
       state.dataset = manifestDataset()
 
-      await mountPage(page)
+      const wrapper = await mountPage(page)
       const jsonLd = JSON.parse(
         state.head?.().script?.[0]?.innerHTML ?? '{}'
       ) as {
@@ -180,15 +178,27 @@ describe.each(['gtin', 'isbn'] as const)(
         license: string
         creator: { '@type': string }
         distribution: { contentUrl: string; sha256: string }[]
-        identifier: string
         sameAs: string[]
       }
 
       expect(jsonLd['@type']).toBe('Dataset')
       expect(jsonLd.dateModified).toBe('2026-11-22T02:55:00Z')
       expect(jsonLd.contentSize).toBe('210 MB')
-      expect(jsonLd.identifier).toBe('https://doi.org/10.5281/zenodo.14035436')
-      expect(jsonLd.sameAs).toHaveLength(4)
+      // GOU-5045: the files of the Zenodo record are closed, its DOI is no longer published.
+      expect(jsonLd).not.toHaveProperty('identifier')
+      expect(jsonLd.sameAs).toEqual([
+        'https://www.data.gouv.fr/datasets/base-de-codes-barres-noms-et-categories-produits',
+        'https://huggingface.co/datasets/open4good/open-data',
+        'https://www.kaggle.com/datasets/goulvenfuret/gtin-ean-products-database',
+        'https://figshare.com/articles/dataset/Datasets_of_products_and_books_identified_by_ISBN_GTIN/27605688',
+      ])
+      expect(wrapper.html() + JSON.stringify(jsonLd)).not.toMatch(/zenodo/i)
+      expect(
+        wrapper
+          .findAll('a[data-mirror]')
+          .map(link => link.attributes('href'))
+          .sort()
+      ).toEqual([...jsonLd.sameAs].sort())
       expect(jsonLd.distribution[0]?.contentUrl).toBe(
         `https://data.nudger.fr/${page}-open-data.zip`
       )

@@ -1,4 +1,4 @@
-// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008, GOU-4320, GOU-4792).
+// Fails when a page family links too many blocking stylesheets or outgrows its gzip budget (GOU-2849, GOU-2915, GOU-2934, GOU-3589, GOU-3969, GOU-4008, GOU-4320, GOU-4792, GOU-4981).
 // Styles are grouped into CSS-only chunks by `config/style-chunks.ts`. The sheets of a family are those the SSR links for
 // the entry, the default layout and the family's route components (client manifest, after `pnpm build`).
 // Budgets are the measured gzip size plus 2 KB; product and category pages must stay at or below 70 KB.
@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib'
 const KB = 1024
 const MAX_SHEETS = 3
 const STYLE_SHEET =
-  /^styles-(core|catalog|product|category|listing|content|reading|admin|code-highlight|on-demand)\.[\w-]+\.css$/
+  /^styles-(core|catalog|product|category|listing|content|reading|admin|compare|code-highlight|on-demand)\.[\w-]+\.css$/
 const FAMILIES = [
   // 64 KB: 61.9 KB measured once the styles shared by the reading pages and the other ones (page banner) moved
   // to core, off the third sheet of the article (GOU-4320).
@@ -68,6 +68,12 @@ const FAMILIES = [
     name: 'search',
     budget: 78 * KB,
     chunks: [{ src: 'pages/search/index.vue' }],
+  },
+  // Comparator: core, content and its own sheet, kept off the home and the blog (GOU-4981).
+  {
+    name: 'compare',
+    budget: 74 * KB,
+    chunks: [{ src: 'pages/compare/index.vue' }],
   },
 ]
 

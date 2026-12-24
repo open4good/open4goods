@@ -46,6 +46,8 @@ type State = keyof typeof STATES
 const GUIDE_PATH = '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir'
 const ARTICLE_PATH = '/blog/quelle-taille-de-tv-choisir-pour-son-salon'
 const SEARCH_PATH = '/rechercher?q=lave-linge'
+// The three recorded products: two televisions, a dishwasher.
+const COMPARE_PATH = '/comparer#8718863041000Vs8718863046678Vs7333394145372'
 const SUBCATEGORY_PATH = '/televiseurs/televiseur-32-pouces'
 
 const COVERAGE: Array<{
@@ -121,6 +123,12 @@ const COVERAGE: Array<{
     states: ['no cookie, light system'],
   },
   {
+    checks: ['compareColumns'],
+    paths: [COMPARE_PATH],
+    viewports: [PHONE],
+    states: ['dark cookie'],
+  },
+  {
     checks: ['notFoundLayout'],
     paths: [NOT_FOUND_PATH],
     viewports: [PHONE, DESKTOP],
@@ -157,7 +165,7 @@ const COVERAGE: Array<{
       SUBCATEGORY_PATH,
       PRODUCT_PATH,
       '/rechercher?q=tv',
-      '/comparer#8718863041000',
+      COMPARE_PATH,
       '/impact-score',
       '/blog/classe-energetique-a-a-g-etiquette-ou-impact-score',
     ],

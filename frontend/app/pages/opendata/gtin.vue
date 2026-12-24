@@ -134,7 +134,7 @@ import OpendataColumnDictionary from '~/components/domains/opendata/OpendataColu
 import OpendataSampleTable from '~/components/domains/opendata/OpendataSampleTable.vue'
 import OpendataReuseGuide from '~/components/domains/opendata/OpendataReuseGuide.vue'
 import OpendataCitation from '~/components/domains/opendata/OpendataCitation.vue'
-import { OPENDATA_DOI, buildDatasetJsonLd } from '~/utils/opendata'
+import { OPENDATA_SAME_AS, buildDatasetJsonLd } from '~/utils/opendata'
 import OpendataLicenseSection from '~/components/domains/opendata/OpendataLicenseSection.vue'
 
 definePageMeta({
@@ -361,7 +361,7 @@ useHead(() => ({
           inLanguage: locale.value,
           organizationName: String(t('opendata.datasets.creator.organization')),
           organizationUrl: requestURL.origin,
-          doi: OPENDATA_DOI,
+          sameAs: OPENDATA_SAME_AS,
           datasets: dataset.value ? [dataset.value] : [],
           columns: columnDefinitions.value.map(column => ({
             name: column.name,

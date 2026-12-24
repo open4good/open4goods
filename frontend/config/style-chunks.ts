@@ -19,11 +19,13 @@ export const STYLE_CHUNKS = {
   content: 'styles-content',
   reading: 'styles-reading',
   admin: 'styles-admin',
+  compare: 'styles-compare',
   codeHighlight: 'styles-code-highlight',
   onDemand: 'styles-on-demand',
 } as const
 
-type Area = 'core' | 'product' | 'category' | 'content' | 'reading' | 'admin'
+type Area =
+  'core' | 'product' | 'category' | 'content' | 'reading' | 'admin' | 'compare'
 
 const STYLE_MODULE = /\.(css|sass|scss)(\?|$)|[?&]type=style/
 // `?inline` imports return the CSS as a string (PDF reader): not a stylesheet.
@@ -38,6 +40,8 @@ const READING_PAGE_MODULE =
   /[\\/]app[\\/]pages[\\/](blog[\\/]\[slug\]|guides[\\/]\[\.\.\.slug\]|docs[\\/]\[\.\.\.slug\]|docs-browser|cms-fullpage|\[\.\.\.slug\]|\[categorySlug\][\\/]\[\.\.\.guideSlug\])\.vue$/
 // Internal dashboard pages (/metriks): no visitor needs their styles, and they have no sheet budget (GOU-4792).
 const ADMIN_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]metriks[\\/].+\.vue$/
+// Comparator (/comparer): its styles stay off the content sheet the home and the blog link (GOU-4981).
+const COMPARE_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]compare[\\/].+\.vue$/
 const AREA_ROOTS: ReadonlyArray<{ pattern: RegExp; area: Area }> = [
   {
     pattern: /[\\/]app[\\/]components[\\/]pages[\\/]ProductPage\.vue$/,
@@ -115,7 +119,9 @@ const collectAreas = (
             ? 'admin'
             : READING_PAGE_MODULE.test(importer)
               ? 'reading'
-              : 'content'
+              : COMPARE_PAGE_MODULE.test(importer)
+                ? 'compare'
+                : 'content'
         )
       } else {
         queue.push(importer)
@@ -129,6 +135,10 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
   // Shared by /metriks and another page: that page's rule applies, /metriks links one more sheet.
   if (areas.size > 1) {
     areas.delete('admin')
+  }
+  // Shared by the comparator and another page: the comparator is then a content page like the others.
+  if (areas.size > 1 && areas.delete('compare')) {
+    areas.add('content')
   }
   if (areas.has('core')) {
     return STYLE_CHUNKS.core
@@ -166,10 +176,13 @@ const chunkForAreas = (areas: Set<Area>, library: boolean): string => {
  *   that they link two sheets (GOU-4320);
  * - `styles-admin`: styles of the /metriks pages only; a style they share with
  *   another page follows that page's rule (GOU-4792);
+ * - `styles-compare`: styles of the comparator only; a style it shares with
+ *   another page stays where a content page puts it (GOU-4981);
  * - `styles-content`: styles of the other pages only.
  * A product page links core, catalog and product; a category page core,
  * catalog, category and listing; a reading page core and reading; any other
- * page core and content, plus listing when it lists products (search). Vite drops a chunk
+ * page core and content, plus listing when it lists products (search) or
+ * compare on the comparator. Vite drops a chunk
  * holding only styles and links its sheet from the chunks that import it, so
  * JavaScript chunks are unchanged. The highlight.js theme stays a separate
  * sheet, loaded with the code viewer. What a layout or the error page loads on

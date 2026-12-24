@@ -2103,13 +2103,13 @@
           "name": "data.gouv.fr",
           "license": "Licence : ODbL"
         },
-        "zenodo": {
-          "name": "Zenodo",
-          "license": "Licence : CC BY 4.0"
+        "huggingface": {
+          "name": "Hugging Face",
+          "license": "Licence : ODbL"
         },
         "kaggle": {
           "name": "Kaggle",
-          "license": "Licence : CC BY 4.0"
+          "license": "Licence : ODbL"
         },
         "figshare": {
           "name": "Figshare",
@@ -2146,12 +2146,10 @@
     },
     "citation": {
       "title": "Comment citer ce jeu de données",
-      "doiIntro": "Identifiant pérenne (DOI Zenodo) :",
-      "text": "Nudger ({year}). {name}. Licence ODbL 1.0. DOI : {doi}. Disponible sur {url}",
+      "text": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}",
       "noYear": "s.d.",
       "attributionTitle": "Attribution demandée",
-      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence.",
-      "textNoDoi": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}"
+      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence."
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",
@@ -2514,7 +2512,10 @@
       "usedFrom": "Occasion dès {price}",
       "refurbishedFrom": "Reconditionné dès {price}",
       "viewOffer": "Voir l'offre chez {merchant} : {name}",
-      "viewUsedOffer": "{offer} chez {merchant} : {name}"
+      "viewUsedOffer": "{offer} chez {merchant} : {name}",
+      "viewOfferNoMerchant": "Voir l'offre : {name}",
+      "viewUsedOfferNoMerchant": "{offer} : {name}",
+      "criteriaShort": "{count} critère sur {total} | {count} critères sur {total}"
     },
     "alerts": {
       "verticalMismatch": "Ces produits appartiennent à des catégories différentes. Certaines données ne sont pas comparables."
@@ -2559,7 +2560,7 @@
     "errors": {
       "loadFailed": "Impossible de charger la comparaison. Actualisez la page et réessayez.",
       "invalidNotEnoughProducts": "La comparaison nécessite au moins deux produits différents.",
-      "incomplete": "{count} produit est indisponible. Retirez-le ou modifiez votre sélection."
+      "incomplete": "{count} produit est indisponible. Retirez-le ou modifiez votre sélection. | {count} produits sont indisponibles. Retirez-les ou modifiez votre sélection."
     },
     "provenance": {
       "sourceLabel": "Source",
@@ -4433,7 +4434,6 @@
       "title": "Metriks - Catalogue {'|'} Nudger",
       "source": "api (catalogue)",
       "note": "Lu en direct dans l'index des produits, mis en cache une heure.",
-      "ratedShare": "{share} des produits en base",
       "measures": {
         "products": "Produits en base",
         "rated": "Produits notés (ImpactScore)",

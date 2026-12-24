@@ -293,14 +293,15 @@ front-api :
 Pages Nuxt : `/opendata`, `/opendata/gtin`, `/opendata/isbn`, `/opendata/impact` (hub) et
 `/opendata/impact/{vertical}`. Chacune porte un JSON-LD `Dataset` construit par `app/utils/opendata.ts`
 (`dateModified`, `contentSize`, `distribution`, `variableMeasured`, `creator` et `publisher` = Organization, ODbL ;
-`identifier` = DOI Zenodo et `sameAs` = miroirs data.gouv.fr, Zenodo, Kaggle, Figshare pour GTIN et ISBN seulement ;
-`spatialCoverage` France pour l'impact, sans `identifier` ni `sameAs` car ces jeux ne sont pas sur les miroirs). Une valeur absente du manifest est omise du
-JSON-LD, jamais remplacée. Un bandeau s'affiche quand le fichier a plus de 8 jours. Les pages impact `[vertical]` sont
-ajoutées au sitemap par `server/plugins/sitemap-opendata-impact.ts`. Le score agrégé n'est pas publié (voir le
-dictionnaire impact).
+`sameAs` = miroirs data.gouv.fr, Hugging Face, Kaggle, Figshare pour GTIN et ISBN seulement ;
+`spatialCoverage` France pour l'impact, sans `sameAs`). Aucune page ne publie d'`identifier` : le DOI Zenodo désigne
+une version de 2024 dont les fichiers sont fermés depuis le 24/12/2026 (GOU-5045). Une valeur absente du manifest est
+omise du JSON-LD, jamais remplacée. Un bandeau s'affiche quand le fichier a plus de 8 jours. Les pages impact
+`[vertical]` sont ajoutées au sitemap par `server/plugins/sitemap-opendata-impact.ts`. Le score agrégé n'est pas
+publié (voir le dictionnaire impact).
 
 Reste à faire : extrait de 20 lignes rendu en SSR (demande un fichier d'échantillon publié avec le manifest, donc un
-changement du générateur), journal des versions du schéma et format v2 (proposition au CTO), lien Hugging Face (lot 4).
+changement du générateur), journal des versions du schéma et format v2 (proposition au CTO).
 
 ## Miroirs (lot 4, GOU-2241)
 
@@ -309,5 +310,5 @@ miroir est désactivé par défaut. Procédure : [opendata-mirrors.md](../operat
 
 - data.gouv.fr : une ressource distante par jeu du manifest, mise à jour chaque semaine.
 - Zenodo : une nouvelle version mensuelle du record des zips GTIN et ISBN (DOI de concept
-  `10.5281/zenodo.14035435`), sous ODbL.
+  `10.5281/zenodo.14035435`), sous ODbL. Non activé ; l'accès aux fichiers du record est restreint depuis le 24/12/2026.
 - Hugging Face : tous les jeux sauf `impact-all`, en Parquet, avec une fiche et sans historique git.

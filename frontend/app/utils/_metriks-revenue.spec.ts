@@ -572,9 +572,25 @@ describe('buildOriginTable', () => {
       commission: 153.1,
       clicks: null,
     })
-    expect(table?.total).toEqual({ sales: 6, commission: 226.2, clicks: 15 })
+    expect(table?.total).toEqual({ sales: 6, commission: 226.2, clicks: 22 })
     expect(table?.withoutSale).toBe(1)
   })
+
+  it.each([
+    ['1j', 10],
+    ['7j', 22],
+    ['28j', 62],
+  ] as const)(
+    'totals the clicks of every page of origin over %s, with or without a sale',
+    (period, clicks) => {
+      const withSales = live({}, { sales, originClicks })
+      const withoutSales = live({}, { sales: [], originClicks })
+      expect(buildOriginTable(withSales, period)?.total.clicks).toBe(clicks)
+      const table = buildOriginTable(withoutSales, period)
+      expect(table?.rows).toEqual([])
+      expect(table?.total).toEqual({ sales: 0, commission: 0, clicks })
+    }
+  )
 
   it('gives unknown clicks without the origin clicks, unavailable without the sales', () => {
     const table = buildOriginTable(
@@ -593,7 +609,7 @@ describe('buildOriginTable', () => {
     )
     expect(table?.excluded).toEqual(['kwanko'])
     expect(table?.unavailable).toBe(false)
-    expect(table?.total).toEqual({ sales: 6, commission: 226.2, clicks: 15 })
+    expect(table?.total).toEqual({ sales: 6, commission: 226.2, clicks: 22 })
   })
 
   it('gives unknown sales and commissions, never 0, when no revenue network is read', () => {

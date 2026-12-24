@@ -8,12 +8,11 @@ export const OPENDATA_STALE_AFTER_DAYS = 8
 
 export const OPENDATA_LICENSE_URL =
   'https://opendatacommons.org/licenses/odbl/1-0/'
-export const OPENDATA_DOI = '10.5281/zenodo.14035436'
 
-/** Public mirrors of the datasets, used as `sameAs` in the JSON-LD (Hugging Face: added with the lot 4 mirrors). */
+/** Public mirrors of the GTIN and ISBN datasets, published as `sameAs` in their JSON-LD. */
 export const OPENDATA_SAME_AS = [
   'https://www.data.gouv.fr/datasets/base-de-codes-barres-noms-et-categories-produits',
-  `https://doi.org/${OPENDATA_DOI}`,
+  'https://huggingface.co/datasets/open4good/open-data',
   'https://www.kaggle.com/datasets/goulvenfuret/gtin-ean-products-database',
   'https://figshare.com/articles/dataset/Datasets_of_products_and_books_identified_by_ISBN_GTIN/27605688',
 ] as const
@@ -105,13 +104,8 @@ interface JsonLdOptions {
   datasets: OpenDataDatasetDto[]
   /** Columns published as `variableMeasured` (the union over the datasets when several). */
   columns?: OpenDataColumnDto[]
-  /** DOI to publish as `identifier`, when it exists. */
-  doi?: string
   spatialCoverage?: string
-  /**
-   * Fixed list overriding the default mirrors. By default the mirrors of the DOI deposit (GTIN/ISBN) are published
-   * only with a `doi`: the impact datasets are not on these mirrors, so they get no `sameAs` at all.
-   */
+  /** Mirrors of the dataset: {@link OPENDATA_SAME_AS} for GTIN and ISBN, left out for the impact datasets (GOU-3234). */
   sameAs?: readonly string[]
 }
 
@@ -160,7 +154,7 @@ export const buildDatasetJsonLd = (options: JsonLdOptions) => {
       ...(dataset.sha256 ? { sha256: dataset.sha256 } : {}),
     }))
   const columns = options.columns ?? []
-  const sameAs = options.sameAs ?? (options.doi ? OPENDATA_SAME_AS : [])
+  const sameAs = options.sameAs ?? []
 
   return {
     '@context': 'https://schema.org',
@@ -176,7 +170,6 @@ export const buildDatasetJsonLd = (options: JsonLdOptions) => {
     encodingFormat: ['text/csv', 'application/zip'],
     ...(dateModified ? { dateModified } : {}),
     ...(totalBytes > 0 ? { contentSize: formatContentSize(totalBytes) } : {}),
-    ...(options.doi ? { identifier: `https://doi.org/${options.doi}` } : {}),
     ...(sameAs.length ? { sameAs: [...sameAs] } : {}),
     ...(options.spatialCoverage
       ? { spatialCoverage: options.spatialCoverage }

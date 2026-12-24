@@ -31,7 +31,7 @@ type OpenDataDownloadContext = {
 
 export type OpenDataLinkBlock = 'explore-products' | 'mirrors'
 export type OpenDataLinkTarget =
-  'category' | 'product' | 'datagouv' | 'zenodo' | 'kaggle' | 'figshare'
+  'category' | 'product' | 'datagouv' | 'huggingface' | 'kaggle' | 'figshare'
 export type OpenDataLinkPage = 'opendata' | 'gtin' | 'isbn' | 'impact'
 
 type OpenDataLinkContext = {

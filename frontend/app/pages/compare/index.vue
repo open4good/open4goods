@@ -1,5 +1,9 @@
 <template>
-  <div class="compare-page" :class="{ 'compare-page--v2': headerV2 }">
+  <div
+    ref="pageRef"
+    class="compare-page"
+    :class="{ 'compare-page--v2': headerV2 }"
+  >
     <PageHeader
       :title="heroTitle"
       :eyebrow="t('compare.hero.eyebrow')"
@@ -33,6 +37,7 @@
       border="start"
       class="mb-6"
       role="alert"
+      :tabindex="headerV2 ? -1 : undefined"
     >
       {{ loadError }}
     </v-alert>
@@ -44,6 +49,7 @@
       border="start"
       class="mb-6"
       role="alert"
+      :tabindex="headerV2 ? -1 : undefined"
     >
       {{ invalidReason }}
     </v-alert>
@@ -87,6 +93,7 @@
       v-else-if="canDisplayComparison"
       fluid
       class="compare-page__content"
+      :style="headerV2 ? { '--compare-columns': productCount } : undefined"
     >
       <CompareProductsHeader
         v-if="headerV2"
@@ -293,7 +300,10 @@
                   },
                 ]"
               >
-                <div v-if="product" class="compare-grid__value-mobile">
+                <span v-if="headerV2" class="sr-only">
+                  {{ productName(product) }},
+                </span>
+                <div v-else-if="product" class="compare-grid__value-mobile">
                   <ClientOnly>
                     <NuxtLink
                       v-if="productLink(product)"
@@ -409,7 +419,10 @@
                   },
                 ]"
               >
-                <div v-if="product" class="compare-grid__value-mobile">
+                <span v-if="headerV2" class="sr-only">
+                  {{ productName(product) }},
+                </span>
+                <div v-else-if="product" class="compare-grid__value-mobile">
                   <ClientOnly>
                     <NuxtLink
                       v-if="productLink(product)"
@@ -518,7 +531,10 @@
                   },
                 ]"
               >
-                <div v-if="product" class="compare-grid__value-mobile">
+                <span v-if="headerV2" class="sr-only">
+                  {{ productName(product) }},
+                </span>
+                <div v-else-if="product" class="compare-grid__value-mobile">
                   <ClientOnly>
                     <NuxtLink
                       v-if="productLink(product)"
@@ -634,7 +650,10 @@
                   },
                 ]"
               >
-                <div v-if="product" class="compare-grid__value-mobile">
+                <span v-if="headerV2" class="sr-only">
+                  {{ productName(product) }},
+                </span>
+                <div v-else-if="product" class="compare-grid__value-mobile">
                   <ClientOnly>
                     <NuxtLink
                       v-if="productLink(product)"
@@ -743,7 +762,10 @@
                   },
                 ]"
               >
-                <div v-if="product" class="compare-grid__value-mobile">
+                <span v-if="headerV2" class="sr-only">
+                  {{ productName(product) }},
+                </span>
+                <div v-else-if="product" class="compare-grid__value-mobile">
                   <ClientOnly>
                     <NuxtLink
                       v-if="productLink(product)"
@@ -859,7 +881,10 @@
                     },
                   ]"
                 >
-                  <div v-if="product" class="compare-grid__value-mobile">
+                  <span v-if="headerV2" class="sr-only">
+                    {{ productName(product) }},
+                  </span>
+                  <div v-else-if="product" class="compare-grid__value-mobile">
                     <ClientOnly>
                       <NuxtLink
                         v-if="productLink(product)"
@@ -950,7 +975,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import CompareProductsHeader from '~/components/compare/CompareProductsHeader.vue'
@@ -968,7 +993,13 @@ import {
   type CompareProductEntry,
 } from '~/services/compare/CompareService'
 import { useProductCompareStore } from '~/stores/useProductCompareStore'
-import { productModelLabel, productInitials } from '~/utils/_compare-product'
+import {
+  productInitials,
+  productModelLabel,
+  productName,
+  resolveBestColumns,
+  resolveFilledCriteria,
+} from '~/utils/_compare-product'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
 import {
   formatBestPrice,
@@ -1041,7 +1072,7 @@ definePageMeta({
   ssr: false,
 })
 
-// Products header of the DA phase 4, lot 6a (GOU-4977).
+// DA phase 4, lot 6: products header (6a, GOU-4977), columns of the table on a phone (6b, GOU-4981).
 const headerV2 = Boolean(useRuntimeConfig().public.compareHeaderV2Enabled)
 
 // v2: the server and the hydration render the skeleton, the hash is only read once mounted.
@@ -1072,7 +1103,11 @@ const invalidReason = computed(() => {
   }
 
   if (missingProductsCount.value > 0) {
-    return t('compare.errors.incomplete', { count: missingProductsCount.value })
+    return t(
+      'compare.errors.incomplete',
+      { count: missingProductsCount.value },
+      missingProductsCount.value
+    )
   }
 
   if (!canDisplayComparison.value) {
@@ -1218,26 +1253,36 @@ const impactStatusOf = (entry: { product: ProductDto }) =>
 const isNotRated = (entry: { product: ProductDto }) =>
   isImpactScoreNotRated(impactStatusOf(entry))
 
-const criteriaCountLabel = (entry: { product: ProductDto }): string | null => {
+const criteriaCountLabel = (
+  entry: { product: ProductDto },
+  short = false
+): string | null => {
   // A not rated product already states its counter in its reason.
   if (isNotRated(entry)) return null
   const counts = resolveCriteriaCount(impactStatusOf(entry))
   return counts
     ? t(
-        'components.impactScore.v2.criteria',
+        short
+          ? 'compare.header.criteriaShort'
+          : 'components.impactScore.v2.criteria',
         { count: counts.count, total: counts.total },
         counts.count
       )
     : null
 }
 
-const criteriaSetsDiffer = computed(() =>
-  haveDifferentCriteriaSets(
-    productEntries.value
-      .filter(entry => !isNotRated(entry))
-      .map(entry => impactStatusOf(entry))
+const criteriaSetsDiffer = computed(() => {
+  const rated = productEntries.value.filter(entry => !isNotRated(entry))
+  // The matrix is the one of the first product: with several categories, only the counts are compared.
+  const weights =
+    headerV2 && !hasMixedVerticals.value
+      ? verticalConfig.value?.impactScoreConfig?.criteriasPonderation
+      : null
+  return haveDifferentCriteriaSets(
+    rated.map(impactStatusOf),
+    rated.map(entry => resolveFilledCriteria(entry.product.scores, weights))
   )
-)
+})
 
 const attributeConfigs = computed(
   () => verticalConfig.value?.attributesConfig?.configs ?? []
@@ -1281,10 +1326,14 @@ const normalizeNumericValue = (value: unknown): number | null => {
   return null
 }
 
+/** Columns framed and crowned in a row of the table; `labels` are its displayed values, read by v2 only. */
 const computeHighlightSet = (
   values: Array<number | null>,
+  labels: Array<string | null>,
   preference: 'higher' | 'lower'
 ): Set<number> => {
+  if (headerV2) return resolveBestColumns(values, labels, preference)
+
   const entries = values
     .map((value, index) => ({ index, value }))
     .filter(
@@ -1306,6 +1355,19 @@ const computeHighlightSet = (
       .map(entry => entry.index)
   )
 }
+
+/**
+ * Same, for a row whose scale or better direction belongs to a category: scores, attributes. v2 crowns none of them
+ * across categories, where the direction would be the one of the first product, or a default.
+ */
+const computeCategoryHighlightSet = (
+  values: Array<number | null>,
+  labels: Array<string | null>,
+  preference: 'higher' | 'lower'
+): Set<number> =>
+  headerV2 && hasMixedVerticals.value
+    ? new Set()
+    : computeHighlightSet(values, labels, preference)
 
 const hasMeaningfulCellValue = (value: unknown): boolean => {
   if (value == null) {
@@ -1432,10 +1494,23 @@ const provenanceSourceLabel = (entry: CompareProductEntry): string => {
   return sources.join(', ')
 }
 
-const provenanceUpdatedLabel = (entry: CompareProductEntry): string | null => {
+const provenanceUpdatedLabel = (
+  entry: CompareProductEntry,
+  short = false
+): string | null => {
   const updatedAt = entry.product.base?.lastChange
   if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt)) {
     return null
+  }
+
+  if (short) {
+    const isThisYear =
+      new Date(updatedAt).getFullYear() === new Date().getFullYear()
+    return new Intl.DateTimeFormat(locale.value, {
+      day: 'numeric',
+      month: 'short',
+      year: isThisYear ? undefined : 'numeric',
+    }).format(updatedAt)
   }
 
   return new Intl.DateTimeFormat(locale.value, {
@@ -1452,6 +1527,7 @@ watch(
   () => route.hash,
   async next => {
     await syncHash(next)
+    await restoreFocusAfterRemoval()
   }
 )
 
@@ -1466,48 +1542,60 @@ const priceRows = computed<AttributeRow[]>(() => {
     entry => entry.product.offers?.offersCount ?? null
   )
 
+  const newPriceLabels = productEntries.value.map(
+    entry =>
+      formatOfferPrice(
+        entry.product.offers?.bestNewOffer,
+        n,
+        entry.product.offers?.bestPrice?.currency
+      ) ??
+      // v2: the best price can be the one of a used offer, never shown as a new price.
+      (headerV2
+        ? t('compare.header.noNewOffer')
+        : formatBestPrice(entry.product, t, n))
+  )
+  const occasionPriceLabels = productEntries.value.map(entry => {
+    const offer = entry.product.offers?.bestOccasionOffer
+    const price = formatOfferPrice(
+      offer,
+      n,
+      entry.product.offers?.bestPrice?.currency
+    )
+    return price && isRefurbished(offer?.condition)
+      ? `${price} · ${t('product.price.condition.REFURBISHED')}`
+      : price
+  })
+  const offersCountLabels = productEntries.value.map(entry =>
+    formatOffersCount(entry.product, translatePlural)
+  )
+
   const rows: AttributeRow[] = [
     {
       key: 'new-price',
       icon: 'mdi-currency-eur',
       label: t('compare.pricing.newPrice'),
-      values: productEntries.value.map(
-        entry =>
-          formatOfferPrice(
-            entry.product.offers?.bestNewOffer,
-            n,
-            entry.product.offers?.bestPrice?.currency
-          ) ?? formatBestPrice(entry.product, t, n)
-      ),
-      highlight: computeHighlightSet(newPrices, 'lower'),
+      values: newPriceLabels,
+      highlight: computeHighlightSet(newPrices, newPriceLabels, 'lower'),
       availability: newPrices.map(value => value != null),
     },
     {
       key: 'occasion-price',
       icon: 'mdi-rotate-orbit',
       label: t('compare.pricing.occasionPrice'),
-      values: productEntries.value.map(entry => {
-        const offer = entry.product.offers?.bestOccasionOffer
-        const price = formatOfferPrice(
-          offer,
-          n,
-          entry.product.offers?.bestPrice?.currency
-        )
-        return price && isRefurbished(offer?.condition)
-          ? `${price} · ${t('product.price.condition.REFURBISHED')}`
-          : price
-      }),
-      highlight: computeHighlightSet(occasionPrices, 'lower'),
+      values: occasionPriceLabels,
+      highlight: computeHighlightSet(
+        occasionPrices,
+        occasionPriceLabels,
+        'lower'
+      ),
       availability: occasionPrices.map(value => value != null),
     },
     {
       key: 'offers-count',
       icon: 'mdi-store-outline',
       label: t('compare.pricing.offersCount'),
-      values: productEntries.value.map(entry =>
-        formatOffersCount(entry.product, translatePlural)
-      ),
-      highlight: computeHighlightSet(offersCounts, 'higher'),
+      values: offersCountLabels,
+      highlight: computeHighlightSet(offersCounts, offersCountLabels, 'higher'),
       availability: offersCounts.map(value => value != null),
     },
   ]
@@ -1528,16 +1616,24 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
     resolveScoreValue(entry.product.scores?.scores?.DATA_QUALITY ?? null)
   )
 
+  const highlightOf = (data: ReturnType<typeof resolveScoreValue>[]) =>
+    computeCategoryHighlightSet(
+      data.map(entry => entry.numeric),
+      data.map(entry => entry.display),
+      'higher'
+    )
+
   const rows: AttributeRow[] = [
     {
       key: 'ecoscore',
       icon: 'mdi-leaf',
       label: t('compare.ecological.ecoscore'),
       values: ecoscoreData.map(entry => entry.display),
-      highlight: computeHighlightSet(
-        ecoscoreData.map(entry => entry.numeric),
-        'higher'
-      ),
+      // v2: scores on different criteria do not compare.
+      highlight:
+        headerV2 && criteriaSetsDiffer.value
+          ? new Set()
+          : highlightOf(ecoscoreData),
       availability: ecoscoreData.map(entry => entry.display != null),
     },
     {
@@ -1545,10 +1641,7 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-earth',
       label: t('compare.ecological.brandSustainability'),
       values: brandScoreData.map(entry => entry.display),
-      highlight: computeHighlightSet(
-        brandScoreData.map(entry => entry.numeric),
-        'higher'
-      ),
+      highlight: highlightOf(brandScoreData),
       availability: brandScoreData.map(entry => entry.display != null),
     },
     {
@@ -1556,10 +1649,7 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-shield-check-outline',
       label: t('compare.ecological.dataQuality'),
       values: dataQualityData.map(entry => entry.display),
-      highlight: computeHighlightSet(
-        dataQualityData.map(entry => entry.numeric),
-        'higher'
-      ),
+      highlight: highlightOf(dataQualityData),
       availability: dataQualityData.map(entry => entry.display != null),
     },
   ]
@@ -1605,7 +1695,11 @@ const resolveAttributeRow = (
     icon,
     label: label ?? config?.name ?? key,
     values: formattedValues,
-    highlight: computeHighlightSet(numericValues, betterIs),
+    highlight: computeCategoryHighlightSet(
+      numericValues,
+      formattedValues,
+      betterIs
+    ),
     availability,
   }
 }
@@ -1728,7 +1822,11 @@ const classifiedAttributeGroups = computed<ClassifiedGroup[]>(() => {
           'LOWER'
             ? 'lower'
             : 'higher'
-        row.highlight = computeHighlightSet(numericValues, preference)
+        row.highlight = computeCategoryHighlightSet(
+          numericValues,
+          row.values,
+          preference
+        )
       })
     })
   })
@@ -1741,7 +1839,29 @@ const classifiedAttributeGroups = computed<ClassifiedGroup[]>(() => {
     .filter(group => group.rows.length > 0)
 })
 
+const pageRef = ref<HTMLElement | null>(null)
+// Column of the product just removed in v2: "Retirer" leaves the page with it, and the focus with "Retirer".
+const removedColumn = ref<number | null>(null)
+
+/** Focus on the "Retirer" of the product that took the place, else on the alert that ends the comparison. */
+const restoreFocusAfterRemoval = async () => {
+  const column = removedColumn.value
+  if (column === null || loading.value) return
+  removedColumn.value = null
+  await nextTick()
+  const buttons = pageRef.value?.querySelectorAll<HTMLElement>(
+    '[data-compare-remove]'
+  )
+  const target = buttons?.length
+    ? buttons[Math.min(column, buttons.length - 1)]
+    : pageRef.value?.querySelector<HTMLElement>('[role="alert"]')
+  target?.focus({ preventScroll: true })
+}
+
 const handleRemove = (gtin: string) => {
+  if (headerV2) {
+    removedColumn.value = products.value.findIndex(entry => entry.gtin === gtin)
+  }
   compareStore.removeById(gtin)
   const remaining = requestedGtins.value.filter(value => value !== gtin)
   const hash = buildCompareHash(remaining)
@@ -2147,4 +2267,68 @@ const productLink = (entry: CompareProductEntry) => {
 
   .compare-grid__products
     grid-template-columns: 1fr
+
+  // v2 (lot 6b, GOU-4981): the values of a row side by side, one column per product, under the header that names them.
+  .compare-page--v2
+    .compare-section
+      gap: var(--space-12)
+
+    .compare-section__title
+      font-size: 1.25rem
+
+    .compare-grid
+      padding: var(--space-12) var(--space-8)
+      gap: var(--space-12)
+
+    .compare-grid__row
+      gap: var(--space-4)
+
+    .compare-grid__feature
+      gap: var(--space-8)
+      font-size: 0.875rem
+
+    .compare-grid__values
+      grid-template-columns: repeat(var(--compare-columns), minmax(0, 1fr))
+      gap: var(--space-8)
+
+    .compare-grid__values > .compare-grid__value
+      display: flex
+      justify-content: center
+      min-height: 0
+      padding: var(--space-8)
+      border-radius: var(--radius-control, 8px)
+
+    .compare-grid__value-text
+      font-size: 0.875rem
+      line-height: 1.35
+
+  // The rows share the columns of their section, never narrower than their longest word: no value is cut, and a section
+  // that no longer fits scrolls sideways under its labels, not the page.
+  @supports (grid-template-columns: subgrid)
+    .compare-page--v2
+      .compare-grid
+        display: grid
+        grid-template-columns: repeat(var(--compare-columns), minmax(min-content, 1fr))
+        column-gap: var(--space-8)
+
+      .compare-grid__group,
+      .compare-grid__row,
+      .compare-grid__values
+        display: grid
+        grid-column: 1 / -1
+        grid-template-columns: subgrid
+
+      .compare-grid__feature,
+      .compare-grid__group-title
+        position: sticky
+        left: 0
+        grid-column: 1 / -1
+        justify-self: start
+
+// v2 on a phone: the crown above the value leaves it the width of the column.
+@media (max-width: 599px)
+  .compare-page--v2 .compare-grid__value-inner
+    flex-direction: column
+    align-items: flex-start
+    gap: 2px
 </style>

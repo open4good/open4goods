@@ -66,7 +66,7 @@ describe('opendata utils', () => {
       inLanguage: 'fr-FR',
       organizationName: 'Nudger',
       organizationUrl: 'https://nudger.fr',
-      doi: '10.5281/zenodo.14035436',
+      sameAs: OPENDATA_SAME_AS,
       datasets: [
         {
           id: 'gtin',
@@ -82,7 +82,7 @@ describe('opendata utils', () => {
     expect(jsonLd['@type']).toBe('Dataset')
     expect(jsonLd.dateModified).toBe('2026-11-22T02:55:00Z')
     expect(jsonLd.contentSize).toBe('6.4 GB')
-    expect(jsonLd.identifier).toBe('https://doi.org/10.5281/zenodo.14035436')
+    expect(jsonLd).not.toHaveProperty('identifier')
     expect(jsonLd.license).toBe(
       'https://opendatacommons.org/licenses/odbl/1-0/'
     )
@@ -112,7 +112,7 @@ describe('opendata utils', () => {
     expect(jsonLd.distribution).toEqual([])
   })
 
-  it('declares no mirror nor DOI for an impact dataset (GOU-3234)', () => {
+  it('declares no mirror nor identifier for an impact dataset (GOU-3234)', () => {
     const jsonLd = buildDatasetJsonLd({
       name: 'Impact lave-vaisselle',
       description: 'desc',
@@ -130,6 +130,5 @@ describe('opendata utils', () => {
     })
     expect(jsonLd).not.toHaveProperty('sameAs')
     expect(jsonLd).not.toHaveProperty('identifier')
-    expect(JSON.stringify(jsonLd)).not.toContain('zenodo')
   })
 })
