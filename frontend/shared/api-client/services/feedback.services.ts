@@ -1,7 +1,4 @@
-import {
-  FeedbackApi,
-  FeedbackSubmissionRequestDtoTypeEnum,
-  } from '..'
+import { FeedbackApi, FeedbackSubmissionRequestDtoTypeEnum } from '..'
 import type {
   FeedbackSubmissionRequestDto,
   ListIssuesTypeEnum,

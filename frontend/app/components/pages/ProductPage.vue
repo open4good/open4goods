@@ -298,6 +298,7 @@ import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 import { normalizeTimestamp } from '~/utils/date-parsing'
 import { isDataQualityBelowCategoryAverage } from '~/utils/_product-verdict'
 import { hasConflictingAttributes } from '~/utils/_product-conflicts'
+import { factualSummaryParagraphs } from '~/utils/_product-factual-summary'
 import {
   resolveImpactScoreV2,
   resolvePanelPositionLevel,
@@ -1037,7 +1038,8 @@ const seoCanonicalUrl = computed(() => {
 })
 // One "Description" block at most: the Nudger text, else the merchant descriptions (GOU-5105).
 const hasFactualSummary = computed(
-  () => !!product.value?.names?.factualSummary?.text?.trim()
+  () =>
+    factualSummaryParagraphs(product.value?.names?.factualSummary).length > 0
 )
 const alternativeGtins = computed(() =>
   resolveAlternativeGtins(duplicateGroup.value)

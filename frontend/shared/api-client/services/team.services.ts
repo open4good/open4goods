@@ -1,8 +1,4 @@
-import {
-  instanceOfTeamProperties,
-  TeamApi,
-  TeamPropertiesFromJSON,
-} from '..'
+import { instanceOfTeamProperties, TeamApi, TeamPropertiesFromJSON } from '..'
 import type { TeamProperties } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'

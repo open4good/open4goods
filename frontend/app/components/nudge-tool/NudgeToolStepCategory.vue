@@ -82,6 +82,7 @@
                     "
                     :tabindex="isCategoryDisabled(category) ? -1 : 0"
                     @click="() => handleSelect(category, toggle)"
+                    v-on="keyboardListeners(category, toggle)"
                   >
                     <div class="nudge-step-category__image">
                       <v-img
@@ -149,6 +150,7 @@
                   "
                   :tabindex="isCategoryDisabled(category) ? -1 : 0"
                   @click="() => handleSelect(category, toggle)"
+                  v-on="keyboardListeners(category, toggle)"
                 >
                   <div class="nudge-step-category__image">
                     <v-img
@@ -214,6 +216,7 @@
                 "
                 :tabindex="isCategoryDisabled(category) ? -1 : 0"
                 @click="() => handleSelect(category, toggle)"
+                v-on="keyboardListeners(category, toggle)"
               >
                 <div class="nudge-step-category__image">
                   <v-img
@@ -274,6 +277,7 @@
               :aria-disabled="isCategoryDisabled(category) ? 'true' : undefined"
               :tabindex="isCategoryDisabled(category) ? -1 : 0"
               @click="() => handleSelect(category, toggle)"
+              v-on="keyboardListeners(category, toggle)"
             >
               <div class="nudge-step-category__image">
                 <v-img
@@ -340,6 +344,7 @@
               :aria-disabled="isCategoryDisabled(category) ? 'true' : undefined"
               :tabindex="isCategoryDisabled(category) ? -1 : 0"
               @click="() => handleSelect(category)"
+              v-on="keyboardListeners(category)"
             >
               <div class="nudge-step-category__image-mobile">
                 <v-img
@@ -396,6 +401,7 @@
             :aria-disabled="isCategoryDisabled(category) ? 'true' : undefined"
             :tabindex="isCategoryDisabled(category) ? -1 : 0"
             @click="() => handleSelect(category)"
+            v-on="keyboardListeners(category)"
           >
             <div class="nudge-step-category__image-mobile">
               <v-img
@@ -467,6 +473,28 @@ const handleSelect = (category: NudgeToolCategory, toggle?: () => void) => {
     toggle()
   } else {
     selected.value = category.id ?? null
+  }
+}
+
+// The card is a `div` with the button role: the browser does not turn the keys into a click.
+// A card with an external link is an `<a>`, Enter opens it natively and must not be prevented.
+const keyboardListeners = (
+  category: NudgeToolCategory,
+  toggle?: () => void
+): { keydown?: (event: KeyboardEvent) => void } => {
+  if (isExternalCategory(category)) {
+    return {}
+  }
+
+  return {
+    keydown: event => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return
+      }
+
+      event.preventDefault()
+      handleSelect(category, toggle)
+    },
   }
 }
 

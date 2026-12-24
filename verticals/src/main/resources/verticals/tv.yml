@@ -82,6 +82,10 @@ enabled: true
 # Factual product summary under the hero (SEO lot I.8, GOU-2946): checked on 24 TV pages in beta
 factualSummary:
   enabled: true
+  # They follow the size of the product: never cited as a strong or weak point (GOU-5104).
+  sizeDependentCriteria:
+    - "POWER_CONSUMPTION_SDR"
+    - "POWER_CONSUMPTION_HDR"
 
 popular: true
 
@@ -279,21 +283,37 @@ i18n:
     # Each sentence picks its wording on its own, so every sentence but the first names its subject ("ce
     # téléviseur", "ce modèle"): no pronoun nor possessive that could stand for the price or the index (GOU-4670).
     factualSummary:
-      position: "||Avec {score}/20 à l'ImpactScore, ce téléviseur se classe {position} sur {count} et devance {percent} des modèles notés | Noté {score}/20, ce modèle arrive au {position} rang des {count} téléviseurs évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} téléviseurs, mieux que {percent} des modèles notés | ImpactScore de {score}/20 : ce téléviseur occupe le {position} rang sur {count} et fait mieux que {percent} des modèles comparés||."
+      position:
+        FIRST: "||Avec {score}/20 à l'ImpactScore, ce téléviseur est le premier des {count} modèles notés | Ce téléviseur arrive en tête des {count} modèles notés, avec {score}/20 à l'ImpactScore||."
+        TIED_FIRST: "||Avec {score}/20 à l'ImpactScore, ce téléviseur est premier ex æquo sur {count} modèles notés | Ce téléviseur partage la première place des {count} modèles notés, avec {score}/20 à l'ImpactScore||."
+        SHARED: "||Avec {score}/20 à l'ImpactScore, ce téléviseur a la même note que {same} autres modèles, sur {count} notés | Ce téléviseur partage la note de {score}/20 à l'ImpactScore avec {same} autres modèles, sur {count} notés||."
+        PODIUM: "||Avec {score}/20 à l'ImpactScore, ce téléviseur est {rank}[[ {tied}]] sur {count} modèles notés | Ce téléviseur prend la {rank} place[[ {tied}]] sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
+        HIGH: "||Avec {score}/20 à l'ImpactScore, ce téléviseur fait mieux que {percent} des {count} modèles notés | Ce téléviseur se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
+        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce téléviseur se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce téléviseur obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
+        LOW: "||Avec {score}/20 à l'ImpactScore, ce téléviseur est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce téléviseur obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce téléviseur figure parmi les {last} moins bien notés sur {count} modèles | Ce téléviseur fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        LAST: "||Avec {score}/20 à l'ImpactScore, ce téléviseur arrive dernier[[ {tied}]] sur {count} modèles notés | Ce téléviseur occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
       strengths: "||Points forts de ce téléviseur : | Ce téléviseur se distingue sur | Atouts mesurés de ce modèle : | Côté points forts, ce téléviseur se distingue sur|| {criteria}."
       weakness: "||En revanche, ce téléviseur reste en retrait sur | Point faible de ce modèle : | À l'inverse, ce téléviseur fait moins bien que la moyenne sur | Point à surveiller sur ce modèle :|| {criteria}."
+      mainWeakness: "||Point faible relevé pour ce téléviseur : {label}, à {value}[[ contre {average} en moyenne]] | Ce téléviseur pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
+      asset: "||Ce téléviseur a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, ce téléviseur se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
       criterion: "||le critère «\u00A0{label}\u00A0», à {value} contre {average} en moyenne | {value} pour le critère «\u00A0{label}\u00A0», face à une moyenne de {average} | le critère «\u00A0{label}\u00A0» avec {value}, la moyenne étant de {average}||"
       criterionWithoutAverage: "||le critère «\u00A0{label}\u00A0», à {value} | {value} pour le critère «\u00A0{label}\u00A0»||"
+      noOffPower: "||Ce téléviseur ne consomme rien à l'arrêt[[ et {watts} en marche]] | À l'arrêt, ce téléviseur ne consomme pas d'électricité[[, contre {watts} en marche]]||."
       energy: "||[[Avec {watts} en marche, ]]ce téléviseur consomme environ {kwh} par an[[ (classe {energyClass})]], soit {cost} d'électricité | La consommation annuelle de ce téléviseur est estimée à {kwh}[[ en classe {energyClass}]][[ pour {watts} en marche]], soit {cost} sur la facture | [[À {watts} en fonctionnement, ]]comptez pour ce modèle {kwh} par an[[ (classe {energyClass})]], soit un coût estimé à {cost} | En usage moyen ({hours} par jour[[ à {watts}]]), ce modèle[[ de classe {energyClass}]] consomme {kwh} par an, soit {cost} | {kwh} par an : c'est la consommation estimée de ce téléviseur[[ en classe {energyClass}]][[ avec {watts} en marche]], pour {cost} d'électricité||."
       repairability: "||L'indice de réparabilité officiel de ce téléviseur est de {index}/10 | L'indice de réparabilité affiché pour ce modèle atteint {index}/10 | Côté réparation, l'indice officiel attribue à ce téléviseur la note de {index}/10||."
       durability: "||L'indice de durabilité officiel de ce téléviseur est de {index}/10 | L'indice de durabilité affiché pour ce modèle atteint {index}/10 | Côté durée de vie, l'indice officiel attribue à ce téléviseur la note de {index}/10||."
       spareParts: "||Les pièces détachées restent disponibles au moins {years} | Le fabricant s'engage à fournir les pièces détachées pendant {years} | Pièces détachées disponibles : {years} au minimum | La disponibilité des pièces détachées est garantie {years}||."
       softwareUpdates: "||Les mises à jour logicielles sont assurées au moins {years} | Le fabricant garantit {years} de mises à jour logicielles | Mises à jour logicielles prévues : {years} au minimum | Le logiciel de ce téléviseur reste mis à jour pendant au moins {years}||."
       warranty: "||La garantie annoncée pour ce téléviseur est de {years} | Ce téléviseur est couvert par une garantie de {years} | Durée de garantie déclarée : {years} | La garantie de ce modèle atteint {years}||."
-      priceBelow: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des téléviseurs ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des téléviseurs ({median}) | À {price} le {date}, ce téléviseur se situe {gap} sous le prix médian des téléviseurs, de {median}||."
-      priceAbove: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des téléviseurs ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des téléviseurs ({median}) | À {price} le {date}, ce téléviseur se situe {gap} au-dessus du prix médian des téléviseurs, de {median}||."
-      priceNear: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, proche du prix médian des téléviseurs ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, au niveau du prix médian de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, proche du prix médian des téléviseurs ({median}) | À {price} le {date}, ce téléviseur se situe au niveau du prix médian des téléviseurs, de {median}||."
-      advice: "||Conseil d'usage : baissez la luminosité et activez le mode éco | Conseil d'usage : éteignez complètement le téléviseur plutôt que de laisser la veille active | Conseil d'usage : gardez votre téléviseur longtemps et faites réparer les pannes plutôt que d'acheter un modèle neuf | Conseil d'usage : réglez le rétroéclairage selon la lumière de la pièce||."
+      price: "||Ce téléviseur se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent ce téléviseur neuf, à partir de {price}||."
+      priceSingle: "||Ce téléviseur se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose ce téléviseur neuf, à {price}||."
+      priceUsed: "||Ce téléviseur se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, ce téléviseur se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
+      advice:
+        - text: "Conseil d'usage : baissez la luminosité et activez le mode éco."
+        - text: "Conseil d'usage : éteignez complètement le téléviseur plutôt que de laisser la veille active."
+        - text: "Conseil d'usage : gardez votre téléviseur longtemps et faites réparer les pannes plutôt que d'acheter un modèle neuf."
+        - text: "Conseil d'usage : réglez la luminosité de l'image selon la lumière de la pièce."
 
   en:
     # The layout a product url will have. Ex : 81234555-tv-led-samsung-QL659P 2023
@@ -334,21 +354,37 @@ i18n:
 
     # Factual product summary (GOU-2802), see the fr block.
     factualSummary:
-      position: "||With {score}/20 on the ImpactScore, this TV ranks {position} out of {count}, ahead of {percent} of rated models | Rated {score}/20, this model comes {position} of the {count} TVs assessed, ahead of {percent} of them | Its ImpactScore of {score}/20 puts it {position} out of {count} TVs, better than {percent} of rated models | ImpactScore {score}/20: this TV ranks {position} out of {count} and beats {percent} of the models compared||."
+      position:
+        FIRST: "||With {score}/20 on the ImpactScore, this TV is the first of the {count} rated models | This TV tops the {count} rated models, with {score}/20 on the ImpactScore||."
+        TIED_FIRST: "||With {score}/20 on the ImpactScore, this TV is tied for first out of {count} rated models | This TV shares first place among the {count} rated models, with {score}/20 on the ImpactScore||."
+        SHARED: "||With {score}/20 on the ImpactScore, this TV has the same score as {same} other models, out of {count} rated | This TV shares the score of {score}/20 on the ImpactScore with {same} other models, out of {count} rated||."
+        PODIUM: "||With {score}/20 on the ImpactScore, this TV is[[ {tied}]] {rank} out of {count} rated models | This TV takes[[ {tied}]] {rank} place out of {count} rated models, with {score}/20 on the ImpactScore||."
+        HIGH: "||With {score}/20 on the ImpactScore, this TV does better than {percent} of the {count} rated models | This TV ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
+        MIDDLE: "||With {score}/20 on the ImpactScore, this TV sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This TV scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
+        LOW: "||With {score}/20 on the ImpactScore, this TV is in the lower part of the ranking: {percent} of the {count} rated models do better | This TV scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this TV is among the {last} worst rated out of {count} models | This TV is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        LAST: "||With {score}/20 on the ImpactScore, this TV comes[[ {tied}]] last out of {count} rated models | This TV takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
       strengths: "||This TV's strong points: | This TV stands out on | Measured strengths of this model: | On the plus side for this TV,|| {criteria}."
       weakness: "||On the other hand, this TV lags behind on | This model's weak point: | Conversely, this TV does worse than average on | Point to watch on this model:|| {criteria}."
+      mainWeakness: "||Weak point found for this TV: {label}, at {value}[[ against {average} on average]] | This TV falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
+      asset: "||This TV still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this TV stands out on one point: {label}, at {value}[[ against {average} on average]]||."
       criterion: "||the “{label}” criterion, at {value} against an average of {average} | {value} for the “{label}” criterion, against an average of {average} | the “{label}” criterion with {value}, the average being {average}||"
       criterionWithoutAverage: "||the “{label}” criterion, at {value} | {value} for the “{label}” criterion||"
+      noOffPower: "||This TV uses no electricity when switched off[[ and {watts} when on]] | Switched off, this TV uses no electricity[[, against {watts} when on]]||."
       energy: "||[[At {watts} when on, ]]this TV uses about {kwh} a year[[ (class {energyClass})]], or {cost} of electricity | This TV's yearly use is estimated at {kwh}[[ in class {energyClass}]][[ for {watts} when on]], or {cost} on the bill | [[Drawing {watts} when on, ]]this model needs {kwh} a year[[ (class {energyClass})]], an estimated {cost} | In average use ({hours} a day[[ at {watts}]]), this[[ class {energyClass}]] model uses {kwh} a year, or {cost} | {kwh} a year is the estimated use of this TV[[ in class {energyClass}]][[ at {watts} when on]], for {cost} of electricity||."
       repairability: "||This TV's official repairability index is {index}/10 | The repairability index shown for this model reaches {index}/10 | For repairs, the official index gives this TV {index}/10||."
       durability: "||This TV's official durability index is {index}/10 | The durability index shown for this model reaches {index}/10 | For lifespan, the official index gives this TV {index}/10||."
       spareParts: "||Spare parts remain available for at least {years} | The manufacturer commits to supply spare parts for {years} | Spare parts availability: {years} at least | Spare parts are guaranteed for {years}||."
       softwareUpdates: "||Software updates are provided for at least {years} | The manufacturer commits to {years} of software updates | Planned software updates: {years} at least | This TV's software stays updated for at least {years}||."
       warranty: "||The announced warranty for this TV is {years} | This TV comes with a warranty of {years} | Declared warranty period: {years} | This model's warranty runs for {years}||."
-      priceBelow: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} below the median TV price ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, {gap} below the median TV price ({median}) | At {price} on {date}, this TV sits {gap} below the median TV price of {median}||."
-      priceAbove: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} above the median TV price ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, {gap} above the median TV price ({median}) | At {price} on {date}, this TV sits {gap} above the median TV price of {median}||."
-      priceNear: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, close to the median TV price ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, in line with the median price of {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, close to the median TV price ({median}) | At {price} on {date}, this TV sits in line with the median TV price of {median}||."
-      advice: "||Usage tip: lower the brightness and turn on the eco mode | Usage tip: switch the TV fully off rather than leaving the standby on | Usage tip: keep your TV for a long time and have breakdowns repaired rather than buying a new model | Usage tip: set the backlight to the light of the room||."
+      price: "||This TV sells new from {price}, at {merchants} merchants | {merchants} merchants sell this TV new, from {price}||."
+      priceSingle: "||This TV sells new for {price}, at a single merchant | A single merchant sells this TV new, for {price}||."
+      priceUsed: "||This TV sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this TV sells for {price}[[; new, expect at least {newPrice}]]||."
+      advice:
+        - text: "Usage tip: lower the brightness and turn on the eco mode."
+        - text: "Usage tip: switch the TV fully off rather than leaving the standby on."
+        - text: "Usage tip: keep your TV for a long time and have breakdowns repaired rather than buying a new model."
+        - text: "Usage tip: set the picture brightness to the light of the room."
 nudgeToolConfig:
   subsetGroups:
     - id: "price"

@@ -12,7 +12,10 @@
  * Do not edit the class manually.
  */
 
-export const BASE_PATH: string = 'http://localhost'.replace(/\/+$/, '')
+export const BASE_PATH: string = 'https://front-api.nudger.fr'.replace(
+  /\/+$/,
+  ''
+)
 
 export interface ConfigurationParameters {
   basePath?: string // override base path

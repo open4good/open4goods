@@ -332,8 +332,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
   its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
-  when the CLS goes over 0.1 up to the products of a slow search, or when the focus is not on the question after
-  "Réessayer".
+  when the CLS goes over 0.1 up to the products of a slow search, when the focus is not on the question after
+  "Réessayer", or when Enter or Space does not choose a category (GOU-5087).
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the

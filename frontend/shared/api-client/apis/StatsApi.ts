@@ -21,9 +21,9 @@ import {
 
 export interface CategoriesRequest {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  edition: CategoriesEditionEnum
+  edition?: CategoriesEditionEnum
 }
 
 /**
@@ -36,13 +36,6 @@ export class StatsApi extends runtime.BaseAPI {
   async categoriesRequestOpts(
     requestParameters: CategoriesRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['edition'] == null) {
-      throw new runtime.RequiredError(
-        'edition',
-        'Required parameter "edition" was null or undefined when calling categories().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['edition'] != null) {
@@ -104,7 +97,7 @@ export class StatsApi extends runtime.BaseAPI {
    * Get categories statistics
    */
   async categories(
-    requestParameters: CategoriesRequest,
+    requestParameters: CategoriesRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<CategoriesStatsDto> {
     const response = await this.categoriesRaw(requestParameters, initOverrides)

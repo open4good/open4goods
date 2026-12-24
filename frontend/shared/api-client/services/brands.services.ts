@@ -1,6 +1,4 @@
-import {
-  BrandsApi,
-  } from '..'
+import { BrandsApi } from '..'
 import type { BrandDto, BrandRankingDto, BrandSlugDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'

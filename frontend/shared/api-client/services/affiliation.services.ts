@@ -1,7 +1,4 @@
-import {
-  AffiliationApi,
-  ResponseError,
-} from '..'
+import { AffiliationApi, ResponseError } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'

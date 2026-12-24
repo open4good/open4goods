@@ -377,8 +377,10 @@ would also hide products that still have fresh offers.
 ## Factual product summary
 
 `ProductFactualSummaryService` builds `names.factualSummary` of the product page
-(`text`, `factsCount`, `templateVersion`; SEO lot I.8, GOU-2802): a 80 to 150
-word text built by rules from the product data, without AI. It is only built
+(`paragraphs`, `factsCount`, `templateVersion`; SEO lot I.8, GOU-2802): a text
+of two or three short paragraphs built by rules from the product data, without
+AI: ranking and strong or weak points; consumption and lifespan; price and
+advice (GOU-5104). It is only built
 when the vertical sets `factualSummary.enabled: true` (`false` in
 `_default.yml`; `true` in `tv`, `refrigerator`, `freezer`, `wine-cooler` and
 `dishwasher`, GOU-4571, and in `oven`, `air-conditioner`, `smartphones` and
@@ -397,23 +399,51 @@ placeholders is missing (never filled):
 
 | Template | Fact | Placeholders |
 |---|---|---|
-| `position` | ImpactScore rank (current methodology only) | `score`, `position`, `count`, `percent` |
+| `position` | ImpactScore rank (current methodology only), one template per situation (`RankingSituation`, below) | `score`, `count`, and by situation `percent`, `last`, `same`, `rank`, `tied` (optional) |
 | `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
-| `criterion` / `criterionWithoutAverage` | one criterion of the lists above | `label`, `value`, `average` |
+| `mainWeakness`, then `asset` | badly ranked product (`LOW`, `BOTTOM`, `LAST`), in place of the two above: its weak criterion first, then its best one | `label`, `value`, `average` (optional) |
+| `criterion` / `criterionWithoutAverage` | one criterion of `strengths` and `weakness` | `label`, `value`, `average` |
+| `noOffPower` | `POWER_CONSUMPTION_OFF` at 0, never written "0 W" | `watts` (optional) |
 | `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
-| `energyLabel` | energy label, only when `energy` is not produced (verticals without `usagePowerAttribute`; GOU-4669): class of `CLASSE_ENERGY` (A to G, or A+ to A+++), and the value of `factualSummary.energyConsumptionAttribute` with the unit of its attribute, left out when that criterion is already a strong or weak point | `energyClass`, `consumption` (optional) |
+| `energyLabel` | energy label, only when `energy` is not produced (verticals without `usagePowerAttribute`; GOU-4669): class of `CLASSE_ENERGY` (A to G, or A+ to A+++), and the value of `factualSummary.energyConsumptionAttribute` with the unit of its attribute | `energyClass`, `consumption` (optional) |
 | `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
 | `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
-| `priceBelow` / `priceAbove` / `priceNear` | best fresh price against the median best price of the vertical (`ProductRepository.verticalMedianBestPrice`, cached one hour), near below 5 % | `price`, `date`, `median`, `gap`, `offers` (from 2 fresh offers) |
-| `advice` | usage advice of the vertical, not counted as a fact | - |
+| `price` / `priceSingle` | best fresh price of a new product, sold by several merchants or by one | `price`, `merchants` |
+| `priceUsed` | the best fresh price is used or refurbished: the condition is always said, with the best new price when there is one | `price`, `newPrice` (optional) |
+| `advice` | one usage advice among those that suit the product: without `attribute`, or whose `attribute` has one of the `values`. Not counted as a fact | - |
 
-- Criteria with a sentence of their own (warranty, spare parts, software
-  updates, indexes) are never cited as strong or weak points.
+Ranking situations (GOU-5104), with `worse` the share of products rated strictly
+worse, rounded down as in the score block. A percentage is only given in
+between, so the text never says "100 %" nor "0 %":
+
+| Situation | Rule, in this order |
+|---|---|
+| `FIRST` / `TIED_FIRST` | rank 1, alone or shared |
+| `LAST` | no product rated worse |
+| `SHARED` | more than a third of the vertical has the same score (172 of 257 air conditioners on 24/12/2026) |
+| `BOTTOM` | `worse` below 5 %: "among the {last} worst rated", a round number |
+| `LOW` | `worse` below 33 %: `percent` is the share of better products |
+| `PODIUM` | rank 2 or 3 |
+| `MIDDLE` / `HIGH` | `worse` below 67 %, or from 67 % |
+
+- A badly ranked product cites a weak point first: its weakest criterion, or its
+  energy sentence when an energy criterion is below the midpoint. Without any
+  known weak point, no strong point is cited either.
+- Never cited as strong or weak points: criteria with a sentence of their own
+  (warranty, spare parts, software updates, indexes, consumption) and those of
+  `factualSummary.sizeDependentCriteria`, which follow the size of the product:
+  the average mixes all sizes.
 - A criterion compared with the vertical average is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
   Value and average take two decimals when one of them is below 1, one
   otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
+- The price is not compared with the median of the vertical, which mixes all
+  sizes. The median (`ProductRepository.verticalMedianBestPrice`, cached one
+  hour) is only a guard: below 10 % of it, or without it, no price sentence.
+  Measured on 324 pages on 24/12/2026: the 7 prices below 5 % were accessories
+  or other products, none was between 5 % and 10 %, and the lowest true price
+  was at 10.4 %.
 - `||a | b||` picks one wording and `||a||` keeps or drops a segment (syntax of
   the vertical URL prefix), by a stable hash of the GTIN and of the sentence:
   the same product always gets the same text. `[[...]]` is an optional
@@ -421,13 +451,14 @@ placeholders is missing (never filled):
 - Write templates dense in product values: wording shared by all the pages of a
   vertical, and vertical constants (hours of use, kWh price, median), add no
   text of their own to a page (5-word shingles).
-- Fewer than 4 facts: no summary. Above 150 words, the advice then the last
-  facts are dropped, down to 4 facts; outside 80 to 150 words: no summary.
+- Fewer than 3 facts: no summary. Above 130 words, the advice then the last
+  facts are dropped, down to 3 facts; outside 40 to 130 words: no summary.
 - Formats follow the language: decimal comma, no-break space before units and
-  `%`, narrow no-break space for thousands, price date in Europe/Paris.
+  `%`, narrow no-break space for thousands. Prices and yearly costs are rounded
+  to the euro.
 - `templateVersion` is `fs-` and 8 hex digits of the SHA-256 of the language
   templates: it changes with any template edit.
-- The frontend renders `text` in the "Description" card under the hero
+- The frontend renders `paragraphs`, one `<p>` each, in the "Description" card under the hero
   (`ProductFactualSummary.vue`), in the server HTML, in place of the merchant
   descriptions, which only show on a product without summary.
 

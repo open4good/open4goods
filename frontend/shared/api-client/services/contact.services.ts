@@ -1,4 +1,4 @@
-import { ContactApi, } from '..'
+import { ContactApi } from '..'
 import type { ContactRequestDto, ContactResponseDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
 import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
