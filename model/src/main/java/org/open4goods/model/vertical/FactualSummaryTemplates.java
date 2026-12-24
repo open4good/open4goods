@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Localised sentence templates of the factual product summary (GOU-2802), read from
@@ -25,26 +26,17 @@ public class FactualSummaryTemplates {
 	 */
 	private Map<RankingSituation, String> position = new EnumMap<>(RankingSituation.class);
 
-	/** One or two strong ImpactScore criteria, {@code {criteria}}. */
-	private String strengths;
-
-	/** One weak ImpactScore criterion, {@code {criteria}}. */
-	private String weakness;
+	/**
+	 * Sentences of the ImpactScore criteria that can be cited, by attribute key (GOU-5108). A criterion without
+	 * sentence is not cited.
+	 */
+	private Map<String, FactualSummaryCriterion> criteria = new TreeMap<>();
 
 	/**
-	 * Weak criterion of a badly ranked product, cited before anything else (GOU-5104): {@code {label}},
-	 * {@code {value}} and, optional, {@code {average}}.
+	 * Around the sentence of a criterion that goes against the one before ("on the other hand"): {@code {fact}}, the
+	 * sentence of the criterion (GOU-5108).
 	 */
-	private String mainWeakness;
-
-	/** The strong criterion of a badly ranked product, after its weak point: as {@link #mainWeakness}. */
-	private String asset;
-
-	/** A criterion with its value and the vertical average: {@code {label}}, {@code {value}}, {@code {average}}. */
-	private String criterion;
-
-	/** A criterion with its value only: {@code {label}}, {@code {value}}. */
-	private String criterionWithoutAverage;
+	private String contrast;
 
 	/** Yearly energy use and cost: {@code {kwh}}, {@code {cost}}, {@code {watts}}, {@code {hours}}, {@code {kwhPrice}}, {@code {energyClass}}. */
 	private String energy;
@@ -93,12 +85,12 @@ public class FactualSummaryTemplates {
 	public Map<String, String> asMap() {
 		Map<String, String> templates = new LinkedHashMap<>();
 		position.forEach((situation, template) -> templates.put("position." + situation, template));
-		templates.put("strengths", strengths);
-		templates.put("weakness", weakness);
-		templates.put("mainWeakness", mainWeakness);
-		templates.put("asset", asset);
-		templates.put("criterion", criterion);
-		templates.put("criterionWithoutAverage", criterionWithoutAverage);
+		criteria.forEach((key, criterion) -> {
+			templates.put("criteria." + key + ".strong", criterion.strong());
+			templates.put("criteria." + key + ".weak", criterion.weak());
+			templates.put("criteria." + key + ".zero", criterion.zero());
+		});
+		templates.put("contrast", contrast);
 		templates.put("energy", energy);
 		templates.put("energyLabel", energyLabel);
 		templates.put("noOffPower", noOffPower);
@@ -116,36 +108,20 @@ public class FactualSummaryTemplates {
 		return templates;
 	}
 
-	public String getStrengths() {
-		return strengths;
+	public Map<String, FactualSummaryCriterion> getCriteria() {
+		return criteria;
 	}
 
-	public void setStrengths(String strengths) {
-		this.strengths = strengths;
+	public void setCriteria(Map<String, FactualSummaryCriterion> criteria) {
+		this.criteria = new TreeMap<>(criteria);
 	}
 
-	public String getWeakness() {
-		return weakness;
+	public String getContrast() {
+		return contrast;
 	}
 
-	public void setWeakness(String weakness) {
-		this.weakness = weakness;
-	}
-
-	public String getCriterion() {
-		return criterion;
-	}
-
-	public void setCriterion(String criterion) {
-		this.criterion = criterion;
-	}
-
-	public String getCriterionWithoutAverage() {
-		return criterionWithoutAverage;
-	}
-
-	public void setCriterionWithoutAverage(String criterionWithoutAverage) {
-		this.criterionWithoutAverage = criterionWithoutAverage;
+	public void setContrast(String contrast) {
+		this.contrast = contrast;
 	}
 
 	public String getEnergy() {
@@ -210,22 +186,6 @@ public class FactualSummaryTemplates {
 
 	public void setPosition(Map<RankingSituation, String> position) {
 		this.position = position;
-	}
-
-	public String getMainWeakness() {
-		return mainWeakness;
-	}
-
-	public void setMainWeakness(String mainWeakness) {
-		this.mainWeakness = mainWeakness;
-	}
-
-	public String getAsset() {
-		return asset;
-	}
-
-	public void setAsset(String asset) {
-		this.asset = asset;
 	}
 
 	public String getNoOffPower() {
