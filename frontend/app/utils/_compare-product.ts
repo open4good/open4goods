@@ -4,7 +4,7 @@ import {
   resolveCriteriaCount,
   resolveImpactScoreV2,
 } from '~/utils/_impact-score-v2'
-import type { ProductScoresDto } from '~~/shared/api-client'
+import type { AttributeConfigDto, ProductScoresDto } from '~~/shared/api-client'
 
 /** Model shown for a compared product: its reference, else its title. */
 export const productModelLabel = (entry: CompareProductEntry): string =>
@@ -50,6 +50,21 @@ export const resolveFilledCriteria = (
       .map(([id]) => id.toUpperCase())
   )
   return criteria.size === count.count ? criteria : null
+}
+
+/** Attributes without a better direction: a size suits a place, the biggest is not the best. */
+const ATTRIBUTES_WITHOUT_BEST = new Set(['HEIGHT', 'WIDTH', 'DEPTH'])
+
+/**
+ * Direction of the best value of an attribute, or null when it has none. The API answers `GREATER` for an attribute
+ * that declares no direction, so its configuration alone does not tell.
+ */
+export const resolveBetterDirection = (
+  key: string,
+  config: Pick<AttributeConfigDto, 'userBetterIs'> | null | undefined
+): 'higher' | 'lower' | null => {
+  if (ATTRIBUTES_WITHOUT_BEST.has(key)) return null
+  return config?.userBetterIs === 'LOWER' ? 'lower' : 'higher'
 }
 
 /**
