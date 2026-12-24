@@ -465,11 +465,18 @@ describe('CategoryPage (GOU-4714)', () => {
       expect(drawerOpen(wrapper)).toBe(false)
     })
 
-    it('se ferme par « Retour » et par un lien vers une autre page', async () => {
+    it('se ferme par « Retour », sans changer de page, et par un lien vers une autre page', async () => {
       const wrapper = await openDrawer()
-      window.dispatchEvent(new PopStateEvent('popstate'))
-      await flushPromises()
-      expect(drawerOpen(wrapper)).toBe(false)
+      // happy-dom does not go back: the state and the address of the previous entry, then the event.
+      const state = {
+        ...window.history.state,
+        position: window.history.state.position - 1,
+      }
+      window.history.replaceState(state, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate', { state }))
+      await vi.waitFor(() => expect(drawerOpen(wrapper)).toBe(false))
+      // The back only closes the drawer (GOU-5083).
+      expect(useRouter().currentRoute.value.path).toBe('/televiseurs')
 
       await wrapper
         .find('[data-testid="results-toolbar-filter-button"]')
