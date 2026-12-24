@@ -34,6 +34,13 @@ import {
   VerticalSubsetDtoToJSON,
   VerticalSubsetDtoToJSONTyped,
 } from './VerticalSubsetDto'
+import type { RefineGroupDto } from './RefineGroupDto'
+import {
+  RefineGroupDtoFromJSON,
+  RefineGroupDtoFromJSONTyped,
+  RefineGroupDtoToJSON,
+  RefineGroupDtoToJSONTyped,
+} from './RefineGroupDto'
 import type { NudgeToolConfigDto } from './NudgeToolConfigDto'
 import {
   NudgeToolConfigDtoFromJSON,
@@ -317,6 +324,18 @@ export interface VerticalConfigFullDto {
    * Feature groups ordering attributes for UI rendering with localised labels.
    */
   featureGroups?: Array<FeatureGroupDto>
+  /**
+   * Groups of the "Refine your choice" column, in display order.
+   */
+  refineGroups?: Array<RefineGroupDto>
+  /**
+   * Attribute keys of the filters shown folded under refineGroups, in display order; BRAND is the brand. The other filters of the vertical go under "Other filters".
+   */
+  refineFilters?: Array<string>
+  /**
+   * Localised end of the banner sentence, naming criteria shown in the category.
+   */
+  comparisonCriteria?: string
 }
 
 /**
@@ -497,6 +516,16 @@ export function VerticalConfigFullDtoFromJSONTyped(
       json['featureGroups'] == null
         ? undefined
         : (json['featureGroups'] as Array<any>).map(FeatureGroupDtoFromJSON),
+    refineGroups:
+      json['refineGroups'] == null
+        ? undefined
+        : (json['refineGroups'] as Array<any>).map(RefineGroupDtoFromJSON),
+    refineFilters:
+      json['refineFilters'] == null ? undefined : json['refineFilters'],
+    comparisonCriteria:
+      json['comparisonCriteria'] == null
+        ? undefined
+        : json['comparisonCriteria'],
   }
 }
 
@@ -615,5 +644,11 @@ export function VerticalConfigFullDtoToJSONTyped(
       value['featureGroups'] == null
         ? undefined
         : (value['featureGroups'] as Array<any>).map(FeatureGroupDtoToJSON),
+    refineGroups:
+      value['refineGroups'] == null
+        ? undefined
+        : (value['refineGroups'] as Array<any>).map(RefineGroupDtoToJSON),
+    refineFilters: value['refineFilters'],
+    comparisonCriteria: value['comparisonCriteria'],
   }
 }

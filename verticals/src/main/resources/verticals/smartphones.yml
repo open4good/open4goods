@@ -626,6 +626,86 @@ subsets:
       en: "Smartphones with more than 256 GB of internal storage."
       fr: "Smartphones avec plus de 256 Go de stockage."
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "storage"
+    title:
+      en: "Storage"
+      fr: "Stockage"
+    layout: "tiles"
+    options:
+      - subCategory: "smartphones_128gb"
+        label:
+          en: "128 GB"
+          fr: "128 Go"
+      - subCategory: "smartphones_256gb"
+        label:
+          en: "256 GB"
+          fr: "256 Go"
+      - subCategory: "smartphones_512gb"
+        label:
+          en: "512 GB"
+          fr: "512 Go"
+    other:
+      label:
+        en: "Other storage"
+        fr: "Autre stockage"
+      field: "STORAGE_CAPACITY"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_entry"
+        label:
+          en: "≤ €150"
+          fr: "≤ 150 €"
+      - subset: "price_mid"
+        label:
+          en: "€150 to €300"
+          fr: "150 à 300 €"
+      - subset: "price_premium"
+        label:
+          en: "> €300"
+          fr: "> 300 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+  - id: "water-resistance"
+    title:
+      en: "Dust and water resistance"
+      fr: "Résistance à l'eau"
+    layout: "tiles"
+    options:
+      - subCategory: "smartphones_ip54"
+        label:
+          en: "IP54"
+          fr: "IP54"
+        hint:
+          en: "splashes"
+          fr: "éclaboussures"
+      - subCategory: "smartphones_ip68"
+        label:
+          en: "IP68"
+          fr: "IP68"
+        hint:
+          en: "immersion"
+          fr: "immersion"
+
+refineFilters:
+  - "BRAND"
+  - "RAM_CAPACITY"
+  - "MOBILE_NETWORK_GENERATION"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, repairability index and Impact Score"
+  fr: "le prix, l'indice de réparabilité et l'Impact Score"
+
 aggregationConfiguration:
   "scores.REPAIRABILITY_INDEX.value":
     interval: 1

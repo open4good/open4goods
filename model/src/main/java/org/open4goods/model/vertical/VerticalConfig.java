@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.open4goods.model.Localisable;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
@@ -454,6 +455,24 @@ public class VerticalConfig {
 	 */
 	@JsonMerge
 	private List<VerticalSubCategory> subCategories = new ArrayList<>();
+
+	/**
+	 * Groups of the "Refine your choice" column, in display order (GOU-5126). A vertical that declares the list
+	 * replaces the one of _default.yml.
+	 */
+	private List<RefineGroup> refineGroups = new ArrayList<>();
+
+	/**
+	 * Attribute keys of the filters shown folded under {@link #refineGroups}, in display order; the other filters of
+	 * the vertical go under "Other filters". {@code BRAND} is the brand.
+	 */
+	private List<String> refineFilters = new ArrayList<>();
+
+	/**
+	 * Localised end of the category banner sentence, naming criteria shown in the category: "le prix, la
+	 * consommation et l'Impact Score".
+	 */
+	private Localisable<String, String> comparisonCriteria = new Localisable<>();
 
 	/**
 	 * Buying-guide slugs discovered from classpath guides/{vertical-id}/*.md files.
@@ -1386,6 +1405,30 @@ public class VerticalConfig {
 	 */
 	public void setSubCategories(List<VerticalSubCategory> subCategories) {
 		this.subCategories = subCategories;
+	}
+
+	public List<RefineGroup> getRefineGroups() {
+		return refineGroups;
+	}
+
+	public void setRefineGroups(List<RefineGroup> refineGroups) {
+		this.refineGroups = refineGroups;
+	}
+
+	public List<String> getRefineFilters() {
+		return refineFilters;
+	}
+
+	public void setRefineFilters(List<String> refineFilters) {
+		this.refineFilters = refineFilters;
+	}
+
+	public Localisable<String, String> getComparisonCriteria() {
+		return comparisonCriteria;
+	}
+
+	public void setComparisonCriteria(Localisable<String, String> comparisonCriteria) {
+		this.comparisonCriteria = comparisonCriteria;
 	}
 
 	public List<String> getGuides() {

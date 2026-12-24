@@ -667,6 +667,92 @@ subsets:
     en: "Generous space for large families"
     fr: "Espace généreux pour les grandes familles"
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "volume"
+    title:
+      en: "Volume"
+      fr: "Volume"
+    layout: "tiles"
+    options:
+      - subCategory: "refrigerator_100_150_l"
+        label:
+          en: "100 to 150 L"
+          fr: "100 à 150 L"
+      - subCategory: "refrigerator_150_250_l"
+        label:
+          en: "150 to 250 L"
+          fr: "150 à 250 L"
+      - subCategory: "refrigerator_250_350_l"
+        label:
+          en: "250 to 350 L"
+          fr: "250 à 350 L"
+      - subCategory: "refrigerator_350_l_and_more"
+        label:
+          en: "350 L and more"
+          fr: "350 L et plus"
+    other:
+      label:
+        en: "Other volume"
+        fr: "Autre volume"
+      field: "TOTAL_VOLUME"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_500"
+        label:
+          en: "< €500"
+          fr: "< 500 €"
+      - subset: "price_500_1100"
+        label:
+          en: "€500 to €1,100"
+          fr: "500 à 1 100 €"
+      - subset: "price_greater_1100"
+        label:
+          en: "≥ €1,100"
+          fr: "≥ 1 100 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+  - id: "cooling"
+    title:
+      en: "Cooling"
+      fr: "Froid"
+    layout: "tiles"
+    options:
+      - subCategory: "refrigerator_fan_cooled"
+        label:
+          en: "Fan-cooled"
+          fr: "Ventilé"
+        hint:
+          en: "No Frost"
+          fr: "No Frost"
+      - subCategory: "refrigerator_static_cold"
+        label:
+          en: "Static"
+          fr: "Statique"
+    other:
+      label:
+        en: "Other cooling"
+        fr: "Autre froid"
+      field: "COOLING_SYSTEM"
+
+refineFilters:
+  - "BRAND"
+  - "REFRIGERATOR_TYPE"
+  - "NOISE_LEVEL"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ##############################################################################
 # Custom search filters : the following filters
 # will also be availlable in search for this vertical (must be an attribute or a score)

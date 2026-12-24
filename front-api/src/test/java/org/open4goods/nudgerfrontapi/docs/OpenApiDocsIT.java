@@ -134,6 +134,15 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ProductFactualSummaryDto.properties.paragraphs.items.type")
                         .value("string"))
                 .andExpect(jsonPath("$.components.schemas.ProductFactualSummaryDto.properties.text").doesNotExist())
+                // GOU-5126: the "Refine your choice" column of the full category configuration, additive
+                .andExpect(jsonPath("$.components.schemas.VerticalConfigFullDto.properties.refineGroups.items['$ref']")
+                        .value("#/components/schemas/RefineGroupDto"))
+                .andExpect(jsonPath("$.components.schemas.VerticalConfigFullDto.properties.refineFilters.items.type")
+                        .value("string"))
+                .andExpect(jsonPath("$.components.schemas.VerticalConfigFullDto.properties.comparisonCriteria.type")
+                        .value("string"))
+                .andExpect(jsonPath("$.components.schemas.RefineGroupDto.properties.layout.enum.length()").value(2))
+                .andExpect(jsonPath("$.components.schemas.RefineOptionDto.properties.subCategory").exists())
                 // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
                 .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());

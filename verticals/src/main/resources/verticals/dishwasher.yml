@@ -688,6 +688,89 @@ subsets:
     en: "Dishwashers that can be placed anywhere."
     fr: "Lave-vaisselles pouvant être installés n'importe où."
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "format"
+    title:
+      en: "Format"
+      fr: "Format"
+    layout: "rows"
+    options:
+      - subCategory: "dishwasher_builtin_60"
+        label:
+          en: "Built-in"
+          fr: "Encastrable"
+        hint:
+          en: "60 cm"
+          fr: "60 cm"
+      - subCategory: "dishwasher_freestanding"
+        label:
+          en: "Freestanding"
+          fr: "Pose libre"
+      - subCategory: "dishwasher_45"
+        label:
+          en: "Slimline"
+          fr: "Étroit"
+        hint:
+          en: "45 cm"
+          fr: "45 cm"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_400"
+        label:
+          en: "< €400"
+          fr: "< 400 €"
+      - subset: "price_400_700"
+        label:
+          en: "€400 to €700"
+          fr: "400 à 700 €"
+      - subset: "price_greater_700"
+        label:
+          en: "≥ €700"
+          fr: "≥ 700 €"
+
+  - id: "condition"
+
+  - id: "noise"
+    title:
+      en: "Noise"
+      fr: "Bruit"
+    layout: "tiles"
+    options:
+      - subCategory: "dishwasher_under_40_db"
+        label:
+          en: "< 40 dB"
+          fr: "< 40 dB"
+      - subCategory: "dishwasher_40_43_db"
+        label:
+          en: "40 to 43 dB"
+          fr: "40 à 43 dB"
+      - subCategory: "dishwasher_43_46_db"
+        label:
+          en: "43 to 46 dB"
+          fr: "43 à 46 dB"
+    other:
+      label:
+        en: "Other level"
+        fr: "Autre niveau"
+      field: "NOISE_LEVEL"
+
+  - id: "impactscore"
+
+refineFilters:
+  - "BRAND"
+  - "PLACE_SETTINGS"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ##############################################################################
 # Custom search filters : the following filters
 # will also be availlable in search for this vertical (must be an attribute or a score)

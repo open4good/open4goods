@@ -177,6 +177,10 @@ models/QuestionTrackingDto.ts
 models/RecommandationChoice.ts
 models/RecommandationCriteria.ts
 models/RecommandationsConfig.ts
+models/RefineGroupDto.ts
+models/RefineHelpLinkDto.ts
+models/RefineOptionDto.ts
+models/RefineOtherFilterDto.ts
 models/ResourcesAggregationConfig.ts
 models/ScoreNormalizationConfigDto.ts
 models/ScoreNormalizationParamsDto.ts

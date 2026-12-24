@@ -115,6 +115,15 @@ public record VerticalConfigFullDto(
         @Schema(description = "Scoring aggregation configuration.")
         ScoringAggregationConfig scoringAggregationConfig,
         @Schema(description = "Feature groups ordering attributes for UI rendering with localised labels.")
-        List<FeatureGroupDto> featureGroups
+        List<FeatureGroupDto> featureGroups,
+        @Schema(description = "Groups of the \"Refine your choice\" column, in display order.")
+        List<RefineGroupDto> refineGroups,
+        @Schema(description = "Attribute keys of the filters shown folded under refineGroups, in display order; BRAND is "
+                + "the brand. The other filters of the vertical go under \"Other filters\".",
+                example = "[\"BRAND\", \"FREQUENCY_RATE\"]")
+        List<String> refineFilters,
+        @Schema(description = "Localised end of the banner sentence, naming criteria shown in the category.",
+                example = "le prix, la consommation et l'Impact Score")
+        String comparisonCriteria
 ) {
 }
