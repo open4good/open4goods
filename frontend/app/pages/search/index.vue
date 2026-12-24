@@ -486,6 +486,7 @@ const heroBreadcrumbs = [
   { label: t('search.hero.breadcrumb') },
 ]
 const filtersOpen = ref(false)
+useCloseOnBack(filtersOpen)
 // Client-only fetches (aggregations, filtered search) report pending while the
 // page hydrates; showing the loader only once mounted keeps the hydrated DOM
 // identical to the server render.

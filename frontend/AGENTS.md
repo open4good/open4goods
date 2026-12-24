@@ -306,6 +306,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   - Radar tooltip (GOU-4918), on a product page at 390, 1024 and 1440 px: when it is cut by the window, covered by a
     sticky or fixed bar, or lacks the name of an axis.
   - Page banner: see `docs/design/bandeau-en-tete.md` and the "Page banner" rule above.
+- `tests/ci/mobile-back-button.spec.ts` (GOU-5083), at 390 px: fails when back, with the mobile menu or a filter panel
+  open, changes the page instead of closing it, when it drops a ticked filter, or when a closed menu still catches the
+  next back. A new full-height `v-navigation-drawer` calls `useCloseOnBack(open)`: the component has no `closeOnBack`.
 - `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
   `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
   (`docs/design/typographie.md` § 3); the message names the elements and their size.

@@ -45,6 +45,7 @@ import {
 } from '~/utils/_lazy-hydrated-component'
 
 const drawer = useState('mobileDrawer', () => false)
+useCloseOnBack(drawer)
 const leftRenderedTheme = useLeftRenderedTheme()
 
 // Closed on load: the menu stays in the server HTML but hydrates at the first opening of the drawer.
