@@ -845,6 +845,10 @@ export default defineNuxtConfig({
       // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
       // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
       brandPagesEnabled: false,
+      // Comparator of the DA phase 4, lot 6 (6a GOU-4977): products header in columns with the merchant links, and the
+      // skeleton of the server render. Off by default (current page); NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=true on
+      // beta only, also read by 6b, removed by 6c.
+      compareHeaderV2Enabled: false,
       // Home page of the DA phase 4, lot 7 (GOU-4594): 7a (GOU-4978) puts the slogan, the search and the grid of the
       // rated categories in one banner and takes the assistant out of it. Off by default (current page): not to be
       // turned on before 7b, which gives the assistant its own section; NUXT_PUBLIC_HOME_V2_ENABLED=true, removed by 7c.
