@@ -180,8 +180,12 @@ Props:
 - `action` (e.g., `manual-updated`, `subset-enabled`, `cleared`)
 - `source` (e.g., `sidebar`, `drawer`, `fast-filters`, `active-filters`)
 - `filtersCount`
-- `filterFields` (array of mapping strings)
-- `subsetIds` (array of subset ids)
+- `filterFields` (mapping names of the active manual filters; for `manual-removed`, the removed field)
+- `subsetIds` (ids of the subsets active after the change)
+
+Lists are sent as one string: sorted, deduplicated, comma-separated
+(`price_lower_500,screen_large`), and left out when empty. Plausible silently
+drops array and object properties (GOU-5125).
 
 ### `category-sort-usage`
 
@@ -193,6 +197,7 @@ Props:
 - `action` (`exposed`, `selected`, `order-updated`)
 - `selectedField`, `selectedGroup`, `sortOrder`
 - `defaultField`, `primaryOptions`, `advancedOptions`, `totalOptions`
+  (`primaryOptions` and `advancedOptions` are lists, sent as above)
 
 ### `calculateur_tv`
 
