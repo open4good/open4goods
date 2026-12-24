@@ -139,7 +139,7 @@
   ("N résultats", "Aucun résultat"). `CategoryNavigationHero` remains on
   `/categories/<slug>` only, its content on the page column too (GOU-4955, `categoryHeroColumn` of the page sweep).
 - Comparator (DA phase 4, lot 6, 6a GOU-4977 and 6b GOU-4981), behind `compareHeaderV2Enabled`
-  (`NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED`, off by default, removed by 6c):
+  (on by default, `NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false` for the previous page, removed by 6c):
   `components/compare/CompareProductsHeader.vue` replaces the first section of `/comparer`. One column per product at
   every width (score with its criteria count and update date, brand, model, best new price, merchant link, used price
   as a merchant link, "Retirer"), then the landmarks (best
