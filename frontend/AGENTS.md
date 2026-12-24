@@ -311,7 +311,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
   `product-tv.json`) and fails when its `__NUXT_DATA__` carries the vertical config
   (`categories-current`, `attributesConfig`) or more than the name of the latest release, or when
   the H1, canonical or Product JSON-LD is missing, or when the Product JSON-LD description is not
-  the meta description alone (GOU-4776).
+  the meta description alone (GOU-4776), or when the time an offer was read
+  differs between the server HTML and a browser in another zone (GOU-5032).
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
@@ -339,7 +340,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/product-page-aa-v1.spec.ts` (GOU-4090) runs on the default build, light and dark, at 390
   and 1440 px, on two recorded product pages (`product-dishwasher-occasion.json`, `product-tv-no-offer.json`,
   `category-dishwasher.json`). It fails on a text under AA in the price verdict, the occasion chip, the method
-  link, the not-rated block, the breadcrumb, the affiliate disclosure and the "no new offer" block, measured
+  link, the not-rated block, the breadcrumb, the affiliate disclosure, the offer mentions and
+  the report link (GOU-5032) and the "no new offer" block, measured
   against the worst stop of a gradient background, and on that block left light in dark A.
 - `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the default build: `/opendata` and
   `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text

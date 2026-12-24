@@ -3399,6 +3399,16 @@
         "free": "Free shipping",
         "delay": "Delivered within {count} day | Delivered within {count} days"
       },
+      "checkedAt": "Price checked on {date} at {time}",
+      "availability": {
+        "unknown": "Check availability with the merchant"
+      },
+      "report": {
+        "label": "Report an error",
+        "aria": "Report an error on the offer from {merchant}",
+        "subject": "Error on an offer: {gtin} at {merchant}",
+        "message": "Product (GTIN): {gtin}\nMerchant: {merchant}\n\nError found (price, availability, delivery):"
+      },
       "newOffersOnly": "Show new offers only",
       "bestOffers": "Best offers",
       "viewDeal": "View deal",

@@ -777,4 +777,71 @@ describe('ProductHeroPricing', () => {
 
     await wrapper.unmount()
   })
+
+  it.each([
+    [
+      'unknown quantity',
+      { timeStamp: Date.UTC(2026, 11, 23, 23, 5), shippingTimeDays: 1 },
+      [
+        'Disponibilité à vérifier chez le marchand',
+        'Livrée sous 1 jour',
+        'Prix relevé le 24 déc. à 00:05',
+      ],
+      'Meilleur prix',
+    ],
+    [
+      'no stock',
+      { timeStamp: Date.UTC(2026, 11, 23, 23, 5), quantityInStock: 0 },
+      ['Prix relevé le 24 déc. à 00:05'],
+      'Offre en rupture de stock',
+    ],
+    ['stock and nothing else', { quantityInStock: 2 }, [], 'Meilleur prix'],
+  ])(
+    'writes what is known of the offer: %s (GOU-5032)',
+    async (_, fields, expected, title) => {
+      const wrapper = await mountSuspended(ProductHeroPricing, {
+        props: {
+          product: {
+            gtin: '6978965500146',
+            offers: {
+              bestNewOffer: {
+                price: 799,
+                currency: 'EUR',
+                datasourceName: 'darty.com',
+                url: 'https://darty.example',
+                condition: 'NEW',
+                ...fields,
+              },
+            },
+          } as unknown as ProductDto,
+        },
+        global: {
+          plugins: [
+            createI18n({
+              legacy: false,
+              locale: 'fr-FR',
+              messages: { 'fr-FR': frFR },
+            }),
+          ],
+        },
+      })
+
+      expect(
+        wrapper.findAll('.product-offer-mentions span').map(span => span.text())
+      ).toEqual(expected)
+      expect(wrapper.find('.product-offer-mentions').exists()).toBe(
+        expected.length > 0
+      )
+      expect(wrapper.get('.product-buy-box__head').text()).toContain(title)
+
+      const report = wrapper.get('.product-offer-report')
+      expect(report.attributes('rel')).toBe('nofollow')
+      const url = new URL(report.attributes('href')!, 'https://nudger.fr')
+      expect(url.pathname).toBe('/contact')
+      expect(url.searchParams.get('subject')).toBe(
+        'Erreur sur une offre : 6978965500146 chez darty.com'
+      )
+      await wrapper.unmount()
+    }
+  )
 })

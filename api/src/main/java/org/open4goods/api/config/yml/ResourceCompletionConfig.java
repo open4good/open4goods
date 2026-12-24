@@ -46,6 +46,13 @@ public class ResourceCompletionConfig {
     private double embeddingSimilarityThreshold = 0.80;
 
     /**
+     * Maximum number of images one source keeps on a product (GOU-5019). An image weighs about 6 KB in the index,
+     * mostly its embedding.
+     */
+    @Min(1)
+    private int maxImagesPerSource = 50;
+
+    /**
      * Perceptive hash size used by jImageHash.
      */
     @Min(1)
@@ -147,6 +154,14 @@ public class ResourceCompletionConfig {
 
     public void setEmbeddingSimilarityThreshold(double embeddingSimilarityThreshold) {
         this.embeddingSimilarityThreshold = embeddingSimilarityThreshold;
+    }
+
+    public int getMaxImagesPerSource() {
+        return maxImagesPerSource;
+    }
+
+    public void setMaxImagesPerSource(int maxImagesPerSource) {
+        this.maxImagesPerSource = maxImagesPerSource;
     }
 
     public int getPerceptiveHashSize() {

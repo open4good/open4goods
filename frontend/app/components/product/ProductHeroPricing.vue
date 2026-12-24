@@ -61,7 +61,23 @@
           @merchant-click="handleMerchantClick"
           @trend-click="scrollToSelector('#price-history')"
           @view-offers="scrollToSelector('#prix', 136)"
-        />
+        >
+          <template v-if="panel.offer" #mentions>
+            <!-- An out-of-stock offer is already named by the title of the box. -->
+            <ProductOfferMentions
+              :offer="panel.offer"
+              :show-out-of-stock="false"
+              class="mt-2"
+            />
+          </template>
+          <template v-if="panel.offer" #report>
+            <ProductOfferReportLink
+              :gtin="productGtin"
+              :merchant="panel.offer.datasourceName"
+              class="mt-1"
+            />
+          </template>
+        </ProductBuyBox>
       </template>
     </template>
   </div>
@@ -83,6 +99,8 @@ import {
 } from '~~/shared/utils/offer-condition'
 import type { ProductDto } from '~~/shared/api-client'
 import ProductBuyBox from '~/components/product/ProductBuyBox.vue'
+import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
+import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -385,6 +403,7 @@ type ConditionPanel = {
   priceLabel: string
   priceCurrency: string | null
   hasOffer: boolean
+  offer: AggregatedOffer | null
   merchant: {
     name: string
     url: string | null
@@ -436,6 +455,7 @@ const conditionPanels = computed<ConditionPanel[]>(() => {
       priceLabel,
       priceCurrency,
       hasOffer: typeof offer?.price === 'number',
+      offer,
       merchant,
       offerName: offer?.offerName ?? null,
       offersList,

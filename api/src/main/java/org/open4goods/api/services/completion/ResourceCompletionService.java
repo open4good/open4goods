@@ -31,6 +31,7 @@ import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
 import org.open4goods.api.config.yml.ResourceCompletionUrlTemplate;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
+import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.commons.services.AbstractCompletionService;
 import org.open4goods.commons.services.ResourceService;
 import org.open4goods.embedding.service.image.DjlImageEmbeddingService;
@@ -78,6 +79,7 @@ public class ResourceCompletionService extends AbstractCompletionService
     private final DjlImageEmbeddingService embeddingService;
     private final AddedTextDetector addedTextDetector;
     private final HashingAlgorithm hasher;
+    private final SourceImageCap imageCap;
 
     private volatile LanguageDetector pdfLanguageDetector;
 
@@ -103,6 +105,7 @@ public class ResourceCompletionService extends AbstractCompletionService
         super(dataRepository, verticalConfigService, apiProperties.logsFolder(), apiProperties.aggLogLevel());
         this.config = Optional.ofNullable(apiProperties.getResourceCompletionConfig())
                 .orElseGet(ResourceCompletionConfig::new);
+        this.imageCap = new SourceImageCap(config.getMaxImagesPerSource());
         this.imageService = imageService;
         this.resourceService = resourceService;
         this.embeddingService = embeddingService;
@@ -135,7 +138,8 @@ public class ResourceCompletionService extends AbstractCompletionService
      * @param vertical vertical configuration
      * @param data product to inspect
      * @return true when resources need downloading, configured templates are
-     *         missing, image grouping/cover data is stale, or override is enabled
+     *         missing, a source holds more images than its maximum, image grouping/cover
+     *         data is stale, or override is enabled
      */
     @Override
     public boolean shouldProcess(VerticalConfig vertical, Product data)
@@ -152,14 +156,12 @@ public class ResourceCompletionService extends AbstractCompletionService
             return true;
         }
 
-        if (isCoverFileMissing(data))
+        if (isCoverFileMissing(data) || imageCap.isExceeded(data))
         {
             return true;
         }
 
-        boolean missingTemplate = config.getUrlTemplates().stream()
-                .map(tpl -> buildTemplateUrl(tpl, data.gtin()))
-                .filter(StringUtils::isNotBlank)
+        boolean missingTemplate = templateUrls(data).stream()
                 .anyMatch(url -> data.getResources().stream().noneMatch(r -> url.equals(r.getUrl())));
         if (missingTemplate)
         {
@@ -194,6 +196,7 @@ public class ResourceCompletionService extends AbstractCompletionService
     @Override
     public void processProduct(VerticalConfig vertical, Product data)
     {
+        Resource coverInPlace = coverResource(data).orElse(null);
         addTemplateResources(data);
         data.getResources().forEach(r -> r.setGroup(null));
 
@@ -205,7 +208,7 @@ public class ResourceCompletionService extends AbstractCompletionService
 
         data.getResources().forEach(r -> normalizeFileNameIfNeeded(r, data));
 
-        List<Resource> retainedResources = filterRetainedResources(data, vertical);
+        List<Resource> retainedResources = filterRetainedResources(data, vertical, coverInPlace);
         data.setResources(retainedResources.stream().collect(Collectors.toSet()));
 
         List<Resource> imageResources = retainedResources.stream()
@@ -213,15 +216,50 @@ public class ResourceCompletionService extends AbstractCompletionService
                 .filter(r -> r.getImageInfo() != null)
                 .toList();
         List<List<Resource>> clusters = classifyWithEmbeddings(imageResources);
+        // Only here are the size and the group of every image known (GOU-5019)
+        int trimmed = imageCap.trim(data, coverInPlace, templateUrls(data));
+        if (trimmed > 0)
+        {
+            clusters = classifyWithEmbeddings(imageResources.stream().filter(data.getResources()::contains).toList());
+        }
         List<Resource> representativeImages = clusters.stream()
                 .filter(cluster -> !cluster.isEmpty())
                 .map(List::getFirst)
                 .toList();
 
-        logger.info("{} - {} resource links, {} processed, {} retained and classified in {} clusters",
-                data.gtin(), data.getResources().size(), resourcesToProcess.size(), retainedResources.size(), clusters.size());
+        logger.info("{} - {} retained resources, {} processed, {} left out by the image cap, {} clusters",
+                data.gtin(), data.getResources().size(), resourcesToProcess.size(), trimmed, clusters.size());
 
-        setCoverImage(data, representativeImages);
+        if (!keepCoverInPlace(data, coverInPlace, representativeImages))
+        {
+            setCoverImage(data, representativeImages);
+        }
+    }
+
+    /**
+     * Keeps the cover of a product with a source at its maximum of images: the images left out change the weight of
+     * the groups, which must not change the cover (GOU-5019). A {@code PRIMARY} image still replaces a cover that is
+     * not one: only the hard tag counts here, as in {@link #setCoverImage}, otherwise the election would run and could
+     * pick a third image. The election is unchanged for any other product.
+     *
+     * @param data product to update
+     * @param coverInPlace image used as cover before this completion, may be null
+     * @param representativeImages one image per image cluster
+     * @return true when the cover was kept
+     */
+    private boolean keepCoverInPlace(Product data, Resource coverInPlace, List<Resource> representativeImages)
+    {
+        if (coverInPlace == null || !data.getResources().contains(coverInPlace) || !imageCap.isReached(data))
+        {
+            return false;
+        }
+        if (!coverInPlace.getHardTags().contains(ResourceTag.PRIMARY)
+                && representativeImages.stream().anyMatch(r -> r.getHardTags().contains(ResourceTag.PRIMARY)))
+        {
+            return false;
+        }
+        data.setCoverImagePath(coverInPlace.path());
+        return true;
     }
 
     /**
@@ -234,16 +272,27 @@ public class ResourceCompletionService extends AbstractCompletionService
      */
     private boolean isCoverFileMissing(Product data)
     {
+        return coverResource(data).filter(this::isCacheFileMissing).isPresent();
+    }
+
+    /**
+     * Finds the image used as cover.
+     *
+     * @param data product to inspect
+     * @return the cover resource, empty without cover
+     */
+    private Optional<Resource> coverResource(Product data)
+    {
         String cover = data.getCoverImagePath();
         if (StringUtils.isBlank(cover) || NO_IMAGE_PATH.equals(cover))
         {
-            return false;
+            return Optional.empty();
         }
         return data.getResources().stream()
                 .filter(r -> !r.isEvicted())
                 .filter(r -> r.getResourceType() == ResourceType.IMAGE)
                 .filter(r -> cover.equals(r.path()))
-                .anyMatch(this::isCacheFileMissing);
+                .findFirst();
     }
 
     /**
@@ -417,6 +466,20 @@ public class ResourceCompletionService extends AbstractCompletionService
     }
 
     /**
+     * Lists the URLs of the configured templates for a product.
+     *
+     * @param data product
+     * @return resolved URLs
+     */
+    private List<String> templateUrls(Product data)
+    {
+        return config.getUrlTemplates().stream()
+                .map(tpl -> buildTemplateUrl(tpl, data.gtin()))
+                .filter(StringUtils::isNotBlank)
+                .toList();
+    }
+
+    /**
      * Replaces the GTIN placeholder in a URL template.
      *
      * @param template template definition
@@ -515,14 +578,22 @@ public class ResourceCompletionService extends AbstractCompletionService
      *
      * @param data product resources to filter
      * @param vertical vertical resource rules
+     * @param coverInPlace image used as cover before this completion, may be null
      * @return non-evicted resources
      */
-    private List<Resource> filterRetainedResources(Product data, VerticalConfig vertical)
+    private List<Resource> filterRetainedResources(Product data, VerticalConfig vertical, Resource coverInPlace)
     {
         Set<String> md5s = new HashSet<>();
         ResourcesAggregationConfig resourcesConfig = vertical.getResourcesConfig();
 
-        for (Resource resource : data.getResources())
+        List<Resource> candidates = new ArrayList<>(data.getResources());
+        if (imageCap.isReached(data))
+        {
+            // Of two identical files, keep the cover, else the one its source declares as the main one (GOU-5019)
+            candidates.sort(Comparator.comparing((Resource resource) -> resource != coverInPlace)
+                    .thenComparing(resource -> !SourceImageCap.isDeclaredPrimary(resource)));
+        }
+        for (Resource resource : candidates)
         {
             if (resource.isEvicted())
             {

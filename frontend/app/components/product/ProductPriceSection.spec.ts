@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
+import { VBtn } from 'vuetify/components'
 import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import type { CommercialEvent, ProductDto } from '~~/shared/api-client'
@@ -33,6 +34,7 @@ vi.mock('vue-echarts', () => ({
 const i18nMessages = {
   'fr-FR': {
     product: {
+      hero: { outOfStockPriceTitle: frFR.product.hero.outOfStockPriceTitle },
       amazonSearch: {
         label: 'Rechercher sur Amazon',
         disclosure:
@@ -95,6 +97,10 @@ const i18nMessages = {
           updated: 'Mise à jour',
         },
         condition: frFR.product.price.condition,
+        shipping: frFR.product.price.shipping,
+        checkedAt: frFR.product.price.checkedAt,
+        availability: frFR.product.price.availability,
+        report: frFR.product.price.report,
       },
     },
   },
@@ -673,6 +679,72 @@ describe('ProductPriceSection', () => {
       expect(lineSeries().areaStyle.color, theme).toBe(`rgba(${line}, 0.12)`)
     }
 
+    await wrapper.unmount()
+  })
+
+  it('writes the time, the availability and a report link on each offer (GOU-5032)', async () => {
+    const offer = (name: string, fields: Record<string, unknown>) => ({
+      datasourceName: name,
+      price: 100,
+      currency: 'EUR' as const,
+      condition: 'NEW' as const,
+      url: `https://${name}.example`,
+      ...fields,
+    })
+    // 23:05 UTC: already the next day in Paris.
+    const timeStamp = Date.UTC(2026, 11, 23, 23, 5)
+    const unknown = offer('unknown', { timeStamp, shippingTimeDays: 3 })
+    const wrapper = await mountComponent(
+      {
+        bestNewOffer: unknown,
+        offersByCondition: {
+          NEW: [
+            unknown,
+            offer('empty', { timeStamp, quantityInStock: 0, price: 110 }),
+            offer('stocked', { quantityInStock: 4, price: 120 }),
+          ],
+        },
+      },
+      { product: { gtin: '6978965500146' } }
+    )
+
+    const rows = wrapper.findAll('.product-price__offers-table tbody tr')
+    const mentions = rows.map(row =>
+      row.findAll('.product-offer-mentions span').map(span => span.text())
+    )
+    expect(mentions).toEqual([
+      [
+        'Disponibilité à vérifier chez le marchand',
+        'Prix relevé le 24 déc. à 00:05',
+      ],
+      ['Offre en rupture de stock', 'Prix relevé le 24 déc. à 00:05'],
+      [],
+    ])
+    expect(rows[2]!.find('.product-offer-mentions').exists()).toBe(false)
+
+    const report = rows[1]!.get('[data-test="offer-report"]')
+    expect(report.attributes('rel')).toBe('nofollow')
+    // `href` is not read here: the test-utils router stub does not resolve the target of a `v-btn`.
+    // The report button is the first button of the row.
+    const target = rows[1]!.getComponent(VBtn)
+    const url = new URL(target.props('to') as string, 'https://nudger.fr')
+    expect(url.pathname).toBe('/contact')
+    expect(url.searchParams.get('subject')).toBe(
+      'Erreur sur une offre : 6978965500146 chez empty'
+    )
+    expect(url.searchParams.get('message')).toContain('6978965500146')
+
+    // Best offer of the history block: the delay has no column there.
+    expect(
+      wrapper
+        .get('.product-price__history-cta-mentions')
+        .findAll('.product-offer-mentions span')
+        .map(span => span.text())
+    ).toEqual([
+      'Disponibilité à vérifier chez le marchand',
+      'Livrée sous 3 jours',
+      'Prix relevé le 24 déc. à 00:05',
+    ])
     await wrapper.unmount()
   })
 })

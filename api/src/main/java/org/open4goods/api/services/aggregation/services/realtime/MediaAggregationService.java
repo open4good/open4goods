@@ -2,8 +2,10 @@ package org.open4goods.api.services.aggregation.services.realtime;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.open4goods.api.services.aggregation.AbstractAggregationService;
+import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.commons.exceptions.AggregationSkipException;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.helper.IdHelper;
@@ -25,20 +27,25 @@ import org.slf4j.Logger;
  * </ul>
  *
  * <p>The {@link #onProduct(Product, VerticalConfig)} hook removes any Icecat
- * resources that require authentication and therefore cannot be served anonymously.
+ * resources that require authentication and therefore cannot be served anonymously,
+ * and the new images of a source that already holds its maximum ({@link SourceImageCap}).
  */
 public class MediaAggregationService extends AbstractAggregationService {
 
+	private final SourceImageCap imageCap;
+
 	/**
-	 * @param logger dedicated aggregation logger
+	 * @param logger   dedicated aggregation logger
+	 * @param imageCap maximum number of images per product and per source
 	 */
-	public MediaAggregationService(final Logger logger) {
+	public MediaAggregationService(final Logger logger, final SourceImageCap imageCap) {
 		super(logger);
+		this.imageCap = imageCap;
 	}
 
 	/**
 	 * Merges the fragment's resources into the product, then removes protected
-	 * Icecat URLs.
+	 * Icecat URLs and the images above the cap of the source.
 	 */
 	@Override
 	public void onDataFragment(final DataFragment input, final Product output,
@@ -61,12 +68,22 @@ public class MediaAggregationService extends AbstractAggregationService {
 		}
 
 		onProduct(output, vConf);
+		imageCap.dropStalePending(output, input.getDatasourceName(),
+				input.getResources().stream().map(Resource::getUrl).collect(Collectors.toSet()));
 	}
 
-	/** Removes protected Icecat URLs that cannot be fetched anonymously. */
+	/**
+	 * Removes protected Icecat URLs that cannot be fetched anonymously, and the images not downloaded yet of a source
+	 * that already holds its maximum.
+	 */
 	@Override
 	public void onProduct(final Product data, final VerticalConfig vConf) throws AggregationSkipException {
 		data.getResources().removeIf(r -> isProtectedIcecatUrl(r.getUrl()));
+		int dropped = imageCap.dropPending(data);
+		if (dropped > 0) {
+			dedicatedLogger.info("{} new images left out of product {}, their source holds its maximum", dropped,
+					data.getId());
+		}
 	}
 
 	/**
