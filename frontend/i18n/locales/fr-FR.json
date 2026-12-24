@@ -907,6 +907,29 @@
         "defaultUnit": "valeur"
       }
     },
+    "refine": {
+      "title": "Affiner votre choix",
+      "moreFilters": "Autres filtres",
+      "close": "Fermer les filtres",
+      "showProducts": "Voir les produits",
+      "productsCount": {
+        "one": "{count} produit",
+        "other": "{count} produits"
+      },
+      "all": {
+        "default": "Tout voir",
+        "size": "Toutes les tailles",
+        "panel": "Toutes les dalles",
+        "cleaning": "Tous les nettoyages",
+        "capacity": "Toutes les capacités",
+        "storage": "Tous les stockages",
+        "water-resistance": "Toutes les résistances à l'eau",
+        "format": "Tous les formats",
+        "noise": "Tous les niveaux de bruit",
+        "volume": "Tous les volumes",
+        "cooling": "Tous les types de froid"
+      }
+    },
     "admin": {
       "title": "Filtres admin",
       "helper": "Outils réservés aux coéquipiers Nudger pour analyser les causes d'exclusion des fiches.",

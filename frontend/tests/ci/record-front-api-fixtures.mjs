@@ -38,6 +38,18 @@ const ROUTES = [
     siteRoute: '/api/categories/tv',
   },
   {
+    // Neither subcategory nor budget: the short « Affiner votre choix » column (GOU-5128).
+    file: 'category-freezer.json',
+    route: '/category/freezer',
+    siteRoute: '/api/categories/freezer',
+  },
+  {
+    // Filters of `/televiseurs`, folded in its column (tests/ci/category-refine-column.spec.ts, GOU-5128).
+    file: 'filter-fields-tv.json',
+    route: '/products/fields/filters/tv',
+    siteRoute: '/api/products/fields/filters/tv',
+  },
+  {
     // Sortable fields of `/televiseurs`, hence its default sort (tests/ci/category-history.spec.ts, GOU-5082).
     file: 'sortable-fields-tv.json',
     route: '/products/fields/sortable/tv',
@@ -200,9 +212,13 @@ for (const {
       : `${SITE_URL}${siteRoute}`,
     body: transform(await response.json()),
   }
+  // Recorded from the beta, a fixture keeps the images of the only static host the browser of the tests may reach.
   writeFileSync(
     join(FIXTURES_DIR, file),
-    `${JSON.stringify(fixture, null, 2)}\n`
+    `${JSON.stringify(fixture, null, 2)}\n`.replaceAll(
+      'https://beta.static.nudger.fr/',
+      'https://static.nudger.fr/'
+    )
   )
   console.log(`${file}: ${route} <- ${fixture.source}`)
 }

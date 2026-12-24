@@ -89,7 +89,7 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
     ),
   },
   {
-    route: /^\/products\/fields\/sortable\/[^/]+$/,
+    route: /^\/products\/fields\/(filters|sortable)\/[^/]+$/,
     decode: roundTrip(
       ProductFieldOptionsResponseFromJSON,
       ProductFieldOptionsResponseToJSON

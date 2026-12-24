@@ -38,13 +38,17 @@
       class="category-page__container category-page__container--column pt-4 pb-6"
     >
       <CategorySizeGuideLink
-        v-if="!isSubCategoryPage"
+        v-if="!isRefineColumnEnabled && !isSubCategoryPage"
         class="mb-2"
         :vertical-id="category.id"
       />
 
       <div
-        v-if="!isSubCategoryPage && (hasFastFilters || isDesktop)"
+        v-if="
+          !isRefineColumnEnabled &&
+          !isSubCategoryPage &&
+          (hasFastFilters || isDesktop)
+        "
         class="category-page__fast-filters mb-3"
         :class="{
           'category-page__fast-filters--desktop-only': !hasFastFilters,
@@ -138,6 +142,9 @@
               :show-header="true"
               :show-filter-search="true"
               :filter-search-term="filterSearchTerm"
+              :refine="refineColumn"
+              @refine-open="onRefineOpen"
+              @refine-toggle="onRefineToggle"
               @update:filters="onFiltersChange"
               @update:filter-search-term="filterSearchTerm = $event"
               @update:impact-expanded="
@@ -217,6 +224,9 @@
               :show-collapse-button="true"
               :show-filter-search="true"
               :filter-search-term="filterSearchTerm"
+              :refine="refineColumn"
+              @refine-open="onRefineOpen"
+              @refine-toggle="onRefineToggle"
               @update:filters="onFiltersChange"
               @update:filter-search-term="filterSearchTerm = $event"
               @update:impact-expanded="
@@ -226,7 +236,7 @@
                 (value: boolean) => (technicalExpanded = value)
               "
               @clear-mobile="clearAllFilters"
-              @collapse="filtersCollapsed = true"
+              @collapse="onCollapseFilters"
             >
               <template #extra>
                 <div class="category-page__filters-cta">
@@ -285,10 +295,14 @@
             :sort-field="sortField"
             :sort-order="sortOrder"
             :show-filters-button="true"
+            :show-reopen-button="
+              isRefineColumnEnabled && isDesktop && filtersCollapsed
+            "
             :filters-count="activeFiltersCount"
             :active-filters-count="activeFiltersCount"
             :loading="loadingProducts"
             @toggle-filters="filtersDrawer = true"
+            @reopen-filters="onReopenFilters"
             @update:sort-field="onToolbarSortFieldUpdate"
             @update:sort-order="onToolbarSortOrderUpdate"
             @update:view-mode="viewMode = $event"
@@ -542,6 +556,7 @@ import { createBackendUnavailableError } from '~/utils/ssr-backend-error'
 import {
   computed,
   defineAsyncComponent,
+  hydrateOnIdle,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -622,6 +637,11 @@ import {
   deduplicateFieldMetadataList,
   normalizeFieldOptionsResponse,
 } from '~/utils/_field-options-normalizer'
+import type { RefinePage, RefineState } from '~/utils/_category-refine'
+import {
+  buildAttributeFieldMap,
+  buildRefineFields,
+} from '~/utils/_refine-fields'
 import { deduplicateSortItemsByTitle } from '~/utils/_sort-options-normalizer'
 import {
   CATEGORY_INITIAL_SORT,
@@ -630,8 +650,12 @@ import {
 import { hasAdminAccess } from '~~/shared/utils/_roles'
 import { isDesktopRequest } from '~~/shared/utils/ssr-device'
 import {
-  FILTERS_COLLAPSED_COOKIE_NAME,
+  FILTERS_CLOSE_BUTTON_ID,
+  FILTERS_COLLAPSE_BUTTON_ID,
+  FILTERS_DRAWER_BUTTON_ID,
+  FILTERS_REOPEN_BUTTON_ID,
   isFiltersCollapsedCookie,
+  resolveFiltersCollapsedCookieName,
 } from '~~/shared/constants/category-filters'
 import { resolveCategorySeoMeta } from '~/utils/seo/category-meta'
 import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
@@ -644,14 +668,19 @@ const CategoryHubEditorial = defineLazyHydratedComponent(
 const CategoryPagination = defineLazyHydratedComponent(
   () => import('~/components/category/CategoryPagination.vue')
 )
+// The filters column scrolls on its own: on scroll, its cards would come into view
+// before they hydrate, still in the theme of the server.
 const CategoryEcoscoreCard = defineLazyHydratedComponent(
-  () => import('~/components/category/CategoryEcoscoreCard.vue')
+  () => import('~/components/category/CategoryEcoscoreCard.vue'),
+  hydrateOnIdle(2000)
 )
 const CategoryRelatedSubcategoriesCard = defineLazyHydratedComponent(
-  () => import('~/components/category/CategoryRelatedSubcategoriesCard.vue')
+  () => import('~/components/category/CategoryRelatedSubcategoriesCard.vue'),
+  hydrateOnIdle(2000)
 )
 const CtaCard = defineLazyHydratedComponent(
-  () => import('~/components/shared/CtaCard.vue')
+  () => import('~/components/shared/CtaCard.vue'),
+  hydrateOnIdle(2000)
 )
 const NudgeToolWizard = defineAsyncComponent(
   () => import('~/components/nudge-tool/NudgeToolWizard.vue')
@@ -715,8 +744,12 @@ onMounted(() => {
   isHydrated.value = true
 })
 
+// Vuetify measures the screen after the whole app is mounted: until then its
+// width is 0, and following it would remove the column for about 100 ms.
 const isDesktop = computed(() =>
-  isHydrated.value ? display.lgAndUp.value : initialIsDesktop.value
+  isHydrated.value && display.width.value > 0
+    ? display.lgAndUp.value
+    : initialIsDesktop.value
 )
 const filtersDrawer = ref(false)
 
@@ -1016,6 +1049,10 @@ const runtimeConfig = useRuntimeConfig()
 const questionsEnabled = computed(() =>
   Boolean(runtimeConfig.public.questionsEnabled)
 )
+// « Affiner votre choix » column in place of the fast filters (GOU-5128).
+const isRefineColumnEnabled = Boolean(
+  runtimeConfig.public.categoryRefineColumnEnabled
+)
 
 const productError = ref<string | null>(null)
 
@@ -1118,7 +1155,9 @@ const sortOptions = computed(() =>
   normalizeFieldOptionsResponse(sortOptionsData.value)
 )
 
-const FILTERS_VISIBILITY_STORAGE_KEY = FILTERS_COLLAPSED_COOKIE_NAME
+const FILTERS_VISIBILITY_STORAGE_KEY = resolveFiltersCollapsedCookieName(
+  isRefineColumnEnabled
+)
 
 const filtersVisibilityCookie = useCookie<string | null>(
   FILTERS_VISIBILITY_STORAGE_KEY,
@@ -1364,6 +1403,34 @@ const onToggleFiltersVisibility = () => {
   filtersCollapsed.value = !filtersCollapsed.value
 }
 
+/** Once the button that had the focus is gone, the one that undoes its action takes it. */
+const focusOnceShown = async (id: string) => {
+  await nextTick()
+  document.getElementById(id)?.focus()
+}
+
+const onCollapseFilters = () => {
+  filtersCollapsed.value = true
+  if (isRefineColumnEnabled) {
+    focusOnceShown(FILTERS_REOPEN_BUTTON_ID)
+  }
+}
+
+const onReopenFilters = () => {
+  filtersCollapsed.value = false
+  focusOnceShown(FILTERS_COLLAPSE_BUTTON_ID)
+}
+
+if (isRefineColumnEnabled) {
+  watch(filtersDrawer, isOpen => {
+    if (!isDesktop.value) {
+      focusOnceShown(
+        isOpen ? FILTERS_CLOSE_BUTTON_ID : FILTERS_DRAWER_BUTTON_ID
+      )
+    }
+  })
+}
+
 const viewMode = ref<CategoryViewMode>(CATEGORY_DEFAULT_VIEW_MODE)
 const pageNumber = ref(initialPageNumber)
 const sortField = ref<string | null>(null)
@@ -1411,6 +1478,7 @@ const emitFilterChange = (overrides: FilterChangeOverrides) => {
     filterFields:
       overrides.filterFields ?? extractFilterFields(manualFilters.value),
     subsetIds: overrides.subsetIds ?? activeSubsetIds.value,
+    subCategoryId: overrides.subCategoryId,
   })
 }
 
@@ -2065,9 +2133,33 @@ const filterFieldMap = computed<Record<string, FieldMetadataDto>>(() => {
 
       return accumulator
     },
-    {}
+    // The choices of the column filter on fields the filters API does not list.
+    isRefineColumnEnabled && category.value
+      ? buildAttributeFieldMap(category.value)
+      : {}
   )
 })
+
+const refineFields = computed(() =>
+  isRefineColumnEnabled && category.value
+    ? buildRefineFields(category.value, filterOptions.value)
+    : []
+)
+
+const refineColumn = computed(() =>
+  isRefineColumnEnabled && category.value
+    ? {
+        category: category.value,
+        activeSubCategoryId: activeSubCategory.value?.id ?? null,
+        state: {
+          filters: manualFilters.value.filters ?? [],
+          subsetIds: activeSubsetIds.value,
+        },
+        fields: refineFields.value,
+        visible: isFiltersColumnVisible.value || filtersDrawer.value,
+      }
+    : null
+)
 
 const combinedFieldMap = computed<Record<string, FieldMetadataDto>>(() => ({
   ...filterFieldMap.value,
@@ -2273,10 +2365,10 @@ const fetchProducts = async ({ silent = false }: { silent?: boolean } = {}) => {
           pageSize: pageSize.value,
           sort: sortRequest.value,
           filters: combinedFilters.value,
-          aggs: buildAggregationRequest(
-            filterOptions.value,
-            adminFilterFields.value
-          ),
+          aggs: buildAggregationRequest(filterOptions.value, [
+            ...adminFilterFields.value,
+            ...refineFields.value.map(({ field }) => field),
+          ]),
         } satisfies ProductCardsPayload,
       }
     )
@@ -2628,6 +2720,56 @@ const onFiltersChange = (filters: FilterRequestDto) => {
     action: 'manual-updated',
     source: filtersDrawer.value ? 'drawer' : 'sidebar',
   })
+}
+
+const onRefineToggle = (state: RefineState) => {
+  const isSubset = !arraysEqual(activeSubsetIds.value, state.subsetIds)
+  const isEnabled = state.subsetIds.some(
+    id => !activeSubsetIds.value.includes(id)
+  )
+
+  activeSubsetIds.value = state.subsetIds
+  manualFilters.value = state.filters.length ? { filters: state.filters } : {}
+  emitFilterChange({
+    action: isSubset
+      ? isEnabled
+        ? 'subset-enabled'
+        : 'subset-disabled'
+      : 'manual-updated',
+    source: 'refine',
+  })
+}
+
+const onRefineOpen = (page: RefinePage, event: MouseEvent) => {
+  const opensElsewhere =
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+  if (!opensElsewhere) {
+    event.preventDefault()
+  }
+  if (page.current) {
+    return
+  }
+
+  emitFilterChange({
+    action: page.subCategoryId ? 'subcategory-opened' : 'parent-opened',
+    source: 'refine',
+    subCategoryId: page.subCategoryId,
+  })
+
+  // The link of the page stays bare: only a plain click takes the other choices along.
+  if (!opensElsewhere) {
+    const { filters, subsetIds } = page.state
+    router.push({
+      path: page.href,
+      hash: buildCategoryHash(
+        toCanonicalState({
+          ...listState.value,
+          filters: filters.length ? { filters } : {},
+          activeSubsets: subsetIds,
+        })
+      ),
+    })
+  }
 }
 
 const applyMobileFilters = () => {

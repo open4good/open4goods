@@ -26,7 +26,9 @@ const RATED_CATEGORIES = [
   '/lave-vaisselles',
   '/lave-linges',
   '/frigos',
+  '/caves-a-vin',
   '/climatiseurs',
+  '/congelateurs',
 ]
 
 test.use({ baseURL: APP_URL })
