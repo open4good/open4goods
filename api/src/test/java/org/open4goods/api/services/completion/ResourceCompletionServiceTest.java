@@ -4,24 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
 import org.open4goods.api.services.imagetext.AddedTextDetector;
+import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.config.yml.ResourceCompletionConfig;
 import org.open4goods.api.config.yml.ResourceCompletionUrlTemplate;
 import org.open4goods.commons.services.ResourceService;
+import org.open4goods.embedding.service.image.DjlImageEmbeddingService;
+import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.resource.ImageInfo;
@@ -33,6 +44,9 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.services.imageprocessing.service.ImageMagickService;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
+import org.slf4j.LoggerFactory;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import ch.qos.logback.classic.Level;
 
@@ -42,6 +56,7 @@ class ResourceCompletionServiceTest {
     private Path cacheFolder;
 
     private ResourceCompletionConfig config;
+    private ApiProperties apiProperties;
     private ResourceService resourceService;
     private ImageMagickService imageService;
     private ResourceCompletionService service;
@@ -54,14 +69,18 @@ class ResourceCompletionServiceTest {
         resourceService = new ResourceService(cacheFolder.toString());
         imageService = mock(ImageMagickService.class);
 
-        ApiProperties apiProperties = mock(ApiProperties.class);
+        apiProperties = mock(ApiProperties.class);
         when(apiProperties.getResourceCompletionConfig()).thenReturn(config);
         when(apiProperties.logsFolder()).thenReturn("target/test-logs");
         when(apiProperties.aggLogLevel()).thenReturn(Level.INFO);
 
-        service = new ResourceCompletionService(imageService, mock(VerticalsConfigService.class),
-                resourceService, mock(ProductRepository.class), apiProperties, null, addedTextDetector);
+        service = newService(null);
         vertical = new VerticalConfig();
+    }
+
+    private ResourceCompletionService newService(DjlImageEmbeddingService embeddingService) {
+        return new ResourceCompletionService(imageService, mock(VerticalsConfigService.class),
+                resourceService, mock(ProductRepository.class), apiProperties, embeddingService, addedTextDetector);
     }
 
     @Test
@@ -73,6 +92,7 @@ class ResourceCompletionServiceTest {
         assertThat(defaults.getConnectTimeoutMs()).isEqualTo(1_000);
         assertThat(defaults.getSocketTimeoutMs()).isEqualTo(1_000);
         assertThat(defaults.getEmbeddingSimilarityThreshold()).isEqualTo(0.80);
+        assertThat(defaults.getMaxImagesPerSource()).isEqualTo(50);
         assertThat(defaults.getPerceptiveHashSize()).isEqualTo(32);
         assertThat(defaults.getPerceptiveHashAlphaThreshold()).isEqualTo(243);
         assertThat(defaults.getPdfLanguageMinConfidence()).isEqualTo(0.5);
@@ -274,6 +294,224 @@ class ResourceCompletionServiceTest {
         assertThat(image.getImageInfo().getAddedText()).isNull();
         assertThat(image.isEvicted()).isFalse();
         assertThat(product.getCoverImagePath()).isEqualTo(image.path());
+    }
+
+    /** GOU-5019: every read of the feed sends new URLs for the same pictures. */
+    @Test
+    void aSourceSendingNewUrlsAtEachPassStaysUnderTheCap() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(10);
+        Product product = new Product(123L);
+
+        for (int pass = 0; pass < 6; pass++) {
+            ingestion.onDataFragment(fragment("shop", newUrls("pass-" + pass, 8)), product, vertical);
+            service.process(vertical, product);
+
+            assertThat(imagesOf(product, "shop")).hasSizeLessThanOrEqualTo(10);
+        }
+
+        assertThat(imagesOf(product, "shop")).hasSize(10);
+    }
+
+    @Test
+    void anImageLeftOutIsNeitherAddedNorDownloadedNorAnalysedAgain() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(10);
+        DjlImageEmbeddingService embeddingService = mock(DjlImageEmbeddingService.class);
+        when(embeddingService.embed(any(Path.class))).thenReturn(new float[] { 1.0f, 0.0f });
+        service = newService(embeddingService);
+        List<String> urls = newUrls("stable", 25);
+        Product product = new Product(123L);
+
+        ingestion.onDataFragment(fragment("shop", urls), product, vertical);
+        assertThat(service.process(vertical, product)).isTrue();
+
+        Set<Resource> kept = Set.copyOf(product.getResources());
+        assertThat(kept).hasSize(10);
+        verify(imageService, times(25)).buildImageInfo(any(File.class));
+        String cover = product.getCoverImagePath();
+        // Without its cached file, a URL analysed again would have to be downloaded, fail and leave the product
+        for (String url : urls) {
+            if (kept.stream().noneMatch(r -> r.getUrl().equals(url))) {
+                assertThat(cacheFileFor(url).delete()).isTrue();
+            }
+        }
+
+        for (int pass = 0; pass < 3; pass++) {
+            ingestion.onDataFragment(fragment("shop", urls), product, vertical);
+
+            assertThat(product.getResources()).containsExactlyInAnyOrderElementsOf(kept);
+            assertThat(service.process(vertical, product)).isFalse();
+        }
+        // Even when another source triggers a completion
+        ingestion.onDataFragment(fragment("other", newUrls("other", 1)), product, vertical);
+        assertThat(service.process(vertical, product)).isTrue();
+
+        assertThat(imagesOf(product, "shop")).containsExactlyInAnyOrderElementsOf(kept);
+        assertThat(product.getCoverImagePath()).isEqualTo(cover);
+        verify(imageService, times(26)).buildImageInfo(any(File.class));
+        verify(embeddingService, times(26)).embed(any(Path.class));
+    }
+
+    @Test
+    void theCapLeavesTheOtherSourcesTheDocumentsAndTheCoverInPlace() throws Exception {
+        capImagesAt(5);
+        Product product = new Product(123L);
+        // Two groups: the cover is the smallest image of the second one, that no other rule would keep
+        for (int i = 0; i < 20; i++) {
+            product.getResources().add(groupedImage("shop", "main-" + i, 200 + i, new float[] { 1.0f, 0.0f }));
+            product.getResources().add(groupedImage("shop", "second-" + i, 200 + i, new float[] { 0.0f, 1.0f }));
+        }
+        Resource cover = groupedImage("shop", "cover", 150, new float[] { 0.0f, 1.0f });
+        product.getResources().add(cover);
+        product.setCoverImagePath(cover.path());
+        List<Resource> others = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            others.add(groupedImage("icecat.biz", "icecat-" + i, 160, new float[] { 1.0f, 0.0f }));
+        }
+        for (int i = 0; i < 7; i++) {
+            Resource unnamed = groupedImage("unnamed", "unnamed-" + i, 160, new float[] { 1.0f, 0.0f });
+            unnamed.setDatasourceName(null);
+            others.add(unnamed);
+            Resource pdf = groupedImage("shop", "manual-" + i, 160, null);
+            pdf.setResourceType(ResourceType.PDF);
+            pdf.setImageInfo(null);
+            others.add(pdf);
+        }
+        product.getResources().addAll(others);
+
+        assertThat(service.shouldProcess(vertical, product)).isTrue();
+        String coverPath = cover.path();
+        for (int pass = 0; pass < 2; pass++) {
+            service.processProduct(vertical, product);
+
+            assertThat(product.getResources()).containsAll(others);
+            // The cover, the largest image of each group, then the next ones of the main group
+            assertThat(imagesOf(product, "shop")).extracting(Resource::getMd5)
+                    .containsExactlyInAnyOrder("cover", "main-19", "second-19", "main-18", "main-17");
+            assertThat(product.getCoverImagePath()).isEqualTo(coverPath);
+            assertThat(service.shouldProcess(vertical, product)).isFalse();
+        }
+    }
+
+    @Test
+    void aPrimaryImageStillReplacesTheCoverOfACappedProduct() throws Exception {
+        capImagesAt(2);
+        Product product = new Product(123L);
+        Resource cover = groupedImage("shop", "cover", 200, new float[] { 1.0f, 0.0f });
+        product.getResources().add(cover);
+        product.getResources().add(groupedImage("shop", "b", 200, new float[] { 1.0f, 0.0f }));
+        product.setCoverImagePath(cover.path());
+        Resource primary = groupedImage("amazon.fr", "primary", 300, new float[] { 1.0f, 0.0f });
+        primary.getHardTags().add(ResourceTag.PRIMARY);
+        product.getResources().add(primary);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getCoverImagePath()).isEqualTo(primary.path());
+    }
+
+    @Test
+    void sameSizedImagesOfAGroupAreKeptFromTheMostRecent() throws Exception {
+        capImagesAt(3);
+        Product product = new Product(123L);
+        for (int i = 0; i < 9; i++) {
+            Resource image = groupedImage("shop", "image-" + i, 200, new float[] { 1.0f, 0.0f });
+            image.setTimeStamp(1_000L + i);
+            product.getResources().add(image);
+        }
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).extracting(Resource::getMd5)
+                .containsExactlyInAnyOrder("image-8", "image-7", "image-6");
+    }
+
+    /** A product without vertical is never completed: its images stay without type nor size. */
+    @Test
+    void imagesNeverDownloadedGiveWayToTheOnesStillSent() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(10);
+        Product product = new Product(123L);
+        ingestion.onDataFragment(fragment("other", List.of("https://other.test/a.jpg")), product, vertical);
+
+        for (int pass = 0; pass < 5; pass++) {
+            List<String> sent = new ArrayList<>(List.of("https://shop.test/manual.pdf"));
+            for (int i = 0; i < 8; i++) {
+                sent.add("https://shop.test/" + pass + "/" + i + ".jpg");
+            }
+            ingestion.onDataFragment(fragment("shop", sent), product, vertical);
+
+            assertThat(product.getResources()).extracting(Resource::getUrl).containsAll(sent)
+                    .contains("https://other.test/a.jpg").hasSizeLessThanOrEqualTo(10 + 2);
+        }
+    }
+
+    /** GOU-5019: the product of the card, 1,170 images in 8 groups, each with an embedding of 512 numbers. */
+    @Test
+    void aProductOf1170ImagesFallsUnderOneMegabyte() throws Exception {
+        Product product = new Product(194252037577L);
+        Random random = new Random(5019);
+        for (int i = 0; i < 1_170; i++) {
+            float[] embedding = new float[512];
+            for (int d = 0; d < embedding.length; d++) {
+                embedding[d] = (d % 8 == i % 8 ? 0.12f : 0.0f) + (float) random.nextGaussian() * 0.01f;
+            }
+            product.getResources().add(groupedImage("shop", "image-" + i, 400, embedding));
+        }
+        ObjectMapper mapper = new ObjectMapper();
+        int before = mapper.writeValueAsBytes(product.getResources()).length;
+
+        assertThat(service.process(vertical, product)).isTrue();
+
+        int after = mapper.writeValueAsBytes(product.getResources()).length;
+        assertThat(product.getResources()).hasSize(50);
+        assertThat(product.getResources()).extracting(Resource::getGroup).contains(0, 1, 2, 3, 4, 5, 6, 7);
+        assertThat(before).isGreaterThan(5_000_000);
+        assertThat(after).as("%d bytes before", before).isLessThan(500_000);
+    }
+
+    private MediaAggregationService capImagesAt(int max) {
+        config.setMaxImagesPerSource(max);
+        when(imageService.buildImageInfo(any(File.class)))
+                .thenAnswer(call -> imageInfo(200, 200, new float[] { 1.0f, 0.0f }));
+        service = newService(null);
+        return new MediaAggregationService(LoggerFactory.getLogger(getClass()), SourceImageCap.from(apiProperties));
+    }
+
+    private DataFragment fragment(String source, List<String> urls) throws Exception {
+        DataFragment fragment = new DataFragment();
+        fragment.setDatasourceName(source);
+        for (String url : urls) {
+            fragment.addResource(url, new HashSet<>());
+        }
+        return fragment;
+    }
+
+    /** URLs whose files, all different, are already in the cache: nothing is downloaded. */
+    private List<String> newUrls(String prefix, int count) throws Exception {
+        List<String> urls = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String url = "https://example.test/" + prefix + "/" + i + ".png";
+            BufferedImage image = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+            image.setRGB(i, i, url.hashCode() | 1);
+            ImageIO.write(image, "png", cacheFileFor(url));
+            urls.add(url);
+        }
+        return urls;
+    }
+
+    private Set<Resource> imagesOf(Product product, String source) {
+        return product.getResources().stream()
+                .filter(r -> source.equals(r.getDatasourceName()) && r.getResourceType() == ResourceType.IMAGE)
+                .collect(Collectors.toSet());
+    }
+
+    private Resource groupedImage(String source, String name, int size, float[] embedding) throws Exception {
+        String url = "https://example.test/" + name + ".jpg";
+        writeTextToCache(url, name);
+        Resource resource = processedImageWithoutFile(url, name, size, size);
+        resource.setDatasourceName(source);
+        resource.setGroup(0);
+        resource.getImageInfo().setEmbedding(embedding);
+        return resource;
     }
 
     private Product newImageProduct(String url) throws Exception {

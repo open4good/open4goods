@@ -94,6 +94,12 @@
       "defaultValue": 0.8
     },
     {
+      "name": "resource-completion-config.max-images-per-source",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of images one source keeps on a product. The images left out are removed from the product, never from the disk.",
+      "defaultValue": 50
+    },
+    {
       "name": "resource-completion-config.perceptive-hash-size",
       "type": "java.lang.Integer",
       "description": "Perceptive hash size used by jImageHash.",

@@ -264,6 +264,27 @@ non retenue). `get_category_stats` n'est pas modifié.
 Il couvre la meilleure offre périmée remplacée par une offre fraîche plus chère, la fiche dont toutes les offres ont
 expiré, le `noop` d'une fiche agrégée entre la lecture et l'écriture, et les fiches saines ou mortes non sélectionnées.
 
+## Plafond d'images par source (GOU-5019)
+
+`resource-completion-config.max-images-per-source` (défaut 50, minimum 1) borne les images qu'une source
+(`datasourceName`) garde sur une fiche. Une image pèse 6 à 7 Ko dans l'index, presque tout pour son `embedding`.
+Règle dans `SourceImageCap`, appliquée en deux temps :
+
+- **Complétion** (`ResourceCompletionService`), une fois tailles et groupes connus : au-dessus du plafond, la source garde
+  exactement 50 images. Ordre : la couverture en place, les images `PRIMARY` et celles des modèles d'URL, la meilleure
+  de chaque groupe (la plus grande, puis la plus récente), puis les suivantes en commençant par le groupe principal. Le
+  surplus est retiré de la fiche. Une fiche au-dessus du plafond est reprise par `shouldProcess`, même sans image
+  nouvelle.
+- **Ingestion** (`MediaAggregationService`) : une source qui a déjà 50 images analysées n'en reçoit plus. Une URL écartée
+  n'est donc ni rajoutée, ni téléchargée, ni analysée de nouveau, sans liste des URL écartées. En contrepartie, une source pleine
+  ne reçoit plus d'image nouvelle tant qu'une place ne se libère pas. Sous le plafond, tout le fragment entre et la
+  complétion choisit. Les images jamais téléchargées (fiche sans verticale ou sans offre) cèdent la place à celles du dernier
+  fragment.
+
+Une fiche avec une source au plafond garde sa couverture en place ; seule une image `PRIMARY` remplace une couverture
+qui ne l'est pas. PDF, vidéos et ressources sans source ne sont ni comptés ni retirés. Aucun fichier n'est supprimé du
+disque, mais ceux des images retirées ne sont plus référencés : le nettoyage ci-dessous les classe orphelins.
+
 ## Nettoyage des ressources orphelines
 
 `POST /batch/clean-resources?mode=DRY_RUN|MOVE|DELETE` répond `202` immédiatement et exécute le balayage en tâche de
