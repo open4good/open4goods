@@ -135,7 +135,7 @@ import OpendataStatsStrip from '~/components/domains/opendata/OpendataStatsStrip
 import OpendataDatasetSummary from '~/components/domains/opendata/OpendataDatasetSummary.vue'
 import OpendataDatasetHighlights from '~/components/domains/opendata/OpendataDatasetHighlights.vue'
 import OpendataFreshness from '~/components/domains/opendata/OpendataFreshness.vue'
-import { OPENDATA_DOI, buildDatasetJsonLd } from '~/utils/opendata'
+import { OPENDATA_SAME_AS, buildDatasetJsonLd } from '~/utils/opendata'
 import OpendataLicenseSection from '~/components/domains/opendata/OpendataLicenseSection.vue'
 import OpendataExploreProducts from '~/components/domains/opendata/OpendataExploreProducts.vue'
 import OpendataMirrors from '~/components/domains/opendata/OpendataMirrors.vue'
@@ -385,7 +385,7 @@ const datasetsJsonLd = computed(() =>
       inLanguage: locale.value,
       organizationName: String(t('opendata.datasets.creator.organization')),
       organizationUrl: requestURL.origin,
-      doi: card.id === 'impact' ? undefined : OPENDATA_DOI,
+      sameAs: card.id === 'impact' ? undefined : OPENDATA_SAME_AS,
       spatialCoverage: card.id === 'impact' ? 'France' : undefined,
       datasets,
     })

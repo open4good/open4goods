@@ -1,28 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { OPENDATA_DOI } from '~/utils/opendata'
-
 const props = defineProps<{
   /** Name of the dataset as cited, e.g. "Nudger : base GTIN". */
   datasetName: string
   /** Year of the generation date, when known. */
   year?: number | null
   pageUrl: string
-  /** The Zenodo DOI only covers the GTIN and ISBN datasets. */
-  withDoi?: boolean
 }>()
-
-const withDoi = computed(() => props.withDoi !== false)
 
 const { t } = useI18n()
 
-const doiUrl = `https://doi.org/${OPENDATA_DOI}`
 const citation = computed(() =>
-  t(withDoi.value ? 'opendata.citation.text' : 'opendata.citation.textNoDoi', {
+  t('opendata.citation.text', {
     name: props.datasetName,
     year: props.year ?? t('opendata.citation.noYear'),
-    doi: doiUrl,
     url: props.pageUrl,
   })
 )
@@ -35,10 +27,6 @@ const citation = computed(() =>
   >
     <v-container max-width="lg">
       <h2 id="opendata-citation-heading">{{ t('opendata.citation.title') }}</h2>
-      <p v-if="withDoi">
-        {{ t('opendata.citation.doiIntro') }}
-        <a :href="doiUrl" target="_blank" rel="noopener">{{ OPENDATA_DOI }}</a>
-      </p>
       <blockquote data-testid="opendata-citation-text">
         {{ citation }}
       </blockquote>

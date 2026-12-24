@@ -46,12 +46,12 @@ describe('trackOpenDataOutboundClick', () => {
   it('omits the category when not applicable', () => {
     useAnalytics().trackOpenDataOutboundClick({
       block: 'mirrors',
-      target: 'zenodo',
+      target: 'huggingface',
       page: 'gtin',
     })
 
     expect(trackEventSpy).toHaveBeenCalledWith('open-data-link', {
-      props: { block: 'mirrors', target: 'zenodo', page: 'gtin' },
+      props: { block: 'mirrors', target: 'huggingface', page: 'gtin' },
     })
   })
 
@@ -59,7 +59,7 @@ describe('trackOpenDataOutboundClick', () => {
     dntState.enabled = true
     useAnalytics().trackOpenDataOutboundClick({
       block: 'mirrors',
-      target: 'zenodo',
+      target: 'huggingface',
       page: 'gtin',
     })
 
