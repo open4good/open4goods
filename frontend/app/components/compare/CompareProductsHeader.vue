@@ -634,6 +634,9 @@ const trackOfferClick = (
   color: rgb(var(--v-theme-text-primary))
 
 .compare-products__model-link
+  // A one-line reference is 17 px high: the link takes the height kept for two lines.
+  display: block
+  min-height: 24px
   color: inherit
   text-decoration: none
 
