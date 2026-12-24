@@ -597,7 +597,7 @@ import CategoryImpactMethod from '~/components/category/CategoryImpactMethod.vue
 import StickySectionNavigation from '~/components/shared/ui/StickySectionNavigation.vue'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useAuth } from '~/composables/useAuth'
-import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
+import { useIsFrenchEdition } from '~/composables/useIsFrenchEdition'
 import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
@@ -738,12 +738,12 @@ try {
   console.error('Failed to load ImpactScore stats', error)
 }
 
-// Brands rated in the category (GOU-4664), linked to their page. Off with
-// brandPagesEnabled or outside the French edition, nothing is fetched; a failure
-// hides the block, never the page. The time limit is on the front-api call of the
-// route (BRAND_RANKING_TIMEOUT_MS): a `timeout` here has no effect during SSR, where
-// Nitro calls the route in process and ignores the abort signal.
-const brandPagesEnabled = useBrandPagesEnabled()
+// Brands rated in the category (GOU-4664), linked to their page. Outside the French
+// edition, nothing is fetched; a failure hides the block, never the page. The time
+// limit is on the front-api call of the route (BRAND_RANKING_TIMEOUT_MS): a `timeout`
+// here has no effect during SSR, where Nitro calls the route in process and ignores
+// the abort signal.
+const isFrenchEdition = useIsFrenchEdition()
 
 type CategoryBrandRankingData = {
   minRatedProducts: number | null
@@ -755,7 +755,7 @@ const { data: brandRanking } =
     `category-brand-ranking-${category.value?.id ?? ''}`,
     async () => {
       const verticalId = category.value?.id
-      if (!brandPagesEnabled || !verticalId) {
+      if (!isFrenchEdition || !verticalId) {
         return null
       }
 

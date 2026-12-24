@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
+import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
 import ProductHero from './ProductHero.vue'
 
 type CompareListBlockReason =
@@ -246,11 +247,10 @@ describe('ProductHero', () => {
       })
 
     afterEach(() => {
-      useRuntimeConfig().public.brandPagesEnabled = false
+      HOST_DOMAIN_LANGUAGE_MAP.localhost = 'fr'
     })
 
     it('links the brand through the slug of front-api', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
       // Not the slug the name would give: it must come from the API as is.
       const wrapper = await mountWithSlug('edison-served-slug')
 
@@ -269,7 +269,6 @@ describe('ProductHero', () => {
     it.each([undefined, null, '', '  '])(
       'has no link to a brand page with the slug %j',
       async brandSlug => {
-        useRuntimeConfig().public.brandPagesEnabled = true
         const wrapper = await mountWithSlug(brandSlug)
 
         expect(wrapper.find('[data-test="product-hero-brand"]').exists()).toBe(
@@ -280,8 +279,9 @@ describe('ProductHero', () => {
       }
     )
 
-    it('has no link to a brand page while brandPagesEnabled is off', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = false
+    it('has no link to a brand page outside the French edition', async () => {
+      // No host is mapped to English since GOU-2696: the edition is simulated.
+      HOST_DOMAIN_LANGUAGE_MAP.localhost = 'en'
       const wrapper = await mountWithSlug('continental-edison')
 
       expect(wrapper.html()).not.toContain('/marques/')

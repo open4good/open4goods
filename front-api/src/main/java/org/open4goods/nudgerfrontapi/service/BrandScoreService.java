@@ -62,7 +62,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
  * <p>No brand criterion, xmeta, agency rating or {@code BRAND_*_SCORING} enters this score, and nothing is written to
  * the products or the ImpactScore. One Elasticsearch aggregation per vertical, kept in memory for
  * {@code front.brands.score-cache-ttl}; a failed aggregation is not cached and its exception reaches the caller.
- * While {@code front.brands.enabled} is on, {@link #refreshEnabledVerticals()} fills the cache off the request threads
+ * {@link #refreshEnabledVerticals()} fills the cache off the request threads
  * every {@code front.brands.score-refresh-interval} and keeps the last good scores when an aggregation fails;
  * {@link #cachedScores(String)} reads the cache only and never computes (GOU-4661).</p>
  */
@@ -91,7 +91,6 @@ public class BrandScoreService {
     private final ProductRepository repository;
     private final BrandService brandService;
     private final VerticalsConfigService verticalsConfigService;
-    private final BrandsProperties properties;
     private final Cache<CacheKey, VerticalBrandScores> cache;
 
     public BrandScoreService(SearchService searchService, ProductRepository repository, BrandService brandService,
@@ -100,7 +99,6 @@ public class BrandScoreService {
         this.repository = repository;
         this.brandService = brandService;
         this.verticalsConfigService = verticalsConfigService;
-        this.properties = properties;
         this.cache = Caffeine.newBuilder()
                 .ticker(ticker)
                 .expireAfterWrite(properties.getScoreCacheTtl())
@@ -132,16 +130,12 @@ public class BrandScoreService {
     }
 
     /**
-     * Recomputes the brand scores of every enabled vertical while {@code front.brands.enabled} is on, on the scheduler
-     * thread: a first time shortly after startup, then every {@code front.brands.score-refresh-interval}, below the
-     * cache TTL so that the cache never runs cold. Never throws: a failing vertical is logged and keeps its previous
-     * scores until they expire.
+     * Recomputes the brand scores of every enabled vertical, on the scheduler thread: a first time shortly after
+     * startup, then every {@code front.brands.score-refresh-interval}, below the cache TTL so that the cache never runs
+     * cold. Never throws: a failing vertical is logged and keeps its previous scores until they expire.
      */
     @Scheduled(initialDelayString = "PT30S", fixedDelayString = "${front.brands.score-refresh-interval:PT2H}")
     public void refreshEnabledVerticals() {
-        if (!properties.isEnabled()) {
-            return;
-        }
         for (VerticalConfig vertical : verticalsConfigService.getConfigsWithoutDefault(true)) {
             CacheKey key = cacheKey(vertical.getId());
             if (key == null) {

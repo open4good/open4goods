@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BrandDto } from '~~/shared/api-client'
 import { renderedHeadTags } from '~/tests/head-tags'
 
-// Brand page of GOU-3433 lot 1 (GOU-3475): behind brandPagesEnabled, indexable
+// Brand page of GOU-3433 lot 1 (GOU-3475): indexable
 // since GOU-4662, one block per vertical with the score or "Données insuffisantes".
 const brandFetch = vi.hoisted(() => vi.fn())
 const routeMock = vi.hoisted(() => ({
@@ -73,26 +73,13 @@ const mountBrandPage = async () => {
 
 describe('/marques/[slug] page', () => {
   beforeEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
     navigateToMock.mockReset()
     brandFetch.mockReturnValue(SAMSUNG)
   })
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
-  })
-
-  it('answers 404 without calling the API while the flag is off', async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
-
-    // The fatal error becomes the app error: Nuxt renders its 404 page.
-    const wrapper = await mountBrandPage()
-
-    expect(useError().value).toMatchObject({ statusCode: 404 })
-    expect(wrapper.find('h1').exists()).toBe(false)
-    expect(brandFetch).not.toHaveBeenCalled()
   })
 
   const brandFilterOf = async (href: string | undefined) => {
@@ -315,12 +302,10 @@ const SAMSUNG_WITH_INFO = {
 
 describe('/marques/[slug] page, commitments and recalls', () => {
   beforeEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
     navigateToMock.mockReset()
   })
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
   })
@@ -564,12 +549,10 @@ const SAMSUNG_WITH_NEWS = {
 
 describe('/marques/[slug] page, in the press', () => {
   beforeEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
     navigateToMock.mockReset()
   })
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
   })
@@ -704,12 +687,10 @@ const SAMSUNG_WITH_BAROMETER = {
 
 describe('/marques/[slug] page, Baromètre SAV Fnac Darty', () => {
   beforeEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
     navigateToMock.mockReset()
   })
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
   })
@@ -892,13 +873,11 @@ describe('/marques/[slug] page, Baromètre SAV Fnac Darty', () => {
 
 describe('/marques/[slug] page, unknown brand', () => {
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
   })
 
   it('answers 404 when front-api does not know the brand', async () => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockImplementation(() => {
       throw createError({ statusCode: 404, statusMessage: 'Not Found' })
     })
@@ -910,7 +889,6 @@ describe('/marques/[slug] page, unknown brand', () => {
   })
 
   it('answers 404 without redirect for an unknown brand in another case', async () => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     routeMock.params = { slug: 'SAMSUNG' }
     routeMock.path = '/marques/SAMSUNG'
     navigateToMock.mockReset()
@@ -991,13 +969,11 @@ const SAMSUNG_WITH_SITES = {
 
 describe('/marques/[slug] page, manufacturing', () => {
   beforeEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
     navigateToMock.mockReset()
     brandFetch.mockReturnValue(SAMSUNG_WITH_SITES)
   })
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
   })
@@ -1167,12 +1143,10 @@ const NO_BRAND_PART_WEIGHT =
 
 describe('/marques/[slug] page, brand part of the ImpactScore', () => {
   beforeEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = true
     brandFetch.mockReset()
     navigateToMock.mockReset()
   })
   afterEach(async () => {
-    useRuntimeConfig().public.brandPagesEnabled = false
     clearNuxtData()
     await clearError()
   })

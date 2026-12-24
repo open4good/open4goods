@@ -631,24 +631,22 @@ Every downstream call should be wrapped in a thin service that:
 - Page `/marques/{slug}` (`app/pages/marques/[slug].vue`, French file path like `/questions/suivi/{token}`: a route of
   `LOCALIZED_ROUTE_PATHS` would enter the main-pages sitemap). SSR from `GET /api/brands/{slug}`, which proxies
   front-api `GET /brands/{slug}` (`useBrandsService`, `public, max-age=3600`).
-- Behind `runtimeConfig.public.brandPagesEnabled` (`NUXT_PUBLIC_BRAND_PAGES_ENABLED=true`, on in beta and prod; same switch as
-  `front.brands.enabled` on front-api, both enabled together): off, the page and the route answer 404 without calling
-  front-api. The flag is removed by a later card.
+- No feature flag since GOU-5058: the page answers 200 for a brand front-api serves, 404 for any other.
 - Sitemap `brand-pages.xml` (GOU-4663, `server/plugins/sitemap-brands.ts`): one `/marques/<slug>` per slug of front-api
-  `GET /brands/slugs` (`useBrandsService().getBrandSlugs()`), the same path as the canonical. Flag off: neither served
-  (404) nor listed in the sitemap index. front-api down: 503, never an empty `<urlset>`; the module's SWR cache keeps
-  serving the last good sitemap after a failed refresh.
+  `GET /brands/slugs` (`useBrandsService().getBrandSlugs()`), the same path as the canonical.
+  front-api down: 503, never an empty `<urlset>`; the module's SWR cache keeps serving the last good sitemap after a failed refresh.
 - Incoming links (GOU-4664): the ImpactScore page of a category (`/<category>/ecoscore`) has a section "Marques
   notées dans cette catégorie" (`CategoryBrandRanking`, anchor `category-impact-brands`, with its navigation entry
   after the "Part marque" one), fed by `GET /api/brands?verticalId=`, which proxies front-api
-  `GET /brands?verticalId=` (`useBrandsService().getBrandRanking()`, same flag, 404 off without calling front-api,
-  400 without `verticalId`, `public, max-age=3600`). The brands keep the api order (rank, then name; equal scores
+  `GET /brands?verticalId=` (`useBrandsService().getBrandRanking()`, 400 without `verticalId`,
+  `public, max-age=3600`). The brands keep the api order (rank, then name; equal scores
   share the rank), each with its mean ImpactScore on 20; a brand links to `/marques/<slug>` only with the slug the api
-  gives, never one built from its name, and stays plain text without it. Flag off, the page fetches nothing; a failed
+  gives, never one built from its name, and stays plain text without it.
+  Outside the French edition, the page fetches nothing; a failed
   or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
   `docs/business/ranking-and-listing-disclosure.md`. The product page links its brand on a "Marque :" line under the h1
   (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. A page that links to
-  `/marques` reads `useBrandPagesEnabled()` (flag on and French edition).
+  `/marques` reads `useIsFrenchEdition()`: these pages have a French path only.
 - Time limit of a front-api call a page can do without: `AbortSignal.timeout()` on the generated client, in the service
   (`BRAND_RANKING_TIMEOUT_MS`), not `timeout` on the page's `$fetch('/api/...')`: during SSR Nitro calls the route in
   process and ignores the signal. The route answers 503, so the HTML without the block is not cached; the page calls it

@@ -1,7 +1,7 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { useBrandPagesEnabled } from './useBrandPagesEnabled'
+import { useIsFrenchEdition } from './useIsFrenchEdition'
 
 const requestHost = vi.hoisted(() => ({ value: 'nudger.fr' }))
 
@@ -25,20 +25,14 @@ vi.mock('~~/shared/utils/domain-language', async importOriginal => {
   }
 })
 
-describe('useBrandPagesEnabled', () => {
-  afterEach(() => {
-    useRuntimeConfig().public.brandPagesEnabled = false
-  })
-
+describe('useIsFrenchEdition', () => {
   it.each([
-    ['nudger.fr', true, true],
-    ['beta.nudger.fr', true, true],
-    ['nudger.fr', false, false],
-    ['nudger.example-en', true, false],
-  ])('on %s with the flag %s gives %s', (host, flag, expected) => {
+    ['nudger.fr', true],
+    ['beta.nudger.fr', true],
+    ['nudger.example-en', false],
+  ])('on %s gives %s', (host, expected) => {
     requestHost.value = host
-    useRuntimeConfig().public.brandPagesEnabled = flag
 
-    expect(useBrandPagesEnabled()).toBe(expected)
+    expect(useIsFrenchEdition()).toBe(expected)
   })
 })

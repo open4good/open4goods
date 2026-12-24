@@ -2,6 +2,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
+import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
@@ -137,11 +138,10 @@ describe('ranking and listing page (GOU-1995)', () => {
     const selector = '[data-testid="ranking-policy-section-brands"]'
 
     afterEach(() => {
-      useRuntimeConfig().public.brandPagesEnabled = false
+      delete HOST_DOMAIN_LANGUAGE_MAP['nudger.test']
     })
 
-    it('is described while the brand pages are on', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
+    it('is described in the French edition', async () => {
       const wrapper = await mountPage()
 
       const text = wrapper.get(selector).text()
@@ -154,8 +154,9 @@ describe('ranking and listing page (GOU-1995)', () => {
       expect(text).toContain('proposés par au moins un marchand référencé')
     })
 
-    it('is not described while they are off', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = false
+    it('is not described outside the French edition', async () => {
+      // No host is mapped to English since GOU-2696: the edition is simulated.
+      HOST_DOMAIN_LANGUAGE_MAP['nudger.test'] = 'en'
       const wrapper = await mountPage()
 
       expect(wrapper.find(selector).exists()).toBe(false)

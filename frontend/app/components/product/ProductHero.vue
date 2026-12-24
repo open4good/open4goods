@@ -153,7 +153,7 @@ import {
   resolveProductLongName,
   resolveProductShortName,
 } from '~/utils/_product-title-resolver'
-import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
+import { useIsFrenchEdition } from '~/composables/useIsFrenchEdition'
 import { useProductGallery } from '~/composables/useProductGallery'
 import { useHeroAlternative } from '~/composables/useHeroAlternative'
 
@@ -261,10 +261,10 @@ const productBrandName = computed(() =>
 const productModelName = computed(() =>
   normalizeString(props.product.identity?.model)
 )
-const brandPagesEnabled = useBrandPagesEnabled()
+const isFrenchEdition = useIsFrenchEdition()
 const brandPagePath = computed(() => {
   const slug = normalizeString(props.product.identity?.brandSlug)
-  return brandPagesEnabled && slug && productBrandName.value
+  return isFrenchEdition && slug && productBrandName.value
     ? `/marques/${encodeURIComponent(slug)}`
     : null
 })

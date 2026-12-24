@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,6 +15,7 @@ import org.open4goods.icecat.repository.IcecatCategoryRepository;
 import org.open4goods.icecat.repository.IcecatFeatureGroupRepository;
 import org.open4goods.icecat.repository.IcecatFeatureRepository;
 import org.open4goods.icecat.repository.IcecatSupplierRepository;
+import org.open4goods.nudgerfrontapi.service.BrandScoreService;
 import org.open4goods.services.feedback.service.GitHubIssueService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -130,6 +132,17 @@ class LocalProfileOfflineStartupTest
         assertThat(applicationContext.getBean("verticalsConfigService")).isNotNull();
         assertThat(googleTaxonomyService.getCategories()).isNotNull();
         assertThat(googleTaxonomyService.byId(1)).isNull();
+    }
+
+    /**
+     * GOU-5058: the scheduled refresh of the brand scores runs in every environment, including here without
+     * Elasticsearch: it must not throw.
+     */
+    @Test
+    void brandScoresRefreshSurvivesWithoutElasticsearch()
+    {
+        assertThatCode(() -> applicationContext.getBean(BrandScoreService.class).refreshEnabledVerticals())
+                .doesNotThrowAnyException();
     }
 
     /**

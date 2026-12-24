@@ -55,8 +55,6 @@ export default defineConfig({
         NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
         // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
         NUXT_CATEGORY_HUBS_PREVIEW: 'true',
-        // As on beta and prod (GOU-4664).
-        NUXT_PUBLIC_BRAND_PAGES_ENABLED: 'true',
         // Home page v2 (GOU-4982), whatever its default; lot 7c removes the switch.
         NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
       },

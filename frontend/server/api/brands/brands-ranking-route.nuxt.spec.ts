@@ -1,14 +1,13 @@
-import { getQuery, setResponseHeader } from 'h3'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getQuery } from 'h3'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getBrandRanking = vi.hoisted(() => vi.fn())
 const cacheHeaders = vi.hoisted(() => vi.fn())
 const domainLanguages = vi.hoisted(() => [] as string[])
 
-// Nitro auto-imports of the route; useRuntimeConfig and createError come from the Nuxt test runtime.
+// Nitro auto-imports of the route; createError comes from the Nuxt test runtime.
 vi.stubGlobal('defineEventHandler', (fn: unknown) => fn)
 vi.stubGlobal('getQuery', getQuery)
-vi.stubGlobal('setResponseHeader', setResponseHeader)
 
 vi.mock('~~/shared/api-client/services/brands.services', () => ({
   useBrandsService: (domainLanguage: string) => {
@@ -36,30 +35,15 @@ const eventFor = (search: string) => ({
   },
   context: {},
 })
-const setEnabled = (enabled: boolean) => {
-  useRuntimeConfig().public.brandPagesEnabled = enabled
-}
 
 const loadHandler = async () =>
   ((await import('./index.get')) as { default: Handler }).default
 
-// Brands of a category (GOU-4664), behind the same flag as the brand pages.
+// Brands of a category (GOU-4664).
 describe('GET /api/brands', () => {
-  afterEach(() => setEnabled(false))
   beforeEach(() => {
     vi.clearAllMocks()
     domainLanguages.length = 0
-    setEnabled(true)
-  })
-
-  it('answers 404 without calling front-api while brandPagesEnabled is off', async () => {
-    setEnabled(false)
-    const handler = await loadHandler()
-
-    await expect(handler(eventFor('?verticalId=tv'))).rejects.toMatchObject({
-      statusCode: 404,
-    })
-    expect(getBrandRanking).not.toHaveBeenCalled()
   })
 
   it('answers 400 without a verticalId', async () => {

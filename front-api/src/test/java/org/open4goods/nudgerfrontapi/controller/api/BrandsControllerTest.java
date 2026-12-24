@@ -8,7 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -56,7 +55,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * HTTP-level tests of {@link BrandsController} through {@link BrandPageService} and a real {@link BrandService} loaded
- * from a referential excerpt: disabled flag (404 on both routes), unknown brand and category (404), brand below the
+ * from a referential excerpt: unknown brand and category (404), brand below the
  * threshold ({@code score} null), ranked category, manufacturer and group resolved per category; since GOU-3732, the
  * commitments of the manufacturers and groups, the brand's recalls (limited, with their total), empty lists when nothing
  * is known and a failing recall service, and the lot 1 response kept field for field; since GOU-4000, the Baromètre SAV
@@ -211,7 +210,6 @@ class BrandsControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         properties = new BrandsProperties();
-        properties.setEnabled(true);
         BrandService brandService = brandService(REFERENTIAL);
 
         VerticalConfig tv = vertical("tv", 1, "Téléviseurs", "televiseurs", true);
@@ -260,7 +258,7 @@ class BrandsControllerTest {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         brandPageService = new BrandPageService(brandScoreService, brandService, verticals,
                 brandRecallService, properties, new ImpactScoreBrandSourceService(brandService, clock), clock);
-        return MockMvcBuilders.standaloneSetup(new BrandsController(brandPageService, properties))
+        return MockMvcBuilders.standaloneSetup(new BrandsController(brandPageService))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
     }
@@ -290,18 +288,6 @@ class BrandsControllerTest {
         vertical.setEnabled(enabled);
         vertical.setI18n(Map.of("fr", fr));
         return vertical;
-    }
-
-    @Test
-    void disabledFlag_allRoutesAre404WithoutReadingScores() throws Exception {
-        properties.setEnabled(false);
-
-        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/brands").param("verticalId", "tv").param("domainLanguage", "fr"))
-                .andExpect(status().isNotFound());
-        verifyNoInteractions(brandScoreService);
-        verifyNoInteractions(brandRecallService);
     }
 
     @Test
@@ -652,14 +638,6 @@ class BrandsControllerTest {
                 .andExpect(jsonPath("$.verticals[0].manufacturing[0].sources[0].retrievedAt").value(nullValue()))
                 .andExpect(jsonPath("$.verticals[1].manufacturing.length()").value(1))
                 .andExpect(jsonPath("$.verticals[1].manufacturing[0].country").value("TR"));
-    }
-
-    @Test
-    void disabledFlag_brandWithManufacturingIs404() throws Exception {
-        properties.setEnabled(false);
-
-        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr")).andExpect(status().isNotFound());
     }
 
     /**
@@ -1013,14 +991,6 @@ class BrandsControllerTest {
     private void warmCache() {
         when(brandScoreService.cachedScores(anyString()))
                 .thenAnswer(invocation -> brandScoreService.scores(invocation.getArgument(0)));
-    }
-
-    @Test
-    void servedSlug_disabledFlag_isEmptyWithoutReadingScores() {
-        properties.setEnabled(false);
-
-        assertThat(brandPageService.servedSlug("SAMSUNG")).isEmpty();
-        verifyNoInteractions(brandScoreService);
     }
 
     @Test
