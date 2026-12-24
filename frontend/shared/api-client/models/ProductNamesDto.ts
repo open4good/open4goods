@@ -60,7 +60,7 @@ export interface ProductNamesDto {
    */
   ogDescription?: string
   /**
-   * Factual summary rendered under the product hero; null when the vertical flag factualSummary.enabled is off or fewer than 4 facts are known (GOU-2802)
+   * Factual summary rendered under the product hero; null when the vertical flag factualSummary.enabled is off or too few facts are known (GOU-2802)
    */
   factualSummary?: ProductFactualSummaryDto
 }

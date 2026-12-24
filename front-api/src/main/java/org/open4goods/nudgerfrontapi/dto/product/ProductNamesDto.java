@@ -33,7 +33,7 @@ public record ProductNamesDto(
         @Schema(description = "OpenGraph description for social sharing")
         String ogDescription,
         @Schema(description = "Factual summary rendered under the product hero; null when the vertical flag "
-                + "factualSummary.enabled is off or fewer than 4 facts are known (GOU-2802)",
+                + "factualSummary.enabled is off or too few facts are known (GOU-2802)",
                 implementation = ProductFactualSummaryDto.class, nullable = true)
         ProductFactualSummaryDto factualSummary
 ) {

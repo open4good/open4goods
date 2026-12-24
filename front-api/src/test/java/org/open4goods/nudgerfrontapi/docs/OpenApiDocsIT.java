@@ -130,6 +130,10 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.source.enum[0]")
                         .value("FNAC_DARTY_SERVICE_BAROMETER"))
                 .andExpect(jsonPath("$.components.schemas.ImpactScoreBrandSourceDto.properties.edition").exists())
+                // GOU-5104: the factual summary is an ordered list of paragraphs, which replaces the single text
+                .andExpect(jsonPath("$.components.schemas.ProductFactualSummaryDto.properties.paragraphs.items.type")
+                        .value("string"))
+                .andExpect(jsonPath("$.components.schemas.ProductFactualSummaryDto.properties.text").doesNotExist())
                 // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
                 .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());

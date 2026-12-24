@@ -38,7 +38,7 @@ product `<title>` and meta description; the page renders them as-is.
   append to the model (`E62LB200S 911572124`) is removed, and brands written in
   capitals are title-cased (`ELECTROLUX` → `Electrolux`, acronyms such as `LG`
   are kept). A feature the label already shows is not repeated: `Samsung Galaxy
-  A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
+A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
   (GOU-4775): colour of the label, features from the last, long suffix for the
   short one (`- prix et impact`, EN `- prices and impact`), suffix last. Without
   suffix the colour comes back when it fits, to tell the variants apart
@@ -83,11 +83,12 @@ product `<title>` and meta description; the page renders them as-is.
 
 ### Factual summary (GOU-2802)
 
-`names.factualSummary.text`, built by front-api from the product data (see
+`names.factualSummary.paragraphs`, built by front-api from the product data (see
 front-api `README.md`, "Factual product summary"), is rendered by
 `ProductFactualSummary` in the "Description" card (`h2`) right under the hero, in
-the server HTML (no `ClientOnly`, no lazy loading). front-api returns no summary
-when the vertical flag `factualSummary.enabled` is off, or when fewer than 4
+the server HTML (no `ClientOnly`, no lazy loading), one `<p>` per paragraph
+(GOU-5104). front-api returns no summary
+when the vertical flag `factualSummary.enabled` is off, or when fewer than 3
 facts are known.
 
 The page has one "Description" block at most (GOU-5105): the Nudger text when

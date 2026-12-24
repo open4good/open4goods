@@ -70,6 +70,11 @@ masterCanonical:
 # lot 1 GOU-4571. Rollback: enabled: false.
 factualSummary:
   enabled: true
+  # Consumption cited by the energyLabel sentence (GOU-4669), with the unit of its attribute.
+  energyConsumptionAttribute: "ENERGY_CONSUMPTION_100_CYCLES"
+  # They follow the size of the product: never cited as a strong or weak point (GOU-5104).
+  sizeDependentCriteria:
+    - "WEIGHT"
 
 popular: true
 
@@ -143,17 +148,34 @@ i18n:
     # repairability index even when DURABILITY_INDEX is present (GOU-4572). Not called official: the matrix
     # takes REPAIRABILITY_INDEX from REGISTRY, then EPREL, then any source, so it may be a merchant value.
     factualSummary:
-      position: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle se classe au {position} rang sur {count} modèles notés et devance {percent} des lave-vaisselle comparés | Noté {score}/20 à l'ImpactScore, ce lave-vaisselle arrive au {position} rang des {count} lave-vaisselle évalués, devant {percent} d'entre eux | Son ImpactScore de {score}/20 le place au {position} rang sur {count} lave-vaisselle notés, mieux que {percent} des modèles comparés | ImpactScore de {score}/20 : ce lave-vaisselle occupe le {position} rang sur {count} et fait mieux que {percent} des modèles de sa catégorie||."
+      position:
+        FIRST: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle est le premier des {count} modèles notés | Ce lave-vaisselle arrive en tête des {count} modèles notés, avec {score}/20 à l'ImpactScore||."
+        TIED_FIRST: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle est premier ex æquo sur {count} modèles notés | Ce lave-vaisselle partage la première place des {count} modèles notés, avec {score}/20 à l'ImpactScore||."
+        SHARED: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle a la même note que {same} autres modèles, sur {count} notés | Ce lave-vaisselle partage la note de {score}/20 à l'ImpactScore avec {same} autres modèles, sur {count} notés||."
+        PODIUM: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle est {rank}[[ {tied}]] sur {count} modèles notés | Ce lave-vaisselle prend la {rank} place[[ {tied}]] sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
+        HIGH: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle fait mieux que {percent} des {count} modèles notés | Ce lave-vaisselle se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
+        MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce lave-vaisselle obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
+        LOW: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce lave-vaisselle obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle figure parmi les {last} moins bien notés sur {count} modèles | Ce lave-vaisselle fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        LAST: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle arrive dernier[[ {tied}]] sur {count} modèles notés | Ce lave-vaisselle occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
       strengths: "||À l'avantage de ce lave-vaisselle face aux autres modèles : | Ce lave-vaisselle se distingue des autres modèles sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
       weakness: "||Son point faible face aux autres lave-vaisselle : | Point à surveiller avant de choisir ce modèle : | Ce modèle reste en retrait des autres lave-vaisselle sur | Point faible relevé pour ce lave-vaisselle :|| {criteria}."
+      mainWeakness: "||Point faible relevé pour ce lave-vaisselle : {label}, à {value}[[ contre {average} en moyenne]] | Ce lave-vaisselle pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
+      asset: "||Ce lave-vaisselle a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, ce lave-vaisselle se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
       criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des lave-vaisselle étant de {average}||"
       criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      noOffPower: "||Ce lave-vaisselle ne consomme rien à l'arrêt[[ et {watts} en marche]] | À l'arrêt, ce lave-vaisselle ne consomme pas d'électricité[[, contre {watts} en marche]]||."
+      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, ce lave-vaisselle est classé {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
       repairability: "||L'indice de réparabilité relevé pour ce lave-vaisselle est de {index}/10 | L'indice de réparabilité indiqué pour ce lave-vaisselle atteint {index}/10 | Côté réparation, ce lave-vaisselle obtient un indice de réparabilité de {index}/10||."
       warranty: "||La garantie annoncée pour ce lave-vaisselle est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
-      priceBelow: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de moins que le prix médian des lave-vaisselle référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} sous le prix médian des lave-vaisselle, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} en dessous du prix médian des lave-vaisselle, de {median} | À {price} le {date}, ce lave-vaisselle se situe {gap} sous le prix médian des lave-vaisselle, qui est de {median}||."
-      priceAbove: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, soit {gap} de plus que le prix médian des lave-vaisselle référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, {gap} au-dessus du prix médian des lave-vaisselle, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, {gap} au-dessus du prix médian des lave-vaisselle, de {median} | À {price} le {date}, ce lave-vaisselle se situe {gap} au-dessus du prix médian des lave-vaisselle, qui est de {median}||."
-      priceNear: "||Le {date}, le meilleur prix relevé pour ce modèle[[ parmi {offers} offres]] était de {price}, proche du prix médian des lave-vaisselle référencés ({median}) | Au {date}, la meilleure offre[[ sur {offers}]] pour ce modèle s'affiche à {price}, au niveau du prix médian des lave-vaisselle, de {median} | Meilleur prix relevé le {date}[[ parmi {offers} offres]] : {price}, un niveau proche du prix médian des lave-vaisselle, de {median} | À {price} le {date}, ce lave-vaisselle se situe au niveau du prix médian des lave-vaisselle, qui est de {median}||."
-      advice: "||Conseil d'usage : lancez votre lave-vaisselle bien rempli et en programme éco, le plus économe en eau et en énergie, même si le cycle dure plus longtemps | Conseil d'usage : ne rincez pas la vaisselle sous le robinet avant de la charger, car retirer les restes d'aliments suffit et économise de l'eau | Conseil d'usage : nettoyez le filtre régulièrement et surveillez le sel régénérant et le liquide de rinçage pour garder un lavage efficace | Conseil d'usage : utilisez le départ différé pour faire tourner l'appareil pendant les heures creuses, si votre contrat d'électricité en prévoit||."
+      price: "||Ce lave-vaisselle se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent ce lave-vaisselle neuf, à partir de {price}||."
+      priceSingle: "||Ce lave-vaisselle se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose ce lave-vaisselle neuf, à {price}||."
+      priceUsed: "||Ce lave-vaisselle se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, ce lave-vaisselle se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
+      advice:
+        - text: "Conseil d'usage : lancez votre lave-vaisselle bien rempli et en programme éco, le plus économe en eau et en énergie, même si le cycle dure plus longtemps."
+        - text: "Conseil d'usage : ne rincez pas la vaisselle sous le robinet avant de la charger, car retirer les restes d'aliments suffit et économise de l'eau."
+        - text: "Conseil d'usage : nettoyez le filtre régulièrement et surveillez le sel régénérant et le liquide de rinçage pour garder un lavage efficace."
+        - text: "Conseil d'usage : faites tourner l'appareil pendant les heures creuses, si votre contrat d'électricité en prévoit."
 
     # A mapping beetween custom page names behind this vertical and wiki pages (sample)
   #    wikiPages:
@@ -187,17 +209,34 @@ i18n:
 
     # Factual product summary (GOU-2802), see the fr block.
     factualSummary:
-      position: "||With {score}/20 on the ImpactScore, this dishwasher ranks {position} out of {count} rated models, ahead of {percent} of the dishwashers compared | Rated {score}/20 on the ImpactScore, this dishwasher comes {position} of the {count} dishwashers assessed, ahead of {percent} of them in the ranking | Its ImpactScore of {score}/20 puts it {position} out of {count} rated dishwashers, better than {percent} of the other models compared | ImpactScore {score}/20: this dishwasher ranks {position} out of {count} and does better than {percent} of the models in its category||."
+      position:
+        FIRST: "||With {score}/20 on the ImpactScore, this dishwasher is the first of the {count} rated models | This dishwasher tops the {count} rated models, with {score}/20 on the ImpactScore||."
+        TIED_FIRST: "||With {score}/20 on the ImpactScore, this dishwasher is tied for first out of {count} rated models | This dishwasher shares first place among the {count} rated models, with {score}/20 on the ImpactScore||."
+        SHARED: "||With {score}/20 on the ImpactScore, this dishwasher has the same score as {same} other models, out of {count} rated | This dishwasher shares the score of {score}/20 on the ImpactScore with {same} other models, out of {count} rated||."
+        PODIUM: "||With {score}/20 on the ImpactScore, this dishwasher is[[ {tied}]] {rank} out of {count} rated models | This dishwasher takes[[ {tied}]] {rank} place out of {count} rated models, with {score}/20 on the ImpactScore||."
+        HIGH: "||With {score}/20 on the ImpactScore, this dishwasher does better than {percent} of the {count} rated models | This dishwasher ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
+        MIDDLE: "||With {score}/20 on the ImpactScore, this dishwasher sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This dishwasher scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
+        LOW: "||With {score}/20 on the ImpactScore, this dishwasher is in the lower part of the ranking: {percent} of the {count} rated models do better | This dishwasher scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this dishwasher is among the {last} worst rated out of {count} models | This dishwasher is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        LAST: "||With {score}/20 on the ImpactScore, this dishwasher comes[[ {tied}]] last out of {count} rated models | This dishwasher takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
       strengths: "||In favour of this dishwasher against other models: | This dishwasher stands out from other models on | Among its measured strengths, we note | On the plus side, this model stands out on|| {criteria}."
       weakness: "||Its weak point against other dishwashers: | Point to check before choosing this model: | This model lags behind other dishwashers on | Weak point noted for this dishwasher:|| {criteria}."
+      mainWeakness: "||Weak point found for this dishwasher: {label}, at {value}[[ against {average} on average]] | This dishwasher falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
+      asset: "||This dishwasher still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this dishwasher stands out on one point: {label}, at {value}[[ against {average} on average]]||."
       criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the dishwasher average being {average}||"
       criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      noOffPower: "||This dishwasher uses no electricity when switched off[[ and {watts} when on]] | Switched off, this dishwasher uses no electricity[[, against {watts} when on]]||."
+      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this dishwasher is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
       repairability: "||The repairability index recorded for this dishwasher is {index}/10 | The repairability index given for this dishwasher reaches {index}/10 | For repairs, this dishwasher has a repairability index of {index}/10||."
       warranty: "||The warranty announced for this dishwasher runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
-      priceBelow: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} below the median price of the dishwashers listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} under the median price of the dishwashers listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} below the median price of the dishwashers listed ({median}) | At {price} on {date}, this dishwasher sits {gap} below the median price of the dishwashers listed, which is {median}||."
-      priceAbove: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, {gap} above the median price of the dishwashers listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, {gap} over the median price of the dishwashers listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is {gap} above the median price of the dishwashers listed ({median}) | At {price} on {date}, this dishwasher sits {gap} above the median price of the dishwashers listed, which is {median}||."
-      priceNear: "||On {date}, the best recorded price for this model[[ among {offers} offers]] was {price}, close to the median price of the dishwashers listed ({median}) | As of {date}, the best offer[[ out of {offers}]] for this model stands at {price}, in line with the median price of the dishwashers listed, {median} | Best price recorded on {date}[[ among {offers} offers]]: {price}, which is close to the median price of the dishwashers listed ({median}) | At {price} on {date}, this dishwasher sits in line with the median price of the dishwashers listed, which is {median}||."
-      advice: "||Usage tip: run your dishwasher full and on the eco programme, the most sparing in water and energy, even if the cycle takes longer | Usage tip: there is no need to rinse dishes under the tap before loading them, as scraping off the food leftovers is enough and saves water | Usage tip: clean the filter regularly and keep an eye on the regeneration salt and the rinse aid, to keep washing efficient | Usage tip: use the delayed start to run the appliance during off-peak hours, when electricity is cheaper, if your contract includes them||."
+      price: "||This dishwasher sells new from {price}, at {merchants} merchants | {merchants} merchants sell this dishwasher new, from {price}||."
+      priceSingle: "||This dishwasher sells new for {price}, at a single merchant | A single merchant sells this dishwasher new, for {price}||."
+      priceUsed: "||This dishwasher sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this dishwasher sells for {price}[[; new, expect at least {newPrice}]]||."
+      advice:
+        - text: "Usage tip: run your dishwasher full and on the eco programme, the most sparing in water and energy, even if the cycle takes longer."
+        - text: "Usage tip: there is no need to rinse dishes under the tap before loading them, as scraping off the food leftovers is enough and saves water."
+        - text: "Usage tip: clean the filter regularly and keep an eye on the regeneration salt and the rinse aid, to keep washing efficient."
+        - text: "Usage tip: run the appliance during off-peak hours, when electricity is cheaper, if your contract includes them."
 
 #####################################################################################################################################
 # NUDGE TOOL CONFIGURATION
