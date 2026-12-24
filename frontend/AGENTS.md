@@ -138,6 +138,19 @@
   "N catégories notées" without search; during a search it counts the categories found, rated or not, each once
   ("N résultats", "Aucun résultat"). `CategoryNavigationHero` remains on
   `/categories/<slug>` only, its content on the page column too (GOU-4955, `categoryHeroColumn` of the page sweep).
+- Comparator (DA phase 4, lot 6a, GOU-4977), behind `compareHeaderV2Enabled`
+  (`NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED`, off by default, also read by 6b, removed by 6c):
+  `components/compare/CompareProductsHeader.vue` replaces the first section of `/comparer`. One column per product at
+  every width (score with its criteria count and update date, brand, model, best new price, merchant link, used price
+  as a merchant link, "Retirer"), then the landmarks (best
+  score, lowest new price), the "different criteria" warning and the affiliation notice. A landmark needs two values,
+  names a tie on the displayed value, and gives no best score on different criteria or across categories. Above 960 px
+  the columns are those of the table under it, and wrap with it when the window is too narrow (3 products under about
+  1000 px, 4 under about 1230 px). A column is never narrower than its longest word, so that a reference
+  is not cut; 4 products scroll sideways inside the header on a phone. The hash never reaches the server: `loading`
+  starts true, the server sends the skeleton (`loading` prop, same boxes), and everything changes once, when the
+  products and the category are loaded. To keep CLS at 0, the title is fixed, the meta line is reserved (category,
+  linked to its page by the `metaLink` prop of `PageBanner`, and count) and the page fills the window in every state: add nothing above the header that appears after loading.
 - Moving a component from an old key to a role (GOU-3957): an old key renders the value of the role it maps to in `config/theme/palettes.ts` (`primary` → `action.bg`, `surface-muted` and `surface-ice-050` → `surface.page`, `surface-primary-050/080/100/120` → `surface.band`), so replacing it with that role changes nothing. Any other role is a visible change (`secondary` as text → `text-link`, tonal buttons → `outlined` in `action-secondary`, since `#00785F` on its own 12 % tint is 4.2:1): measure it with `docs/design/outils/contraste-textes.mjs`.
 - Scales (`app/assets/sass/base/_tokens.sass`, `docs/design/echelles.md`): `--space-4` to `--space-64` (px names, `$spacers` unchanged), `--duration-*`, `--ease-*`, `--icon-16` to `--icon-32` and `--layout-content-max-width` (1200 px page column, `page-column`, with a 16 px gutter: content edge at 136 px at 1440 px; a full-width page, the search and the category pages, sets it to the window; the `plain` page banner centres its content in it, GOU-4010, as the `gradient` category banner and the category content, GOU-4020; a page content `v-container` joins it with the `page-column` class, from 1145 px, GOU-4021; in the wide layout every banner follows the containers) everywhere; `--radius-*`, `--shadow-1` to `--shadow-3` and the `prefers-reduced-motion` rule under the theme classes `.v-theme--nudger-v1` and `.v-theme--dark-v1`. Their reads keep a fallback, `var(--radius-card, 24px)`, written without a literal `rgba(15, 23, 42, ...)`: the themes carry it as `legacy-slate` (`#0F172A`) and `legacy-gray-ink` (`#101828`), e.g. `var(--shadow-2, 0 12px 24px rgba(var(--v-theme-legacy-slate), 0.12))` (GOU-3968).
 
