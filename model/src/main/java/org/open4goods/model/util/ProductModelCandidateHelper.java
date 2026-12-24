@@ -103,7 +103,7 @@ public final class ProductModelCandidateHelper {
             // graphics
             + "|(?:NVIDIA[- ]?)?(?:GEFORCE[- ]?)?(?:RTX|GTX)[- ]?A?\\d{3,4}(?:[- ]?(?:TI|SUPER))?(?:[- ]?MAX-?Q)?"
             + "|\\d{4}[- ]?(?:TI|SUPER|XT)"
-            + "|MX[1-5]\\d0(?:-(?:\\d{1,2}|RAM))?|[2-5]0[5-9]0-G?DDR\\d"
+            + "|MX[1-5]\\d0|MX(?:1[135]|2[35]|3[35]|45|5[57])0-(?:\\d{1,2}|RAM)|[2-5]0[5-9]0-G?DDR\\d"
             + "|(?:INTEL[- ]?)?(?:UHD|IRIS(?:[- ]?XE)?)[- ]?(?:GRAPHICS[- ]?)?[5-6]\\d{2}"
             + "|(?:AMD[- ]?)?RADEON[- ]?(?:RX[- ]?)?\\d{3,4}[A-Z]{0,2}(?:[- ]?XT)?|RX[- ]?[5-9]\\d{3}[MS]?(?:[- ]?XT)?"
             // connectors
@@ -113,8 +113,9 @@ public final class ProductModelCandidateHelper {
             + "|(?:FHD|QHD|WUXGA)[- ]?\\d{1,4}(?:GO|GB)?|1[0-8](?:[.,]?\\d)?-?(?:IPS|INTEL|AMD|NVIDIA)(?:-\\S+)?"
             + "|1[0-8][.,]\\d(?:PC|HD)|1080P-\\d{2}|1200(?:IPS|FHD)|(?:PRO-|EXTENSIBLE-)?\\d{4,5}MAH(?:-WINDOWS|X\\d)?"
             + "|1[0-8][.,]\\d\"\\s?(?:FHD|QHD|WUXGA)"
-            // title fragments: "processeurs/16", "Zen3 8C-16T jusqu'a", "BT5 WiFi5 USB3.2", "pas cher 24Go" (GOU-5026)
-            + "|URS[/-]\\d{1,2}|ZEN[1-5]\\d{1,2}C-\\d{1,2}T(?:JUSQU)?|BT\\dWIFI\\dE?USB\\d\\.\\d|CHER\\d{1,3}GO"
+            // title fragments: "cœurs/16" (the "œ" splits the token), "Zen3 8C-16T jusqu'a", "BT5 WiFi5 USB3.2",
+            // "pas cher 24Go" (GOU-5026)
+            + "|URS(?:/\\d{1,2}|-(?:12|16))|ZEN[1-5]\\d{1,2}C-\\d{1,2}T(?:JUSQU)?|BT\\dWIFI\\dE?USB\\d\\.\\d|CHER\\d{1,3}GO"
             // frequency, cores and threads, operating system
             + "|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d{1,2}C/\\d{1,2}T"
             + "|WIN(?:DOWS)?[- ]?(?:1[01]|[78])(?:[- ]?[A-Z]{1,8})?"

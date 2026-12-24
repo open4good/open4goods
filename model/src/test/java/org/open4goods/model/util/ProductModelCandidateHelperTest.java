@@ -280,7 +280,9 @@ class ProductModelCandidateHelperTest
             "X9-15P", "A315-54K-55YJ", "AG15-72P-5045", "S340-15API", "15IAN8", "16IRX10", "14-IIL", "PRO 14 PC14250",
             "EP2-08256", "ZGM-00012", "98N87ET", "MT645 G8", "RX16-6900HX", "CORE-M5", "CORE-X5", "N17C8SL512S/1", "BT5X0EA",
             "15.6-SERIES", "FHD-S240", "WIFI-C200", "4800MQX", "U5-SERIES", "X1P-SERIES",
-            // neighbours of the GOU-5026 tokens, read on production except the last line
+            // battery and test strips read in the open data, then neighbours of the GOU-5026 tokens, read on production
+            // except the last line
+            "MX420-1", "URS-14",
             "MX303FN/A", "MX313Y/A", "MX2J3Y/A", "MX570A", "BT5W9EA", "BT6S8EA", "BT8G0EA",
             "MX330-16IML", "2050-DDR5X1", "URSA-16", "X2P-42-100/4FR", "ZEN38C-16", "CHER24GO1", "5000MAHX2-FR");
 
