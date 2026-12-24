@@ -288,6 +288,47 @@ describe('ProductHero', () => {
     })
   })
 
+  it.each([
+    [
+      'the sub-category',
+      [
+        { title: 'Accueil', link: '/' },
+        { title: 'Téléviseurs', link: 'televiseurs' },
+        { title: '65 pouces', link: '/televiseurs/televiseur-65-pouces' },
+      ],
+      ['/', '/televiseurs', '/televiseurs/televiseur-65-pouces'],
+    ],
+    [
+      'the category without a sub-category',
+      [
+        { title: 'Accueil', link: '/' },
+        { title: 'Téléviseurs', link: '/televiseurs' },
+      ],
+      ['/', '/televiseurs'],
+    ],
+  ])(
+    'links every crumb, down to %s (GOU-5106)',
+    async (_, breadcrumbs, hrefs) => {
+      const { CategoryNavigationBreadcrumbs: _stub, ...otherStubs } = stubs
+      const wrapper = await mountSuspended(ProductHero, {
+        props: {
+          product: baseProduct,
+          breadcrumbs,
+          popularAttributes: [],
+          hasCategory: true,
+        },
+        global: { plugins: [createI18nInstance()], stubs: otherStubs },
+      })
+
+      const trail = wrapper.get('nav.product-hero__breadcrumbs')
+      expect(trail.findAll('li')).toHaveLength(hrefs.length)
+      expect(trail.findAll('a').map(link => link.attributes('href'))).toEqual(
+        hrefs
+      )
+      expect(trail.find('[aria-current]').exists()).toBe(false)
+    }
+  )
+
   it('renders correctly', async () => {
     const wrapper = await mountComponent()
 

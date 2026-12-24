@@ -4,10 +4,9 @@ import type {
   ProductDto,
   ProductSearchResponseDto,
   VerticalConfigFullDto,
-  VerticalSubCategoryDto,
 } from '~~/shared/api-client'
 import { CATEGORY_INITIAL_SORT } from '~/utils/_category-initial-sort'
-import { mergeFilterRequests } from '~/utils/_merge-filter-requests'
+import { findProductSubCategory } from '~/utils/_product-sub-category'
 import { buildFilterRequestFromCriteria } from '~/utils/_subset-to-filters'
 import {
   pickRelatedProducts,
@@ -22,13 +21,15 @@ export interface ProductRelatedLinks {
   products: RelatedProductLink[]
 }
 
+/** Site-root path: `verticalHomeUrl` comes without its leading slash ("televiseurs"). */
 const joinPath = (base: string, slug: string) =>
-  `${base.replace(/\/+$/, '')}/${slug.replace(/^\/+/, '')}`
+  `/${[base, slug].map(part => part.replace(/^\/+|\/+$/g, '')).join('/')}`
 
 /**
- * Resolves, during SSR, the main sub-category of a product (the first one whose filters
- * match it) and the products sharing it, so the product page links them with plain `<a>`.
- * Failures degrade to the vertical's best products: this block must never break the page.
+ * Resolves, during SSR, the most useful sub-category of a product, computed from its loaded
+ * attributes (no search, GOU-5106), and the products sharing it, so the product page links them
+ * with plain `<a>`. A failed search of the products only empties their list: the sub-category
+ * stays in the breadcrumb and this block never breaks the page.
  */
 export const useProductRelatedLinks = async (
   product: Ref<ProductDto | null | undefined>,
@@ -37,26 +38,30 @@ export const useProductRelatedLinks = async (
   const { $fetch: csrfFetch } = useNuxtApp()
   const { locale } = useI18n()
 
-  const search = async (
+  const searchNeighbours = async (
     verticalId: string,
-    filters: FilterRequestDto | undefined,
-    pageSize: number
+    filters: FilterRequestDto | undefined
   ) => {
-    const response = await csrfFetch<ProductSearchResponseDto>(
-      '/api/products/search',
-      {
-        method: 'POST',
-        query: { include: 'base,identity,names,scores' },
-        body: {
-          verticalId,
-          pageNumber: 0,
-          pageSize,
-          sort: CATEGORY_INITIAL_SORT,
-          filters,
-        },
-      }
-    )
-    return response.products?.data ?? []
+    try {
+      const response = await csrfFetch<ProductSearchResponseDto>(
+        '/api/products/search',
+        {
+          method: 'POST',
+          query: { include: 'base,identity,names,scores' },
+          body: {
+            verticalId,
+            pageNumber: 0,
+            pageSize: SEARCH_POOL_SIZE,
+            sort: CATEGORY_INITIAL_SORT,
+            filters,
+          },
+        }
+      )
+      return response.products?.data ?? []
+    } catch (error) {
+      console.error('[ProductPage] Failed to load related products.', error)
+      return []
+    }
   }
 
   const { data } = await useAsyncData<ProductRelatedLinks>(
@@ -64,61 +69,34 @@ export const useProductRelatedLinks = async (
     async () => {
       const verticalId = vertical.value?.id
       const gtin = product.value?.gtin
-      const empty: ProductRelatedLinks = { subCategory: null, products: [] }
       if (!verticalId || gtin == null) {
-        return empty
+        return { subCategory: null, products: [] }
       }
 
-      try {
-        const base = vertical.value?.verticalHomeUrl?.trim() ?? ''
-        const candidates = (vertical.value?.subCategories ?? []).filter(
-          (sub): sub is VerticalSubCategoryDto & { slug: string } =>
-            Boolean(sub.slug?.trim() && sub.activatedFilters?.length)
-        )
-        const gtinFilter: FilterRequestDto = {
-          filters: [{ field: 'gtin', operator: 'term', terms: [String(gtin)] }],
-        }
-        const subFilters = (sub: VerticalSubCategoryDto) =>
-          buildFilterRequestFromCriteria(sub.activatedFilters ?? [])
+      const base = vertical.value?.verticalHomeUrl?.trim() ?? ''
+      const main = findProductSubCategory(
+        vertical.value?.subCategories,
+        product.value?.attributes?.indexedAttributes
+      )
+      const neighbours = await searchNeighbours(
+        verticalId,
+        main
+          ? buildFilterRequestFromCriteria(main.activatedFilters ?? [])
+          : undefined
+      )
 
-        const memberships = await Promise.all(
-          candidates.map(async sub => {
-            try {
-              const hits = await search(
-                verticalId,
-                mergeFilterRequests(subFilters(sub), gtinFilter),
-                1
-              )
-              return hits.length > 0
-            } catch {
-              return false
-            }
-          })
-        )
-        const main = candidates.find((_, index) => memberships[index])
-
-        const neighbours = await search(
-          verticalId,
-          main ? subFilters(main) : undefined,
-          SEARCH_POOL_SIZE
-        )
-
-        return {
-          subCategory:
-            main && base
-              ? {
-                  title: main.h1Title?.trim() || main.slug,
-                  href: joinPath(base, main.slug),
-                }
-              : null,
-          products: toRelatedProductLinks(
-            pickRelatedProducts(neighbours, gtin),
-            locale.value
-          ),
-        }
-      } catch (error) {
-        console.error('[ProductPage] Failed to load related products.', error)
-        return empty
+      return {
+        subCategory:
+          main && base
+            ? {
+                title: main.h1Title?.trim() || main.slug,
+                href: joinPath(base, main.slug),
+              }
+            : null,
+        products: toRelatedProductLinks(
+          pickRelatedProducts(neighbours, gtin),
+          locale.value
+        ),
       }
     },
     { server: true, immediate: true }
