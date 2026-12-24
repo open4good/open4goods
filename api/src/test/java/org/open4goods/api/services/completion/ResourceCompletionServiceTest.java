@@ -499,6 +499,23 @@ class ResourceCompletionServiceTest {
     }
 
     @Test
+    void theMainImageOfACappedProductIsKeptAmongIdenticalFiles() throws Exception {
+        capImagesAt(5);
+        Product product = new Product(123L);
+        for (int i = 0; i < 30; i++) {
+            Resource copy = groupedImage("shop", "copy-" + i, 200, new float[] { 1.0f, 0.0f });
+            copy.setMd5("same");
+            product.getResources().add(copy);
+        }
+        Resource primary = product.getResources().stream().reduce((first, second) -> second).orElseThrow();
+        primary.getTags().add(ResourceTag.PRIMARY.toString());
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).containsExactly(primary);
+    }
+
+    @Test
     void underTheCapNothingIsRemovedAndTheCoverIsElectedAsBefore() throws Exception {
         capImagesAt(5);
         Product product = new Product(123L);
