@@ -260,6 +260,11 @@ technicalFilters:
 matchingIcecatCategoryIds:
   - 1331
 
+# Commercial glass washers (GOU-5008): Fnac files them under "PETIT MENAGER & CUISINE - LAVAGE", as real washing
+# machines. Same token in dishwasher.yml: Darty files them as dishwashers.
+excludingTokensFromCategoriesMatching:
+  - LAVE-VERRE PROFESSIONNEL
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:

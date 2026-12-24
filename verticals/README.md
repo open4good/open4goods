@@ -348,6 +348,21 @@ any `air-conditioner`), read in production the same day. All but one have a pric
 False positives of the new patterns on the titles of 4,408 EPREL-registered refrigerators and ovens: two cool boxes would
 leave without EPREL, no household appliance.
 
+**Commercial glass washers excluded (GOU-5008).** `... > EQUIPEMENT DE LAVAGE > LAVE-VERRE PROFESSIONNEL` is an excluding
+token of both `washing-machine` and `dishwasher`: Fnac files these machines under `PETIT MENAGER & CUISINE - LAVAGE`
+(listed by `washing-machine`, kept because real washing machines use it) and Darty as dishwashers, so excluding them from
+one vertical only could move them to the other. Replay of 2026-12-24 (production, connector) on every product indexed in
+one of the two verticals and every product of the category, with or without offers (15,024 products):
+
+| Vertical before | Products of the category | After | Other products that change |
+|---|---|---|---|
+| `washing-machine` | 33 | none | 0 |
+| `dishwasher` | 10 | none | 0 |
+| none | 251 | none | 0 |
+
+None of the 43 is registered in EPREL, and all their titles are commercial machines (Adler, MEC, Hendi, Casselin, Beko
+Professional...).
+
 ### Removing a dead feed key (GOU-2916)
 
 A `matchingCategories` key is a feed name. A product keeps the categories of the feeds that once described it, and

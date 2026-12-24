@@ -192,4 +192,20 @@ class ManoManoShortCategoriesTest {
 					.as("registered in EPREL").isEqualTo("dishwasher");
 		}
 	}
+
+	/** Commercial glass washers (GOU-5008): Fnac files them as washing machines, Darty as dishwashers. */
+	@Test
+	void professionalGlassWashersHaveNoVertical() {
+		String fnac = "PETIT MENAGER & CUISINE - LAVAGE";
+		String darty = "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE";
+		String chain = "ELECTROMENAGER > MATERIEL PROFESSIONNEL DE CUISINE > EQUIPEMENT DE LAVAGE > LAVE-VERRE PROFESSIONNEL";
+		String longFormat = "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | " + chain + " | LAVE-VERRE PROFESSIONNEL";
+		assertThat(classify(Map.of("Fnac FR", fnac), List.of())).isEqualTo("washing-machine");
+		assertThat(classify(Map.of("darty.com", darty), List.of())).isEqualTo("dishwasher");
+		for (String category : List.of(chain, longFormat)) {
+			assertThat(classify(Map.of("Fnac FR", fnac, MANOMANO, category), List.of())).isNull();
+			assertThat(classify(Map.of("darty.com", darty, MANOMANO, category), List.of())).isNull();
+			assertThat(classify(Map.of("Fnac FR", fnac, "darty.com", darty, MANOMANO, category), List.of())).isNull();
+		}
+	}
 }
