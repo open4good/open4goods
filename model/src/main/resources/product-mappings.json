@@ -351,6 +351,11 @@
                             "index": false,
                             "doc_values": false
                         },
+                        "market": {
+                            "type": "keyword",
+                            "index": false,
+                            "doc_values": false
+                        },
                         "price": {
                             "type": "double"
                         },

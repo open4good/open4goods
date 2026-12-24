@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.feedservice.service.UsedKeywordMatcher;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -94,6 +95,8 @@ public class FeedConfiguration {
          * sets the datasource default condition to OCCASION; a condition given by a feed line still wins.
          */
         private List<String> usedKeywords = new ArrayList<>(UsedKeywordMatcher.DEFAULT_KEYWORDS);
+        /** Market of the account (ADR 0025): locale of the API session and market of every feed read from it. */
+        private Market market = Market.FR;
 
         public String getCron() { return cron; }
         public void setCron(String cron) { this.cron = cron; }
@@ -103,6 +106,8 @@ public class FeedConfiguration {
         public void setCacheTtlDays(int cacheTtlDays) { this.cacheTtlDays = cacheTtlDays; }
         public List<String> getUsedKeywords() { return usedKeywords; }
         public void setUsedKeywords(List<String> usedKeywords) { this.usedKeywords = usedKeywords == null ? new ArrayList<>() : usedKeywords; }
+        public Market getMarket() { return market; }
+        public void setMarket(Market market) { this.market = Market.orDefault(market); }
     }
 
     public static class KwankoConfig {

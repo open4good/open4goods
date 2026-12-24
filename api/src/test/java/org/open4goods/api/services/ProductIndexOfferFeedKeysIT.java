@@ -22,6 +22,7 @@ import org.open4goods.api.services.productindex.GlobalReindexService;
 import org.open4goods.api.services.productindex.VerticalIndexCopier;
 import org.open4goods.api.services.productindex.VerticalIndexManager;
 import org.open4goods.api.services.productindex.VerticalIndexMappingFactory;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -315,6 +316,56 @@ class ProductIndexOfferFeedKeysIT {
                 .isEqualTo(InStock.INSTOCK);
     }
 
+    /** GOU-4370: the market of the offers is stored, and a product indexed before reads as France. */
+    @Test
+    void theMarketOfTheOffersIsStoredAndMissingReadsAsFrance() throws IOException {
+        // Indexes as before GOU-4370: the production mappings without price.minPrice.market
+        IndexOperations global = operations.indexOps(Product.class);
+        global.create(global.createSettings(), withoutMarket(global.createMapping()));
+        VerticalIndexMappingFactory before = new VerticalIndexMappingFactory() {
+            @Override
+            public Document mapping(VerticalConfig vertical) {
+                return withoutMarket(super.mapping(vertical));
+            }
+        };
+        assertThat(verticalManager(before).apply(vertical())).isEqualTo(VerticalIndexManager.Action.CREATED);
+        String offerBefore = "{\"datasourceName\": \"darty.com\", \"price\": 499.0, \"currency\": \"EUR\"}";
+        client.index(i -> i.index(Product.DEFAULT_REPO).id("1").withJson(new StringReader(
+                "{\"id\": 1, \"price\": {\"minPrice\": " + offerBefore + ", \"offers\": [" + offerBefore + "]}}")));
+        AggregatedPrice austrian = offer("mediamarkt.at", 519.0, FEED_C);
+        austrian.setMarket(Market.AT);
+        // Deploy the api first: until it has put the mapping, every write of a best offer is refused
+        assertThatThrownBy(() -> operations.save(product(2L, prices(austrian))))
+                .hasMessageContaining("dynamic introduction of [market] within [price.minPrice]");
+
+        // Next api startup: the field is added to both live indexes
+        assertThat(runner().applyMapping()).contains(Action.MAPPING_UPDATED);
+        assertThat(verticalManager(new VerticalIndexMappingFactory()).apply(vertical()))
+                .isEqualTo(VerticalIndexManager.Action.MAPPING_UPDATED);
+
+        // Full write, then the partial price update of the aggregation
+        ProductRepository repository = new ProductRepository(operations, List.of(VERTICAL));
+        repository.store(List.of(product(2L, prices(austrian)), product(3L, prices())));
+        ProductPartialUpdateHolder partial = new ProductPartialUpdateHolder(3L, VERTICAL);
+        partial.addChange(ProductPartialUpdateField.LAST_CHANGE, System.currentTimeMillis());
+        partial.addChange(ProductPartialUpdateField.PRICE, prices(austrian));
+        repository.bulkUpdateDocument(List.of(partial));
+
+        for (String index : List.of(Product.DEFAULT_REPO, concreteIndex(VerticalIndexManager.alias(VERTICAL)))) {
+            Property market = client.indices().getMapping(m -> m.index(index)).get(index).mappings().properties()
+                    .get("price").object().properties().get("minPrice").object().properties().get("market");
+            assertThat(market.keyword().index()).as(index).isFalse();
+        }
+        for (String id : List.of("2", "3")) {
+            AggregatedPrices read = operations.get(id, Product.class).getPrice();
+            assertThat(read.getMinPrice().getMarket()).as(id).isEqualTo(Market.AT);
+            assertThat(read.getOffers()).as(id).extracting(AggregatedPrice::getMarket).containsExactly(Market.AT);
+        }
+        AggregatedPrices readBefore = operations.get("1", Product.class).getPrice();
+        assertThat(readBefore.getMinPrice().getMarket()).isEqualTo(Market.FR);
+        assertThat(readBefore.getOffers()).extracting(AggregatedPrice::getMarket).containsExactly(Market.FR);
+    }
+
     @Test
     void aRestartDuringACleanReindexPutsTheFieldsOnTheNewIndex() throws IOException {
         // The global index of this release, and the new index made by a startup before it (lean, without the fields)
@@ -405,6 +456,14 @@ class ProductIndexOfferFeedKeysIT {
     private static Document withoutStockStatus(Document mapping) {
         Map<String, Object> minPrice = (Map<String, Object>) priceProperties(mapping).get("minPrice");
         assertThat(((Map<String, Object>) minPrice.get("properties")).remove("stockStatus")).isNotNull();
+        return mapping;
+    }
+
+    /** The mapping without {@code price.minPrice.market}, as before GOU-4370. */
+    @SuppressWarnings("unchecked")
+    private static Document withoutMarket(Document mapping) {
+        Map<String, Object> minPrice = (Map<String, Object>) priceProperties(mapping).get("minPrice");
+        assertThat(((Map<String, Object>) minPrice.get("properties")).remove("market")).isNotNull();
         return mapping;
     }
 

@@ -413,7 +413,7 @@ public class DataFragmentStoreService implements FragmentProgress {
 	 */
 	private void recordOfferActivity(DataFragment df) {
 		if (PriceAggregationService.isOffer(df)) {
-			offerActivityService.record(df.getDatasourceName(), df.getLastIndexationDate());
+			offerActivityService.record(df.getDatasourceName(), df.getMarket(), df.getLastIndexationDate());
 		}
 	}
 

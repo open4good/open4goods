@@ -857,6 +857,13 @@
       "defaultValue": "utm_source=google&utm_medium=css"
     },
     {
+      "name": "front.css.market",
+      "type": "org.open4goods.model.localization.Market",
+      "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",
+      "description": "Market whose offers count for the eligibility and are sent (ADR 0025).",
+      "defaultValue": "FR"
+    },
+    {
       "name": "front.css.content-language",
       "type": "java.lang.String",
       "sourceType": "org.open4goods.nudgerfrontapi.config.properties.CssProperties",

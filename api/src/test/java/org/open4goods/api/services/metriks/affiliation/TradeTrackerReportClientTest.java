@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.FakeHttp;
+import org.open4goods.model.localization.Market;
 
 /**
  * Tests {@link TradeTrackerReportClient} against anonymised SOAP responses.
@@ -65,7 +66,7 @@ class TradeTrackerReportClientTest {
                         conversion("2", "pending", "2026-10-16T09:00:00+02:00", "1.40", "EUR"),
                         conversion("3", "rejected", "2026-10-19T09:00:00+02:00", "5.00", "EUR"))
                 : conversions(conversion("4", "Accepted", "2026-10-20T09:00:00+02:00", "2,5", "EUR")));
-        TradeTrackerReportClient client = new TradeTrackerReportClient("12345", SECRET, http.client);
+        TradeTrackerReportClient client = new TradeTrackerReportClient("12345", SECRET, Market.FR, http.client);
 
         List<AffiliationReportTransaction> transactions = client.fetchTransactions(START, END, AffiliationMetriksService.ZONE);
 
@@ -80,6 +81,7 @@ class TradeTrackerReportClientTest {
                 "getConversionTransactions");
         assertThat(http.requests.get(0).uri().toString()).isEqualTo("https://ws.tradetracker.com/soap/affiliate");
         assertThat(body(http.requests.get(0))).contains("<customerID>12345</customerID>", "<passphrase>" + SECRET + "</passphrase>");
+        assertThat(body(http.requests.get(0))).contains("<locale>fr_FR</locale>");
         assertThat(body(http.requests.get(2))).contains("<registrationDateFrom>2026-09-24<", "<registrationDateTo>2026-10-22<");
     }
 
@@ -87,7 +89,7 @@ class TradeTrackerReportClientTest {
     void fetchTransactions_readsTheReferenceAsClickRefAndTheCampaignAsAdvertiser() throws Exception {
         FakeHttp http = http(SITES.replace("<item><ID>12</ID><name>site b</name></item>", ""),
                 site -> fixture("tradetracker-conversions.xml"));
-        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, http.client);
+        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, Market.FR, http.client);
 
         // an empty or absent reference is no click reference, without error
         assertThat(client.fetchTransactions(START, END, AffiliationMetriksService.ZONE)).containsExactly(
@@ -104,7 +106,7 @@ class TradeTrackerReportClientTest {
         FakeHttp http = http(SITES.replace("<item><ID>12</ID><name>site b</name></item>", ""),
                 site -> conversions(conversion("1", "accepted", "2026-10-16T10:00:00+02:00", "2.5", "USD"),
                         conversion("2", "accepted", "2026-10-22T10:00:00+02:00", "9", "EUR")));
-        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, http.client);
+        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, Market.FR, http.client);
 
         assertThat(client.fetchTransactions(START, END, AffiliationMetriksService.ZONE)).containsExactly(
                 new AffiliationReportTransaction(LocalDate.of(2026, 10, 16), AffiliationReportStatus.VALIDATED, new BigDecimal("2.5"), "USD"));
@@ -113,14 +115,14 @@ class TradeTrackerReportClientTest {
     @Test
     void fetchTransactions_zeroConversionsIsValid() throws Exception {
         FakeHttp http = http(SITES, site -> conversions());
-        assertThat(new TradeTrackerReportClient("1", SECRET, http.client)
+        assertThat(new TradeTrackerReportClient("1", SECRET, Market.FR, http.client)
                 .fetchTransactions(START, END, AffiliationMetriksService.ZONE)).isEmpty();
     }
 
     @Test
     void fetchTransactions_failsOnAnUnknownStatus() {
         FakeHttp http = http(SITES, site -> conversions(conversion("1", "Bloque", "2026-10-16T10:00:00+02:00", "2", "EUR")));
-        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, http.client)
+        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, Market.FR, http.client)
                 .fetchTransactions(START, END, AffiliationMetriksService.ZONE))
                 .isInstanceOf(AffiliationReportException.class).hasMessage("TradeTracker : statut inconnu : Bloque");
     }
@@ -129,7 +131,7 @@ class TradeTrackerReportClientTest {
     void fetchTransactions_failsWhenTheCommissionIsMissing() {
         FakeHttp http = http(SITES, site -> conversions(
                 "<item><ID>1</ID><transactionStatus>accepted</transactionStatus><registrationDate>2026-10-16T10:00:00+02:00</registrationDate></item>"));
-        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, http.client)
+        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, Market.FR, http.client)
                 .fetchTransactions(START, END, AffiliationMetriksService.ZONE))
                 .hasMessage("TradeTracker : commission incomplète (montant ou devise absent)");
     }
@@ -138,18 +140,18 @@ class TradeTrackerReportClientTest {
     void fetchTransactions_failsOnASoapFaultWithoutQuotingIt() {
         FakeHttp http = new FakeHttp(request -> response(200, envelope(
                 "<SOAP-ENV:Fault><faultcode>1</faultcode><faultstring>bad " + SECRET + "</faultstring></SOAP-ENV:Fault>")));
-        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, http.client)
+        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, Market.FR, http.client)
                 .fetchTransactions(START, END, AffiliationMetriksService.ZONE))
                 .hasMessage("TradeTracker : faute SOAP (authenticate)");
     }
 
     @Test
     void fetchTransactions_failsOnHttpErrorsAndUnreadableXml() {
-        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET,
+        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, Market.FR,
                 new FakeHttp(request -> response(500, "denied " + SECRET)).client)
                 .fetchTransactions(START, END, AffiliationMetriksService.ZONE))
                 .hasMessage("TradeTracker : HTTP 500 (authenticate)");
-        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET,
+        assertThatThrownBy(() -> new TradeTrackerReportClient("1", SECRET, Market.FR,
                 new FakeHttp(request -> response(200, "<html>maintenance")).client)
                 .fetchTransactions(START, END, AffiliationMetriksService.ZONE))
                 .hasMessage("TradeTracker : réponse XML illisible (authenticate)");
@@ -163,7 +165,7 @@ class TradeTrackerReportClientTest {
         }
         // an API ignoring offset answers the same page again: the duplicates must stop the loop
         FakeHttp http = http(SITES.replace("<item><ID>12</ID><name>site b</name></item>", ""), site -> conversions(full));
-        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, http.client);
+        TradeTrackerReportClient client = new TradeTrackerReportClient("1", SECRET, Market.FR, http.client);
 
         assertThat(client.fetchTransactions(START, END, AffiliationMetriksService.ZONE)).hasSize(TradeTrackerReportClient.PAGE_SIZE);
         assertThat(http.requests).hasSize(2 + 2);
@@ -171,8 +173,8 @@ class TradeTrackerReportClientTest {
 
     @Test
     void missingCredentials_namesBothProperties() {
-        assertThat(new TradeTrackerReportClient("", "", null).missingCredentials()).containsExactly(
+        assertThat(new TradeTrackerReportClient("", "", Market.FR, null).missingCredentials()).containsExactly(
                 "metriks.affiliation.tradetracker.customer-id", "metriks.affiliation.tradetracker.passphrase");
-        assertThat(new TradeTrackerReportClient("1", SECRET, null).missingCredentials()).isEmpty();
+        assertThat(new TradeTrackerReportClient("1", SECRET, Market.FR, null).missingCredentials()).isEmpty();
     }
 }

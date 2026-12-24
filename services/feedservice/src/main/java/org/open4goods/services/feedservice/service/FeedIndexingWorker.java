@@ -11,6 +11,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.Normalizer;
+import java.text.ParseException;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -37,6 +39,7 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.InStock;
@@ -392,6 +395,12 @@ public class FeedIndexingWorker implements Runnable {
 					&& !EURO_REPLACED_CODES.contains(code))
 			.collect(Collectors.toUnmodifiableSet());
 
+	/** Symbols of currencies other than the euro found in price texts. */
+	private static final Map<String, String> CURRENCY_SYMBOLS = Map.of("$", "USD", "\u00a3", "GBP", "\u00a5", "JPY");
+
+	/** A currency code or symbol in an upper case price text. */
+	private static final Pattern CURRENCY_IN_TEXT = Pattern.compile("(?<![A-Z])[A-Z]{3}(?![A-Z])|[$\u00a3\u00a5]");
+
 	/** Generic hint: a campaign name that announces used goods (see {@link UsedKeywordMatcher}). */
 	private UsedKeywordMatcher usedKeywordMatcher = new UsedKeywordMatcher(UsedKeywordMatcher.DEFAULT_KEYWORDS);
 
@@ -402,7 +411,7 @@ public class FeedIndexingWorker implements Runnable {
 
 	/**
 	 * Base of the offers skipped at ingestion: {@link UnknownConditionException} (a condition that is present but not
-	 * a known one) and {@link ForeignCurrencyException} (a price in another currency than the datasource one). A
+	 * a known one) and {@link ForeignCurrencyException} (a price in another currency than its market). A
 	 * skipped offer never reaches the completion service, which would give it the datasource default condition or
 	 * currency. No stack trace: feeds have millions of lines.
 	 */
@@ -420,7 +429,7 @@ public class FeedIndexingWorker implements Runnable {
 		}
 	}
 
-	/** Raised when an offer is priced in another currency than the datasource one: no conversion exists. */
+	/** Raised when an offer is priced in another currency than its market: no conversion exists (ADR 0025). */
 	static final class ForeignCurrencyException extends SkippedOfferException {
 
 		private static final long serialVersionUID = 1L;
@@ -656,8 +665,7 @@ public class FeedIndexingWorker implements Runnable {
 						DataFragment df = parseCsvLine(dsProperties, line, dsConfName, dedicatedLogger, feedLabel);
 
 						// Store the feed label (never the URL, which can carry an API key) as an attribute (for debug)
-						// TODO(p3,conf) : from conf
-						df.addAttribute("feed_url", feedLabel, "fr", null);
+						df.addAttribute("feed_url", feedLabel, languageCode(dsProperties), null);
 
 						dataFragmentIndexer.index(df, dsConfName);
 						offersIndexed++;
@@ -972,6 +980,7 @@ public class FeedIndexingWorker implements Runnable {
 	    dataFragment.setFragmentHashCode(item.hashCode());
 	    // Feed of the offer (GOU-4802): configuration name and URL label, never the URL, which can carry an API key
 	    dataFragment.setFeedKey(FeedKeys.fromLabel(datasourceConfigName, feedLabel));
+	    dataFragment.setMarket(config.getMarket());
 	    
 	    setAffiliatedUrl(dataFragment, item, config, dedicatedLogger);
 	    setUrl(dataFragment, item, config, dedicatedLogger, feedLabel);
@@ -979,7 +988,7 @@ public class FeedIndexingWorker implements Runnable {
 	    String merchantUrl = dataFragment.getUrl();
 	    trimUrlParameters(dataFragment, config);
 	    setPrice(dataFragment, item, config, dedicatedLogger);
-	    checkCurrency(item, config.getCsvDatasource());
+	    checkCurrency(dataFragment, item, config.getMarket());
 	    setNameAndTags(dataFragment, item, config);
 	    setAttributes(dataFragment, item, config, dedicatedLogger);
 	    setRating(dataFragment, item, config, dedicatedLogger);
@@ -1133,7 +1142,7 @@ public class FeedIndexingWorker implements Runnable {
 	 * @param config DataSourceProperties for configuration settings
 	 * @param logger Logger for logging information
 	 */
-	private void setPrice(DataFragment dataFragment, Map<String, String> item, DataSourceProperties config, Logger logger) {
+	private void setPrice(DataFragment dataFragment, Map<String, String> item, DataSourceProperties config, Logger logger) throws ForeignCurrencyException {
 	    CsvDataSourceProperties csvProperties = config.getCsvDatasource();
 	    Set<String> configuredPriceColumns = csvProperties.getPrice();
 	    Set<String> attemptedPriceColumns = new LinkedHashSet<>();
@@ -1167,67 +1176,92 @@ public class FeedIndexingWorker implements Runnable {
 	 * @param priceColumns candidate column names containing the price
 	 * @param config DataSourceProperties for configuration settings
 	 * @param logger Logger for logging information
+	 * @throws ForeignCurrencyException when the price states another currency than the market one
 	 */
-	private void trySetPriceFromColumns(DataFragment dataFragment, Map<String, String> item, Iterable<String> priceColumns, DataSourceProperties config, Logger logger) {
-	    CsvDataSourceProperties csvProperties = config.getCsvDatasource();
+	private void trySetPriceFromColumns(DataFragment dataFragment, Map<String, String> item, Iterable<String> priceColumns, DataSourceProperties config, Logger logger) throws ForeignCurrencyException {
 	    for (String priceColumn : priceColumns) {
-	        try {
-	            Price price = new Price();
-	            String value = getFromCsvRow(item, priceColumn);
-	            if (!StringUtils.isEmpty(value)) {
-	                price.setPriceValue(value, Locale.forLanguageTag(config.getLanguage().toUpperCase()));
-	                price.setCurrency(csvProperties.getCurrency());
-	                dataFragment.setPrice(price);
-	                // Delete from source
-	                removeFromSource(item, priceColumn);
-	                break;
-	            }
-	        } catch (Exception e) {
-	            handlePriceFallback(dataFragment, item, priceColumn, config, logger);
+	        String value = getFromCsvRow(item, priceColumn);
+	        if (StringUtils.isEmpty(value)) {
+	            continue;
 	        }
-	        if (null != dataFragment.getPrice() && null != dataFragment.getPrice().getPrice()) {
-	            break;
+	        try {
+	            readPrice(dataFragment, value, config);
+	            // Delete from source
+	            removeFromSource(item, priceColumn);
+	            return;
+	        } catch (ParseException e) {
+	            // A currency read without its price must not go to the price of the next column
+	            dataFragment.setPrice(null);
+	            logger.warn("No price read from column '{}' at {}", priceColumn, dataFragment.getUrl());
 	        }
 	    }
 	}
 
 	/**
-	 * Refuses an offer priced in another currency than the datasource one. No conversion exists: a GBP or USD price
-	 * must never be shown as euros. A blank or non ISO 4217 value does not count.
+	 * Reads a price with the currency its text states, that of the datasource otherwise
+	 * ({@link DataSourceProperties#effectiveCurrency()}). A number followed by words ({@code 12,90 EUR TTC}) gives
+	 * the number.
 	 *
-	 * @param item Map representing a CSV line
-	 * @param csvProperties CSV configuration holding the datasource currency
-	 * @throws ForeignCurrencyException when the row states another valid currency
+	 * @param dataFragment DataFragment to set the price
+	 * @param value price text
+	 * @param config DataSourceProperties for configuration settings
+	 * @throws ParseException when the text does not start with a price
+	 * @throws ForeignCurrencyException when the words around the number name another currency than the market one
 	 */
-	private void checkCurrency(Map<String, String> item, CsvDataSourceProperties csvProperties) throws ForeignCurrencyException {
+	private void readPrice(DataFragment dataFragment, String value, DataSourceProperties config) throws ParseException, ForeignCurrencyException {
+	    Locale locale = Locale.forLanguageTag(config.getLanguage().toUpperCase());
+	    try {
+	        dataFragment.setPriceAndCurrency(value, locale);
+	    } catch (ParseException e) {
+	        String marketCurrency = config.getMarket().currency().name();
+	        Matcher codes = CURRENCY_IN_TEXT.matcher(value.toUpperCase(Locale.ROOT));
+	        while (codes.find()) {
+	            String code = CURRENCY_SYMBOLS.getOrDefault(codes.group(), codes.group());
+	            if (ISO_CURRENCY_CODES.contains(code) && !code.equals(marketCurrency)) {
+	                throw new ForeignCurrencyException(code);
+	            }
+	        }
+	        Price price = new Price();
+	        price.setPriceValue(value, locale);
+	        dataFragment.setPrice(price);
+	    }
+	    if (dataFragment.getPrice().getCurrency() == null) {
+	        dataFragment.getPrice().setCurrency(config.effectiveCurrency());
+	    }
+	}
+
+	/**
+	 * Refuses an offer priced in another currency than its market (ADR 0025), whether the currency comes from the
+	 * price text, from the datasource settings or from a currency column. No conversion exists: a GBP or USD price
+	 * must never be shown as euros. A blank or non ISO 4217 column value does not count.
+	 *
+	 * @param dataFragment DataFragment whose price is set
+	 * @param item Map representing a CSV line
+	 * @param market market of the datasource
+	 * @throws ForeignCurrencyException when the price or the row states another valid currency
+	 */
+	private void checkCurrency(DataFragment dataFragment, Map<String, String> item, Market market) throws ForeignCurrencyException {
+	    if (dataFragment.hasPrice() && dataFragment.getPrice().getCurrency() != market.currency()) {
+	        throw new ForeignCurrencyException(dataFragment.getPrice().getCurrency().name());
+	    }
 	    String value = getFromCsvRow(item, DEFAULT_CURRENCY_COLUMNS);
-	    if (StringUtils.isBlank(value) || csvProperties.getCurrency() == null) {
+	    if (StringUtils.isBlank(value)) {
 	        return;
 	    }
 	    String code = value.trim().toUpperCase(Locale.ROOT);
 	    if ("\u20ac".equals(code) || "EURO".equals(code) || "EUROS".equals(code)) {
 	        code = "EUR";
 	    }
-	    if (ISO_CURRENCY_CODES.contains(code) && !code.equals(csvProperties.getCurrency().name())) {
+	    if (ISO_CURRENCY_CODES.contains(code) && !code.equals(market.currency().name())) {
 	        throw new ForeignCurrencyException(code);
 	    }
 	}
 
 	/**
-	 * Handles fallback mechanism for setting the price if the initial attempt fails.
-	 *
-	 * @param dataFragment DataFragment to set the price
-	 * @param item Map representing a CSV line
-	 * @param priceColumn Column name containing the price
-	 * @param config DataSourceProperties for configuration settings
-	 * @param logger Logger for logging information
+	 * @return the ISO 639-1 code of the datasource language, however it is written ({@code FR}, {@code fr_FR}: fr)
 	 */
-	private void handlePriceFallback(DataFragment dataFragment, Map<String, String> item, String priceColumn, DataSourceProperties config, Logger logger) {
-	    try {
-	        dataFragment.setPriceAndCurrency(getFromCsvRow(item, priceColumn), Locale.forLanguageTag(config.getLanguage().toUpperCase()));
-	    } catch (Exception e) {
-	        logger.warn("Error setting fallback price with setPriceAndCurrency() from column '{}' at {}", priceColumn, dataFragment.getUrl());
-	    }
+	private static String languageCode(DataSourceProperties config) {
+	    return Locale.forLanguageTag(config.getLanguage().trim().replace('_', '-')).getLanguage();
 	}
 
 	/**

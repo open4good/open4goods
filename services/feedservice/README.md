@@ -66,10 +66,16 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   `refurbished_from_name`). A line read `OCCASION` or `REFURBISHED` is left as it is.
 - **Condition from the campaign.** Without any condition nor such a name, and with a NEW default,
   on TradeTracker feeds only, the `utm_campaign` of the offer url (every occurrence; for a tracking link, its `u` / `url` target decoded up to twice) is matched against the used-goods keywords (`occasion_from_utm_campaign`, counted only for valid offers).
-- **Currency.** A row whose `currency` / `currency_code` / `devise` column holds a valid ISO 4217 code other than the
-  datasource currency is skipped (`skipped_foreign_currency`): no conversion exists. A blank or invalid value, a code
-  without fraction digits (XXX, XTS, XAU...) or a historic code replaced by the euro (FRF, DEM...) keeps the configured
-  currency; XPF, XOF, XAF and XCD are real foreign currencies.
+- **Market (GOU-4370, ADR 0025).** `market` of the datasource (`FR` by default, `AT`) goes to every offer read from it;
+  it is never guessed from the offer. The debug attribute `feed_url` carries the `language` of the datasource.
+  TradeTracker sources take `feed.providers.tradetracker.tradetracker.market` (default `FR`), which also gives the
+  locale of the SOAP account (`fr_FR`, `de_AT`).
+- **Currency.** The price takes the currency stated by its text (`12.99 EUR`, `12€99`, `$12.99`), otherwise the
+  `currency` of `csvDatasource`, otherwise `defaultCurrency`, otherwise the currency of the market. An offer whose price
+  is not in the currency of its market is skipped (`skipped_foreign_currency`): no conversion exists. So is a row whose
+  `currency` / `currency_code` / `devise` column holds another valid ISO 4217 code. A blank or invalid value, a code
+  without fraction digits (XXX, XTS, XAU...) or a historic code replaced by the euro (FRF, DEM...) in that column
+  changes nothing; XPF, XOF, XAF and XCD are real foreign currencies.
 - **Shopify exports (GOU-4853).** `Variant Price` and `Variant Barcode(s)` are default price and GTIN columns. The
   export has no currency column: the price takes the datasource currency (EUR for Kwanko). A row without price is
   reported by its column names, cut at 500 characters, never by its values.

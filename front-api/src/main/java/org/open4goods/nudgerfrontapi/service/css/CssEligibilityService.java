@@ -35,7 +35,7 @@ import org.springframework.util.StringUtils;
  * Tells whether a product can be sent to the Google CSS API, with one exclusion reason per failed rule (GOU-2080).
  * <p>
  * A product needs at least {@code front.css.min-merchant-domains} distinct merchant domains with a fresh offer
- * (offers read through {@link OfferFreshnessService}, domains resolved by
+ * (offers of the market {@code front.css.market} read through {@link OfferFreshnessService}, domains resolved by
  * {@link org.open4goods.nudgerfrontapi.service.MerchantDomainsService#domainResolver()}, so the registrable domain
  * and the affiliation networks exclusion are the rules of the merchant domains count), an image, a real title, a
  * valid GTIN and a canonical URL. Its headline offer, the one the top of the product page puts forward, must have a
@@ -177,7 +177,7 @@ public class CssEligibilityService {
      * @return the offers served by the product page ({@link OfferFreshnessService}), without price-less ones
      */
     public List<AggregatedPrice> usableOffers(Product product) {
-        AggregatedPrices fresh = offerFreshnessService.freshPrices(product);
+        AggregatedPrices fresh = offerFreshnessService.freshPrices(product, properties.getMarket());
         if (fresh == null) {
             return List.of();
         }
@@ -194,7 +194,7 @@ public class CssEligibilityService {
      * @return the headline offer, or null without fresh offer
      */
     public AggregatedPrice headlineOffer(Product product) {
-        return OfferFreshnessService.headlineOffer(offerFreshnessService.freshPrices(product));
+        return OfferFreshnessService.headlineOffer(offerFreshnessService.freshPrices(product, properties.getMarket()));
     }
 
     /**
@@ -207,7 +207,7 @@ public class CssEligibilityService {
      *         JSON-LD price range of the page summarises
      */
     public List<AggregatedPrice> headlineConditionOffers(Product product, AggregatedPrice headline) {
-        return OfferFreshnessService.headlineConditionOffers(offerFreshnessService.freshPrices(product), headline)
+        return OfferFreshnessService.headlineConditionOffers(offerFreshnessService.freshPrices(product, properties.getMarket()), headline)
                 .stream()
                 .filter(CssEligibilityService::isUsable)
                 .filter(offer -> !isOutOfStock(offer))

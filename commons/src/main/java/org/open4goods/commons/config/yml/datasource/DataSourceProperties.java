@@ -10,6 +10,7 @@ import java.util.Set;
 
 import org.open4goods.commons.model.constants.TimeConstants;
 import org.open4goods.model.attribute.ReferentielKey;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.ProductCondition;
 import org.slf4j.Logger;
@@ -132,6 +133,12 @@ public class DataSourceProperties {
 	 */
 	private String language = "FR";
 
+	/**
+	 * The market of every offer of the datasource (ADR 0025): one datasource, one market. A merchant selling in two
+	 * countries has two datasources. Independent of {@link #language}.
+	 */
+	private Market market = Market.FR;
+
 
 
 	/**
@@ -140,8 +147,8 @@ public class DataSourceProperties {
 	private String description;
 
 	/**
-	 * The default currency to use. Default value used if currency is not set from
-	 * extraction process
+	 * Currency of the prices that state none, when {@link CsvDataSourceProperties#getCurrency()} is not set
+	 * (see {@link #effectiveCurrency()})
 	 */
 	private Currency defaultCurrency;
 
@@ -397,6 +404,30 @@ public class DataSourceProperties {
 
 	public void setLanguage(final String language) {
 		this.language = language;
+	}
+
+	/**
+	 * @return the market of the offers of the datasource, never {@code null}
+	 */
+	public Market getMarket() {
+		return market;
+	}
+
+	public void setMarket(final Market market) {
+		this.market = Market.orDefault(market);
+	}
+
+	/**
+	 * Currency of a price whose text states none: that of the CSV settings, then the default currency of the
+	 * datasource, then that of its market.
+	 *
+	 * @return the currency, never {@code null}
+	 */
+	public Currency effectiveCurrency() {
+		if (csvDatasource != null && csvDatasource.getCurrency() != null) {
+			return csvDatasource.getCurrency();
+		}
+		return defaultCurrency != null ? defaultCurrency : market.currency();
 	}
 
 	public Currency getDefaultCurrency() {

@@ -14,6 +14,7 @@ import org.open4goods.commons.services.DataSourceConfigService;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
+import org.open4goods.model.localization.Market;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -153,6 +154,17 @@ class TradeTrackerFeedServiceTest
         assertThat(transaction.getCommissionAmount()).isEqualByComparingTo("6.03");
         assertThat(transaction.getCurrency()).isEqualTo("EUR");
         assertThat(transaction.getSubId()).isEqualTo("sub-1");
+    }
+
+    /** GOU-4370: the locale of the account follows its market, France by default. */
+    @Test
+    void marketOfTheProviderIsFranceByDefault()
+    {
+        FeedConfiguration.TradeTrackerConfig config = new FeedConfiguration.TradeTrackerConfig();
+
+        assertThat(config.getMarket().locale()).hasToString("fr_FR");
+        config.setMarket(Market.AT);
+        assertThat(config.getMarket().locale()).hasToString("de_AT");
     }
 
     private TradeTrackerFeedService buildService()

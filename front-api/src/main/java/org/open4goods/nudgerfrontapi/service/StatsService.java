@@ -16,6 +16,7 @@ import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.VerticalStatsDto;
 import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Market;
 import org.open4goods.nudgerfrontapi.model.stats.ActiveMerchantDomains;
 import org.open4goods.nudgerfrontapi.model.stats.AffiliationPartnersStats;
 import org.open4goods.nudgerfrontapi.service.opendata.OpenDataManifestService;
@@ -152,15 +153,15 @@ public class StatsService {
     }
 
     /**
-     * Read the distinct merchant domains count precomputed by {@link MerchantDomainsService}, next to the partners
+     * Read the distinct merchant domains count of France precomputed by {@link MerchantDomainsService}, next to the partners
      * count: unlike it, affiliation networks, merchants without an active offer and duplicate domains are left out.
      *
      * @return the dated count, or null when it has never been computed
      */
     private ActiveMerchantDomainsDto computeActiveMerchantDomains() {
-        ActiveMerchantDomains merchants = merchantDomainsService.current();
+        ActiveMerchantDomains merchants = merchantDomainsService.current(Market.FR);
         return merchants == null ? null
-                : new ActiveMerchantDomainsDto(merchants.count(), merchants.computedAt(), merchants.franceOnly());
+                : new ActiveMerchantDomainsDto(merchants.count(), merchants.computedAt(), merchants.marketOnly());
     }
 
     /**

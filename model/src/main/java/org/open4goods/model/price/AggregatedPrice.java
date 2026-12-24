@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.Locale;
 
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.util.TimeAgoFormatter;
@@ -44,6 +45,12 @@ public class AggregatedPrice extends Price {
 	 */
 	private String feedKey;
 
+	/**
+	 * Market of the offer (ADR 0025), copied from {@link DataFragment#getMarket()}: that of its source. An offer read
+	 * before the markets existed has none in the index and reads {@link Market#FR}. Stored in {@code _source} only.
+	 */
+	private Market market = Market.FR;
+
 	private String offerName;
 	private String url;
 	private Double compensation;
@@ -78,6 +85,7 @@ public class AggregatedPrice extends Price {
 	public AggregatedPrice(DataFragment df) {
 		datasourceName = df.getDatasourceName();
 		feedKey = df.getFeedKey();
+		market = df.getMarket();
 		url = df.affiliatedUrlIfPossible();
 		offerName = df.longestName();
 		setCurrency(df.getPrice().getCurrency());
@@ -189,6 +197,17 @@ public class AggregatedPrice extends Price {
 
 	public void setFeedKey(String feedKey) {
 		this.feedKey = feedKey;
+	}
+
+	/**
+	 * @return the market of the offer, never {@code null} (see {@link #market})
+	 */
+	public Market getMarket() {
+		return market;
+	}
+
+	public void setMarket(Market market) {
+		this.market = Market.orDefault(market);
 	}
 
 	public String getUrl() {

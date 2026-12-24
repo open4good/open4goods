@@ -6,8 +6,10 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
@@ -105,11 +107,27 @@ public class OfferFreshnessService {
      * @return filtered copy, or {@code null} when {@code prices} is {@code null}
      */
     public AggregatedPrices freshPrices(AggregatedPrices prices) {
+        return freshPrices(prices, offer -> true);
+    }
+
+    /**
+     * Copy the product prices keeping only the fresh offers of a market (ADR 0025), minimal price and conditions
+     * included. The histories and trends are those of the product: they are not split by market.
+     *
+     * @param product product to read, may be {@code null}
+     * @param market  market of the offers to keep
+     * @return filtered copy, or {@code null} when the product has no prices
+     */
+    public AggregatedPrices freshPrices(Product product, Market market) {
+        return product == null ? null : freshPrices(product.getPrice(), offer -> offer.getMarket() == market);
+    }
+
+    private AggregatedPrices freshPrices(AggregatedPrices prices, Predicate<AggregatedPrice> kept) {
         if (prices == null) {
             return null;
         }
         Set<AggregatedPrice> offers = prices.getOffers() == null ? Set.of()
-                : prices.getOffers().stream().filter(this::isFresh).collect(Collectors.toSet());
+                : prices.getOffers().stream().filter(this::isFresh).filter(kept).collect(Collectors.toSet());
 
         AggregatedPrices fresh = new AggregatedPrices();
         fresh.setOffers(offers);

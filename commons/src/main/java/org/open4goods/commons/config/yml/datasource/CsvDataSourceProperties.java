@@ -183,7 +183,7 @@ public class CsvDataSourceProperties {
 
 
 	/**
-	 * The currency, as static expression
+	 * Currency of the prices that state none; when not set, see {@link DataSourceProperties#effectiveCurrency()}
 	 */
 	protected org.open4goods.model.price.Currency currency;
 

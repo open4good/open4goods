@@ -21,6 +21,7 @@ import java.util.Set;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
+import org.open4goods.model.localization.Market;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -57,29 +58,32 @@ public class TradeTrackerReportClient extends AbstractAffiliationReportClient {
 
     static final String CUSTOMER_ID_PROPERTY = "metriks.affiliation.tradetracker.customer-id";
     static final String PASSPHRASE_PROPERTY = "metriks.affiliation.tradetracker.passphrase";
+    static final String MARKET_PROPERTY = "metriks.affiliation.tradetracker.market";
     static final String SOAP_ENDPOINT = "https://ws.tradetracker.com/soap/affiliate";
     static final int PAGE_SIZE = 500;
     /** Safety cap on the number of pages read per site. */
     static final int MAX_PAGES = 50;
-    private static final String LOCALE = "fr_FR";
 
     private final String customerId;
     private final String passphrase;
+    private final Market market;
 
     @Autowired
     public TradeTrackerReportClient(@Value("${" + CUSTOMER_ID_PROPERTY + ":}") String customerId,
-            @Value("${" + PASSPHRASE_PROPERTY + ":}") String passphrase) {
-        this(customerId, passphrase, HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
+            @Value("${" + PASSPHRASE_PROPERTY + ":}") String passphrase,
+            @Value("${" + MARKET_PROPERTY + ":FR}") Market market) {
+        this(customerId, passphrase, market, HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
                 .cookieHandler(new CookieManager()).build());
     }
 
     /**
      * Package-private constructor allowing tests to inject a fake {@link HttpClient}.
      */
-    TradeTrackerReportClient(String customerId, String passphrase, HttpClient httpClient) {
+    TradeTrackerReportClient(String customerId, String passphrase, Market market, HttpClient httpClient) {
         super(httpClient);
         this.customerId = customerId == null ? "" : customerId.trim();
         this.passphrase = passphrase == null ? "" : passphrase.trim();
+        this.market = market;
     }
 
     @Override
@@ -106,7 +110,7 @@ public class TradeTrackerReportClient extends AbstractAffiliationReportClient {
     public List<AffiliationReportTransaction> fetchTransactions(LocalDate startDate, LocalDate endDate, ZoneId zone)
             throws AffiliationReportException {
         call("authenticate", "<customerID>" + escape(customerId) + "</customerID><passphrase>" + escape(passphrase)
-                + "</passphrase><sandbox>false</sandbox><locale>" + LOCALE + "</locale><demo>false</demo>");
+                + "</passphrase><sandbox>false</sandbox><locale>" + market.locale() + "</locale><demo>false</demo>");
 
         List<String> siteIds = new ArrayList<>();
         for (Element site : container(call("getAffiliateSites", "<options><limit>" + PAGE_SIZE + "</limit></options>"),
