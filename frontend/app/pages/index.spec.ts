@@ -732,8 +732,8 @@ describe('Home page', () => {
       useRuntimeConfig().public.homeV2Enabled = false
     })
 
-    it('is off by default', () => {
-      expect(defaultHomeV2Enabled).toBe(false)
+    it('is on by default', () => {
+      expect(defaultHomeV2Enabled).toBe(true)
     })
 
     it('off: current page, without banner nor assistant section, photo and highlights unchanged', async () => {
