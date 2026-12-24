@@ -72,6 +72,12 @@ const ROUTES = [
     siteRoute: '/api/products/8718863046678',
   },
   {
+    // Neither Nudger text nor merchant description (tests/ci/product-ssr-payload.spec.ts, GOU-5105).
+    file: 'product-dishwasher-no-text.json',
+    route: '/products/7333394156125',
+    siteRoute: '/api/products/7333394156125',
+  },
+  {
     // Counts of the search banner meta line (tests/ci/page-matrix.spec.ts, GOU-3887).
     file: 'stats-categories.json',
     route: '/stats/categories',

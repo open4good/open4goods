@@ -133,3 +133,59 @@ test('the time an offer was read is the same on the server and in a browser of a
   expect(hydrationMessages).toEqual([])
   await context.close()
 })
+
+test.describe('the "Description" block of the server HTML (GOU-5105)', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('is the Nudger text alone when there is one', async ({ page }) => {
+    const { body } = JSON.parse(
+      readFileSync(
+        new URL('./fixtures/product-tv.json', import.meta.url),
+        'utf8'
+      )
+    ) as {
+      body: {
+        names: { factualSummary: { text: string } }
+        datasources: { descriptions: Record<string, string> }
+      }
+    }
+    // The product also has merchant descriptions: they give way to the Nudger text.
+    expect(Object.keys(body.datasources.descriptions)).toContain('icecat.biz')
+
+    await page.goto(PRODUCT_PATH)
+    await expect(
+      page.getByRole('heading', { name: 'Description', exact: true, level: 2 })
+    ).toHaveCount(1)
+    const block = page.locator('.product-descriptions')
+    await expect(block).toHaveCount(1)
+    await expect(block.locator('p')).toHaveText(body.names.factualSummary.text)
+    await expect(block).not.toContainText('icecat.biz')
+  })
+
+  test('is the merchant descriptions without Nudger text', async ({ page }) => {
+    await page.goto(
+      '/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s'
+    )
+    const block = page.locator('.product-descriptions')
+    await expect(block).toHaveCount(1)
+    await expect(block.getByRole('heading', { level: 2 })).toHaveText(
+      'Description'
+    )
+    await expect(block.getByRole('tab')).toHaveText('icecat.biz')
+    await expect(block.locator('.product-descriptions__body')).toContainText(
+      'Electrolux E62LB200S'
+    )
+  })
+
+  test('is absent without any text', async ({ page }) => {
+    const response = await page.goto(
+      '/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168'
+    )
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1')).toContainText('E62LC100S')
+    await expect(page.locator('.product-descriptions')).toHaveCount(0)
+    await expect(
+      page.getByRole('heading', { name: 'Description', exact: true })
+    ).toHaveCount(0)
+  })
+})

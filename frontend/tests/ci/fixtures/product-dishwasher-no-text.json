@@ -1,0 +1,5001 @@
+{
+  "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
+  "route": "/products/7333394156125",
+  "source": "https://nudger.fr/api/products/7333394156125",
+  "body": {
+    "gtin": 7333394156125,
+    "slug": "7333394156125-lave-vaisselle-electrolux-e62lc100s911572168",
+    "fullSlug": "/lave-vaisselles/7333394156125-lave-vaisselle-electrolux-e62lc100s911572168",
+    "base": {
+      "gtin": 7333394156125,
+      "creationDate": 1789524477315,
+      "lastChange": 1798067150157,
+      "vertical": "dishwasher",
+      "externalIds": {
+        "mpn": [],
+        "sku": [
+          "45995745415",
+          "AADPV71869-4365006692",
+          "46120808353",
+          "AADPV71869-4380144642",
+          "46121174896",
+          "46144209691",
+          "AADPV71869-4409931151",
+          "47170988672",
+          "47171190008"
+        ]
+      },
+      "googleTaxonomyId": 680,
+      "excluded": false,
+      "excludedCauses": [],
+      "gtinInfo": {
+        "upcType": "GTIN_13",
+        "countryCode": "SE",
+        "countryName": "Suède",
+        "countryFlagUrl": "/images/flags/se.webp"
+      },
+      "coverImagePath": "https://static.nudger.fr/images/lave-vaisselle-integrable-electrolux-capteur-de-proprete-de-leau-programme-automatique-depart-differe_1572904223398134138.webp",
+      "bestName": "ELECTROLUX E62LC100S 911572168",
+      "ecoscoreValue": 11.872752635219946,
+      "indexable": true
+    },
+    "identity": {
+      "brand": "ELECTROLUX",
+      "brandSlug": "electrolux",
+      "model": "E62LC100S 911572168",
+      "bestName": "ELECTROLUX E62LC100S 911572168",
+      "randomModel": "E62LC100S",
+      "shortestModel": "E62LC100S 911572168",
+      "akaModels": [
+        "E62LC100S"
+      ],
+      "akaBrandsByDatasource": {
+        "cdiscount.com": "ELECTROLUX"
+      },
+      "akaBrands": []
+    },
+    "names": {
+      "displayName": "ELECTROLUX E62LC100S 911572168",
+      "cardName": "ELECTROLUX E62LC100S 911572168",
+      "pageTitle": "ELECTROLUX E62LC100S",
+      "seoName": "ELECTROLUX E62LC100S 911572168",
+      "metaTitle": "Electrolux E62LC100S : lave-vaisselle – avis, prix et impact",
+      "metaDescription": "Electrolux E62LC100S, lave-vaisselle : score impact 11,9/20, 13 couverts, 44 dB, Encastrable, prix : 788,02 €. Comparez les offres sur Nudger."
+    },
+    "attributes": {
+      "referentialAttributes": {
+        "GTIN": "7333394156125",
+        "MODEL": "E62LC100S 911572168",
+        "BRAND": "ELECTROLUX"
+      },
+      "indexedAttributes": {
+        "WATER_CONSUMPTION": {
+          "name": "Consommation d'eau par cycle",
+          "value": "9.9",
+          "numericValue": 9.9,
+          "sourcing": {
+            "bestValue": "9.9",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "9.9",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "WATERCONS"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "ENERGY_CONSUMPTION_100_CYCLES": {
+          "name": "Consommation d'énergie pour 100 cycles",
+          "value": "74",
+          "numericValue": 74,
+          "sourcing": {
+            "bestValue": "74",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "74",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCONS100"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "DRYINGPERFORMANCEINDEXV2": {
+          "name": "Indice de performance de séchage",
+          "value": "1.061",
+          "numericValue": 1.061,
+          "sourcing": {
+            "bestValue": "1.061",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "1.061",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DRYINGPERFORMANCEINDEXV2"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "POWERDELAYSTART": {
+          "name": "Consommation en départ différé",
+          "value": "4",
+          "numericValue": 4,
+          "sourcing": {
+            "bestValue": "4",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "4",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERDELAYSTART"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "NOISE_LEVEL": {
+          "name": "Niveau sonore",
+          "value": "44",
+          "numericValue": 44,
+          "sourcing": {
+            "bestValue": "44",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "44",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "NOISE"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "NOISE_CLASS": {
+          "name": "Classe sonore",
+          "value": "B",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "B",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "B",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "NOISECLASS"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false,
+          "label": "B"
+        },
+        "ENERGY_EFFICIENCY_INDEX": {
+          "name": "Indice d'efficacité énergétique",
+          "value": "43.9",
+          "numericValue": 43.9,
+          "sourcing": {
+            "bestValue": "43.9",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "43.9",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYEFFICIENCYINDEX"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "WIDTH": {
+          "name": "Largeur",
+          "value": "60",
+          "numericValue": 60,
+          "sourcing": {
+            "bestValue": "60",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "60",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIMENSIONWIDTH"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "HEIGHT": {
+          "name": "Hauteur",
+          "value": "82",
+          "numericValue": 82,
+          "sourcing": {
+            "bestValue": "82",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "82",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIMENSIONHEIGHT"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "POWER_CONSUMPTION_OFF": {
+          "name": "Consommation électrique (arrêt/veille)",
+          "value": "0.5",
+          "numericValue": 0.5,
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWEROFFMODE"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "CLEANINGPERFORMANCEINDEXV2": {
+          "name": "Indice de performance de lavage",
+          "value": "1.121",
+          "numericValue": 1.121,
+          "sourcing": {
+            "bestValue": "1.121",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "1.121",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "CLEANINGPERFORMANCEINDEXV2"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "POWER_CONSUMPTION_STANDBY": {
+          "name": "Consommation en veille",
+          "value": "0.5",
+          "numericValue": 0.5,
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSTANDBYMODE"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "INSTALLATION_TYPE": {
+          "name": "Type de pose",
+          "value": "BUILT_IN",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "BUILT_IN",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "BUILT_IN",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "TYPE"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false,
+          "label": "Encastrable"
+        },
+        "COLOR": {
+          "name": "Couleur",
+          "value": "WHITE",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "WHITE",
+            "sources": [
+              {
+                "datasourceName": "cdiscount.com",
+                "value": "Blanc",
+                "language": "fr",
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "MERCHANT",
+            "date": 1798067147900,
+            "confidence": null
+          },
+          "unverified": false,
+          "label": "Blanc"
+        },
+        "REPAIRABILITY_INDEX": {
+          "name": "Indice de réparabilité",
+          "value": "8.5",
+          "numericValue": 8.5,
+          "sourcing": {
+            "bestValue": "8.5",
+            "sources": [
+              {
+                "datasourceName": "fr-indice-reparabilite",
+                "value": "8.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "REPAIRABILITY_INDEX"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "REGISTRY:fr-indice-reparabilite",
+            "date": 1797392707682,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "DEPTH": {
+          "name": "Profondeur",
+          "value": "55",
+          "numericValue": 55,
+          "sourcing": {
+            "bestValue": "55",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "55",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIMENSIONDEPTH"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        },
+        "CLASSE_ENERGY": {
+          "name": "Classe énergétique",
+          "value": "C",
+          "numericValue": null,
+          "sourcing": {
+            "bestValue": "C",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "C",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASS"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false,
+          "label": "C"
+        },
+        "PLACE_SETTINGS": {
+          "name": "Nombre de couverts",
+          "value": "13",
+          "numericValue": 13,
+          "sourcing": {
+            "bestValue": "13",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "13",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "RATEDCAPACITY"
+              }
+            ],
+            "conflicts": false
+          },
+          "provenance": {
+            "sourceClass": "EPREL",
+            "date": 1798032237382,
+            "confidence": null
+          },
+          "unverified": false
+        }
+      },
+      "classifiedAttributes": [],
+      "allAttributes": {
+        "COLOUR": {
+          "name": "COLOUR",
+          "value": "WHITE",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "WHITE",
+            "sources": [
+              {
+                "datasourceName": "cdiscount.com",
+                "value": "Blanc",
+                "language": "fr",
+                "icecatTaxonomyId": null,
+                "name": "COLOUR"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "STORE_PRICE": {
+          "name": "STORE_PRICE",
+          "value": "778.02",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "778.02",
+            "sources": [
+              {
+                "datasourceName": "cdiscount.com",
+                "value": "778.02",
+                "language": "fr",
+                "icecatTaxonomyId": null,
+                "name": "STORE_PRICE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DIMENSIONHEIGHT": {
+          "name": "DIMENSIONHEIGHT",
+          "value": "82",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "82",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "82",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIMENSIONHEIGHT"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NOISE": {
+          "name": "NOISE",
+          "value": "44",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "44",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "44",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "NOISE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERSTANDBYMODE": {
+          "name": "POWERSTANDBYMODE",
+          "value": "0.5",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERSTANDBYMODE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSRANGE": {
+          "name": "ENERGYCLASSRANGE",
+          "value": "A_G",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "A_G",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "A_G",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSRANGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "WEBLINKSUPPLIER": {
+          "name": "WEBLINKSUPPLIER",
+          "value": "https://support.electroluxgroup.eu/external/PISlink/Products/911572168",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "https://support.electroluxgroup.eu/external/PISlink/Products/911572168",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "https://support.electroluxgroup.eu/external/PISlink/Products/911572168",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "WEBLINKSUPPLIER"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "PROGRAMMEDURATION": {
+          "name": "PROGRAMMEDURATION",
+          "value": "240",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "240",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "240",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "PROGRAMMEDURATION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "EXPORTDATETS": {
+          "name": "EXPORTDATETS",
+          "value": "1780502971588",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "1780502971588",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "1780502971588",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "EXPORTDATETS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCONS": {
+          "name": "ENERGYCONS",
+          "value": "0.735",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "0.735",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.735",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCONS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DIMENSIONWIDTH": {
+          "name": "DIMENSIONWIDTH",
+          "value": "60",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "60",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "60",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIMENSIONWIDTH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "GUARANTEEDURATION": {
+          "name": "GUARANTEEDURATION",
+          "value": "0",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "0",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "GUARANTEEDURATION"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWEROFFMODE": {
+          "name": "POWEROFFMODE",
+          "value": "0.5",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "0.5",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "0.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWEROFFMODE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "RATEDCAPACITY": {
+          "name": "RATEDCAPACITY",
+          "value": "13",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "13",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "13",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "RATEDCAPACITY"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASS": {
+          "name": "ENERGYCLASS",
+          "value": "C",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "C",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "C",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "POWERDELAYSTART": {
+          "name": "POWERDELAYSTART",
+          "value": "4",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "4",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "4",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "POWERDELAYSTART"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "WATERCONS": {
+          "name": "WATERCONS",
+          "value": "9.9",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "9.9",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "9.9",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "WATERCONS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ISENERGYSMARTAPPLIANCE": {
+          "name": "ISENERGYSMARTAPPLIANCE",
+          "value": "false",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "false",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "false",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ISENERGYSMARTAPPLIANCE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DRYINGPERFORMANCEINDEXV2": {
+          "name": "DRYINGPERFORMANCEINDEXV2",
+          "value": "1.061",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "1.061",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "1.061",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DRYINGPERFORMANCEINDEXV2"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCONS100": {
+          "name": "ENERGYCONS100",
+          "value": "74",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "74",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "74",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCONS100"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSIMAGEWITHSCALE": {
+          "name": "ENERGYCLASSIMAGEWITHSCALE",
+          "value": "C-Left-LightGreen-WithAGScale.svg",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "C-Left-LightGreen-WithAGScale.svg",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "C-Left-LightGreen-WithAGScale.svg",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSIMAGEWITHSCALE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "NOISECLASS": {
+          "name": "NOISECLASS",
+          "value": "B",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "B",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "B",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "NOISECLASS"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "CLEANINGPERFORMANCEINDEXV2": {
+          "name": "CLEANINGPERFORMANCEINDEXV2",
+          "value": "1.121",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "1.121",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "1.121",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "CLEANINGPERFORMANCEINDEXV2"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYCLASSIMAGE": {
+          "name": "ENERGYCLASSIMAGE",
+          "value": "C-Left-LightGreen-WithAGScale.svg",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "C-Left-LightGreen-WithAGScale.svg",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "C-Left-LightGreen-WithAGScale.svg",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYCLASSIMAGE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "ENERGYEFFICIENCYINDEX": {
+          "name": "ENERGYEFFICIENCYINDEX",
+          "value": "43.9",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "43.9",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "43.9",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "ENERGYEFFICIENCYINDEX"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "TYPE": {
+          "name": "TYPE",
+          "value": "BUILT_IN",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "BUILT_IN",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "BUILT_IN",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "TYPE"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "DIMENSIONDEPTH": {
+          "name": "DIMENSIONDEPTH",
+          "value": "55",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "55",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "55",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "DIMENSIONDEPTH"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "AVAILABILITYINEUEEACOUNTRIES": {
+          "name": "AVAILABILITYINEUEEACOUNTRIES",
+          "value": "ALL",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "ALL",
+            "sources": [
+              {
+                "datasourceName": "eprel",
+                "value": "ALL",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "AVAILABILITYINEUEEACOUNTRIES"
+              }
+            ],
+            "conflicts": false
+          }
+        },
+        "REPAIRABILITY_INDEX": {
+          "name": "REPAIRABILITY_INDEX",
+          "value": "8.5",
+          "icecatTaxonomyIds": [],
+          "sourcing": {
+            "bestValue": "8.5",
+            "sources": [
+              {
+                "datasourceName": "fr-indice-reparabilite",
+                "value": "8.5",
+                "language": "und",
+                "icecatTaxonomyId": null,
+                "name": "REPAIRABILITY_INDEX"
+              }
+            ],
+            "conflicts": false
+          }
+        }
+      }
+    },
+    "resources": {
+      "images": [
+        {
+          "url": "https://static.nudger.fr/images/lave-vaisselle-integrable-electrolux-capteur-de-proprete-de-leau-programme-automatique-depart-differe_1572904223398134138.webp",
+          "mimeType": "image/webp",
+          "originalUrl": "https://static.nudger.fr/images/lave-vaisselle-integrable-electrolux-capteur-de-proprete-de-leau-programme-automatique-depart-differe_1572904223398134138.jpg",
+          "originalMimeType": "image/jpeg",
+          "timeStamp": 1789590879370,
+          "cacheKey": "1572904223398134138",
+          "evicted": false,
+          "processed": true,
+          "status": null,
+          "fileSize": 20064,
+          "fileName": "lave-vaisselle-integrable-electrolux-capteur-de-proprete-de-leau-programme-automatique-depart-differe",
+          "extension": "jpg",
+          "md5": "ef7ed0d2b3eb96981bb9baa33617f967",
+          "resourceType": "IMAGE",
+          "height": 700,
+          "width": 700,
+          "group": 0,
+          "datasourceName": "cdiscount.com",
+          "tags": [],
+          "hardTags": []
+        }
+      ],
+      "videos": [],
+      "pdfs": [],
+      "coverImagePath": "https://static.nudger.fr/images/lave-vaisselle-integrable-electrolux-capteur-de-proprete-de-leau-programme-automatique-depart-differe_1572904223398134138.webp",
+      "externalCover": "https://www.cdiscount.com/pdt2/8/6/9/1/700x700/aadpv71869/rw/lave-vaisselle-intgrable--.jpg"
+    },
+    "datasources": {
+      "datasourceCodes": {
+        "cdiscount.com": 1318123275,
+        "icecat.biz": 1792192154492,
+        "eprel": 1798032237382,
+        "fr-indice-reparabilite": 158490577
+      },
+      "descriptions": {},
+      "favicons": {},
+      "sources": [
+        {
+          "name": "cdiscount.com",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "eprel",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        },
+        {
+          "name": "fr-indice-reparabilite",
+          "portalUrl": "https://www.data.gouv.fr/datasets/66e93c3609e8e1084058b1b4",
+          "license": "Licence Ouverte 2.0",
+          "licenseUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+          "attribution": "Données des producteurs, consolidées par data.gouv.fr",
+          "recordUrl": "https://www.data.gouv.fr/datasets/6a6ca39131a98d09e22070f1",
+          "sourceUpdatedAt": 1785504658223,
+          "retrievedAt": 1797392707682
+        },
+        {
+          "name": "icecat.biz",
+          "portalUrl": null,
+          "license": null,
+          "licenseUrl": null,
+          "attribution": null,
+          "recordUrl": null,
+          "sourceUpdatedAt": null,
+          "retrievedAt": null
+        }
+      ]
+    },
+    "scores": {
+      "scores": {
+        "WATER_CONSUMPTION": {
+          "id": "WATER_CONSUMPTION",
+          "name": "Consommation d'eau",
+          "description": "La consommation d'eau par cycle de lavage",
+          "virtual": false,
+          "value": 9.9,
+          "absolute": {
+            "min": 1.9,
+            "max": 12.9,
+            "avg": 9.549488591660056,
+            "count": 1271,
+            "sum": 12137.399999999932,
+            "stdDev": 1.141753578206944,
+            "value": 9.9
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.772262356054597,
+            "count": 1271,
+            "sum": 12137.399999999932,
+            "stdDev": 1.141753578206944,
+            "value": 1.9090909090909087
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 346,
+          "percent": 38,
+          "on20": 8,
+          "absoluteValue": "9.9",
+          "relativeValue": "1.9",
+          "letter": "D"
+        },
+        "ENERGY_CONSUMPTION_100_CYCLES": {
+          "id": "ENERGY_CONSUMPTION_100_CYCLES",
+          "name": "Consommation d'énergie (100 cycles)",
+          "description": "La consommation d'énergie pour 100 cycles de lavage",
+          "virtual": false,
+          "value": 74,
+          "absolute": {
+            "min": 28,
+            "max": 104,
+            "avg": 72.70783847980998,
+            "count": 1263,
+            "sum": 91830,
+            "stdDev": 13.961523657315064,
+            "value": 74
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.5,
+            "count": 1263,
+            "sum": 91830,
+            "stdDev": 13.961523657315064,
+            "value": 2.384310485024229
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 693,
+          "percent": 48,
+          "on20": 10,
+          "absoluteValue": "74",
+          "relativeValue": "2.4",
+          "letter": "C"
+        },
+        "NOISE_LEVEL": {
+          "id": "NOISE_LEVEL",
+          "name": "Niveau sonore",
+          "virtual": false,
+          "value": 44,
+          "absolute": {
+            "min": 37,
+            "max": 58,
+            "avg": 44.293887147335425,
+            "count": 1276,
+            "sum": 56519,
+            "stdDev": 2.80935410192851,
+            "value": 44
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 1.736639796984625,
+            "count": 1276,
+            "sum": 56519,
+            "stdDev": 2.80935410192851,
+            "value": 3.3333333333333335
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 670,
+          "percent": 67,
+          "on20": 13,
+          "absoluteValue": "44",
+          "relativeValue": "3.3",
+          "letter": "B"
+        },
+        "ENERGY_EFFICIENCY_INDEX": {
+          "id": "ENERGY_EFFICIENCY_INDEX",
+          "name": "Indice d'efficacité énergétique",
+          "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+          "virtual": false,
+          "value": 43.9,
+          "absolute": {
+            "min": 16,
+            "max": 61.9,
+            "avg": 44.80296000000078,
+            "count": 1250,
+            "sum": 56003.70000000097,
+            "stdDev": 8.487741704265513,
+            "value": 43.9
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.2264053156147474,
+            "count": 1250,
+            "sum": 56003.70000000097,
+            "stdDev": 8.487741704265513,
+            "value": 2.9235880398671097
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 684,
+          "percent": 58,
+          "on20": 12,
+          "absoluteValue": "43.9",
+          "relativeValue": "2.9",
+          "letter": "C"
+        },
+        "POWER_CONSUMPTION_OFF": {
+          "id": "POWER_CONSUMPTION_OFF",
+          "name": "Consommation électrique (arrêt)",
+          "description": "La consommation électrique à l'arrêt, ou en veille",
+          "virtual": false,
+          "value": 0.5,
+          "absolute": {
+            "min": 0,
+            "max": 0.5,
+            "avg": 0.44419397116644965,
+            "count": 763,
+            "sum": 338.9200000000011,
+            "stdDev": 0.13856869587357426,
+            "value": 0.5
+          },
+          "relativ": {
+            "min": 0,
+            "max": 2.5,
+            "avg": 2.2209698558322484,
+            "count": 763,
+            "sum": 338.9200000000011,
+            "stdDev": 0.13856869587357426,
+            "value": 2.5
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 163,
+          "percent": 50,
+          "on20": 10,
+          "absoluteValue": "0.5",
+          "relativeValue": "2.5",
+          "letter": "C"
+        },
+        "POWER_CONSUMPTION_STANDBY": {
+          "id": "POWER_CONSUMPTION_STANDBY",
+          "name": "Consommation électrique (mode veille)",
+          "description": "La consommation électrique de l'appareil en mode veille",
+          "virtual": false,
+          "value": 0.5,
+          "absolute": {
+            "min": 0,
+            "max": 2.5,
+            "avg": 0.5669100623330376,
+            "count": 1123,
+            "sum": 636.6400000000012,
+            "stdDev": 0.24278287504154814,
+            "value": 0.5
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 2.834550311665188,
+            "count": 1123,
+            "sum": 636.6400000000012,
+            "stdDev": 0.24278287504154814,
+            "value": 2.5
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 616,
+          "percent": 50,
+          "on20": 10,
+          "absoluteValue": "0.5",
+          "relativeValue": "2.5",
+          "letter": "C"
+        },
+        "REPAIRABILITY_INDEX": {
+          "id": "REPAIRABILITY_INDEX",
+          "name": "Indice de réparabilité",
+          "description": "L'indice de réparabilité de l'objet",
+          "virtual": false,
+          "value": 8.5,
+          "absolute": {
+            "min": 5.1,
+            "max": 9.9,
+            "avg": 8.597216274089936,
+            "count": 467,
+            "sum": 4014.9,
+            "stdDev": 0.7693073460106858,
+            "value": 8.5
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 3.642933618843683,
+            "count": 467,
+            "sum": 4014.9,
+            "stdDev": 0.7693073460106858,
+            "value": 3.541666666666666
+          },
+          "metadatas": {
+            "sourceUpdatedAt": "2026-07-31T13:30:58.223Z",
+            "source": "fr-indice-reparabilite"
+          },
+          "ranking": 176,
+          "percent": 71,
+          "on20": 14,
+          "absoluteValue": "8.5",
+          "relativeValue": "3.5",
+          "letter": "B"
+        },
+        "CLASSE_ENERGY": {
+          "id": "CLASSE_ENERGY",
+          "name": "Classe énergétique",
+          "description": "La classe énergétique",
+          "virtual": false,
+          "value": 70,
+          "absolute": {
+            "min": 25,
+            "max": 100,
+            "avg": 67.288,
+            "count": 1250,
+            "sum": 84110,
+            "stdDev": 20.91040544800604,
+            "value": 70
+          },
+          "relativ": {
+            "min": 0.8333333333333333,
+            "max": 5,
+            "avg": 3.1826666666666665,
+            "count": 1250,
+            "sum": 84110,
+            "stdDev": 20.91040544800604,
+            "value": 3.333333333333333
+          },
+          "metadatas": {
+            "source": "eprel"
+          },
+          "ranking": 709,
+          "percent": 67,
+          "on20": 13,
+          "absoluteValue": "70",
+          "relativeValue": "3.3",
+          "letter": "B"
+        },
+        "REPAIRABILITY_OR_DURABILITY_INDEX": {
+          "id": "REPAIRABILITY_OR_DURABILITY_INDEX",
+          "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+          "description": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+          "virtual": false,
+          "value": 8.5,
+          "absolute": {
+            "min": 5.1,
+            "max": 9.9,
+            "avg": 8.597216274089936,
+            "count": 467,
+            "sum": 4014.9,
+            "stdDev": 0.7693073460106858,
+            "value": 8.5
+          },
+          "relativ": {
+            "min": 2.55,
+            "max": 4.95,
+            "avg": 4.298608137044968,
+            "count": 467,
+            "sum": 4014.9,
+            "stdDev": 0.7693073460106858,
+            "value": 4.25
+          },
+          "metadatas": {
+            "source": "REPAIRABILITY_INDEX"
+          },
+          "ranking": 176,
+          "percent": 85,
+          "on20": 17,
+          "absoluteValue": "8.5",
+          "relativeValue": "4.2",
+          "letter": "A"
+        },
+        "DATA_QUALITY": {
+          "id": "DATA_QUALITY",
+          "name": "Qualité de la donnée",
+          "description": "Complétude des données produit",
+          "virtual": false,
+          "value": 7,
+          "absolute": {
+            "min": 1,
+            "max": 9,
+            "avg": 7.274294670846395,
+            "count": 1276,
+            "sum": 9282,
+            "stdDev": 1.1797656856527514,
+            "value": 7
+          },
+          "relativ": {
+            "min": 0,
+            "max": 5,
+            "avg": 3.9214341692789967,
+            "count": 1276,
+            "sum": 9282,
+            "stdDev": 1.1797656856527514,
+            "value": 3.75
+          },
+          "metadatas": {},
+          "ranking": 579,
+          "percent": 75,
+          "on20": 15,
+          "absoluteValue": "7",
+          "relativeValue": "3.8",
+          "letter": "B"
+        },
+        "ECOSCORE": {
+          "id": "ECOSCORE",
+          "name": "ECOSCORE",
+          "virtual": false,
+          "value": 11.872752635219946,
+          "absolute": {
+            "min": 2.7910531054265197,
+            "max": 17.408270987597035,
+            "avg": 10.938962941141273,
+            "count": 1250,
+            "sum": 13673.703676426592,
+            "stdDev": 3.2788171982144214,
+            "value": 11.872752635219946
+          },
+          "relativ": {
+            "min": 0.6977632763566299,
+            "max": 4.352067746899259,
+            "avg": 2.7347407352853184,
+            "count": 1250,
+            "sum": 13673.703676426592,
+            "stdDev": 3.2788171982144214,
+            "value": 2.9681881588049865
+          },
+          "metadatas": {},
+          "ranking": 762,
+          "lowestScore": {
+            "id": 8003437204135,
+            "fullSlug": "/lave-vaisselles/8003437204135-lave-vaisselles-whirlpool-wfc3b16",
+            "bestName": "WHIRLPOOL WFC 3B16",
+            "brand": "WHIRLPOOL",
+            "model": "WFC 3B16",
+            "scores": {
+              "scores": {
+                "ENERGY_CONSUMPTION_100_CYCLES": {
+                  "id": "ENERGY_CONSUMPTION_100_CYCLES",
+                  "name": "Consommation d'énergie (100 cycles)",
+                  "description": "La consommation d'énergie pour 100 cycles de lavage",
+                  "virtual": false,
+                  "value": 104,
+                  "absolute": {
+                    "min": 28,
+                    "max": 104,
+                    "avg": 72.70783847980998,
+                    "count": 1263,
+                    "sum": 91830,
+                    "stdDev": 13.961523657315064,
+                    "value": 104
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.5,
+                    "count": 1263,
+                    "sum": 91830,
+                    "stdDev": 13.961523657315064,
+                    "value": 0
+                  },
+                  "metadatas": {
+                    "source": "eprel,icecat.biz"
+                  },
+                  "ranking": 1,
+                  "percent": 0,
+                  "on20": 0,
+                  "absoluteValue": "104",
+                  "relativeValue": "0",
+                  "letter": "E"
+                },
+                "WATER_CONSUMPTION": {
+                  "id": "WATER_CONSUMPTION",
+                  "name": "Consommation d'eau",
+                  "description": "La consommation d'eau par cycle de lavage",
+                  "virtual": false,
+                  "value": 12,
+                  "absolute": {
+                    "min": 1.9,
+                    "max": 12.9,
+                    "avg": 9.549488591660056,
+                    "count": 1271,
+                    "sum": 12137.399999999932,
+                    "stdDev": 1.141753578206944,
+                    "value": 12
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.772262356054597,
+                    "count": 1271,
+                    "sum": 12137.399999999932,
+                    "stdDev": 1.141753578206944,
+                    "value": 0
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 31,
+                  "percent": 0,
+                  "on20": 0,
+                  "absoluteValue": "12",
+                  "relativeValue": "0",
+                  "letter": "E"
+                },
+                "NOISE_LEVEL": {
+                  "id": "NOISE_LEVEL",
+                  "name": "Niveau sonore",
+                  "virtual": false,
+                  "value": 46,
+                  "absolute": {
+                    "min": 37,
+                    "max": 58,
+                    "avg": 44.293887147335425,
+                    "count": 1276,
+                    "sum": 56519,
+                    "stdDev": 2.80935410192851,
+                    "value": 46
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 1.736639796984625,
+                    "count": 1276,
+                    "sum": 56519,
+                    "stdDev": 2.80935410192851,
+                    "value": 2.857142857142857
+                  },
+                  "metadatas": {
+                    "source": "eprel,icecat.biz"
+                  },
+                  "ranking": 381,
+                  "percent": 57,
+                  "on20": 11,
+                  "absoluteValue": "46",
+                  "relativeValue": "2.9",
+                  "letter": "C"
+                },
+                "ENERGY_EFFICIENCY_INDEX": {
+                  "id": "ENERGY_EFFICIENCY_INDEX",
+                  "name": "Indice d'efficacité énergétique",
+                  "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+                  "virtual": false,
+                  "value": 61.9,
+                  "absolute": {
+                    "min": 16,
+                    "max": 61.9,
+                    "avg": 44.80296000000078,
+                    "count": 1250,
+                    "sum": 56003.70000000097,
+                    "stdDev": 8.487741704265513,
+                    "value": 61.9
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.2264053156147474,
+                    "count": 1250,
+                    "sum": 56003.70000000097,
+                    "stdDev": 8.487741704265513,
+                    "value": 0
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 17,
+                  "percent": 0,
+                  "on20": 0,
+                  "absoluteValue": "61.9",
+                  "relativeValue": "0",
+                  "letter": "E"
+                },
+                "POWER_CONSUMPTION_OFF": {
+                  "id": "POWER_CONSUMPTION_OFF",
+                  "name": "Consommation électrique (arrêt)",
+                  "description": "La consommation électrique à l'arrêt, ou en veille",
+                  "virtual": false,
+                  "value": 0.5,
+                  "absolute": {
+                    "min": 0,
+                    "max": 0.5,
+                    "avg": 0.44419397116644965,
+                    "count": 763,
+                    "sum": 338.9200000000011,
+                    "stdDev": 0.13856869587357426,
+                    "value": 0.5
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 2.5,
+                    "avg": 2.2209698558322484,
+                    "count": 763,
+                    "sum": 338.9200000000011,
+                    "stdDev": 0.13856869587357426,
+                    "value": 2.5
+                  },
+                  "metadatas": {
+                    "source": "icecat.biz"
+                  },
+                  "ranking": 181,
+                  "percent": 50,
+                  "on20": 10,
+                  "absoluteValue": "0.5",
+                  "relativeValue": "2.5",
+                  "letter": "C"
+                },
+                "POWER_CONSUMPTION_STANDBY": {
+                  "id": "POWER_CONSUMPTION_STANDBY",
+                  "name": "Consommation électrique (mode veille)",
+                  "description": "La consommation électrique de l'appareil en mode veille",
+                  "virtual": false,
+                  "value": 0.5,
+                  "absolute": {
+                    "min": 0,
+                    "max": 2.5,
+                    "avg": 0.5669100623330376,
+                    "count": 1123,
+                    "sum": 636.6400000000012,
+                    "stdDev": 0.24278287504154814,
+                    "value": 0.5
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.834550311665188,
+                    "count": 1123,
+                    "sum": 636.6400000000012,
+                    "stdDev": 0.24278287504154814,
+                    "value": 2.5
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 660,
+                  "percent": 50,
+                  "on20": 10,
+                  "absoluteValue": "0.5",
+                  "relativeValue": "2.5",
+                  "letter": "C"
+                },
+                "WARRANTY": {
+                  "id": "WARRANTY",
+                  "name": "Garantie",
+                  "description": "Durée de garantie du produit",
+                  "virtual": false,
+                  "value": 2,
+                  "absolute": {
+                    "min": 1,
+                    "max": 10,
+                    "avg": 2.0517241379310347,
+                    "count": 1218,
+                    "sum": 2499,
+                    "stdDev": 0.39260548069682916,
+                    "value": 2
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.5,
+                    "count": 1218,
+                    "sum": 2499,
+                    "stdDev": 0.39260548069682916,
+                    "value": 2.3353177029035916
+                  },
+                  "metadatas": {
+                    "source": "eprel,fnac.com,underdog.shop"
+                  },
+                  "ranking": 703,
+                  "percent": 47,
+                  "on20": 9,
+                  "absoluteValue": "2",
+                  "relativeValue": "2.3",
+                  "letter": "C"
+                },
+                "WEIGHT": {
+                  "id": "WEIGHT",
+                  "name": "Poids de l'objet",
+                  "description": "Le poids de l'objet",
+                  "virtual": false,
+                  "value": 47,
+                  "absolute": {
+                    "min": 16.7,
+                    "max": 64,
+                    "avg": 41.437620481927695,
+                    "count": 664,
+                    "sum": 27514.579999999987,
+                    "stdDev": 7.711053621415983,
+                    "value": 47
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.6149704526350632,
+                    "count": 664,
+                    "sum": 27514.579999999987,
+                    "stdDev": 7.711053621415983,
+                    "value": 1.7970401691331923
+                  },
+                  "metadatas": {
+                    "source": "icecat.biz"
+                  },
+                  "ranking": 155,
+                  "percent": 36,
+                  "on20": 7,
+                  "absoluteValue": "47",
+                  "relativeValue": "1.8",
+                  "letter": "D"
+                },
+                "CLASSE_ENERGY": {
+                  "id": "CLASSE_ENERGY",
+                  "name": "Classe énergétique",
+                  "description": "La classe énergétique",
+                  "virtual": false,
+                  "value": 25,
+                  "absolute": {
+                    "min": 25,
+                    "max": 100,
+                    "avg": 67.288,
+                    "count": 1250,
+                    "sum": 84110,
+                    "stdDev": 20.91040544800604,
+                    "value": 25
+                  },
+                  "relativ": {
+                    "min": 0.8333333333333333,
+                    "max": 5,
+                    "avg": 3.1826666666666665,
+                    "count": 1250,
+                    "sum": 84110,
+                    "stdDev": 20.91040544800604,
+                    "value": 0.8333333333333333
+                  },
+                  "metadatas": {
+                    "source": "eprel,icecat.biz"
+                  },
+                  "ranking": 25,
+                  "percent": 17,
+                  "on20": 3,
+                  "absoluteValue": "25",
+                  "relativeValue": "0.8",
+                  "letter": "E"
+                },
+                "DATA_QUALITY": {
+                  "id": "DATA_QUALITY",
+                  "name": "Qualité de la donnée",
+                  "description": "Complétude des données produit",
+                  "virtual": false,
+                  "value": 8,
+                  "absolute": {
+                    "min": 1,
+                    "max": 9,
+                    "avg": 7.274294670846395,
+                    "count": 1276,
+                    "sum": 9282,
+                    "stdDev": 1.1797656856527514,
+                    "value": 8
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 3.9214341692789967,
+                    "count": 1276,
+                    "sum": 9282,
+                    "stdDev": 1.1797656856527514,
+                    "value": 4.375
+                  },
+                  "metadatas": {},
+                  "ranking": 893,
+                  "percent": 88,
+                  "on20": 18,
+                  "absoluteValue": "8",
+                  "relativeValue": "4.4",
+                  "letter": "A"
+                },
+                "ECOSCORE": {
+                  "id": "ECOSCORE",
+                  "name": "ECOSCORE",
+                  "virtual": false,
+                  "value": 2.7910531054265197,
+                  "absolute": {
+                    "min": 2.7910531054265197,
+                    "max": 17.408270987597035,
+                    "avg": 10.938962941141273,
+                    "count": 1250,
+                    "sum": 13673.703676426592,
+                    "stdDev": 3.2788171982144214,
+                    "value": 2.7910531054265197
+                  },
+                  "relativ": {
+                    "min": 0.6977632763566299,
+                    "max": 4.352067746899259,
+                    "avg": 2.7347407352853184,
+                    "count": 1250,
+                    "sum": 13673.703676426592,
+                    "stdDev": 3.2788171982144214,
+                    "value": 0.6977632763566299
+                  },
+                  "metadatas": {},
+                  "ranking": 0,
+                  "percent": 14,
+                  "on20": 3,
+                  "absoluteValue": "2.8",
+                  "relativeValue": "0.7",
+                  "letter": "E"
+                },
+                "DURABILITY": {
+                  "id": "DURABILITY",
+                  "name": "Durabilité",
+                  "description": "Durabilité (indice et garanties)",
+                  "virtual": false,
+                  "value": 2.3353177029035916,
+                  "absolute": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.452006503312472,
+                    "count": 1218,
+                    "sum": 2986.5439210345908,
+                    "stdDev": 0.7457633248380595,
+                    "value": 2.3353177029035916
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.5,
+                    "count": 1218,
+                    "sum": 2986.5439210345908,
+                    "stdDev": 0.7457633248380595,
+                    "value": 2.3044138191660553
+                  },
+                  "metadatas": {},
+                  "ranking": 703,
+                  "percent": 46,
+                  "on20": 9,
+                  "absoluteValue": "2.3",
+                  "relativeValue": "2.3",
+                  "letter": "C"
+                },
+                "ENERGY_CONSUMPTION": {
+                  "id": "ENERGY_CONSUMPTION",
+                  "name": "Consommation d'énergie",
+                  "description": "Consommation d'énergie la plus basse",
+                  "virtual": false,
+                  "value": 1.2499990833324164,
+                  "absolute": {
+                    "min": 0.9374997708331041,
+                    "max": 4.700000754286232,
+                    "avg": 3.0308726425644847,
+                    "count": 1260,
+                    "sum": 3818.899529631251,
+                    "stdDev": 0.948853831856434,
+                    "value": 1.2499990833324164
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 4.6988741253962365,
+                    "avg": 2.4999999999999996,
+                    "count": 1260,
+                    "sum": 3818.899529631251,
+                    "stdDev": 0.948853831856434,
+                    "value": 0.15391478191669095
+                  },
+                  "metadatas": {},
+                  "ranking": 21,
+                  "percent": 3,
+                  "on20": 1,
+                  "absoluteValue": "1.2",
+                  "relativeValue": "0.2",
+                  "letter": "E"
+                }
+              },
+              "ecoscore": {
+                "id": "ECOSCORE",
+                "name": "ECOSCORE",
+                "virtual": false,
+                "value": 2.7910531054265197,
+                "absolute": {
+                  "min": 2.7910531054265197,
+                  "max": 17.408270987597035,
+                  "avg": 10.938962941141273,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 2.7910531054265197
+                },
+                "relativ": {
+                  "min": 0.6977632763566299,
+                  "max": 4.352067746899259,
+                  "avg": 2.7347407352853184,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 0.6977632763566299
+                },
+                "metadatas": {},
+                "ranking": 0,
+                "percent": 14,
+                "on20": 3,
+                "absoluteValue": "2.8",
+                "relativeValue": "0.7",
+                "letter": "E"
+              },
+              "ranking": {
+                "globalPosition": 1250,
+                "globalCount": 1250,
+                "specializedPosition": 0,
+                "specializedCount": 0,
+                "specializedBest": null,
+                "specializedBetter": null
+              },
+              "impactScore": {
+                "status": "RATED",
+                "notRatedReason": null,
+                "methodologyVersion": 2,
+                "methodologyRevision": "609e73ed",
+                "scoredAt": 1798116165465,
+                "currentMethodologyVersion": 2,
+                "realWeightCoverage": 0.8636363863636386,
+                "realCriteriaCount": 8,
+                "totalCriteriaCount": 9,
+                "position": 1250,
+                "ratedCount": 1250,
+                "betterThanPercent": 0,
+                "level": "poor"
+              }
+            }
+          },
+          "highestScore": {
+            "id": 8690842883750,
+            "fullSlug": "/lave-vaisselles/8690842883750-lave-vaisselles-hotpointariston-ha3ita14b1n6w",
+            "bestName": "HOTPOINT ARISTON HA3ITA14B1N6W",
+            "brand": "HOTPOINT ARISTON",
+            "model": "HA3ITA14B1N6W",
+            "scores": {
+              "scores": {
+                "ENERGY_CONSUMPTION_100_CYCLES": {
+                  "id": "ENERGY_CONSUMPTION_100_CYCLES",
+                  "name": "Consommation d'énergie (100 cycles)",
+                  "description": "La consommation d'énergie pour 100 cycles de lavage",
+                  "virtual": false,
+                  "value": 54,
+                  "absolute": {
+                    "min": 28,
+                    "max": 104,
+                    "avg": 72.70783847980998,
+                    "count": 1263,
+                    "sum": 91830,
+                    "stdDev": 13.961523657315064,
+                    "value": 54
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.5,
+                    "count": 1263,
+                    "sum": 91830,
+                    "stdDev": 13.961523657315064,
+                    "value": 4.174945992553623
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 1187,
+                  "percent": 83,
+                  "on20": 17,
+                  "absoluteValue": "54",
+                  "relativeValue": "4.2",
+                  "letter": "A"
+                },
+                "WATER_CONSUMPTION": {
+                  "id": "WATER_CONSUMPTION",
+                  "name": "Consommation d'eau",
+                  "description": "La consommation d'eau par cycle de lavage",
+                  "virtual": false,
+                  "value": 8.9,
+                  "absolute": {
+                    "min": 1.9,
+                    "max": 12.9,
+                    "avg": 9.549488591660056,
+                    "count": 1271,
+                    "sum": 12137.399999999932,
+                    "stdDev": 1.141753578206944,
+                    "value": 8.9
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.772262356054597,
+                    "count": 1271,
+                    "sum": 12137.399999999932,
+                    "stdDev": 1.141753578206944,
+                    "value": 2.818181818181818
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 1100,
+                  "percent": 56,
+                  "on20": 11,
+                  "absoluteValue": "8.9",
+                  "relativeValue": "2.8",
+                  "letter": "C"
+                },
+                "ENERGY_EFFICIENCY_INDEX": {
+                  "id": "ENERGY_EFFICIENCY_INDEX",
+                  "name": "Indice d'efficacité énergétique",
+                  "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+                  "virtual": false,
+                  "value": 31.9,
+                  "absolute": {
+                    "min": 16,
+                    "max": 61.9,
+                    "avg": 44.80296000000078,
+                    "count": 1250,
+                    "sum": 56003.70000000097,
+                    "stdDev": 8.487741704265513,
+                    "value": 31.9
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.2264053156147474,
+                    "count": 1250,
+                    "sum": 56003.70000000097,
+                    "stdDev": 8.487741704265513,
+                    "value": 4.916943521594685
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 1159,
+                  "percent": 98,
+                  "on20": 20,
+                  "absoluteValue": "31.9",
+                  "relativeValue": "4.9",
+                  "letter": "A"
+                },
+                "NOISE_LEVEL": {
+                  "id": "NOISE_LEVEL",
+                  "name": "Niveau sonore",
+                  "virtual": false,
+                  "value": 41,
+                  "absolute": {
+                    "min": 37,
+                    "max": 58,
+                    "avg": 44.293887147335425,
+                    "count": 1276,
+                    "sum": 56519,
+                    "stdDev": 2.80935410192851,
+                    "value": 41
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 1.736639796984625,
+                    "count": 1276,
+                    "sum": 56519,
+                    "stdDev": 2.80935410192851,
+                    "value": 4.0476190476190474
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 1179,
+                  "percent": 81,
+                  "on20": 16,
+                  "absoluteValue": "41",
+                  "relativeValue": "4",
+                  "letter": "A"
+                },
+                "POWER_CONSUMPTION_OFF": {
+                  "id": "POWER_CONSUMPTION_OFF",
+                  "name": "Consommation électrique (arrêt)",
+                  "description": "La consommation électrique à l'arrêt, ou en veille",
+                  "virtual": false,
+                  "value": 0,
+                  "absolute": {
+                    "min": 0,
+                    "max": 0.5,
+                    "avg": 0.44419397116644965,
+                    "count": 763,
+                    "sum": 338.9200000000011,
+                    "stdDev": 0.13856869587357426,
+                    "value": 0
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 2.5,
+                    "avg": 2.2209698558322484,
+                    "count": 763,
+                    "sum": 338.9200000000011,
+                    "stdDev": 0.13856869587357426,
+                    "value": 5
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 748,
+                  "percent": 100,
+                  "on20": 20,
+                  "absoluteValue": "0",
+                  "relativeValue": "5",
+                  "letter": "A"
+                },
+                "POWER_CONSUMPTION_STANDBY": {
+                  "id": "POWER_CONSUMPTION_STANDBY",
+                  "name": "Consommation électrique (mode veille)",
+                  "description": "La consommation électrique de l'appareil en mode veille",
+                  "virtual": false,
+                  "value": 0.5,
+                  "absolute": {
+                    "min": 0,
+                    "max": 2.5,
+                    "avg": 0.5669100623330376,
+                    "count": 1123,
+                    "sum": 636.6400000000012,
+                    "stdDev": 0.24278287504154814,
+                    "value": 0.5
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 2.834550311665188,
+                    "count": 1123,
+                    "sum": 636.6400000000012,
+                    "stdDev": 0.24278287504154814,
+                    "value": 2.5
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 829,
+                  "percent": 50,
+                  "on20": 10,
+                  "absoluteValue": "0.5",
+                  "relativeValue": "2.5",
+                  "letter": "C"
+                },
+                "REPAIRABILITY_INDEX": {
+                  "id": "REPAIRABILITY_INDEX",
+                  "name": "Indice de réparabilité",
+                  "description": "L'indice de réparabilité de l'objet",
+                  "virtual": false,
+                  "value": 9.4,
+                  "absolute": {
+                    "min": 5.1,
+                    "max": 9.9,
+                    "avg": 8.597216274089936,
+                    "count": 467,
+                    "sum": 4014.9,
+                    "stdDev": 0.7693073460106858,
+                    "value": 9.4
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 3.642933618843683,
+                    "count": 467,
+                    "sum": 4014.9,
+                    "stdDev": 0.7693073460106858,
+                    "value": 4.479166666666667
+                  },
+                  "metadatas": {
+                    "sourceUpdatedAt": "2026-09-15T13:52:22.430Z",
+                    "source": "fr-indice-reparabilite"
+                  },
+                  "ranking": 449,
+                  "percent": 90,
+                  "on20": 18,
+                  "absoluteValue": "9.4",
+                  "relativeValue": "4.5",
+                  "letter": "A"
+                },
+                "CLASSE_ENERGY": {
+                  "id": "CLASSE_ENERGY",
+                  "name": "Classe énergétique",
+                  "description": "La classe énergétique",
+                  "virtual": false,
+                  "value": 100,
+                  "absolute": {
+                    "min": 25,
+                    "max": 100,
+                    "avg": 67.288,
+                    "count": 1250,
+                    "sum": 84110,
+                    "stdDev": 20.91040544800604,
+                    "value": 100
+                  },
+                  "relativ": {
+                    "min": 0.8333333333333333,
+                    "max": 5,
+                    "avg": 3.1826666666666665,
+                    "count": 1250,
+                    "sum": 84110,
+                    "stdDev": 20.91040544800604,
+                    "value": 5
+                  },
+                  "metadatas": {
+                    "source": "eprel"
+                  },
+                  "ranking": 1228,
+                  "percent": 100,
+                  "on20": 20,
+                  "absoluteValue": "100",
+                  "relativeValue": "5",
+                  "letter": "A"
+                },
+                "REPAIRABILITY_OR_DURABILITY_INDEX": {
+                  "id": "REPAIRABILITY_OR_DURABILITY_INDEX",
+                  "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+                  "description": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+                  "virtual": false,
+                  "value": 9.4,
+                  "absolute": {
+                    "min": 5.1,
+                    "max": 9.9,
+                    "avg": 8.597216274089936,
+                    "count": 467,
+                    "sum": 4014.9,
+                    "stdDev": 0.7693073460106858,
+                    "value": 9.4
+                  },
+                  "relativ": {
+                    "min": 2.55,
+                    "max": 4.95,
+                    "avg": 4.298608137044968,
+                    "count": 467,
+                    "sum": 4014.9,
+                    "stdDev": 0.7693073460106858,
+                    "value": 4.7
+                  },
+                  "metadatas": {
+                    "source": "REPAIRABILITY_INDEX"
+                  },
+                  "ranking": 449,
+                  "percent": 94,
+                  "on20": 19,
+                  "absoluteValue": "9.4",
+                  "relativeValue": "4.7",
+                  "letter": "A"
+                },
+                "BRAND_SPGLOBAL_SCORING": {
+                  "id": "BRAND_SPGLOBAL_SCORING",
+                  "name": "BRAND_SPGLOBAL_SCORING",
+                  "virtual": false,
+                  "value": 86,
+                  "absolute": {
+                    "min": 86,
+                    "max": 86,
+                    "avg": 86,
+                    "count": 200,
+                    "sum": 17200,
+                    "stdDev": 0,
+                    "value": 86
+                  },
+                  "relativ": {
+                    "min": 2.5,
+                    "max": 2.5,
+                    "avg": 2.5,
+                    "count": 200,
+                    "sum": 17200,
+                    "stdDev": 0,
+                    "value": 2.5
+                  },
+                  "metadatas": {
+                    "retrievedAt": "2026-06-12",
+                    "provider": "spglobal",
+                    "rating": "DHP Household Durables industry leader",
+                    "url": "https://www.arcelikglobal.com/en/sustainability/awards-achievements/"
+                  },
+                  "ranking": 193,
+                  "percent": 50,
+                  "on20": 10,
+                  "absoluteValue": "86",
+                  "relativeValue": "2.5",
+                  "letter": "C"
+                },
+                "DATA_QUALITY": {
+                  "id": "DATA_QUALITY",
+                  "name": "Qualité de la donnée",
+                  "description": "Complétude des données produit",
+                  "virtual": false,
+                  "value": 7,
+                  "absolute": {
+                    "min": 1,
+                    "max": 9,
+                    "avg": 7.274294670846395,
+                    "count": 1276,
+                    "sum": 9282,
+                    "stdDev": 1.1797656856527514,
+                    "value": 7
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 5,
+                    "avg": 3.9214341692789967,
+                    "count": 1276,
+                    "sum": 9282,
+                    "stdDev": 1.1797656856527514,
+                    "value": 3.75
+                  },
+                  "metadatas": {},
+                  "ranking": 677,
+                  "percent": 75,
+                  "on20": 15,
+                  "absoluteValue": "7",
+                  "relativeValue": "3.8",
+                  "letter": "B"
+                },
+                "ECOSCORE": {
+                  "id": "ECOSCORE",
+                  "name": "ECOSCORE",
+                  "virtual": false,
+                  "value": 17.408270987597035,
+                  "absolute": {
+                    "min": 2.7910531054265197,
+                    "max": 17.408270987597035,
+                    "avg": 10.938962941141273,
+                    "count": 1250,
+                    "sum": 13673.703676426592,
+                    "stdDev": 3.2788171982144214,
+                    "value": 17.408270987597035
+                  },
+                  "relativ": {
+                    "min": 0.6977632763566299,
+                    "max": 4.352067746899259,
+                    "avg": 2.7347407352853184,
+                    "count": 1250,
+                    "sum": 13673.703676426592,
+                    "stdDev": 3.2788171982144214,
+                    "value": 4.352067746899259
+                  },
+                  "metadatas": {},
+                  "ranking": 1249,
+                  "percent": 87,
+                  "on20": 17,
+                  "absoluteValue": "17.4",
+                  "relativeValue": "4.4",
+                  "letter": "A"
+                },
+                "REPARABILITY": {
+                  "id": "REPARABILITY",
+                  "name": "Réparabilité",
+                  "description": "Produits réparables",
+                  "virtual": false,
+                  "value": 4.7,
+                  "absolute": {
+                    "min": 2.55,
+                    "max": 4.95,
+                    "avg": 4.298608137044968,
+                    "count": 467,
+                    "sum": 2007.45,
+                    "stdDev": 0.3846536730053429,
+                    "value": 4.7
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 4.616812826280956,
+                    "avg": 2.5000000000000004,
+                    "count": 467,
+                    "sum": 2007.45,
+                    "stdDev": 0.3846536730053429,
+                    "value": 3.804393702453535
+                  },
+                  "metadatas": {},
+                  "ranking": 449,
+                  "percent": 76,
+                  "on20": 15,
+                  "absoluteValue": "4.7",
+                  "relativeValue": "3.8",
+                  "letter": "B"
+                },
+                "ENERGY_CONSUMPTION": {
+                  "id": "ENERGY_CONSUMPTION",
+                  "name": "Consommation d'énergie",
+                  "description": "Consommation d'énergie la plus basse",
+                  "virtual": false,
+                  "value": 4.6875006875006875,
+                  "absolute": {
+                    "min": 0.9374997708331041,
+                    "max": 4.700000754286232,
+                    "avg": 3.0308726425644847,
+                    "count": 1260,
+                    "sum": 3818.899529631251,
+                    "stdDev": 0.948853831856434,
+                    "value": 4.6875006875006875
+                  },
+                  "relativ": {
+                    "min": 0,
+                    "max": 4.6988741253962365,
+                    "avg": 2.4999999999999996,
+                    "count": 1260,
+                    "sum": 3818.899529631251,
+                    "stdDev": 0.948853831856434,
+                    "value": 4.682406801391906
+                  },
+                  "metadatas": {},
+                  "ranking": 1250,
+                  "percent": 94,
+                  "on20": 19,
+                  "absoluteValue": "4.7",
+                  "relativeValue": "4.7",
+                  "letter": "A"
+                }
+              },
+              "ecoscore": {
+                "id": "ECOSCORE",
+                "name": "ECOSCORE",
+                "virtual": false,
+                "value": 17.408270987597035,
+                "absolute": {
+                  "min": 2.7910531054265197,
+                  "max": 17.408270987597035,
+                  "avg": 10.938962941141273,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 17.408270987597035
+                },
+                "relativ": {
+                  "min": 0.6977632763566299,
+                  "max": 4.352067746899259,
+                  "avg": 2.7347407352853184,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 4.352067746899259
+                },
+                "metadatas": {},
+                "ranking": 1249,
+                "percent": 87,
+                "on20": 17,
+                "absoluteValue": "17.4",
+                "relativeValue": "4.4",
+                "letter": "A"
+              },
+              "ranking": {
+                "globalPosition": 1,
+                "globalCount": 1250,
+                "specializedPosition": 0,
+                "specializedCount": 0,
+                "specializedBest": null,
+                "specializedBetter": null
+              },
+              "impactScore": {
+                "status": "RATED",
+                "notRatedReason": null,
+                "methodologyVersion": 2,
+                "methodologyRevision": "609e73ed",
+                "scoredAt": 1798116165465,
+                "currentMethodologyVersion": 2,
+                "realWeightCoverage": 0.8522726852272685,
+                "realCriteriaCount": 7,
+                "totalCriteriaCount": 9,
+                "position": 1,
+                "ratedCount": 1250,
+                "betterThanPercent": 100,
+                "level": "excellent"
+              }
+            }
+          },
+          "percent": 59,
+          "on20": 12,
+          "absoluteValue": "11.9",
+          "relativeValue": "3",
+          "letter": "C"
+        },
+        "REPARABILITY": {
+          "id": "REPARABILITY",
+          "name": "Réparabilité",
+          "description": "Produits réparables",
+          "virtual": false,
+          "value": 4.25,
+          "absolute": {
+            "min": 2.55,
+            "max": 4.95,
+            "avg": 4.298608137044968,
+            "count": 467,
+            "sum": 2007.45,
+            "stdDev": 0.3846536730053429,
+            "value": 4.25
+          },
+          "relativ": {
+            "min": 0,
+            "max": 4.616812826280956,
+            "avg": 2.5000000000000004,
+            "count": 467,
+            "sum": 2007.45,
+            "stdDev": 0.3846536730053429,
+            "value": 2.342039279564176
+          },
+          "metadatas": {},
+          "ranking": 176,
+          "percent": 47,
+          "on20": 9,
+          "absoluteValue": "4.2",
+          "relativeValue": "2.3",
+          "letter": "C"
+        },
+        "ENERGY_CONSUMPTION": {
+          "id": "ENERGY_CONSUMPTION",
+          "name": "Consommation d'énergie",
+          "description": "Consommation d'énergie la plus basse",
+          "virtual": false,
+          "value": 3.1250004583337914,
+          "absolute": {
+            "min": 0.9374997708331041,
+            "max": 4.700000754286232,
+            "avg": 3.0308726425644847,
+            "count": 1260,
+            "sum": 3818.899529631251,
+            "stdDev": 0.948853831856434,
+            "value": 3.1250004583337914
+          },
+          "relativ": {
+            "min": 0,
+            "max": 4.6988741253962365,
+            "avg": 2.4999999999999996,
+            "count": 1260,
+            "sum": 3818.899529631251,
+            "stdDev": 0.948853831856434,
+            "value": 2.62400199668418
+          },
+          "metadatas": {},
+          "ranking": 664,
+          "percent": 52,
+          "on20": 10,
+          "absoluteValue": "3.1",
+          "relativeValue": "2.6",
+          "letter": "C"
+        }
+      },
+      "ecoscore": {
+        "id": "ECOSCORE",
+        "name": "ECOSCORE",
+        "virtual": false,
+        "value": 11.872752635219946,
+        "absolute": {
+          "min": 2.7910531054265197,
+          "max": 17.408270987597035,
+          "avg": 10.938962941141273,
+          "count": 1250,
+          "sum": 13673.703676426592,
+          "stdDev": 3.2788171982144214,
+          "value": 11.872752635219946
+        },
+        "relativ": {
+          "min": 0.6977632763566299,
+          "max": 4.352067746899259,
+          "avg": 2.7347407352853184,
+          "count": 1250,
+          "sum": 13673.703676426592,
+          "stdDev": 3.2788171982144214,
+          "value": 2.9681881588049865
+        },
+        "metadatas": {},
+        "ranking": 762,
+        "lowestScore": {
+          "id": 8003437204135,
+          "fullSlug": "/lave-vaisselles/8003437204135-lave-vaisselles-whirlpool-wfc3b16",
+          "bestName": "WHIRLPOOL WFC 3B16",
+          "brand": "WHIRLPOOL",
+          "model": "WFC 3B16",
+          "scores": {
+            "scores": {
+              "ENERGY_CONSUMPTION_100_CYCLES": {
+                "id": "ENERGY_CONSUMPTION_100_CYCLES",
+                "name": "Consommation d'énergie (100 cycles)",
+                "description": "La consommation d'énergie pour 100 cycles de lavage",
+                "virtual": false,
+                "value": 104,
+                "absolute": {
+                  "min": 28,
+                  "max": 104,
+                  "avg": 72.70783847980998,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 104
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 0
+                },
+                "metadatas": {
+                  "source": "eprel,icecat.biz"
+                },
+                "ranking": 1,
+                "percent": 0,
+                "on20": 0,
+                "absoluteValue": "104",
+                "relativeValue": "0",
+                "letter": "E"
+              },
+              "WATER_CONSUMPTION": {
+                "id": "WATER_CONSUMPTION",
+                "name": "Consommation d'eau",
+                "description": "La consommation d'eau par cycle de lavage",
+                "virtual": false,
+                "value": 12,
+                "absolute": {
+                  "min": 1.9,
+                  "max": 12.9,
+                  "avg": 9.549488591660056,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 12
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.772262356054597,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 0
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 31,
+                "percent": 0,
+                "on20": 0,
+                "absoluteValue": "12",
+                "relativeValue": "0",
+                "letter": "E"
+              },
+              "NOISE_LEVEL": {
+                "id": "NOISE_LEVEL",
+                "name": "Niveau sonore",
+                "virtual": false,
+                "value": 46,
+                "absolute": {
+                  "min": 37,
+                  "max": 58,
+                  "avg": 44.293887147335425,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 46
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 1.736639796984625,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 2.857142857142857
+                },
+                "metadatas": {
+                  "source": "eprel,icecat.biz"
+                },
+                "ranking": 381,
+                "percent": 57,
+                "on20": 11,
+                "absoluteValue": "46",
+                "relativeValue": "2.9",
+                "letter": "C"
+              },
+              "ENERGY_EFFICIENCY_INDEX": {
+                "id": "ENERGY_EFFICIENCY_INDEX",
+                "name": "Indice d'efficacité énergétique",
+                "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+                "virtual": false,
+                "value": 61.9,
+                "absolute": {
+                  "min": 16,
+                  "max": 61.9,
+                  "avg": 44.80296000000078,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 61.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.2264053156147474,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 0
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 17,
+                "percent": 0,
+                "on20": 0,
+                "absoluteValue": "61.9",
+                "relativeValue": "0",
+                "letter": "E"
+              },
+              "POWER_CONSUMPTION_OFF": {
+                "id": "POWER_CONSUMPTION_OFF",
+                "name": "Consommation électrique (arrêt)",
+                "description": "La consommation électrique à l'arrêt, ou en veille",
+                "virtual": false,
+                "value": 0.5,
+                "absolute": {
+                  "min": 0,
+                  "max": 0.5,
+                  "avg": 0.44419397116644965,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 0.5
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 2.2209698558322484,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "source": "icecat.biz"
+                },
+                "ranking": 181,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "0.5",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "POWER_CONSUMPTION_STANDBY": {
+                "id": "POWER_CONSUMPTION_STANDBY",
+                "name": "Consommation électrique (mode veille)",
+                "description": "La consommation électrique de l'appareil en mode veille",
+                "virtual": false,
+                "value": 0.5,
+                "absolute": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 0.5669100623330376,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 0.5
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.834550311665188,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 660,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "0.5",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "WARRANTY": {
+                "id": "WARRANTY",
+                "name": "Garantie",
+                "description": "Durée de garantie du produit",
+                "virtual": false,
+                "value": 2,
+                "absolute": {
+                  "min": 1,
+                  "max": 10,
+                  "avg": 2.0517241379310347,
+                  "count": 1218,
+                  "sum": 2499,
+                  "stdDev": 0.39260548069682916,
+                  "value": 2
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1218,
+                  "sum": 2499,
+                  "stdDev": 0.39260548069682916,
+                  "value": 2.3353177029035916
+                },
+                "metadatas": {
+                  "source": "eprel,fnac.com,underdog.shop"
+                },
+                "ranking": 703,
+                "percent": 47,
+                "on20": 9,
+                "absoluteValue": "2",
+                "relativeValue": "2.3",
+                "letter": "C"
+              },
+              "WEIGHT": {
+                "id": "WEIGHT",
+                "name": "Poids de l'objet",
+                "description": "Le poids de l'objet",
+                "virtual": false,
+                "value": 47,
+                "absolute": {
+                  "min": 16.7,
+                  "max": 64,
+                  "avg": 41.437620481927695,
+                  "count": 664,
+                  "sum": 27514.579999999987,
+                  "stdDev": 7.711053621415983,
+                  "value": 47
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.6149704526350632,
+                  "count": 664,
+                  "sum": 27514.579999999987,
+                  "stdDev": 7.711053621415983,
+                  "value": 1.7970401691331923
+                },
+                "metadatas": {
+                  "source": "icecat.biz"
+                },
+                "ranking": 155,
+                "percent": 36,
+                "on20": 7,
+                "absoluteValue": "47",
+                "relativeValue": "1.8",
+                "letter": "D"
+              },
+              "CLASSE_ENERGY": {
+                "id": "CLASSE_ENERGY",
+                "name": "Classe énergétique",
+                "description": "La classe énergétique",
+                "virtual": false,
+                "value": 25,
+                "absolute": {
+                  "min": 25,
+                  "max": 100,
+                  "avg": 67.288,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 25
+                },
+                "relativ": {
+                  "min": 0.8333333333333333,
+                  "max": 5,
+                  "avg": 3.1826666666666665,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 0.8333333333333333
+                },
+                "metadatas": {
+                  "source": "eprel,icecat.biz"
+                },
+                "ranking": 25,
+                "percent": 17,
+                "on20": 3,
+                "absoluteValue": "25",
+                "relativeValue": "0.8",
+                "letter": "E"
+              },
+              "DATA_QUALITY": {
+                "id": "DATA_QUALITY",
+                "name": "Qualité de la donnée",
+                "description": "Complétude des données produit",
+                "virtual": false,
+                "value": 8,
+                "absolute": {
+                  "min": 1,
+                  "max": 9,
+                  "avg": 7.274294670846395,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 8
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 3.9214341692789967,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 4.375
+                },
+                "metadatas": {},
+                "ranking": 893,
+                "percent": 88,
+                "on20": 18,
+                "absoluteValue": "8",
+                "relativeValue": "4.4",
+                "letter": "A"
+              },
+              "ECOSCORE": {
+                "id": "ECOSCORE",
+                "name": "ECOSCORE",
+                "virtual": false,
+                "value": 2.7910531054265197,
+                "absolute": {
+                  "min": 2.7910531054265197,
+                  "max": 17.408270987597035,
+                  "avg": 10.938962941141273,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 2.7910531054265197
+                },
+                "relativ": {
+                  "min": 0.6977632763566299,
+                  "max": 4.352067746899259,
+                  "avg": 2.7347407352853184,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 0.6977632763566299
+                },
+                "metadatas": {},
+                "ranking": 0,
+                "percent": 14,
+                "on20": 3,
+                "absoluteValue": "2.8",
+                "relativeValue": "0.7",
+                "letter": "E"
+              },
+              "DURABILITY": {
+                "id": "DURABILITY",
+                "name": "Durabilité",
+                "description": "Durabilité (indice et garanties)",
+                "virtual": false,
+                "value": 2.3353177029035916,
+                "absolute": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.452006503312472,
+                  "count": 1218,
+                  "sum": 2986.5439210345908,
+                  "stdDev": 0.7457633248380595,
+                  "value": 2.3353177029035916
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1218,
+                  "sum": 2986.5439210345908,
+                  "stdDev": 0.7457633248380595,
+                  "value": 2.3044138191660553
+                },
+                "metadatas": {},
+                "ranking": 703,
+                "percent": 46,
+                "on20": 9,
+                "absoluteValue": "2.3",
+                "relativeValue": "2.3",
+                "letter": "C"
+              },
+              "ENERGY_CONSUMPTION": {
+                "id": "ENERGY_CONSUMPTION",
+                "name": "Consommation d'énergie",
+                "description": "Consommation d'énergie la plus basse",
+                "virtual": false,
+                "value": 1.2499990833324164,
+                "absolute": {
+                  "min": 0.9374997708331041,
+                  "max": 4.700000754286232,
+                  "avg": 3.0308726425644847,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 1.2499990833324164
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 4.6988741253962365,
+                  "avg": 2.4999999999999996,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 0.15391478191669095
+                },
+                "metadatas": {},
+                "ranking": 21,
+                "percent": 3,
+                "on20": 1,
+                "absoluteValue": "1.2",
+                "relativeValue": "0.2",
+                "letter": "E"
+              }
+            },
+            "ecoscore": {
+              "id": "ECOSCORE",
+              "name": "ECOSCORE",
+              "virtual": false,
+              "value": 2.7910531054265197,
+              "absolute": {
+                "min": 2.7910531054265197,
+                "max": 17.408270987597035,
+                "avg": 10.938962941141273,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 2.7910531054265197
+              },
+              "relativ": {
+                "min": 0.6977632763566299,
+                "max": 4.352067746899259,
+                "avg": 2.7347407352853184,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 0.6977632763566299
+              },
+              "metadatas": {},
+              "ranking": 0,
+              "percent": 14,
+              "on20": 3,
+              "absoluteValue": "2.8",
+              "relativeValue": "0.7",
+              "letter": "E"
+            },
+            "ranking": {
+              "globalPosition": 1250,
+              "globalCount": 1250,
+              "specializedPosition": 0,
+              "specializedCount": 0,
+              "specializedBest": null,
+              "specializedBetter": null
+            },
+            "impactScore": {
+              "status": "RATED",
+              "notRatedReason": null,
+              "methodologyVersion": 2,
+              "methodologyRevision": "609e73ed",
+              "scoredAt": 1798116165465,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8636363863636386,
+              "realCriteriaCount": 8,
+              "totalCriteriaCount": 9,
+              "position": 1250,
+              "ratedCount": 1250,
+              "betterThanPercent": 0,
+              "level": "poor"
+            }
+          }
+        },
+        "highestScore": {
+          "id": 8690842883750,
+          "fullSlug": "/lave-vaisselles/8690842883750-lave-vaisselles-hotpointariston-ha3ita14b1n6w",
+          "bestName": "HOTPOINT ARISTON HA3ITA14B1N6W",
+          "brand": "HOTPOINT ARISTON",
+          "model": "HA3ITA14B1N6W",
+          "scores": {
+            "scores": {
+              "ENERGY_CONSUMPTION_100_CYCLES": {
+                "id": "ENERGY_CONSUMPTION_100_CYCLES",
+                "name": "Consommation d'énergie (100 cycles)",
+                "description": "La consommation d'énergie pour 100 cycles de lavage",
+                "virtual": false,
+                "value": 54,
+                "absolute": {
+                  "min": 28,
+                  "max": 104,
+                  "avg": 72.70783847980998,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 54
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 4.174945992553623
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1187,
+                "percent": 83,
+                "on20": 17,
+                "absoluteValue": "54",
+                "relativeValue": "4.2",
+                "letter": "A"
+              },
+              "WATER_CONSUMPTION": {
+                "id": "WATER_CONSUMPTION",
+                "name": "Consommation d'eau",
+                "description": "La consommation d'eau par cycle de lavage",
+                "virtual": false,
+                "value": 8.9,
+                "absolute": {
+                  "min": 1.9,
+                  "max": 12.9,
+                  "avg": 9.549488591660056,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 8.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.772262356054597,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 2.818181818181818
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1100,
+                "percent": 56,
+                "on20": 11,
+                "absoluteValue": "8.9",
+                "relativeValue": "2.8",
+                "letter": "C"
+              },
+              "ENERGY_EFFICIENCY_INDEX": {
+                "id": "ENERGY_EFFICIENCY_INDEX",
+                "name": "Indice d'efficacité énergétique",
+                "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+                "virtual": false,
+                "value": 31.9,
+                "absolute": {
+                  "min": 16,
+                  "max": 61.9,
+                  "avg": 44.80296000000078,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 31.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.2264053156147474,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 4.916943521594685
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1159,
+                "percent": 98,
+                "on20": 20,
+                "absoluteValue": "31.9",
+                "relativeValue": "4.9",
+                "letter": "A"
+              },
+              "NOISE_LEVEL": {
+                "id": "NOISE_LEVEL",
+                "name": "Niveau sonore",
+                "virtual": false,
+                "value": 41,
+                "absolute": {
+                  "min": 37,
+                  "max": 58,
+                  "avg": 44.293887147335425,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 41
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 1.736639796984625,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 4.0476190476190474
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1179,
+                "percent": 81,
+                "on20": 16,
+                "absoluteValue": "41",
+                "relativeValue": "4",
+                "letter": "A"
+              },
+              "POWER_CONSUMPTION_OFF": {
+                "id": "POWER_CONSUMPTION_OFF",
+                "name": "Consommation électrique (arrêt)",
+                "description": "La consommation électrique à l'arrêt, ou en veille",
+                "virtual": false,
+                "value": 0,
+                "absolute": {
+                  "min": 0,
+                  "max": 0.5,
+                  "avg": 0.44419397116644965,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 0
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 2.2209698558322484,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 748,
+                "percent": 100,
+                "on20": 20,
+                "absoluteValue": "0",
+                "relativeValue": "5",
+                "letter": "A"
+              },
+              "POWER_CONSUMPTION_STANDBY": {
+                "id": "POWER_CONSUMPTION_STANDBY",
+                "name": "Consommation électrique (mode veille)",
+                "description": "La consommation électrique de l'appareil en mode veille",
+                "virtual": false,
+                "value": 0.5,
+                "absolute": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 0.5669100623330376,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 0.5
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.834550311665188,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 829,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "0.5",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "REPAIRABILITY_INDEX": {
+                "id": "REPAIRABILITY_INDEX",
+                "name": "Indice de réparabilité",
+                "description": "L'indice de réparabilité de l'objet",
+                "virtual": false,
+                "value": 9.4,
+                "absolute": {
+                  "min": 5.1,
+                  "max": 9.9,
+                  "avg": 8.597216274089936,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 9.4
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 3.642933618843683,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 4.479166666666667
+                },
+                "metadatas": {
+                  "sourceUpdatedAt": "2026-09-15T13:52:22.430Z",
+                  "source": "fr-indice-reparabilite"
+                },
+                "ranking": 449,
+                "percent": 90,
+                "on20": 18,
+                "absoluteValue": "9.4",
+                "relativeValue": "4.5",
+                "letter": "A"
+              },
+              "CLASSE_ENERGY": {
+                "id": "CLASSE_ENERGY",
+                "name": "Classe énergétique",
+                "description": "La classe énergétique",
+                "virtual": false,
+                "value": 100,
+                "absolute": {
+                  "min": 25,
+                  "max": 100,
+                  "avg": 67.288,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 100
+                },
+                "relativ": {
+                  "min": 0.8333333333333333,
+                  "max": 5,
+                  "avg": 3.1826666666666665,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1228,
+                "percent": 100,
+                "on20": 20,
+                "absoluteValue": "100",
+                "relativeValue": "5",
+                "letter": "A"
+              },
+              "REPAIRABILITY_OR_DURABILITY_INDEX": {
+                "id": "REPAIRABILITY_OR_DURABILITY_INDEX",
+                "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+                "description": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+                "virtual": false,
+                "value": 9.4,
+                "absolute": {
+                  "min": 5.1,
+                  "max": 9.9,
+                  "avg": 8.597216274089936,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 9.4
+                },
+                "relativ": {
+                  "min": 2.55,
+                  "max": 4.95,
+                  "avg": 4.298608137044968,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 4.7
+                },
+                "metadatas": {
+                  "source": "REPAIRABILITY_INDEX"
+                },
+                "ranking": 449,
+                "percent": 94,
+                "on20": 19,
+                "absoluteValue": "9.4",
+                "relativeValue": "4.7",
+                "letter": "A"
+              },
+              "BRAND_SPGLOBAL_SCORING": {
+                "id": "BRAND_SPGLOBAL_SCORING",
+                "name": "BRAND_SPGLOBAL_SCORING",
+                "virtual": false,
+                "value": 86,
+                "absolute": {
+                  "min": 86,
+                  "max": 86,
+                  "avg": 86,
+                  "count": 200,
+                  "sum": 17200,
+                  "stdDev": 0,
+                  "value": 86
+                },
+                "relativ": {
+                  "min": 2.5,
+                  "max": 2.5,
+                  "avg": 2.5,
+                  "count": 200,
+                  "sum": 17200,
+                  "stdDev": 0,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "retrievedAt": "2026-06-12",
+                  "provider": "spglobal",
+                  "rating": "DHP Household Durables industry leader",
+                  "url": "https://www.arcelikglobal.com/en/sustainability/awards-achievements/"
+                },
+                "ranking": 193,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "86",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "DATA_QUALITY": {
+                "id": "DATA_QUALITY",
+                "name": "Qualité de la donnée",
+                "description": "Complétude des données produit",
+                "virtual": false,
+                "value": 7,
+                "absolute": {
+                  "min": 1,
+                  "max": 9,
+                  "avg": 7.274294670846395,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 7
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 3.9214341692789967,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 3.75
+                },
+                "metadatas": {},
+                "ranking": 677,
+                "percent": 75,
+                "on20": 15,
+                "absoluteValue": "7",
+                "relativeValue": "3.8",
+                "letter": "B"
+              },
+              "ECOSCORE": {
+                "id": "ECOSCORE",
+                "name": "ECOSCORE",
+                "virtual": false,
+                "value": 17.408270987597035,
+                "absolute": {
+                  "min": 2.7910531054265197,
+                  "max": 17.408270987597035,
+                  "avg": 10.938962941141273,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 17.408270987597035
+                },
+                "relativ": {
+                  "min": 0.6977632763566299,
+                  "max": 4.352067746899259,
+                  "avg": 2.7347407352853184,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 4.352067746899259
+                },
+                "metadatas": {},
+                "ranking": 1249,
+                "percent": 87,
+                "on20": 17,
+                "absoluteValue": "17.4",
+                "relativeValue": "4.4",
+                "letter": "A"
+              },
+              "REPARABILITY": {
+                "id": "REPARABILITY",
+                "name": "Réparabilité",
+                "description": "Produits réparables",
+                "virtual": false,
+                "value": 4.7,
+                "absolute": {
+                  "min": 2.55,
+                  "max": 4.95,
+                  "avg": 4.298608137044968,
+                  "count": 467,
+                  "sum": 2007.45,
+                  "stdDev": 0.3846536730053429,
+                  "value": 4.7
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 4.616812826280956,
+                  "avg": 2.5000000000000004,
+                  "count": 467,
+                  "sum": 2007.45,
+                  "stdDev": 0.3846536730053429,
+                  "value": 3.804393702453535
+                },
+                "metadatas": {},
+                "ranking": 449,
+                "percent": 76,
+                "on20": 15,
+                "absoluteValue": "4.7",
+                "relativeValue": "3.8",
+                "letter": "B"
+              },
+              "ENERGY_CONSUMPTION": {
+                "id": "ENERGY_CONSUMPTION",
+                "name": "Consommation d'énergie",
+                "description": "Consommation d'énergie la plus basse",
+                "virtual": false,
+                "value": 4.6875006875006875,
+                "absolute": {
+                  "min": 0.9374997708331041,
+                  "max": 4.700000754286232,
+                  "avg": 3.0308726425644847,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 4.6875006875006875
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 4.6988741253962365,
+                  "avg": 2.4999999999999996,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 4.682406801391906
+                },
+                "metadatas": {},
+                "ranking": 1250,
+                "percent": 94,
+                "on20": 19,
+                "absoluteValue": "4.7",
+                "relativeValue": "4.7",
+                "letter": "A"
+              }
+            },
+            "ecoscore": {
+              "id": "ECOSCORE",
+              "name": "ECOSCORE",
+              "virtual": false,
+              "value": 17.408270987597035,
+              "absolute": {
+                "min": 2.7910531054265197,
+                "max": 17.408270987597035,
+                "avg": 10.938962941141273,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 17.408270987597035
+              },
+              "relativ": {
+                "min": 0.6977632763566299,
+                "max": 4.352067746899259,
+                "avg": 2.7347407352853184,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 4.352067746899259
+              },
+              "metadatas": {},
+              "ranking": 1249,
+              "percent": 87,
+              "on20": 17,
+              "absoluteValue": "17.4",
+              "relativeValue": "4.4",
+              "letter": "A"
+            },
+            "ranking": {
+              "globalPosition": 1,
+              "globalCount": 1250,
+              "specializedPosition": 0,
+              "specializedCount": 0,
+              "specializedBest": null,
+              "specializedBetter": null
+            },
+            "impactScore": {
+              "status": "RATED",
+              "notRatedReason": null,
+              "methodologyVersion": 2,
+              "methodologyRevision": "609e73ed",
+              "scoredAt": 1798116165465,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8522726852272685,
+              "realCriteriaCount": 7,
+              "totalCriteriaCount": 9,
+              "position": 1,
+              "ratedCount": 1250,
+              "betterThanPercent": 100,
+              "level": "excellent"
+            }
+          }
+        },
+        "percent": 59,
+        "on20": 12,
+        "absoluteValue": "11.9",
+        "relativeValue": "3",
+        "letter": "C"
+      },
+      "ranking": {
+        "globalPosition": 488,
+        "globalCount": 1250,
+        "globalBest": {
+          "id": 8690842883750,
+          "fullSlug": "/lave-vaisselles/8690842883750-lave-vaisselles-hotpointariston-ha3ita14b1n6w",
+          "bestName": "HOTPOINT ARISTON HA3ITA14B1N6W",
+          "brand": "HOTPOINT ARISTON",
+          "model": "HA3ITA14B1N6W",
+          "scores": {
+            "scores": {
+              "ENERGY_CONSUMPTION_100_CYCLES": {
+                "id": "ENERGY_CONSUMPTION_100_CYCLES",
+                "name": "Consommation d'énergie (100 cycles)",
+                "description": "La consommation d'énergie pour 100 cycles de lavage",
+                "virtual": false,
+                "value": 54,
+                "absolute": {
+                  "min": 28,
+                  "max": 104,
+                  "avg": 72.70783847980998,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 54
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 4.174945992553623
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1187,
+                "percent": 83,
+                "on20": 17,
+                "absoluteValue": "54",
+                "relativeValue": "4.2",
+                "letter": "A"
+              },
+              "WATER_CONSUMPTION": {
+                "id": "WATER_CONSUMPTION",
+                "name": "Consommation d'eau",
+                "description": "La consommation d'eau par cycle de lavage",
+                "virtual": false,
+                "value": 8.9,
+                "absolute": {
+                  "min": 1.9,
+                  "max": 12.9,
+                  "avg": 9.549488591660056,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 8.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.772262356054597,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 2.818181818181818
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1100,
+                "percent": 56,
+                "on20": 11,
+                "absoluteValue": "8.9",
+                "relativeValue": "2.8",
+                "letter": "C"
+              },
+              "ENERGY_EFFICIENCY_INDEX": {
+                "id": "ENERGY_EFFICIENCY_INDEX",
+                "name": "Indice d'efficacité énergétique",
+                "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+                "virtual": false,
+                "value": 31.9,
+                "absolute": {
+                  "min": 16,
+                  "max": 61.9,
+                  "avg": 44.80296000000078,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 31.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.2264053156147474,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 4.916943521594685
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1159,
+                "percent": 98,
+                "on20": 20,
+                "absoluteValue": "31.9",
+                "relativeValue": "4.9",
+                "letter": "A"
+              },
+              "NOISE_LEVEL": {
+                "id": "NOISE_LEVEL",
+                "name": "Niveau sonore",
+                "virtual": false,
+                "value": 41,
+                "absolute": {
+                  "min": 37,
+                  "max": 58,
+                  "avg": 44.293887147335425,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 41
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 1.736639796984625,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 4.0476190476190474
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1179,
+                "percent": 81,
+                "on20": 16,
+                "absoluteValue": "41",
+                "relativeValue": "4",
+                "letter": "A"
+              },
+              "POWER_CONSUMPTION_OFF": {
+                "id": "POWER_CONSUMPTION_OFF",
+                "name": "Consommation électrique (arrêt)",
+                "description": "La consommation électrique à l'arrêt, ou en veille",
+                "virtual": false,
+                "value": 0,
+                "absolute": {
+                  "min": 0,
+                  "max": 0.5,
+                  "avg": 0.44419397116644965,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 0
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 2.2209698558322484,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 748,
+                "percent": 100,
+                "on20": 20,
+                "absoluteValue": "0",
+                "relativeValue": "5",
+                "letter": "A"
+              },
+              "POWER_CONSUMPTION_STANDBY": {
+                "id": "POWER_CONSUMPTION_STANDBY",
+                "name": "Consommation électrique (mode veille)",
+                "description": "La consommation électrique de l'appareil en mode veille",
+                "virtual": false,
+                "value": 0.5,
+                "absolute": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 0.5669100623330376,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 0.5
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.834550311665188,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 829,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "0.5",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "REPAIRABILITY_INDEX": {
+                "id": "REPAIRABILITY_INDEX",
+                "name": "Indice de réparabilité",
+                "description": "L'indice de réparabilité de l'objet",
+                "virtual": false,
+                "value": 9.4,
+                "absolute": {
+                  "min": 5.1,
+                  "max": 9.9,
+                  "avg": 8.597216274089936,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 9.4
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 3.642933618843683,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 4.479166666666667
+                },
+                "metadatas": {
+                  "sourceUpdatedAt": "2026-09-15T13:52:22.430Z",
+                  "source": "fr-indice-reparabilite"
+                },
+                "ranking": 449,
+                "percent": 90,
+                "on20": 18,
+                "absoluteValue": "9.4",
+                "relativeValue": "4.5",
+                "letter": "A"
+              },
+              "CLASSE_ENERGY": {
+                "id": "CLASSE_ENERGY",
+                "name": "Classe énergétique",
+                "description": "La classe énergétique",
+                "virtual": false,
+                "value": 100,
+                "absolute": {
+                  "min": 25,
+                  "max": 100,
+                  "avg": 67.288,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 100
+                },
+                "relativ": {
+                  "min": 0.8333333333333333,
+                  "max": 5,
+                  "avg": 3.1826666666666665,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1228,
+                "percent": 100,
+                "on20": 20,
+                "absoluteValue": "100",
+                "relativeValue": "5",
+                "letter": "A"
+              },
+              "REPAIRABILITY_OR_DURABILITY_INDEX": {
+                "id": "REPAIRABILITY_OR_DURABILITY_INDEX",
+                "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
+                "description": "L'indice de durabilité de l'objet s'il est connu, sinon son indice de réparabilité, note officielle sur 10",
+                "virtual": false,
+                "value": 9.4,
+                "absolute": {
+                  "min": 5.1,
+                  "max": 9.9,
+                  "avg": 8.597216274089936,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 9.4
+                },
+                "relativ": {
+                  "min": 2.55,
+                  "max": 4.95,
+                  "avg": 4.298608137044968,
+                  "count": 467,
+                  "sum": 4014.9,
+                  "stdDev": 0.7693073460106858,
+                  "value": 4.7
+                },
+                "metadatas": {
+                  "source": "REPAIRABILITY_INDEX"
+                },
+                "ranking": 449,
+                "percent": 94,
+                "on20": 19,
+                "absoluteValue": "9.4",
+                "relativeValue": "4.7",
+                "letter": "A"
+              },
+              "BRAND_SPGLOBAL_SCORING": {
+                "id": "BRAND_SPGLOBAL_SCORING",
+                "name": "BRAND_SPGLOBAL_SCORING",
+                "virtual": false,
+                "value": 86,
+                "absolute": {
+                  "min": 86,
+                  "max": 86,
+                  "avg": 86,
+                  "count": 200,
+                  "sum": 17200,
+                  "stdDev": 0,
+                  "value": 86
+                },
+                "relativ": {
+                  "min": 2.5,
+                  "max": 2.5,
+                  "avg": 2.5,
+                  "count": 200,
+                  "sum": 17200,
+                  "stdDev": 0,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "retrievedAt": "2026-06-12",
+                  "provider": "spglobal",
+                  "rating": "DHP Household Durables industry leader",
+                  "url": "https://www.arcelikglobal.com/en/sustainability/awards-achievements/"
+                },
+                "ranking": 193,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "86",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "DATA_QUALITY": {
+                "id": "DATA_QUALITY",
+                "name": "Qualité de la donnée",
+                "description": "Complétude des données produit",
+                "virtual": false,
+                "value": 7,
+                "absolute": {
+                  "min": 1,
+                  "max": 9,
+                  "avg": 7.274294670846395,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 7
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 3.9214341692789967,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 3.75
+                },
+                "metadatas": {},
+                "ranking": 677,
+                "percent": 75,
+                "on20": 15,
+                "absoluteValue": "7",
+                "relativeValue": "3.8",
+                "letter": "B"
+              },
+              "ECOSCORE": {
+                "id": "ECOSCORE",
+                "name": "ECOSCORE",
+                "virtual": false,
+                "value": 17.408270987597035,
+                "absolute": {
+                  "min": 2.7910531054265197,
+                  "max": 17.408270987597035,
+                  "avg": 10.938962941141273,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 17.408270987597035
+                },
+                "relativ": {
+                  "min": 0.6977632763566299,
+                  "max": 4.352067746899259,
+                  "avg": 2.7347407352853184,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 4.352067746899259
+                },
+                "metadatas": {},
+                "ranking": 1249,
+                "percent": 87,
+                "on20": 17,
+                "absoluteValue": "17.4",
+                "relativeValue": "4.4",
+                "letter": "A"
+              },
+              "REPARABILITY": {
+                "id": "REPARABILITY",
+                "name": "Réparabilité",
+                "description": "Produits réparables",
+                "virtual": false,
+                "value": 4.7,
+                "absolute": {
+                  "min": 2.55,
+                  "max": 4.95,
+                  "avg": 4.298608137044968,
+                  "count": 467,
+                  "sum": 2007.45,
+                  "stdDev": 0.3846536730053429,
+                  "value": 4.7
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 4.616812826280956,
+                  "avg": 2.5000000000000004,
+                  "count": 467,
+                  "sum": 2007.45,
+                  "stdDev": 0.3846536730053429,
+                  "value": 3.804393702453535
+                },
+                "metadatas": {},
+                "ranking": 449,
+                "percent": 76,
+                "on20": 15,
+                "absoluteValue": "4.7",
+                "relativeValue": "3.8",
+                "letter": "B"
+              },
+              "ENERGY_CONSUMPTION": {
+                "id": "ENERGY_CONSUMPTION",
+                "name": "Consommation d'énergie",
+                "description": "Consommation d'énergie la plus basse",
+                "virtual": false,
+                "value": 4.6875006875006875,
+                "absolute": {
+                  "min": 0.9374997708331041,
+                  "max": 4.700000754286232,
+                  "avg": 3.0308726425644847,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 4.6875006875006875
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 4.6988741253962365,
+                  "avg": 2.4999999999999996,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 4.682406801391906
+                },
+                "metadatas": {},
+                "ranking": 1250,
+                "percent": 94,
+                "on20": 19,
+                "absoluteValue": "4.7",
+                "relativeValue": "4.7",
+                "letter": "A"
+              }
+            },
+            "ecoscore": {
+              "id": "ECOSCORE",
+              "name": "ECOSCORE",
+              "virtual": false,
+              "value": 17.408270987597035,
+              "absolute": {
+                "min": 2.7910531054265197,
+                "max": 17.408270987597035,
+                "avg": 10.938962941141273,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 17.408270987597035
+              },
+              "relativ": {
+                "min": 0.6977632763566299,
+                "max": 4.352067746899259,
+                "avg": 2.7347407352853184,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 4.352067746899259
+              },
+              "metadatas": {},
+              "ranking": 1249,
+              "percent": 87,
+              "on20": 17,
+              "absoluteValue": "17.4",
+              "relativeValue": "4.4",
+              "letter": "A"
+            },
+            "ranking": {
+              "globalPosition": 1,
+              "globalCount": 1250,
+              "specializedPosition": 0,
+              "specializedCount": 0,
+              "specializedBest": null,
+              "specializedBetter": null
+            },
+            "impactScore": {
+              "status": "RATED",
+              "notRatedReason": null,
+              "methodologyVersion": 2,
+              "methodologyRevision": "609e73ed",
+              "scoredAt": 1798116165465,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8522726852272685,
+              "realCriteriaCount": 7,
+              "totalCriteriaCount": 9,
+              "position": 1,
+              "ratedCount": 1250,
+              "betterThanPercent": 100,
+              "level": "excellent"
+            }
+          }
+        },
+        "globalBetter": {
+          "id": 8690842800559,
+          "fullSlug": "/lave-vaisselles/8690842800559-lave-vaisselle-60cm-14-couverts-44db-tout-integrable-bdin36450",
+          "bestName": "BEKO BDIN36450 7652797377",
+          "brand": "BEKO",
+          "model": "BDIN36450 7652797377",
+          "scores": {
+            "scores": {
+              "ENERGY_CONSUMPTION_100_CYCLES": {
+                "id": "ENERGY_CONSUMPTION_100_CYCLES",
+                "name": "Consommation d'énergie (100 cycles)",
+                "description": "La consommation d'énergie pour 100 cycles de lavage",
+                "virtual": false,
+                "value": 65,
+                "absolute": {
+                  "min": 28,
+                  "max": 104,
+                  "avg": 72.70783847980998,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 65
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1263,
+                  "sum": 91830,
+                  "stdDev": 13.961523657315064,
+                  "value": 3.190096463412457
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 879,
+                "percent": 64,
+                "on20": 13,
+                "absoluteValue": "65",
+                "relativeValue": "3.2",
+                "letter": "B"
+              },
+              "WATER_CONSUMPTION": {
+                "id": "WATER_CONSUMPTION",
+                "name": "Consommation d'eau",
+                "description": "La consommation d'eau par cycle de lavage",
+                "virtual": false,
+                "value": 10.9,
+                "absolute": {
+                  "min": 1.9,
+                  "max": 12.9,
+                  "avg": 9.549488591660056,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 10.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.772262356054597,
+                  "count": 1271,
+                  "sum": 12137.399999999932,
+                  "stdDev": 1.141753578206944,
+                  "value": 1
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 206,
+                "percent": 20,
+                "on20": 4,
+                "absoluteValue": "10.9",
+                "relativeValue": "1",
+                "letter": "E"
+              },
+              "NOISE_LEVEL": {
+                "id": "NOISE_LEVEL",
+                "name": "Niveau sonore",
+                "virtual": false,
+                "value": 44,
+                "absolute": {
+                  "min": 37,
+                  "max": 58,
+                  "avg": 44.293887147335425,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 44
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 1.736639796984625,
+                  "count": 1276,
+                  "sum": 56519,
+                  "stdDev": 2.80935410192851,
+                  "value": 3.3333333333333335
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 786,
+                "percent": 67,
+                "on20": 13,
+                "absoluteValue": "44",
+                "relativeValue": "3.3",
+                "letter": "B"
+              },
+              "ENERGY_EFFICIENCY_INDEX": {
+                "id": "ENERGY_EFFICIENCY_INDEX",
+                "name": "Indice d'efficacité énergétique",
+                "description": "Indice d'efficacité énergétique de l'étiquette UE : la consommation de l'appareil rapportée à celle d'un appareil de référence de même capacité, en %. Plus il est bas, mieux c'est.",
+                "virtual": false,
+                "value": 37.9,
+                "absolute": {
+                  "min": 16,
+                  "max": 61.9,
+                  "avg": 44.80296000000078,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 37.9
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.2264053156147474,
+                  "count": 1250,
+                  "sum": 56003.70000000097,
+                  "stdDev": 8.487741704265513,
+                  "value": 3.920265780730897
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 978,
+                "percent": 78,
+                "on20": 16,
+                "absoluteValue": "37.9",
+                "relativeValue": "3.9",
+                "letter": "B"
+              },
+              "POWER_CONSUMPTION_OFF": {
+                "id": "POWER_CONSUMPTION_OFF",
+                "name": "Consommation électrique (arrêt)",
+                "description": "La consommation électrique à l'arrêt, ou en veille",
+                "virtual": false,
+                "value": 0.5,
+                "absolute": {
+                  "min": 0,
+                  "max": 0.5,
+                  "avg": 0.44419397116644965,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 0.5
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 2.2209698558322484,
+                  "count": 763,
+                  "sum": 338.9200000000011,
+                  "stdDev": 0.13856869587357426,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 476,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "0.5",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "POWER_CONSUMPTION_STANDBY": {
+                "id": "POWER_CONSUMPTION_STANDBY",
+                "name": "Consommation électrique (mode veille)",
+                "description": "La consommation électrique de l'appareil en mode veille",
+                "virtual": false,
+                "value": 1,
+                "absolute": {
+                  "min": 0,
+                  "max": 2.5,
+                  "avg": 0.5669100623330376,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 1
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.834550311665188,
+                  "count": 1123,
+                  "sum": 636.6400000000012,
+                  "stdDev": 0.24278287504154814,
+                  "value": 0
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 209,
+                "percent": 0,
+                "on20": 0,
+                "absoluteValue": "1",
+                "relativeValue": "0",
+                "letter": "E"
+              },
+              "WARRANTY": {
+                "id": "WARRANTY",
+                "name": "Garantie",
+                "description": "Durée de garantie du produit",
+                "virtual": false,
+                "value": 2,
+                "absolute": {
+                  "min": 1,
+                  "max": 10,
+                  "avg": 2.0517241379310347,
+                  "count": 1218,
+                  "sum": 2499,
+                  "stdDev": 0.39260548069682916,
+                  "value": 2
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1218,
+                  "sum": 2499,
+                  "stdDev": 0.39260548069682916,
+                  "value": 2.3353177029035916
+                },
+                "metadatas": {
+                  "source": "MDA Electromenager ,Villatech,eprel"
+                },
+                "ranking": 1054,
+                "percent": 47,
+                "on20": 9,
+                "absoluteValue": "2",
+                "relativeValue": "2.3",
+                "letter": "C"
+              },
+              "CLASSE_ENERGY": {
+                "id": "CLASSE_ENERGY",
+                "name": "Classe énergétique",
+                "description": "La classe énergétique",
+                "virtual": false,
+                "value": 85,
+                "absolute": {
+                  "min": 25,
+                  "max": 100,
+                  "avg": 67.288,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 85
+                },
+                "relativ": {
+                  "min": 0.8333333333333333,
+                  "max": 5,
+                  "avg": 3.1826666666666665,
+                  "count": 1250,
+                  "sum": 84110,
+                  "stdDev": 20.91040544800604,
+                  "value": 4.166666666666667
+                },
+                "metadatas": {
+                  "source": "eprel"
+                },
+                "ranking": 1020,
+                "percent": 83,
+                "on20": 17,
+                "absoluteValue": "85",
+                "relativeValue": "4.2",
+                "letter": "A"
+              },
+              "BRAND_SPGLOBAL_SCORING": {
+                "id": "BRAND_SPGLOBAL_SCORING",
+                "name": "BRAND_SPGLOBAL_SCORING",
+                "virtual": false,
+                "value": 86,
+                "absolute": {
+                  "min": 86,
+                  "max": 86,
+                  "avg": 86,
+                  "count": 200,
+                  "sum": 17200,
+                  "stdDev": 0,
+                  "value": 86
+                },
+                "relativ": {
+                  "min": 2.5,
+                  "max": 2.5,
+                  "avg": 2.5,
+                  "count": 200,
+                  "sum": 17200,
+                  "stdDev": 0,
+                  "value": 2.5
+                },
+                "metadatas": {
+                  "retrievedAt": "2026-06-12",
+                  "provider": "spglobal",
+                  "rating": "DHP Household Durables industry leader",
+                  "url": "https://www.arcelikglobal.com/en/sustainability/awards-achievements/"
+                },
+                "ranking": 180,
+                "percent": 50,
+                "on20": 10,
+                "absoluteValue": "86",
+                "relativeValue": "2.5",
+                "letter": "C"
+              },
+              "DATA_QUALITY": {
+                "id": "DATA_QUALITY",
+                "name": "Qualité de la donnée",
+                "description": "Complétude des données produit",
+                "virtual": false,
+                "value": 7,
+                "absolute": {
+                  "min": 1,
+                  "max": 9,
+                  "avg": 7.274294670846395,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 7
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 3.9214341692789967,
+                  "count": 1276,
+                  "sum": 9282,
+                  "stdDev": 1.1797656856527514,
+                  "value": 3.75
+                },
+                "metadatas": {},
+                "ranking": 672,
+                "percent": 75,
+                "on20": 15,
+                "absoluteValue": "7",
+                "relativeValue": "3.8",
+                "letter": "B"
+              },
+              "ECOSCORE": {
+                "id": "ECOSCORE",
+                "name": "ECOSCORE",
+                "virtual": false,
+                "value": 11.879938722811634,
+                "absolute": {
+                  "min": 2.7910531054265197,
+                  "max": 17.408270987597035,
+                  "avg": 10.938962941141273,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 11.879938722811634
+                },
+                "relativ": {
+                  "min": 0.6977632763566299,
+                  "max": 4.352067746899259,
+                  "avg": 2.7347407352853184,
+                  "count": 1250,
+                  "sum": 13673.703676426592,
+                  "stdDev": 3.2788171982144214,
+                  "value": 2.9699846807029084
+                },
+                "metadatas": {},
+                "ranking": 763,
+                "percent": 59,
+                "on20": 12,
+                "absoluteValue": "11.9",
+                "relativeValue": "3",
+                "letter": "C"
+              },
+              "DURABILITY": {
+                "id": "DURABILITY",
+                "name": "Durabilité",
+                "description": "Durabilité (indice et garanties)",
+                "virtual": false,
+                "value": 2.3353177029035916,
+                "absolute": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.452006503312472,
+                  "count": 1218,
+                  "sum": 2986.5439210345908,
+                  "stdDev": 0.7457633248380595,
+                  "value": 2.3353177029035916
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 5,
+                  "avg": 2.5,
+                  "count": 1218,
+                  "sum": 2986.5439210345908,
+                  "stdDev": 0.7457633248380595,
+                  "value": 2.3044138191660553
+                },
+                "metadatas": {},
+                "ranking": 1054,
+                "percent": 46,
+                "on20": 9,
+                "absoluteValue": "2.3",
+                "relativeValue": "2.3",
+                "letter": "C"
+              },
+              "ENERGY_CONSUMPTION": {
+                "id": "ENERGY_CONSUMPTION",
+                "name": "Consommation d'énergie",
+                "description": "Consommation d'énergie la plus basse",
+                "virtual": false,
+                "value": 3.437501604168271,
+                "absolute": {
+                  "min": 0.9374997708331041,
+                  "max": 4.700000754286232,
+                  "avg": 3.0308726425644847,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 3.437501604168271
+                },
+                "relativ": {
+                  "min": 0,
+                  "max": 4.6988741253962365,
+                  "avg": 2.4999999999999996,
+                  "count": 1260,
+                  "sum": 3818.899529631251,
+                  "stdDev": 0.948853831856434,
+                  "value": 3.0356844067439455
+                },
+                "metadatas": {},
+                "ranking": 874,
+                "percent": 61,
+                "on20": 12,
+                "absoluteValue": "3.4",
+                "relativeValue": "3",
+                "letter": "B"
+              }
+            },
+            "ecoscore": {
+              "id": "ECOSCORE",
+              "name": "ECOSCORE",
+              "virtual": false,
+              "value": 11.879938722811634,
+              "absolute": {
+                "min": 2.7910531054265197,
+                "max": 17.408270987597035,
+                "avg": 10.938962941141273,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 11.879938722811634
+              },
+              "relativ": {
+                "min": 0.6977632763566299,
+                "max": 4.352067746899259,
+                "avg": 2.7347407352853184,
+                "count": 1250,
+                "sum": 13673.703676426592,
+                "stdDev": 3.2788171982144214,
+                "value": 2.9699846807029084
+              },
+              "metadatas": {},
+              "ranking": 763,
+              "percent": 59,
+              "on20": 12,
+              "absoluteValue": "11.9",
+              "relativeValue": "3",
+              "letter": "C"
+            },
+            "ranking": {
+              "globalPosition": 487,
+              "globalCount": 1250,
+              "specializedPosition": 0,
+              "specializedCount": 0,
+              "specializedBest": null,
+              "specializedBetter": null
+            },
+            "impactScore": {
+              "status": "RATED",
+              "notRatedReason": null,
+              "methodologyVersion": 2,
+              "methodologyRevision": "609e73ed",
+              "scoredAt": 1798116165465,
+              "currentMethodologyVersion": 2,
+              "realWeightCoverage": 0.8295454829545482,
+              "realCriteriaCount": 7,
+              "totalCriteriaCount": 9,
+              "position": 487,
+              "ratedCount": 1250,
+              "betterThanPercent": 61,
+              "level": "good"
+            }
+          }
+        },
+        "specializedPosition": 0,
+        "specializedCount": 0,
+        "specializedBest": null,
+        "specializedBetter": null
+      },
+      "impactScore": {
+        "status": "RATED",
+        "notRatedReason": null,
+        "methodologyVersion": 2,
+        "methodologyRevision": "609e73ed",
+        "scoredAt": 1798116165465,
+        "currentMethodologyVersion": 2,
+        "realWeightCoverage": 0.8522726852272685,
+        "realCriteriaCount": 7,
+        "totalCriteriaCount": 9,
+        "position": 488,
+        "ratedCount": 1250,
+        "betterThanPercent": 61,
+        "level": "good"
+      }
+    },
+    "eprel": {
+      "eprelRegistrationNumber": "2667209",
+      "productGroup": "dishwashers2019",
+      "implementingAct": "EU_2019_2017",
+      "trademarkId": 2,
+      "supplierOrTrademark": "Electrolux",
+      "modelIdentifier": "E62LC100S 911572168",
+      "versionId": 5460336,
+      "versionNumber": 1,
+      "lastVersion": false,
+      "allowEprelLabelGeneration": false,
+      "productModelCoreId": 2669678,
+      "registrantNature": "MANUFACTURER",
+      "energyLabelId": 1590379,
+      "status": "PUBLISHED",
+      "energyClass": "C",
+      "energyClassImage": "C-Left-LightGreen-WithAGScale.svg",
+      "formType": "TYPE_2",
+      "visibleToUkMsa": false,
+      "importedOn": 1780502980706,
+      "orgVerificationStatus": "VERIFIED",
+      "trademarkVerificationStatus": "VERIFIED",
+      "blocked": false,
+      "uploadedLabels": [
+        {
+          "value": "Label_2667209_0.pdf"
+        }
+      ],
+      "contactDetails": {
+        "id": 20,
+        "contactReference": "Electrolux",
+        "serviceName": "EPREL Compliance",
+        "phone": "+48 12 296 99 44",
+        "email": "eprel.info@electrolux.com",
+        "street": "al. Powstańców Śląskich",
+        "streetNumber": "26",
+        "postalCode": "30-570",
+        "city": "Kraków",
+        "country": "PL",
+        "defaultContact": false,
+        "status": "ACTIVE"
+      },
+      "placementCountries": [],
+      "organisation": {
+        "organisationTitle": "AB Electrolux",
+        "organisationName": "AB Electrolux",
+        "website": "https://www.electroluxgroup.com/en/",
+        "isClosed": false,
+        "guid": "F54CE9149BA28863E0530D11C80A7EA4",
+        "personType": "LEGAL_PERSON",
+        "supplierTypes": []
+      },
+      "eprelCategories": [],
+      "onMarketStartDate": 1779753600,
+      "onMarketStartDateTS": 1779753600,
+      "onMarketFirstStartDate": 1779753600,
+      "onMarketFirstStartDateTS": 1779753600,
+      "firstPublicationDate": 1779667200,
+      "firstPublicationDateTS": 1779746513,
+      "publishedOnDate": 1779667200,
+      "publishedOnDateTS": 1779746513263
+    },
+    "offers": {
+      "offersCount": 1,
+      "hasOccasions": false,
+      "bestPrice": {
+        "datasourceName": "cdiscount.com",
+        "favicon": "/api/favicon?url=https://cdiscount.com",
+        "offerName": "Lave-vaisselle intégrable blanc 60 cm - ELECTROLUX - Commande tactile - Programme automatique",
+        "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImNkaXNjb3VudC5jb20iLCJndGluIjoiNzMzMzM5NDE1NjEyNSIsInRzIjowLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ1OTk1NzQ1NDE1JmE9NTMwMDMzJm09Njk0OCJ9",
+        "compensation": 2.9550750000000003,
+        "condition": "NEW",
+        "price": 788.02,
+        "currency": "EUR",
+        "timeStamp": 1798067147900,
+        "shortPrice": "788",
+        "quantityInStock": null,
+        "shippingCost": 0,
+        "shippingTimeDays": 14
+      },
+      "bestNewOffer": {
+        "datasourceName": "cdiscount.com",
+        "favicon": "/api/favicon?url=https://cdiscount.com",
+        "offerName": "Lave-vaisselle intégrable blanc 60 cm - ELECTROLUX - Commande tactile - Programme automatique",
+        "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImNkaXNjb3VudC5jb20iLCJndGluIjoiNzMzMzM5NDE1NjEyNSIsInRzIjowLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ1OTk1NzQ1NDE1JmE9NTMwMDMzJm09Njk0OCJ9",
+        "compensation": 2.9550750000000003,
+        "condition": "NEW",
+        "price": 788.02,
+        "currency": "EUR",
+        "timeStamp": 1798067147900,
+        "shortPrice": "788",
+        "quantityInStock": null,
+        "shippingCost": 0,
+        "shippingTimeDays": 14
+      },
+      "offersByCondition": {
+        "NEW": [
+          {
+            "datasourceName": "cdiscount.com",
+            "favicon": "/api/favicon?url=https://cdiscount.com",
+            "offerName": "Lave-vaisselle intégrable blanc 60 cm - ELECTROLUX - Commande tactile - Programme automatique",
+            "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImNkaXNjb3VudC5jb20iLCJndGluIjoiNzMzMzM5NDE1NjEyNSIsInRzIjowLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ1OTk1NzQ1NDE1JmE9NTMwMDMzJm09Njk0OCJ9",
+            "compensation": 2.9550750000000003,
+            "condition": "NEW",
+            "price": 788.02,
+            "currency": "EUR",
+            "timeStamp": 1798067147900,
+            "shortPrice": "788",
+            "quantityInStock": null,
+            "shippingCost": 0,
+            "shippingTimeDays": 14
+          }
+        ]
+      },
+      "newHistory": {
+        "entries": [
+          {
+            "timestamp": 1789524476247,
+            "price": 575.15
+          },
+          {
+            "timestamp": 1790391735927,
+            "price": 480.53
+          },
+          {
+            "timestamp": 1790741267721,
+            "price": 633.78
+          },
+          {
+            "timestamp": 1791511625407,
+            "price": 788.02
+          },
+          {
+            "timestamp": 1794981276582,
+            "price": 681.3
+          },
+          {
+            "timestamp": 1796442327455,
+            "price": 788.02,
+            "datasourceName": "cdiscount.com"
+          },
+          {
+            "timestamp": 1797651883709,
+            "price": 798.81,
+            "datasourceName": "cdiscount.com"
+          },
+          {
+            "timestamp": 1797728983243,
+            "price": 809.6,
+            "datasourceName": "cdiscount.com"
+          },
+          {
+            "timestamp": 1797839259983,
+            "price": 788.02,
+            "datasourceName": "cdiscount.com"
+          }
+        ],
+        "lowest": {
+          "timestamp": 1790391735927,
+          "price": 480.53
+        },
+        "highest": {
+          "timestamp": 1797728983243,
+          "price": 809.6,
+          "datasourceName": "cdiscount.com"
+        },
+        "average": 704.8033333333333
+      },
+      "occasionHistory": {
+        "entries": [
+          {
+            "timestamp": 1797574838554,
+            "price": 599,
+            "datasourceName": "cdiscount.com"
+          }
+        ],
+        "lowest": {
+          "timestamp": 1797574838554,
+          "price": 599,
+          "datasourceName": "cdiscount.com"
+        },
+        "highest": {
+          "timestamp": 1797574838554,
+          "price": 599,
+          "datasourceName": "cdiscount.com"
+        },
+        "average": 599
+      },
+      "newMerchantHistory": [
+        {
+          "timestamp": 1796353825274,
+          "price": 681.3,
+          "datasourceName": "cdiscount.com"
+        },
+        {
+          "timestamp": 1796442327455,
+          "price": 788.02,
+          "datasourceName": "cdiscount.com"
+        },
+        {
+          "timestamp": 1797052003809,
+          "price": 788.02,
+          "datasourceName": "cdiscount.com"
+        },
+        {
+          "timestamp": 1797650822227,
+          "price": 798.81,
+          "datasourceName": "cdiscount.com"
+        },
+        {
+          "timestamp": 1797728983243,
+          "price": 809.6,
+          "datasourceName": "cdiscount.com"
+        },
+        {
+          "timestamp": 1797839259983,
+          "price": 788.02,
+          "datasourceName": "cdiscount.com"
+        }
+      ],
+      "occasionMerchantHistory": null,
+      "newTrend": {
+        "trend": "PRICE_DECREASE",
+        "period": 338164657,
+        "actualPrice": 788.02,
+        "lastPrice": 809.6,
+        "variation": -21.58000000000004,
+        "historicalLowestPrice": 480.53,
+        "historicalVariation": 307.49,
+        "lastPriceDatasourceName": "cdiscount.com"
+      },
+      "amazonSearchLink": null,
+      "newLastOfferSeen": 1798067147900,
+      "occasionLastOfferSeen": 1797651867376,
+      "headlineOffer": {
+        "datasourceName": "cdiscount.com",
+        "favicon": "/api/favicon?url=https://cdiscount.com",
+        "offerName": "Lave-vaisselle intégrable blanc 60 cm - ELECTROLUX - Commande tactile - Programme automatique",
+        "url": "/contrib/eyJkYXRhc291cmNlTmFtZSI6ImNkaXNjb3VudC5jb20iLCJndGluIjoiNzMzMzM5NDE1NjEyNSIsInRzIjowLCJ1cmwiOiJodHRwczovL3d3dy5hd2luMS5jb20vcGNsaWNrLnBocD9wPTQ1OTk1NzQ1NDE1JmE9NTMwMDMzJm09Njk0OCJ9",
+        "compensation": 2.9550750000000003,
+        "condition": "NEW",
+        "price": 788.02,
+        "currency": "EUR",
+        "timeStamp": 1798067147900,
+        "shortPrice": "788",
+        "quantityInStock": null,
+        "shippingCost": 0,
+        "shippingTimeDays": 14
+      }
+    },
+    "timeline": {
+      "events": [
+        {
+          "timestamp": 1779753600000,
+          "type": "EPREL_ON_MARKET_START",
+          "source": "EPREL"
+        },
+        {
+          "timestamp": 1779753600000,
+          "type": "EPREL_ON_MARKET_FIRST_START",
+          "source": "EPREL"
+        },
+        {
+          "timestamp": 1789524476247,
+          "type": "PRICE_FIRST_SEEN_NEW",
+          "source": "PRICE_HISTORY",
+          "condition": "NEW",
+          "price": 575.15
+        },
+        {
+          "timestamp": 1789524477315,
+          "type": "EPREL_IMPORTED",
+          "source": "PRICE_HISTORY"
+        },
+        {
+          "timestamp": 1797574838554,
+          "type": "PRICE_FIRST_SEEN_OCCASION",
+          "source": "PRICE_HISTORY",
+          "condition": "OCCASION",
+          "price": 599
+        },
+        {
+          "timestamp": 1797651867376,
+          "type": "PRICE_LAST_SEEN_OCCASION",
+          "source": "PRICE_HISTORY",
+          "condition": "OCCASION",
+          "price": 599
+        },
+        {
+          "timestamp": 1798067147900,
+          "type": "PRICE_LAST_SEEN_NEW",
+          "source": "PRICE_HISTORY",
+          "condition": "NEW",
+          "price": 788.02
+        }
+      ]
+    }
+  }
+}

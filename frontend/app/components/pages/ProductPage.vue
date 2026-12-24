@@ -64,8 +64,8 @@
               />
             </div>
             <ProductFactualSummary
-              v-if="product?.names?.factualSummary?.text"
-              :summary="product.names.factualSummary"
+              v-if="hasFactualSummary"
+              :summary="product.names?.factualSummary"
               class="mt-4"
             />
             <ProductAlternativeGtins
@@ -79,7 +79,11 @@
               class="mt-4"
               @click:alerts="scrollToSection(sectionIds.vigilance)"
             />
-            <ProductDescriptionsPanel :product="product" class="mt-4" />
+            <ProductDescriptionsPanel
+              v-if="!hasFactualSummary"
+              :product="product"
+              class="mt-4"
+            />
           </section>
 
           <ProductSectionBar
@@ -1031,6 +1035,10 @@ const seoCanonicalUrl = computed(() => {
     ? new URL(masterPath, requestURL.origin).toString()
     : canonicalUrl.value
 })
+// One "Description" block at most: the Nudger text, else the merchant descriptions (GOU-5105).
+const hasFactualSummary = computed(
+  () => !!product.value?.names?.factualSummary?.text?.trim()
+)
 const alternativeGtins = computed(() =>
   resolveAlternativeGtins(duplicateGroup.value)
 )

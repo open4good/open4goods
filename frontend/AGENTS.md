@@ -343,7 +343,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   (`categories-current`, `attributesConfig`) or more than the name of the latest release, or when
   the H1, canonical or Product JSON-LD is missing, or when the Product JSON-LD description is not
   the meta description alone (GOU-4776), or when the time an offer was read
-  differs between the server HTML and a browser in another zone (GOU-5032).
+  differs between the server HTML and a browser in another zone (GOU-5032). It also fails when the server HTML
+  of a product has another "Description" block than the Nudger text, else the merchant descriptions, else none
+  (GOU-5105).
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the

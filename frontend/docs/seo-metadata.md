@@ -85,10 +85,15 @@ product `<title>` and meta description; the page renders them as-is.
 
 `names.factualSummary.text`, built by front-api from the product data (see
 front-api `README.md`, "Factual product summary"), is rendered by
-`ProductFactualSummary` as a `<p>` right under the hero, in the server HTML (no
-`ClientOnly`, no lazy loading). Nothing is rendered when front-api returns no
-summary: the vertical flag `factualSummary.enabled` is off, or fewer than 4
+`ProductFactualSummary` in the "Description" card (`h2`) right under the hero, in
+the server HTML (no `ClientOnly`, no lazy loading). front-api returns no summary
+when the vertical flag `factualSummary.enabled` is off, or when fewer than 4
 facts are known.
+
+The page has one "Description" block at most (GOU-5105): the Nudger text when
+there is one, otherwise the merchant descriptions, one tab per source
+(`ProductDescriptionsPanel`), otherwise nothing. The merchant descriptions feed
+neither the JSON-LD nor the meta description.
 
 ### Alternatives
 
