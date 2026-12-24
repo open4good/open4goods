@@ -1313,6 +1313,44 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
       expect(crownedIn(wrapper, 'Poids')).toEqual([1])
     })
 
+    it('crowns no dimension, the other attributes still are (GOU-5056)', async () => {
+      const values = [
+        { HEIGHT: '85', WIDTH: '60', DEPTH: '41', WATER: '36' },
+        { HEIGHT: '84', WIDTH: '59', DEPTH: '42', WATER: '37' },
+        { HEIGHT: '85', WIDTH: '60', DEPTH: '44', WATER: '38' },
+      ]
+      // The API answers GREATER for an attribute without a declared direction.
+      loadVerticalMock.mockResolvedValue({
+        attributesConfig: {
+          configs: [
+            ...['HEIGHT', 'WIDTH', 'DEPTH'].map(key => ({
+              key,
+              name: `Indexé ${key}`,
+              userBetterIs: 'GREATER',
+            })),
+            { key: 'WATER', name: 'Eau', userBetterIs: 'LOWER' },
+          ],
+        },
+      })
+      const wrapper = await run(
+        values.map((attributes, index) => {
+          const entry = product(`P${index}`, { attributes })
+          Object.assign(entry.product.attributes as object, {
+            indexedAttributes: Object.fromEntries(
+              Object.entries(attributes).map(([key, value]) => [key, { value }])
+            ),
+          })
+          return entry
+        })
+      )
+      for (const key of ['HEIGHT', 'WIDTH', 'DEPTH']) {
+        expect(crownedIn(wrapper, `Indexé ${key}`)).toEqual([])
+        expect(crownedIn(wrapper, key)).toEqual([])
+      }
+      expect(crownedIn(wrapper, 'Eau')).toEqual([0])
+      expect(crownedIn(wrapper, 'WATER')).toEqual([0])
+    })
+
     it('needs two values', async () => {
       const wrapper = await run([
         product('A', { offers: newOffer(735.06) }),
@@ -1348,6 +1386,99 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
       ])
       expect(crownedIn(wrapper, 'Écoscore')).toEqual([0])
       expect(crownedIn(wrapper, 'Prix neuf')).toEqual([0])
+    })
+  })
+
+  describe('labels and units across categories (GOU-5056)', () => {
+    const CONFIGS: Record<string, Record<string, unknown>> = {
+      'washing-machine': {
+        attributesConfig: {
+          configs: [
+            { key: 'HEIGHT', name: 'Hauteur', unit: 'cm' },
+            { key: 'NOISE_LEVEL', name: 'Niveau sonore', suffix: 'dB' },
+          ],
+        },
+      },
+      tv: {
+        attributesConfig: {
+          configs: [{ key: 'POWER_HDR', name: 'Consommation', suffix: 'W' }],
+        },
+      },
+    }
+    const inCategory = (
+      model: string,
+      verticalId: string,
+      indexedAttributes: Record<string, { value: string; name?: string }>
+    ) => {
+      const entry = product(model)
+      entry.verticalId = verticalId
+      entry.product.attributes = { indexedAttributes }
+      return entry
+    }
+    const washer = (model: string) =>
+      inCategory(model, 'washing-machine', {
+        HEIGHT: { value: '85' },
+        NOISE_LEVEL: { value: '72' },
+      })
+    const tv = () =>
+      inCategory('TV', 'tv', {
+        POWER_HDR: { value: '55.7', name: 'Consommation (produit)' },
+      })
+    const valuesOf = (wrapper: Wrapper, label: string) =>
+      rowOf(wrapper, label)
+        .findAll('.compare-grid__value-text')
+        .map(cell => cell.text())
+
+    beforeEach(() => {
+      hasMixedVerticalsMock.mockReturnValue(true)
+      loadVerticalMock.mockImplementation(async id => CONFIGS[id ?? ''] ?? null)
+    })
+
+    it.each([
+      ['washing machine first', () => [washer('A'), tv()], 0],
+      ['television first', () => [tv(), washer('A')], 1],
+    ])('names every attribute: %s', async (_case, entries, washerColumn) => {
+      const wrapper = await run(entries())
+      expect(valuesOf(wrapper, 'Hauteur')[washerColumn]).toBe('85\u00a0cm')
+      expect(valuesOf(wrapper, 'Niveau sonore')[washerColumn]).toBe(
+        '72\u00a0dB'
+      )
+      expect(valuesOf(wrapper, 'Consommation')[1 - washerColumn]).toBe(
+        '55,7\u00a0W'
+      )
+      expect(wrapper.text()).not.toMatch(/HEIGHT|NOISE_LEVEL|POWER_HDR/)
+    })
+
+    it('loads each category once, and keeps the skeleton until the last one', async () => {
+      let resolveTv = (_config: Record<string, unknown>) => {}
+      loadVerticalMock.mockImplementation(id =>
+        id === 'tv'
+          ? new Promise(resolve => {
+              resolveTv = resolve
+            })
+          : Promise.resolve(CONFIGS[id ?? ''] ?? null)
+      )
+      const wrapper = await run([washer('A'), tv(), washer('B')])
+      expect(loadVerticalMock.mock.calls).toEqual([['washing-machine'], ['tv']])
+      expect(wrapper.find(SKELETON).exists()).toBe(true)
+      expect(wrapper.find('.compare-grid__row').exists()).toBe(false)
+
+      resolveTv(CONFIGS.tv!)
+      await flushPromises()
+      expect(wrapper.find(SKELETON).exists()).toBe(false)
+      expect(rowOf(wrapper, 'Hauteur')).toBeDefined()
+    })
+
+    it('still compares when another category does not load, under the name the product gives', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      loadVerticalMock.mockImplementation(async id => {
+        if (id === 'tv') throw new Error('unavailable')
+        return CONFIGS[id ?? ''] ?? null
+      })
+      const wrapper = await run([washer('A'), tv()])
+      warn.mockRestore()
+      expect(valuesOf(wrapper, 'Hauteur')[0]).toBe('85\u00a0cm')
+      expect(rowOf(wrapper, 'Consommation (produit)')).toBeDefined()
     })
   })
 

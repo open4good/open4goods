@@ -998,6 +998,7 @@ import {
   productModelLabel,
   productName,
   resolveBestColumns,
+  resolveBetterDirection,
   resolveFilledCriteria,
 } from '~/utils/_compare-product'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
@@ -1080,7 +1081,9 @@ const loading = ref(headerV2)
 const showSkeleton = computed(() => headerV2 && loading.value)
 const loadError = ref<string | null>(null)
 const products = ref<CompareProductEntry[]>([])
-const verticalConfig = ref<VerticalConfigFullDto | null>(null)
+// Configuration of each category compared, the one of the first product first.
+const verticalConfigs = ref<VerticalConfigFullDto[]>([])
+const verticalConfig = computed(() => verticalConfigs.value[0] ?? null)
 const requestedGtins = ref<string[]>([])
 const unresolvedProductsCount = ref(0)
 
@@ -1288,16 +1291,17 @@ const attributeConfigs = computed(
   () => verticalConfig.value?.attributesConfig?.configs ?? []
 )
 
+// Label, unit and icon of the attributes of every category compared; the first category wins on a shared key.
 const attributeConfigMap = computed(() => {
-  return attributeConfigs.value.reduce<Map<string, AttributeConfigDto>>(
-    (map, config) => {
-      if (config?.key) {
-        map.set(config.key, config)
-      }
-      return map
-    },
-    new Map<string, AttributeConfigDto>()
+  const configs = verticalConfigs.value.flatMap(
+    config => config.attributesConfig?.configs ?? []
   )
+  return configs.reduce<Map<string, AttributeConfigDto>>((map, config) => {
+    if (config?.key && !map.has(config.key)) {
+      map.set(config.key, config)
+    }
+    return map
+  }, new Map<string, AttributeConfigDto>())
 })
 
 const popularAttributeConfigs = computed(
@@ -1358,14 +1362,15 @@ const computeHighlightSet = (
 
 /**
  * Same, for a row whose scale or better direction belongs to a category: scores, attributes. v2 crowns none of them
- * across categories, where the direction would be the one of the first product, or a default.
+ * across categories, where the direction would be the one of the first product, or a default. Without direction
+ * (`null`), no version does.
  */
 const computeCategoryHighlightSet = (
   values: Array<number | null>,
   labels: Array<string | null>,
-  preference: 'higher' | 'lower'
+  preference: 'higher' | 'lower' | null
 ): Set<number> =>
-  headerV2 && hasMixedVerticals.value
+  !preference || (headerV2 && hasMixedVerticals.value)
     ? new Set()
     : computeHighlightSet(values, labels, preference)
 
@@ -1427,6 +1432,30 @@ const resolveScoreValue = (
   }
 }
 
+/**
+ * Configuration of each category compared, loaded once each. The first one frames the page and must load; without
+ * another one, its attributes only lose their unit.
+ */
+const loadVerticalConfigs = async (
+  entries: CompareProductEntry[]
+): Promise<VerticalConfigFullDto[]> => {
+  const verticalIds = Array.from(
+    new Set(entries.flatMap(entry => entry.verticalId || []))
+  )
+  const configs = await Promise.all(
+    verticalIds.map(async (verticalId, index) => {
+      try {
+        return await service.loadVertical(verticalId)
+      } catch (error) {
+        if (index === 0) throw error
+        console.warn(`Failed to load category ${verticalId}`, error)
+        return null
+      }
+    })
+  )
+  return configs.filter(config => config !== null)
+}
+
 const syncHash = async (hash: string) => {
   loading.value = true
   loadError.value = null
@@ -1437,7 +1466,7 @@ const syncHash = async (hash: string) => {
 
     if (!parsedGtins.length) {
       products.value = []
-      verticalConfig.value = null
+      verticalConfigs.value = []
       compareStore.clear()
       loading.value = false
       return
@@ -1463,14 +1492,12 @@ const syncHash = async (hash: string) => {
       compareStore.addProduct(entry.product)
     })
 
-    const verticalId =
-      uniqueProducts.find(entry => entry.verticalId)?.verticalId ?? null
-    verticalConfig.value = await service.loadVertical(verticalId)
+    verticalConfigs.value = await loadVerticalConfigs(uniqueProducts)
   } catch (error) {
     console.error('Failed to load comparison', error)
     loadError.value = t('compare.errors.loadFailed')
     products.value = []
-    verticalConfig.value = null
+    verticalConfigs.value = []
     unresolvedProductsCount.value = 0
   } finally {
     loading.value = false
@@ -1663,7 +1690,7 @@ const resolveAttributeRow = (
   label?: string
 ): AttributeRow => {
   const icon = config?.icon ?? 'mdi-tune'
-  const betterIs = config?.userBetterIs === 'LOWER' ? 'lower' : 'higher'
+  const betterIs = resolveBetterDirection(key, config)
 
   const rawValues = productEntries.value.map(entry =>
     resolveAttributeRawValueByKey(entry.product, key)
@@ -1728,18 +1755,25 @@ const indexedAttributeRows = computed<AttributeRow[]>(() => {
       .filter(Boolean) as string[]
   )
 
+  // Name given by the product, for a key no loaded category describes.
+  const indexedNames = new Map<string, string>()
+
   productEntries.value.forEach(entry => {
     const indexed = entry.product.attributes?.indexedAttributes ?? {}
-    Object.keys(indexed).forEach(key => {
+    Object.entries(indexed).forEach(([key, attribute]) => {
       if (!popularKeys.has(key)) {
         seenKeys.add(key)
+      }
+      if (attribute.name) {
+        indexedNames.set(key, attribute.name)
       }
     })
   })
 
+  const configKeys = Array.from(attributeConfigMap.value.keys())
   const orderedKeys = Array.from(seenKeys).sort((a, b) => {
-    const indexA = attributeConfigs.value.findIndex(config => config.key === a)
-    const indexB = attributeConfigs.value.findIndex(config => config.key === b)
+    const indexA = configKeys.indexOf(a)
+    const indexB = configKeys.indexOf(b)
 
     if (indexA === -1 && indexB === -1) {
       return a.localeCompare(b)
@@ -1760,7 +1794,7 @@ const indexedAttributeRows = computed<AttributeRow[]>(() => {
     resolveAttributeRow(
       attributeConfigMap.value.get(key) ?? null,
       key,
-      attributeConfigMap.value.get(key)?.name ?? key
+      attributeConfigMap.value.get(key)?.name ?? indexedNames.get(key) ?? key
     )
   )
 
@@ -1817,11 +1851,10 @@ const classifiedAttributeGroups = computed<ClassifiedGroup[]>(() => {
         const numericValues = row.values.map(value =>
           normalizeNumericValue(value)
         )
-        const preference =
-          attributeConfigMap.value.get(attributeName ?? '')?.userBetterIs ===
-          'LOWER'
-            ? 'lower'
-            : 'higher'
+        const preference = resolveBetterDirection(
+          attributeName,
+          attributeConfigMap.value.get(attributeName)
+        )
         row.highlight = computeCategoryHighlightSet(
           numericValues,
           row.values,
