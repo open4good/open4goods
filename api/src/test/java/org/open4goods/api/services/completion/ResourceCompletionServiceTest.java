@@ -393,6 +393,47 @@ class ResourceCompletionServiceTest {
     }
 
     @Test
+    void theCoverOfACappedProductIsKeptAmongIdenticalFiles() throws Exception {
+        capImagesAt(5);
+        Product product = new Product(123L);
+        for (int i = 0; i < 30; i++) {
+            Resource copy = groupedImage("shop", "copy-" + i, 200, new float[] { 1.0f, 0.0f });
+            copy.setMd5("same");
+            product.getResources().add(copy);
+            product.getResources().add(groupedImage("shop", "image-" + i, 300, new float[] { 1.0f, 0.0f }));
+        }
+        // Not the first copy met: the one an unchanged duplicate filter would drop
+        Resource cover = product.getResources().stream().filter(r -> "same".equals(r.getMd5()))
+                .reduce((first, second) -> second).orElseThrow();
+        String coverPath = cover.path();
+        product.setCoverImagePath(coverPath);
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).hasSize(5).contains(cover);
+        assertThat(product.getCoverImagePath()).isEqualTo(coverPath);
+    }
+
+    @Test
+    void underTheCapNothingIsRemovedAndTheCoverIsElectedAsBefore() throws Exception {
+        capImagesAt(5);
+        Product product = new Product(123L);
+        for (int i = 0; i < 3; i++) {
+            product.getResources().add(groupedImage("shop", "main-" + i, 200 + i, new float[] { 1.0f, 0.0f }));
+        }
+        Resource cover = groupedImage("shop", "outlier", 200, new float[] { 0.0f, 1.0f });
+        product.getResources().add(cover);
+        product.setCoverImagePath(cover.path());
+        List<Resource> before = List.copyOf(product.getResources());
+
+        service.processProduct(vertical, product);
+
+        assertThat(product.getResources()).containsExactlyInAnyOrderElementsOf(before);
+        // The largest image of the main group, not the cover in place
+        assertThat(product.getCoverImagePath()).contains(IdHelper.generateResourceId("https://example.test/main-2.jpg"));
+    }
+
+    @Test
     void aPrimaryImageStillReplacesTheCoverOfACappedProduct() throws Exception {
         capImagesAt(2);
         Product product = new Product(123L);

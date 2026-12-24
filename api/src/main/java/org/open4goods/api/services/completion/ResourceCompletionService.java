@@ -208,7 +208,7 @@ public class ResourceCompletionService extends AbstractCompletionService
 
         data.getResources().forEach(r -> normalizeFileNameIfNeeded(r, data));
 
-        List<Resource> retainedResources = filterRetainedResources(data, vertical);
+        List<Resource> retainedResources = filterRetainedResources(data, vertical, coverInPlace);
         data.setResources(retainedResources.stream().collect(Collectors.toSet()));
 
         List<Resource> imageResources = retainedResources.stream()
@@ -577,14 +577,21 @@ public class ResourceCompletionService extends AbstractCompletionService
      *
      * @param data product resources to filter
      * @param vertical vertical resource rules
+     * @param coverInPlace image used as cover before this completion, may be null
      * @return non-evicted resources
      */
-    private List<Resource> filterRetainedResources(Product data, VerticalConfig vertical)
+    private List<Resource> filterRetainedResources(Product data, VerticalConfig vertical, Resource coverInPlace)
     {
         Set<String> md5s = new HashSet<>();
         ResourcesAggregationConfig resourcesConfig = vertical.getResourcesConfig();
 
-        for (Resource resource : data.getResources())
+        List<Resource> candidates = new ArrayList<>(data.getResources());
+        if (coverInPlace != null && imageCap.isReached(data))
+        {
+            // Of two identical files, the cover is the one to keep (GOU-5019)
+            candidates.sort(Comparator.comparing(resource -> resource != coverInPlace));
+        }
+        for (Resource resource : candidates)
         {
             if (resource.isEvicted())
             {
