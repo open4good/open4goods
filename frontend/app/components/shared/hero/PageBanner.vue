@@ -12,7 +12,11 @@
       <div class="page-banner__copy">
         <CategoryNavigationBreadcrumbs
           v-if="breadcrumbs.length"
-          v-bind="{ items: breadcrumbs, ariaLabel: breadcrumbAriaLabel }"
+          v-bind="{
+            items: breadcrumbs,
+            ariaLabel: breadcrumbAriaLabel,
+            linkLast: breadcrumbLinkLast,
+          }"
           separator="›"
           class="page-banner__breadcrumbs text-body-medium"
         />
@@ -83,6 +87,8 @@ withDefaults(
     detached?: boolean
     breadcrumbs?: Array<{ title: string; link?: string }>
     breadcrumbAriaLabel?: string
+    // The trail ends at the parent page, kept as a link (guides).
+    breadcrumbLinkLast?: boolean
     meta?: string | null
     // The meta counts what a filter of the page keeps (`/categories` v2, GOU-4715): announced when it changes.
     metaLive?: boolean

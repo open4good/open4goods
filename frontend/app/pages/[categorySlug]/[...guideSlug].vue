@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from 'vue'
-import { buildGuideArticleJsonLd } from '~/utils/seo/guide-jsonld'
+import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
+import {
+  buildGuideArticleJsonLd,
+  buildGuideBreadcrumbJsonLd,
+} from '~/utils/seo/guide-jsonld'
 import GuideStickySidebar from '~/components/category/guides/GuideStickySidebar.vue'
 import BuyingGuideRenderer from '~/components/docs/BuyingGuideRenderer.vue'
 import { useCategories } from '~/composables/categories/useCategories'
@@ -11,7 +15,6 @@ import {
   type DocsDoc,
 } from '~/composables/useDocsContent'
 import type {
-  CategoryBreadcrumbItemDto,
   VerticalConfigFullDto,
   WikiPageConfig,
 } from '~~/shared/api-client'
@@ -69,6 +72,7 @@ definePageMeta({
 
 const route = useRoute()
 const requestURL = useRequestURL()
+const { t } = useI18n()
 const { selectCategoryBySlug } = useCategories()
 const { getDocByPath } = useDocsContent()
 
@@ -290,36 +294,14 @@ const categoryImage = computed(() => {
   return resolved ?? null
 })
 
-const heroBreadcrumbs = computed<CategoryBreadcrumbItemDto[]>(() => {
-  const base = (categoryDetail.breadCrumb ?? []).map(item => ({ ...item }))
-  const guideLeaf = truncatedGuideTitle.value
-
-  if (guideLeaf) {
-    return [...base, { title: guideLeaf }]
-  }
-
-  return base
-})
-
-const markdownBreadcrumbs = computed(() => {
-  const base = (categoryDetail.breadCrumb ?? []).map(item => ({
-    title: item.title,
-    to: item.link,
-  }))
-
-  return [
-    ...base,
-    {
-      title: categoryName.value,
-      to:
-        categoryPath.value ??
-        resolvePublicGuidePath({
-          categorySlug: categorySlug.value,
-          guideSlug: '',
-        }),
-    },
-  ]
-})
+// Home → category, then the title of a CMS guide. The BreadcrumbList is built from the same trail.
+const guideBreadcrumbs = computed(() =>
+  buildCategoryBreadcrumbs({
+    homeTitle: t('navigation.home'),
+    category: categoryDetail,
+    leaf: markdownGuide ? null : { title: truncatedGuideTitle.value },
+  })
+)
 
 const guideContext = computed(() => ({
   verticalId: categoryDetail.id?.trim() || null,
@@ -357,6 +339,21 @@ const guideImageUrl = computed(() => {
     return undefined
   }
 })
+
+// A sub-category slug renders CategoryPage, which has its own BreadcrumbList.
+if (!matchedSubCategory) {
+  useHead(() => ({
+    script: [
+      {
+        key: 'guide-breadcrumb-jsonld',
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify(
+          buildGuideBreadcrumbJsonLd(guideBreadcrumbs.value, requestURL.origin)
+        ),
+      },
+    ],
+  }))
+}
 
 if (markdownGuide) {
   useSeoMeta({
@@ -408,14 +405,14 @@ if (markdownGuide) {
     v-else-if="markdownGuide"
     :doc="markdownGuide"
     :guide-context="guideContext"
-    :breadcrumbs="markdownBreadcrumbs"
+    :breadcrumbs="guideBreadcrumbs"
   />
   <CmsFullPageRenderer
     v-else-if="pageId"
     :page-id="pageId"
     :fallback-title="fallbackTitle"
     :fallback-description="fallbackDescription"
-    :breadcrumbs="heroBreadcrumbs"
+    :breadcrumbs="guideBreadcrumbs"
     layout-variant="wide"
   >
     <template v-if="shouldDisplaySidebar" #sidebar>

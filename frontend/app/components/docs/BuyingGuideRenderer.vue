@@ -20,6 +20,7 @@
       :heading-id="headingId"
       :breadcrumbs="bannerBreadcrumbs"
       :breadcrumb-aria-label="t('navigation.breadcrumbAriaLabel')"
+      breadcrumb-link-last
       :meta="bannerMeta"
     >
       <template v-if="doc.description" #intro>

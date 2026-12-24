@@ -14,10 +14,18 @@ const GUIDES = [
   {
     path: '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes',
     title: 'Quel volume de frigo choisir selon le nombre de personnes ?',
+    trail: [
+      { name: 'Accueil', path: '/' },
+      { name: 'Réfrigérateurs', path: '/frigos' },
+    ],
   },
   {
     path: '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
     title: 'OLED, QLED ou LED : quelle dalle de TV choisir ?',
+    trail: [
+      { name: 'Accueil', path: '/' },
+      { name: 'Téléviseurs', path: '/televiseurs' },
+    ],
   },
 ]
 
@@ -186,6 +194,50 @@ for (const guide of GUIDES) {
           effectiveOpacity,
           'opacity of the first paragraph and its ancestors'
         ).toBe(1)
+      })
+
+      // The Google taxonomy put the trail on 3 lines at 390 px, with the category twice (GOU-5011).
+      test('shows a one-line trail, the same as its BreadcrumbList', async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(guide.path)
+
+        const crumbs = page.locator('.page-banner__breadcrumbs li')
+        const displayed = await crumbs.evaluateAll(items =>
+          items.map(item => ({
+            name: item.querySelector('.category-navigation-breadcrumbs__label')
+              ?.textContent,
+            path: item.querySelector('a')?.getAttribute('href'),
+          }))
+        )
+        expect(displayed).toEqual(guide.trail)
+
+        const tops = await crumbs.evaluateAll(items =>
+          items.map(item => Math.round(item.getBoundingClientRect().top))
+        )
+        expect(new Set(tops).size, 'lines of the trail').toBe(1)
+
+        const jsonLd = (
+          await page
+            .locator('script[type="application/ld+json"]')
+            .allTextContents()
+        ).map(text => JSON.parse(text))
+        const lists = jsonLd.filter(
+          entry => entry['@type'] === 'BreadcrumbList'
+        )
+        expect(lists).toHaveLength(1)
+        expect(
+          lists[0].itemListElement.map(
+            (entry: { position: number; name: string; item: string }) => ({
+              position: entry.position,
+              name: entry.name,
+              path: new URL(entry.item).pathname,
+            })
+          )
+        ).toEqual(
+          guide.trail.map((crumb, i) => ({ position: i + 1, ...crumb }))
+        )
       })
     })
   })
