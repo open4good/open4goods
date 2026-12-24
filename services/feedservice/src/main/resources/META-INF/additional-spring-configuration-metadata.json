@@ -88,6 +88,12 @@
       "defaultValue": ["occasion", "d'occasion", "reconditionné", "reconditionnée", "reconditionnés", "reconditionnées", "reconditioned", "remis à neuf", "seconde main", "second hand", "pre owned", "refurbished", "refurb"]
     },
     {
+      "name": "feed.providers.tradetracker.tradetracker.market",
+      "type": "org.open4goods.model.localization.Market",
+      "description": "Market of the TradeTracker account (ADR 0025): locale of the API session (fr_FR, de_AT) and market of the feeds read from it.",
+      "defaultValue": "FR"
+    },
+    {
       "name": "feed.kwanko.cron",
       "type": "java.lang.String",
       "description": "Cron expression for Kwanko feed discovery."

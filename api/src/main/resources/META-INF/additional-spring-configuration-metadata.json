@@ -252,6 +252,12 @@
       "defaultValue": "${affiliation-config.tradetracker-customer-id:}"
     },
     {
+      "name": "metriks.affiliation.tradetracker.market",
+      "type": "org.open4goods.model.localization.Market",
+      "description": "Market whose locale (fr_FR, de_AT) opens the TradeTracker session of the Metriks affiliation report (ADR 0025).",
+      "defaultValue": "FR"
+    },
+    {
       "name": "metriks.affiliation.tradetracker.passphrase",
       "type": "java.lang.String",
       "description": "TradeTracker passphrase used by the Metriks affiliation report (SOAP authenticate). Secret. Defaults to affiliation-config.tradetracker-api-key (API_TRADETRACKER_API_KEY, the TradeTracker feed secret).",

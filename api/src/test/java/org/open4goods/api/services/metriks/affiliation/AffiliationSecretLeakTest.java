@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.api.dto.metriks.MetriksEvent;
 import org.open4goods.api.services.metriks.affiliation.AffiliationTestSupport.FakeHttp;
+import org.open4goods.model.localization.Market;
 import org.slf4j.LoggerFactory;
 
 import ch.qos.logback.classic.Level;
@@ -155,12 +156,12 @@ class AffiliationSecretLeakTest {
         String fault = "<Envelope><Body><Fault><faultstring>bad " + TRADETRACKER_PASSPHRASE
                 + "</faultstring></Fault></Body></Envelope>";
         List<MetriksEvent> events = collect(
-                new TradeTrackerReportClient("4321", TRADETRACKER_PASSPHRASE, new FakeHttp(request -> response(401,
+                new TradeTrackerReportClient("4321", TRADETRACKER_PASSPHRASE, Market.FR, new FakeHttp(request -> response(401,
                         "denied " + TRADETRACKER_PASSPHRASE)).client),
-                new TradeTrackerReportClient("4321", TRADETRACKER_PASSPHRASE, new FakeHttp(request -> {
+                new TradeTrackerReportClient("4321", TRADETRACKER_PASSPHRASE, Market.FR, new FakeHttp(request -> {
                     throw new IOException("failure " + TRADETRACKER_PASSPHRASE);
                 }).client),
-                new TradeTrackerReportClient("4321", TRADETRACKER_PASSPHRASE,
+                new TradeTrackerReportClient("4321", TRADETRACKER_PASSPHRASE, Market.FR,
                         new FakeHttp(request -> response(200, fault)).client));
 
         assertNoSecret(events);

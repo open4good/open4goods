@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.commons.lang3.StringUtils;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.DatasourceOfferActivity;
 import org.open4goods.model.price.DatasourceOfferActivityReport;
 import org.slf4j.Logger;
@@ -32,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>
  * {@code price.offers} is not indexed in Elasticsearch, so "which merchants still have an active offer" cannot be
  * aggregated there, and scanning the tens of millions of products with offers is not an option. The datafragment
- * workers call {@link #record(String, Long)} for every fragment that becomes an offer
+ * workers call {@link #record(String, Market, Long)} for every fragment that becomes an offer
  * ({@code PriceAggregationService.isOffer}); front-api reads {@link #report()} through
  * {@code GET /merchants/offer-activity} and applies its own offer freshness rule.
  * </p>
@@ -54,8 +55,12 @@ public class DatasourceOfferActivityService {
 	/** JSON file holding the last offer dates. */
 	private final Path stateFile;
 
-	/** Last offer date (epoch ms) per datasource name. */
-	private final Map<String, Long> lastOfferSeen = new ConcurrentHashMap<>();
+	/** A datasource name can sell on several markets, one source for each (ADR 0025). */
+	private record Key(String datasourceName, Market market) {
+	}
+
+	/** Last offer date (epoch ms) per datasource name and market. */
+	private final Map<Key, Long> lastOfferSeen = new ConcurrentHashMap<>();
 
 	/** Set when a date moved since the last write. */
 	private final AtomicBoolean dirty = new AtomicBoolean(false);
@@ -78,7 +83,7 @@ public class DatasourceOfferActivityService {
 			this.trackedSince = clock.millis();
 		} else {
 			this.trackedSince = persisted.trackedSince();
-			persisted.datasources().forEach(a -> record(a.datasourceName(), a.lastOfferSeen()));
+			persisted.datasources().forEach(a -> record(a.datasourceName(), a.market(), a.lastOfferSeen()));
 			dirty.set(false);
 		}
 	}
@@ -87,28 +92,32 @@ public class DatasourceOfferActivityService {
 	 * Records an offer of a datasource. Dates only move forward; a blank name or a missing date is ignored.
 	 *
 	 * @param datasourceName datasource of the offer
+	 * @param market         market of the offer
 	 * @param offerTimestamp offer timestamp (epoch ms), i.e. the fragment indexation date
 	 */
-	public void record(String datasourceName, Long offerTimestamp) {
+	public void record(String datasourceName, Market market, Long offerTimestamp) {
 		if (StringUtils.isBlank(datasourceName) || offerTimestamp == null) {
 			return;
 		}
-		Long previous = lastOfferSeen.get(datasourceName);
+		Key key = new Key(datasourceName, market);
+		Long previous = lastOfferSeen.get(key);
 		if (previous != null && previous >= offerTimestamp) {
 			// Fast path: the datafragment workers call this for every offer
 			return;
 		}
-		lastOfferSeen.merge(datasourceName, offerTimestamp, Math::max);
+		lastOfferSeen.merge(key, offerTimestamp, Math::max);
 		dirty.set(true);
 	}
 
 	/**
-	 * @return the last offer date of every datasource seen since {@code trackedSince}, sorted by name
+	 * @return the last offer date of every datasource and market seen since {@code trackedSince}, sorted by name then
+	 *         market
 	 */
 	public DatasourceOfferActivityReport report() {
 		List<DatasourceOfferActivity> datasources = lastOfferSeen.entrySet().stream()
-				.map(e -> new DatasourceOfferActivity(e.getKey(), e.getValue()))
-				.sorted(Comparator.comparing(DatasourceOfferActivity::datasourceName))
+				.map(e -> new DatasourceOfferActivity(e.getKey().datasourceName(), e.getKey().market(), e.getValue()))
+				.sorted(Comparator.comparing(DatasourceOfferActivity::datasourceName)
+						.thenComparing(DatasourceOfferActivity::market))
 				.toList();
 		return new DatasourceOfferActivityReport(trackedSince, datasources);
 	}

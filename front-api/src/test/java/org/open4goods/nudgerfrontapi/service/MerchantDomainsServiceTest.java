@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.DatasourceOfferActivity;
 import org.open4goods.model.price.DatasourceOfferActivityReport;
 import org.open4goods.nudgerfrontapi.config.properties.MerchantDomainsProperties;
@@ -159,8 +160,8 @@ class MerchantDomainsServiceTest {
                 fresh("tradetracker.com"),
                 fresh("Awin promo"),
                 fresh("cdiscount.com"),
-                new DatasourceOfferActivity("rakuten.com", NOW.minus(Duration.ofDays(3)).toEpochMilli())),
-                partners);
+                new DatasourceOfferActivity("rakuten.com", Market.FR, NOW.minus(Duration.ofDays(3)).toEpochMilli())),
+                partners, Market.FR);
 
         // www. duplicates and two datasources of one merchant count once
         assertThat(result.domains()).containsEntry("darty.com", List.of("Darty Marketplace", "darty.com"));
@@ -178,15 +179,15 @@ class MerchantDomainsServiceTest {
         assertThat(result.computedAt()).isEqualTo(NOW);
         assertThat(result.trackedSince()).isEqualTo(Instant.ofEpochMilli(TRACKED_SINCE));
         // No partner states its countries: France delivery is unknown
-        assertThat(result.franceOnly()).isFalse();
+        assertThat(result.marketOnly()).isFalse();
     }
 
     @Test
     void appliesTheOfferFreshnessBoundary() {
         long maxAge = Duration.ofDays(2).toMillis();
         ActiveMerchantDomains result = service.compute(report(
-                new DatasourceOfferActivity("darty.com", NOW.toEpochMilli() - maxAge),
-                new DatasourceOfferActivity("fnac.com", NOW.toEpochMilli() - maxAge - 1)), List.of());
+                new DatasourceOfferActivity("darty.com", Market.FR, NOW.toEpochMilli() - maxAge),
+                new DatasourceOfferActivity("fnac.com", Market.FR, NOW.toEpochMilli() - maxAge - 1)), List.of(), Market.FR);
 
         assertThat(result.domains().keySet()).containsExactly("darty.com");
     }
@@ -199,20 +200,37 @@ class MerchantDomainsServiceTest {
                 partner("Pneus-Online BEfr", "https://www.pneus-online.be", "BE"));
 
         ActiveMerchantDomains result = service.compute(
-                report(fresh("darty.com"), fresh("bol.com"), fresh("Pneus-Online BEfr")), partners);
+                report(fresh("darty.com"), fresh("bol.com"), fresh("Pneus-Online BEfr")), partners, Market.FR);
 
         assertThat(result.domains().keySet()).containsExactly("bol.com", "darty.com");
         assertThat(result.excluded()).containsOnlyKeys("Pneus-Online BEfr");
-        assertThat(result.excluded().get("Pneus-Online BEfr")).startsWith(MerchantDomainsService.REASON_OUTSIDE_FRANCE);
-        assertThat(result.franceOnly()).isTrue();
+        assertThat(result.excluded().get("Pneus-Online BEfr")).startsWith(MerchantDomainsService.REASON_OUTSIDE_MARKET);
+        assertThat(result.marketOnly()).isTrue();
+    }
+
+    /** GOU-4370: a market counts its own offers only, with the partners known in that country. */
+    @Test
+    void countsTheOffersOfTheMarketOnly() {
+        DatasourceOfferActivityReport report = report(fresh("darty.com"),
+                new DatasourceOfferActivity("mediamarkt.at", Market.AT, NOW.toEpochMilli()),
+                new DatasourceOfferActivity("bol.com", Market.AT, NOW.toEpochMilli()));
+        List<AffiliationPartner> partners = List.of(partner("mediamarkt.at", "https://www.mediamarkt.at", "AT"),
+                partner("bol.com", "https://www.bol.com", "NL"));
+
+        ActiveMerchantDomains austria = service.compute(report, partners, Market.AT);
+
+        assertThat(austria.market()).isEqualTo(Market.AT);
+        assertThat(austria.domains().keySet()).containsExactly("mediamarkt.at");
+        assertThat(austria.excluded()).containsOnlyKeys("bol.com");
+        assertThat(service.compute(report, partners, Market.FR).domains().keySet()).containsExactly("darty.com");
     }
 
     @Test
     void emptyActivityCountsNothingAndIsNotFranceOnly() {
-        ActiveMerchantDomains result = service.compute(report(), null);
+        ActiveMerchantDomains result = service.compute(report(), null, Market.FR);
 
         assertThat(result.count()).isZero();
-        assertThat(result.franceOnly()).isFalse();
+        assertThat(result.marketOnly()).isFalse();
     }
 
     @Test
@@ -226,21 +244,25 @@ class MerchantDomainsServiceTest {
         server.expect(requestTo("http://api.test/merchants/offer-activity"))
                 .andExpect(header(UrlConstants.APIKEY_PARAMETER, "key"))
                 .andRespond(withSuccess("{\"trackedSince\":" + TRACKED_SINCE + ",\"datasources\":[{\"datasourceName\":"
-                        + "\"darty.com\",\"lastOfferSeen\":" + NOW.toEpochMilli() + "}]}", MediaType.APPLICATION_JSON));
+                        + "\"darty.com\",\"lastOfferSeen\":" + NOW.toEpochMilli()
+                        + "},{\"datasourceName\":\"mediamarkt.at\",\"market\":\"AT\",\"lastOfferSeen\":"
+                        + NOW.toEpochMilli() + "}]}", MediaType.APPLICATION_JSON));
         server.expect(requestTo("http://api.test/merchants/offer-activity")).andRespond(withServerError());
 
-        assertThat(refreshing.current()).isNull();
+        assertThat(refreshing.current(Market.FR)).isNull();
         refreshing.refresh();
-        ActiveMerchantDomains first = refreshing.current();
+        ActiveMerchantDomains first = refreshing.current(Market.FR);
         refreshing.refresh();
 
         server.verify();
         assertThat(first.domains().keySet()).containsExactly("darty.com");
-        assertThat(refreshing.current()).isSameAs(first);
+        assertThat(refreshing.current(Market.FR)).isSameAs(first);
+        // GOU-4370: one count per market; an activity without market is French
+        assertThat(refreshing.current(Market.AT).domains().keySet()).containsExactly("mediamarkt.at");
     }
 
     private static DatasourceOfferActivity fresh(String name) {
-        return new DatasourceOfferActivity(name, NOW.minus(Duration.ofHours(5)).toEpochMilli());
+        return new DatasourceOfferActivity(name, Market.FR, NOW.minus(Duration.ofHours(5)).toEpochMilli());
     }
 
     private static DatasourceOfferActivityReport report(DatasourceOfferActivity... activities) {

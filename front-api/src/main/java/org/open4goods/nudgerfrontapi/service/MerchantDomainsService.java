@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 
 import org.open4goods.model.affiliation.AffiliationPartner;
 import org.open4goods.model.constants.UrlConstants;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.DatasourceOfferActivity;
 import org.open4goods.model.price.DatasourceOfferActivityReport;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationPartnersProperties;
@@ -40,8 +42,9 @@ import com.google.common.net.InternetDomainName;
 /**
  * Counts the distinct merchant domains that have at least one active offer (GOU-2037).
  * <p>
- * The figure backs the "compare prices from N merchants" claim and the Google CSS 50-domain threshold, so it is
- * computed conservatively, out of any user request, by {@link #refresh()} (hourly):
+ * One count per {@link Market} (ADR 0025), from the offers of that market only. The figure of France backs the
+ * "compare prices from N merchants" claim and the Google CSS 50-domain threshold, so it is computed
+ * conservatively, out of any user request, by {@link #refresh()} (hourly):
  * </p>
  * <ol>
  *   <li>The api gives the date of the last offer of each datasource ({@code GET /merchants/offer-activity}),
@@ -54,7 +57,7 @@ import com.google.common.net.InternetDomainName;
  *   <li>The domain is normalised ({@link #normalizeDomain(String)}): host, lower case, without {@code www.}, reduced
  *       to the registrable domain ({@code fr.aliexpress.com} counts as {@code aliexpress.com}).</li>
  *   <li>Affiliation networks ({@code front.merchant-domains.excluded-domains}) are not merchants. A partner whose
- *       known countries do not include FR is outside France.</li>
+ *       known countries do not include the market is outside it.</li>
  * </ol>
  * <p>
  * A datasource without a resolvable domain is not counted: the count can only be too low, never too high.
@@ -65,16 +68,15 @@ public class MerchantDomainsService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MerchantDomainsService.class);
 
-    static final String FRANCE = "FR";
     static final String REASON_NETWORK = "affiliation network";
-    static final String REASON_OUTSIDE_FRANCE = "outside France";
+    static final String REASON_OUTSIDE_MARKET = "outside market";
 
     private final RestClient restClient;
     private final MerchantDomainsProperties properties;
     private final AffiliationPartnerService affiliationPartnerService;
     private final OfferFreshnessService offerFreshnessService;
     private final Clock clock;
-    private final AtomicReference<ActiveMerchantDomains> current = new AtomicReference<>();
+    private final AtomicReference<Map<Market, ActiveMerchantDomains>> current = new AtomicReference<>(Map.of());
     private final AtomicReference<CachedResolver> cachedResolver = new AtomicReference<>();
 
     @Autowired
@@ -102,15 +104,16 @@ public class MerchantDomainsService {
     }
 
     /**
-     * @return the last computed count, or null when it has never been computed (api unreachable since startup)
+     * @param market market to read
+     * @return its last computed count, or null when it has never been computed (api unreachable since startup)
      */
-    public ActiveMerchantDomains current() {
-        return current.get();
+    public ActiveMerchantDomains current(Market market) {
+        return current.get().get(market);
     }
 
     /**
-     * Reads the offer activity from the api and recomputes the count. On failure the previous count, with its own
-     * date, is kept.
+     * Reads the offer activity from the api and recomputes the count of each market. On failure the previous
+     * counts, with their own date, are kept.
      */
     @Scheduled(initialDelayString = "PT30S", fixedDelayString = "PT1H")
     public void refresh() {
@@ -121,31 +124,46 @@ public class MerchantDomainsService {
                 LOGGER.warn("Empty offer activity from the api, keeping the previous merchant domains count");
                 return;
             }
-            ActiveMerchantDomains computed = compute(report, affiliationPartnerService.getPartners());
-            current.set(computed);
-            LOGGER.info("{} merchant domains with an active offer (franceOnly={}, tracked since {}): {}",
-                    computed.count(), computed.franceOnly(), computed.trackedSince(), computed.domains());
-            if (!computed.unresolved().isEmpty() || !computed.excluded().isEmpty()) {
-                LOGGER.info("Active datasources not counted: without domain {}, excluded {}",
-                        computed.unresolved(), computed.excluded());
+            List<AffiliationPartner> partners = affiliationPartnerService.getPartners();
+            Map<Market, ActiveMerchantDomains> counts = new EnumMap<>(Market.class);
+            for (Market market : Market.values()) {
+                counts.put(market, compute(report, partners, market));
             }
-            if (computed.trackedSince().plus(offerFreshnessService.getMaxAge()).isAfter(computed.computedAt())) {
-                LOGGER.warn("Offer activity tracked since {} only, less than {}: the merchant domains count may be low",
-                        computed.trackedSince(), offerFreshnessService.getMaxAge());
-            }
+            current.set(counts);
+            counts.values().forEach(this::log);
         } catch (Exception e) {
             LOGGER.warn("Cannot refresh the merchant domains count, keeping the previous one: {}", e.getMessage());
         }
     }
 
+    private void log(ActiveMerchantDomains computed) {
+        if (computed.domains().isEmpty() && computed.unresolved().isEmpty() && computed.excluded().isEmpty()) {
+            LOGGER.info("Market {}: no active offer", computed.market());
+            return;
+        }
+        LOGGER.info("Market {}: {} merchant domains with an active offer (marketOnly={}, tracked since {}): {}",
+                computed.market(), computed.count(), computed.marketOnly(), computed.trackedSince(),
+                computed.domains());
+        if (!computed.unresolved().isEmpty() || !computed.excluded().isEmpty()) {
+            LOGGER.info("Market {}: active datasources not counted: without domain {}, excluded {}",
+                    computed.market(), computed.unresolved(), computed.excluded());
+        }
+        if (computed.trackedSince().plus(offerFreshnessService.getMaxAge()).isAfter(computed.computedAt())) {
+            LOGGER.warn("Offer activity tracked since {} only, less than {}: the merchant domains count may be low",
+                    computed.trackedSince(), offerFreshnessService.getMaxAge());
+        }
+    }
+
     /**
-     * Counts the distinct merchant domains of the datasources whose last offer is fresh.
+     * Counts the distinct merchant domains of the datasources whose last offer on a market is fresh.
      *
      * @param report   last offer date of each datasource
      * @param partners affiliation partners (portal URL, countries), may be null
+     * @param market   market to count
      * @return the dated count
      */
-    ActiveMerchantDomains compute(DatasourceOfferActivityReport report, Collection<AffiliationPartner> partners) {
+    ActiveMerchantDomains compute(DatasourceOfferActivityReport report, Collection<AffiliationPartner> partners,
+            Market market) {
         Instant now = clock.instant();
         long maxAgeMillis = offerFreshnessService.getMaxAge().toMillis();
         Map<String, AffiliationPartner> partnersByName = partnersByName(partners);
@@ -159,7 +177,8 @@ public class MerchantDomainsService {
         for (DatasourceOfferActivity activity : report.datasources()) {
             String name = activity.datasourceName();
             // Same rule as OfferFreshnessService.isFresh
-            if (name == null || now.toEpochMilli() - activity.lastOfferSeen() > maxAgeMillis) {
+            if (activity.market() != market || name == null
+                    || now.toEpochMilli() - activity.lastOfferSeen() > maxAgeMillis) {
                 continue;
             }
             AffiliationPartner partner = partnersByName.get(key(name));
@@ -175,8 +194,8 @@ public class MerchantDomainsService {
             Set<String> countries = partner == null || partner.getCountryCodes() == null ? Set.of()
                     : partner.getCountryCodes().stream().filter(Objects::nonNull)
                             .map(c -> c.trim().toUpperCase(Locale.ROOT)).collect(Collectors.toSet());
-            if (!countries.isEmpty() && !countries.contains(FRANCE)) {
-                excluded.put(name, REASON_OUTSIDE_FRANCE + " " + new TreeSet<>(countries));
+            if (!countries.isEmpty() && !countries.contains(market.name())) {
+                excluded.put(name, REASON_OUTSIDE_MARKET + " " + market + " " + new TreeSet<>(countries));
                 continue;
             }
             if (countries.isEmpty()) {
@@ -187,8 +206,8 @@ public class MerchantDomainsService {
 
         SortedMap<String, List<String>> result = new TreeMap<>();
         domains.forEach((domain, names) -> result.put(domain, List.copyOf(names)));
-        boolean franceOnly = !result.isEmpty() && domainsWithUnknownCountry.isEmpty();
-        return new ActiveMerchantDomains(result, now, franceOnly, Instant.ofEpochMilli(report.trackedSince()),
+        boolean marketOnly = !result.isEmpty() && domainsWithUnknownCountry.isEmpty();
+        return new ActiveMerchantDomains(market, result, now, marketOnly, Instant.ofEpochMilli(report.trackedSince()),
                 new ArrayList<>(unresolved), excluded);
     }
 

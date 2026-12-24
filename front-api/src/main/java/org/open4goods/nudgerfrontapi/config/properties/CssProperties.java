@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.open4goods.model.localization.Market;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -50,6 +51,9 @@ public class CssProperties {
      * to the next, so never a date nor a run identifier. Blank: {@code cppLink} is the canonical URL, unchanged.
      */
     private String cppLinkTrackingParams = "utm_source=google&utm_medium=css";
+
+    /** Market whose offers are sent (ADR 0025): the offers of the other markets are ignored. */
+    private Market market = Market.FR;
 
     /** Content language of the produced inputs ({@code contentLanguage}). */
     private String contentLanguage = "fr";
@@ -182,6 +186,14 @@ public class CssProperties {
 
     public void setContentLanguage(String contentLanguage) {
         this.contentLanguage = contentLanguage;
+    }
+
+    public Market getMarket() {
+        return market;
+    }
+
+    public void setMarket(Market market) {
+        this.market = Market.orDefault(market);
     }
 
     public String getFeedLabel() {

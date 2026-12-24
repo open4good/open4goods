@@ -139,7 +139,7 @@ it logs an ERROR and stops starting. Check on beta, read only, that a new key
 adds no field: the number of fields of `GET products/_mapping` before and
 after a batch that writes it.
 
-### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`; GOU-4803, `price.feedOffers`; GOU-4896, `price.minPrice.stockStatus`)
+### Deploy order for a new field (GOU-1882, `impactScoreMeta`; GOU-2233, `nature`; GOU-2301, `sources`; GOU-3302, `sourceAttributions`; GOU-3941, `attributes.indexed.*.provenance`; GOU-4686, `price.datasources`; GOU-4802, `price.offerFeedKeys` and `price.minPrice.feedKey`; GOU-4803, `price.feedOffers`; GOU-4896, `price.minPrice.stockStatus`; GOU-4370, `price.minPrice.market`)
 
 The root of the mapping is `strict`: a document carrying a field the index
 mapping does not know yet is **rejected**. When a release adds a field that
@@ -160,7 +160,7 @@ the batch writes (for example `impactScoreMeta`, ImpactScore V2 design 1.3):
    keyword, `.../_mapping/field/price.offerFeedKeys,price.minPrice.feedKey`
    for the two feed key keywords,
    `.../_mapping/field/price.minPrice.stockStatus` for the stock state of the
-   best offer).
+   best offer, `.../_mapping/field/price.minPrice.market` for its market).
    `_mapping/field` returns leaf fields only: for an object without
    properties it answers `{"<index>":{"mappings":{}}}`, as for a missing
    field, even when the object is mapped. Read these from the whole mapping;
@@ -198,6 +198,10 @@ refused too, not only the batch. Restart the `api` at once. The same goes for
 offer was read since that release. It needs no reindexing: a product indexed
 before has none, to be read as unknown, until its offers are read again (offers
 expire after 2 days).
+`price.minPrice.market` (GOU-4370, ADR 0025) is carried by every product write
+with a best offer, realtime ingestion, price sweep and batch: same urgency, the
+`api` first. It is stored without being indexed (`index: false`) and needs no
+reindexing: a product indexed before has none, read as France (`FR`).
 
 ### New analyzers: language sub-fields of `offerNames` (GOU-4403)
 

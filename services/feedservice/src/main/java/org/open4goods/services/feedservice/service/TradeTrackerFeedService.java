@@ -54,7 +54,6 @@ public class TradeTrackerFeedService extends AbstractFeedService
 {
     private static final String SOAP_ENDPOINT = "https://ws.tradetracker.com/soap/affiliate";
     private static final String SOAP_NAMESPACE = "https://ws.tradetracker.com/soap/affiliate";
-    private static final String DEFAULT_LOCALE = "fr_FR";
     private static final int DEFAULT_LIMIT = 500;
 
     private final String customerId;
@@ -128,6 +127,7 @@ public class TradeTrackerFeedService extends AbstractFeedService
 
                 DataSourceProperties ds = getVolatileDatasource(feedKey, feedConfig, feedUrl);
                 ds.setDatasourceConfigName(firstNonBlank(campaignName, feedName, feedKey));
+                ds.setMarket(feedConfig.getTradetracker().getMarket());
                 // Tracking links carry the merchant campaign in their u= parameter
                 ds.setUsedFromUtmCampaign(true);
                 markUsedFeed(ds, campaignName, feedName, usedKeywords);
@@ -401,7 +401,8 @@ public class TradeTrackerFeedService extends AbstractFeedService
                 <sandbox>false</sandbox>
                 <locale>%s</locale>
                 <demo>false</demo>
-                """.formatted(escapeXml(customerId), escapeXml(apiKey), DEFAULT_LOCALE));
+                """.formatted(escapeXml(customerId), escapeXml(apiKey),
+                feedConfig.getTradetracker().getMarket().locale()));
     }
 
     private List<String> retrieveAffiliateSiteIds() throws Exception

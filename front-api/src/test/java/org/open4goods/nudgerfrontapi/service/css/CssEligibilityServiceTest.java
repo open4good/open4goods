@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.InStock;
@@ -42,6 +43,21 @@ class CssEligibilityServiceTest {
         CssEligibility result = evaluate(eligible());
         assertThat(result.eligible()).isTrue();
         assertThat(result.merchantDomains()).containsExactly("boulanger.com", "darty.com");
+    }
+
+    /** GOU-4370: Google compares merchants of one country, an offer of another market is no second merchant. */
+    @Test
+    void offersOfAnotherMarketDoNotCount() {
+        AggregatedPrice austrian = offer("mediamarkt.at", 90);
+        austrian.setMarket(Market.AT);
+        Product p = product(offer("darty.com", 100), austrian);
+
+        assertThat(evaluate(p).reasons()).contains(CssExclusionReason.NOT_ENOUGH_MERCHANT_DOMAINS);
+        assertThat(service.headlineOffer(p).getDatasourceName()).isEqualTo("darty.com");
+
+        CssProperties austria = new CssProperties();
+        austria.setMarket(Market.AT);
+        assertThat(CssTestFixtures.eligibility(austria).headlineOffer(p)).isSameAs(austrian);
     }
 
     @Test

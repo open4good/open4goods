@@ -1,6 +1,7 @@
 package org.open4goods.services.feedservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -26,10 +27,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.open4goods.commons.config.yml.datasource.CsvDataSourceProperties;
 import org.open4goods.commons.config.yml.datasource.DataSourceProperties;
 import org.open4goods.model.datafragment.DataFragment;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.InStock;
 import org.open4goods.model.product.ProductCondition;
@@ -326,7 +331,9 @@ class FeedIndexingWorkerTest {
         assertThat(fragments.getValue().getAttributes()).anySatisfy(attribute -> {
             assertThat(attribute.getName()).isEqualToIgnoringCase("feed_url");
             assertThat(attribute.getValue()).isEqualTo(FeedIndexingWorker.loggableFeedUrl(url));
+            assertThat(attribute.getLanguage()).isEqualTo("fr");
         });
+        assertThat(fragments.getValue().getMarket()).isEqualTo(Market.FR);
     }
 
     /**
@@ -476,6 +483,65 @@ class FeedIndexingWorkerTest {
         assertThat(fragments.getAllValues()).allSatisfy(fragment -> assertThat(fragment.getAttributes())
                 .extracting(attribute -> attribute.getName().toLowerCase())
                 .contains("colour").noneMatch(name -> name.contains("order")));
+    }
+
+    /** GOU-4370: a source marked Austria gives offers of the Austrian market, labelled in its language. */
+    @Test
+    void austrianSourceGivesOffersOfTheAustrianMarket() throws Exception {
+        when(csvService.detectSchema(any(File.class), any(Charset.class)))
+                .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(';'));
+        DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
+        DataSourceProperties ds = datasource(baseUrl() + "/refurbished/feed.csv");
+        ds.setMarket(Market.AT);
+        ds.setLanguage("de");
+
+        newWorker(indexer).fetch(ds);
+
+        ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
+        verify(indexer, org.mockito.Mockito.times(3)).index(fragments.capture(), anyString());
+        assertThat(fragments.getAllValues()).allSatisfy(fragment -> {
+            assertThat(fragment.getMarket()).isEqualTo(Market.AT);
+            assertThat(fragment.getPrice().getCurrency()).isEqualTo(Currency.EUR);
+            assertThat(fragment.getAttributes())
+                    .filteredOn(attribute -> "feed_url".equalsIgnoreCase(attribute.getName()))
+                    .singleElement().satisfies(attribute -> assertThat(attribute.getLanguage()).isEqualTo("de"));
+        });
+    }
+
+    /** GOU-4370: the currency of the price text is read, the number is not cut by it. */
+    @ParameterizedTest
+    @CsvSource({ "12.90,12.90", "12.99 EUR,12.99", "EUR 12.99,12.99", "12€99,12.99", "1 299 EUR,1299",
+            "'12,90 EUR TTC',12.90", "'12,90 €',12.90" })
+    void priceTextInTheMarketCurrencyIsRead(String text, double expected) throws Exception {
+        DataFragment fragment = parsePrice(datasource("https://shop.example/feed.csv"), text);
+
+        assertThat(fragment.getPrice().getPrice()).isEqualTo(expected);
+        assertThat(fragment.getPrice().getCurrency()).isEqualTo(Currency.EUR);
+    }
+
+    /** GOU-4370: no conversion exists, a price in another currency is never read as euros. */
+    @ParameterizedTest
+    @ValueSource(strings = { "$12.99", "12.99 USD", "£12.99", "12.99 GBP", "CHF 12.90", "12.99 CNY" })
+    void priceTextInAnotherCurrencyIsRefused(String text) {
+        assertThatThrownBy(() -> parsePrice(datasource("https://shop.example/feed.csv"), text))
+                .isInstanceOf(FeedIndexingWorker.ForeignCurrencyException.class);
+    }
+
+    /** GOU-4370: {@code defaultCurrency} counts, and must be the currency of the market. */
+    @Test
+    void defaultCurrencyOfTheSourceApplies() {
+        DataSourceProperties ds = datasource("https://shop.example/feed.csv");
+        ds.setDefaultCurrency(Currency.USD);
+
+        assertThatThrownBy(() -> parsePrice(ds, "12.90"))
+                .isInstanceOf(FeedIndexingWorker.ForeignCurrencyException.class);
+    }
+
+    private DataFragment parsePrice(DataSourceProperties ds, String price) throws Exception {
+        Map<String, String> row = new LinkedHashMap<>(
+                Map.of("name", "a", "price", price, "productURL", "https://shop.example/a"));
+        return newWorker().parseCsvLine(ds, row, "shop.yml",
+                (Logger) LoggerFactory.getLogger("feed-indexing-worker-test"), "feed");
     }
 
     private FeedIndexingWorker newWorker() {

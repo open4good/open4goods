@@ -544,6 +544,7 @@ public class AmazonCompletionService extends AbstractCompletionService {
         DataFragment fragment = new DataFragment();
         fragment.setDatasourceName(amazonDatasource.getName());
         fragment.setDatasourceConfigName(amazonDatasource.getDatasourceConfigName());
+        fragment.setMarket(amazonDatasource.getMarket());
         fragment.setProviderSupportType(ProviderSupportType.API);
         fragment.setAffiliatedUrl(url);
         fragment.setUrl(url);

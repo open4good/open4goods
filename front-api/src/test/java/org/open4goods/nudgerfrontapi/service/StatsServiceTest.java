@@ -13,6 +13,7 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.affiliation.AffiliationPartner;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
@@ -71,7 +72,7 @@ class StatsServiceTest {
         Instant computedAt = Instant.parse("2026-11-10T08:00:00Z");
         SortedMap<String, List<String>> domains = new TreeMap<>(Map.of(
                 "darty.com", List.of("darty.com"), "carrefour.fr", List.of("Carrefour - marketplace")));
-        given(merchantDomainsService.current()).willReturn(new ActiveMerchantDomains(domains, computedAt, false,
+        given(merchantDomainsService.current(Market.FR)).willReturn(new ActiveMerchantDomains(Market.FR, domains, computedAt, false,
                 computedAt.minusSeconds(864_000), List.of(), Map.of()));
 
         StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, merchantDomainsService,

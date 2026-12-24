@@ -32,7 +32,6 @@ import org.open4goods.model.affiliation.AffiliationCapability;
 import org.open4goods.model.affiliation.AffiliationProgram;
 import org.open4goods.model.affiliation.AffiliationPromotion;
 import org.open4goods.model.affiliation.AffiliationTransaction;
-import org.open4goods.model.price.Currency;
 import org.open4goods.services.feedservice.config.FeedConfiguration;
 import org.open4goods.services.remotefilecaching.service.RemoteFileCachingService;
 import org.open4goods.services.serialisation.service.SerialisationService;
@@ -693,7 +692,7 @@ public class CjFeedService extends AbstractFeedService
         csv.setImportAllAttributes(true);
         if (csv.getCurrency() == null)
         {
-            csv.setCurrency(Currency.EUR);
+            csv.setCurrency(datasource.effectiveCurrency());
         }
         if (isBlank(csv.getUrl()))
         {

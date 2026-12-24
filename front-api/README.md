@@ -691,6 +691,9 @@ networks, merchants without an active offer and duplicate domains.
 - **Not a merchant**: domains of `front.merchant-domains.excluded-domains`
   (Awin, TradeTracker, Effiliation, Kwanko, CJ, Webgains...) and their
   subdomains.
+- **Market** (GOU-4370, ADR 0025): one count per market, from the offers of that
+  market only (`MerchantDomainsService.current(Market)`). The endpoint returns
+  France.
 - **France**: a partner whose `countryCodes` do not include `FR` is left out.
   `franceOnly` is true only when every counted domain states its countries; the
   feeds give none today, so it is `false` (delivery to France is not filtered).
@@ -748,6 +751,8 @@ page read it.
 (GOU-2079, lot GOU-2080). **Nothing is sent to Google**: no CSS client is instantiated, the module only depends on
 `com.google.shopping:google-shopping-css` for the `CssProductInput` type.
 
+- Market: only the offers of `front.css.market` (`FR` by default, GOU-4370) count, for the eligibility, the headline
+  offer and the offers sent. Google compares the merchants of one country.
 - Eligibility (`CssEligibilityService`, one `CssExclusionReason` per failed rule): at least
   `front.css.min-merchant-domains` (2) distinct merchant domains with a fresh offer, an image, a real title (not the
   GTIN, not a generic title), a valid GTIN, a canonical URL, not excluded from the catalogue (`Product#isExcluded()`,

@@ -18,7 +18,7 @@ public enum Currency {
 
 		case "$":
 			return Currency.USD;
-		case "€":
+		case "€", "EURO", "EUROS":
 			return Currency.EUR;
 
 		default:

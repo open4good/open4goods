@@ -8,7 +8,7 @@ import java.util.List;
  *
  * @param trackedSince epoch milliseconds since which the api records offer dates: a datasource whose last offer is
  *                     older than this date may be missing from {@code datasources}
- * @param datasources  last offer date per datasource, sorted by datasource name
+ * @param datasources  last offer date per datasource and market, sorted by datasource name then market
  */
 public record DatasourceOfferActivityReport(long trackedSince, List<DatasourceOfferActivity> datasources) {
 

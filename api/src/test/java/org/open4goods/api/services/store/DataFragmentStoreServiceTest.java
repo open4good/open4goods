@@ -27,6 +27,7 @@ import org.open4goods.model.StandardiserService;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.datafragment.DataFragment;
 import org.open4goods.model.eprel.EprelProduct;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.InStock;
@@ -335,7 +336,19 @@ class DataFragmentStoreServiceTest {
 
 		service.aggregateAndstore(List.of(pricedOffer(String.valueOf(GTIN), 1_800_000_000_000L)));
 
-		verify(offerActivity).record("manomano.fr", 1_800_000_000_000L);
+		verify(offerActivity).record("manomano.fr", Market.FR, 1_800_000_000_000L);
+	}
+
+	/** GOU-4370: an offer of an Austrian source counts for Austria only. */
+	@Test
+	void austrianOfferRecordsActivityOnItsMarket() throws Exception {
+		elasticReturns(MultiGetItem.of(existingProduct(), null));
+		DataFragment austrian = pricedOffer(String.valueOf(GTIN), 1_800_000_000_000L);
+		austrian.setMarket(Market.AT);
+
+		service.aggregateAndstore(List.of(austrian));
+
+		verify(offerActivity).record("manomano.fr", Market.AT, 1_800_000_000_000L);
 	}
 
 	/** GOU-2037: the partial update path (same fragment hash) dates the offer as well. */
@@ -350,7 +363,7 @@ class DataFragmentStoreServiceTest {
 		verify(generationService, never()).updateOne(any(), any());
 		// The prices are recomputed by the price service of the standard chain, with the vertical (GOU-4045)
 		verify(generationService).updatePrices(any(), any());
-		verify(offerActivity).record("manomano.fr", 1_800_000_000_000L);
+		verify(offerActivity).record("manomano.fr", Market.FR, 1_800_000_000_000L);
 	}
 
 	/**
@@ -382,7 +395,7 @@ class DataFragmentStoreServiceTest {
 
 		service.aggregateAndstore(List.of(offer(String.valueOf(GTIN)), outOfStock));
 
-		verify(offerActivity, never()).record(any(), any());
+		verify(offerActivity, never()).record(any(), any(), any());
 	}
 
 	/** GOU-2037: a skipped aggregation stores nothing, so it dates nothing. */
@@ -393,6 +406,6 @@ class DataFragmentStoreServiceTest {
 
 		service.aggregateAndstore(List.of(pricedOffer(String.valueOf(GTIN), 1_800_000_000_000L)));
 
-		verify(offerActivity, never()).record(any(), any());
+		verify(offerActivity, never()).record(any(), any(), any());
 	}
 }

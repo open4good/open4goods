@@ -24,6 +24,7 @@ import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.exceptions.ResourceNotFoundException;
 import org.open4goods.model.exceptions.ValidationException;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.price.Price;
 import org.open4goods.model.product.ExternalIds;
@@ -54,11 +55,21 @@ public class DataFragment implements Standardisable, Validable {
 
 	private static final Logger logger = LoggerFactory.getLogger(DataFragment.class);
 
-	private static final Pattern endingCurrencyParser = Pattern.compile("^.*([EUR|USD|$|€])$");
+	/** Currencies read in a price text, see {@link Currency#convert(String)}. */
+	private static final String CURRENCY_TOKENS = "(EUROS?|EUR|USD|CNY|€|\\$)";
 
-	private static final Pattern middleCurrencyParser = Pattern.compile("^.+([EUR|USD|$|€]).+$");
+	/** {@code EUR 12.99}, {@code €12.99} */
+	private static final Pattern LEADING_CURRENCY = Pattern.compile("^" + CURRENCY_TOKENS + "\\s*(.+)$");
 
-	private static final Pattern noCurrency = Pattern.compile("^(([0-9])+([\\.|,|\\s])?([0-9])+)+$");
+	/** {@code 12.99 EUR}, {@code 12.99€} */
+	private static final Pattern ENDING_CURRENCY = Pattern.compile("^(.+?)\\s*" + CURRENCY_TOKENS + "$");
+
+	/** {@code 12€99}, {@code 1 299 EUR 99} */
+	private static final Pattern MIDDLE_CURRENCY = Pattern
+			.compile("^(\\d[\\d ]*?)\\s*" + CURRENCY_TOKENS + "\\s*(\\d+)$");
+
+	/** A number and its separators, spaces removed. */
+	private static final Pattern NUMBER = Pattern.compile("^\\d+(?:[.,]\\d+)*$");
 
 	/**
 	 * The url is the url
@@ -95,6 +106,11 @@ public class DataFragment implements Standardisable, Validable {
 	 * microdata, completion). Not the catalogue key of an affiliation network ({@code DataSourceProperties#getFeedKey()}).
 	 */
 	private String feedKey;
+
+	/**
+	 * Market of the source of the fragment (ADR 0025): never guessed from the offer itself.
+	 */
+	private Market market = Market.FR;
 
 
 	/**
@@ -890,58 +906,38 @@ public class DataFragment implements Standardisable, Validable {
 	}
 
 	/**
-	 * Add the price. attempt to set price and eventually the currency in a
-	 * bestEffort manner
+	 * Reads a price text and the currency it states, if any ({@code 99}, {@code 99 EUR}, {@code €12.99},
+	 * {@code 12€99}, {@code 1 299,00 euros}).
 	 *
-
-	 * @return
-	 * @throws ParseException
+	 * @param text   price text; nothing is set when empty
+	 * @param locale locale of the number
+	 * @throws ParseException when the text holds anything else; the currency may already be set
 	 */
-	public void setPriceAndCurrency(String price, final Locale locale) throws ParseException {
-		if (StringUtils.isEmpty(price)) {
+	public void setPriceAndCurrency(final String text, final Locale locale) throws ParseException {
+		if (StringUtils.isEmpty(text)) {
 			return;
 		}
 
-		price =  StringUtils.normalizeSpace(price.toUpperCase());
-
-		// Get the default locale parser
-
-
-		//TODO(feature,P3,0.25) : Complete with other currencies
-
-
-		if (price.startsWith("EUR")) {
-			setCurrency("EUR");
-			price = price.substring(3);
+		String value = StringUtils.normalizeSpace(text.toUpperCase(Locale.ROOT).replace('\u202F', ' '));
+		Matcher leading = LEADING_CURRENCY.matcher(value);
+		Matcher ending = ENDING_CURRENCY.matcher(value);
+		Matcher middle = MIDDLE_CURRENCY.matcher(value);
+		if (leading.matches()) {
+			setCurrency(leading.group(1));
+			value = leading.group(2);
+		} else if (ending.matches()) {
+			setCurrency(ending.group(2));
+			value = ending.group(1);
+		} else if (middle.matches()) {
+			setCurrency(middle.group(2));
+			value = middle.group(1) + "." + middle.group(3);
 		}
 
-
-
-		Matcher m = endingCurrencyParser.matcher(price);
-		if (m.find()) {
-			setCurrency(m.group(1));
-			// NOTE(gof) : probable a better perf way
-			price = price.replace(m.group(1), "");
-		} else {
-			m = middleCurrencyParser.matcher(price);
-			if (m.find()) {
-				setCurrency(m.group(1));
-				price = price.replace(m.group(1), ".");
-			}
+		value = value.replace(" ", "");
+		if (!NUMBER.matcher(value).matches()) {
+			throw new ParseException("Unable to parse price : " + text + " at " + url, 0);
 		}
-
-		// TODO(perf,P3,0.25) Removing spaces chars
-		price = price.replace(" ", "").replace(" ", "");
-
-		// Check only "price"
-		if (StringUtils.isNumeric(price))  {
-			setPrice(price, locale);
-		}else if (noCurrency.matcher(price).matches()) {
-			setPrice(price, locale);
-		} else {
-			throw new ParseException("Unable to parse price : " + price + " at " + url, 0);
-		}
-
+		setPrice(value, locale);
 	}
 
 	/**
@@ -1262,6 +1258,17 @@ public class DataFragment implements Standardisable, Validable {
 
 	public void setFeedKey(final String feedKey) {
 		this.feedKey = feedKey;
+	}
+
+	/**
+	 * @return the market of the source of the fragment, never {@code null}
+	 */
+	public Market getMarket() {
+		return market;
+	}
+
+	public void setMarket(final Market market) {
+		this.market = Market.orDefault(market);
 	}
 
 
