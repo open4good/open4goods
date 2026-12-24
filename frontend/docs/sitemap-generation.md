@@ -23,10 +23,9 @@ locale or section needs to be published.
    question-pages sitemap emits them, when `questionsEnabled` is on (GOU-3463).
    The brand pages `/marques/<slug>` are listed by the brand-pages sitemap only
    ([`server/plugins/sitemap-brands.ts`](../server/plugins/sitemap-brands.ts),
-   GOU-4663), read from front-api `GET /brands/slugs`. While `brandPagesEnabled`
-   is off it answers 404 and stays out of the index; when front-api fails it
-   answers 503 rather than an empty sitemap, and the module cache keeps the
-   last good version.
+   GOU-4663), read from front-api `GET /brands/slugs`. When front-api
+   fails it answers 503 rather than an empty sitemap, and the module cache keeps
+   the last good version.
    This keeps the list self-updating as new marketing sections are added
    without editing the plugin.
 2. The Nitro plugin in

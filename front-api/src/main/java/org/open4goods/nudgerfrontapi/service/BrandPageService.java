@@ -202,10 +202,10 @@ public class BrandPageService {
      * runs nor waits for an aggregation; a vertical whose scores are not cached gives no slug (never a link to a 404).
      *
      * @param brandName raw brand of the product
-     * @return the slug, only when {@code front.brands.enabled} is on and {@link #brand} serves it; empty otherwise
+     * @return the slug, only when {@link #brand} serves it; empty otherwise
      */
     public Optional<String> servedSlug(String brandName) {
-        if (!properties.isEnabled() || StringUtils.isBlank(brandName)) {
+        if (StringUtils.isBlank(brandName)) {
             return Optional.empty();
         }
         Brand brand = brandService.resolve(brandName);

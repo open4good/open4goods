@@ -95,7 +95,7 @@
 import { computed } from 'vue'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
-import { useBrandPagesEnabled } from '~/composables/useBrandPagesEnabled'
+import { useIsFrenchEdition } from '~/composables/useIsFrenchEdition'
 import {
   normalizeLocale,
   resolveLocalizedRoutePath,
@@ -161,9 +161,9 @@ const { t, locale } = useI18n()
 const requestURL = useRequestURL()
 
 // The brand ranking is described only where the site shows it (GOU-4664).
-const brandPagesEnabled = useBrandPagesEnabled()
+const isFrenchEdition = useIsFrenchEdition()
 const sections = computed(() =>
-  SECTIONS.filter(({ key }) => key !== 'brands' || brandPagesEnabled)
+  SECTIONS.filter(({ key }) => key !== 'brands' || isFrenchEdition)
 )
 
 const currentLocale = computed(() => normalizeLocale(locale.value))

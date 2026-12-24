@@ -579,9 +579,8 @@ titles come back at the next restart.
 
 ## Brand pages endpoints (GOU-3474)
 
-`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. Every route answers 404
-while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is switched on in beta through
-`open4goods-config`, and in production only on Goulven's decision.
+`BrandsController` serves the brand pages of GOU-3433 (lot 1) through `BrandPageService`. The routes are always
+on: the feature flag was removed after the opening in production (GOU-5058).
 
 - `GET /brands/{slug}?domainLanguage=` (`BrandDto`): the brand and, for each enabled vertical where it has rated
   products (in the order of the categories), the real manufacturer (`companyId`, name) and its group from
@@ -645,12 +644,13 @@ while `front.brands.enabled` (`BrandsProperties`) is `false`, its default; it is
   when no vertical has a rated product.
 - Product page link (`ProductIdentityDto.brandSlug`, GOU-4661): `BrandPageService.servedSlug(brand)` resolves the
   product's raw brand through `BrandService.resolve` (case, accents, synonyms: `Samsung` and `SAMSUNG` give
-  `samsung`) and gives its slug only when `GET /brands/{slug}` answers 200; `null` otherwise or while
-  `front.brands.enabled` is off. Same `servedBrands()`, built from `BrandScoreService.cachedScores`: it reads the
-  cache only and never computes, so no Elasticsearch request per product page; a vertical not cached gives `null`.
-  The cache is filled off the request threads by `BrandScoreService.refreshEnabledVerticals` (30 s after startup,
-  then every `front.brands.score-refresh-interval`, default 2 h, below the TTL), which keeps the last good scores
-  when an aggregation fails. The frontend never computes the slug.
+  `samsung`) and gives its slug only when `GET /brands/{slug}` answers 200; `null` otherwise.
+  Same `servedBrands()`, built from `BrandScoreService.cachedScores`: it reads the cache only and never
+  computes, so no Elasticsearch request per product page; a vertical not cached gives `null`.
+  In every environment, the cache is filled off the request threads by `BrandScoreService.refreshEnabledVerticals`
+  (30 s after startup, then every `front.brands.score-refresh-interval`, default 2 h, below the TTL), which keeps
+  the last good scores when an aggregation fails; without Elasticsearch (local profile) it only logs a warning. The
+  frontend never computes the slug.
 - **Slug**: `BrandPageService.slug(canonicalName)`, derived from the canonical name given by `BrandService.resolve`
   only (accents removed, lower case, other characters as one hyphen: `CONTINENTAL EDISON` → `continental-edison`).
   It never depends on a `company-id`. The requested slug goes through the same function before the lookup

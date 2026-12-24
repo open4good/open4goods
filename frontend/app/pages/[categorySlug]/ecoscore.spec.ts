@@ -17,6 +17,7 @@ import { defineComponent, h, ref } from 'vue'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createCsrfFetch } from '~/utils/_csrf-fetch'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
+import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
 import type {
   BrandRankingDto,
   VerticalConfigFullDto,
@@ -740,7 +741,7 @@ describe('Category ecosystem Impact Score page', () => {
     }
 
     afterEach(() => {
-      useRuntimeConfig().public.brandPagesEnabled = false
+      delete HOST_DOMAIN_LANGUAGE_MAP['example.com']
     })
 
     const linkTargets = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
@@ -749,8 +750,9 @@ describe('Category ecosystem Impact Score page', () => {
         .findAllComponents({ name: 'NuxtLinkStub' })
         .map((link: VueWrapper) => (link.props() as { to?: unknown }).to)
 
-    it('neither fetches nor shows the brands while brandPagesEnabled is off', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = false
+    it('neither fetches nor shows the brands outside the French edition', async () => {
+      // No host is mapped to English since GOU-2696: the edition is simulated.
+      HOST_DOMAIN_LANGUAGE_MAP['example.com'] = 'en'
       brandRankingFetch.mockReturnValue(RANKING)
 
       const wrapper = await mountPage()
@@ -767,7 +769,6 @@ describe('Category ecosystem Impact Score page', () => {
     })
 
     it('links each brand to its page through the slug of the API only', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockReturnValue(RANKING)
 
       const wrapper = await mountPage()
@@ -798,7 +799,6 @@ describe('Category ecosystem Impact Score page', () => {
     })
 
     it('hides the block when front-api has no ranking for the category', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockImplementation(() => {
         throw createH3Error({ statusCode: 404, statusMessage: 'Not Found' })
       })
@@ -812,7 +812,6 @@ describe('Category ecosystem Impact Score page', () => {
     })
 
     it('hides the block after a single call when front-api is too slow', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockClear()
       brandRankingFetch.mockImplementation(() => {
         throw createH3Error({ statusCode: 503, statusMessage: 'TIMEOUT' })
@@ -827,7 +826,6 @@ describe('Category ecosystem Impact Score page', () => {
 
     // The HTML without the block is cached unless its own render is the one marked as degraded.
     it('marks its own render as degraded when another one starts meanwhile', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockImplementation(() => {
         throw createH3Error({ statusCode: 503, statusMessage: 'TIMEOUT' })
       })
@@ -867,7 +865,6 @@ describe('Category ecosystem Impact Score page', () => {
     })
 
     it('hides the block when no ranked brand has a page', async () => {
-      useRuntimeConfig().public.brandPagesEnabled = true
       brandRankingFetch.mockReturnValue({
         ...RANKING,
         brands: [{ slug: '', name: '+++', average: 11.1, rank: 1 }],

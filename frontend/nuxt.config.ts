@@ -842,9 +842,6 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
-      // Brand pages /marques/<slug> (GOU-3433 lot 1, GOU-3475). Off by default: the page and /api/brands answer 404;
-      // NUXT_PUBLIC_BRAND_PAGES_ENABLED=true on beta only, with front.brands.enabled on front-api.
-      brandPagesEnabled: false,
       // Comparator of the DA phase 4, lot 6: products header in columns with the merchant links and skeleton of the
       // server render (6a, GOU-4977), values side by side on a phone (6b, GOU-4981). On by default;
       // NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false brings the previous page back, until 6c removes both.

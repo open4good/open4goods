@@ -62,18 +62,9 @@ import type { BrandDto } from '~~/shared/api-client'
 
 // Brand page of GOU-3433 (GOU-3475), opened on GOU-4662: a page served (200) is a
 // brand rated in at least one enabled vertical, hence indexable; front-api answers
-// 404 for any other brand. Off, brandPagesEnabled answers 404.
+// 404 for any other brand.
 const { t } = useI18n()
 const route = useRoute()
-const runtimeConfig = useRuntimeConfig()
-
-if (!runtimeConfig.public.brandPagesEnabled) {
-  throw createError({
-    statusCode: 404,
-    statusMessage: 'Not Found',
-    fatal: true,
-  })
-}
 
 const slug = String(route.params.slug ?? '')
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])

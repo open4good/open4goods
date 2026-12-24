@@ -10,33 +10,19 @@ export const buildBrandPagePath = (slug: string): string =>
 
 /**
  * Registers the sitemap of the brand pages (GOU-4663), read at request time from `GET /brands/slugs`:
- * a slug is listed if and only if its page answers 200. While `brandPagesEnabled` is off the sitemap
- * is neither served nor listed in the index, like the question pages (GOU-4310).
+ * a slug is listed if and only if its page answers 200.
  *
  * front-api down: the hook throws a 503 instead of serving an empty `<urlset>` as valid. The sitemap
  * module caches the XML with stale-while-revalidate and never caches an error, so a failed refresh
  * keeps serving the last good sitemap, and a cold start answers 503 until front-api answers.
  */
 export default (nitroApp: import('nitropack/types').NitroApp) => {
-  nitroApp.hooks.hook('sitemap:index-resolved', ctx => {
-    if (useRuntimeConfig().public.brandPagesEnabled) {
-      return
-    }
-    ctx.sitemaps = ctx.sitemaps.filter(
-      entry => !entry.sitemap.endsWith(`/${BRANDS_SITEMAP_FILENAME}`)
-    )
-  })
-
   nitroApp.hooks.hook('sitemap:sources', async ctx => {
     if (
       ctx.sitemapName !== BRANDS_SITEMAP_KEY &&
       ctx.sitemapName !== BRANDS_SITEMAP_FILENAME
     ) {
       return
-    }
-
-    if (!useRuntimeConfig().public.brandPagesEnabled) {
-      throw createError({ statusCode: 404, statusMessage: 'Not Found' })
     }
 
     const headers = ctx.event?.node?.req?.headers

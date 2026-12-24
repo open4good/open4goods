@@ -85,7 +85,6 @@ class OpenApiDocsIT {
                         .value(true))
                 .andExpect(jsonPath("$.paths['/brands/slugs'].get.responses['200'].content['application/json'].schema"
                         + ".items['$ref']").value("#/components/schemas/BrandSlugDto"))
-                .andExpect(jsonPath("$.paths['/brands/slugs'].get.responses['404']").exists())
                 .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.slug").exists())
                 .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.name").exists())
                 // GOU-4661: the brand page link of the product page

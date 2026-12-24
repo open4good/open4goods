@@ -191,7 +191,6 @@ class BrandScoreServiceTest {
         when(repository.searchVertical(any(), any())).thenReturn(hits());
         AtomicLong nanos = new AtomicLong();
         BrandScoreService service = service(repository, nanos);
-        properties.setEnabled(true);
 
         // Cold cache: no aggregation, no slug on the product page.
         assertThat(service.cachedScores("tv")).isEmpty();
@@ -214,7 +213,6 @@ class BrandScoreServiceTest {
         when(repository.searchVertical(any(), any())).thenReturn(hits())
                 .thenThrow(new IllegalStateException("es down"));
         BrandScoreService service = service(repository, new AtomicLong());
-        properties.setEnabled(true);
 
         service.refreshEnabledVerticals();
         VerticalBrandScores scores = service.cachedScores("tv").orElseThrow();
@@ -229,7 +227,6 @@ class BrandScoreServiceTest {
         ProductRepository repository = mock(ProductRepository.class);
         when(repository.searchVertical(any(), any())).thenThrow(new IllegalStateException("es down"));
         BrandScoreService service = service(repository, new AtomicLong());
-        properties.setEnabled(true);
         BrandPageService pages = brandPageService(service);
 
         service.refreshEnabledVerticals();
@@ -237,17 +234,6 @@ class BrandScoreServiceTest {
             assertThat(pages.servedSlug("HOTPOINT")).isEmpty();
         }
         verify(repository, times(1)).searchVertical(any(), any());
-    }
-
-    @Test
-    void refresh_disabledFlag_runsNoAggregation() {
-        ProductRepository repository = mock(ProductRepository.class);
-        BrandScoreService service = service(repository, new AtomicLong());
-
-        service.refreshEnabledVerticals();
-
-        verifyNoInteractions(repository, searchService);
-        assertThat(service.cachedScores("tv")).isEmpty();
     }
 
     @SuppressWarnings("unchecked")
