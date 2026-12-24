@@ -191,3 +191,66 @@ test.describe('the "Description" block of the server HTML (GOU-5105)', () => {
     ).toHaveCount(0)
   })
 })
+
+test.describe('the breadcrumb of the server HTML (GOU-5106)', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const { path, trail } of [
+    {
+      // Also OLED, 120 Hz and 4 HDMI ports: the size wins.
+      path: '/televiseurs/8718863046678-televiseur-philips-55oled76012-2025',
+      trail: [
+        ['Accueil', '/'],
+        ['Téléviseurs', '/televiseurs'],
+        ['Téléviseurs 55 pouces (139 cm)', '/televiseurs/televiseur-55-pouces'],
+      ],
+    },
+    {
+      // Also 43 to 46 dB, first in the vertical: the installation wins.
+      path: '/lave-vaisselles/7333394145372-lave-vaisselle-electrolux-e62lb200s',
+      trail: [
+        ['Accueil', '/'],
+        ['Lave-vaisselles', '/lave-vaisselles'],
+        [
+          'Lave-vaisselle encastrable 60 cm',
+          '/lave-vaisselles/lave-vaisselle-encastrable-60-cm',
+        ],
+      ],
+    },
+  ]) {
+    test(`links the category and the sub-category, as the JSON-LD of ${path}`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const visible = await page
+        .locator('.product-hero__breadcrumbs li a')
+        .evaluateAll(links =>
+          links.map(link => [
+            link.textContent?.trim(),
+            link.getAttribute('href'),
+          ])
+        )
+      expect(visible).toEqual(trail)
+
+      const blocks = await page
+        .locator('script[type="application/ld+json"]')
+        .allTextContents()
+      const items = blocks
+        .flatMap(
+          block =>
+            (JSON.parse(block)?.['@graph'] ?? []) as Array<{
+              '@type': string
+              itemListElement?: Array<{ name: string; item: string }>
+            }>
+        )
+        .find(node => node['@type'] === 'BreadcrumbList')
+        ?.itemListElement?.map(({ name, item }) => [
+          name,
+          new URL(item).pathname,
+        ])
+      // The JSON-LD ends with the product, which the page names in its h1.
+      expect(items?.slice(0, -1)).toEqual(trail)
+      expect(items?.at(-1)?.[1]).toBe(path)
+    })
+  }
+})

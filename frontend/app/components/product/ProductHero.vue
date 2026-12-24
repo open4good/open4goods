@@ -545,6 +545,8 @@ const visibleBreadcrumbs = computed<ProductHeroBreadcrumb[]>(() => {
 const heroBreadcrumbProps = computed(() => ({
   items: visibleBreadcrumbs.value,
   ariaLabel: t('product.hero.breadcrumbAriaLabel'),
+  // The product, named by the h1, is left out: the last item is its category.
+  linkLast: true,
 }))
 </script>
 

@@ -345,7 +345,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
   the meta description alone (GOU-4776), or when the time an offer was read
   differs between the server HTML and a browser in another zone (GOU-5032). It also fails when the server HTML
   of a product has another "Description" block than the Nudger text, else the merchant descriptions, else none
-  (GOU-5105).
+  (GOU-5105), or when a crumb of the category or sub-category is not a link or differs from the `BreadcrumbList`
+  JSON-LD (GOU-5106). The sub-category comes from the loaded attributes, without a search; when several hold the
+  product, `ATTRIBUTE_PRIORITY` of `app/utils/_product-sub-category.ts` decides: add there the attribute of a new
+  kind of sub-category.
 - `tests/ci/category-layout-shift.spec.ts` (GOU-3204) opens `/televiseurs` at 390 px with a
   desktop and a mobile User-Agent and fails on a layout shift of the results, quick filters or
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
