@@ -143,6 +143,15 @@ class EprelMatchingPropertiesBindingTest {
     }
 
     @Test
+    void gtinReferencesAreOnInBetaOnly() throws IOException {
+        YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
+        assertThat(loader.load("beta", new ClassPathResource("application-beta.yml")).getFirst()
+                .getProperty("eprel-matching.gtin-references")).as("beta proof first, GOU-5134").isEqualTo(true);
+        assertThat(loader.load("prod", new ClassPathResource("application-prod.yml")).getFirst()
+                .getProperty("eprel-matching.gtin-references")).as("prod keeps the application.yml value").isNull();
+    }
+
+    @Test
     void curatedTableIsOnInTheShippedConfigurationAndInBeta() throws IOException {
         YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
         Object prod = loader.load("app", new ClassPathResource("application.yml")).getFirst()

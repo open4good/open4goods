@@ -404,7 +404,8 @@ CoolMarket Combi 250 White Glass"), so no product code reaches the record. The a
 `8435484` (company prefix) + `02142` + check digit. In a replay on the prod data of 24/12/2026, 222 of the 289 excluded
 Cecotec products gain their record this way, and the products already matched keep theirs.
 
-Switch `eprel-matching.gtin-references` (default `false` until its beta proof), with the closed list
+Switch `eprel-matching.gtin-references` (default `false` until its beta proof; on in beta since GOU-5134), with the
+closed list
 `eprel-matching.gtin-reference-prefixes` (GTIN-13 prefixes per catalogue brand, `Cecotec: ["8435484"]`):
 
 1. The rule runs after the title and smartphone rules, for a product still without match and never after an ambiguity.
