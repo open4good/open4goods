@@ -203,6 +203,25 @@ const compactProps = (props: Record<string, unknown>) =>
     })
   )
 
+/** Plausible rejects the whole event when a property value is longer. */
+const MAX_PROP_VALUE_LENGTH = 2000
+
+/**
+ * Plausible silently drops array and object properties: a list is sent as a
+ * sorted, deduplicated, comma-separated string, or not at all when empty.
+ */
+const joinPropValues = (values?: string[]): string | undefined => {
+  const joined = Array.from(new Set(values))
+    .filter(Boolean)
+    .sort()
+    .reduce((list, value) => {
+      const next = list ? `${list},${value}` : value
+      return next.length > MAX_PROP_VALUE_LENGTH ? list : next
+    }, '')
+
+  return joined || undefined
+}
+
 export const normalizeAnalyticsSlug = (value?: string | number | null) => {
   const normalized = String(value ?? '')
     .trim()
@@ -437,8 +456,8 @@ export const useAnalytics = () => {
         action,
         source,
         filtersCount,
-        filterFields,
-        subsetIds,
+        filterFields: joinPropValues(filterFields),
+        subsetIds: joinPropValues(subsetIds),
       },
     })
   }
@@ -464,8 +483,8 @@ export const useAnalytics = () => {
         selectedGroup,
         sortOrder,
         defaultField,
-        primaryOptions,
-        advancedOptions,
+        primaryOptions: joinPropValues(primaryOptions),
+        advancedOptions: joinPropValues(advancedOptions),
         totalOptions,
       },
     })
