@@ -47,3 +47,7 @@ adminKey: open4goods
 # Open data generation stays off on a developer machine (GOU-2248).
 open-data-config:
   generation-enabled: false
+
+# No vertical index on a developer machine: without a global index to copy, each start would leave 10 empty indexes.
+product-index:
+  vertical-indexes: ""

@@ -12,6 +12,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.brand.service.BrandService;
 import org.open4goods.model.vertical.ImpactScoreConfig;
+import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.services.productrepository.services.ProductIndexWriter;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.ImpactScoreMethodology;
@@ -30,11 +32,15 @@ import org.springframework.scheduling.support.CronExpression;
  * {@value VerticalsConfigService#BRAND_CRITERIA_VERTICALS_PROPERTY} as the api. Otherwise a listed vertical has two
  * matrices: the api stores the ImpactScore and its {@code methodologyRevision} with {@code BRAND_RELIABILITY} and the
  * other weights x 0.95, front-api exposes the weights and the revision without them.
+ * <p>
+ * GOU-4937: same rule for {@value ProductIndexWriter#VERTICAL_INDEXES_PROPERTY}, read by the api, front-api and ui.
  */
 class BrandCriteriaVerticalsParityTest {
 
     /** Sources of the api module, read from the front-api module directory (Maven runs the tests there). */
     private static final Path API_APPLICATION_YML = Path.of("..", "api", "src", "main", "resources", "application.yml");
+
+    private static final Path UI_APPLICATION_YML = Path.of("..", "ui", "src", "main", "resources", "application.yml");
 
     @ParameterizedTest
     @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
@@ -61,6 +67,26 @@ class BrandCriteriaVerticalsParityTest {
         // "-", the default without the key, disables the reload
         assertThat(CronExpression.isValidExpression(api)).as("api %s", api).isTrue();
         assertThat(frontApi).isEqualTo(api);
+    }
+
+    /**
+     * GOU-4937: a configured vertical without index keeps its scores and attributes on the global index, whose clean
+     * reindex no longer maps them; a module with another list reads another index than the one the api writes.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "nudger", "nudger,beta", "nudger,prod" })
+    void theThreeModulesListEveryConfiguredVerticalIndex(String profiles) {
+        assertThat(UI_APPLICATION_YML).exists();
+        String placeholder = "${" + ProductIndexWriter.VERTICAL_INDEXES_PROPERTY + ":}";
+        String api = resolve("file:" + API_APPLICATION_YML.toAbsolutePath(), profiles, placeholder);
+
+        // Disabled verticals included (laptop), as ProductIndexMappingRunner and GlobalReindexService compare them
+        assertThat(api.split(",")).as("api %s", profiles).containsExactlyInAnyOrderElementsOf(
+                frontApiService("").getConfigsWithoutDefault().stream().map(VerticalConfig::getId).toList());
+        assertThat(resolve("classpath:/application.yml", profiles, placeholder)).as("front-api %s", profiles)
+                .isEqualTo(api);
+        assertThat(resolve("file:" + UI_APPLICATION_YML.toAbsolutePath(), profiles, placeholder)).as("ui %s", profiles)
+                .isEqualTo(api);
     }
 
     @Test

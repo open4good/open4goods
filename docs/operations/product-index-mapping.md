@@ -25,10 +25,12 @@ it changes nothing for the applications.
 ## Vertical indexes (ADR 0026, lot 2)
 
 The `api` property `product-index.vertical-indexes` (comma-separated vertical
-ids, empty by default) lists the verticals whose products are also written to
-the alias `products-v-<verticalId>`, by `ProductIndexWriter`
-(product-repository). Empty, every write is the former request on the global
-index. Not empty:
+ids) lists the verticals whose products are also written to the alias
+`products-v-<verticalId>`, by `ProductIndexWriter` (product-repository). Since
+GOU-4937 the `application.yml` of `api`, `front-api` and `ui` lists every
+configured vertical, for beta and production alike; the `api` empties it in its
+`dev` and `local` profiles. Empty, every write is the former request on the
+global index. Not empty:
 
 - a full write of a listed vertical indexes the global index and the vertical
   alias in the same bulk; the writer first reads `vertical` from the global
@@ -330,8 +332,8 @@ provenance only lives in `_source`. Do not hold the batch back for it.
 ## Vertical indexes (ADR 0026, lot 2a, GOU-4648)
 
 `VerticalIndexManager` (api, `ApplicationRunner`) creates and maintains one
-index per vertical listed in `product-index.vertical-indexes` (empty by
-default: nothing is created). Each vertical `v` has a concrete index
+index per vertical listed in `product-index.vertical-indexes` (empty: nothing is
+created). Each vertical `v` has a concrete index
 `products-v-<v>-<epochMillis>` behind the alias `products-v-<v>` and the
 common alias `products-verticals`; 1 shard, 0 replica, `_source` without
 `embedding`.
@@ -347,9 +349,45 @@ keys, the composite scores, `DATA_QUALITY`, `BRAND_RELIABILITY` and the
 `ranking` as `integer`. On 2026-12-20: tv 271 fields, laptop 247.
 `VerticalIndexMappingFactoryTest` checks, for every real vertical, that each
 score and indexed attribute field the front-api searches there (filters,
-aggregations, sub-sets, nudge tool) is mapped. Beta lists every vertical in the
-three `application-beta.yml` since GOU-4653; production lists nothing.
-Rollback: put `tv` back in the three files (the other indexes stay, unread).
+aggregations, sub-sets, nudge tool) is mapped.
+
+The three `application.yml` (`api`, `front-api`, `ui`) list every configured
+vertical, enabled or not: beta since GOU-4653, production since GOU-4937.
+`BrandCriteriaVerticalsParityTest` (front-api) fails when the three lists differ
+or when a vertical of `verticals/*.yml` is missing: a new vertical is added to
+the three files in its own PR.
+
+**First start on an environment.** The `api` copies the verticals one after the
+other in an `ApplicationRunner`, so after the web server has started:
+`publish-jars.sh`, which waits for the 401 of `http://localhost:8081`, does not
+wait for the copies. Until the last one, the `api` is not "ready" for Spring:
+`/actuator/health` answers `OUT_OF_SERVICE` and Spring Boot Admin does not get
+its registration. The mapping of the global index is put before the copies
+(`ProductIndexMappingRunner` is the first runner), so a field added by the same
+release is not refused meanwhile. Measured on beta on 2026-12-20: 7 to 15 ms per product
+(smartphones 284 s for 32,000, laptop 392 s for 56,000), about 17 min for the 10
+verticals. Production held 230,000 products with a vertical on 2026-12-24: about
+35 min expected, up to 1 h. Until the alias of a vertical exists, the reads
+of `front-api` and `ui` are served by the global index (one WARN per read) and
+the writes to its index are refused and counted; the second copy catches up the
+products changed meanwhile. An `api` stopped during a copy starts that vertical
+again at its next start and leaves an unused concrete index, without alias, to
+an Ops card.
+
+**Rollback**, before the clean reindex of the global index only
+([product-index-reindex.md](product-index-reindex.md)): empty
+`product-index.vertical-indexes` for the three modules (in a release, or in
+`configs/<env>/<module>/application-active.yml` of open4goods-config, which wins),
+then restart `front-api` and `ui`, and the `api` last: the reads leave the
+vertical indexes before the `api` stops writing them. They go back to the global
+index, which was always written in full. The `api` puts `dynamic: true` back on
+the global `scores` and `attributes.indexed`; a key first written while they were
+`dynamic: false` is only in `_source` and becomes searchable product by product,
+when the batch rewrites it. The vertical indexes stay, unread and no longer
+written: before listing the verticals again, delete them (Ops card), else they
+are served stale until the next batch. After the clean reindex, the global index
+maps neither scores nor attributes: emptying the list breaks the filters and
+sorts, switch back to the old global index first.
 
 At every api startup, per listed vertical, the generated mapping is compared
 with the live one on `scores` and `attributes.indexed`:
@@ -390,9 +428,7 @@ products-v-<v> missing, search served by the global index`). Every other read
 (product page by id, global search, suggest, statistics, sitemap) is unchanged
 until lot 4.
 
-Beta lists `tv` in both `application-beta.yml` (the `api` one with GOU-4697,
-which also fills the index at its creation); production lists nothing.
-Rollback: remove the line from both files (the index stays, unread).
+The value and its rollback are in the section above.
 
 ### TV trial check on beta
 
@@ -459,8 +495,6 @@ from the global index (WARN `Vertical index products-v-<v> missing, read served
 by the global index`). Queries keep their `vertical` filter, so both indexes
 give the same result. Counts on root fields (totals, excluded) and the reads by
 id stay on the global index.
-
-Beta lists `tv` in the three `application-beta.yml`; production lists nothing.
 
 ## Search of the front-api, lot 4b (GOU-4653)
 

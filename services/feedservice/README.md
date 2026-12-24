@@ -73,6 +73,10 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
 - **Shopify exports (GOU-4853).** `Variant Price` and `Variant Barcode(s)` are default price and GTIN columns. The
   export has no currency column: the price takes the datasource currency (EUR for Kwanko). A row without price is
   reported by its column names, cut at 500 characters, never by its values.
+  The export has no usual name column: the offer name is read in `Metafield: title_tag [string]` (GOU-5020), the last
+  default name column, so a feed that already names its offers keeps its names. A row where it is empty keeps a valid
+  offer without name: neither `Handle` (the slug of the product page) nor `Metafield: title_tag [multi_line_text_field]`
+  is read instead.
 - **Pre-order (GOU-4950).** A true `pre_order` column (`1`, `true`, `yes`), or a delay that says "pré-commande", gives
   the offer the stock state `UNKNOWN`, as a back order does, even with `in_stock` at 1 or a quantity: the offer is kept.
   Its quantity is kept too, and the JSON-LD of the product page reads only the quantity: with one, such an offer is still
