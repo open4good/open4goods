@@ -2688,16 +2688,14 @@ const applyMobileFilters = () => {
 }
 
 // The drawer ignores route changes (`disable-route-watcher`), as each filter is one. It still closes when the
-// visitor leaves the page through one of its links, or goes back or forward.
+// visitor leaves the page through one of its links, or goes back.
 watch(
   () => router.currentRoute.value.path,
   () => {
     filtersDrawer.value = false
   }
 )
-useEventListener('popstate', () => {
-  filtersDrawer.value = false
-})
+useCloseOnBack(filtersDrawer)
 
 const handleNudgeNavigate = () => {
   isNudgeWizardOpen.value = false
