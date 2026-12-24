@@ -1173,6 +1173,24 @@ class AttributeRealtimeAggregationServiceTest {
 		assertThat(product.getAttributes().getIndexed().get("COOLING_SYSTEM").getValue()).isEqualTo(expected);
 	}
 
+	/**
+	 * GOU-5017: the alternative of the product hero compares fridges of the same installation type. EPREL gives it in
+	 * DESIGNTYPE and wins over the merchant wording, whichever raw attribute comes first.
+	 */
+	@ParameterizedTest
+	@CsvSource({ "BUILT_IN", "FREE_STANDING" })
+	void onProductReadsTheInstallationTypeOfARefrigeratorFromEprel(String designType) throws Exception {
+		String[] eprel = { "DESIGNTYPE", designType, EprelCompletionService.EPREL_DS_NAME };
+		String[] rakuten = { "TYPE DE POSE", "Pose libre", "rakuten.com" };
+
+		for (Product product : List.of(productWithAttributesInOrder(eprel),
+				productWithAttributesInOrder(eprel, rakuten), productWithAttributesInOrder(rakuten, eprel))) {
+			service.onProduct(product, realVerticals.getConfigById("refrigerator"));
+
+			assertThat(product.getAttributes().getIndexed().get("INSTALLATION_TYPE").getValue()).isEqualTo(designType);
+		}
+	}
+
 	private Product productWithClimateFlags(String datasource, String sn, String n, String st, String t) {
 		Product product = new Product(123L);
 		addSourcedAttribute(product, "CLIMATECLASSSN", sn, datasource);

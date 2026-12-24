@@ -64,8 +64,11 @@ jobs:
             # renders docs/**, docs collection of frontend/content.config.ts) and scripts/deploy/* (the vitest
             # rendered-secrets-env.spec.ts checks the frontend NUXT_* env lines of the secrets render script; the
             # script's own file name stays out of this run block, push-remote-file.test.sh reads it as a render step).
+            # The matrices are not in frontend-ci.yml, they change no build: the vitest _hero-alternative.spec.ts
+            # checks that they list the attributes the product hero compares (GOU-5017).
             case "$f" in
-              frontend/* | verticals/src/main/resources/guides/* | docs/* | scripts/deploy/* \
+              frontend/* | verticals/src/main/resources/guides/* | verticals/src/main/resources/matrices/* \
+                | docs/* | scripts/deploy/* \
                 | .github/workflows/frontend-pr.yml | .github/workflows/frontend-ci.yml)
                 frontend=true ;;
             esac

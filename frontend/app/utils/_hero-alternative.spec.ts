@@ -1,7 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 import type { ProductCardDto, ProductDto } from '~~/shared/api-client'
 import {
   buildHeroAlternativeReference,
+  HERO_ALTERNATIVE_BLOCKING_KEYS,
+  HERO_ALTERNATIVE_CAPACITIES,
   pickHeroAlternative,
 } from './_hero-alternative'
 
@@ -17,7 +22,7 @@ const fridge = (overrides: Partial<ProductDto> = {}): ProductDto =>
     attributes: {
       indexedAttributes: {
         TOTAL_VOLUME: { value: '260', numericValue: 260 },
-        INSTALLATION_TYPE: { value: 'INTÉGRÉ' },
+        INSTALLATION_TYPE: { value: 'BUILT_IN' },
       },
     },
     ...overrides,
@@ -36,6 +41,34 @@ const card = (overrides: Record<string, unknown> = {}): ProductCardDto =>
     ...overrides,
   }) as unknown as ProductCardDto
 
+const matrixKeys = (vertical: string): string[] => {
+  const matrix = parse(
+    readFileSync(
+      resolve(
+        __dirname,
+        `../../../verticals/src/main/resources/matrices/${vertical}.yml`
+      ),
+      'utf8'
+    )
+  ) as { attributes: { key: string }[] }
+  return matrix.attributes.map(({ key }) => key)
+}
+
+describe('hero alternative attributes', () => {
+  // A key missing from the matrix is never indexed: the card would silently
+  // never show for the whole category (GOU-5017).
+  it.each([
+    ...Object.entries(HERO_ALTERNATIVE_BLOCKING_KEYS).flatMap(
+      ([vertical, keys]) => keys.map(key => [vertical, key] as const)
+    ),
+    ...Object.entries(HERO_ALTERNATIVE_CAPACITIES).map(
+      ([vertical, { key }]) => [vertical, key] as const
+    ),
+  ])('the matrix of %s lists %s', (vertical, key) => {
+    expect(matrixKeys(vertical)).toContain(key)
+  })
+})
+
 describe('buildHeroAlternativeReference', () => {
   it('compares within the size band and on the installation type', () => {
     const reference = buildHeroAlternativeReference(fridge(), 'refrigerator')
@@ -50,7 +83,7 @@ describe('buildHeroAlternativeReference', () => {
     expect(reference!.filters).toContainEqual({
       field: 'attributes.indexed.INSTALLATION_TYPE.value',
       operator: 'term',
-      terms: ['INTÉGRÉ'],
+      terms: ['BUILT_IN'],
     })
     expect(reference!.filters).toContainEqual({
       field: 'price.minPrice.price',
@@ -86,7 +119,7 @@ describe('buildHeroAlternativeReference', () => {
       buildHeroAlternativeReference(
         fridge({
           attributes: {
-            indexedAttributes: { INSTALLATION_TYPE: { value: 'INTÉGRÉ' } },
+            indexedAttributes: { INSTALLATION_TYPE: { value: 'BUILT_IN' } },
           },
         } as Partial<ProductDto>),
         'refrigerator'
