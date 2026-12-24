@@ -27,7 +27,7 @@ describe('OpendataMirrors', () => {
 
     expect(links.map(link => link.attributes('data-mirror'))).toEqual([
       'datagouv',
-      'zenodo',
+      'huggingface',
       'kaggle',
       'figshare',
     ])
@@ -35,20 +35,28 @@ describe('OpendataMirrors', () => {
       expect(link.attributes('target')).toBe('_blank')
       expect(link.attributes('rel')).toContain('noopener')
     }
-    expect(wrapper.text()).toContain('opendata.mirrors.items.zenodo.license')
+    expect(links[1]?.attributes('href')).toBe(
+      'https://huggingface.co/datasets/open4good/open-data'
+    )
+    expect(wrapper.text()).toContain(
+      'opendata.mirrors.items.huggingface.license'
+    )
   })
 
-  it('tracks each mirror click with block, target and page', async () => {
-    const wrapper = await mountSuspended(OpendataMirrors, {
-      props: { page: 'isbn' },
-    })
+  it.each(['huggingface', 'kaggle'])(
+    'tracks a click on the %s mirror with block, target and page',
+    async target => {
+      const wrapper = await mountSuspended(OpendataMirrors, {
+        props: { page: 'isbn' },
+      })
 
-    await wrapper.find('a[data-mirror="kaggle"]').trigger('click')
+      await wrapper.find(`a[data-mirror="${target}"]`).trigger('click')
 
-    expect(trackOpenDataOutboundClick).toHaveBeenCalledWith({
-      block: 'mirrors',
-      target: 'kaggle',
-      page: 'isbn',
-    })
-  })
+      expect(trackOpenDataOutboundClick).toHaveBeenCalledWith({
+        block: 'mirrors',
+        target,
+        page: 'isbn',
+      })
+    }
+  )
 })

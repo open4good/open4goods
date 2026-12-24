@@ -238,7 +238,7 @@ Tracks clicks on the `/opendata`, `/opendata/gtin` and `/opendata/isbn` pages bl
 Props (low cardinality, no GTIN):
 
 - `block`: `explore-products` | `mirrors`
-- `target`: `category` | `product` | `datagouv` | `zenodo` | `kaggle` | `figshare`
+- `target`: `category` | `product` | `datagouv` | `huggingface` | `kaggle` | `figshare`
 - `page`: `opendata` | `gtin` | `isbn`
 - `category`: category slug (`verticalId`, e.g. `tv`), only for `category` and `product` targets
 

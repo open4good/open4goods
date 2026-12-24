@@ -70,6 +70,9 @@ Jeu `base-de-codes-barres-noms-et-categories-produits` (id `61a770901d3bb2a227b5
 Record "Products and books datasets" (version `14035436` du 04/11/2024, concept `14035435`, DOI de concept
 `10.5281/zenodo.14035435`). Le DOI ne couvre que les jeux GTIN et ISBN.
 
+**Miroir non activé.** L'accès aux fichiers du record `14035436` est restreint depuis le 24/12/2026 (GOU-4857), et les
+pages `/opendata` ne citent plus Zenodo ni son DOI (GOU-5045).
+
 - Environ une nouvelle version par mois, 13 par an au plus. Le script n'en crée pas si la dernière version publiée a
   moins de 28 jours
   (date de publication), ni si son champ `version` porte déjà le `generatedAt` du manifest. Le planning journalier ne
@@ -107,8 +110,8 @@ Record "Products and books datasets" (version `14035436` du 04/11/2024, concept 
 3. Poser la variable de dépôt `OPENDATA_MIRROR_ZENODO` = `enabled`, puis lancer `mode: apply`.
 4. Contrôler la nouvelle version sur Zenodo : licence ODbL, deux fichiers, description et liens, puis relancer
    `mode: test` : le plan doit annoncer que la dernière version porte déjà le manifest.
-5. Passer ensuite le libellé de licence du miroir Zenodo dans `frontend/i18n` (`opendata.mirrors.items.zenodo`) à
-   ODbL : il affiche encore CC BY 4.0.
+5. Remettre ensuite Zenodo sur les pages `/opendata` (retiré par GOU-5045) : `OpendataMirrors.vue`, `OPENDATA_SAME_AS`
+   et les libellés `opendata.mirrors.items`, sous ODbL.
 
 ## Hugging Face
 

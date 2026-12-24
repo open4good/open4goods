@@ -109,7 +109,6 @@
       :dataset-name="t('opendata.impact.hub.title')"
       :year="generationYear"
       :page-url="canonicalUrl"
-      :with-doi="false"
     />
   </div>
 </template>

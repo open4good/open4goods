@@ -2062,13 +2062,13 @@
           "name": "data.gouv.fr",
           "license": "Licence : ODbL"
         },
-        "zenodo": {
-          "name": "Zenodo",
-          "license": "Licence : CC BY 4.0"
+        "huggingface": {
+          "name": "Hugging Face",
+          "license": "Licence : ODbL"
         },
         "kaggle": {
           "name": "Kaggle",
-          "license": "Licence : CC BY 4.0"
+          "license": "Licence : ODbL"
         },
         "figshare": {
           "name": "Figshare",
@@ -2105,12 +2105,10 @@
     },
     "citation": {
       "title": "Comment citer ce jeu de données",
-      "doiIntro": "Identifiant pérenne (DOI Zenodo) :",
-      "text": "Nudger ({year}). {name}. Licence ODbL 1.0. DOI : {doi}. Disponible sur {url}",
+      "text": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}",
       "noYear": "s.d.",
       "attributionTitle": "Attribution demandée",
-      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence.",
-      "textNoDoi": "Nudger ({year}). {name}. Licence ODbL 1.0. Disponible sur {url}"
+      "attribution": "La licence ODbL impose de mentionner la source : \"Contient des données de Nudger (nudger.fr), licence ODbL 1.0\". Toute base dérivée doit être redistribuée sous la même licence."
     },
     "impact": {
       "verticalLabel": "Catégorie : {vertical}",

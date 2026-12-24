@@ -13,14 +13,20 @@ const { t } = useI18n()
 const { trackOpenDataOutboundClick } = useAnalytics()
 
 const mirrors: {
-  id: Extract<OpenDataLinkTarget, 'datagouv' | 'zenodo' | 'kaggle' | 'figshare'>
+  id: Extract<
+    OpenDataLinkTarget,
+    'datagouv' | 'huggingface' | 'kaggle' | 'figshare'
+  >
   href: string
 }[] = [
   {
     id: 'datagouv',
     href: 'https://www.data.gouv.fr/datasets/base-de-codes-barres-noms-et-categories-produits',
   },
-  { id: 'zenodo', href: 'https://doi.org/10.5281/zenodo.14035436' },
+  {
+    id: 'huggingface',
+    href: 'https://huggingface.co/datasets/open4good/open-data',
+  },
   {
     id: 'kaggle',
     href: 'https://www.kaggle.com/datasets/goulvenfuret/gtin-ean-products-database',
