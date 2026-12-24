@@ -427,8 +427,9 @@ placeholders is missing (never filled):
   `%`, narrow no-break space for thousands, price date in Europe/Paris.
 - `templateVersion` is `fs-` and 8 hex digits of the SHA-256 of the language
   templates: it changes with any template edit.
-- The frontend renders `text` as a `<p>` under the hero
-  (`ProductFactualSummary.vue`), in the server HTML.
+- The frontend renders `text` in the "Description" card under the hero
+  (`ProductFactualSummary.vue`), in the server HTML, in place of the merchant
+  descriptions, which only show on a product without summary.
 
 ## Commercial name of technical models (GOU-3016)
 

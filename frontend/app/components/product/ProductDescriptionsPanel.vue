@@ -1,12 +1,5 @@
 <template>
-  <section
-    v-if="sources.length"
-    class="product-descriptions"
-    :aria-labelledby="titleId"
-  >
-    <h2 :id="titleId" class="product-descriptions__title">
-      {{ t('product.hero.description.title') }}
-    </h2>
+  <ProductDescriptionCard v-if="sources.length">
     <v-tabs
       v-model="activeTab"
       density="compact"
@@ -57,26 +50,27 @@
         </v-btn>
       </v-window-item>
     </v-window>
-  </section>
+  </ProductDescriptionCard>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DOMPurify from 'isomorphic-dompurify'
+import ProductDescriptionCard from './ProductDescriptionCard.vue'
 import type { ProductDto } from '~~/shared/api-client'
 
 /**
  * Merchant and referential descriptions of the product, one tab per source.
  * Moved out of the hero with the fiche produit v3; still server-rendered so
- * the text stays in the page HTML.
+ * the text stays in the page HTML. The page shows it only on a product without
+ * a Nudger text (`ProductFactualSummary`).
  */
 const props = defineProps<{
   product: ProductDto
 }>()
 
 const { t } = useI18n()
-const titleId = useId()
 
 const DESCRIPTION_MAX_CHARS = 280
 
@@ -116,20 +110,6 @@ const toggle = (source: string) => {
 </script>
 
 <style scoped>
-.product-descriptions {
-  padding: 1.1rem 1.25rem;
-  border-radius: 16px;
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.product-descriptions__title {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: rgba(var(--v-theme-on-surface), 0.92);
-}
-
 .product-descriptions__body {
   color: rgba(var(--v-theme-on-surface), 0.8);
   overflow-wrap: break-word;
