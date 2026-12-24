@@ -239,7 +239,8 @@ public class ResourceCompletionService extends AbstractCompletionService
     /**
      * Keeps the cover of a product with a source at its maximum of images: the images left out change the weight of
      * the groups, which must not change the cover (GOU-5019). A {@code PRIMARY} image still replaces a cover that is
-     * not one. The election is unchanged for any other product.
+     * not one: only the hard tag counts here, as in {@link #setCoverImage}, otherwise the election would run and could
+     * pick a third image. The election is unchanged for any other product.
      *
      * @param data product to update
      * @param coverInPlace image used as cover before this completion, may be null
@@ -588,8 +589,9 @@ public class ResourceCompletionService extends AbstractCompletionService
         List<Resource> candidates = new ArrayList<>(data.getResources());
         if (coverInPlace != null && imageCap.isReached(data))
         {
-            // Of two identical files, the cover is the one to keep (GOU-5019)
-            candidates.sort(Comparator.comparing(resource -> resource != coverInPlace));
+            // Of two identical files, keep the cover, else the one its source declares as the main one (GOU-5019)
+            candidates.sort(Comparator.comparing((Resource resource) -> resource != coverInPlace)
+                    .thenComparing(resource -> !SourceImageCap.isDeclaredPrimary(resource)));
         }
         for (Resource resource : candidates)
         {

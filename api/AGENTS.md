@@ -273,18 +273,24 @@ expiré, le `noop` d'une fiche agrégée entre la lecture et l'écriture, et les
 Règle dans `SourceImageCap`, appliquée en deux temps :
 
 - **Complétion** (`ResourceCompletionService`), une fois tailles et groupes connus : au-dessus du plafond, la source garde
-  exactement ce plafond. Ordre : la couverture en place, les images `PRIMARY` et celles des modèles d'URL, la meilleure
+  exactement ce plafond. Ordre : la couverture en place, les images `PRIMARY` (dans `tags` ou `hardTags`) et celles des modèles d'URL, la meilleure
   de chaque groupe (la plus grande, puis la plus récente), puis les suivantes en commençant par le groupe principal. Le
   surplus est retiré de la fiche. Une fiche au-dessus du plafond est reprise par `shouldProcess`, même sans image
   nouvelle.
 - **Ingestion** (`MediaAggregationService`) : une source déjà au plafond en images analysées n'en reçoit plus. Une URL écartée
   n'est donc ni rajoutée, ni téléchargée, ni analysée de nouveau, sans liste des URL écartées. En contrepartie, une source pleine
   ne reçoit plus d'image nouvelle tant qu'une place ne se libère pas. Sous le plafond, tout le fragment entre et la
-  complétion choisit. Les images jamais téléchargées (fiche sans verticale ou sans offre) cèdent la place à celles du dernier
+  complétion choisit. Exception : si une complétion évince ensuite une image de cette source (doublon `md5` par exemple), une
+  place se libère et le fragment suivant entre en entier, puis est trié de nouveau. Une image marquée `PRIMARY` entre
+  aussi dans une source pleine tant que celle-ci n'en a aucune, puis le tri ramène au plafond ; au-delà, une source qui marque
+  toutes ses images ou change l'URL de la principale ferait tout recalculer à chaque passage. Les images jamais téléchargées (fiche sans verticale ou sans offre) cèdent la place à celles du dernier
   fragment.
 
-Une fiche avec une source au plafond garde sa couverture en place ; seule une image `PRIMARY` remplace une couverture
-qui ne l'est pas. PDF, vidéos et ressources sans source ne sont ni comptés ni retirés. Aucun fichier n'est supprimé du
+Une fiche avec une source au plafond garde sa couverture en place ; seule une image `PRIMARY` dans `hardTags`, le champ que
+lit l'élection, remplace une couverture qui ne l'est pas. Ne sont ni comptés ni retirés : les ressources sans source, les PDF
+et vidéos reconnus (type après téléchargement, extension de l'URL avant) et les documents déclarés par leur source
+(`MANUAL`, `LEAFLET`, fiches et étiquettes, dans `tags` ou `hardTags`). Un document sans extension ni marque passe pour une
+image avant son téléchargement : une source pleine ne l'apporte donc pas. Aucun fichier n'est supprimé du
 disque, mais ceux des images retirées ne sont plus référencés : le nettoyage ci-dessous les classe orphelins.
 
 ## Nettoyage des ressources orphelines

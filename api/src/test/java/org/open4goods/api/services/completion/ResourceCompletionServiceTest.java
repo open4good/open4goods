@@ -393,6 +393,90 @@ class ResourceCompletionServiceTest {
     }
 
     @Test
+    void aFullSourceStillBringsTheDocumentsItDeclares() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(3);
+        Product product = new Product(123L);
+        for (int i = 0; i < 3; i++) {
+            product.getResources().add(groupedImage("shop", "image-" + i, 200, null));
+        }
+        // An image declared as a document takes no slot either, once analysed
+        Resource label = groupedImage("shop", "label", 200, null);
+        label.getHardTags().add(ResourceTag.ENERGY_LABEL);
+        product.getResources().add(label);
+        DataFragment fragment = fragment("shop", List.of("https://shop.test/image?id=1", "https://shop.test/a.pdf"));
+        fragment.addResource("https://shop.test/doc?id=12", new HashSet<>(Set.of(ResourceTag.MANUAL.toString())));
+        fragment.addResource("https://shop.test/doc?id=13", new HashSet<>(Set.of(ResourceTag.LEAFLET.toString())));
+
+        ingestion.onDataFragment(fragment, product, vertical);
+
+        assertThat(product.getResources()).extracting(Resource::getUrl).hasSize(7)
+                .contains("https://shop.test/doc?id=12", "https://shop.test/doc?id=13", "https://shop.test/a.pdf",
+                        label.getUrl())
+                .doesNotContain("https://shop.test/image?id=1");
+    }
+
+    /** Icecat writes {@code PRIMARY} in the tags, which the cover election does not read. */
+    @Test
+    void theMainImageDeclaredByIcecatIsKeptAboveTheCapWithoutChangingTheCover() throws Exception {
+        capImagesAt(3);
+        Product product = new Product(123L);
+        for (int i = 0; i < 8; i++) {
+            product.getResources().add(groupedImage("icecat.biz", "gallery-" + i, 300 + i, new float[] { 1.0f, 0.0f }));
+        }
+        Resource primary = groupedImage("icecat.biz", "primary", 200, new float[] { 1.0f, 0.0f });
+        primary.setTags(new HashSet<>(Set.of(ResourceTag.PRIMARY.toString(), "gallery")));
+        product.getResources().add(primary);
+        Resource cover = groupedImage("icecat.biz", "cover", 210, new float[] { 1.0f, 0.0f });
+        product.getResources().add(cover);
+        String coverPath = cover.path();
+        product.setCoverImagePath(coverPath);
+
+        for (int pass = 0; pass < 2; pass++) {
+            service.processProduct(vertical, product);
+
+            assertThat(product.getResources()).extracting(Resource::getMd5)
+                    .containsExactlyInAnyOrder("cover", "primary", "gallery-7");
+            assertThat(product.getCoverImagePath()).isEqualTo(coverPath);
+        }
+    }
+
+    @Test
+    void aFullSourceTakesOnePrimaryImageThenNoneWhateverItsUrls() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(5);
+        Product product = new Product(123L);
+        ingestion.onDataFragment(fragment("shop", newUrls("plain", 5)), product, vertical);
+        service.process(vertical, product);
+        verify(imageService, times(5)).buildImageInfo(any(File.class));
+
+        // The URL of the main image changes at each pass
+        for (int pass = 0; pass < 4; pass++) {
+            ingestion.onDataFragment(primaryFragment("shop", newUrls("main-" + pass, 1)), product, vertical);
+            assertThat(service.process(vertical, product)).isEqualTo(pass == 0);
+
+            assertThat(imagesOf(product, "shop")).hasSize(5).extracting(Resource::getUrl)
+                    .contains("https://example.test/main-0/0.png");
+        }
+        verify(imageService, times(6)).buildImageInfo(any(File.class));
+    }
+
+    @Test
+    void aSourceMarkingAllItsImagesPrimaryIsNotAnalysedAgainAtEachPass() throws Exception {
+        MediaAggregationService ingestion = capImagesAt(5);
+        Product product = new Product(123L);
+        List<String> stable = newUrls("stable", 12);
+
+        for (int pass = 0; pass < 4; pass++) {
+            ingestion.onDataFragment(primaryFragment("shop", stable), product, vertical);
+            assertThat(service.process(vertical, product)).isEqualTo(pass == 0);
+            ingestion.onDataFragment(primaryFragment("shop", newUrls("new-" + pass, 3)), product, vertical);
+            assertThat(service.process(vertical, product)).isFalse();
+
+            assertThat(imagesOf(product, "shop")).hasSize(5);
+        }
+        verify(imageService, times(12)).buildImageInfo(any(File.class));
+    }
+
+    @Test
     void theCoverOfACappedProductIsKeptAmongIdenticalFiles() throws Exception {
         capImagesAt(5);
         Product product = new Product(123L);
@@ -523,6 +607,12 @@ class ResourceCompletionServiceTest {
         for (String url : urls) {
             fragment.addResource(url, new HashSet<>());
         }
+        return fragment;
+    }
+
+    private DataFragment primaryFragment(String source, List<String> urls) throws Exception {
+        DataFragment fragment = fragment(source, urls);
+        fragment.getResources().forEach(r -> r.getTags().add(ResourceTag.PRIMARY.toString()));
         return fragment;
     }
 

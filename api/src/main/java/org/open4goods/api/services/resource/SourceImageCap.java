@@ -33,16 +33,25 @@ import org.open4goods.model.resource.ResourceType;
  *       leaves exactly the cap;</li>
  *   <li>the ingestion ({@link #dropPending}) takes no new image for a source that already holds the cap in analysed
  *       images. A URL left out by the completion is therefore neither added back, downloaded nor analysed again, and
- *       no list of the URLs left out is stored.</li>
+ *       no list of the URLs left out is stored. Exception: when a later completion evicts an image of the source, as a
+ *       duplicate file for instance, a slot is free, and the next fragment enters whole before being sorted again.</li>
  * </ul>
  *
- * <p>Resources without source, PDFs and videos are never counted nor removed. No file is deleted from the disk.
+ * <p>Resources without source, and those known to be a document or a video, are never counted nor removed: by their
+ * type once downloaded, before that by the tag their source gave them or the extension of their URL. A document that
+ * has neither is taken for an image until its download, so a full source does not bring it in. No file is deleted from
+ * the disk.
  */
 public final class SourceImageCap {
 
 	/** URL endings that are not images: the type of a resource is unknown until it is downloaded. */
 	private static final Set<String> OTHER_EXTENSIONS = Set.of("pdf", "mp4", "mpeg", "mpg", "ogg", "ogv", "webm", "mov",
 			"avi", "wmv", "3gp", "3g2", "html", "htm");
+
+	/** Tags of the resources declared as documents, whatever their format. */
+	private static final Set<ResourceTag> DOCUMENT_TAGS = Set.of(ResourceTag.MANUAL, ResourceTag.LEAFLET,
+			ResourceTag.PRODUCT_SHEET, ResourceTag.INFORMATION_SHEET, ResourceTag.REPAIRABILITY_SHEET,
+			ResourceTag.ENERGY_LABEL);
 
 	/** The largest image first, then the most recently analysed; the URL makes the order total. */
 	private static final Comparator<Resource> LARGEST_THEN_NEWEST = Comparator.comparingLong(SourceImageCap::pixels)
@@ -81,14 +90,34 @@ public final class SourceImageCap {
 	}
 
 	/**
-	 * Removes the images waiting for their first download that belong to a source already full of analysed images.
+	 * Tells whether the source of an image declares it as the main one. The completions of Icecat and Wikidata write
+	 * {@code PRIMARY} in the tags, those of Amazon and of the URL templates in the hard tags.
+	 *
+	 * @param image image to inspect
+	 * @return true when one of the two fields holds {@code PRIMARY}
+	 */
+	public static boolean isDeclaredPrimary(Resource image) {
+		return hasTag(image, ResourceTag.PRIMARY);
+	}
+
+	/**
+	 * Removes the images waiting for their first download that belong to a source already full of analysed images. An
+	 * image declared {@code PRIMARY} still enters while the source holds none, and {@link #trim} then goes back to the
+	 * cap. Not beyond: a source that marks all its images, or changes the URL of its main one at each read, would have
+	 * some of them analysed then left out at each pass.
 	 *
 	 * @return number of images removed
 	 */
 	public int dropPending(Product product) {
 		Set<String> full = fullSources(product);
-		return full.isEmpty() ? 0
-				: removeAll(product, r -> isPendingImage(r) && full.contains(r.getDatasourceName()));
+		if (full.isEmpty()) {
+			return 0;
+		}
+		Set<String> withPrimary = product.getResources().stream()
+				.filter(r -> isAnalysedImage(r) && isDeclaredPrimary(r))
+				.map(Resource::getDatasourceName).collect(Collectors.toSet());
+		return removeAll(product, r -> isPendingImage(r) && full.contains(r.getDatasourceName())
+				&& (!isDeclaredPrimary(r) || withPrimary.contains(r.getDatasourceName())));
 	}
 
 	/**
@@ -148,7 +177,7 @@ public final class SourceImageCap {
 			int precedence;
 			if (image.equals(cover)) {
 				precedence = 0;
-			} else if (image.getHardTags().contains(ResourceTag.PRIMARY) || templateUrls.contains(image.getUrl())) {
+			} else if (isDeclaredPrimary(image) || templateUrls.contains(image.getUrl())) {
 				precedence = 1;
 			} else {
 				precedence = rankInGroup == 0 ? 2 : 3;
@@ -179,16 +208,22 @@ public final class SourceImageCap {
 	}
 
 	private static boolean isAnalysedImage(Resource resource) {
-		return hasSource(resource) && resource.getResourceType() == ResourceType.IMAGE;
+		return isCandidate(resource) && resource.getResourceType() == ResourceType.IMAGE;
 	}
 
 	private static boolean isPendingImage(Resource resource) {
-		return hasSource(resource) && !resource.isProcessed() && resource.getResourceType() == null
+		return isCandidate(resource) && !resource.isProcessed() && resource.getResourceType() == null
 				&& !OTHER_EXTENSIONS.contains(extension(resource.getUrl()));
 	}
 
-	private static boolean hasSource(Resource resource) {
-		return !resource.isEvicted() && StringUtils.isNotBlank(resource.getDatasourceName());
+	private static boolean isCandidate(Resource resource) {
+		return !resource.isEvicted() && StringUtils.isNotBlank(resource.getDatasourceName())
+				&& DOCUMENT_TAGS.stream().noneMatch(tag -> hasTag(resource, tag));
+	}
+
+	private static boolean hasTag(Resource resource, ResourceTag tag) {
+		return resource.getHardTags() != null && resource.getHardTags().contains(tag)
+				|| resource.getTags() != null && resource.getTags().contains(tag.name());
 	}
 
 	private static String extension(String url) {
