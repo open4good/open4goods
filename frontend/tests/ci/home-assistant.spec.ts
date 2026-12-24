@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 /**
  * Assistant of the home page (GOU-5062): the page does not move on the way to the products, and the keyboard focus is
- * not lost after "Réessayer". Only a browser shows both.
+ * not lost after "Réessayer". A category is chosen with the keyboard too (GOU-5087). Only a browser shows them.
  */
 const openAssistant = async (page: Page) => {
   await page.goto('/', { waitUntil: 'networkidle' })
@@ -89,6 +89,16 @@ for (const viewport of [
       })
       expect(cls).toBeLessThanOrEqual(0.1)
     })
+
+    for (const key of ['Enter', 'Space']) {
+      test(`${key} chooses the category`, async ({ page }) => {
+        const { category, title } = await openAssistant(page)
+        await category.focus()
+        await expect(category).toBeFocused()
+        await page.keyboard.press(key)
+        await expect(title).toHaveText('Budget')
+      })
+    }
 
     test('the focus goes to the question after "Réessayer"', async ({
       page,
