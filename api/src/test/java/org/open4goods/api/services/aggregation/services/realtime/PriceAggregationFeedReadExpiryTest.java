@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
@@ -288,6 +289,45 @@ class PriceAggregationFeedReadExpiryTest {
 		assertThat(offersLeft(expiry(Mode.ON), product)).isEqualTo(1);
 		// The complete pass before still applies
 		assertThat(expiry(Mode.ON).expiredBefore(MANO)).hasValue(NIGHT - 24 * HOUR);
+	}
+
+	/**
+	 * GOU-5035: a file cut at a round number of lines lacks offers still on sale. It keeps the offers of its whole
+	 * merchant, with one feed or several; other volumes expire them as before.
+	 */
+	@ParameterizedTest
+	@CsvSource({ "999999, 1", "1000000, 1", "500000, 1", "20000, 1", "10000, 1", "190183, 0", "9999, 0", "20001, 0",
+			"499998, 0" })
+	void aReadCutAtARoundNumberOfLinesExpiresNothing(long lines, int offersLeft) {
+		manoHistory();
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		read(MANO_Z, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, lines);
+		validHistory(FEED_A);
+		okRead(FEED_A, NOW - 2 * HOUR, lines);
+
+		assertThat(offersLeft(expiry(Mode.ON), product(mano(499, NIGHT + HOUR, MANO_A)))).isEqualTo(offersLeft);
+		assertThat(offersLeft(expiry(Mode.ON),
+				product(offer("darty.com", ProductCondition.NEW, 499, NOW - 30 * HOUR, FEED_A)))).isEqualTo(offersLeft);
+	}
+
+	/** GOU-5035: a feed cut the night before is not judged complete because it ends just under the cap tonight. */
+	@Test
+	void aFeedCutTheNightBeforeStillExpiresNothing() {
+		manoHistory();
+		pass(NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NIGHT + HOUR, NIGHT, 100);
+		read(MANO_Z, NIGHT + 2 * HOUR, NIGHT, 500_000);
+		pass(NEXT_NIGHT, MANO, URL_MANO_A, URL_MANO_Z);
+		read(MANO_A, NEXT_NIGHT + HOUR, NEXT_NIGHT, 100);
+		read(MANO_Z, NEXT_NIGHT + 2 * HOUR, NEXT_NIGHT, 499_812);
+		validHistory(FEED_A);
+		okRead(FEED_A, NOW - 26 * HOUR, 500_000);
+		okRead(FEED_A, NOW - 2 * HOUR, 499_812);
+
+		assertThat(offersLeft(expiry(Mode.ON), product(mano(499, NIGHT + HOUR, MANO_A)))).isEqualTo(1);
+		assertThat(offersLeft(expiry(Mode.ON),
+				product(offer("darty.com", ProductCondition.NEW, 499, NOW - 30 * HOUR, FEED_A)))).isEqualTo(1);
 	}
 
 	/**

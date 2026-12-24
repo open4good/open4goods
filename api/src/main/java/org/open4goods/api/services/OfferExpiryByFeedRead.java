@@ -36,9 +36,11 @@ import org.slf4j.LoggerFactory;
  * <p>A read is valid when it ended {@code OK}, is settled (its fragments are aggregated, see
  * {@link FeedReadJournalService#settleReads()}) and indexed at least {@code minVolumeRatio} of the median offers of the
  * (up to 3) {@code OK} reads before it. A read without any {@code OK} read before it has no volume to be judged
- * against: it is not valid. A failed, interrupted, unsettled or falling read leaves the pass incomplete and makes nothing
- * expire: the previous complete pass, if any, still applies. A group without complete pass, or an offer without feed
- * key, keeps the 48 h rule.
+ * against: it is not valid. Neither is a read of a feed that does not give the whole catalogue (GOU-5035): this read, or
+ * an {@code OK} read before it still in the journal, was cut at a round number of lines ({@link FeedRead#capped()}), so an
+ * offer it lacks may still be on sale. A failed, interrupted, unsettled, falling or cut read leaves the pass incomplete
+ * and makes nothing expire: the previous complete pass, if any, still applies. A group without complete pass, or an
+ * offer without feed key, keeps the 48 h rule.
  *
  * <p>The mode decides what {@code PriceAggregationService} does: {@link Mode#OFF} nothing (one offer per datasource
  * name and condition, 48 h rule). {@link Mode#DRY_RUN}: the shown offers are computed as in off, from
@@ -176,10 +178,8 @@ public class OfferExpiryByFeedRead {
 				.filter(pass -> pass.incompleteBy() == null && pass.startedAt() > after)
 				.forEach(pass -> pass.feedKeys().forEach(feedKey -> journal.okReads(feedKey).stream()
 						.filter(read -> Objects.equals(read.passStartedAt(), pass.startedAt()) && read.settledAt() != null)
-						.filter(read -> !isValid(feedKey, read))
-						.forEach(read -> journal.passIncomplete(datasourceConfigName, pass.startedAt(),
-								journal.okReadsBefore(feedKey, read.startedAt()).isEmpty() ? PassIncompleteCause.NO_REFERENCE
-										: PassIncompleteCause.VOLUME_DROP))));
+						.flatMap(read -> invalidBy(feedKey, read).stream())
+						.forEach(cause -> journal.passIncomplete(datasourceConfigName, pass.startedAt(), cause))));
 	}
 
 	/**
@@ -198,23 +198,34 @@ public class OfferExpiryByFeedRead {
 	}
 
 	/**
-	 * @return true when the {@code OK} read is settled and its volume does not fall
+	 * @return true when the {@code OK} read is settled and nothing makes it invalid
 	 */
 	private boolean isValid(String feedKey, FeedRead read) {
-		if (read.settledAt() == null) {
-			return false;
+		return read.settledAt() != null && invalidBy(feedKey, read).isEmpty();
+	}
+
+	/**
+	 * @return why a settled {@code OK} read makes nothing expire, empty when it is valid
+	 */
+	private Optional<PassIncompleteCause> invalidBy(String feedKey, FeedRead read) {
+		Optional<FeedRead> capped = journal.okReads(feedKey).stream()
+				.filter(kept -> kept.startedAt() <= read.startedAt() && kept.capped()).findFirst();
+		if (capped.isPresent()) {
+			warnOnce(feedKey, read, "does not give the whole catalogue, the read started at " + capped.get().startedAt()
+					+ " was cut at " + capped.get().linesRead() + " lines");
+			return Optional.of(PassIncompleteCause.NOT_EXHAUSTIVE);
 		}
 		List<FeedRead> previous = journal.okReadsBefore(feedKey, read.startedAt());
 		if (previous.isEmpty()) {
-			return false;
+			return Optional.of(PassIncompleteCause.NO_REFERENCE);
 		}
 		double median = median(previous.stream().mapToLong(FeedRead::offersIndexed).sorted().toArray());
 		if (read.offersIndexed() >= minVolumeRatio * median) {
-			return true;
+			return Optional.empty();
 		}
 		warnOnce(feedKey, read, "indexed " + read.offersIndexed() + " offers, below " + minVolumeRatio
 				+ " times the median " + median + " of the " + previous.size() + " previous OK reads");
-		return false;
+		return Optional.of(PassIncompleteCause.VOLUME_DROP);
 	}
 
 	private void warnFailedRead(String feedKey) {

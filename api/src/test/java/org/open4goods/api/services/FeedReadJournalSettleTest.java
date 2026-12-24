@@ -14,6 +14,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.open4goods.api.config.yml.OfferExpiryProperties.Mode;
 import org.open4goods.api.model.FeedRead;
 import org.open4goods.api.model.PassIncompleteCause;
 import org.open4goods.api.services.store.FragmentProgress;
@@ -297,6 +298,27 @@ class FeedReadJournalSettleTest {
 		startPass(journal);
 		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.READ_FAILED, 1L,
 				PassIncompleteCause.SETTLE_TIMEOUT, 1L, PassIncompleteCause.NOT_READ, 1L));
+	}
+
+	/** GOU-5035: a feed cut at a round number of lines keeps its pass incomplete, by its own cause, written in the file. */
+	@Test
+	void aPassWithACutFeedIsIncompleteByItsOwnCause() {
+		Path file = folder.resolve("journal.json");
+		FeedReadJournalService journal = new FeedReadJournalService(file, CLOCK);
+		journal.setFragmentProgress(progress);
+		okRead(journal, KEY, NOW - 2_000, null);
+		okRead(journal, OTHER_KEY, NOW - 2_000, null);
+		long pass = startPass(journal);
+		okRead(journal, KEY, pass + 1, pass);
+		journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass);
+		// Its volume also falls: the cut comes first
+		journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, 999_999, 50);
+		journal.settleReads();
+
+		new OfferExpiryByFeedRead(Mode.DRY_RUN, 0.7, journal).recordInvalidReads("darty.yml", Long.MIN_VALUE);
+
+		assertThat(journal.incompletePasses("darty.yml")).isEqualTo(Map.of(PassIncompleteCause.NOT_EXHAUSTIVE, 1L));
+		assertThat(new FeedReadJournalService(file, CLOCK).passes("darty.yml")).isEqualTo(journal.passes("darty.yml"));
 	}
 
 	/** A pass over the two feeds of darty.yml. */

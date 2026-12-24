@@ -894,8 +894,9 @@ périmés (`PriceExpirySweepService`).
   lecture lancée à la main ne complète aucune passe : un produit déplacé entre-temps pourrait manquer à tous les
   fichiers. La première cause est écrite sur la passe dans le journal (`FeedPass.incompleteBy`) : `RESTART` (file,
   lecture en cours ou lecture en attente de réglage perdues par un redémarrage), `READ_FAILED`, `BATCH_FAILED` (lot
-  d'agrégation en échec), `SETTLE_TIMEOUT`, `VOLUME_DROP`, `NO_REFERENCE`, `NO_URL`. `NOT_READ` (passe remplacée par une
-  plus récente alors qu'un fichier n'avait pas de lecture réglée) est déduite au moment du compte.
+  d'agrégation en échec), `SETTLE_TIMEOUT`, `VOLUME_DROP`, `NO_REFERENCE`, `NOT_EXHAUSTIVE`, `NO_URL`. `NOT_READ`
+  (passe remplacée par une plus récente alors qu'un fichier n'avait pas de lecture réglée) est déduite au moment du
+  compte.
 - **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis
   le début de la passe, même lancée à la main, fait expirer les offres vues avant le début de cette lecture.
 - **Limite** : un groupe dont les fichiers viennent de plusieurs réseaux, avec un réseau dont le catalogue n'a pas pu
@@ -906,6 +907,11 @@ périmés (`PriceExpirySweepService`).
   `FAILED`, `INTERRUPTED`, non réglée (lot en échec compris) ou en chute de volume ne fait rien expirer. Un `WARN` par lecture écartée (`makes
   no offer expire`). Un groupe sans passe complète, ou une offre sans `feedKey` (crawl, microdata), garde la règle des
   2 jours.
+- **Fichier non exhaustif** (GOU-5035) : un réseau coupe un gros catalogue à un nombre rond de lignes, toujours le même,
+  donc sans chute de volume. Une lecture est plafonnée (`FeedRead.capped()`) quand `linesRead` ≥ 10 000 et que
+  `linesRead % 10 000` vaut 0 ou 9 999. Une lecture plafonnée, ou précédée d'une lecture `OK` plafonnée encore gardée au
+  journal (5 par fichier), n'est pas valide : la passe du groupe est incomplète (`NOT_EXHAUSTIVE`), un groupe d'un seul
+  fichier n'expire rien non plus, et leurs offres gardent la règle des 2 jours. Ni liste de marchands ni réglage.
 - **Affichage** : `price.offers` garde une offre par (nom de datasource, état), par la règle d'avant (`currentOffer` :
   ancre sur l'offre la plus récente, fenêtre de 12 h, prix le plus bas).
   - `off` et `dry-run` : calculée depuis `price.offers` seul, exactement comme avant GOU-4803 ; `minPrice`,
