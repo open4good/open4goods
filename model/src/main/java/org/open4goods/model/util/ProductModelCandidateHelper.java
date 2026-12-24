@@ -67,8 +67,8 @@ public final class ProductModelCandidateHelper {
      * {@code 1000GO}), processor ({@code I5-6300U}, {@code CORE I7-1255U}, {@code RYZEN 7 7730U},
      * {@code R5-5500U}, {@code 7840HS},
      * {@code 1135G7}, {@code N4020}, {@code 4800MQ}, {@code I3-N305}, {@code U5-226V}, {@code 7-7840HS},
-     * {@code X1P-26}, GOU-4881), screen ({@code FHD-16}, {@code 15.6IPS}), battery
-     * ({@code PRO-5000MAH}), graphics ({@code RTX4060}, {@code GTX1650}, {@code UHD620}), connectors
+     * {@code X1P-26}, GOU-4881, {@code RYZEN3 3200U 2}, {@code X2P-42-100/4}, GOU-5026),
+     * screen ({@code FHD-16}, {@code 15.6IPS}), battery ({@code PRO-5000MAH}), graphics ({@code RTX4060}, {@code GTX1650}, {@code UHD620}), connectors
      * ({@code HDMI2.1}, {@code USB3.2}, {@code BT5.3}), frequency ({@code 4.7GHZ}), cores and threads
      * ({@code 14C/20T}) and operating system ({@code WIN11PRO}, {@code W11-PRO}). The whole candidate must match: a
      * model that only contains such a token is kept. See also {@link #TECHNICAL_SPEC_PREFIX_PATTERN}.
@@ -85,13 +85,13 @@ public final class ProductModelCandidateHelper {
             + "|(?:INTEL[- ]?)?(?:CORE[- ]?)?I[3579][- ]?(?:\\d{4,5}[A-Z]{0,2}\\d?|\\d[A-Z]\\d{2}|GEN\\d{1,2}|\\d{1,2}E)"
             + "|(?:INTEL[- ]?)?CORE[- ]?I[3579]|M[357]-\\d{4}Y\\d*"
             + "|(?:INTEL[- ]?)?(?:CORE[- ]?)?ULTRA[- ]?[579][- ]?\\d{3}[A-Z]{1,2}"
-            + "|(?:AMD[- ]?)?RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}[A-Z]{0,2})?"
+            + "|(?:AMD[- ]?)?RYZEN[- ]?[3579](?:[- ]?(?:PRO[- ]?)?\\d{4}(?:[A-Z]{0,2}|[A-Z]{1,2} \\d))?"
             + "|R[3579][- ]\\d{4}[A-Z]{0,2}|\\d{4,5}(?:HX|HS|HK|HQ|H|U|P)|\\d{4}G[1-7]"
             // older mobile suffixes, Core i3 N series, short Core and Core Ultra names, truncated Ryzen and Snapdragon
             + "|\\d{4}(?:MQ|QM|MX|XM|GE)|\\d{3}XM|(?:INTEL[- ]?)?(?:CORE[- ]?)?I3[- ]?N\\d{3}"
             + "|(?:U|C|CORE[- ]?)[3579][- ]\\d{3}(?:HX|H|U|V)|[3579]-\\d{4}(?:HX|HS|H|U)"
             + "|PRO-(?:\\d{3}[HUV]|\\d{4}U)|A\\d{1,2}-\\d{4}MX?|M[357]-\\dY\\d{2}|X[57]-[EZ]\\d{4}|E-2\\d{3}M"
-            + "|X[12][EP]-\\d{2}(?:-\\d{3})?|MTK?[68]\\d{3}|SNAPDRAGON[- ]?\\d{3}"
+            + "|X[12][EP]-\\d{2}(?:-\\d{3}(?:/\\d{1,2})?)?|MTK?[68]\\d{3}|SNAPDRAGON[- ]?\\d{3}"
             + "|CORE2DUO|INTEL\\d{4}[UY]|\\d{1,4}-CORE"
             + "|N\\d{2,4}-(?:\\d{1,2}GO|WINDOWS\\d*)|N[3-5]\\d{3}(?:\\d{1,2}GO|/N\\d{4})|J\\d{4}/\\S+"
             + "|N1\\d{2}N\\d{2}N\\d{4}|LAKE-N\\d{2,3}"
@@ -103,14 +103,18 @@ public final class ProductModelCandidateHelper {
             // graphics
             + "|(?:NVIDIA[- ]?)?(?:GEFORCE[- ]?)?(?:RTX|GTX)[- ]?A?\\d{3,4}(?:[- ]?(?:TI|SUPER))?(?:[- ]?MAX-?Q)?"
             + "|\\d{4}[- ]?(?:TI|SUPER|XT)"
-            + "|MX[1-5]\\d0|(?:INTEL[- ]?)?(?:UHD|IRIS(?:[- ]?XE)?)[- ]?(?:GRAPHICS[- ]?)?[5-6]\\d{2}"
+            + "|MX[1-5]\\d0(?:-(?:\\d{1,2}|RAM))?|[2-5]0[5-9]0-G?DDR\\d"
+            + "|(?:INTEL[- ]?)?(?:UHD|IRIS(?:[- ]?XE)?)[- ]?(?:GRAPHICS[- ]?)?[5-6]\\d{2}"
             + "|(?:AMD[- ]?)?RADEON[- ]?(?:RX[- ]?)?\\d{3,4}[A-Z]{0,2}(?:[- ]?XT)?|RX[- ]?[5-9]\\d{3}[MS]?(?:[- ]?XT)?"
             // connectors
             + "|HDMI[- ]?\\d(?:\\.\\d)?[A-Z]?|USB[- ]?(?:\\d(?:\\.\\d)?|[AC])(?:[- ]?(?:GEN[- ]?\\d(?:X\\d)?|[AC]))?"
             + "|(?:BT|BLUETOOTH)[- ]?\\d(?:\\.\\d)?|THUNDERBOLT[- ]?\\d|RJ[- ]?45"
             // screen and battery
             + "|(?:FHD|QHD|WUXGA)[- ]?\\d{1,4}(?:GO|GB)?|1[0-8](?:[.,]?\\d)?-?(?:IPS|INTEL|AMD|NVIDIA)(?:-\\S+)?"
-            + "|1[0-8][.,]\\d(?:PC|HD)|1080P-\\d{2}|1200(?:IPS|FHD)|(?:PRO-|EXTENSIBLE-)?\\d{4,5}MAH(?:-WINDOWS)?"
+            + "|1[0-8][.,]\\d(?:PC|HD)|1080P-\\d{2}|1200(?:IPS|FHD)|(?:PRO-|EXTENSIBLE-)?\\d{4,5}MAH(?:-WINDOWS|X\\d)?"
+            + "|1[0-8][.,]\\d\"\\s?(?:FHD|QHD|WUXGA)"
+            // title fragments: "processeurs/16", "Zen3 8C-16T jusqu'a", "BT5 WiFi5 USB3.2", "pas cher 24Go" (GOU-5026)
+            + "|URS[/-]\\d{1,2}|ZEN[1-5]\\d{1,2}C-\\d{1,2}T(?:JUSQU)?|BT\\dWIFI\\dE?USB\\d\\.\\d|CHER\\d{1,3}GO"
             // frequency, cores and threads, operating system
             + "|\\d+(?:[.,]\\d+)?\\s?[GM]HZ|\\d{1,2}C/\\d{1,2}T"
             + "|WIN(?:DOWS)?[- ]?(?:1[01]|[78])(?:[- ]?[A-Z]{1,8})?"
