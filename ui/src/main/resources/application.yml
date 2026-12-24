@@ -101,6 +101,14 @@ open-data-config:
   # answer 301 to {redirect-base-url}/{name}; empty, they answer 404.
   redirect-base-url: ${OPEN_DATA_REDIRECT_BASE_URL:}
 
+###############################################
+# Products indexes of the verticals (ADR 0026, GOU-4937)
+###############################################
+# Verticals whose sitemap reads products-v-<id>. Must equal the value of the api, which creates the indexes
+# (BrandCriteriaVerticalsParityTest of front-api). An index not created yet gives way to the global index.
+product-index:
+  vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+
 ---
 # "default" profile: disable Spring Boot Admin client registration.
 spring:

@@ -111,14 +111,16 @@ verticales, le mapping global est posé avec `dynamic: false` sur `scores` et `a
 ## Index de verticale (ADR 0026, lot 2a, GOU-4648)
 
 `VerticalIndexManager` (`ApplicationRunner`, `services/productindex`) crée au démarrage un index par verticale de
-`product-index.vertical-indexes` (vide par défaut : rien n'est créé) : `products-v-<id>-<epochMillis>`, alias
+`product-index.vertical-indexes` (vide : rien n'est créé ; `application.yml` liste toutes les verticales, bêta et prod,
+profils `dev` et `local` vides, GOU-4937) : `products-v-<id>-<epochMillis>`, alias
 `products-v-<id>` et `products-verticals`. Mapping généré par `VerticalIndexMappingFactory` depuis `VerticalConfig`
 (`scores` et `attributes.indexed` en `dynamic: false`). Clé ajoutée : `PUT _mapping` ; clé retirée ou type changé :
 reconstruction avec bascule atomique des alias, index précédent gardé. Création et reconstruction copient la
 verticale depuis le global (`GlobalVerticalIndexCopier`, exclus compris) avant de poser les alias. Le front-api lit
 `products-v-<id>` pour la recherche de catégorie des verticales listées (lot 3, GOU-4651). `ProductRepository` y lit
 aussi les comptes et statistiques de verticale, le sitemap (`ui`) et les scores de marque (lot 4a, GOU-4652) : même
-valeur dans l'api, le front-api et `ui` ; la bêta liste `tv`.
+valeur dans l'api, le front-api et `ui`, égale aux verticales configurées (`BrandCriteriaVerticalsParityTest` du
+front-api) : une nouvelle verticale s'ajoute aux trois `application.yml` dans sa PR.
 Doc : [products index mapping](../docs/operations/product-index-mapping.md#vertical-indexes-adr-0026-lot-2a-gou-4648).
 
 ## Réindexation propre du global (ADR 0026, lot 6, GOU-4655, GOU-4744 et GOU-4745)

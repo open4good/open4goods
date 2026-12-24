@@ -15,7 +15,7 @@ import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 
 /**
  * Wiring of the vertical products indexes (ADR 0026, lots 2a and 3). With {@code product-index.vertical-indexes}
- * empty, the default, the manager touches nothing.
+ * empty (profiles dev and local), the manager touches nothing.
  */
 @Configuration
 @EnableConfigurationProperties(ProductIndexProperties.class)

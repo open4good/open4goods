@@ -21,6 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexInformation;
 import org.springframework.data.elasticsearch.core.IndexOperations;
@@ -66,8 +68,13 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
  * {@code api.product-index-mapping.retry-delay} (default 2 s). Each failure is logged at WARN with its full stack
  * trace, {@code Caused by} included. After the last one, an ERROR is logged and the api keeps starting: the index
  * exists in production and its current mapping stays usable.
+ * <p>
+ * <b>First runner (GOU-4937).</b> It runs before {@code VerticalIndexManager}, whose copies last tens of minutes when
+ * the vertical indexes are created: the root of the mapping is {@code strict}, so every write holding a field added by
+ * the release is refused until this mapping is put.
  */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class ProductIndexMappingRunner implements ApplicationRunner {
 
     /** Maximum number of attempts before giving up. */
