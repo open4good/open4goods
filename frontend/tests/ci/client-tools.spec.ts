@@ -167,6 +167,7 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
  * of the new one still reached the server.
  */
 const serveWithEarlierWorker = async (appURL: string) => {
+  const app = new URL(appURL)
   let released = false
   const server = createServer((request, response) => {
     if (request.url === '/sw.js' && !released) {
@@ -178,8 +179,13 @@ const serveWithEarlierWorker = async (appURL: string) => {
       return
     }
     const forwarded = httpRequest(
-      new URL(request.url ?? '/', appURL),
-      { method: request.method, headers: request.headers },
+      {
+        hostname: app.hostname,
+        port: app.port,
+        path: request.url,
+        method: request.method,
+        headers: request.headers,
+      },
       answer => {
         response.writeHead(answer.statusCode ?? 502, answer.headers)
         answer.pipe(response)
