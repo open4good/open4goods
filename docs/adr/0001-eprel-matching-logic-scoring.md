@@ -396,3 +396,29 @@ written in one form only and no title names it (`CI 3E7L0W`).
 Whatever the switch, each search removes the whole previous `eprel` contribution before it applies the retained record:
 an attribute the new record does not publish no longer keeps the value of the former appliance (3497670126517 kept the
 7 kg of 1450128 after moving to 2459082, a 12 kg washer-drier).
+
+## Amendment (GOU-5071, 24/12/2026): manufacturer reference written in the GTIN
+
+Cecotec registers its article number as EPREL model (`02142`) and its offers give a commercial name only ("Bolero
+CoolMarket Combi 250 White Glass"), so no product code reaches the record. The article number is in the GTIN:
+`8435484` (company prefix) + `02142` + check digit. In a replay on the prod data of 24/12/2026, 222 of the 289 excluded
+Cecotec products gain their record this way, and the products already matched keep theirs.
+
+Switch `eprel-matching.gtin-references` (default `false` until its beta proof), with the closed list
+`eprel-matching.gtin-reference-prefixes` (GTIN-13 prefixes per catalogue brand, `Cecotec: ["8435484"]`):
+
+1. The rule runs after the title and smartphone rules, for a product still without match and never after an ambiguity.
+   The conflicting-code guard and the curated table come after it.
+2. The record must register exactly that reference, under the catalogue brand and in the groups of the vertical, with
+   the guards of the numeric references (GOU-3281): one model core, no other GTIN. A brand known only from an EPREL
+   record is not enough.
+3. The match is refused when the model, the MPN or an offer title holds another number of at least 5 digits that the
+   brand registers too: 8435484001298 (`00129`) is sold as "Cecotec 02766".
+4. The reference becomes the model of a product that has none; a catalogue model is kept. The match is traced in
+   `datasourceCodes["eprel.gtinReference"]`.
+5. Each search first forgets a model that came from this rule, otherwise the numeric rule would find the record again.
+   With the switch off or the brand removed from the list, the next batch removes the match and that model.
+
+A brand enters the list only after a measure: the reference must equal the EPREL model of its products already matched
+otherwise, and the capacity and class of the records must agree with the titles. For Cecotec: 35 equal, 8 absent from
+EPREL, 1 different.

@@ -496,6 +496,35 @@ class ProductTest
 	}
 
 	@Test
+	void forgetEprelRecordModelRemovesTheRecordModelOnly() {
+		Product product = withEprelRecord("02142");
+		assertTrue(product.adoptEprelRecordModel());
+
+		assertTrue(product.forgetEprelRecordModel());
+		assertNull(product.model());
+		assertFalse(product.forgetEprelRecordModel());
+
+		product.addModel("OUKITEL-C69-EU", ModelCandidateSource.DATASOURCE_REFERENTIAL);
+		assertFalse(product.forgetEprelRecordModel());
+		assertEquals("OUKITEL-C69-EU", product.model());
+
+		product.setEprelDatas(null);
+		assertFalse(product.forgetEprelRecordModel());
+	}
+
+	@Test
+	void forgetEprelRecordModelElectsTheAlternateModelLeft() {
+		Product product = withEprelRecord("02142");
+		assertTrue(product.adoptEprelRecordModel());
+		product.getAkaModels().add("OUKITEL-C69-EU");
+
+		assertTrue(product.forgetEprelRecordModel());
+
+		assertEquals("OUKITEL-C69-EU", product.model());
+		assertFalse(product.getAkaModels().contains("OUKITEL-C69-EU"));
+	}
+
+	@Test
 	void adoptEprelRecordModelNeedsARecord() {
 		Product product = new Product(6941749896902L);
 

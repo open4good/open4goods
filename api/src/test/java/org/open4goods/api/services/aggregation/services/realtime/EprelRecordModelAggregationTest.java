@@ -124,6 +124,21 @@ class EprelRecordModelAggregationTest {
 		assertThat(on.getAkaModels()).isEqualTo(off.getAkaModels());
 	}
 
+	/** GOU-5071: the completion wrote the model, the batches after it keep it with the flag of the vertical off. */
+	@Test
+	void theModelGivenByTheGtinReferenceSurvivesTheBatches() throws Exception {
+		Product product = attached(8435484021425L, "CECOTEC", "02142");
+		product.setVertical("refrigerator");
+		product.getEprelDatas().setProductGroup("refrigeratingappliances2019");
+		assertThat(product.adoptEprelRecordModel()).isTrue();
+
+		chain().onProduct(product);
+		chain().onProduct(product);
+
+		assertThat(product.model()).isEqualTo("02142");
+		assertThat(product.getExcludedCauses()).doesNotContain(MISSING_MODEL);
+	}
+
 	private static void turnOn() {
 		realVerticals.getConfigById("smartphones").setEprelRecordModelAsIs(true);
 	}

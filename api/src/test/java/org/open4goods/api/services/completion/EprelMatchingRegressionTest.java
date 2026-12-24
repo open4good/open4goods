@@ -407,6 +407,16 @@ class EprelMatchingRegressionTest {
 		return properties;
 	}
 
+	/** GOU-5071: the rule reads listed prefixes only and changes none of the frozen cases. */
+	@Test
+	void gtinReferencesChangeNoFrozenCase() {
+		for (RegressionCase regressionCase : cases) {
+			assertThat(complete(regressionCase, properties(p -> p.setGtinReferences(true))).getExternalIds().getEprel())
+					.as(regressionCase.toString())
+					.isEqualTo(complete(regressionCase, new EprelMatchingProperties()).getExternalIds().getEprel());
+		}
+	}
+
 	private static List<String> modelLabels(FrozenProduct product) {
 		List<String> labels = new ArrayList<>();
 		labels.add(product.model());

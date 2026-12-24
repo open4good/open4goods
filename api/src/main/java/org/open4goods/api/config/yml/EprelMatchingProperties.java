@@ -1,7 +1,9 @@
 package org.open4goods.api.config.yml;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -185,6 +187,23 @@ public class EprelMatchingProperties {
 	 * model an earlier match taught the product is forgotten when the titles do not name it.
 	 */
 	private boolean sharedCodeGuard = true;
+
+	/**
+	 * When true, a product left without match by the other rules is matched by the manufacturer reference written in
+	 * its GTIN, after a company prefix of {@link #gtinReferencePrefixes} (GOU-5071): Cecotec {@code 8435484021425}
+	 * holds {@code 02142}, its EPREL model. The record must register exactly that model under the catalogue brand, and
+	 * no label of the product may name another numeric model of the brand. The reference becomes the model of a
+	 * product that has none. Turned off, the next search of such a product removes the match and that model. Off
+	 * until its beta proof.
+	 */
+	private boolean gtinReferences = false;
+
+	/**
+	 * GTIN prefixes per catalogue brand, in 13-digit form, whose next digits, check digit left out, are the
+	 * manufacturer reference registered in EPREL. A brand enters the list only once this is measured.
+	 */
+	private Map<String, List<String>> gtinReferencePrefixes = new LinkedHashMap<>(
+			Map.of("Cecotec", List.of("8435484")));
 
 	/**
 	 * When true, a product left without match by every other rule is matched by the curated table of lever 9
@@ -391,6 +410,22 @@ public class EprelMatchingProperties {
 
 	public void setSharedCodeGuard(boolean sharedCodeGuard) {
 		this.sharedCodeGuard = sharedCodeGuard;
+	}
+
+	public boolean isGtinReferences() {
+		return gtinReferences;
+	}
+
+	public void setGtinReferences(boolean gtinReferences) {
+		this.gtinReferences = gtinReferences;
+	}
+
+	public Map<String, List<String>> getGtinReferencePrefixes() {
+		return gtinReferencePrefixes;
+	}
+
+	public void setGtinReferencePrefixes(Map<String, List<String>> gtinReferencePrefixes) {
+		this.gtinReferencePrefixes = gtinReferencePrefixes == null ? new LinkedHashMap<>() : gtinReferencePrefixes;
 	}
 
 	public boolean isCuratedMatches() {
