@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -141,6 +142,12 @@ public class EprelCompletionService extends AbstractCompletionService {
 	/** Key of the product datasource codes marking a match from the curated table (GOU-4048). */
 	public static final String CURATED_MATCH_CODE = Product.EPREL_CURATED_MATCH_CODE;
 
+	/** Trace of a match by the reference written in the GTIN (GOU-5071), see {@link Product#EPREL_GTIN_REFERENCE_CODE}. */
+	private static final String GTIN_REFERENCE_CODE = Product.EPREL_GTIN_REFERENCE_CODE;
+
+	/** Purely numeric word of a label, as long as a reference written in a GTIN or longer. */
+	private static final Pattern NUMERIC_WORD_PATTERN = Pattern.compile("(?<![\\p{L}\\d])\\d{5,}(?![\\p{L}\\d])");
+
 	/** Model input of the search signature of a product the curated table matches, followed by the number. */
 	private static final String CURATED_MATCH_SIGNATURE = "curated-match:";
 
@@ -210,6 +217,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 	 *
 	 * <p>So is a product holding a model code its offer titles contradict (GOU-4854), see {@link #contradictedModels},
 	 * and one holding a model that only a code shared by several models proves (GOU-4943), see {@link #unprovenModels}.
+	 *
+	 * <p>A product matched by the reference written in its GTIN (GOU-5071) is searched again at once when the rule no
+	 * longer reads one: the search removes that match and the model it gave.
 	 */
 	@Override
 	public boolean shouldProcess(VerticalConfig vertical, Product data) {
@@ -227,6 +237,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 			return true;
 		}
 		if (!contradictedModels(vertical, data).isEmpty() || !unprovenModels(vertical, data).isEmpty()) {
+			return true;
+		}
+		if (data.getDatasourceCodes().containsKey(GTIN_REFERENCE_CODE) && gtinReference(data).isEmpty()) {
 			return true;
 		}
 		if (data.getEprelDatas() != null) {
@@ -295,25 +308,32 @@ public class EprelCompletionService extends AbstractCompletionService {
 				sharedCodes(data.brand(), vertical).withoutSharedCodes(modelCandidates(data)));
 		return searchSignature(data.gtin(),
 				signatureModels(models, numericModelCandidates(data), suffixlessModelCandidates(data, models),
-						titleReferenceInputs(data), smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data)),
+						titleReferenceInputs(data), smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data),
+						gtinReferenceInputs(data)),
 				vertical == null ? null : vertical.getEprelGroupNames());
 	}
 
 	/**
 	 * Model inputs of the signature: the model candidates, then the numeric references, then the references without
-	 * suffix, then the title and smartphone references markers, then the curated table number. A product without
-	 * numeric reference, suffix nor marker keeps the signature it had before GOU-3281; a marker makes a product left
-	 * without match searched again once when its rule is turned on or off, or its table entry changes.
+	 * suffix, then the title and smartphone references markers, then the curated table number, then the reference
+	 * written in the GTIN. A product without numeric reference, suffix nor marker keeps the signature it had before
+	 * GOU-3281; a marker makes a product left without match searched again once when its rule is turned on or off, or
+	 * its table entry changes.
 	 */
 	private static List<String> signatureModels(List<String> models, List<String> numericModels,
 			List<String> suffixlessModels, List<String> titleReferences, List<String> smartphoneReferences,
-			List<String> curatedMatches) {
+			List<String> curatedMatches, List<String> gtinReferences) {
 		if (numericModels.isEmpty() && suffixlessModels.isEmpty() && titleReferences.isEmpty()
-				&& smartphoneReferences.isEmpty() && curatedMatches.isEmpty()) {
+				&& smartphoneReferences.isEmpty() && curatedMatches.isEmpty() && gtinReferences.isEmpty()) {
 			return models;
 		}
-		return Stream.of(models, numericModels, suffixlessModels, titleReferences, smartphoneReferences, curatedMatches)
-				.flatMap(List::stream).toList();
+		return Stream.of(models, numericModels, suffixlessModels, titleReferences, smartphoneReferences, curatedMatches,
+				gtinReferences).flatMap(List::stream).toList();
+	}
+
+	/** GTIN reference input of the signature: the reference the GTIN gives when the rule reads one (GOU-5071). */
+	private List<String> gtinReferenceInputs(Product product) {
+		return gtinReference(product).map(reference -> "gtin-reference:" + reference).stream().toList();
 	}
 
 	/**
@@ -415,6 +435,10 @@ public class EprelCompletionService extends AbstractCompletionService {
 				logger.info("Forgot the EPREL brand of {}: learned from its curated EPREL match", data);
 			}
 		});
+		// The model given by the reference of the GTIN would find the record again by the numeric rule (GOU-5071).
+		if (data.getDatasourceCodes().containsKey(GTIN_REFERENCE_CODE) && data.forgetEprelRecordModel()) {
+			logger.info("Forgot the EPREL model of {}: only the reference of its GTIN proves it", data);
+		}
 		// A code of another model would find its own record before the alias of the titles (GOU-4854).
 		for (String model : contradictedModels(vertical, data)) {
 			if (data.forgetModel(model, ModelCandidateSource.DATASOURCE_REFERENTIAL)) {
@@ -433,7 +457,8 @@ public class EprelCompletionService extends AbstractCompletionService {
 		List<String> suffixlessModels = suffixlessModelCandidates(data, models);
 		data.getDatasourceCodes().put(EPREL_SEARCH_SIGNATURE_CODE, searchSignature(data.gtin(),
 				signatureModels(models, numericModels, suffixlessModels, titleReferenceInputs(data),
-						smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data)),
+						smartphoneReferenceInputs(vertical, data), curatedMatchInputs(vertical, data),
+						gtinReferenceInputs(data)),
 				vertical.getEprelGroupNames()));
 		// The trace of a curated match changes only at the outcomes below: an exception keeps it, and the match stays
 		// removable.
@@ -501,6 +526,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			selected = selectSmartphoneReference(data, vertical);
 			smartphoneMatch = selected.isPresent();
 		}
+		boolean gtinReferenceMatch = false;
+		if (selected.isEmpty() && !rejectedAsAmbiguous) {
+			selected = selectGtinReference(data, vertical);
+			gtinReferenceMatch = selected.isPresent();
+		}
 		// Another code of the product naming the record of another model leaves no safe match (GOU-4178).
 		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
 				&& apiProperties.getEprelMatching().isConflictingCodeGuard()
@@ -510,6 +540,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			suffixMatch = false;
 			titleMatch = false;
 			smartphoneMatch = false;
+			gtinReferenceMatch = false;
 		}
 		// The curated table comes last, ambiguity included: a verified entry settles what the rules leave open. It
 		// replaces no match of another rule: without a safe result, that match is removed below anyway.
@@ -524,6 +555,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			data.setEprelDatas(null);
 			data.getExternalIds().setEprel(null);
 			data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
+			data.getDatasourceCodes().remove(GTIN_REFERENCE_CODE);
 			data.removeDatasourceData(getDatasourceName());
 			markCompletionAttempt(data);
 			return;
@@ -535,6 +567,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 						data.getExternalIds().getEprel(), data);
 			}
 			data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
+			data.getDatasourceCodes().remove(GTIN_REFERENCE_CODE);
 			// Removes the earlier match too, whatever rule gave it.
 			data.removeDatasourceData(getDatasourceName());
 			markCompletionAttempt(data);
@@ -552,6 +585,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			} else {
 				data.getDatasourceCodes().remove(CURATED_MATCH_CODE);
 			}
+			if (gtinReferenceMatch) {
+				data.getDatasourceCodes().put(GTIN_REFERENCE_CODE, Long.valueOf(selected.get().getEprelRegistrationNumber()));
+			} else {
+				data.getDatasourceCodes().remove(GTIN_REFERENCE_CODE);
+			}
 			EprelProduct eprelData = resolveLatestVersion(selected.get(), vertical);
 
 			// The record replaces the whole previous contribution, at each search: an attribute it does not publish must
@@ -562,7 +600,11 @@ public class EprelCompletionService extends AbstractCompletionService {
 			data.getExternalIds().setEprel(eprelData.getEprelRegistrationNumber());
 			// A numeric match equals a product reference already; a suffix match is equal without suffixes only; a
 			// title, smartphone reference or curated match proves the record, not a product reference.
-			if (numericMatch || suffixMatch || titleMatch || smartphoneMatch || curatedMatch) {
+			if (gtinReferenceMatch) {
+				// The reference is the product's own: it becomes its model when the catalogue gives none.
+				logger.info("GTIN reference of {} matched EPREL {}, model {}", data, eprelData.getEprelRegistrationNumber(),
+						data.adoptEprelRecordModel() ? "taken from the record" : "kept");
+			} else if (numericMatch || suffixMatch || titleMatch || smartphoneMatch || curatedMatch) {
 				logger.info("Keeping {} model of {}: matched EPREL {}",
 						numericMatch ? "numeric" : suffixMatch ? "suffixed" : titleMatch ? "titled"
 								: smartphoneMatch ? "smartphone" : "curated", data,
@@ -1083,6 +1125,81 @@ public class EprelCompletionService extends AbstractCompletionService {
         logger.info("Numeric model {} matched EPREL {} of the same brand for {}", selected.getModelIdentifier(),
                 selected.getEprelRegistrationNumber(), product);
         return Optional.of(selected);
+    }
+
+    /**
+     * Returns the manufacturer reference written in the GTIN (GOU-5071): the digits between a company prefix that
+     * {@code eprel-matching.gtin-reference-prefixes} lists for the catalogue brand and the check digit. Cecotec
+     * {@code 8435484021425} gives {@code 02142}.
+     *
+     * @param product source product
+     * @return the reference, empty when the rule is off, without catalogue brand, listed prefix or 5 digits left
+     */
+    private Optional<String> gtinReference(Product product)
+    {
+        EprelMatchingProperties matching = apiProperties.getEprelMatching();
+        if (!matching.isGtinReferences() || product.isBrandOnlyFromEprel())
+        {
+            return Optional.empty();
+        }
+        String brand = ProductModelCandidateHelper.normalizePhrase(product.brand());
+        Long gtin = ReferenceMatcher.numericGtin(product.gtin());
+        if (brand == null || gtin == null)
+        {
+            return Optional.empty();
+        }
+        String gtin13 = String.format("%013d", gtin);
+        if (gtin13.length() != 13)
+        {
+            return Optional.empty();
+        }
+        return matching.getGtinReferencePrefixes().entrySet().stream()
+                .filter(entry -> brand.equals(ProductModelCandidateHelper.normalizePhrase(entry.getKey())))
+                .flatMap(entry -> entry.getValue().stream())
+                .filter(prefix -> prefix.length() < 12 && gtin13.startsWith(prefix))
+                .map(prefix -> gtin13.substring(prefix.length(), 12))
+                .filter(reference -> NUMERIC_MODEL_PATTERN.matcher(reference).matches())
+                .findFirst();
+    }
+
+    /**
+     * Matches the reference written in the GTIN to the record registering exactly that model under the catalogue
+     * brand, with the guards of {@link #selectSameBrandNumericModel}. The match is rejected when the model, the MPN
+     * or an offer title holds another numeric reference that the brand registers too: the GTIN 8435484001298
+     * ({@code 00129}) sold as "Cecotec 02766".
+     *
+     * @param product product being completed, left without match by the other rules
+     * @param vertical vertical giving the EPREL groups
+     * @return the record, or empty
+     */
+    private Optional<EprelProduct> selectGtinReference(Product product, VerticalConfig vertical)
+    {
+        Optional<String> reference = gtinReference(product);
+        Optional<EprelProduct> selected = reference
+                .flatMap(value -> selectSameBrandNumericModel(product, List.of(value), vertical));
+        if (selected.isEmpty())
+        {
+            return Optional.empty();
+        }
+        String brand = ProductModelCandidateHelper.normalizePhrase(product.brand());
+        Stream<String> titles = product.getOfferNames() == null ? Stream.empty() : product.getOfferNames().stream();
+        Optional<String> other = Stream.concat(catalogueReferences(product, false), titles)
+                .filter(Objects::nonNull)
+                .flatMap(label -> NUMERIC_WORD_PATTERN.matcher(label).results().map(MatchResult::group))
+                .distinct()
+                .filter(number -> !number.equals(reference.get()))
+                .filter(number -> eprelSearchService.searchByExactModel(number, vertical.getEprelGroupNames()).stream()
+                        .filter(Objects::nonNull)
+                        .anyMatch(candidate -> brand.equals(
+                                ProductModelCandidateHelper.normalizePhrase(candidate.getSupplierOrTrademark()))))
+                .findFirst();
+        if (other.isPresent())
+        {
+            logger.warn("Rejecting EPREL {} of the GTIN reference {} for {}: a label names the model {}",
+                    selected.get().getEprelRegistrationNumber(), reference.get(), product, other.get());
+            return Optional.empty();
+        }
+        return selected;
     }
 
     /**

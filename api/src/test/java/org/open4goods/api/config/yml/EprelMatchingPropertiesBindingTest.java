@@ -2,6 +2,7 @@ package org.open4goods.api.config.yml;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,6 +19,7 @@ import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
 
 /**
@@ -51,6 +53,8 @@ class EprelMatchingPropertiesBindingTest {
             assertThat(matching.getTitleReferenceBrandModelLimit()).isEqualTo(9_999);
             assertThat(matching.getTitleReferenceCacheHours()).isEqualTo(12);
             assertThat(matching.isCuratedMatches()).as("off until its prod PR (GOU-4063)").isFalse();
+            assertThat(matching.isGtinReferences()).as("off until its activation PR (GOU-5071)").isFalse();
+            assertThat(matching.getGtinReferencePrefixes()).containsExactly(entry("Cecotec", List.of("8435484")));
             assertThat(matching.getBrandReferenceSuffixes())
                     .anySatisfy(entry -> {
                         assertThat(entry.getBrands()).containsExactly("Sharp");
@@ -114,6 +118,27 @@ class EprelMatchingPropertiesBindingTest {
                 assertThat(entry.getEprel()).containsExactly("-FR", "-IT");
                 assertThat(entry.getProductCodes()).containsExactly("\\s9\\d{8}");
             });
+        }
+    }
+
+    @Test
+    void gtinReferencesAreOffInTheShippedConfigurationAndTurnedOnByTheirSwitch() throws IOException {
+        List<PropertySource<?>> shipped = new YamlPropertySourceLoader().load("app",
+                new ClassPathResource("application.yml"));
+        assertThat(shipped.getFirst().getProperty("eprel-matching.gtin-references")).isEqualTo(false);
+        assertThat(shipped.getFirst().getProperty("eprel-matching.gtin-reference-prefixes.Cecotec[0]"))
+                .isEqualTo("8435484");
+        try (ConfigurableApplicationContext context = start("""
+                admin-key: test-admin-key
+                eprel-matching:
+                  gtin-references: true
+                  gtin-reference-prefixes:
+                    Cecotec: ["8435484", "8435743"]
+                """)) {
+            EprelMatchingProperties matching = context.getBean(ApiProperties.class).getEprelMatching();
+            assertThat(matching.isGtinReferences()).isTrue();
+            assertThat(matching.getGtinReferencePrefixes())
+                    .containsExactly(entry("Cecotec", List.of("8435484", "8435743")));
         }
     }
 

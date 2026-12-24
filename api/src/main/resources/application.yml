@@ -212,6 +212,13 @@ eprel-matching:
   # 978931 WF 714 A W566C and 10012651 WD 12814 A/E W566C) proves no model: the only model the offer titles name,
   # leading article number left out, is matched, and an earlier match they do not name is removed (GOU-4943).
   shared-code-guard: true
+  # A product left without match is matched by the manufacturer reference written in its GTIN, after a company prefix
+  # listed for its catalogue brand: Cecotec 8435484 02142 5 gives the EPREL model 02142 (GOU-5071). Same brand, exact
+  # model, no label naming another numeric model of the brand; the reference becomes the model of a product without one.
+  # Turned off, the next search removes these matches and models. Off until its beta proof: its own PR turns it on.
+  gtin-references: false
+  gtin-reference-prefixes:
+    Cecotec: ["8435484"]
   # Last, a product still without match is matched by the curated table of lever 9 (GOU-4048): GTIN, or brand and model,
   # to a verified EPREL number, with its proof (docs/operations/eprel-curated-matches.md). Off, the next search of a
   # product matched by the table removes that match, and leaves the other matches alone. On since the beta proof

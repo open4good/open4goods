@@ -1345,7 +1345,12 @@ plusieurs modèles EPREL de la marque portent après des textes différents (`W5
 le titre doit nommer un seul de ces modèles en entier, sans son numéro d'article, sinon pas de rattachement, et le
 modèle appris d'un ancien rattachement est oublié (`unprovenModels`). Coupée en prod (`application-prod.yml`) jusqu'à
 sa preuve bêta. Quel que soit l'interrupteur, chaque recherche retire toute la contribution `eprel` du produit avant
-d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
+d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil.
+Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `false` jusqu'à sa preuve bêta) : dernier repli avant la
+garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé
+(Cecotec `8435484 02142 5`) sont le modèle EPREL exact de la marque catalogue, sauf si le modèle, le MPN ou un titre
+porte un autre numéro de la marque. Elle donne son modèle à une fiche qui n'en a pas ; trace
+`datasourceCodes["eprel.gtinReference"]` ; coupée, le batch suivant retire le rattachement et ce modèle. Table curée du levier 9 (GOU-4048, `EprelCuratedMatchTable`,
 `src/main/resources/eprel/eprel-curated-matches-v1.csv`) : GTIN ou marque et modèle vers un numéro EPREL vérifié ;
 ligne refusée sans vérificateur distinct du proposeur ni URL de preuve, et `EprelCuratedMatchTableTest` échoue sur
 toute ligne refusée de la table livrée. Interrupteur `curated-matches` (`false` par défaut Java, `true` en prod et en bêta depuis GOU-4439), en dernier après toutes les règles ; trace

@@ -178,6 +178,12 @@ public class Product implements Standardisable {
 	public static final String EPREL_CURATED_MATCH_CODE = "eprel.curatedMatch";
 
 	/**
+	 * Key of {@link #datasourceCodes} marking an EPREL match that only the manufacturer reference written in the GTIN
+	 * proves (GOU-5071), valued with the registration number. Absent for every other match.
+	 */
+	public static final String EPREL_GTIN_REFERENCE_CODE = "eprel.gtinReference";
+
+	/**
 	 * Key of {@link #datasourceCodes} marking a model written from the laptop family of the titles (GOU-4688), valued
 	 * with the hash code of the value written, see {@link #adoptModelFamily(String)}. Absent for every other model.
 	 */
@@ -203,7 +209,7 @@ public class Product implements Standardisable {
 	 * publicly (GOU-2302).
 	 */
 	public static final Set<String> TECHNICAL_DATASOURCE_CODES = Set.of(EPREL_SEARCH_SIGNATURE_CODE,
-			EPREL_CURATED_MATCH_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE, MODEL_FAMILY_CODE);
+			EPREL_CURATED_MATCH_CODE, EPREL_GTIN_REFERENCE_CODE, WIKIDATA_MISS_CODE, ICECAT_MISS_CODE, MODEL_FAMILY_CODE);
 
 	/**
 	 * The sources contributing to this product: the keys of {@link #datasourceCodes} minus
@@ -1229,6 +1235,26 @@ public class Product implements Standardisable {
 			return false;
 		}
 		attributes.getReferentielAttributes().put(ReferentielKey.MODEL, model);
+		return true;
+	}
+
+	/**
+	 * Removes the canonical model equal to the identifier of the attached EPREL record, as
+	 * {@link #adoptEprelRecordModel()} writes it, and elects the best alternate model left, if any (GOU-5071).
+	 *
+	 * @return {@code true} when the canonical model was removed
+	 */
+	public boolean forgetEprelRecordModel() {
+		if (eprelDatas == null || StringUtils.isEmpty(model()) || !model()
+				.equals(ProductModelCandidateHelper.cleanEprelRecordModel(eprelDatas.getModelIdentifier()))) {
+			return false;
+		}
+		attributes.getReferentielAttributes().remove(ReferentielKey.MODEL);
+		String elected = electCanonicalModel(null, null);
+		if (elected != null) {
+			attributes.getReferentielAttributes().put(ReferentielKey.MODEL, elected);
+			akaModels.remove(elected);
+		}
 		return true;
 	}
 
