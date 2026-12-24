@@ -96,7 +96,8 @@ const PLAUSIBLE_ENABLED = process.env.NODE_ENV === 'production'
 const PLAUSIBLE_IGNORED_HOSTNAMES = ['localhost', '127.0.0.1']
 const HOTJAR_ENABLED = true
 // ['always', 'never', 'query']
-const HOTJAR_MODE = 'query'
+// Hotjar is off since 2026-12-24 (GOU-5124, owner decision). Set 'query' to turn it back on.
+const HOTJAR_MODE = 'never'
 const HOTJAR_SITE_ID = Number(process.env.HOTJAR_SITE_ID ?? 1332067)
 
 const HOTJAR_SNIPPET_VERSION = Number(process.env.HOTJAR_SNIPPET_VERSION ?? 6)
