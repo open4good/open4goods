@@ -136,6 +136,20 @@
         "inCategories": "products in",
         "categories": "categories"
       },
+      "priceHighlight": {
+        "lead": "No price traps.",
+        "merchants": "merchants. Buy at the right time with the new and used price history of",
+        "products": "products."
+      },
+      "ethicsHighlight": {
+        "lead": "Independent. Open. Transparent",
+        "origin": "Hosted in Europe, made in France",
+        "millions": "M products in",
+        "openData": "open data.",
+        "also": "Nudger is also",
+        "openSource": "open source",
+        "privacy": "and collects no personal data."
+      },
       "iconAlt": "Nudger PWA launcher icon",
       "imageAlt": "Illustration of the Nudger comparison experience with product cards and impact charts.",
       "search": {
@@ -194,9 +208,7 @@
         ],
         "partnerLinkLabel": "{formattedCount} partner | {formattedCount} partners",
         "partnerLinkFallback": "our partners",
-        "placeholders": [
-          "Search a product (e.g. television, smartphone...)"
-        ]
+        "placeholders": ["Search a product (e.g. television, smartphone...)"]
       },
       "highlights": [
         {
@@ -332,11 +344,30 @@
       "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
       "categoriesTitle": "Rated categories"
     },
+    "assistant": {
+      "title": "Not sure what you need?",
+      "subtitle": "The assistant asks you a few questions, then shows the best-ranked products that match your answers."
+    },
     "promises": {
       "titles": {
         "impact": "ImpactScore: a score out of 20",
-        "price": "Price: the history of every offer",
+        "price": "Price: new and used price history",
         "ethics": "Open: public code and data"
+      },
+      "impact": {
+        "lead": "Spot the best-ranked products in their category on the ImpactScore."
+      },
+      "price": {
+        "merchants": "partner merchants. See when to buy with the history of the best price, new and used, for",
+        "products": "products."
+      },
+      "ethics": {
+        "millions": "M products in",
+        "openData": "open data.",
+        "code": "The code of Nudger is",
+        "openSource": "open source.",
+        "origin": "Independent comparator, hosted in Europe, made in France.",
+        "privacy": "No personal data collected."
       },
       "ariaLabel": "Our promises and commitments to compare with full information"
     },
@@ -387,6 +418,13 @@
           "title": "Trustworthy",
           "description": "Open data, independent recommendations."
         }
+      },
+      "v2": {
+        "title": "Price, impact and reliability on a single page",
+        "imageAlt": "Product page of the CROSSCALL CORE-X5 on Nudger: verdict, impact among the best ranked; ImpactScore of 17.6 out of 20, better than 99% of the rated smartphones; energy class A.",
+        "timeDescription": "We compare the data for you.",
+        "trustTitle": "Independent",
+        "trustDescription": "Open code and data, ranking not tied to affiliation."
       },
       "nextImage": "Show another illustration"
     },

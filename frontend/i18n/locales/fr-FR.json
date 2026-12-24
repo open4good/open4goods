@@ -136,6 +136,20 @@
         "inCategories": "produits dans",
         "categories": "catégories"
       },
+      "priceHighlight": {
+        "lead": "Sans se faire avoir sur les prix !",
+        "merchants": "commerçants. Achetez au meilleur moment avec l'historique neuf et occasion pour",
+        "products": "produits."
+      },
+      "ethicsHighlight": {
+        "lead": "Indépendant. Ouvert. Transparent",
+        "origin": "Hébergé en Europe, Made in France",
+        "millions": "M de produits en",
+        "openData": "données ouvertes.",
+        "also": "Nudger est aussi",
+        "openSource": "open source",
+        "privacy": "et ne collecte aucune donnée personnelle."
+      },
       "iconAlt": "Icône du lanceur de l'application Nudger",
       "search": {
         "label": "Rechercher un produit",
@@ -211,12 +225,31 @@
       "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
       "categoriesTitle": "Les catégories notées"
     },
+    "assistant": {
+      "title": "Pas sûr de ce qu'il vous faut ?",
+      "subtitle": "L'assistant vous pose quelques questions, puis propose les produits les mieux classés qui y répondent."
+    },
     "promises": {
       "title": "Nos engagements",
       "titles": {
         "impact": "ImpactScore : une note sur 20",
-        "price": "Prix : l'historique de chaque offre",
+        "price": "Prix : l'historique du neuf et de l'occasion",
         "ethics": "Ouvert : code et données publics"
+      },
+      "impact": {
+        "lead": "Repérez les produits les mieux classés à l'ImpactScore de leur catégorie."
+      },
+      "price": {
+        "merchants": "marchands partenaires. Repérez le bon moment pour acheter avec l'historique du meilleur prix, neuf et occasion, pour",
+        "products": "produits."
+      },
+      "ethics": {
+        "millions": "M de produits en",
+        "openData": "données ouvertes.",
+        "code": "Le code de Nudger est",
+        "openSource": "open source.",
+        "origin": "Comparateur indépendant, hébergé en Europe, fait en France.",
+        "privacy": "Aucune donnée personnelle collectée."
       },
       "ariaLabel": "Nos promesses et engagements pour comparer en connaissance de cause"
     },
@@ -267,6 +300,13 @@
           "title": "Ethique",
           "description": "Données ouvertes, comparateur indépendant"
         }
+      },
+      "v2": {
+        "title": "Prix, impact et fiabilité sur une seule page",
+        "imageAlt": "Fiche produit du CROSSCALL CORE-X5 sur Nudger : verdict, impact parmi les mieux classés ; ImpactScore de 17,6 sur 20, mieux que 99 % des smartphones notés ; classe énergie A.",
+        "timeDescription": "Nous comparons les données pour vous.",
+        "trustTitle": "Indépendant",
+        "trustDescription": "Code et données ouverts, classement sans lien avec l'affiliation."
       },
       "nextImage": "Afficher une autre illustration"
     },

@@ -82,7 +82,7 @@
         >
           <template #prepend-title>
             <NudgeToolAnimatedIcon
-              v-if="isCategoryStep"
+              v-if="isCategoryStep && !inPage"
               class="me-2"
               variant="bounce"
               :frequency-range="[1000, 2500]"
@@ -309,6 +309,9 @@ const props = defineProps<{
   assistantConfig?: NudgeToolConfigDto
   assistantCategoryId?: string | null
   compact?: boolean
+  // Section of the home page v2 (GOU-4982): no animated emoji on the first step, and the categories of `verticals`
+  // at once instead of a card that moves when they arrive.
+  inPage?: boolean
 }>()
 
 const emit = defineEmits<{ (event: 'navigate', target: string): void }>()
@@ -325,7 +328,9 @@ const shouldReduceMotion = computed(
 const { fetchCategories, selectCategoryBySlug, currentCategory } =
   useCategories()
 
-const categories = useState<VerticalConfigDto[]>('nudge-categories', () => [])
+const categories = useState<VerticalConfigDto[]>('nudge-categories', () =>
+  props.inPage ? ([...(props.verticals ?? [])] as VerticalConfigDto[]) : []
+)
 const selectedCategoryId = ref<string | null>(
   props.assistantCategoryId ?? props.initialCategoryId ?? null
 )
