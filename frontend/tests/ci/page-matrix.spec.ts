@@ -227,7 +227,7 @@ const COVERAGE: Array<{
     states: ['no cookie, dark system'],
   },
   {
-    checks: ['homeChips'],
+    checks: ['homeCategories'],
     paths: ['/'],
     viewports: [PHONE, DESKTOP],
     states: ['light cookie', 'dark cookie'],

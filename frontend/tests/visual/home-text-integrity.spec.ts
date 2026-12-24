@@ -26,8 +26,11 @@ const breakpoints: BreakpointConfig[] = [
 
 const criticalSectionSelectors = [
   '.home-hero',
+  '.home-banner',
   '#home-problems',
   '#home-solution',
+  '#home-assistant',
+  '#home-promises',
 ]
 
 test.describe('home critical copy remains readable', () => {

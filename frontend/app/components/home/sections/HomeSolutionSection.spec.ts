@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import HomeSolutionSection from './HomeSolutionSection.vue'
 
 vi.mock('vue-i18n', async importOriginal => ({
@@ -8,6 +8,13 @@ vi.mock('vue-i18n', async importOriginal => ({
   useI18n: () => ({
     t: (key: string) => key,
   }),
+}))
+
+const themeName = ref('nudger-v1')
+
+vi.mock('vuetify', async importOriginal => ({
+  ...(await importOriginal<typeof import('vuetify')>()),
+  useTheme: () => ({ global: { name: themeName } }),
 }))
 
 const createStub = (tag: string, className = '') =>
@@ -23,7 +30,7 @@ const createStub = (tag: string, className = '') =>
     },
   })
 
-const mountComponent = (props: { priorityImage?: boolean } = {}) =>
+const mountComponent = (props: { v2?: boolean } = {}) =>
   mountSuspended(HomeSolutionSection, {
     props: {
       ...props,
@@ -60,22 +67,40 @@ describe('HomeSolutionSection', () => {
     await wrapper.unmount()
   })
 
-  // Home page v2 (GOU-4978): the image is in the first screen at 1440 px, where a lazy image was the LCP element.
-  it('loads the image lazily, or at once with its room kept when it has priority', async () => {
-    const lazy = await mountComponent()
-    const attributes = lazy.find('.home-solution__image').attributes()
+  it('keeps its title and its lazy photo without v2', async () => {
+    const wrapper = await mountComponent()
+    expect(wrapper.find('h2').text()).toBe('home.solution.title')
+    expect(wrapper.find('.home-solution__capture').exists()).toBe(false)
+    const attributes = wrapper.find('.home-solution__image').attributes()
     expect(attributes.loading).toBe('lazy')
     expect(attributes).not.toHaveProperty('fetchpriority')
-    expect(attributes).not.toHaveProperty('width')
-    await lazy.unmount()
-
-    const priority = await mountComponent({ priorityImage: true })
-    expect(priority.find('.home-solution__image').attributes()).toMatchObject({
-      loading: 'eager',
-      fetchpriority: 'high',
-      width: '1024',
-      height: '1536',
-    })
-    await priority.unmount()
+    await wrapper.unmount()
   })
+
+  // Home page v2: in the first screen at 1440 px, where a lazy image was the LCP element (GOU-4978). One image, in the
+  // colours of the theme: a hidden second one would download too (GOU-4982).
+  it.each([
+    { theme: 'nudger-v1', file: 'nudger-verdict-light' },
+    { theme: 'dark-v1', file: 'nudger-verdict-dark' },
+  ])(
+    'shows the $file capture at once with v2, its room kept',
+    async ({ theme, file }) => {
+      themeName.value = theme
+      const wrapper = await mountComponent({ v2: true })
+      expect(wrapper.find('h2').text()).toBe('home.solution.v2.title')
+      const images = wrapper.findAll('img')
+      expect(images).toHaveLength(1)
+      expect(images[0]!.attributes()).toMatchObject({
+        src: `/homepage/gain/${file}-1x.webp`,
+        srcset: `/homepage/gain/${file}-1x.webp 1x, /homepage/gain/${file}-2x.webp 2x`,
+        alt: 'home.solution.v2.imageAlt',
+        loading: 'eager',
+        fetchpriority: 'high',
+        width: '340',
+        height: '384',
+      })
+      expect(images[0]!.classes()).not.toContain('home-tilt-lock')
+      await wrapper.unmount()
+    }
+  )
 })

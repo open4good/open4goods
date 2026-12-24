@@ -283,10 +283,12 @@ const lateScopes = async ({ page }: Visit) => {
   )
 }
 
-// WCAG contrast of each visible category chip under the home search: computed text colour over the chip
-// fills, composited down to the first opaque one.
-const chipContrasts = (page: Page) =>
-  page.locator('.category-badges-row__chip:visible').evaluateAll(chips => {
+const HOME_CATEGORIES = '.home-banner .category-illustrated-grid__card:visible'
+
+// WCAG contrast of each rated category in the home banner: computed text colour over the card fills, composited
+// down to the first opaque one.
+const cardContrasts = (page: Page) =>
+  page.locator(HOME_CATEGORIES).evaluateAll(cards => {
     // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
     const rgba = (value: string) => {
       const scale = value.startsWith('color(srgb') ? 255 : 1
@@ -303,10 +305,10 @@ const chipContrasts = (page: Page) =>
         .map(s => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4))
         .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
 
-    return chips.map(chip => {
+    return cards.map(card => {
       const fills: Array<ReturnType<typeof rgba>> = []
       for (
-        let node: Element | null = chip;
+        let node: Element | null = card;
         node && (fills.at(-1)?.a ?? 0) <= 0.99;
         node = node.parentElement
       ) {
@@ -317,13 +319,13 @@ const chipContrasts = (page: Page) =>
         (under, fill) => mix(fill.rgb, under, fill.a),
         [255, 255, 255]
       )
-      const text = rgba(getComputedStyle(chip).color)
+      const text = rgba(getComputedStyle(card).color)
       const [high, low] = [
         luminance(mix(text.rgb, background, text.a)),
         luminance(background),
       ].sort((x, y) => y - x)
       return {
-        label: chip.textContent?.trim(),
+        label: card.textContent?.trim(),
         ratio: Number(((high! + 0.05) / (low! + 0.05)).toFixed(2)),
       }
     })
@@ -333,22 +335,22 @@ const underAA = (contrasts: Array<{ label?: string; ratio: number }>) =>
   contrasts.filter(({ ratio }) => ratio < 4.5)
 
 /**
- * Category chips under the home search: `text-neutral-secondary` is no Vuetify class, so "Toutes les catégories"
- * kept #000000 on #0F172A in dark (1.18:1, GOU-3989) and #EEEEEE on #F4F4F4 in light (1.05:1); the other chips
- * were #00A1C2 on #F4F4F4 in light (2.78:1, GOU-4135). At rest, then with the last chip hovered.
+ * Rated categories in the home banner (GOU-4978), which replace the chips read here before: a text role with no class
+ * kept a default colour, at 1.18:1 in dark and 1.05:1 in light (GOU-3989, GOU-4135). At rest, then with the last one
+ * hovered.
  */
-const homeChips = async ({ page, theme }: Visit) => {
+const homeCategories = async ({ page, theme }: Visit) => {
   await expectWholePage(page, theme)
 
-  const chips = page.locator('.category-badges-row__chip:visible')
-  await expect(chips.last()).toBeVisible()
-  const atRest = await chipContrasts(page)
+  const cards = page.locator(HOME_CATEGORIES)
+  await expect(cards.last()).toBeVisible()
+  const atRest = await cardContrasts(page)
   expect(atRest.length).toBeGreaterThan(1)
   expect(underAA(atRest)).toEqual([])
 
-  await chips.last().hover()
-  await expect(chips.last()).toHaveClass(/category-badges-row__chip--lifted/)
-  expect(underAA(await chipContrasts(page))).toEqual([])
+  await cards.last().hover()
+  await expect(cards.last()).not.toHaveCSS('box-shadow', 'none')
+  expect(underAA(await cardContrasts(page))).toEqual([])
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1279,9 +1281,9 @@ export const CHECKS = {
     title: 'no light surface nor text under AA in dark A',
     run: darkA,
   },
-  homeChips: {
-    title: 'category chips at AA, at rest and hovered',
-    run: homeChips,
+  homeCategories: {
+    title: 'home categories at AA, at rest and hovered',
+    run: homeCategories,
   },
   notFoundPlaceholder: {
     title: '404 search placeholder at AA',

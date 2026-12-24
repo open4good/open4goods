@@ -30,7 +30,9 @@ vi.mock('~/composables/useAuth', () => ({
   useAuth: () => ({ isLoggedIn: { value: false } }),
 }))
 vi.mock('~/components/nudge-tool/NudgeWizardHeader.vue', () => ({
-  default: { template: '<div class="header-stub"></div>' },
+  default: {
+    template: '<div class="header-stub"><slot name="prepend-title" /></div>',
+  },
 }))
 
 // Mock other imports that might cause issues
@@ -82,6 +84,39 @@ beforeAll(() => {
 })
 
 describe('NudgeToolWizard', () => {
+  // Section of the home page v2 (GOU-4982). First: `nudge-categories` is still empty.
+  it('knows its categories at once and has no animated emoji on its first step in a page', async () => {
+    const mountFirstStep = (inPage: boolean) =>
+      mountSuspended(NudgeToolWizard, {
+        shallow: true,
+        global: {
+          stubs: {
+            RoundedCornerCard: {
+              template: '<div><slot name="header" /></div>',
+            },
+            NudgeWizardHeader: false,
+            NudgeToolAnimatedIcon: { template: '<i class="emoji-stub" />' },
+          },
+        },
+        props: {
+          inPage,
+          verticals: [{ id: 'v1' }, { id: 'v2' }] as VerticalConfigDto[],
+        },
+      })
+    const categories = useState<VerticalConfigDto[]>('nudge-categories')
+    expect(categories.value).toBeUndefined()
+
+    const inPage = await mountFirstStep(true)
+    expect(inPage.find('.header-stub').exists()).toBe(true)
+    expect(inPage.find('.emoji-stub').exists()).toBe(false)
+    expect(categories.value.map(({ id }) => id)).toEqual(['v1', 'v2'])
+    inPage.unmount()
+
+    const alone = await mountFirstStep(false)
+    expect(alone.find('.emoji-stub').exists()).toBe(true)
+    alone.unmount()
+  })
+
   it('renders and shows active steps limited to current index', async () => {
     // We cannot easily test internal computed without exposing it or deep interaction.
     // However, we can check v-stepper items prop.

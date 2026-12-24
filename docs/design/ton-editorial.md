@@ -107,7 +107,7 @@ Les chiffres entre accolades viennent de la donnée au moment de la mise en lign
 |---|---|---|
 | `home.hero.title` | " Acheter mieux. Sans dépenser plus. " | Inchangé : le slogan unique de la page. À valider (point 1, §6) |
 | `home.solution.title` | " Acheter mieux, sans payer plus cher " | " Prix, impact et fiabilité sur une seule page " |
-| `home.hero.highlights.*.title` | " 🌿 ImpactScore : guider vos achats " / " 💰 Comparateur de prix " / " 🇫🇷 Ouvert & éthique " | " ImpactScore : une note sur 20 " / " Prix : l'historique de chaque offre " / " Ouvert : code et données publics " |
+| `home.hero.highlights.*.title` | " 🌿 ImpactScore : guider vos achats " / " 💰 Comparateur de prix " / " 🇫🇷 Ouvert & éthique " | " ImpactScore : une note sur 20 " / " Prix : l'historique du neuf et de l'occasion " / " Ouvert : code et données publics " |
 | `home.hero.highlights.price.subtitle` | " Un des meilleurs comparateurs " | " {n} offres suivies chez {m} marchands, au {date} " (donnée de l'index, à calculer) |
 | `home.solution.benefits.time.description` | " On analyse pour vous. " | " Nous comparons les données pour vous. " |
 | `home.solution.benefits.trust.title` | " Ethique " | " Indépendant " ; description " Code et données ouverts, classement sans lien avec l'affiliation. " |

@@ -5,9 +5,21 @@ import { devices, expect, test } from '@playwright/test'
  * `$fetch` of the pages, the precache of the service worker, a browser library loaded on demand.
  */
 test('an unsafe $fetch of the app carries the CSRF token', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'load' })
+  // The assistant of the home page has its section under the first screen: its code comes with it (GOU-4982).
+  const scripts: string[] = []
+  page.on('request', request => {
+    if (request.resourceType() === 'script') scripts.push(request.url())
+  })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const atLoad = scripts.length
+  await expect(page.locator('#home-assistant h2')).toBeAttached()
+  await expect(page.locator('.nudge-wizard')).toHaveCount(0)
 
-  // The assistant of the home page posts its search with a bare `$fetch`, which must be the client of
+  await page.locator('#home-assistant').scrollIntoViewIfNeeded()
+  await expect(page.locator('#home-assistant .nudge-wizard')).toBeVisible()
+  expect(scripts.length).toBeGreaterThan(atLoad)
+
+  // The assistant posts its search with a bare `$fetch`, which must be the client of
   // `app/plugins/csrf-fetch.ts`: Nuxt's own client sends no token and the server refuses the call.
   const posted = page.waitForResponse(
     response =>
