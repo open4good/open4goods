@@ -768,6 +768,13 @@ excludingPatternsFromTitles:
   # GOU-4944: "Refrigerateur professionnel", "Armoire semi professionnel positive", pastry cabinets.
   - '\b(REFRIGERATEUR|FRIGO|ARMOIRE)( ARMOIRE)? (SEMI[- ])?PROFESSIONNEL'
   - '\bARMOIRE (FRIGORIFIQUE|PATISSIERE)\b'
+  # GOU-5072: shop freezers with sliding glass lids, ice cream and cheese cabinets, blast chillers, keg coolers.
+  - '\bCELLULE DE REFROIDISSEMENT\b'
+  - '\bVITRINE (CONGELATEUR|FROMAGERIE)\b'
+  - '\bCONGELATEUR\b.*\b(CREME GLACEE|COULISSANTS? VITRES?|VITREES COULISSANTES|VITRE PORTES COULISSANTES)\b'
+  - '\bCONGELATEUR (COMMERCIAL|DE SUPERMARCHE)\b'
+  - '\b(REFROIDISSEUR|STOCKAGE) DE FUTS?\b'
+  - '\bREFROIDISSEUR (A|DE) BOUTEILLES ET (DE )?CANNETTES\b'
   # CHR brands, only for the products whose titles name no type above (5 on 2026-12-03). Not Tefcold or Casselin:
   # their mini-bars and wine coolers fall under Regulation 2019/2016.
   - '\b(POLAR|COMBISTEEL|VIRTUS)\b'

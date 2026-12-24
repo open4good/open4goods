@@ -363,6 +363,33 @@ one of the two verticals and every product of the category, with or without offe
 None of the 43 is registered in EPREL, and all their titles are commercial machines (Adler, MEC, Hendi, Casselin, Beko
 Professional...).
 
+**Professional equipment (GOU-5072).** Marketplace sellers (Materiel CHR Pro, Tefcold, Adler, MEC, Elettrobar...) file
+restaurant and laundry equipment under household categories. Two kinds of rule take it out, never the seller
+name, which also covers household products:
+
+- category tokens: `MATERIEL PROFESSIONNEL DE CUISINE` (ManoMano) in `washing-machine` and `dishwasher`, `CUISSON CHR` in
+  `dishwasher`, `FROID CHR` (Darty) in `freezer` and `wine-cooler`, and the ManoMano refrigeration types (`CELLULE DE
+  REFROIDISSEMENT`, `CHAMBRE FROIDE`, `TABLE REFRIGEREE`, `VITRINE REFRIGEREE`) in `freezer`. The whole ManoMano branch
+  cannot be used in `freezer`: it also holds household freezers (Cecotec TF 97, Heinrich's HGB 5088);
+- title patterns ([below](#products-outside-the-perimeter-of-a-vertical-gou-3285)), because most of these products have
+  more household rows than professional ones. The same dishwasher patterns are in `washing-machine` and `dishwasher`.
+
+Replay of 2026-12-24 (production, connector) on every product with offers of the six verticals (13,148 products). A
+product that leaves gets no vertical: none moves to another one, none was publishable, none has an EPREL record.
+
+| Vertical | Products before | Leave | What leaves |
+|---|---|---|---|
+| `freezer` | 954 | 200 | blast chillers, GN cabinets and tables, display freezers, chest freezers of CHR brands |
+| `washing-machine` | 2,941 | 145 | commercial dishwashers and glass washers, laundry equipment for professionals |
+| `refrigerator` | 3,538 | 49 | ice cream and supermarket freezers, keg and bottle coolers |
+| `dishwasher` | 1,557 | 18 | hood dishwashers, 50 x 50 baskets, loading tables |
+| `oven` | 2,955 | 18 | 600 x 400 and GN ovens, CHR cookers |
+| `wine-cooler` | 945 | 10 | dry-ageing cabinets, refrigerated display cabinets |
+
+Kept on purpose: wine coolers for professionals (Regulation 2019/2016, as the household ones), and plain chest freezers,
+minibars or "bar" refrigerators whose titles name no professional type. The Miele PWM 1108 TwinDos leaves ("lave-linge
+professionnel", no EPREL record) while the PWM 1108 EL DP, registered in EPREL, stays.
+
 ### Removing a dead feed key (GOU-2916)
 
 A `matchingCategories` key is a feed name. A product keeps the categories of the feeds that once described it, and
@@ -472,8 +499,8 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   and heat (both unless the title gives 20 L or more) and "refrigerateur portable" (unless 40 L or more, where it is a
   merchant word for a mini-bar; "portable a compresseur" is a cool box whatever its volume).
 - `oven` (GOU-4944) excludes `FOURNEAU`, "professionnel" (not "cuisson professionnelle"), the gastronorm (`GN 1/1`) and
-  baker (`600 x 400`) sizes, the brands `BARTSCHER`, `BUFFALO`, `HENDI`, `INOXTREND`, `MODULINE` and `STALGAST`, wood and
-  forge ovens, and mini-ovens (unless 50 L or more: some merchants call a 72 L built-in oven a "mini four"). An EPREL
+  baker (`600 x 400`) sizes, the CHR brands (Bartscher, Casselin, Furnotel, Goldinox, Hendi...,
+  completed by GOU-5072), wood and forge ovens, and mini-ovens (unless 50 L or more: some merchants call a 72 L built-in oven a "mini four"). An EPREL
   `ovens` product stays.
 - `smartphones` (GOU-4695) excludes the phones outside Regulation 2023/1669 that merchants file as smartphones
   (Cdiscount "TELEPHONE PORTABLE", "SMARTPHONE ANDROID"): keypad, flip, senior and mini phones, by type, by a screen
@@ -484,6 +511,13 @@ refrigerating appliances (extra-low voltage or fuel, even with a mains adapter) 
   chargeur"), generic brand smartphones (Yonis, Oukitel, Blackview) and the old Nokia Symbian smartphones stay. Replay
   of 2026-12-21 on the 13,136 `smartphones` products with offers of `products-moustik` (prod): 698 of 13,096 leave
   (vertical of the categories), none publishable, none registered in EPREL; tests: `SmartphoneTitleExclusionTest`.
+- Professional equipment (GOU-5072): `washing-machine` and `dishwasher` exclude `LAVE-VERRES`, `LAVE-BATTERIE`,
+  `LAVE-USTENSILES`, "lave-vaisselle a capot", "pro" right after "lave-vaisselle" (not "360Clean Pro"), "professionnel"
+  and the basket sizes (`50 x 50`, `500 x 600`, not the three dimensions of a countertop dishwasher); `washing-machine`
+  also excludes "lave-linge (semi-)professionnel", "industriel", "aseptique" and "super essorage". `freezer` excludes the
+  equipment types, the GN and baker sizes, "professionnel", "commercial" and the CHR brands; `refrigerator` also excludes
+  ice cream, display and supermarket freezers, blast chillers, keg and bottle coolers; `wine-cooler` excludes
+  refrigerated display cabinets and dry-ageing cabinets. Counts: [replay above](#two-category-formats-of-the-manomano-fr-feed-gou-4935).
 
 Replay of 2026-12-01 on the `products-moustik` products of both verticals whose offer names hold one of these words
 (1,820 products; the others cannot match a pattern): 175 of 334 air conditioners and 975 of 1,358 refrigerators (vertical

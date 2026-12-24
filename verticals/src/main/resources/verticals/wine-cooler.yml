@@ -88,6 +88,8 @@ excludingTokensFromCategoriesMatching:
   # products that EPREL does not confirm (eprelConfirmingCompartmentTypes above).
   - GLACIERE
   - CIGARE
+  # Refrigerated display cabinets (GOU-5072).
+  - FROID CHR
   # German (GOU-4402), normalised (umlaut stripped, or spelt out as UE in some feeds).
   - FILTER
   - KUHLBOX
@@ -100,6 +102,10 @@ excludingTokensFromCategoriesMatching:
 excludingPatternsFromTitles:
   - '\bGLACIERE\b'
   - '\bCIGARES?\b'
+  # Professional refrigeration (GOU-5072)
+  - '\bVITRINE (REFRIGEREE|POSITIVE|NEGATIVE)'
+  - '\bARMOIRE DE MATURATION\b'
+  - '\bARMOIRES? ?(REFRIGEREE|POSITIVE|NEGATIVE)'
   # German (GOU-4402): titles are normalised as the categories, Ü is U; (U|UE) also reads the spelt-out form.
   - '\bK(U|UE)HL(BOX|TASCHE)'
   - '\bZIGARRE'

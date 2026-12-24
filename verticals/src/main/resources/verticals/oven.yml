@@ -856,7 +856,7 @@ excludingPatternsFromTitles:
   - '\bGN ?[12] ?/ ?[1-9]\b'
   - '\b[12]/[1-9] ?GN\b'
   - '\b600 ?X ?400\b'
-  - '\b(BARTSCHER|BUFFALO|HENDI|INOXTREND|MODULINE|STALGAST)\b'
+  - '\b(BARTSCHER|BUFFALO|CASSELIN|COMBISTEEL|FURNOTEL|GOLDINOX|HENDI|INOXTREND|L2G|MASTRO|MODULINE|RED ?FOX|STALGAST|VIRTUS)\b'
   - '\bFOUR A BOIS\b'
   - '\bFOUR DE FORGE'
   # Some merchants call a 65 or 72 L built-in oven a "mini four".

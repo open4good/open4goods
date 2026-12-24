@@ -712,6 +712,19 @@ excludingTokensFromCategoriesMatching:
   - LAVE-VAISSELLE PROFESSIONNEL
   # Commercial glass washers (GOU-5008), same token in washing-machine.yml.
   - LAVE-VERRE PROFESSIONNEL
+  # Loading tables, racks and cooking equipment (GOU-5072).
+  - MATERIEL PROFESSIONNEL DE CUISINE
+  - CUISSON CHR
+
+# Commercial dishwashers and glass washers filed under a household category (GOU-5072). Same patterns in
+# washing-machine.yml: a product must leave both. "Pro" counts only right after "lave-vaisselle" (Electrolux
+# "360Clean Pro" is a household one), and "lave-verres lave-tasses a the" is a household gadget.
+excludingPatternsFromTitles:
+  - '^(?!.*\bLAVE[- ]?TASSES A THE\b).*\bLAVE[- ]?(VERRES?|BATTERIES?|USTENSILES)\b'
+  - '\bLAVE[- ]?VAISSELLES? ((SEMI[- ])?PRO|A CAPOT)\b'
+  - '\bLAVE[- ]?VAISSELLES?\b.*\bPROFESSIONNELS?\b'
+  # Square or 500 x 600 baskets. Not the three dimensions of a countertop dishwasher (55 x 50 x 44 cm).
+  - '\bLAVE[- ]?VAISSELLES?\b.*(?<!X ?)\b(35|39|40|50|350|390|400|500) ?X ?(35|39|40|50|60|350|390|400|500|600)\b(?! ?(CM|MM)? ?X)'
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.

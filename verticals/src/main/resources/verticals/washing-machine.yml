@@ -264,6 +264,22 @@ matchingIcecatCategoryIds:
 # machines. Same token in dishwasher.yml: Darty files them as dishwashers.
 excludingTokensFromCategoriesMatching:
   - LAVE-VERRE PROFESSIONNEL
+  # Whole professional branch of ManoMano (GOU-5072), same token in the other kitchen verticals.
+  - MATERIEL PROFESSIONNEL DE CUISINE
+
+# Commercial dishwashers and glass washers, sent here by a merchant category "LAVAGE", and laundry equipment for
+# professionals (GOU-5072). Same dishwasher patterns as dishwasher.yml: a product must leave both. "Pro" counts only
+# right after "lave-vaisselle" (Electrolux "360Clean Pro" is a household one). Replay: verticals/README.md.
+excludingPatternsFromTitles:
+  - '^(?!.*\bLAVE[- ]?TASSES A THE\b).*\bLAVE[- ]?(VERRES?|BATTERIES?|USTENSILES)\b'
+  - '\bLAVE[- ]?VAISSELLES? ((SEMI[- ])?PRO|A CAPOT)\b'
+  - '\bLAVE[- ]?VAISSELLES?\b.*\bPROFESSIONNELS?\b'
+  # Square or 500 x 600 baskets. Not the three dimensions of a countertop dishwasher (55 x 50 x 44 cm).
+  - '\bLAVE[- ]?VAISSELLES?\b.*(?<!X ?)\b(35|39|40|50|350|390|400|500) ?X ?(35|39|40|50|60|350|390|400|500|600)\b(?! ?(CM|MM)? ?X)'
+  - '\bLAVE[- ]?LINGE (INDUSTRIEL|ASEPTIQUE|(SEMI[- ])?PROFESSIONNEL)\b'
+  - '\bLAVE[- ]?LINGE (A )?SUPER ESSORAGE\b'
+  - '\bLAVE[- ]?LINGE GAMME D2W\b'
+  - '\bLAVE[- ]?VAISSELLES?\b.*\bL2G\b'
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
