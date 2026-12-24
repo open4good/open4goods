@@ -85,6 +85,7 @@ import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.Script;
 import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
+import co.elastic.clients.elasticsearch._types.aggregations.FiltersBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.HistogramAggregate;
 import co.elastic.clients.elasticsearch._types.aggregations.HistogramBucket;
 import co.elastic.clients.elasticsearch._types.aggregations.LongTermsAggregate;
@@ -128,6 +129,7 @@ public class SearchService {
 	 * that the bound only protects against abusive requests and never drops a facet silently.
 	 */
 	public static final int MAX_AGGREGATIONS = 64;
+	private static final String COUNTS_AGGREGATION = "counts";
 	private static final int GLOBAL_SEARCH_LIMIT = 20;
 	/** A query of 8 to 14 digits is a GTIN (EAN-8 to GTIN-14). */
 	private static final Pattern GTIN_QUERY = Pattern.compile("\\d{8,14}");
@@ -848,6 +850,57 @@ public class SearchService {
 	}
 
 	/**
+	 * Counts the products of several filter sets of a vertical in one Elasticsearch request: {@code size: 0} and one
+	 * {@code filters} aggregation (GOU-5127). Each count equals the total of {@link #search} for the same vertical and
+	 * filters: same product scope, same filter translation, same index.
+	 *
+	 * <p>A {@code rankingPercentile} filter also needs the number of ranked products of the vertical
+	 * ({@link #rankedCount}), kept in memory and shared with {@link #search}: the first use reads it apart.</p>
+	 *
+	 * @param verticalId   vertical of the products
+	 * @param filtersByKey filters of each count; a {@code null} value counts every product of the vertical
+	 * @return the number of products of each key, in the order of {@code filtersByKey}
+	 */
+	@io.micrometer.core.annotation.Timed(value = "search.counts", description = "Time taken to count products per filter set", extraTags = {"service", "search"})
+	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
+	public Map<String, Long> countProducts(String verticalId, Map<String, FilterRequestDto> filtersByKey) {
+		if (filtersByKey.isEmpty()) {
+			return Map.of();
+		}
+		String vertical = normalizeVerticalId(verticalId);
+		// The scope leaves the excluded products out unless a count asks for them; the others then do it themselves
+		boolean excludedInScope = filtersByKey.values().stream().anyMatch(this::hasExcludedOverride);
+		Map<String, Query> queries = new LinkedHashMap<>();
+		filtersByKey.forEach((key, filters) -> queries.put(key, Query.of(q -> q.bool(b -> {
+			if (excludedInScope && !hasExcludedOverride(filters)) {
+				b.filter(f -> f.term(t -> t.field(EXCLUDED_FIELD).value(false)));
+			}
+			if (filters != null) {
+				applyFilterRequest(normalizeFilters(filters), b, vertical);
+			}
+			return b;
+		}))));
+		NativeQuery query = new NativeQueryBuilder()
+				.withQuery(buildProductSearchQuery(vertical, null, null, !excludedInScope))
+				.withAggregation(COUNTS_AGGREGATION,
+						Aggregation.of(a -> a.filters(f -> f.filters(buckets -> buckets.keyed(queries)))))
+				.withMaxResults(0).build();
+
+		SearchHits<Product> hits;
+		try {
+			hits = searchIn(query, searchIndex(vertical, null));
+		} catch (Exception e) {
+			elasticLog(e);
+			throw e;
+		}
+		Map<String, FiltersBucket> buckets = ((ElasticsearchAggregations) hits.getAggregations())
+				.get(COUNTS_AGGREGATION).aggregation().getAggregate().filters().buckets().keyed();
+		Map<String, Long> counts = new LinkedHashMap<>();
+		queries.keySet().forEach(key -> counts.put(key, buckets.get(key).docCount()));
+		return Collections.unmodifiableMap(counts);
+	}
+
+	/**
 	 * Index of a search (ADR 0026, section 5): {@code products-v-<id>} for a vertical, else for the verticals of a
 	 * {@code vertical} filter (navigation of several verticals) their index or {@code products-verticals}, else null for
 	 * the global index. The query keeps its {@code vertical} filter, so the global index gives the same result.
@@ -1548,20 +1601,8 @@ public class SearchService {
 	}
 
 	private boolean hasExcludedOverride(FilterRequestDto filters) {
-		if (filters == null) {
-			return false;
-		}
-		Stream<String> legacyFields = filters.filters() == null ? Stream.empty()
-				: filters.filters().stream().filter(Objects::nonNull).map(Filter::field);
-
-		Stream<String> groupFields = filters.filterGroups() == null ? Stream.empty()
-				: filters.filterGroups().stream().filter(Objects::nonNull)
-						.flatMap(group -> Stream.concat(group.must() == null ? Stream.empty() : group.must().stream(),
-								group.should() == null ? Stream.empty() : group.should().stream()))
-						.filter(Objects::nonNull).map(Filter::field);
-
-		return Stream.concat(legacyFields, groupFields).filter(StringUtils::hasText).map(String::trim)
-				.anyMatch(field -> field.equals(EXCLUDED_CAUSES_FIELD));
+		return filters != null && filters.clauses().filter(Objects::nonNull).map(Filter::field)
+				.filter(StringUtils::hasText).map(String::trim).anyMatch(EXCLUDED_CAUSES_FIELD::equals);
 	}
 
 	/**

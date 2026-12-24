@@ -162,6 +162,36 @@ file `src/test/resources/fixtures/product-card-tv-listing.json`, regenerated
 with `-Dgolden.update=true` in `ProductCardMappingServiceTest`), not back to
 the full DTO.
 
+## Counts per choice
+
+`POST /products/counts?verticalId=<id>` (GOU-5127) returns the number of
+products of up to 40 filter sets, e.g. one per choice of a category page
+(budget, condition, Impact Score tier, screen size):
+
+```json
+{ "counts": [
+  { "key": "budget", "filters": { "filters": [
+    { "field": "price.minPrice.price", "operator": "range", "max": 550 } ] } },
+  { "key": "all" } ] }
+```
+
+gives `{ "budget": 838, "all": 2174 }`. Each number is the total of
+`POST /products/cards` for the same vertical and filters. The client composes
+the complete filters of a choice (base of the page, active choices of the other
+groups, this choice); the server knows nothing about the groups.
+
+- `SearchService.countProducts` sends one Elasticsearch request (`size: 0`, one
+  `filters` aggregation) on the index, the product scope and the filter
+  translation of the search. A `rankingPercentile` filter also needs the number
+  of ranked products of the vertical, read apart once per hour and shared with
+  the search.
+- 400 for more than 40 counts, a missing or duplicate key, or a field the
+  vertical does not declare. Allowed: the filter fields of the vertical (see
+  `GET /products/fields/filters/{verticalId}`), the `ranking` of an allowed
+  score and the text value of an allowed numeric attribute. The search accepts
+  other fields and finds nothing.
+- Same caches as the listing: one hour in memory, one hour public.
+
 ## Global search relevance
 
 `SearchService.globalSearch` (`POST /products/search/global`, page

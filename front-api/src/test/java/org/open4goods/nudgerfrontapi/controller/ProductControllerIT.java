@@ -686,4 +686,80 @@ class ProductControllerIT {
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
     }
+
+    /** GOU-5127: the filters reach the service by key, the response is {@code {key: number}}. */
+    @Test
+    void productCountsEndpointReturnsTheNumberOfEachKey() throws Exception {
+        VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+        given(searchService.countProducts(any(), any())).willReturn(java.util.Map.of("cheap", 12L, "all", 40L));
+
+        postCounts("electronics", "{\"counts\": [{\"key\": \"all\"}, {\"key\": \"cheap\", \"filters\": {\"filters\": ["
+                + "{\"field\": \"price.minPrice.price\", \"operator\": \"range\", \"max\": 550}], \"filterGroups\": [{\"should\": ["
+                + "{\"field\": \"scores.ECOSCORE.ranking\", \"operator\": \"rankingPercentile\", \"min\": 70, \"max\": 100},"
+                + "{\"field\": \"attributes.indexed.battery_life.numericValue\", \"operator\": \"range\", \"min\": 5}]}]}}]}")
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=3600")))
+                .andExpect(jsonPath("$.cheap").value(12))
+                .andExpect(jsonPath("$.all").value(40));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.Map<String, FilterRequestDto>> captor = ArgumentCaptor.forClass(java.util.Map.class);
+        then(searchService).should().countProducts(org.mockito.ArgumentMatchers.eq("electronics"), captor.capture());
+        assertThat(captor.getValue()).containsOnlyKeys("all", "cheap").containsEntry("all", null);
+        assertThat(captor.getValue().get("cheap").clauses()).extracting(Filter::field).containsExactly(
+                "price.minPrice.price", "scores.ECOSCORE.ranking", "attributes.indexed.battery_life.numericValue");
+    }
+
+    @Test
+    void productCountsEndpointBoundsTheNumberOfKeys() throws Exception {
+        VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+
+        postCounts("electronics", countsOf(40)).andExpect(status().isOk());
+        postCounts("electronics", countsOf(41)).andExpect(status().isBadRequest());
+        then(searchService).should(org.mockito.Mockito.times(1)).countProducts(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "",
+            "{}",
+            "{\"counts\": [null]}",
+            "{\"counts\": [{\"key\": \" \"}]}",
+            "{\"counts\": [{\"key\": \"a\"}, {\"key\": \"a\"}]}",
+            // Fields the vertical does not declare, in each part of the filters
+            "{\"counts\": [{\"key\": \"a\", \"filters\": {\"filters\": [{\"field\": \"embedding\", \"operator\": \"term\", \"terms\": [\"1\"]}]}}]}",
+            "{\"counts\": [{\"key\": \"a\", \"filters\": {\"filters\": [{\"operator\": \"term\", \"terms\": [\"1\"]}]}}]}",
+            "{\"counts\": [{\"key\": \"a\", \"filters\": {\"filterGroups\": [{\"must\": [{\"field\": \"attributes.indexed.weight.numericValue\", \"operator\": \"range\", \"min\": 1}]}]}}]}",
+            "{\"counts\": [{\"key\": \"a\", \"filters\": {\"filterGroups\": [{\"should\": [{\"field\": \"scores.UNKNOWN.ranking\", \"operator\": \"rankingPercentile\", \"min\": 1}]}]}}]}",
+            "{\"counts\": [{\"key\": \"a\", \"filters\": {\"filters\": [null]}}]}" })
+    void productCountsEndpointRejectsInvalidRequests(String body) throws Exception {
+        VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
+        given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
+
+        postCounts("electronics", body).andExpect(status().isBadRequest());
+        then(searchService).should(org.mockito.Mockito.never()).countProducts(any(), any());
+    }
+
+    @Test
+    void productCountsEndpointReturns404ForAnUnknownVertical() throws Exception {
+        postCounts("unknown", countsOf(1)).andExpect(status().isNotFound());
+    }
+
+    private static String countsOf(int size) {
+        return java.util.stream.IntStream.range(0, size).mapToObj(i -> "{\"key\": \"" + i + "\"}")
+                .collect(java.util.stream.Collectors.joining(",", "{\"counts\": [", "]}"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions postCounts(String verticalId, String body)
+            throws Exception {
+        return mockMvc.perform(post("/products/counts")
+                .content(body)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .param("verticalId", verticalId)
+                .param("domainLanguage", "fr")
+                .header("X-Shared-Token", SHARED_TOKEN)
+                .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))));
+    }
 }

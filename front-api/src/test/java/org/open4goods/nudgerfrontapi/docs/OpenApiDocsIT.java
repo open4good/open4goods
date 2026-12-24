@@ -143,6 +143,12 @@ class OpenApiDocsIT {
                         .value("string"))
                 .andExpect(jsonPath("$.components.schemas.RefineGroupDto.properties.layout.enum.length()").value(2))
                 .andExpect(jsonPath("$.components.schemas.RefineOptionDto.properties.subCategory").exists())
+                // GOU-5127: the number of products of each choice of a category page
+                .andExpect(jsonPath("$.paths['/products/counts'].post.responses['200'].content['application/json'].schema"
+                        + ".additionalProperties.type").value("integer"))
+                .andExpect(jsonPath("$.paths['/products/counts'].post.responses['400']").exists())
+                .andExpect(jsonPath("$.components.schemas.ProductCountsRequestDto.properties.counts.maxItems").value(40))
+                .andExpect(jsonPath("$.components.schemas.FilterRequestDto.properties.clauses").doesNotExist())
                 // GOU-4498: the Metriks machine endpoint exists in this context but stays out of the frontend contract
                 .andExpect(jsonPath("$.paths['/api/metriks/css']").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.MetriksResponse").doesNotExist());

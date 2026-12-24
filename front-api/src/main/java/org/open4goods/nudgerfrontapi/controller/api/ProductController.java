@@ -3,8 +3,10 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -37,6 +39,7 @@ import org.open4goods.nudgerfrontapi.dto.search.GlobalSearchResultDto;
 import org.open4goods.nudgerfrontapi.dto.search.GlobalSearchVerticalGroupDto;
 import org.open4goods.nudgerfrontapi.dto.search.GlobalSearchPageMetaDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductCardSearchResponseDto;
+import org.open4goods.nudgerfrontapi.dto.search.ProductCountsRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
 import org.open4goods.nudgerfrontapi.dto.search.SearchSuggestCategoryDto;
@@ -111,6 +114,8 @@ public class ProductController {
     private static final String VALUE_TYPE_TEXT = "text";
     private static final String NUMERIC_VALUE_SUFFIX = ".numericValue";
     private static final String KEYWORD_VALUE_SUFFIX = ".value";
+    private static final String RANKING_SUFFIX = ".ranking";
+    private static final String INVALID_COUNTS = "Invalid counts parameter";
     private static final String INDEXED_ATTRIBUTE_PREFIX = "attributes.indexed.";
     private static final String ADMIN_EXCLUDED_CAUSES_FIELD = FilterField.excludedCauses.fieldPath();
 
@@ -451,6 +456,121 @@ public class ProductController {
         }
         ProductCardSearchResponseDto body = cardMappingService.toCardResponse(execution.body(), execution.sort());
         return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE).body(body);
+    }
+
+    /**
+     * Count the products of several filter sets of a vertical, e.g. one per choice of a category page (GOU-5127).
+     *
+     * <p>Each count is the total {@code POST /products/cards} returns for the same vertical and filters. The client
+     * composes the filters; the server knows nothing about the choices. Unlike the search, a field the
+     * vertical does not declare is refused: its index does not map it, so the count would always be zero.</p>
+     *
+     * <p>Error codes:</p>
+     * <ul>
+     *   <li><b>UNAUTHORIZED</b> – 401</li>
+     *   <li><b>FORBIDDEN</b> – 403</li>
+     *   <li><b>INTERNAL_ERROR</b> – 500</li>
+     * </ul>
+     */
+    @PostMapping("/counts")
+    @Operation(
+            summary = "Count products per filter set",
+            description = "Return the number of products of each filter set of a vertical, computed in one request. "
+                    + "Each number is the total of POST /products/cards for the same vertical and filters.",
+            security = @SecurityRequirement(name = "bearer-jwt"),
+            parameters = {
+                    @Parameter(name = "verticalId", in = ParameterIn.QUERY, required = true,
+                            description = "Vertical whose products are counted.",
+                            schema = @Schema(type = "string")),
+                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
+                            description = "Language driving localisation of textual fields.",
+                            schema = @Schema(implementation = DomainLanguage.class))
+            },
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Filter sets to count, 40 at most, each with a distinct key.",
+                    required = true,
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ProductCountsRequestDto.class))
+            ),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Number of products of each key",
+                            headers = {
+                                    @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
+                                            schema = @Schema(type = "string", example = "fr-FR"))
+                            },
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(type = "object", example = "{\"price:0-550\": 214}"),
+                                    additionalPropertiesSchema = @Schema(types = "integer", format = "int64"))),
+                    @ApiResponse(responseCode = "400",
+                            description = "More than 40 keys, missing or duplicate key, or filter field the vertical does not declare",
+                            content = @Content(mediaType = "application/problem+json",
+                                    schema = @Schema(implementation = ProblemDetail.class))),
+                    @ApiResponse(responseCode = "401", description = "Authentication required"),
+                    @ApiResponse(responseCode = "403", description = "Access forbidden"),
+                    @ApiResponse(responseCode = "404", description = "Unknown vertical"),
+                    @ApiResponse(responseCode = "500", description = "Internal server error")
+            }
+    )
+    public ResponseEntity<Map<String, Long>> productCounts(
+            @RequestParam String verticalId,
+            @RequestParam DomainLanguage domainLanguage,
+            @RequestBody(required = false) ProductCountsRequestDto request) {
+
+        List<ProductCountsRequestDto.Count> counts = request == null ? null : request.counts();
+        LOGGER.info("Entering productCounts(verticalId={}, domainLanguage={}, counts={})",
+                verticalId, domainLanguage, counts == null ? null : counts.size());
+
+        String vertical = verticalId.trim();
+        if (verticalsConfigService.getConfigById(vertical) == null) {
+            LOGGER.warn("Vertical configuration not found for id='{}'", verticalId);
+            return ResponseEntity.notFound().build();
+        }
+        if (counts == null || counts.size() > ProductCountsRequestDto.MAX_COUNTS) {
+            return castError(badRequest(INVALID_COUNTS,
+                    "counts is mandatory and holds at most " + ProductCountsRequestDto.MAX_COUNTS + " entries"));
+        }
+        Set<String> allowedFields = searchService.buildSearchCapabilities(vertical, domainLanguage, List.of())
+                .allowedFilters();
+        Map<String, FilterRequestDto> filtersByKey = new LinkedHashMap<>();
+        for (ProductCountsRequestDto.Count count : counts) {
+            if (count == null || !StringUtils.hasText(count.key()) || filtersByKey.containsKey(count.key())) {
+                return castError(badRequest(INVALID_COUNTS, "Each count needs its own key"));
+            }
+            List<FilterRequestDto.Filter> clauses = count.filters() == null ? List.of()
+                    : count.filters().clauses().toList();
+            for (FilterRequestDto.Filter clause : clauses) {
+                if (clause == null || !isDeclaredFilterField(clause.field(), allowedFields)) {
+                    return castError(badRequest("Invalid filters parameter",
+                            "Unknown filter field: " + (clause == null ? null : clause.field())));
+                }
+            }
+            filtersByKey.put(count.key(), count.filters());
+        }
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
+                .body(searchService.countProducts(vertical, filtersByKey));
+    }
+
+    /**
+     * Whether a vertical declares a filter field: a {@link FilterField}, a filter field of its capabilities, or the
+     * other indexed form of one of them (ranking of a score, text value of a numeric attribute).
+     *
+     * @param field         filter field of the request, may be {@code null}
+     * @param allowedFields {@link SearchService.SearchCapabilities#allowedFilters()} of the vertical
+     */
+    private static boolean isDeclaredFilterField(String field, Set<String> allowedFields) {
+        if (!StringUtils.hasText(field)) {
+            return false;
+        }
+        String mapping = field.trim();
+        if (FilterField.fromFieldPath(mapping).isPresent() || allowedFields.contains(mapping)) {
+            return true;
+        }
+        int leaf = mapping.lastIndexOf('.');
+        if (mapping.startsWith(SCORE_FIELD_PREFIX) && mapping.endsWith(RANKING_SUFFIX)) {
+            return allowedFields.contains(mapping.substring(0, leaf) + KEYWORD_VALUE_SUFFIX);
+        }
+        return mapping.startsWith(INDEXED_ATTRIBUTE_FIELD_PREFIX) && mapping.endsWith(KEYWORD_VALUE_SUFFIX)
+                && allowedFields.contains(mapping.substring(0, leaf) + NUMERIC_VALUE_SUFFIX);
     }
 
     /**
