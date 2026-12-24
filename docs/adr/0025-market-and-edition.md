@@ -92,9 +92,44 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
   markets** (D16): each edition shows its market's currency only. A converted value, if ever added, sits beside the
   original and never replaces it.
 - Best price, offer counts, new and used offers, freshness and price history are **computed per market**. A best
-  price never mixes two markets or two currencies. The Elasticsearch index has per-market price fields; sorts and
-  filters read the edition's market. Price alerts are tied to the subscriber's market.
-- Existing data is migrated to market `FR` in one go.
+  price never mixes two markets or two currencies. The product indexes have per-market price fields (below); sorts
+  and filters read the edition's market. Price alerts, once they exist, are tied to the subscriber's market.
+- Existing data is market `FR` by definition, without a rewrite (below).
+
+**Where the prices of a market live** (amended 2026-12-24 for ADR 0026, GOU-5066):
+
+| Field | Content |
+|---|---|
+| `offersCount`, `price.*` (today's paths) | market `FR` only: offers, best price, conditions, history, trends |
+| `price.markets.<MARKET>` (`price.markets.AT`) | the same content for each other market, its `offersCount` included; absent when the product never had an offer there. `FR` is never a key |
+| `price.offerFeedKeys`, `price.datasources` | every market: they serve operations (sweeps, purges), never a page |
+
+- **Same fields in both kinds of index.** They belong to the base mapping (`product-mappings.json`), shared by the
+  global index and the vertical indexes, and `ProductIndexWriter` writes them to both. `price.markets` is
+  `dynamic: false`; only what a query reads is mapped, per market: `offersCount`, `conditions`, `minPrice.price`,
+  `minPrice.timeStamp` and `minPrice.productState`. The rest (offers, history) stays in `_source`. The market is part
+  of the path, which ADR 0026 rejects for open key lists; here the list is the closed `Market` enum, at about 8 fields
+  per market. A test fails when a market of the enum other than `FR` has no mapping.
+- **Reads.** The target index follows ADR 0026, section 5; the market only changes the path. One resolver gives the
+  path of a price field for a market; no query writes it by hand.
+
+  | Read | Index |
+  |---|---|
+  | Category pages: price sort, filters and aggregations, statistics, medians, MCP category search | `products-v-<verticalId>`, or `products-verticals` |
+  | Global search: offer filters, freshness | `products` |
+  | Expired price sweep, feed sweep, datasource purge: every market | `products`, writes to both |
+  | Product page, completions, batch load, open data main pass | `products`, from `_source` |
+
+  A missing `price.markets.<MARKET>` means no offer: a query on "no offer" or "at most one" must match it too.
+- **Partial updates** need no new field: `price.markets` is inside `price`, which the sweeps and the purge already
+  replace whole.
+- **No data migration.** On 2026-12-24 the production index holds 135.3 M products, 82.7 M of them with
+  `offersCount > 0`. Every source was French until lot 1.1, so today's fields already are the prices of `FR`; moving
+  them under `price.markets.FR` would rewrite them all for the same content. The cost is an asymmetry between `FR` and
+  the other markets, held by the resolver and the model. A reader that ignores markets sees French offers only.
+- **Order.** The mapping is additive (`PUT _mapping` at api startup, vertical indexes included). `price.markets` is
+  written only when it is not empty, so a refused mapping does not reject the French products. No source of another
+  market is active before this lot is in production.
 
 ### 5. No silent fallback to another language
 
@@ -192,7 +227,7 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 | Topic | Rule |
 |---|---|
 | Icecat categories | read by id (`icecatCategoryId`), not by French name, in `matchingCategories`; the Icecat language follows the market |
-| Search | per-language fields in the single products index; stemming belongs to the relevance work (ADR 0012) |
+| Search | per-language fields in the base mapping shared by the product indexes (ADR 0026); stemming belongs to the relevance work (ADR 0012) |
 | Slugs | translated per language (section 3) |
 | Analytics | one Plausible site per domain |
 | front-api `Locale` | derived from the edition, the other channels deleted (section 2) |
@@ -211,3 +246,9 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - Opening a market is a code change (enum, translations, configuration) plus an ImpactScore version entry; a
   second edition in an existing language (`de-DE`) mostly reuses its texts.
 - The UK is not covered: pound sterling, energy label outside EPREL and no CSS would need their own decision.
+
+## Amendments
+
+- 2026-12-24 (GOU-5066): section 4 says where the prices of a market live in the global index and the vertical indexes
+  of ADR 0026, which read uses which index, and replaces the migration of existing data to `FR` by a definition.
+  Section 11, search: the per-language fields are in the shared base mapping, no longer in a single index.
