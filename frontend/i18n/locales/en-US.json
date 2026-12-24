@@ -2716,13 +2716,8 @@
     }
   },
   "product": {
-    "relatedLinks": {
-      "title": "In the same category",
-      "navLabel": "Product category",
-      "allOfVertical": "All {vertical}",
-      "sameSubCategory": "More products: {subCategory}",
-      "sameVertical": "More {vertical}",
-      "guides": "Buying guides"
+    "buyingGuides": {
+      "title": "Buying guides"
     },
     "verdict": {
       "summary": "Our evaluation across three dimensions.",

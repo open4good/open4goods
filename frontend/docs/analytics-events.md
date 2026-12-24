@@ -133,6 +133,18 @@ Props:
 A Plausible goal named `hero-alternative-click` must exist for it to show in the
 dashboard.
 
+### `guide-click` (GOU-5109)
+
+Click on a guide of the "Guides d'achat" block of the product page.
+
+Props:
+
+- `guide`: slug of the guide
+- `vertical`: vertical id
+- `pageType`: `product`
+
+A Plausible goal named `guide-click` must exist for it to show in the dashboard.
+
 ### `list-product-click` (GOU-4305)
 
 Click on the card of a product list towards the product page: category and
@@ -344,6 +356,7 @@ goal useful in the self-hosted UI:
 - `destinationHost`
 - `metric`, `template`, `rating`, `value` (`web-vitals` goal)
 - `pageType`, `position` (`list-product-click` goal; `placement` above)
+- `guide` (`guide-click` goal; `pageType` and `vertical` above)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

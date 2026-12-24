@@ -254,3 +254,59 @@ test.describe('the breadcrumb of the server HTML (GOU-5106)', () => {
     })
   }
 })
+
+test.describe('the "Guides d\'achat" block of the product page (GOU-5109)', () => {
+  test('links the guides under their real title in the server HTML, without related products', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      javaScriptEnabled: false,
+    })
+    const page = await context.newPage()
+    await page.goto(PRODUCT_PATH)
+
+    const block = page.getByRole('region', { name: "Guides d'achat" })
+    await expect(block.getByRole('heading', { level: 2 })).toHaveCount(1)
+    expect(
+      await block
+        .getByRole('link')
+        .evaluateAll(links =>
+          links.map(link => [
+            link.getAttribute('href'),
+            link.textContent?.trim(),
+          ])
+        )
+    ).toEqual([
+      [
+        '/televiseurs/meilleur-televiseur-caravane-camping-car',
+        'Meilleur téléviseur caravane camping-car : le guide de la Team Nudger',
+      ],
+      [
+        '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
+        'OLED, QLED ou LED : quelle dalle de TV choisir ?',
+      ],
+    ])
+    await expect(page.getByText('Dans la même catégorie')).toHaveCount(0)
+
+    // The image of the product alone: the alternatives are far below the fold.
+    await expect(
+      page.locator('.product-alternatives .product-card')
+    ).toHaveCount(6)
+    await expect(
+      page.locator('head link[rel="preload"][as="image"]')
+    ).toHaveCount(1)
+    await context.close()
+  })
+
+  test('has touch targets of 24 px or more on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+    const links = page.getByTestId('product-buying-guides').getByRole('link')
+    const heights = await links.evaluateAll(items =>
+      items.map(item => item.getBoundingClientRect().height)
+    )
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(24)
+  })
+})

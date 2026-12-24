@@ -122,6 +122,7 @@ const mountProductPage = async () => {
         ProductImpactSection: simpleStub('ProductImpactSection-stub'),
         ProductPriceSection: simpleStub('ProductPriceSection-stub'),
         ProductAlternatives: simpleStub('ProductAlternatives-stub'),
+        ProductBuyingGuides: simpleStub('ProductBuyingGuides-stub'),
         ProductAttributesSection: simpleStub('ProductAttributesSection-stub'),
         ProductDocumentationSection: simpleStub(
           'ProductDocumentationSection-stub'

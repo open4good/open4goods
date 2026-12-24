@@ -2592,13 +2592,8 @@
     }
   },
   "product": {
-    "relatedLinks": {
-      "title": "Dans la même catégorie",
-      "navLabel": "Catégorie du produit",
-      "allOfVertical": "Tous les {vertical}",
-      "sameSubCategory": "Autres produits : {subCategory}",
-      "sameVertical": "Autres {vertical}",
-      "guides": "Guides d'achat"
+    "buyingGuides": {
+      "title": "Guides d'achat"
     },
     "verdict": {
       "summary": "Notre évaluation en trois dimensions.",
