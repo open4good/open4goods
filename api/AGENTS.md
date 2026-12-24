@@ -271,11 +271,11 @@ expiré, le `noop` d'une fiche agrégée entre la lecture et l'écriture, et les
 Règle dans `SourceImageCap`, appliquée en deux temps :
 
 - **Complétion** (`ResourceCompletionService`), une fois tailles et groupes connus : au-dessus du plafond, la source garde
-  exactement 50 images. Ordre : la couverture en place, les images `PRIMARY` et celles des modèles d'URL, la meilleure
+  exactement ce plafond. Ordre : la couverture en place, les images `PRIMARY` et celles des modèles d'URL, la meilleure
   de chaque groupe (la plus grande, puis la plus récente), puis les suivantes en commençant par le groupe principal. Le
   surplus est retiré de la fiche. Une fiche au-dessus du plafond est reprise par `shouldProcess`, même sans image
   nouvelle.
-- **Ingestion** (`MediaAggregationService`) : une source qui a déjà 50 images analysées n'en reçoit plus. Une URL écartée
+- **Ingestion** (`MediaAggregationService`) : une source déjà au plafond en images analysées n'en reçoit plus. Une URL écartée
   n'est donc ni rajoutée, ni téléchargée, ni analysée de nouveau, sans liste des URL écartées. En contrepartie, une source pleine
   ne reçoit plus d'image nouvelle tant qu'une place ne se libère pas. Sous le plafond, tout le fragment entre et la
   complétion choisit. Les images jamais téléchargées (fiche sans verticale ou sans offre) cèdent la place à celles du dernier
