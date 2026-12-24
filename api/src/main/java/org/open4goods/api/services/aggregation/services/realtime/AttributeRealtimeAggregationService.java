@@ -11,10 +11,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.Predicate;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -107,6 +109,12 @@ import io.micrometer.core.instrument.Metrics;
  * title-extraction is used).
  */
 public class AttributeRealtimeAggregationService extends AbstractAggregationService {
+
+	private static final String WARRANTY_KEY = "WARRANTY";
+
+	/** Durations, in years, an EPREL warranty is compared with (GOU-5122). */
+	public static final Set<String> SUPPORT_DURATION_KEYS = Set.of("MINGUARANTEEDSUPPORTYEARS",
+			"MINAVAILABILITYSOFTWAREUPDATESYEARS", "MINAVAILABILITYSPAREPARTSYEARS");
 
 	private static final Pattern NUMERIC_EXTRACT_PATTERN =
 			Pattern.compile("[-+]?\\d+(?:[.,]\\d+)?");
@@ -344,6 +352,10 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 			AttributeConfig attrConfig = candidate.config();
 			ProductAttribute attr = withoutRejectedSources(
 					withoutExcludedSources(candidate.attr(), attrConfig), attrConfig, vConf, data.getId());
+			if (attr != null && checksEprelWarranty(attrConfig, vConf)) {
+				attr = withoutEprelWarrantyEqualToSupport(attr, attrConfig, vConf,
+						eprelSupportYears(data, attributesConfig, vConf));
+			}
 
 			// We have a "raw" attribute that matches an aggregationconfig
 			if (attrConfig != null && attr != null) {
@@ -580,13 +592,23 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 	 *         when every source is excluded
 	 */
 	private static ProductAttribute withoutExcludedSources(ProductAttribute attr, AttributeConfig attrConf) {
-		if (attrConf == null || attrConf.getExcludedSources() == null || attrConf.getExcludedSources().isEmpty()
-				|| attr.getSource().stream().noneMatch(source -> attrConf.isExcludedSource(source.getDataSourcename()))) {
+		if (attrConf == null || attrConf.getExcludedSources() == null || attrConf.getExcludedSources().isEmpty()) {
 			return attr;
 		}
-		Set<SourcedAttribute> kept = attr.getSource().stream()
-				.filter(source -> !attrConf.isExcludedSource(source.getDataSourcename()))
+		return keepingSources(attr, attrConf, source -> !attrConf.isExcludedSource(source.getDataSourcename()));
+	}
+
+	/**
+	 * @return {@code attr} itself when every source is kept, a detached copy with the kept sources and the value they
+	 *         elect, or {@code null} when none is kept
+	 */
+	private static ProductAttribute keepingSources(ProductAttribute attr, AttributeConfig attrConf,
+			Predicate<SourcedAttribute> keeps) {
+		Set<SourcedAttribute> kept = attr.getSource().stream().filter(keeps)
 				.collect(Collectors.toCollection(LinkedHashSet::new));
+		if (kept.size() == attr.getSource().size()) {
+			return attr;
+		}
 		if (kept.isEmpty()) {
 			return null;
 		}
@@ -649,6 +671,75 @@ public class AttributeRealtimeAggregationService extends AbstractAggregationServ
 		filtered.setIcecatTaxonomyIds(attr.getIcecatTaxonomyIds());
 		filtered.setValue(filtered.bestValue(attrConf.getPreferredSources()));
 		return filtered;
+	}
+
+	/**
+	 * @return whether the vertical leaves out an EPREL warranty equal to a support duration (GOU-5122), and
+	 *         {@code attrConf} is the warranty
+	 */
+	private static boolean checksEprelWarranty(AttributeConfig attrConf, VerticalConfig vConf) {
+		return attrConf != null && WARRANTY_KEY.equals(attrConf.getKey()) && vConf != null && vConf.getParsers() != null
+				&& vConf.getParsers().getWarranty() != null
+				&& vConf.getParsers().getWarranty().getEprelIgnoredFromYearsWhenEqualToSupport() != null;
+	}
+
+	/**
+	 * Reads the support, software update and spare part durations EPREL gives for the product, from its raw
+	 * attributes: the result does not depend on the order in which the attributes are aggregated.
+	 *
+	 * @return the durations in years, empty when EPREL gives none
+	 */
+	private Set<Double> eprelSupportYears(Product data, AttributesConfig attributesConfig, VerticalConfig vConf) {
+		Set<Double> years = new HashSet<>();
+		for (ProductAttribute raw : data.getAttributes().getAll().values()) {
+			for (AttributeConfig attrConf : attributesConfig.resolveAllFromProductAttribute(raw)) {
+				if (SUPPORT_DURATION_KEYS.contains(attrConf.getKey())) {
+					raw.getSource().stream().filter(AttributeRealtimeAggregationService::isEprel)
+							.map(source -> yearsOf(source, raw.getName(), attrConf, vConf))
+							.filter(Objects::nonNull).forEach(years::add);
+				}
+			}
+		}
+		return years;
+	}
+
+	/**
+	 * Leaves out an EPREL warranty that repeats a support duration (GOU-5122): some suppliers type the support
+	 * duration in the warranty field. The values are compared as read, in years. A shorter warranty than
+	 * {@code parsers.warranty.eprelIgnoredFromYearsWhenEqualToSupport} is kept, as are the other sources. Like
+	 * {@link #withoutExcludedSources(ProductAttribute, AttributeConfig)}, the raw attribute is not modified.
+	 *
+	 * @param attr         raw warranty attribute
+	 * @param attrConf     configuration of the warranty
+	 * @param vConf        vertical configuration, which holds the threshold
+	 * @param supportYears durations EPREL gives for the product, in years
+	 * @return {@code attr} itself when nothing is left out, the copy without the EPREL warranty, or {@code null}
+	 *         when no source remains
+	 */
+	public ProductAttribute withoutEprelWarrantyEqualToSupport(ProductAttribute attr, AttributeConfig attrConf,
+			VerticalConfig vConf, Set<Double> supportYears) {
+		if (supportYears.isEmpty() || !checksEprelWarranty(attrConf, vConf)) {
+			return attr;
+		}
+		double threshold = vConf.getParsers().getWarranty().getEprelIgnoredFromYearsWhenEqualToSupport();
+		return keepingSources(attr, attrConf, source -> {
+			Double years = isEprel(source) ? yearsOf(source, attr.getName(), attrConf, vConf) : null;
+			return years == null || years < threshold || !supportYears.contains(years);
+		});
+	}
+
+	private static boolean isEprel(SourcedAttribute source) {
+		return EprelCompletionService.EPREL_DS_NAME.equalsIgnoreCase(source.getDataSourcename());
+	}
+
+	/** @return the duration read from the source, or {@code null} when it gives none */
+	private Double yearsOf(SourcedAttribute source, String rawName, AttributeConfig attrConf, VerticalConfig vConf) {
+		try {
+			String parsed = parseValue(source.getValue(), rawName, attrConf, vConf);
+			return parsed == null || parsed.isBlank() ? null : Double.valueOf(parsed);
+		} catch (ValidationException | NumberFormatException e) {
+			return null;
+		}
 	}
 
 	/**

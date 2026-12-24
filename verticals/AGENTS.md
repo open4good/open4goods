@@ -174,6 +174,10 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - `parsers.warranty.eprelOnlyWhenPresent: true` (smartphones only, GOU-3097) makes a readable EPREL warranty the
   only source of WARRANTY: every GTIN of a model gets the warranty of the model. Without one, and in the other
   verticals, the longest warranty of the sources wins.
+- `parsers.warranty.eprelIgnoredFromYearsWhenEqualToSupport` (years, 5 in `tv` only, GOU-5122) leaves out an EPREL
+  warranty that reaches this duration and equals the support, software update or spare part duration EPREL gives for
+  the product: the supplier typed the support duration in the warranty field. The other sources stay; without one,
+  the product has no WARRANTY. It is not a cap: 8 years with 7/7/7 is kept. No key, no rule.
 - A category or subset threshold on such an attribute is written in the stored unit
   (`dishwasher_45.yml`: WIDTH from 43 to 47, in cm).
 - `titleExtraction` in `attributes/{KEY}.yml` reads a numeric attribute from the offer titles when no
