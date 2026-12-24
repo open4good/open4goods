@@ -19,7 +19,9 @@
     ]"
     :style="{
       ...wizardStyle,
-      transition: 'height 0.3s ease-in-out, min-height 0.3s ease-in-out',
+      transition: inPage
+        ? 'none'
+        : 'height 0.3s ease-in-out, min-height 0.3s ease-in-out',
     }"
     :selectable="false"
     @click.capture="ignoreDoubleClickOnCategory"
@@ -123,6 +125,8 @@
           v-for="step in steps"
           :key="step.key"
           :value="step.key"
+          :transition="inPage ? false : undefined"
+          :reverse-transition="inPage ? false : undefined"
           class="fill-height"
         >
           <div
@@ -312,7 +316,8 @@ const props = defineProps<{
   assistantCategoryId?: string | null
   compact?: boolean
   // Section of the home page v2 (GOU-4982): no animated emoji on the first step, and the categories of `verticals`
-  // at once instead of a card that moves when they arrive.
+  // at once instead of a card that moves when they arrive. Each step takes its height at once: animated, the end of the
+  // move falls more than 500 ms after the click and counts in the CLS (0.4 on the last step at 390 px, GOU-5062).
   inPage?: boolean
 }>()
 
@@ -714,6 +719,7 @@ const steps = computed<WizardStep[]>(() => {
       products: recommendations.value,
       popularAttributes: selectedCategory.value?.popularAttributes,
       loading: loading.value,
+      keepProducts: props.inPage,
     },
   })
 
@@ -843,12 +849,17 @@ const onCategorySelect = async (categoryId: string) => {
     categoryDetail.value = detail
   }
 
+  // Left on the frame by "Try again": the focus follows to the question.
+  const hasFocusOnFrame = document.activeElement === windowWrapperRef.value
   activeStepKey.value = getFirstContentStepKey() ?? activeStepKey.value
 
   // Removed once the question is on screen: without its current item, `v-window` goes back to the first one.
   await nextTick()
   if (selection === lastSelection) {
     hasLoadingStep.value = false
+    if (hasFocusOnFrame) {
+      headerRef.value?.querySelector('h2')?.focus()
+    }
   }
 }
 

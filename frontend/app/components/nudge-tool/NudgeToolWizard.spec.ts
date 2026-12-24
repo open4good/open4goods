@@ -44,7 +44,7 @@ vi.mock('~/components/nudge-tool/NudgeWizardHeader.vue', () => ({
   default: {
     props: ['title', 'subtitle', 'subtitleError'],
     template:
-      '<div class="header-stub"><slot name="prepend-title" />{{ title }} {{ subtitle }}</div>',
+      '<div class="header-stub"><slot name="prepend-title" /><h2 tabindex="-1">{{ title }}</h2> {{ subtitle }}</div>',
   },
 }))
 
@@ -495,7 +495,7 @@ describe('NudgeToolWizard', () => {
       wrapper.unmount()
     })
 
-    it('keeps the focus in the wizard when the visitor tries again', async () => {
+    it('gives the focus to the question when the visitor tries again', async () => {
       fetchCategoryById.mockRejectedValueOnce(new Error('503'))
       const { wrapper, choose, activeStep } = await mountWizard({
         attachTo: document.body,
@@ -513,7 +513,9 @@ describe('NudgeToolWizard', () => {
       expect(document.activeElement).toBe(frame)
       await flushPromises()
       expect(activeStep()).toBe('group-price')
-      expect(document.activeElement).toBe(frame)
+      expect(document.activeElement).toBe(
+        wrapper.find('.header-stub h2').element
+      )
       wrapper.unmount()
     })
 

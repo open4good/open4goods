@@ -100,7 +100,10 @@
   in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none` transition,
   otherwise the image waits for the hydration. Under it, `HomeAssistantSection` renders its title on the server and asks
   for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters the screen; the
-  place keeps the measured height of the first step at each width, to measure again when that step changes. The
+  place keeps the measured height of the first step at each width, to measure again when that step changes. `in-page`
+  also takes away the height and slide animations between steps, and keeps the former products, greyed, during a new
+  search: what moves more than 500 ms after a click counts in the CLS (GOU-5062, `tests/ci/home-assistant.spec.ts`).
+  `VWindow` ignores `transition`: set it on `VWindowItem`. The
   highlights show once (`#home-promises`), with `v2` (no emoji, texts of `home.promises`). Flag off, the page is the
   previous one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
   (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>`
@@ -318,6 +321,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   come with its detail and not with the list (GOU-4982), when the service worker leaves its
   precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
   its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
+- `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
+  when the CLS goes over 0.1 up to the products of a slow search, or when the focus is not on the question after
+  "Réessayer".
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
