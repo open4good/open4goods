@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
+import { VBtn } from 'vuetify/components'
 import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import type { CommercialEvent, ProductDto } from '~~/shared/api-client'
@@ -724,9 +725,8 @@ describe('ProductPriceSection', () => {
     const report = rows[1]!.get('[data-test="offer-report"]')
     expect(report.attributes('rel')).toBe('nofollow')
     // `href` is not read here: the test-utils router stub does not resolve the target of a `v-btn`.
-    const target = rows[1]!
-      .findAllComponents({ name: 'VBtn' })
-      .find(button => button.attributes('data-test') === 'offer-report')!
+    // The report button is the first button of the row.
+    const target = rows[1]!.getComponent(VBtn)
     const url = new URL(target.props('to') as string, 'https://nudger.fr')
     expect(url.pathname).toBe('/contact')
     expect(url.searchParams.get('subject')).toBe(
