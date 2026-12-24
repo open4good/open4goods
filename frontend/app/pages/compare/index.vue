@@ -1356,6 +1356,19 @@ const computeHighlightSet = (
   )
 }
 
+/**
+ * Same, for a row whose scale or better direction belongs to a category: scores, attributes. v2 crowns none of them
+ * across categories, where the direction would be the one of the first product, or a default.
+ */
+const computeCategoryHighlightSet = (
+  values: Array<number | null>,
+  labels: Array<string | null>,
+  preference: 'higher' | 'lower'
+): Set<number> =>
+  headerV2 && hasMixedVerticals.value
+    ? new Set()
+    : computeHighlightSet(values, labels, preference)
+
 const hasMeaningfulCellValue = (value: unknown): boolean => {
   if (value == null) {
     return false
@@ -1603,17 +1616,12 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
     resolveScoreValue(entry.product.scores?.scores?.DATA_QUALITY ?? null)
   )
 
-  type ScoreData = ReturnType<typeof resolveScoreValue>
-  // v2: every score is rated within its category, data quality counts the criteria of its category. None is the best
-  // against another category.
-  const highlightOf = (data: ScoreData[], comparable = true) =>
-    headerV2 && (hasMixedVerticals.value || !comparable)
-      ? new Set<number>()
-      : computeHighlightSet(
-          data.map(entry => entry.numeric),
-          data.map(entry => entry.display),
-          'higher'
-        )
+  const highlightOf = (data: ReturnType<typeof resolveScoreValue>[]) =>
+    computeCategoryHighlightSet(
+      data.map(entry => entry.numeric),
+      data.map(entry => entry.display),
+      'higher'
+    )
 
   const rows: AttributeRow[] = [
     {
@@ -1621,7 +1629,11 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-leaf',
       label: t('compare.ecological.ecoscore'),
       values: ecoscoreData.map(entry => entry.display),
-      highlight: highlightOf(ecoscoreData, !criteriaSetsDiffer.value),
+      // v2: scores on different criteria do not compare.
+      highlight:
+        headerV2 && criteriaSetsDiffer.value
+          ? new Set()
+          : highlightOf(ecoscoreData),
       availability: ecoscoreData.map(entry => entry.display != null),
     },
     {
@@ -1683,7 +1695,11 @@ const resolveAttributeRow = (
     icon,
     label: label ?? config?.name ?? key,
     values: formattedValues,
-    highlight: computeHighlightSet(numericValues, formattedValues, betterIs),
+    highlight: computeCategoryHighlightSet(
+      numericValues,
+      formattedValues,
+      betterIs
+    ),
     availability,
   }
 }
@@ -1806,7 +1822,7 @@ const classifiedAttributeGroups = computed<ClassifiedGroup[]>(() => {
           'LOWER'
             ? 'lower'
             : 'higher'
-        row.highlight = computeHighlightSet(
+        row.highlight = computeCategoryHighlightSet(
           numericValues,
           row.values,
           preference

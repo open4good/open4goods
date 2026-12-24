@@ -65,11 +65,6 @@ vi.mock('~/utils/_product-pricing', async importOriginal => ({
   formatOffersCount: () => null,
 }))
 
-vi.mock('~/utils/_product-attributes', () => ({
-  formatAttributeValue: () => null,
-  resolveAttributeRawValueByKey: () => null,
-}))
-
 const { trackAffiliateClick, trackProductRedirect } = vi.hoisted(() => ({
   trackAffiliateClick: vi.fn(),
   trackProductRedirect: vi.fn(),
@@ -1242,6 +1237,80 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
         expect(crownedIn(wrapper, label)).toEqual([])
       }
       expect(crownedIn(wrapper, 'Prix neuf')).toEqual([1])
+    })
+
+    it.each([
+      ['television first', ['TV', 'A', 'B'], [1]],
+      ['washing machine first', ['A', 'TV', 'B'], [0]],
+    ])(
+      'crowns no attribute across categories, whatever the first product: %s',
+      async (_case, order, cheapest) => {
+        const washing = { WATER: '43', NOISE: '79' }
+        const entries: Record<string, CompareProductEntryLike> = {
+          TV: scored('TV', 80),
+          A: scored('A', 14),
+          B: scored('B', 15),
+        }
+        const indexed = {
+          A: washing,
+          B: { WATER: '50', NOISE: '72' },
+          TV: {},
+        }
+        Object.entries(indexed).forEach(([model, values]) => {
+          entries[model]!.product.attributes = {
+            indexedAttributes: Object.fromEntries(
+              Object.entries(values).map(([key, value]) => [key, { value }])
+            ),
+            classifiedAttributes: [
+              {
+                name: 'Détails',
+                attributes: Object.entries(values).map(([name, value]) => ({
+                  name: `Détail ${name}`,
+                  value,
+                })),
+              },
+            ],
+          }
+        })
+        // Only the category of the washing machines says that lower is better.
+        loadVerticalMock.mockResolvedValue(
+          order[0] === 'TV'
+            ? {}
+            : {
+                attributesConfig: {
+                  configs: [
+                    { key: 'WATER', name: 'WATER', userBetterIs: 'LOWER' },
+                    { key: 'NOISE', name: 'NOISE', userBetterIs: 'LOWER' },
+                  ],
+                },
+              }
+        )
+        hasMixedVerticalsMock.mockReturnValue(true)
+        const wrapper = await run(order.map(model => entries[model]!))
+        for (const label of [
+          'WATER',
+          'NOISE',
+          'Détail WATER',
+          'Détail NOISE',
+        ]) {
+          expect(crownedIn(wrapper, label)).toEqual([])
+        }
+        expect(crownedIn(wrapper, 'Prix neuf')).toEqual(cheapest)
+      }
+    )
+
+    it('crowns the attributes of one category, in the direction it gives', async () => {
+      loadVerticalMock.mockResolvedValue({
+        attributesConfig: {
+          configs: [{ key: 'Bruit', name: 'Bruit', userBetterIs: 'LOWER' }],
+        },
+      })
+      const wrapper = await run([
+        product('A', { attributes: { Bruit: '79', Poids: '60' } }),
+        product('B', { attributes: { Bruit: '72', Poids: '70' } }),
+      ])
+      expect(crownedIn(wrapper, 'Bruit')).toEqual([1])
+      expect(crownedIn(wrapper, 'Poids')).toEqual([1])
     })
 
     it('needs two values', async () => {
