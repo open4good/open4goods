@@ -107,7 +107,7 @@ api and move the file away.
   | `SETTLE_TIMEOUT` | the fragments of a read were not aggregated within `settle-timeout` |
   | `VOLUME_DROP` | a read indexed fewer offers than `min-volume-ratio` of the median before it |
   | `NO_REFERENCE` | a read has no earlier `OK` read to be judged against |
-  | `NOT_EXHAUSTIVE` | a read, or an `OK` read before it still in the journal, stopped at a round number of lines (a multiple of 10 000, or one less): the network cut the file (GOU-5035). The group keeps the 48-hour rule until four more `OK` reads of the feed followed the last cut one |
+  | `NOT_EXHAUSTIVE` | a read, or an `OK` read before it still in the journal, stopped at a round number of lines (a multiple of 10 000, or one less): the network cut the file (GOU-5035). The group keeps the 48-hour rule until the fifth `OK` read of the feed after the last cut one |
   | `NO_URL` | the network gave a feed without URL |
   | `NOT_READ` | a newer pass started while a feed had no settled read of this one |
 
