@@ -261,7 +261,10 @@ class ProductModelCandidateHelperTest
             "PORTABLE15.6FHD-INTEL", "1000GO", "512GO", "RAM1TB", "STOCKAGE512GO", "256SSDW11", "1TOSSDW11",
             "256GB/SSD", "512GOROM", "PRO-5000MAH", "HDMI/USB3.2/JACK3.5", "PRO-HDMI/USB3.2/JACK3.5",
             "WIFI5-WINDOWS", "WIFI/BT5.0/GPS", "USB3.2BT5WIFI5", "BT5.0HDMI", "11PROWIFI5HDMI", "11PRO-AZERTY",
-            "2-EN-1-INTEL");
+            "2-EN-1-INTEL",
+            // processors, graphics cards and title fragments still elected on beta (GOU-5026)
+            "AMD RYZEN3 3200U 2", "X2P-42-100/4", "MX330-16", "MX330-RAM", "2050-DDR5", "URS/16", "URS-16", "URS/12",
+            "ZEN38C-16TJUSQU", "15,6\" FHD", "BT5WIFI5USB3.2", "CHER24GO", "5000MAHX2");
 
     /** Real models close to the tokens, which must stay accepted. */
     private static final List<String> REAL_MODELS = List.of(
@@ -276,7 +279,12 @@ class ProductModelCandidateHelperTest
             // neighbours of the GOU-4881 tokens, all read on beta or production except the last line
             "X9-15P", "A315-54K-55YJ", "AG15-72P-5045", "S340-15API", "15IAN8", "16IRX10", "14-IIL", "PRO 14 PC14250",
             "EP2-08256", "ZGM-00012", "98N87ET", "MT645 G8", "RX16-6900HX", "CORE-M5", "CORE-X5", "N17C8SL512S/1", "BT5X0EA",
-            "15.6-SERIES", "FHD-S240", "WIFI-C200", "4800MQX", "U5-SERIES", "X1P-SERIES");
+            "15.6-SERIES", "FHD-S240", "WIFI-C200", "4800MQX", "U5-SERIES", "X1P-SERIES",
+            // battery and test strips read in the open data, then neighbours of the GOU-5026 tokens, read on production
+            // except the last line
+            "MX420-1", "URS-14",
+            "MX303FN/A", "MX313Y/A", "MX2J3Y/A", "MX570A", "BT5W9EA", "BT6S8EA", "BT8G0EA",
+            "MX330-16IML", "2050-DDR5X1", "URSA-16", "X2P-42-100/4FR", "ZEN38C-16", "CHER24GO1", "5000MAHX2-FR");
 
     @Test
     void technicalTokensAreNeverModels()
