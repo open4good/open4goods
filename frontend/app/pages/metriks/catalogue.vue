@@ -13,7 +13,6 @@ import {
   findEvent,
   formatNumber,
 } from '~/utils/_metriks-events'
-import { formatShare } from '~/utils/_metriks-format'
 
 definePageMeta({
   // Per-visitor page: kept out of shared caches (GOU-2700).
@@ -34,26 +33,19 @@ const MEASURES = [
   { id: 'business.partners.count', key: 'partners' },
 ] as const
 
-const cards = computed(() => {
-  const total = eventValue(findEvent(data.value, 'business.products.total'))
-  return MEASURES.map(measure => {
+const cards = computed(() =>
+  MEASURES.map(measure => {
     const event = findEvent(data.value, measure.id)
     const value = eventValue(event)
-    const detail =
-      measure.key === 'rated' && value !== null && total
-        ? t('metriks.catalog.ratedShare', {
-            share: formatShare(value / total, locale.value),
-          })
-        : t(`metriks.catalog.details.${measure.key}`)
     return {
       key: measure.key,
       label: t(`metriks.catalog.measures.${measure.key}`),
       value: value === null ? null : formatNumber(value, locale.value),
       errorMessage: eventError(event),
-      detail,
+      detail: t(`metriks.catalog.details.${measure.key}`),
     }
   })
-})
+)
 </script>
 
 <template>

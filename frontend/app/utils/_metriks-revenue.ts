@@ -344,6 +344,7 @@ export interface MetriksOriginTable {
   total: {
     sales: number | null
     commission: number | null
+    /** Clicks of every page of origin, those without a sale ({@link withoutSale}) included. */
     clicks: number | null
   }
   /** Other pages of origin clicked over the period, without a sale. */
@@ -410,7 +411,7 @@ export const buildOriginTable = (
     total: {
       sales: addAll([...rows, unattached].map(row => row.sales)),
       commission: commission === null ? null : roundCents(commission),
-      clicks: live.originClicks ? addAll(rows.map(row => row.clicks)) : null,
+      clicks: live.originClicks ? addAll([...clicksOf.values()]) : null,
     },
     withoutSale: [...clicksOf.entries()].filter(
       ([origin, clicks]) => clicks > 0 && !byOrigin.has(origin)
