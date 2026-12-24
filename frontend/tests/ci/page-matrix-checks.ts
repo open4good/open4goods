@@ -973,6 +973,69 @@ const listCards = async ({ page }: Visit) => {
 }
 
 /**
+ * Comparator on a phone (GOU-4981): a card and a value per product, side by side, in every row. Fails when the values of
+ * a row stack up, when a word of a value, a label or a model is cut or leaves its cell, when a link or a button of the
+ * page content is under 24 px, or when the page overflows.
+ */
+const compareColumns = async ({ page, path }: Visit) => {
+  const count = path.split('Vs').length
+  await expect(page.locator('.compare-products__card')).toHaveCount(count)
+
+  const layout = await page.evaluate(() => {
+    const failures: string[] = []
+    const rows = [...document.querySelectorAll('.compare-grid__row')]
+    for (const row of rows) {
+      const label = row.querySelector('.compare-grid__feature')!.textContent
+      const cells = [...row.querySelectorAll('.compare-grid__value')].map(
+        cell => cell.getBoundingClientRect()
+      )
+      if (new Set(cells.map(({ top }) => Math.round(top))).size !== 1) {
+        failures.push(`${label}: values stacked`)
+      }
+    }
+    for (const text of document.querySelectorAll(
+      '.compare-grid__value-text, .compare-grid__feature-label, .compare-products__model'
+    )) {
+      const cell = text
+        .closest('.compare-grid__value, .compare-grid__row, li')!
+        .getBoundingClientRect()
+      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        for (const { 0: word, index } of node.textContent!.matchAll(
+          /[^\s/-]+/g
+        )) {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + word.length)
+          const boxes = [...range.getClientRects()]
+          if (new Set(boxes.map(({ top }) => Math.round(top))).size > 1) {
+            failures.push(`${word}: cut`)
+          }
+          if (boxes.some(({ right }) => right > cell.right + 1)) {
+            failures.push(`${word}: out of its cell`)
+          }
+        }
+      }
+    }
+    for (const target of document.querySelectorAll(
+      '.compare-page a, .compare-page button'
+    )) {
+      const { width, height } = target.getBoundingClientRect()
+      if (width > 0 && (width < 24 || height < 24)) {
+        failures.push(`${target.className}: ${width} x ${height} px`)
+      }
+    }
+    const { scrollWidth, clientWidth } = document.documentElement
+    if (scrollWidth > clientWidth) failures.push('the page overflows')
+    return { rows: rows.length, failures }
+  })
+
+  expect(layout.rows).toBeGreaterThan(0)
+  expect(layout.failures).toEqual([])
+}
+
+/**
  * Error page of the DA v1 (GOU-4007): a 404 keeps its status in SSR, its search field becomes the action of
  * the banner and the category links follow the banner. Fails when the search or the categories move, when
  * the old status card is still rendered, or when the hydrated app bar hides the title of the banner, or when the
@@ -1282,6 +1345,10 @@ export const CHECKS = {
   homeChips: {
     title: 'category chips at AA, at rest and hovered',
     run: homeChips,
+  },
+  compareColumns: {
+    title: 'the values of the comparator side by side, no word cut',
+    run: compareColumns,
   },
   notFoundPlaceholder: {
     title: '404 search placeholder at AA',

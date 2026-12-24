@@ -2599,7 +2599,10 @@
       "usedFrom": "Second-hand from {price}",
       "refurbishedFrom": "Refurbished from {price}",
       "viewOffer": "See the offer at {merchant}: {name}",
-      "viewUsedOffer": "{offer} at {merchant}: {name}"
+      "viewUsedOffer": "{offer} at {merchant}: {name}",
+      "viewOfferNoMerchant": "See the offer: {name}",
+      "viewUsedOfferNoMerchant": "{offer}: {name}",
+      "criteriaShort": "{count} of {total} criterion | {count} of {total} criteria"
     },
     "alerts": {
       "verticalMismatch": "These products belong to different categories. Some metrics may not be comparable."
@@ -2644,7 +2647,7 @@
     "errors": {
       "loadFailed": "We could not load the comparison. Please refresh and try again.",
       "invalidNotEnoughProducts": "Comparison requires at least two different products.",
-      "incomplete": "{count} product is unavailable. Remove it or adjust your selection."
+      "incomplete": "{count} product is unavailable. Remove it or adjust your selection. | {count} products are unavailable. Remove them or adjust your selection."
     },
     "provenance": {
       "sourceLabel": "Source",

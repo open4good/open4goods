@@ -38,6 +38,17 @@ describe('haveDifferentCriteriaSets', () => {
   it('is true when counts differ', () => {
     expect(haveDifferentCriteriaSets([status(3, 5), status(4, 5)])).toBe(true)
   })
+  it('compares the criteria themselves when counts are equal, and falls back on the counts when unknown', () => {
+    const differ = (...criteria: Array<Set<string> | null>) =>
+      haveDifferentCriteriaSets(
+        criteria.map(() => status(2, 5)),
+        criteria
+      )
+    expect(differ(new Set(['A', 'B']), new Set(['B', 'A']))).toBe(false)
+    expect(differ(new Set(['A', 'B']), new Set(['A', 'C']))).toBe(true)
+    expect(differ(new Set(['A', 'B']), null, new Set(['A', 'C']))).toBe(true)
+    expect(differ(new Set(['A', 'B']), null)).toBe(false)
+  })
 })
 
 describe('shouldShowNotRatedAfterRatedNotice', () => {
@@ -60,8 +71,7 @@ describe('resolveNotRatedReasonKey', () => {
   const notRated = (reason: string) =>
     resolveNotRatedReasonKey({
       status: 'NOT_RATED',
-      notRatedReason:
-        reason as ProductImpactScoreStatusDto['notRatedReason'],
+      notRatedReason: reason as ProductImpactScoreStatusDto['notRatedReason'],
     })
 
   it.each(['LOW_COVERAGE', 'FEW_CRITERIA', 'NO_REAL_CRITERIA'])(

@@ -1,9 +1,12 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { useRuntimeConfig } from '#app'
+import { useNuxtApp, useRuntimeConfig } from '#app'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
+import enUS from '~~/i18n/locales/en-US.json'
+import frFR from '~~/i18n/locales/fr-FR.json'
 import {
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
@@ -53,9 +56,12 @@ vi.mock('~/utils/_compare-url', () => ({
   buildCompareHash: vi.fn(() => '#1234567890123'),
 }))
 
+const { formatBestPrice } = vi.hoisted(() => ({
+  formatBestPrice: vi.fn<() => string | null>(() => null),
+}))
 vi.mock('~/utils/_product-pricing', async importOriginal => ({
   ...(await importOriginal<typeof import('~/utils/_product-pricing')>()),
-  formatBestPrice: () => null,
+  formatBestPrice,
   formatOffersCount: () => null,
 }))
 
@@ -143,6 +149,9 @@ const messages: Record<string, string> = {
   'compare.header.refurbishedFrom': 'Reconditionné dès {price}',
   'compare.header.viewOffer': "Voir l'offre chez {merchant} : {name}",
   'compare.header.viewUsedOffer': '{offer} chez {merchant} : {name}',
+  'compare.header.viewOfferNoMerchant': "Voir l'offre : {name}",
+  'compare.header.viewUsedOfferNoMerchant': '{offer} : {name}',
+  'compare.header.criteriaShort': '{count} / {total}',
   'topRatedInset.disclosure':
     'Liens affiliés : Nudger peut percevoir une commission si vous achetez, sans surcoût pour vous et sans effet sur le classement.',
   'category.products.compare.itemsCount': '{count} produits',
@@ -235,10 +244,11 @@ const simpleStub = (tag: string) =>
     },
   })
 
-const mountPage = async () => {
+const mountPage = async (attachTo?: HTMLElement) => {
   const component = (await import('./index.vue')).default
 
   return mountSuspended(component, {
+    attachTo,
     global: {
       stubs: {
         VContainer: simpleStub('div'),
@@ -356,8 +366,14 @@ const createEntry = (
   ...overrides,
 })
 
+// Each block names the render it tests, whatever the default of the flag.
+const setHeaderV2 = (enabled: boolean) => {
+  useRuntimeConfig().public.compareHeaderV2Enabled = enabled
+}
+
 describe('Compare page hero', () => {
   beforeEach(() => {
+    setHeaderV2(false)
     loadProductsMock.mockReset()
     loadVerticalMock.mockReset()
     hasMixedVerticalsMock.mockReset()
@@ -428,6 +444,7 @@ describe('Compare page hero', () => {
 
 describe('Ecological scores', () => {
   beforeEach(() => {
+    setHeaderV2(false)
     loadProductsMock.mockReset()
     loadVerticalMock.mockReset()
     hasMixedVerticalsMock.mockReset()
@@ -532,6 +549,7 @@ describe('Ecological scores', () => {
 
 describe('Pricing rows', () => {
   beforeEach(() => {
+    setHeaderV2(false)
     loadProductsMock.mockReset()
     loadVerticalMock.mockReset()
     hasMixedVerticalsMock.mockReset()
@@ -598,6 +616,7 @@ describe('Pricing rows', () => {
 
 describe('Comparison integrity states', () => {
   beforeEach(() => {
+    setHeaderV2(false)
     loadProductsMock.mockReset()
     loadVerticalMock.mockReset()
     hasMixedVerticalsMock.mockReset()
@@ -679,6 +698,7 @@ describe('Comparison integrity states', () => {
 
 describe('Impact Score V2 criteria', () => {
   beforeEach(() => {
+    setHeaderV2(false)
     loadProductsMock.mockReset()
     loadVerticalMock.mockReset()
     hasMixedVerticalsMock.mockReset()
@@ -826,7 +846,7 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     }).format(value)
 
   beforeEach(() => {
-    useRuntimeConfig().public.compareHeaderV2Enabled = true
+    setHeaderV2(true)
     loadProductsMock.mockReset()
     loadVerticalMock.mockReset()
     hasMixedVerticalsMock.mockReset()
@@ -841,7 +861,7 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     })
   })
   afterEach(() => {
-    useRuntimeConfig().public.compareHeaderV2Enabled = false
+    formatBestPrice.mockReturnValue(null)
     vi.mocked(parseCompareHash).mockReturnValue(['1234567890123'])
   })
 
@@ -849,6 +869,8 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     score?: number | null
     offers?: Record<string, unknown>
     criteria?: number
+    /** Criteria the score rests on, by id. */
+    scores?: Record<string, { virtual?: boolean }>
     fullSlug?: string
     lastChange?: number
   }
@@ -859,6 +881,7 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
       score = 12,
       offers = {},
       criteria = 5,
+      scores = {},
       fullSlug,
       lastChange,
     }: ProductOptions = {}
@@ -877,7 +900,7 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
         offers,
         attributes: {},
         scores: {
-          scores: { ECOSCORE: { value: score ?? 19 } },
+          scores: { ECOSCORE: { value: score ?? 19 }, ...scores },
           impactScore: {
             status: score === null ? 'NOT_RATED' : 'RATED',
             currentMethodologyVersion: 2,
@@ -898,21 +921,38 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     },
   })
 
-  const run = async (entries: CompareProductEntryLike[]) => {
+  const run = async (
+    entries: CompareProductEntryLike[],
+    attachTo?: HTMLElement
+  ) => {
     loadProductsMock.mockResolvedValue(entries)
-    const wrapper = await mountPage()
+    const wrapper = await mountPage(attachTo)
     await flushPromises()
     await flushPromises()
     return wrapper
   }
+  type Wrapper = Awaited<ReturnType<typeof run>>
+  /** Values of the "Prix neuf" row of the table. */
+  const newPriceCells = (wrapper: Wrapper) =>
+    wrapper
+      .findAll('.compare-grid__row')
+      .find(
+        row => row.get('.compare-grid__feature-label').text() === 'Prix neuf'
+      )!
+      .findAll('.compare-grid__value-text')
+      .map(cell => cell.text())
   const landmarksOf = async (entries: CompareProductEntryLike[]) =>
     (await run(entries))
       .findAll('[data-testid="compare-landmarks"] li')
       .map(item => item.text())
 
   it('keeps the current page while the flag is off', async () => {
-    useRuntimeConfig().public.compareHeaderV2Enabled = false
-    const wrapper = await run([product('A'), product('B')])
+    setHeaderV2(false)
+    formatBestPrice.mockReturnValue('prix tous états')
+    const wrapper = await run([
+      product('A', { offers: newOffer(10), scores: { WATER: {} } }),
+      product('B', { scores: { NOISE: {} } }),
+    ])
 
     expect(wrapper.find(HEADER).exists()).toBe(false)
     expect(wrapper.find('.compare-page--v2').exists()).toBe(false)
@@ -921,6 +961,12 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     expect(wrapper.find('.compare-page__hero-back').exists()).toBe(true)
     expect(wrapper.findAll('.compare-grid__product')).toHaveLength(2)
     expect(wrapper.find('a[href^="/contrib/"]').exists()).toBe(false)
+    // Lot 6b: product repeated in each cell, best price of any condition, criteria compared by their count.
+    expect(
+      wrapper.findAll('.compare-grid__value-mobile').length
+    ).toBeGreaterThan(0)
+    expect(newPriceCells(wrapper)[1]).toBe('prix tous états')
+    expect(wrapper.text()).not.toContain('pas sur les mêmes critères')
   })
 
   it('renders the skeleton until everything is loaded, then the comparison, under the same banner', async () => {
@@ -1036,13 +1082,213 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     expect(
       wrapper
         .findAll('.impact-score-note + [data-testid="compare-score-details"]')
-        .map(details => details.text())
+        .map(details => details.get('.compare-products__details-full').text())
     ).toEqual([
       `7 critères sur 8 · Dernière mise à jour ${date}`,
       '6 critères sur 8',
       `Dernière mise à jour ${date}`,
       '',
     ])
+  })
+
+  it('has a short text for phones, hidden from assistive technologies: count, day and month, year when it is another one', async () => {
+    vi.useFakeTimers({
+      now: new Date('2026-12-24T12:00:00Z'),
+      toFake: ['Date'],
+    })
+    try {
+      const wrapper = await run([
+        product('A', {
+          criteria: 7,
+          lastChange: Date.UTC(2026, 11, 23, 12),
+        }),
+        product('B', { lastChange: Date.UTC(2025, 2, 2, 12) }),
+      ])
+      const short = wrapper.findAll('.compare-products__details-short')
+
+      expect(short.map(text => text.text())).toEqual([
+        '7 / 8 · 23 déc.',
+        '5 / 8 · 2 mars 2025',
+      ])
+      expect(short[0]!.attributes('aria-hidden')).toBe('true')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('names a merchant link without "chez" when the merchant is unknown', async () => {
+    const wrapper = await run([
+      product('A', {
+        offers: {
+          ...newOffer(10, { datasourceName: undefined }),
+          bestOccasionOffer: {
+            price: 5,
+            currency: 'EUR',
+            condition: 'OCCASION',
+            datasourceName: ' ',
+            url: '/contrib/token-occasion',
+          },
+        },
+      }),
+      product('B'),
+    ])
+
+    expect(
+      wrapper.get('[data-testid="compare-offer-link"]').attributes('aria-label')
+    ).toBe("Voir l'offre : Marque A")
+    expect(
+      wrapper
+        .get('[data-testid="compare-used-offer-link"]')
+        .attributes('aria-label')
+    ).toBe(`Occasion dès ${euro(5)} : Marque A`)
+  })
+
+  it('puts the values of a row side by side, each named for assistive technologies, without the product repeated (GOU-4981)', async () => {
+    const wrapper = await run([
+      product('A', { offers: newOffer(10), fullSlug: '/lave-linges/1-a' }),
+      product('B', { offers: newOffer(20), fullSlug: '/lave-linges/2-b' }),
+      product('C', { offers: newOffer(30), fullSlug: '/lave-linges/3-c' }),
+    ])
+    const row = wrapper.get('.compare-grid__row')
+
+    expect(wrapper.find('.compare-grid__value-mobile').exists()).toBe(false)
+    expect(wrapper.find('.compare-grid a').exists()).toBe(false)
+    expect(
+      row.findAll('.compare-grid__value > .sr-only').map(name => name.text())
+    ).toEqual(['Marque A,', 'Marque B,', 'Marque C,'])
+    expect(wrapper.get('.compare-page__content').attributes('style')).toContain(
+      '--compare-columns: 3'
+    )
+  })
+
+  it('never shows the price of a used offer in the new price row of the table (GOU-4981)', async () => {
+    formatBestPrice.mockReturnValue(euro(342.99))
+    const wrapper = await run([
+      product('A', {
+        offers: {
+          bestOccasionOffer: {
+            price: 342.99,
+            currency: 'EUR',
+            condition: 'OCCASION',
+          },
+          bestPrice: { price: 342.99, currency: 'EUR', condition: 'OCCASION' },
+        },
+      }),
+      product('B', { offers: newOffer(657) }),
+    ])
+
+    expect(newPriceCells(wrapper)).toEqual(["Pas d'offre neuve", euro(657)])
+  })
+
+  describe('same number of criteria, not the same ones (GOU-4981)', () => {
+    const WEIGHTS = { WATER: 0.5, NOISE: 0.2, WEIGHT: 0.2, OLD: 0, BRAND: 0.1 }
+    const pair = (
+      a: Record<string, { virtual?: boolean }>,
+      b: Record<string, { virtual?: boolean }>
+    ) => [
+      product('A', { score: 14, criteria: 2, scores: a }),
+      product('B', { score: 12, criteria: 2, scores: b }),
+    ]
+    beforeEach(() => {
+      loadVerticalMock.mockResolvedValue({
+        impactScoreConfig: { criteriasPonderation: WEIGHTS },
+      })
+    })
+
+    it('warns, and names no best score', async () => {
+      const wrapper = await run(
+        pair({ WATER: {}, NOISE: {} }, { WATER: {}, WEIGHT: {} })
+      )
+      expect(
+        wrapper.find('[data-testid="compare-criteria-warning"]').exists()
+      ).toBe(true)
+      expect(wrapper.find('[data-testid="compare-landmarks"]').exists()).toBe(
+        false
+      )
+    })
+
+    it('ignores what the score does not rest on: criterion without weight, value filled in for the product, other score', async () => {
+      const wrapper = await run(
+        pair(
+          { WATER: {}, NOISE: {}, OLD: {} },
+          { WATER: {}, NOISE: {}, WEIGHT: { virtual: true }, OTHER: {} }
+        )
+      )
+      expect(
+        wrapper.find('[data-testid="compare-criteria-warning"]').exists()
+      ).toBe(false)
+      expect(wrapper.get('[data-testid="compare-landmarks"]').text()).toContain(
+        'Meilleure note : Marque A'
+      )
+    })
+
+    it('leaves the brand criteria apart, as the count of the API does', async () => {
+      const entries = pair(
+        { WATER: {}, NOISE: {}, BRAND: {} },
+        { WATER: {}, NOISE: {} }
+      )
+      entries.forEach(entry => {
+        const scores = entry.product.scores as {
+          impactScore: Record<string, unknown>
+        }
+        scores.impactScore.brandCriteria = [{ criterion: 'BRAND' }]
+      })
+      const wrapper = await run(entries)
+      expect(
+        wrapper.find('[data-testid="compare-criteria-warning"]').exists()
+      ).toBe(false)
+    })
+  })
+
+  describe('focus after "Retirer" (GOU-4981)', () => {
+    const removeButton = (wrapper: Wrapper, name: string) =>
+      wrapper.get(`[aria-label="Retirer Produit ${name}"]`)
+    let host: HTMLElement
+    let wrapper: Wrapper | undefined
+    beforeEach(() => {
+      host = document.body.appendChild(document.createElement('div'))
+      vi.mocked(parseCompareHash).mockReturnValue(['A', 'B', 'C'])
+    })
+    afterEach(() => {
+      wrapper?.unmount()
+      host.remove()
+    })
+    const remove = async (name: string, left: CompareProductEntryLike[]) => {
+      const button = removeButton(wrapper!, name)
+      ;(button.element as HTMLElement).focus()
+      await button.trigger('click')
+      // What the router does with the new hash.
+      loadProductsMock.mockResolvedValue(left)
+      vi.mocked(parseCompareHash).mockReturnValue(left.map(({ gtin }) => gtin))
+      await useNuxtApp().$router.push({
+        hash: `#${left.map(({ gtin }) => gtin).join('Vs')}`,
+      })
+      await flushPromises()
+      await flushPromises()
+    }
+
+    it('goes to the product that takes the place, the last one at the end', async () => {
+      const [a, b, c] = [product('A'), product('B'), product('C')]
+      wrapper = await run([a, b, c, product('D')], host)
+      expect(document.activeElement).toBe(document.body)
+
+      await remove('B', [a, c, product('D')])
+      expect(document.activeElement).toBe(removeButton(wrapper, 'C').element)
+
+      await remove('D', [a, c])
+      expect(document.activeElement).toBe(removeButton(wrapper, 'C').element)
+    })
+
+    it('goes to the alert when fewer than two products are left', async () => {
+      const [a, b] = [product('A'), product('B')]
+      wrapper = await run([a, b], host)
+      await remove('A', [b])
+
+      expect(document.activeElement?.getAttribute('role')).toBe('alert')
+      expect(document.activeElement?.textContent).toContain(
+        'au moins deux produits'
+      )
+    })
   })
 
   it('has no line under the score when no product has a count or a date', async () => {
@@ -1263,4 +1509,31 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     )
     expect(wrapper.get('.page-banner__meta').text()).toBe('2 produits')
   })
+})
+
+describe('Comparator texts', () => {
+  it.each([
+    [
+      frFR,
+      '1 produit est indisponible. Retirez-le',
+      '2 produits sont indisponibles. Retirez-les',
+    ],
+    [
+      enUS,
+      '1 product is unavailable. Remove it',
+      '2 products are unavailable. Remove them',
+    ],
+  ])(
+    'agrees the number of unavailable products (%#)',
+    ({ compare }, one, two) => {
+      const { t } = createI18n({
+        legacy: false,
+        locale: 'fr-FR',
+        messages: { 'fr-FR': { incomplete: compare.errors.incomplete } },
+      }).global
+
+      expect(t('incomplete', { count: 1 }, 1)).toContain(one)
+      expect(t('incomplete', { count: 2 }, 2)).toContain(two)
+    }
+  )
 })
