@@ -40,9 +40,9 @@ export interface ApproveQuestionRequest {
    */
   id: string
   /**
-   * Language driving localisation of textual fields (French only for now).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: ApproveQuestionDomainLanguageEnum
+  edition?: ApproveQuestionEditionEnum
 }
 
 export interface GetQuestionForReviewRequest {
@@ -51,16 +51,12 @@ export interface GetQuestionForReviewRequest {
    */
   id: string
   /**
-   * Language driving localisation of textual fields (French only for now).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetQuestionForReviewDomainLanguageEnum
+  edition?: GetQuestionForReviewEditionEnum
 }
 
 export interface ListPendingQuestionsRequest {
-  /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: ListPendingQuestionsDomainLanguageEnum
   /**
    * Zero-based page
    */
@@ -73,6 +69,10 @@ export interface ListPendingQuestionsRequest {
    * Workflow status to list, awaiting_review by default
    */
   status?: ListPendingQuestionsStatusEnum
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ListPendingQuestionsEditionEnum
 }
 
 export interface RegenerateQuestionRequest {
@@ -81,13 +81,13 @@ export interface RegenerateQuestionRequest {
    */
   id: string
   /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: RegenerateQuestionDomainLanguageEnum
-  /**
    *
    */
   questionRegenerateRequestDto: QuestionRegenerateRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: RegenerateQuestionEditionEnum
 }
 
 export interface RejectQuestionRequest {
@@ -96,13 +96,13 @@ export interface RejectQuestionRequest {
    */
   id: string
   /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: RejectQuestionDomainLanguageEnum
-  /**
    *
    */
   questionRejectRequestDto: QuestionRejectRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: RejectQuestionEditionEnum
 }
 
 export interface RetryQuestionRequest {
@@ -111,9 +111,9 @@ export interface RetryQuestionRequest {
    */
   id: string
   /**
-   * Language driving localisation of textual fields (French only for now).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: RetryQuestionDomainLanguageEnum
+  edition?: RetryQuestionEditionEnum
 }
 
 /**
@@ -133,17 +133,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling approveQuestion().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -229,17 +222,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getQuestionForReview().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -318,13 +304,6 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
   async listPendingQuestionsRequestOpts(
     requestParameters: ListPendingQuestionsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling listPendingQuestions().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['page'] != null) {
@@ -339,8 +318,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
       queryParameters['status'] = requestParameters['status']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -397,7 +376,7 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
    * Questions awaiting review
    */
   async listPendingQuestions(
-    requestParameters: ListPendingQuestionsRequest,
+    requestParameters: ListPendingQuestionsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<PageDtoQuestionEditorSummaryDto> {
     const response = await this.listPendingQuestionsRaw(
@@ -420,13 +399,6 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling regenerateQuestion().'
-      )
-    }
-
     if (requestParameters['questionRegenerateRequestDto'] == null) {
       throw new runtime.RequiredError(
         'questionRegenerateRequestDto',
@@ -436,8 +408,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -528,13 +500,6 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling rejectQuestion().'
-      )
-    }
-
     if (requestParameters['questionRejectRequestDto'] == null) {
       throw new runtime.RequiredError(
         'questionRejectRequestDto',
@@ -544,8 +509,8 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -636,17 +601,10 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling retryQuestion().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -723,30 +681,21 @@ export class QuestionsEditorApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const ApproveQuestionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ApproveQuestionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ApproveQuestionDomainLanguageEnum =
-  (typeof ApproveQuestionDomainLanguageEnum)[keyof typeof ApproveQuestionDomainLanguageEnum]
+export type ApproveQuestionEditionEnum =
+  (typeof ApproveQuestionEditionEnum)[keyof typeof ApproveQuestionEditionEnum]
 /**
  * @export
  */
-export const GetQuestionForReviewDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetQuestionForReviewEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetQuestionForReviewDomainLanguageEnum =
-  (typeof GetQuestionForReviewDomainLanguageEnum)[keyof typeof GetQuestionForReviewDomainLanguageEnum]
-/**
- * @export
- */
-export const ListPendingQuestionsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ListPendingQuestionsDomainLanguageEnum =
-  (typeof ListPendingQuestionsDomainLanguageEnum)[keyof typeof ListPendingQuestionsDomainLanguageEnum]
+export type GetQuestionForReviewEditionEnum =
+  (typeof GetQuestionForReviewEditionEnum)[keyof typeof GetQuestionForReviewEditionEnum]
 /**
  * @export
  */
@@ -766,27 +715,36 @@ export type ListPendingQuestionsStatusEnum =
 /**
  * @export
  */
-export const RegenerateQuestionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ListPendingQuestionsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type RegenerateQuestionDomainLanguageEnum =
-  (typeof RegenerateQuestionDomainLanguageEnum)[keyof typeof RegenerateQuestionDomainLanguageEnum]
+export type ListPendingQuestionsEditionEnum =
+  (typeof ListPendingQuestionsEditionEnum)[keyof typeof ListPendingQuestionsEditionEnum]
 /**
  * @export
  */
-export const RejectQuestionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const RegenerateQuestionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type RejectQuestionDomainLanguageEnum =
-  (typeof RejectQuestionDomainLanguageEnum)[keyof typeof RejectQuestionDomainLanguageEnum]
+export type RegenerateQuestionEditionEnum =
+  (typeof RegenerateQuestionEditionEnum)[keyof typeof RegenerateQuestionEditionEnum]
 /**
  * @export
  */
-export const RetryQuestionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const RejectQuestionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type RetryQuestionDomainLanguageEnum =
-  (typeof RetryQuestionDomainLanguageEnum)[keyof typeof RetryQuestionDomainLanguageEnum]
+export type RejectQuestionEditionEnum =
+  (typeof RejectQuestionEditionEnum)[keyof typeof RejectQuestionEditionEnum]
+/**
+ * @export
+ */
+export const RetryQuestionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
+} as const
+export type RetryQuestionEditionEnum =
+  (typeof RetryQuestionEditionEnum)[keyof typeof RetryQuestionEditionEnum]

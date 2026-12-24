@@ -11,7 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataColumnDto;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataDatasetDto;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataOverviewDto;
@@ -63,11 +63,11 @@ public class OpenDataMappingService {
     /**
      * Build an overview of the GTIN and ISBN datasets (impact datasets excluded: same products).
      *
-     * @param domainLanguage caller requested language
+     * @param edition edition of the site
      * @return overview DTO with localised values, every field null without a readable manifest
      */
-    public OpenDataOverviewDto overview(DomainLanguage domainLanguage) {
-        Locale locale = resolveLocale(domainLanguage);
+    public OpenDataOverviewDto overview(Edition edition) {
+        Locale locale = edition.locale();
         OpenDataManifestSnapshot snapshot = manifestService.snapshot();
         List<DatasetManifest> datasets = Stream.of(OpenDataManifestService.GTIN, OpenDataManifestService.ISBN)
                 .map(snapshot::dataset)
@@ -88,11 +88,11 @@ public class OpenDataMappingService {
     /**
      * Build DTO for the GTIN dataset.
      *
-     * @param domainLanguage caller requested language
+     * @param edition edition of the site
      * @return dataset DTO with localised values
      */
-    public OpenDataDatasetDto gtin(DomainLanguage domainLanguage) {
-        return dataset(domainLanguage,
+    public OpenDataDatasetDto gtin(Edition edition) {
+        return dataset(edition,
                 "GTIN",
                 OpenDataManifestService.GTIN,
                 openDataConfig.getGtinPublicFilename(),
@@ -102,11 +102,11 @@ public class OpenDataMappingService {
     /**
      * Build DTO for the ISBN dataset.
      *
-     * @param domainLanguage caller requested language
+     * @param edition edition of the site
      * @return dataset DTO with localised values
      */
-    public OpenDataDatasetDto isbn(DomainLanguage domainLanguage) {
-        return dataset(domainLanguage,
+    public OpenDataDatasetDto isbn(Edition edition) {
+        return dataset(edition,
                 "ISBN",
                 OpenDataManifestService.ISBN,
                 openDataConfig.getIsbnPublicFilename(),
@@ -117,10 +117,10 @@ public class OpenDataMappingService {
      * Build the description of every impact dataset listed in the manifest (GOU-2251), without the global
      * {@code impact-all} archive.
      *
-     * @param domainLanguage caller requested language
+     * @param edition edition of the site
      * @return impact datasets in manifest order, empty without a readable manifest
      */
-    public List<OpenDataDatasetDto> impactDatasets(DomainLanguage domainLanguage) {
+    public List<OpenDataDatasetDto> impactDatasets(Edition edition) {
         OpenDataManifestSnapshot snapshot = manifestService.snapshot();
         if (snapshot.manifest() == null || snapshot.manifest().datasets() == null) {
             return List.of();
@@ -128,72 +128,49 @@ public class OpenDataMappingService {
         return snapshot.manifest().datasets().stream()
                 .filter(Objects::nonNull)
                 .filter(entry -> isImpactVertical(entry.id()))
-                .map(entry -> impact(domainLanguage, entry))
+                .map(entry -> impact(edition, entry))
                 .toList();
     }
 
     /**
      * Build the description of the impact dataset of one vertical.
      *
-     * @param domainLanguage caller requested language
+     * @param edition edition of the site
      * @param vertical       vertical identifier ({@code dishwasher}), without the {@code impact-} prefix
      * @return the dataset, empty when the manifest has no such impact dataset
      */
-    public Optional<OpenDataDatasetDto> impactDataset(DomainLanguage domainLanguage, String vertical) {
+    public Optional<OpenDataDatasetDto> impactDataset(Edition edition, String vertical) {
         return manifestService.snapshot().dataset(IMPACT_PREFIX + vertical)
                 .filter(entry -> isImpactVertical(entry.id()))
-                .map(entry -> impact(domainLanguage, entry));
+                .map(entry -> impact(edition, entry));
     }
 
     private static boolean isImpactVertical(String id) {
         return id != null && id.startsWith(IMPACT_PREFIX) && !IMPACT_ALL.equals(id);
     }
 
-    private OpenDataDatasetDto impact(DomainLanguage domainLanguage, DatasetManifest entry) {
+    private OpenDataDatasetDto impact(Edition edition, DatasetManifest entry) {
         List<String> headers = entry.columns() == null ? List.of()
                 : entry.columns().stream().map(ColumnManifest::name).toList();
-        return dataset(domainLanguage, "IMPACT", entry.id(), entry.file(), headers);
-    }
-
-    /**
-     * Resolve the {@link Locale} matching a {@link DomainLanguage}.
-     *
-     * @param domainLanguage requested language
-     * @return resolved locale (defaults to system locale when null)
-     */
-    public Locale resolveLocale(DomainLanguage domainLanguage) {
-        if (domainLanguage == null) {
-            return Locale.getDefault();
-        }
-        return Locale.forLanguageTag(domainLanguage.languageTag());
-    }
-
-    /**
-     * Return the resolved locale tag.
-     *
-     * @param domainLanguage requested language
-     * @return locale expressed as IETF BCP 47 tag
-     */
-    public String resolvedLocaleTag(DomainLanguage domainLanguage) {
-        return resolveLocale(domainLanguage).toLanguageTag();
+        return dataset(edition, "IMPACT", entry.id(), entry.file(), headers);
     }
 
     /**
      * Build a dataset description from its manifest entry.
      *
-     * @param domainLanguage caller requested language
+     * @param edition edition of the site
      * @param type           dataset name exposed to the frontend
      * @param manifestId     identifier of the dataset in the manifest
      * @param publicFilename public object name of the zip
      * @param headers        CSV headers used to describe the export format
      * @return assembled dataset DTO, manifest values null when the entry is unknown
      */
-    private OpenDataDatasetDto dataset(DomainLanguage domainLanguage,
+    private OpenDataDatasetDto dataset(Edition edition,
                                        String type,
                                        String manifestId,
                                        String publicFilename,
                                        List<String> headers) {
-        Locale locale = resolveLocale(domainLanguage);
+        Locale locale = edition.locale();
         Optional<DatasetManifest> entry = manifestService.snapshot().dataset(manifestId);
         return new OpenDataDatasetDto(
                 type,

@@ -1,5 +1,9 @@
 package org.open4goods.nudgerfrontapi.config.properties;
 
+import java.util.EnumMap;
+import java.util.Map;
+
+import org.open4goods.model.localization.Edition;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -25,6 +29,19 @@ public class ApiProperties {
      * {@code (pageNumber + 1) * pageSize <= maxResultWindow}.
      */
     private int maxResultWindow = 10_000;
+
+    /**
+     * Settings of the editions of the site, by tag ({@code fr-FR}, {@code de-AT}).
+     */
+    private Map<Edition, EditionProperties> editions = new EnumMap<>(Edition.class);
+
+    public Map<Edition, EditionProperties> getEditions() {
+        return editions;
+    }
+
+    public void setEditions(Map<Edition, EditionProperties> editions) {
+        this.editions = editions;
+    }
 
     public String getResourceRootPath() {
         return resourceRootPath;

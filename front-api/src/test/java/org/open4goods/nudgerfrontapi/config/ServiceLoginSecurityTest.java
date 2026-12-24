@@ -140,9 +140,9 @@ class ServiceLoginSecurityTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/admin/cache/reset").header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/questions/editor").param("domainLanguage", "fr")
+        mockMvc.perform(get("/questions/editor").param("edition", "fr-FR")
                 .header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isForbidden());
-        mockMvc.perform(post("/questions/editor/q1/approve").param("domainLanguage", "fr")
+        mockMvc.perform(post("/questions/editor/q1/approve").param("edition", "fr-FR")
                 .header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isForbidden());
     }
 
@@ -270,7 +270,7 @@ class ServiceLoginSecurityTest {
     @EnableConfigurationProperties({ SecurityProperties.class, GoogleSsoProperties.class })
     @Import({ WebSecurityConfig.class, SharedTokenFilter.class, AuthController.class, JwtService.class,
             GoogleIdentityService.class, ServiceLoginService.class, AdminController.class,
-            QuestionsEditorController.class, GlobalExceptionHandler.class })
+            QuestionsEditorController.class, GlobalExceptionHandler.class, EditionWebConfig.class })
     static class SecurityTestConfig {
 
         @Bean

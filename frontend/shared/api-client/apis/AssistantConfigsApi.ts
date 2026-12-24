@@ -30,16 +30,16 @@ export interface AssistantConfigRequest {
    */
   assistantId: string
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: AssistantConfigDomainLanguageEnum
+  edition?: AssistantConfigEditionEnum
 }
 
 export interface AssistantConfigsRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: AssistantConfigsDomainLanguageEnum
+  edition?: AssistantConfigsEditionEnum
 }
 
 /**
@@ -59,17 +59,10 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling assistantConfig().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -148,17 +141,10 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
   async assistantConfigsRequestOpts(
     requestParameters: AssistantConfigsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling assistantConfigs().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -217,7 +203,7 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
    * List assistant configurations
    */
   async assistantConfigs(
-    requestParameters: AssistantConfigsRequest,
+    requestParameters: AssistantConfigsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<AssistantConfigDto>> {
     const response = await this.assistantConfigsRaw(
@@ -231,18 +217,18 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const AssistantConfigDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const AssistantConfigEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type AssistantConfigDomainLanguageEnum =
-  (typeof AssistantConfigDomainLanguageEnum)[keyof typeof AssistantConfigDomainLanguageEnum]
+export type AssistantConfigEditionEnum =
+  (typeof AssistantConfigEditionEnum)[keyof typeof AssistantConfigEditionEnum]
 /**
  * @export
  */
-export const AssistantConfigsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const AssistantConfigsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type AssistantConfigsDomainLanguageEnum =
-  (typeof AssistantConfigsDomainLanguageEnum)[keyof typeof AssistantConfigsDomainLanguageEnum]
+export type AssistantConfigsEditionEnum =
+  (typeof AssistantConfigsEditionEnum)[keyof typeof AssistantConfigsEditionEnum]

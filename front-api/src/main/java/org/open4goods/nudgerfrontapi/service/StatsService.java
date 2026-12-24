@@ -15,7 +15,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.VerticalStatsDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.localization.Market;
 import org.open4goods.nudgerfrontapi.model.stats.ActiveMerchantDomains;
 import org.open4goods.nudgerfrontapi.model.stats.AffiliationPartnersStats;
@@ -37,7 +37,7 @@ import tools.jackson.databind.ObjectReader;
  * Service exposing aggregated statistics for the frontend API.
  * <p>
  * Statistics are computed from the vertical YAML files shipped with the distribution. The service keeps
- * the resource handling and defensive checks centralised so controllers simply forward the domain language.
+ * the resource handling and defensive checks centralised so controllers simply forward the edition.
  * </p>
  */
 @Service
@@ -81,13 +81,13 @@ public class StatsService {
     /**
      * Compute statistics about categories mappings.
      *
-     * @param domainLanguage currently unused but retained for future localisation of statistics labels
+     * @param edition currently unused but retained for future localisation of statistics labels
      * @return DTO describing the category statistics used by the frontend including affiliation partners,
      * the distinct merchant domains with an active offer, OpenData counts, rated product counts, and per-category
      * product counts for recent products with offers.
      */
     @Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
-    public CategoriesStatsDto categories(DomainLanguage domainLanguage) {
+    public CategoriesStatsDto categories(Edition edition) {
         List<VerticalConfig> enabledVerticals = loadEnabledVerticals();
         AffiliationPartnersStats partnersStats = computeAffiliationPartnersStats();
         OpenDataManifestSnapshot manifest = openDataManifestService.snapshot();

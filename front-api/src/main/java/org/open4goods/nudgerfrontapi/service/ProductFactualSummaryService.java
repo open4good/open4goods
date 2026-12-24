@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.Currency;
 import org.open4goods.model.product.EcoScoreRanking;
@@ -167,25 +167,24 @@ public class ProductFactualSummaryService {
      *
      * @param product        product being mapped
      * @param vConfig        vertical configuration, may be {@code null}
-     * @param domainLanguage requested domain language
+     * @param edition edition of the site
      * @return the summary, or {@code null} when the summary is off for the vertical, the language has no templates, fewer
      *         than {@value #MIN_FACTS} facts are known or the text falls outside {@value #MIN_WORDS} to
      *         {@value #MAX_WORDS} words
      */
-    public ProductFactualSummaryDto build(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage) {
+    public ProductFactualSummaryDto build(Product product, VerticalConfig vConfig, Edition edition) {
         if (product == null || vConfig == null) {
             return null;
         }
         if (!isEnabled(vConfig)) {
             return null;
         }
-        String lang = languageTag(domainLanguage);
-        FactualSummaryTemplates templates = templates(vConfig, lang);
+        FactualSummaryTemplates templates = templates(vConfig, edition);
         if (templates == null) {
             return null;
         }
         try {
-            return assemble(product, vConfig, templates, lang);
+            return assemble(product, vConfig, templates, edition);
         } catch (RuntimeException e) {
             // A summary is optional: a bad template or datum never breaks the product page.
             LOGGER.warn("Cannot build the factual summary of product {}", product.getId(), e);
@@ -194,13 +193,13 @@ public class ProductFactualSummaryService {
     }
 
     private ProductFactualSummaryDto assemble(Product product, VerticalConfig vConfig,
-            FactualSummaryTemplates templates, String lang) {
-        Formats formats = new Formats(lang);
+            FactualSummaryTemplates templates, Edition edition) {
+        Formats formats = new Formats(edition);
         long gtin = product.getId() == null ? 0L : product.getId();
 
         List<Sentence> sentences = new ArrayList<>();
         add(sentences, "position", true, templates.getPosition(), positionVariables(product, vConfig, formats), gtin);
-        List<Criterion> criteria = criteria(product, vConfig, lang, formats);
+        List<Criterion> criteria = criteria(product, vConfig, edition, formats);
         List<Criterion> strengths = pick(criteria, true, MAX_STRENGTHS);
         List<Criterion> weaknesses = pick(criteria, false, MAX_WEAKNESSES);
         add(sentences, "strengths", true, templates.getStrengths(),
@@ -212,7 +211,7 @@ public class ProductFactualSummaryService {
             strengths.forEach(criterion -> cited.add(criterion.key()));
             weaknesses.forEach(criterion -> cited.add(criterion.key()));
             add(sentences, "energyLabel", true, templates.getEnergyLabel(),
-                    energyLabelVariables(product, vConfig, lang, formats, cited), gtin);
+                    energyLabelVariables(product, vConfig, edition, formats, cited), gtin);
         }
         // A vertical without durability template (its legal index is the repairability one) cites the
         // repairability index even when a merchant gives a DURABILITY_INDEX (GOU-4572).
@@ -228,11 +227,11 @@ public class ProductFactualSummaryService {
                     repairability == null ? null : Map.of("index", formats.number(repairability, 1)), gtin);
         }
         add(sentences, "spareParts", true, templates.getSpareParts(),
-                yearsVariables(product, vConfig, SPARE_PARTS_ATTRIBUTE, lang, formats), gtin);
+                yearsVariables(product, vConfig, SPARE_PARTS_ATTRIBUTE, edition, formats), gtin);
         add(sentences, "softwareUpdates", true, templates.getSoftwareUpdates(),
-                yearsVariables(product, vConfig, SOFTWARE_UPDATES_ATTRIBUTE, lang, formats), gtin);
+                yearsVariables(product, vConfig, SOFTWARE_UPDATES_ATTRIBUTE, edition, formats), gtin);
         add(sentences, "warranty", true, templates.getWarranty(),
-                yearsVariables(product, vConfig, WARRANTY_ATTRIBUTE, lang, formats), gtin);
+                yearsVariables(product, vConfig, WARRANTY_ATTRIBUTE, edition, formats), gtin);
         addPrice(sentences, product, templates, formats, gtin);
         add(sentences, "advice", false, templates.getAdvice(), Map.of(), gtin);
 
@@ -252,7 +251,7 @@ public class ProductFactualSummaryService {
             return null;
         }
         String text = String.join(" ", sentences.stream().map(Sentence::text).toList());
-        return new ProductFactualSummaryDto(text, countFacts(sentences), templateVersion(templates, lang));
+        return new ProductFactualSummaryDto(text, countFacts(sentences), templateVersion(templates, edition));
     }
 
     /**
@@ -305,10 +304,10 @@ public class ProductFactualSummaryService {
 
     /**
      * The ImpactScore criteria of the active matrix that can be cited: a relative score, a numeric value with a
-     * unit and a label in the requested language. Value and average take two decimals when one of them is below 1,
+     * unit and a label in the language of the edition. Value and average take two decimals when one of them is below 1,
      * one otherwise; a value that is not 0 but would read 0 is not cited (GOU-4572).
      */
-    List<Criterion> criteria(Product product, VerticalConfig vConfig, String lang, Formats formats) {
+    List<Criterion> criteria(Product product, VerticalConfig vConfig, Edition edition, Formats formats) {
         Map<String, Double> matrix = vConfig.getImpactScoreConfig() == null ? Map.of()
                 : vConfig.getImpactScoreConfig().activeCriteriasPonderation();
         if (product.getScores() == null || matrix.isEmpty()) {
@@ -327,8 +326,8 @@ public class ProductFactualSummaryService {
             }
             Double value = numericAttribute(product, key);
             AttributeConfig attributeConfig = attributeConfig(vConfig, key);
-            String unit = attributeConfig == null ? null : unit(attributeConfig, lang);
-            String label = attributeConfig == null ? null : label(attributeConfig, lang);
+            String unit = attributeConfig == null ? null : unit(attributeConfig, edition);
+            String label = attributeConfig == null ? null : label(attributeConfig, edition);
             if (value == null || unit == null || label == null) {
                 continue;
             }
@@ -455,7 +454,7 @@ public class ProductFactualSummaryService {
             variables.put("energyClass", energyClass);
         }
         String kwhPrice = formats.number(kwhCost, 3);
-        variables.put("kwhPrice", (formats.fr ? kwhPrice + NBSP + "€" : "€" + kwhPrice) + "/kWh");
+        variables.put("kwhPrice", EditionTexts.text(formats.edition, "format.kwh-price", kwhPrice));
         return variables;
     }
 
@@ -468,7 +467,7 @@ public class ProductFactualSummaryService {
      * @param citedCriteria keys of the criteria cited as strong or weak points
      * @return the variables, {@code null} without an energy class
      */
-    Map<String, String> energyLabelVariables(Product product, VerticalConfig vConfig, String lang, Formats formats,
+    Map<String, String> energyLabelVariables(Product product, VerticalConfig vConfig, Edition edition, Formats formats,
             Set<String> citedCriteria) {
         String energyClass = textAttribute(product, ENERGY_CLASS_ATTRIBUTE);
         if (energyClass == null || !ENERGY_LABEL_CLASS.matcher(energyClass).matches()) {
@@ -483,7 +482,7 @@ public class ProductFactualSummaryService {
         }
         Double value = numericAttribute(product, key);
         AttributeConfig attributeConfig = attributeConfig(vConfig, key);
-        String unit = attributeConfig == null ? null : unit(attributeConfig, lang);
+        String unit = attributeConfig == null ? null : unit(attributeConfig, edition);
         if (value != null && value > 0 && unit != null) {
             int decimals = value < 1 ? 2 : 1;
             if (BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_UP).signum() > 0) {
@@ -496,11 +495,11 @@ public class ProductFactualSummaryService {
     /**
      * {@code years}: a duration attribute with its unit ("7 ans"), {@code null} when missing or not positive.
      */
-    private Map<String, String> yearsVariables(Product product, VerticalConfig vConfig, String key, String lang,
+    private Map<String, String> yearsVariables(Product product, VerticalConfig vConfig, String key, Edition edition,
             Formats formats) {
         Double value = numericAttribute(product, key);
         AttributeConfig attributeConfig = attributeConfig(vConfig, key);
-        String unit = attributeConfig == null ? null : unit(attributeConfig, lang);
+        String unit = attributeConfig == null ? null : unit(attributeConfig, edition);
         if (value == null || value <= 0 || unit == null) {
             return null;
         }
@@ -662,25 +661,18 @@ public class ProductFactualSummaryService {
     }
 
     /**
-     * Templates of a language: {@code fr} strictly, {@code en} then {@code default} for English.
+     * Templates in the language of the edition, {@code null} when the vertical or front-api has no text in it.
      */
-    private static FactualSummaryTemplates templates(VerticalConfig vConfig, String lang) {
-        Map<String, ProductI18nElements> i18n = vConfig.getI18n();
-        if (i18n == null) {
-            return null;
-        }
-        ProductI18nElements elements = i18n.get(lang);
-        if (elements == null && !"fr".equals(lang)) {
-            elements = i18n.get("default");
-        }
-        return elements == null ? null : elements.getFactualSummary();
+    private static FactualSummaryTemplates templates(VerticalConfig vConfig, Edition edition) {
+        ProductI18nElements elements = edition.localise(vConfig.getI18n());
+        return elements == null || !EditionTexts.available(edition) ? null : elements.getFactualSummary();
     }
 
     /**
      * Fingerprint of the templates of a language, so measures can tell text versions apart.
      */
-    static String templateVersion(FactualSummaryTemplates templates, String lang) {
-        StringBuilder sb = new StringBuilder(lang);
+    static String templateVersion(FactualSummaryTemplates templates, Edition edition) {
+        StringBuilder sb = new StringBuilder(edition.language());
         templates.asMap().forEach((name, template) -> sb.append('\n').append(name).append('=').append(template));
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8));
@@ -751,13 +743,12 @@ public class ProductFactualSummaryService {
     }
 
     /**
-     * Label of a criterion in the requested language (score title, else name), never an English fallback in
-     * French; the first letter is lower-cased unless it starts an acronym.
+     * Label of a criterion in the language of the edition (score title, else name); the first letter is lower-cased unless it starts an acronym.
      */
-    static String label(AttributeConfig config, String lang) {
-        String label = strict(config.getScoreTitle(), lang);
+    static String label(AttributeConfig config, Edition edition) {
+        String label = strict(config.getScoreTitle(), edition);
         if (label == null) {
-            label = strict(config.getName(), lang);
+            label = strict(config.getName(), edition);
         }
         if (label == null) {
             return null;
@@ -767,30 +758,20 @@ public class ProductFactualSummaryService {
     }
 
     /**
-     * Unit of an attribute (unit, else suffix) in the requested language.
+     * Unit of an attribute (unit, else suffix) in the language of the edition.
      */
-    private static String unit(AttributeConfig config, String lang) {
-        String unit = strict(config.getUnit(), lang);
-        return unit != null ? unit : strict(config.getSuffix(), lang);
+    private static String unit(AttributeConfig config, Edition edition) {
+        String unit = strict(config.getUnit(), edition);
+        return unit != null ? unit : strict(config.getSuffix(), edition);
     }
 
-    private static String strict(Localisable<String, String> value, String lang) {
-        if (value == null) {
-            return null;
-        }
-        String text = value.get(lang);
-        if (!StringUtils.hasText(text) && !"fr".equals(lang)) {
-            text = value.get("default");
-        }
+    private static String strict(Localisable<String, String> value, Edition edition) {
+        String text = edition.localise(value);
         return StringUtils.hasText(text) ? text.trim() : null;
     }
 
     private static boolean isFinite(Double value) {
         return value != null && Double.isFinite(value);
-    }
-
-    private static String languageTag(DomainLanguage domainLanguage) {
-        return domainLanguage == null ? DomainLanguage.fr.languageTag() : domainLanguage.languageTag();
     }
 
     /**
@@ -817,23 +798,22 @@ public class ProductFactualSummaryService {
     }
 
     /**
-     * Number, money, date and list formats of a language: decimal comma and no-break spaces in French.
+     * Number, money, date and list formats of an edition, read in its {@link EditionTexts}.
      */
     static final class Formats {
 
-        private final boolean fr;
-        private final Locale locale;
+        private final Edition edition;
+        private final DecimalFormatSymbols symbols;
 
-        Formats(String lang) {
-            this.fr = !"en".equals(lang);
-            this.locale = fr ? Locale.FRANCE : Locale.UK;
+        Formats(Edition edition) {
+            this.edition = edition;
+            this.symbols = DecimalFormatSymbols.getInstance(edition.locale());
+            // Explicit separator: the JDK locale data may group French with U+00A0 instead of U+202F
+            this.symbols.setGroupingSeparator(EditionTexts.text(edition, "format.grouping").charAt(0));
         }
 
-        /** At most {@code decimals} decimals, thousands grouped like {@link #integer} ("0,6", "1 058,3"; "1,058.3"). */
+        /** At most {@code decimals} decimals, thousands grouped like {@link #integer} ("0,6", "1 058,3"). */
         String number(double value, int decimals) {
-            DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
-            // Explicit separator: the JDK locale data may group French with U+00A0 instead of U+202F
-            symbols.setGroupingSeparator(fr ? '\u202F' : ',');
             DecimalFormat format = new DecimalFormat(decimals == 0 ? "#,##0" : "#,##0." + "#".repeat(decimals),
                     symbols);
             format.setRoundingMode(RoundingMode.HALF_UP);
@@ -842,69 +822,50 @@ public class ProductFactualSummaryService {
 
         /** Exactly {@code decimals} decimals ("13,0"). */
         String fixed(double value, int decimals) {
-            String plain = BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_UP).toPlainString();
-            return fr ? plain.replace('.', ',') : plain;
+            return BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_UP).toPlainString()
+                    .replace('.', symbols.getDecimalSeparator());
         }
 
-        /** Integer with thousands grouping ("2 133", "2,133"). */
+        /** Integer with thousands grouping ("2 133"). */
         String integer(long value) {
-            String plain = String.format(Locale.ROOT, "%,d", value);
-            return plain.replace(",", fr ? "\u202F" : ",");
+            return String.format(Locale.ROOT, "%,d", value).replace(',', symbols.getGroupingSeparator());
         }
 
-        /** Percentage ("67 %", "67%"). */
+        /** Percentage ("67 %"). */
         String percent(long value) {
-            return value + (fr ? NBSP + "%" : "%");
+            return EditionTexts.text(edition, "format.percent", String.valueOf(value));
         }
 
-        /** Ordinal ("1er", "707e"; "1st", "707th"). */
+        /** Ordinal ("1er", "707e"). */
         String ordinal(long value) {
-            String number = integer(value);
-            if (fr) {
-                return number + (value == 1 ? "er" : "e");
-            }
-            long lastTwo = value % 100;
-            String suffix = lastTwo >= 11 && lastTwo <= 13 ? "th" : switch ((int) (value % 10)) {
-                case 1 -> "st";
-                case 2 -> "nd";
-                case 3 -> "rd";
-                default -> "th";
-            };
-            return number + suffix;
+            return EditionTexts.text(edition, value == 1 ? "format.ordinal.first" : "format.ordinal", integer(value));
         }
 
-        /** Amount with grouping, decimals only when not whole ("768 €", "1 299,99 €"; "€768"). */
+        /** Amount with grouping, decimals only when not whole ("768 €", "1 299,99 €"). */
         String money(BigDecimal amount, Currency currency) {
             BigDecimal value = amount.stripTrailingZeros().scale() <= 0 ? amount.setScale(0, RoundingMode.HALF_UP)
                     : amount.setScale(2, RoundingMode.HALF_UP);
             String integerPart = integer(value.toBigInteger().longValue());
-            String decimals = value.scale() > 0 ? (fr ? "," : ".") + value.toPlainString().substring(
+            String decimals = value.scale() > 0 ? symbols.getDecimalSeparator() + value.toPlainString().substring(
                     value.toPlainString().indexOf('.') + 1) : "";
             String symbol = currency == null || currency == Currency.EUR ? "€" : currency.name();
-            return fr ? integerPart + decimals + NBSP + symbol : symbol + integerPart + decimals;
+            return EditionTexts.text(edition, "format.money", integerPart + decimals, symbol);
         }
 
-        /** Day of the price, in the French time zone ("27 novembre 2026", "27 November 2026"). */
+        /** Day of the price, in the French time zone ("27 novembre 2026"). */
         String date(long epochMillis) {
-            return DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+            return DateTimeFormatter.ofPattern("d MMMM yyyy", edition.locale())
                     .format(Instant.ofEpochMilli(epochMillis).atZone(PRICE_DATE_ZONE));
         }
 
         /**
          * Number and unit joined by a no-break space ("60 cm"); a symbol such as the inch mark sticks to the
-         * number. A unit written with an optional plural ("an(s)", "Year(s)") is singular below 2 in French, for
-         * 1 in English.
+         * number. A unit written with an optional plural ("an(s)") is singular below 2.
          */
         String withUnit(String number, String unit, double value) {
             String resolved = unit;
             if (unit.contains("(s)")) {
-                boolean plural = fr ? Math.abs(value) >= 2 : value != 1;
-                resolved = unit.replace("(s)", plural ? "s" : "");
-            }
-            if (!fr && resolved.length() > 1 && Character.isUpperCase(resolved.charAt(0))
-                    && Character.isLowerCase(resolved.charAt(1))) {
-                // "Years" in a sentence reads "years"
-                resolved = resolved.toLowerCase(Locale.ROOT);
+                resolved = unit.replace("(s)", Math.abs(value) >= 2 ? "s" : "");
             }
             boolean symbol = !Character.isLetterOrDigit(resolved.codePointAt(0));
             return number + (symbol ? "" : NBSP) + resolved;
@@ -915,8 +876,8 @@ public class ProductFactualSummaryService {
             if (items.size() == 1) {
                 return items.get(0);
             }
-            String conjunction = fr ? " et " : " and ";
-            return String.join(", ", items.subList(0, items.size() - 1)) + conjunction + items.get(items.size() - 1);
+            return EditionTexts.text(edition, "format.list.last", String.join(", ", items.subList(0, items.size() - 1)),
+                    items.get(items.size() - 1));
         }
     }
 }

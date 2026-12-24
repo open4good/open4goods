@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ReferentielKey;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
@@ -112,12 +112,12 @@ class ProductTitleCollisionServiceIT {
         assertThat(collisions.isSharedTitle(black, smartphones)).isTrue();
         assertThat(collisions.isSharedTitle(iPhone(GREEN, "smartphones", "VERT", 128.0), smartphones)).isTrue();
         assertThat(collisions.isSharedTitle(iPhone(LARGER, "smartphones", "NOIR", 256.0), smartphones)).isFalse();
-        assertThat(seoMeta[0].pageTitleLabel(black, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMeta[0].pageTitleLabel(black, null, smartphones, Edition.FR_FR))
                 .isEqualTo("Apple iPhone 15 128 Go Noir");
         Product blueGalaxy = galaxyA17(GALAXY_BLUE, "BLEU");
         assertThat(collisions.isSharedTitle(galaxyA17(GALAXY_BLACK, "NOIR"), smartphones)).isTrue();
         assertThat(collisions.isSharedTitle(blueGalaxy, smartphones)).isTrue();
-        assertThat(seoMeta[0].pageTitleLabel(blueGalaxy, null, smartphones, DomainLanguage.fr))
+        assertThat(seoMeta[0].pageTitleLabel(blueGalaxy, null, smartphones, Edition.FR_FR))
                 .startsWith("Samsung Galaxy A17").endsWith("Bleu");
     }
 

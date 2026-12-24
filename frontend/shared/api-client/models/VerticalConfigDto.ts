@@ -121,6 +121,10 @@ export interface VerticalConfigDto {
    * Search-intent landing pages configured under this vertical.
    */
   subCategories?: Array<VerticalSubCategoryDto>
+  /**
+   * Absolute URLs of this page in the editions where it exists and is indexable, by edition tag, this page included (hreflang). Absent when no other edition has it.
+   */
+  alternates?: { [key: string]: string } | null
 }
 
 /**
@@ -190,6 +194,12 @@ export function VerticalConfigDtoFromJSONTyped(
         : (json['subCategories'] as Array<any>).map(
             VerticalSubCategoryDtoFromJSON
           ),
+    alternates:
+      json['alternates'] === undefined
+        ? undefined
+        : json['alternates'] === null
+          ? null
+          : json['alternates'],
   }
 }
 
@@ -239,5 +249,6 @@ export function VerticalConfigDtoToJSONTyped(
         : (value['subCategories'] as Array<any>).map(
             VerticalSubCategoryDtoToJSON
           ),
+    alternates: value['alternates'],
   }
 }

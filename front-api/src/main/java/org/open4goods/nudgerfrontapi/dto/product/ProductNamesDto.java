@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.dto.product;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * Localised textual information resolved against the requested domain language.
+ * Localised textual information of the edition.
  */
 public record ProductNamesDto(
         @Schema(description = "Generic display name for the requested language", example = "Samsung Galaxy S24")

@@ -26,13 +26,13 @@ import {
 
 export interface SubmitRequest {
   /**
-   * Language driving localisation of textual fields (future use).
-   */
-  domainLanguage: SubmitDomainLanguageEnum
-  /**
    * Contact message payload.
    */
   contactRequestDto: ContactRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: SubmitEditionEnum
 }
 
 /**
@@ -45,13 +45,6 @@ export class ContactApi extends runtime.BaseAPI {
   async submitRequestOpts(
     requestParameters: SubmitRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling submit().'
-      )
-    }
-
     if (requestParameters['contactRequestDto'] == null) {
       throw new runtime.RequiredError(
         'contactRequestDto',
@@ -61,8 +54,8 @@ export class ContactApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -134,9 +127,9 @@ export class ContactApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const SubmitDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const SubmitEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SubmitDomainLanguageEnum =
-  (typeof SubmitDomainLanguageEnum)[keyof typeof SubmitDomainLanguageEnum]
+export type SubmitEditionEnum =
+  (typeof SubmitEditionEnum)[keyof typeof SubmitEditionEnum]

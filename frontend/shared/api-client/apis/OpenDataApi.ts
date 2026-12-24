@@ -26,9 +26,9 @@ import {
 
 export interface GtinRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GtinDomainLanguageEnum
+  edition?: GtinEditionEnum
 }
 
 export interface ImpactDatasetRequest {
@@ -37,30 +37,30 @@ export interface ImpactDatasetRequest {
    */
   vertical: string
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: ImpactDatasetDomainLanguageEnum
+  edition?: ImpactDatasetEditionEnum
 }
 
 export interface ImpactDatasetsRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: ImpactDatasetsDomainLanguageEnum
+  edition?: ImpactDatasetsEditionEnum
 }
 
 export interface IsbnRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: IsbnDomainLanguageEnum
+  edition?: IsbnEditionEnum
 }
 
 export interface OverviewRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: OverviewDomainLanguageEnum
+  edition?: OverviewEditionEnum
 }
 
 /**
@@ -73,17 +73,10 @@ export class OpenDataApi extends runtime.BaseAPI {
   async gtinRequestOpts(
     requestParameters: GtinRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling gtin().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -141,7 +134,7 @@ export class OpenDataApi extends runtime.BaseAPI {
    * Get GTIN dataset metadata
    */
   async gtin(
-    requestParameters: GtinRequest,
+    requestParameters: GtinRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<OpenDataDatasetDto> {
     const response = await this.gtinRaw(requestParameters, initOverrides)
@@ -161,17 +154,10 @@ export class OpenDataApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling impactDataset().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -250,17 +236,10 @@ export class OpenDataApi extends runtime.BaseAPI {
   async impactDatasetsRequestOpts(
     requestParameters: ImpactDatasetsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling impactDatasets().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -319,7 +298,7 @@ export class OpenDataApi extends runtime.BaseAPI {
    * List impact datasets
    */
   async impactDatasets(
-    requestParameters: ImpactDatasetsRequest,
+    requestParameters: ImpactDatasetsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<OpenDataDatasetDto>> {
     const response = await this.impactDatasetsRaw(
@@ -335,17 +314,10 @@ export class OpenDataApi extends runtime.BaseAPI {
   async isbnRequestOpts(
     requestParameters: IsbnRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling isbn().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -403,7 +375,7 @@ export class OpenDataApi extends runtime.BaseAPI {
    * Get ISBN dataset metadata
    */
   async isbn(
-    requestParameters: IsbnRequest,
+    requestParameters: IsbnRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<OpenDataDatasetDto> {
     const response = await this.isbnRaw(requestParameters, initOverrides)
@@ -416,17 +388,10 @@ export class OpenDataApi extends runtime.BaseAPI {
   async overviewRequestOpts(
     requestParameters: OverviewRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling overview().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -484,7 +449,7 @@ export class OpenDataApi extends runtime.BaseAPI {
    * Get OpenData overview
    */
   async overview(
-    requestParameters: OverviewRequest,
+    requestParameters: OverviewRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<OpenDataOverviewDto> {
     const response = await this.overviewRaw(requestParameters, initOverrides)
@@ -495,45 +460,45 @@ export class OpenDataApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const GtinDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GtinEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GtinDomainLanguageEnum =
-  (typeof GtinDomainLanguageEnum)[keyof typeof GtinDomainLanguageEnum]
+export type GtinEditionEnum =
+  (typeof GtinEditionEnum)[keyof typeof GtinEditionEnum]
 /**
  * @export
  */
-export const ImpactDatasetDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ImpactDatasetEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ImpactDatasetDomainLanguageEnum =
-  (typeof ImpactDatasetDomainLanguageEnum)[keyof typeof ImpactDatasetDomainLanguageEnum]
+export type ImpactDatasetEditionEnum =
+  (typeof ImpactDatasetEditionEnum)[keyof typeof ImpactDatasetEditionEnum]
 /**
  * @export
  */
-export const ImpactDatasetsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ImpactDatasetsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ImpactDatasetsDomainLanguageEnum =
-  (typeof ImpactDatasetsDomainLanguageEnum)[keyof typeof ImpactDatasetsDomainLanguageEnum]
+export type ImpactDatasetsEditionEnum =
+  (typeof ImpactDatasetsEditionEnum)[keyof typeof ImpactDatasetsEditionEnum]
 /**
  * @export
  */
-export const IsbnDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const IsbnEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type IsbnDomainLanguageEnum =
-  (typeof IsbnDomainLanguageEnum)[keyof typeof IsbnDomainLanguageEnum]
+export type IsbnEditionEnum =
+  (typeof IsbnEditionEnum)[keyof typeof IsbnEditionEnum]
 /**
  * @export
  */
-export const OverviewDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const OverviewEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type OverviewDomainLanguageEnum =
-  (typeof OverviewDomainLanguageEnum)[keyof typeof OverviewDomainLanguageEnum]
+export type OverviewEditionEnum =
+  (typeof OverviewEditionEnum)[keyof typeof OverviewEditionEnum]

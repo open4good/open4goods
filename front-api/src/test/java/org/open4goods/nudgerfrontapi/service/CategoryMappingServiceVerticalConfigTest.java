@@ -25,7 +25,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.category.CategoryBreadcrumbItemDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.verticals.GoogleTaxonomyService;
 
 class CategoryMappingServiceVerticalConfigTest {
@@ -38,7 +38,7 @@ class CategoryMappingServiceVerticalConfigTest {
         ApiProperties apiProperties = new ApiProperties();
         googleTaxonomyService = mock(GoogleTaxonomyService.class);
         service = new CategoryMappingService(apiProperties, googleTaxonomyService,
-                mock(ImpactScoreBrandSourceService.class));
+                mock(ImpactScoreBrandSourceService.class), mock(EditionIndexingService.class));
     }
 
     @Test
@@ -47,7 +47,7 @@ class CategoryMappingServiceVerticalConfigTest {
         ProductCategory category = buildCategoryHierarchy(verticalConfig);
         when(googleTaxonomyService.byId(2)).thenReturn(category);
 
-        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(verticalConfig, DomainLanguage.fr);
+        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(verticalConfig, Edition.FR_FR);
 
         assertThat(dto).isNotNull();
         assertThat(dto.breadCrumb()).isNotEmpty();
@@ -63,11 +63,11 @@ class CategoryMappingServiceVerticalConfigTest {
         properties.setResourceRootPath("https://static.example");
 
         CategoryMappingService serviceWithResources = new CategoryMappingService(properties, googleTaxonomyService,
-                mock(ImpactScoreBrandSourceService.class));
+                mock(ImpactScoreBrandSourceService.class), mock(EditionIndexingService.class));
         VerticalConfig config = createVerticalConfig("washing-machines", 3);
         config.setVerticalImage("   ");
 
-        VerticalConfigDto dto = serviceWithResources.toVerticalConfigDto(config, DomainLanguage.fr);
+        VerticalConfigDto dto = serviceWithResources.toVerticalConfigDto(config, Edition.FR_FR);
 
         assertThat(dto).isNotNull();
         assertThat(dto.imageSmall()).isNull();
@@ -83,7 +83,7 @@ class CategoryMappingServiceVerticalConfigTest {
         config.setAttributesConfig(attributesConfig);
 
         String json = new com.fasterxml.jackson.databind.ObjectMapper()
-                .writeValueAsString(service.toVerticalConfigFullDto(config, DomainLanguage.fr));
+                .writeValueAsString(service.toVerticalConfigFullDto(config, Edition.FR_FR));
 
         assertThat(json).contains("attributesConfig").doesNotContain("exclusions").doesNotContain("DECITRE");
     }
@@ -104,7 +104,7 @@ class CategoryMappingServiceVerticalConfigTest {
 
         config.setAttributesConfig(new AttributesConfig(List.of(efficiency, noise)));
 
-        VerticalConfigDto dto = service.toVerticalConfigDto(config, DomainLanguage.fr);
+        VerticalConfigDto dto = service.toVerticalConfigDto(config, Edition.FR_FR);
 
         assertThat(dto.aggregatedScores()).containsExactly("ECO", "GLOBAL");
     }
@@ -115,8 +115,8 @@ class CategoryMappingServiceVerticalConfigTest {
         config.setGuides(List.of("meilleur-televiseur-caravane-camping-car"));
         config.getGuideTitles().put("meilleur-televiseur-caravane-camping-car", "Quel téléviseur pour une caravane ?");
 
-        VerticalConfigDto summary = service.toVerticalConfigDto(config, DomainLanguage.fr);
-        VerticalConfigFullDto full = service.toVerticalConfigFullDto(config, DomainLanguage.fr);
+        VerticalConfigDto summary = service.toVerticalConfigDto(config, Edition.FR_FR);
+        VerticalConfigFullDto full = service.toVerticalConfigFullDto(config, Edition.FR_FR);
 
         assertThat(summary.guides()).containsExactly("meilleur-televiseur-caravane-camping-car");
         assertThat(summary.guideTitles())
@@ -155,7 +155,7 @@ class CategoryMappingServiceVerticalConfigTest {
                         "ENCASTRABLE")));
         config.setSubCategories(List.of(subCategory));
 
-        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(config, DomainLanguage.fr);
+        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(config, Edition.FR_FR);
 
         assertThat(dto.subCategories()).hasSize(1);
         assertThat(dto.subCategories().get(0).slug()).isEqualTo("lave-vaisselle-sous-lavabo");

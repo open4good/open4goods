@@ -1,12 +1,14 @@
 import { AssistantConfigsApi } from '..'
 import type { AssistantConfigDto, NudgeToolConfigDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Assistants service for handling assistant configuration API calls
  */
 export const useAssistantConfigsService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -32,7 +34,7 @@ export const useAssistantConfigsService = (domainLanguage: DomainLanguage) => {
    */
   const getAssistantConfigs = async (): Promise<AssistantConfigDto[]> => {
     try {
-      return await resolveApi().assistantConfigs({ domainLanguage })
+      return await resolveApi().assistantConfigs({ edition })
     } catch (error) {
       console.error('Error fetching assistant configs:', error)
       throw error
@@ -48,7 +50,7 @@ export const useAssistantConfigsService = (domainLanguage: DomainLanguage) => {
     assistantId: string
   ): Promise<NudgeToolConfigDto> => {
     try {
-      return await resolveApi().assistantConfig({ assistantId, domainLanguage })
+      return await resolveApi().assistantConfig({ assistantId, edition })
     } catch (error) {
       console.error('Error fetching assistant config detail:', error)
       throw error

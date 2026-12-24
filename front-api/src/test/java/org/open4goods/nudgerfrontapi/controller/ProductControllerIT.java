@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
-import java.util.Locale;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +35,7 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.ProductMappingService;
 import org.open4goods.nudgerfrontapi.service.SearchService;
 import org.open4goods.model.attribute.AttributeType;
@@ -110,12 +109,12 @@ class ProductControllerIT {
     @Test
     void includeParameterFiltersFields() throws Exception {
         long gtin = 321L;
-        given(service.getProduct(anyLong(), any(Locale.class), anySet(), any(DomainLanguage.class)))
+        given(service.getProduct(anyLong(), anySet(), any(Edition.class)))
                 .willReturn(new ProductDto(gtin, null, null, null, null, null, null, null, null, null, null, null, null));
 
         mockMvc.perform(get("/products/{gtin}", gtin)
                         .param("include", "gtin")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -126,11 +125,11 @@ class ProductControllerIT {
     @Test
     void productEndpointReturns404WhenServiceThrows() throws Exception {
         long gtin = 999L;
-        given(service.getProduct(anyLong(), any(Locale.class), nullable(java.util.Set.class), any(DomainLanguage.class)))
+        given(service.getProduct(anyLong(), nullable(java.util.Set.class), any(Edition.class)))
                 .willThrow(new ResourceNotFoundException());
 
         mockMvc.perform(get("/products/{gtin}", gtin)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isNotFound());
@@ -141,11 +140,11 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -166,7 +165,7 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         VerticalConfig config = new VerticalConfig();
@@ -177,13 +176,13 @@ class ProductControllerIT {
                         .content("{\"aggs\": {\"aggs\":[{\"name\":\"per_price\",\"field\":\"price.minPrice.price\",\"type\":\"terms\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<AggregationRequestDto> captor = ArgumentCaptor.forClass(AggregationRequestDto.class);
-        then(searchService).should().searchProducts(any(Pageable.class), any(Locale.class), anySet(), captor.capture(), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class));
+        then(searchService).should().searchProducts(any(Pageable.class), anySet(), captor.capture(), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class));
 
         AggregationRequestDto aggregationRequestDto = captor.getValue();
         assertThat(aggregationRequestDto.aggs()).hasSize(1);
@@ -198,7 +197,7 @@ class ProductControllerIT {
         mockMvc.perform(post("/products")
                         .content("{\"filters\": {\"filters\": [{\"invalid\": true}]}}") // Malformed or invalid schema to trigger 400
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
@@ -209,7 +208,7 @@ class ProductControllerIT {
         mockMvc.perform(post("/products")
                         .content("{\"sort\": {\"sorts\": [{\"field\": \"invalid\", \"order\": \"asc\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
@@ -220,13 +219,13 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), any(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .content("{\"aggs\": {\"aggs\": [{\"name\":\"by_price\",\"field\":\"price.minPrice.price\",\"type\":\"range\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -243,7 +242,7 @@ class ProductControllerIT {
             mockMvc.perform(post("/products")
                             .content(body)
                             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                            .param("domainLanguage", "fr")
+                            .param("edition", "fr-FR")
                             .header("X-Shared-Token", SHARED_TOKEN)
                             .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                     .andExpect(status().isBadRequest());
@@ -254,7 +253,7 @@ class ProductControllerIT {
     void productsEndpointReturns400OnInvalidInclude() throws Exception {
         mockMvc.perform(post("/products")
                         .param("include", "wrong")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
@@ -268,13 +267,13 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .param("sort", "attributes.indexed.battery_life.numericValue,asc")
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -289,13 +288,13 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .param("sort", "attributes.referentielAttributes.BRAND,asc")
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -309,14 +308,14 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .content("{\"sort\": {\"sorts\": [{\"field\":\"attributes.indexed.battery_life.numericValue\",\"order\":\"desc\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -331,7 +330,7 @@ class ProductControllerIT {
                         .content("{\"sort\": {\"sorts\": [{\"field\":\"attributes.indexed.weight.numericValue\",\"order\":\"desc\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
@@ -348,7 +347,7 @@ class ProductControllerIT {
                         .content("{\"query\": \"tv\", \"sort\": {\"sorts\": [{\"field\":\"attributes.referentielAttributes.MODEL\",\"order\":\"asc\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest())
@@ -363,14 +362,14 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), any(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .content("{\"aggs\": {\"aggs\":[{\"name\":\"by_battery\",\"field\":\"attributes.indexed.battery_life.numericValue\",\"type\":\"range\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -385,7 +384,7 @@ class ProductControllerIT {
                         .content("{\"aggs\": {\"aggs\":[{\"name\":\"by_weight\",\"field\":\"attributes.indexed.weight.numericValue\",\"type\":\"range\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
@@ -399,14 +398,14 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .content("{\"filters\": {\"filters\":[{\"field\":\"attributes.indexed.battery_life.numericValue\",\"operator\":\"range\",\"min\":10,\"max\":50}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -418,8 +417,8 @@ class ProductControllerIT {
         given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(),
-                nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class),
+        given(searchService.searchProducts(any(Pageable.class), anySet(),
+                nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
                 nullable(String.class), any(FilterRequestDto.class)))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
 
@@ -427,7 +426,7 @@ class ProductControllerIT {
                         .content("{\"filters\": {\"filters\":[{\"field\":\"attributes.indexed.weight.numericValue\",\"operator\":\"range\",\"min\":10,\"max\":50}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "electronics")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
@@ -436,7 +435,7 @@ class ProductControllerIT {
     @Test
     void sortableFieldsEndpointReturnsList() throws Exception {
         mockMvc.perform(get("/products/fields/sortable")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -450,7 +449,7 @@ class ProductControllerIT {
         given(verticalsConfigService.getConfigById("oven")).willReturn(config);
 
         mockMvc.perform(get("/products/fields/sortable/oven")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_FRONTEND)))))
                 .andExpect(status().isOk())
@@ -476,19 +475,19 @@ class ProductControllerIT {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
                 .willReturn(responseDto);
 
         mockMvc.perform(post("/products")
                         .content("{\"filters\": {\"filters\": [{\"field\":\"price\",\"operator\":\"range\",\"min\":10,\"max\":50}], \"filterGroups\": []}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<FilterRequestDto> captor = ArgumentCaptor.forClass(FilterRequestDto.class);
-        then(searchService).should().searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), captor.capture());
+        then(searchService).should().searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), captor.capture());
 
         FilterRequestDto filterRequestDto = captor.getValue();
         assertThat(filterRequestDto.filters()).hasSize(1);
@@ -501,7 +500,7 @@ class ProductControllerIT {
     void productsEndpointKeepsExclusiveRangeBounds() throws Exception {
         var product = new ProductDto(0L, null, null, null, null, null, null, null, null, null, null, null, null);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(product));
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
+        given(searchService.searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), any(FilterRequestDto.class)))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
         VerticalConfig config = new VerticalConfig();
         config.setId("washing-machine");
@@ -515,13 +514,13 @@ class ProductControllerIT {
                                 + " \"filterGroups\": [{\"should\": [{\"field\":\"price.minPrice.price\",\"operator\":\"range\","
                                 + "\"min\":450,\"minExclusive\":true}]}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<FilterRequestDto> captor = ArgumentCaptor.forClass(FilterRequestDto.class);
-        then(searchService).should().searchProducts(any(Pageable.class), any(Locale.class), anySet(), nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class), nullable(String.class), captor.capture());
+        then(searchService).should().searchProducts(any(Pageable.class), anySet(), nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class), nullable(String.class), captor.capture());
 
         Filter capacity = captor.getValue().filters().get(0);
         assertThat(capacity.min()).isEqualTo(8.0);
@@ -536,7 +535,7 @@ class ProductControllerIT {
     @Test
     void componentsEndpointReturnsList() throws Exception {
         mockMvc.perform(get("/products/fields/components")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -547,7 +546,7 @@ class ProductControllerIT {
     @Test
     void aggregatableFieldsEndpointReturnsList() throws Exception {
         mockMvc.perform(get("/products/fields/aggregatable")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -565,7 +564,7 @@ class ProductControllerIT {
 
         mockMvc.perform(post("/products/{gtin}/review", gtin)
                 .param("hcaptchaResponse", "resp")
-                .param("domainLanguage", "fr"))
+                .param("edition", "fr-FR"))
             .andExpect(status().isUnauthorized());
     }
 
@@ -586,15 +585,15 @@ class ProductControllerIT {
     void productCardsEndpointReturnsLightweightCards() throws Exception {
         ProductDto full = ProductDtoFixtures.tvListingProduct();
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(full));
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(),
-                nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class),
+        given(searchService.searchProducts(any(Pageable.class), anySet(),
+                nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
                 nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
         given(verticalsConfigService.getConfigById("tv")).willReturn(ProductDtoFixtures.tvVerticalConfig());
 
         String body = mockMvc.perform(post("/products/cards")
                         .param("verticalId", "tv")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -629,8 +628,8 @@ class ProductControllerIT {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<java.util.Set<String>> includes = ArgumentCaptor.forClass(java.util.Set.class);
-        then(searchService).should().searchProducts(any(Pageable.class), any(Locale.class), includes.capture(),
-                nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class),
+        then(searchService).should().searchProducts(any(Pageable.class), includes.capture(),
+                nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
                 nullable(String.class), nullable(FilterRequestDto.class));
         org.assertj.core.api.Assertions.assertThat(includes.getValue())
                 .containsExactlyInAnyOrder("base", "identity", "names", "attributes", "resources", "scores", "offers");
@@ -640,8 +639,8 @@ class ProductControllerIT {
     void productCardsEndpointKeepsTheSortedAttribute() throws Exception {
         ProductDto full = ProductDtoFixtures.tvListingProduct();
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of(full));
-        given(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(),
-                nullable(AggregationRequestDto.class), any(DomainLanguage.class), nullable(String.class),
+        given(searchService.searchProducts(any(Pageable.class), anySet(),
+                nullable(AggregationRequestDto.class), any(Edition.class), nullable(String.class),
                 nullable(String.class), nullable(FilterRequestDto.class)))
                 .willReturn(new ProductSearchResponseDto(page, List.of()));
         VerticalConfig config = ProductDtoFixtures.tvVerticalConfig();
@@ -654,7 +653,7 @@ class ProductControllerIT {
                         .content("{\"sort\": {\"sorts\": [{\"field\": \"attributes.indexed.WEIGHT.numericValue\", \"order\": \"asc\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .param("verticalId", "tv")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk())
@@ -666,14 +665,14 @@ class ProductControllerIT {
         mockMvc.perform(post("/products/cards")
                         .content("{\"sort\": {\"sorts\": [{\"field\": \"invalid\", \"order\": \"asc\"}]}}")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/products/cards")
                         .param("verticalId", "unknown")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isNotFound());
@@ -681,7 +680,7 @@ class ProductControllerIT {
         mockMvc.perform(post("/products/cards")
                         .param("pageNumber", "500")
                         .param("pageSize", "100")
-                        .param("domainLanguage", "fr")
+                        .param("edition", "fr-FR")
                         .header("X-Shared-Token", SHARED_TOKEN)
                         .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isBadRequest());

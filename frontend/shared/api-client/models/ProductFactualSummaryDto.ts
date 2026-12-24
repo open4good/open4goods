@@ -20,7 +20,7 @@ import { mapValues } from '../runtime'
  */
 export interface ProductFactualSummaryDto {
   /**
-   * Plain text of 80 to 150 words, one sentence per fact, in the requested language
+   * Plain text of 80 to 150 words, one sentence per fact, in the language of the edition
    */
   text?: string
   /**

@@ -28,7 +28,7 @@ export interface ProductGtinInfoDto {
    */
   countryCode?: string
   /**
-   * Manufacturer country name localised with the requested domainLanguage
+   * Manufacturer country name localised with the requested edition
    */
   countryName?: string
   /**

@@ -7,7 +7,7 @@ import {
 } from '../../../../utils/questions-editor'
 
 export default defineEventHandler(async event => {
-  const { api, domainLanguage } = createQuestionsEditorContext(event)
+  const { api, edition } = createQuestionsEditorContext(event)
   const id = requireQuestionId(event)
   const body = await readBody<{ motif?: unknown }>(event)
   const motif = typeof body?.motif === 'string' ? body.motif.trim() : ''
@@ -17,7 +17,7 @@ export default defineEventHandler(async event => {
   return callQuestionsBackend('questions:editor:reject', () =>
     api.rejectQuestion({
       id,
-      domainLanguage,
+      edition,
       questionRejectRequestDto: { motif },
     })
   )

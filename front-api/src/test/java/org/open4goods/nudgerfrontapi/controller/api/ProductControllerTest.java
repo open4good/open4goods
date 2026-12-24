@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import java.util.Collections;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +27,7 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.Filter;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.ProductMappingService;
 import org.open4goods.nudgerfrontapi.service.SearchService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -75,16 +74,16 @@ class ProductControllerTest {
 
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of());
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        when(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(), any()))
+        when(searchService.searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(), any()))
                 .thenReturn(responseDto);
 
         ResponseEntity<ProductSearchResponseDto> response = controller.products(PageRequest.of(0, 20), Set.of(),
-                "electronics", null, DomainLanguage.fr, Locale.FRANCE, searchRequest);
+                "electronics", null, Edition.FR_FR, searchRequest);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         ArgumentCaptor<FilterRequestDto> filterCaptor = ArgumentCaptor.forClass(FilterRequestDto.class);
-        verify(searchService).searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(),
+        verify(searchService).searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(),
                 filterCaptor.capture());
 
         assertThat(filterCaptor.getValue().filters()).extracting(Filter::field)
@@ -96,11 +95,11 @@ class ProductControllerTest {
         SearchService.SearchCapabilities capabilities = new SearchService.SearchCapabilities(Set.of(), Set.of(), Set.of());
         when(searchService.buildSearchCapabilities(any(), any(), any())).thenReturn(capabilities);
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(99, 100, 1, 1), List.of());
-        when(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(), any()))
+        when(searchService.searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(), any()))
                 .thenReturn(new ProductSearchResponseDto(page, List.of()));
 
         ResponseEntity<ProductSearchResponseDto> response = controller.products(PageRequest.of(99, 100), Set.of(),
-                "electronics", null, DomainLanguage.fr, Locale.FRANCE, null);
+                "electronics", null, Edition.FR_FR, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -108,7 +107,7 @@ class ProductControllerTest {
     @Test
     void firstPageOutsideResultWindowIsRejectedWithoutCallingSearch() {
         ResponseEntity<ProductSearchResponseDto> response = controller.products(PageRequest.of(100, 100), Set.of(),
-                "electronics", null, DomainLanguage.fr, Locale.FRANCE, null);
+                "electronics", null, Edition.FR_FR, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         org.mockito.Mockito.verifyNoInteractions(searchService);
@@ -127,16 +126,16 @@ class ProductControllerTest {
 
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of());
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        when(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(), any()))
+        when(searchService.searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(), any()))
                 .thenReturn(responseDto);
 
         ResponseEntity<ProductSearchResponseDto> response = controller.products(PageRequest.of(0, 20), Set.of(),
-                "tv", null, DomainLanguage.fr, Locale.FRANCE, searchRequest);
+                "tv", null, Edition.FR_FR, searchRequest);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
         ArgumentCaptor<FilterRequestDto> filterCaptor = ArgumentCaptor.forClass(FilterRequestDto.class);
-        verify(searchService).searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(),
+        verify(searchService).searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(),
                 filterCaptor.capture());
 
         assertThat(filterCaptor.getValue().filters()).extracting(Filter::field)
@@ -155,11 +154,11 @@ class ProductControllerTest {
 
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 1, 1), List.of());
         ProductSearchResponseDto responseDto = new ProductSearchResponseDto(page, List.of());
-        when(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(), any()))
+        when(searchService.searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(), any()))
                 .thenReturn(responseDto);
 
         ResponseEntity<ProductSearchResponseDto> response = controller.products(PageRequest.of(0, 20), Set.of(),
-                "tv", null, DomainLanguage.fr, Locale.FRANCE, searchRequest);
+                "tv", null, Edition.FR_FR, searchRequest);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -178,7 +177,6 @@ class ProductControllerTest {
         
         when(searchService.searchProducts(
                 any(Pageable.class), 
-                any(Locale.class), 
                 anySet(), 
                 any(),
                 any(),
@@ -192,8 +190,7 @@ class ProductControllerTest {
                 Set.of(),
                 "tv", 
                 null, 
-                DomainLanguage.fr, 
-                Locale.FRANCE, 
+                Edition.FR_FR, 
                 searchRequest);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -205,7 +202,7 @@ class ProductControllerTest {
                 new SearchService.GlobalSearchResult(List.of(), List.of(), 5_000_000L, 250_000, 0, 20, null));
 
         ResponseEntity<org.open4goods.nudgerfrontapi.dto.search.GlobalSearchResponseDto> response =
-                controller.globalSearch(DomainLanguage.fr, new org.open4goods.nudgerfrontapi.dto.search.GlobalSearchRequestDto(
+                controller.globalSearch(Edition.FR_FR, new org.open4goods.nudgerfrontapi.dto.search.GlobalSearchRequestDto(
                         "tv", null, null, null, 0, 20));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -220,7 +217,7 @@ class ProductControllerTest {
                 new SearchService.GlobalSearchResult(List.of(), List.of(), 0L, 0, 0, 20, null, List.of(accessoryHit)));
 
         ResponseEntity<org.open4goods.nudgerfrontapi.dto.search.GlobalSearchResponseDto> response =
-                controller.globalSearch(DomainLanguage.fr, new org.open4goods.nudgerfrontapi.dto.search.GlobalSearchRequestDto(
+                controller.globalSearch(Edition.FR_FR, new org.open4goods.nudgerfrontapi.dto.search.GlobalSearchRequestDto(
                         "machine a cafe", null, null, null, 0, 20));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -246,10 +243,9 @@ class ProductControllerTest {
         // Mock service call to succeed
         when(searchService.searchProducts(
                 any(Pageable.class), 
-                any(Locale.class), 
                 anySet(), 
                 any(),    // aggs
-                any(),    // domainLanguage
+                any(),    // edition
                 any(),    // verticalId
                 any(),    // query
                 any()))   // filter
@@ -260,8 +256,7 @@ class ProductControllerTest {
                 Set.of(),
                 null, // verticalId = null for global
                 null, 
-                DomainLanguage.fr, 
-                Locale.FRANCE, 
+                Edition.FR_FR, 
                 searchRequest);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -279,14 +274,14 @@ class ProductControllerTest {
 
         ProductSearchRequestDto request = new ProductSearchRequestDto(null, null, null, true, "SEMANTIC");
         PageDto<ProductDto> page = new PageDto<>(new PageMetaDto(0, 20, 0, 0), List.of());
-        when(searchService.searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(), any(), any()))
+        when(searchService.searchProducts(any(Pageable.class), anySet(), any(), any(), any(), any(), any()))
                 .thenReturn(new ProductSearchResponseDto(page, List.of()));
 
         ResponseEntity<ProductSearchResponseDto> response = controller.products(PageRequest.of(0, 20), Set.of(),
-                null, "television", DomainLanguage.fr, Locale.FRANCE, request);
+                null, "television", Edition.FR_FR, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(searchService).searchProducts(any(Pageable.class), any(Locale.class), anySet(), any(), any(), any(),
+        verify(searchService).searchProducts(any(Pageable.class), anySet(), any(), any(), any(),
                 org.mockito.ArgumentMatchers.eq("television"), any());
     }
 }

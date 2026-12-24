@@ -8,7 +8,7 @@ import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.StatsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,23 +52,20 @@ public class StatsController {
             summary = "Get categories statistics",
             description = "Return aggregated statistics about vertical category mappings, affiliation partners and available OpenData items.",
             parameters = {
-                    @io.swagger.v3.oas.annotations.Parameter(name = "domainLanguage", in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @io.swagger.v3.oas.annotations.Parameter(name = "edition", in = io.swagger.v3.oas.annotations.enums.ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Statistics returned",
-                            headers = @io.swagger.v3.oas.annotations.headers.Header(name = "X-Locale",
-                                    description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = CategoriesStatsDto.class))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
-    public ResponseEntity<CategoriesStatsDto> categories(@RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        logger.info("Entering categories(domainLanguage={})", domainLanguage);
-        CategoriesStatsDto body = statsService.categories(domainLanguage);
+    public ResponseEntity<CategoriesStatsDto> categories(@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        logger.info("Entering categories(edition={})", edition);
+        CategoriesStatsDto body = statsService.categories(edition);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
                 .body(body);

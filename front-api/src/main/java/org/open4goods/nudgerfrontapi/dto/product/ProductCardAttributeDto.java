@@ -16,7 +16,7 @@ public record ProductCardAttributeDto(
         String value,
         @Schema(description = "Numeric interpretation when available", example = "40", nullable = true)
         Double numericValue,
-        @Schema(description = "Label of the value code in the requested language, from the values block of "
+        @Schema(description = "Label of the value code in the language of the edition, from the values block of "
                 + "attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: "
                 + "no fallback to another language, the value stays the code.", nullable = true, example = "Pose libre")
         String label

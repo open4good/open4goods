@@ -7,9 +7,9 @@ import {
 } from '../../../utils/questions-editor'
 
 export default defineEventHandler(async event => {
-  const { api, domainLanguage } = createQuestionsEditorContext(event)
+  const { api, edition } = createQuestionsEditorContext(event)
   const id = requireQuestionId(event)
   return callQuestionsBackend('questions:editor:detail', () =>
-    api.getQuestionForReview({ id, domainLanguage })
+    api.getQuestionForReview({ id, edition })
   )
 })

@@ -1,11 +1,9 @@
 import {
   BrandsApi,
-  GetBrandDomainLanguageEnum,
-  GetBrandRankingDomainLanguageEnum,
-  GetBrandSlugsDomainLanguageEnum,
-} from '..'
+  } from '..'
 import type { BrandDto, BrandRankingDto, BrandSlugDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
@@ -22,6 +20,7 @@ export const BRAND_RANKING_TIMEOUT_MS = 2500
  * brands of a category (GOU-4664). Server only, like every backend client.
  */
 export const useBrandsService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -44,18 +43,12 @@ export const useBrandsService = (domainLanguage: DomainLanguage) => {
   const getBrand = async (slug: string): Promise<BrandDto> =>
     resolveApi().getBrand({
       slug,
-      domainLanguage:
-        domainLanguage === 'fr'
-          ? GetBrandDomainLanguageEnum.Fr
-          : GetBrandDomainLanguageEnum.En,
+      edition,
     })
 
   const getBrandSlugs = async (): Promise<BrandSlugDto[]> =>
     resolveApi().getBrandSlugs({
-      domainLanguage:
-        domainLanguage === 'fr'
-          ? GetBrandSlugsDomainLanguageEnum.Fr
-          : GetBrandSlugsDomainLanguageEnum.En,
+      edition,
     })
 
   const getBrandRanking = async (
@@ -64,10 +57,7 @@ export const useBrandsService = (domainLanguage: DomainLanguage) => {
     resolveApi().getBrandRanking(
       {
         verticalId,
-        domainLanguage:
-          domainLanguage === 'fr'
-            ? GetBrandRankingDomainLanguageEnum.Fr
-            : GetBrandRankingDomainLanguageEnum.En,
+        edition,
       },
       { signal: AbortSignal.timeout(BRAND_RANKING_TIMEOUT_MS) }
     )

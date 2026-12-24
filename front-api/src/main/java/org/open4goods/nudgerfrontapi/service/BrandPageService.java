@@ -36,7 +36,7 @@ import org.open4goods.brand.model.SiteType;
 import org.open4goods.brand.model.SourcedReference;
 import org.open4goods.brand.service.BrandRecallService;
 import org.open4goods.brand.service.BrandService;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -181,14 +181,14 @@ public class BrandPageService {
     }
 
     /**
-     * Brands served by {@link #brand(String, DomainLanguage)}, for the sitemap and the links (GOU-4660): one entry per
+     * Brands served by {@link #brand(String, Edition)}, for the sitemap and the links (GOU-4660): one entry per
      * slug, with the canonical name served for that slug. Same computation as the brand page ({@link #servedBrands()},
      * cached brand scores of the enabled verticals): a slug is listed if and only if its brand page answers.
      *
-     * @param domainLanguage requested language (the list does not depend on it)
+     * @param edition requested language (the list does not depend on it)
      * @return the served brands, sorted by slug; empty when no enabled vertical has a rated product
      */
-    public List<BrandSlugDto> brandSlugs(DomainLanguage domainLanguage) {
+    public List<BrandSlugDto> brandSlugs(Edition edition) {
         return servedBrands().namesBySlug().entrySet().stream()
                 .map(entry -> new BrandSlugDto(entry.getKey(), entry.getValue().first()))
                 .toList();
@@ -228,11 +228,11 @@ public class BrandPageService {
      * returned {@link BrandDto#slug()} is always the canonical slug, which the frontend redirects to.</p>
      *
      * @param requestedSlug  brand slug as requested, normalized by {@link #slug(String)}
-     * @param domainLanguage language of the vertical names and paths
+     * @param edition language of the vertical names and paths
      * @return the brand and its verticals, empty when no brand with a rated product in an enabled vertical has this
      *         slug
      */
-    public Optional<BrandDto> brand(String requestedSlug, DomainLanguage domainLanguage) {
+    public Optional<BrandDto> brand(String requestedSlug, Edition edition) {
         String slug = slug(requestedSlug);
         if (slug.isEmpty()) {
             return Optional.empty();
@@ -268,7 +268,7 @@ public class BrandPageService {
                 addCompany(companies, r.group());
             });
             brandVerticals.add(verticalDto(vertical, scores, score.get(), resolution,
-                    manufacturing(name, vertical.getId()), domainLanguage));
+                    manufacturing(name, vertical.getId()), edition));
         }
         List<ProductRecall> recalls = recalls(name);
         int maxRecalls = Math.max(0, properties.getMaxRecalls());
@@ -444,10 +444,10 @@ public class BrandPageService {
      * Ranking of the brands of a vertical.
      *
      * @param verticalId     vertical identifier
-     * @param domainLanguage language of the vertical name and path
+     * @param edition language of the vertical name and path
      * @return the brands holding a score by rank, empty when the vertical is unknown or disabled
      */
-    public Optional<BrandRankingDto> ranking(String verticalId, DomainLanguage domainLanguage) {
+    public Optional<BrandRankingDto> ranking(String verticalId, Edition edition) {
         VerticalConfig vertical = StringUtils.isBlank(verticalId) ? null
                 : verticalsConfigService.getConfigById(verticalId);
         if (vertical == null || !vertical.isEnabled()) {
@@ -455,8 +455,8 @@ public class BrandPageService {
         }
         return brandScoreService.scores(vertical.getId()).map(scores -> new BrandRankingDto(
                 vertical.getId(),
-                verticalName(vertical, domainLanguage),
-                ProductCanonicalUrl.verticalHomeUrl(vertical, domainLanguage),
+                verticalName(vertical, edition),
+                ProductCanonicalUrl.verticalHomeUrl(vertical, edition),
                 scores.ratedProductCount(),
                 scores.verticalAverage(),
                 BrandScoreService.MIN_RATED_PRODUCTS,
@@ -475,19 +475,19 @@ public class BrandPageService {
      * @param score          the brand's entry in these scores
      * @param resolution     manufacturer and group of the brand for this vertical
      * @param manufacturing  manufacturing sites to display for this vertical
-     * @param domainLanguage language of the vertical name and path
+     * @param edition language of the vertical name and path
      * @return the vertical entry
      */
     private BrandVerticalDto verticalDto(VerticalConfig vertical, VerticalBrandScores scores, BrandScore score,
             Optional<ManufacturerResolution> resolution, List<BrandManufacturingSiteDto> manufacturing,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         BrandVerticalScoreDto scoreDto = score.rank() == null || score.average() == null ? null
                 : new BrandVerticalScoreDto(score.average(), score.productCount(), score.rank(),
                         scores.rankedBrandCount());
         return new BrandVerticalDto(
                 vertical.getId(),
-                verticalName(vertical, domainLanguage),
-                ProductCanonicalUrl.verticalHomeUrl(vertical, domainLanguage),
+                verticalName(vertical, edition),
+                ProductCanonicalUrl.verticalHomeUrl(vertical, edition),
                 resolution.map(r -> company(r.manufacturer())).orElse(null),
                 resolution.map(r -> company(r.group())).orElse(null),
                 score.productCount(),
@@ -655,14 +655,11 @@ public class BrandPageService {
 
     /**
      * @param vertical       vertical configuration
-     * @param domainLanguage requested language
-     * @return the localised vertical home title, the {@code default} one otherwise, or {@code null}
+     * @param edition edition of the site
+     * @return the vertical home title in the edition, or {@code null}
      */
-    private static String verticalName(VerticalConfig vertical, DomainLanguage domainLanguage) {
-        if (vertical.getI18n() == null) {
-            return null;
-        }
-        ProductI18nElements i18n = vertical.i18n(domainLanguage.name());
+    private static String verticalName(VerticalConfig vertical, Edition edition) {
+        ProductI18nElements i18n = edition.localise(vertical.getI18n());
         return i18n == null ? null : StringUtils.trimToNull(i18n.getVerticalHomeTitle());
     }
 }

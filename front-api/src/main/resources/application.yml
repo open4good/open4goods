@@ -37,6 +37,12 @@ brand:
   reload-cron: 0 0 11 * * *
 
 front:
+  # Editions of the site (ADR 0025), by tag. Default: fr-FR is live with the rule offer-or-score, any other edition is
+  # noindex with offer-and-score. The environment configuration gives the base URL of an edition and opens it
+  # (status: live), without a code deployment.
+  editions:
+    fr-FR:
+      base-url: "${FRONT_EDITION_FR_FR_BASE_URL:https://nudger.fr}"
   resource-root-path: "${FRONT_RESOURCE_ROOT_PATH:https://static.nudger.fr}"
   max-page-size: 50
   # Elasticsearch index.max_result_window: (pageNumber + 1) * pageSize above it gives a 400

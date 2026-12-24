@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.open4goods.model.attribute.ReferentielKey;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -111,7 +111,7 @@ class SearchServiceDuplicateGroupIT {
         when(verticalsConfigService.getConfigById("dishwasher")).thenReturn(dishwasher);
         when(verticalsConfigService.getConfigById("oven")).thenReturn(oven);
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 productMappingService, mock(ApiProperties.class),
@@ -141,7 +141,7 @@ class SearchServiceDuplicateGroupIT {
 
     @Test
     void globalSearchAndSuggestListTheMasterPageOnly() {
-        SearchService.GlobalSearchResult result = searchService.globalSearch("QLK-T18", DomainLanguage.fr, null,
+        SearchService.GlobalSearchResult result = searchService.globalSearch("QLK-T18", Edition.FR_FR, null,
                 Sort.unsorted(), null);
         // Both pages match the text: only the master page is left
         assertThat(result.verticalGroups()).singleElement().satisfies(group -> {
@@ -149,7 +149,7 @@ class SearchServiceDuplicateGroupIT {
             assertThat(group.results()).hasSize(1);
         });
 
-        assertThat(searchService.suggest("Lave-vaisselle de table", DomainLanguage.fr).productMatches())
+        assertThat(searchService.suggest("Lave-vaisselle de table", Edition.FR_FR).productMatches())
                 .extracting(SearchService.ProductSuggestHit::gtin)
                 .containsExactly(String.valueOf(MASTER));
     }

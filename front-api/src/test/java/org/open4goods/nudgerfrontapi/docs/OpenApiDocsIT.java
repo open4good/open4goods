@@ -81,8 +81,10 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['/brands/{slug}'].get.responses['404']").exists())
                 // GOU-4660: the list of the served brands, for the sitemap and the links
                 .andExpect(jsonPath("$.paths['/brands/slugs'].get.operationId").value("getBrandSlugs"))
-                .andExpect(jsonPath("$.paths['/brands/slugs'].get.parameters[?(@.name == 'domainLanguage')].required")
-                        .value(true))
+                .andExpect(jsonPath("$.paths['/brands/slugs'].get.parameters[?(@.name == 'edition')].required")
+                        .value(false))
+                // ADR 0025: the edition replaces the domain language of the contract
+                .andExpect(jsonPath("$.paths['/brands/slugs'].get.parameters[?(@.name == 'domainLanguage')]").isEmpty())
                 .andExpect(jsonPath("$.paths['/brands/slugs'].get.responses['200'].content['application/json'].schema"
                         + ".items['$ref']").value("#/components/schemas/BrandSlugDto"))
                 .andExpect(jsonPath("$.components.schemas.BrandSlugDto.properties.slug").exists())

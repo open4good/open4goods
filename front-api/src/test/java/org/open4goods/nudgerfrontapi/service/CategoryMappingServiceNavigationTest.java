@@ -15,7 +15,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.category.CategoryNavigationDto;
 import org.open4goods.nudgerfrontapi.dto.category.GoogleCategoryDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.verticals.GoogleTaxonomyService;
 
 class CategoryMappingServiceNavigationTest {
@@ -26,7 +26,7 @@ class CategoryMappingServiceNavigationTest {
     void setUp() {
         ApiProperties apiProperties = new ApiProperties();
         service = new CategoryMappingService(apiProperties, mock(GoogleTaxonomyService.class),
-                mock(ImpactScoreBrandSourceService.class));
+                mock(ImpactScoreBrandSourceService.class), mock(EditionIndexingService.class));
     }
 
     @Test
@@ -52,7 +52,7 @@ class CategoryMappingServiceNavigationTest {
         tv.vertical(createVerticalConfig("tv", 2));
         headphones.vertical(createVerticalConfig("headphones", 4));
 
-        CategoryNavigationDto navigation = service.toCategoryNavigationDto(electronics, DomainLanguage.fr, true,
+        CategoryNavigationDto navigation = service.toCategoryNavigationDto(electronics, Edition.FR_FR, true,
                 List.of(),
                 List.of());
 
@@ -97,7 +97,7 @@ class CategoryMappingServiceNavigationTest {
 
         tv.vertical(createVerticalConfig("tv", 2));
 
-        CategoryNavigationDto navigation = service.toCategoryNavigationDto(tv, DomainLanguage.fr, true,
+        CategoryNavigationDto navigation = service.toCategoryNavigationDto(tv, Edition.FR_FR, true,
                 List.of(),
                 List.of());
 

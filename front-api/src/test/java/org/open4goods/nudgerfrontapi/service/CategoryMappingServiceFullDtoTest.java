@@ -25,7 +25,7 @@ import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreBrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.verticals.GoogleTaxonomyService;
 
 class CategoryMappingServiceFullDtoTest {
@@ -38,7 +38,7 @@ class CategoryMappingServiceFullDtoTest {
         ApiProperties apiProperties = new ApiProperties();
         googleTaxonomyService = mock(GoogleTaxonomyService.class);
         service = new CategoryMappingService(apiProperties, googleTaxonomyService,
-                ImpactScoreBrandSourceServiceTest.service("2026-12-18"));
+                ImpactScoreBrandSourceServiceTest.service("2026-12-18"), mock(EditionIndexingService.class));
     }
 
     @Test
@@ -60,7 +60,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setEnabled(true);
         config.setGoogleTaxonomyId(3);
 
-        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(config, DomainLanguage.fr);
+        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(config, Edition.FR_FR);
 
         assertThat(dto.breadCrumb())
                 .extracting(CategoryBreadcrumbItemDto::title)
@@ -89,7 +89,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setId("tv");
         config.setImpactScoreConfig(impactScoreConfig);
 
-        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(v1.methodologyVersion()).isEqualTo(1);
         assertThat(v1.criteriasPonderation()).containsOnlyKeys("ENERGY", "DATA_QUALITY");
         assertThat(v1.minRealWeightCoverage()).isNull();
@@ -97,7 +97,7 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(v1.positionLabels()).isEmpty();
 
         impactScoreConfig.setMethodologyVersionOverride(2);
-        ImpactScoreConfigDto v2Dto = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto v2Dto = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(v2Dto.methodologyVersion()).isEqualTo(2);
         assertThat(v2Dto.criteriasPonderation()).containsOnlyKeys("ENERGY");
         assertThat(v2Dto.minRealWeightCoverage()).isEqualTo(0.6);
@@ -120,7 +120,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setId("washing-machine");
         config.setImpactScoreConfig(impactScoreConfig);
 
-        ImpactScoreConfigDto flagEmpty = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto flagEmpty = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(flagEmpty.brandCriteriaEnabled()).isNull();
         assertThat(flagEmpty.brandCriteriasPonderation()).isNull();
         Map<String, Object> json = MAPPER.convertValue(flagEmpty, Map.class);
@@ -129,7 +129,7 @@ class CategoryMappingServiceFullDtoTest {
                 "methodologyRevision", "audit");
 
         impactScoreConfig.setBrandCriteriaEnabled(true);
-        ImpactScoreConfigDto active = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto active = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(active.brandCriteriaEnabled()).isTrue();
         assertThat(active.brandCriteriasPonderation()).containsExactly(Map.entry("BRAND_RELIABILITY", 0.05));
         assertThat(active.criteriasPonderation()).containsOnlyKeys("ENERGY", "BRAND_RELIABILITY");
@@ -139,7 +139,7 @@ class CategoryMappingServiceFullDtoTest {
                 "FNAC_DARTY_SERVICE_BAROMETER", "2026", "2026-03-12", "https://example.org/barometre-2026", 0.05));
 
         impactScoreConfig.setMethodologyVersionOverride(1);
-        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(v1.brandCriteriaEnabled()).as("flag set, but V1 never takes the brand").isNull();
         assertThat(v1.brandCriteriasPonderation()).isNull();
         assertThat(v1.brandCriteria()).isNull();
@@ -178,7 +178,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setId("tv");
         config.setImpactScoreConfig(impactScoreConfig);
 
-        ImpactScoreAuditDto audit = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig().audit();
+        ImpactScoreAuditDto audit = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit();
 
         assertThat(audit.whatItMeansForUsers()).isEqualTo("Compare within the category.");
         assertThat(audit.notAnAbsoluteFootprint()).isTrue();
@@ -191,6 +191,6 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(audit.sources()).extracting("id").containsExactly("S1");
 
         impactScoreConfig.setAiResult(null);
-        assertThat(service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig().audit()).isNull();
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();
     }
 }

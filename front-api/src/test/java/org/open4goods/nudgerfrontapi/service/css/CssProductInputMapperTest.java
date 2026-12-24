@@ -27,7 +27,7 @@ import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductCondition;
 import org.open4goods.model.vertical.VerticalConfig;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.config.properties.CssProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
 import org.open4goods.nudgerfrontapi.service.AffiliationPartnerService;
@@ -129,7 +129,7 @@ class CssProductInputMapperTest {
     void cppLinkIsTheCanonicalUrlAndHeadlineLinkTheContribLinkOfTheOfferButton() {
         Product p = product(offer("darty.com", 100), offer("boulanger.com", 120));
         CssProductInput input = mapper.map(p, CssTestFixtures.vertical());
-        String path = ProductCanonicalUrl.fullSlug(p, CssTestFixtures.vertical(), DomainLanguage.fr);
+        String path = ProductCanonicalUrl.fullSlug(p, CssTestFixtures.vertical(), Edition.FR_FR);
         assertThat(path).isEqualTo("/televisions/acme-x-100-4006381333931");
         assertThat(input.getAttributes().getCppLink())
                 .isEqualTo("https://nudger.fr" + path + "?utm_source=google&utm_medium=css");

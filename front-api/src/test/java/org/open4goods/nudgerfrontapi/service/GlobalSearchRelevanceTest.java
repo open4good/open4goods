@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
@@ -116,6 +118,12 @@ class GlobalSearchRelevanceTest {
                 .doesNotContain("pour");
     }
 
+    @ParameterizedTest
+    @EnumSource(org.open4goods.model.localization.Edition.class)
+    void everyEditionHasASearchLanguage(org.open4goods.model.localization.Edition edition) {
+        assertThat(SearchLanguage.of(edition).name()).isEqualToIgnoringCase(edition.language());
+    }
+
     @Test
     void frenchKeepsTheWordsOfTheRulesBeforeLanguages() {
         // Lists of GlobalSearchRelevance before GOU-4418: the French search does not change
@@ -126,7 +134,7 @@ class GlobalSearchRelevanceTest {
         assertThat(SearchLanguage.FR.headFillerWords()).containsExactlyInAnyOrder("a", "au", "aux", "de", "d", "du",
                 "des", "le", "la", "les", "l", "un", "une", "et", "the");
         assertThat(SearchLanguage.of(null)).isEqualTo(SearchLanguage.FR);
-        assertThat(SearchLanguage.of(org.open4goods.model.localization.DomainLanguage.fr)).isEqualTo(SearchLanguage.FR);
+        assertThat(SearchLanguage.of(org.open4goods.model.localization.Edition.FR_FR)).isEqualTo(SearchLanguage.FR);
     }
 
     @Test

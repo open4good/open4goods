@@ -39,6 +39,7 @@ import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
+import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.config.properties.BrandsProperties;
 import org.open4goods.nudgerfrontapi.service.BrandPageService;
 import org.open4goods.nudgerfrontapi.service.BrandScoreService;
@@ -259,6 +260,7 @@ class BrandsControllerTest {
         brandPageService = new BrandPageService(brandScoreService, brandService, verticals,
                 brandRecallService, properties, new ImpactScoreBrandSourceService(brandService, clock), clock);
         return MockMvcBuilders.standaloneSetup(new BrandsController(brandPageService))
+                .setConversionService(EditionConversion.service())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
     }
@@ -292,19 +294,19 @@ class BrandsControllerTest {
 
     @Test
     void unknownBrand_is404() throws Exception {
-        mockMvc.perform(get("/brands/not-a-brand").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands/not-a-brand").param("edition", "fr-FR")).andExpect(status().isNotFound());
     }
 
     @Test
     void slugIsCaseInsensitive_canonicalSlugIsReturned() throws Exception {
         // GOU-4747: the requested slug is normalized; the response always carries the canonical slug.
         for (String requested : List.of("PHILIPS", "Philips", " philips ", "philips")) {
-            mockMvc.perform(get("/brands/" + requested).param("domainLanguage", "fr"))
+            mockMvc.perform(get("/brands/" + requested).param("edition", "fr-FR"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.slug").value("philips"))
                     .andExpect(jsonPath("$.name").value("PHILIPS"));
         }
-        mockMvc.perform(get("/brands/Continental Edison").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/Continental Edison").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value("continental-edison"));
     }
@@ -312,15 +314,14 @@ class BrandsControllerTest {
     @Test
     void unknownBrandInAnyCase_orEmptyNormalizedSlug_is404() throws Exception {
         for (String requested : List.of("ZZZ", "zzz", "---", "…")) {
-            mockMvc.perform(get("/brands/" + requested).param("domainLanguage", "fr")).andExpect(status().isNotFound());
+            mockMvc.perform(get("/brands/" + requested).param("edition", "fr-FR")).andExpect(status().isNotFound());
         }
     }
 
     @Test
     void brand_givesManufacturerGroupAndScorePerVertical_nullScoreBelowThreshold() throws Exception {
-        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/philips").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(jsonPath("$.slug").value("philips"))
                 .andExpect(jsonPath("$.name").value("PHILIPS"))
                 .andExpect(jsonPath("$.verticals.length()").value(2))
@@ -368,7 +369,7 @@ class BrandsControllerTest {
         impactScoreConfig.setBrandCriteriaEnabled(true);
         verticals.getConfigById("tv").setImpactScoreConfig(impactScoreConfig);
 
-        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/philips").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verticals[0].verticalId").value("tv"))
                 .andExpect(jsonPath("$.verticals[0].brandCriteria.length()").value(1))
@@ -385,7 +386,7 @@ class BrandsControllerTest {
 
     @Test
     void brandBelowThresholdEverywhere_isServedWithoutScoreNorManufacturer() throws Exception {
-        mockMvc.perform(get("/brands/continental-edison").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/continental-edison").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("CONTINENTAL EDISON"))
                 .andExpect(jsonPath("$.verticals.length()").value(1))
@@ -396,7 +397,7 @@ class BrandsControllerTest {
 
     @Test
     void brand_givesCommitmentsOfTheGroupAndMostRecentRecallsWithTotal() throws Exception {
-        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/bosch").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("BOSCH"))
                 .andExpect(jsonPath("$.verticals.length()").value(2))
@@ -440,7 +441,7 @@ class BrandsControllerTest {
 
     @Test
     void brandWithoutCommitmentNorRecall_givesEmptyLists() throws Exception {
-        mockMvc.perform(get("/brands/samsung").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/samsung").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.commitments.length()").value(0))
                 .andExpect(jsonPath("$.recalls.length()").value(0))
@@ -453,7 +454,7 @@ class BrandsControllerTest {
     void failingRecallService_gives200WithoutRecalls() throws Exception {
         when(brandRecallService.recallsForBrand("BOSCH")).thenThrow(new IllegalStateException("source down"));
 
-        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/bosch").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recalls.length()").value(0))
                 .andExpect(jsonPath("$.recallCount").value(0))
@@ -468,7 +469,7 @@ class BrandsControllerTest {
      */
     @Test
     void lot1Fields_areUnchangedFieldForField() throws Exception {
-        String body = mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+        String body = mockMvc.perform(get("/brands/philips").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         JSONObject actual = new JSONObject(body);
@@ -503,7 +504,7 @@ class BrandsControllerTest {
 
     @Test
     void brandWithTwoFamilies_givesSeparateNotesMostRecentEditionFirstThenByFamily() throws Exception {
-        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/bosch").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.barometerPublisherBrand").value(false))
                 .andExpect(jsonPath("$.serviceBarometer.length()").value(4))
@@ -552,7 +553,7 @@ class BrandsControllerTest {
 
     @Test
     void publisherBrand_isFlagged() throws Exception {
-        mockMvc.perform(get("/brands/proline").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/proline").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("PROLINE"))
                 .andExpect(jsonPath("$.barometerPublisherBrand").value(true))
@@ -592,7 +593,7 @@ class BrandsControllerTest {
 
     @Test
     void brand_givesSourcedGroupFactoryPerVertical_emptyListWhenUnknown() throws Exception {
-        mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/philips").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 // tv: the sourced group factory of TP Vision, its licensed source only; no coordinates.
                 .andExpect(jsonPath("$.verticals[0].verticalId").value("tv"))
@@ -622,7 +623,7 @@ class BrandsControllerTest {
 
     @Test
     void merchantDeclaredCountry_isServedAsCountryOnly_invalidCountryDropped() throws Exception {
-        mockMvc.perform(get("/brands/bosch").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/bosch").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verticals.length()").value(2))
                 .andExpect(jsonPath("$.verticals[0].manufacturing.length()").value(1))
@@ -681,7 +682,7 @@ class BrandsControllerTest {
     }
 
     private static String body(MockMvc mvc, String slug) throws Exception {
-        return mvc.perform(get("/brands/" + slug).param("domainLanguage", "fr"))
+        return mvc.perform(get("/brands/" + slug).param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     }
@@ -759,7 +760,7 @@ class BrandsControllerTest {
                 validArticle("a5", "2026-05-30T18:45:00Z"))));
 
         // Criterion 4: 7 valid articles, the 5 most recent, most recent first.
-        mvc.perform(get("/brands/samsung").param("domainLanguage", "fr"))
+        mvc.perform(get("/brands/samsung").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.news.length()").value(5))
                 .andExpect(jsonPath("$.news[0].title").value("a1"))
@@ -790,7 +791,7 @@ class BrandsControllerTest {
                 validArticle("first-day", "2025-12-18T12:00:00Z"),
                 validArticle("much-too-old", "2024-06-01T00:00:00Z"))));
 
-        mvc.perform(get("/brands/samsung").param("domainLanguage", "fr"))
+        mvc.perform(get("/brands/samsung").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.news.length()").value(1))
                 .andExpect(jsonPath("$.news[0].title").value("first-day"));
@@ -803,7 +804,7 @@ class BrandsControllerTest {
                 companiesWithSamsungNews(validArticle("a1", "2026-12-15T08:30:00Z"))));
 
         for (MockMvc each : List.of(mockMvc, mvc)) {
-            each.perform(get("/brands/philips").param("domainLanguage", "fr"))
+            each.perform(get("/brands/philips").param("edition", "fr-FR"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.news").isArray())
                     .andExpect(jsonPath("$.news.length()").value(0));
@@ -823,7 +824,7 @@ class BrandsControllerTest {
                 news("kept", "https://www.example.fr/kept", "2026-12-10T10:00:00Z", "2026-12-11T10:00:00Z")))
                 .when(brandService).news("SAMSUNG");
 
-        mockMvc(brandService).perform(get("/brands/samsung").param("domainLanguage", "fr"))
+        mockMvc(brandService).perform(get("/brands/samsung").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.news.length()").value(1))
                 .andExpect(jsonPath("$.news[0].title").value("kept"));
@@ -868,11 +869,10 @@ class BrandsControllerTest {
         when(brandScoreService.scores("wine-cooler")).thenReturn(Optional.of(new VerticalBrandScores("wine-cooler", 8,
                 12.0, 1, List.of(new BrandScore("LIEBHERR", 8, 12.0, 1, List.of("LIEBHERR"))))));
 
-        String pageCache = mockMvc.perform(get("/brands/philips").param("domainLanguage", "fr"))
+        String pageCache = mockMvc.perform(get("/brands/philips").param("edition", "fr-FR"))
                 .andReturn().getResponse().getHeader("Cache-Control");
-        String body = mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
+        String body = mockMvc.perform(get("/brands/slugs").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(header().string("Cache-Control", pageCache))
                 .andReturn().getResponse().getContentAsString();
 
@@ -888,7 +888,7 @@ class BrandsControllerTest {
         for (int i = 0; i < listed.length(); i++) {
             JSONObject brand = listed.getJSONObject(i);
             listedSlugs.add(brand.getString("slug"));
-            mockMvc.perform(get("/brands/" + brand.getString("slug")).param("domainLanguage", "fr"))
+            mockMvc.perform(get("/brands/" + brand.getString("slug")).param("edition", "fr-FR"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.slug").value(brand.getString("slug")))
                     .andExpect(jsonPath("$.name").value(brand.getString("name")));
@@ -897,12 +897,12 @@ class BrandsControllerTest {
             for (BrandScore score : brandScoreService.scores(vertical).orElseThrow().brands()) {
                 String slug = BrandPageService.slug(score.brandName());
                 if (!slug.isEmpty() && !listedSlugs.contains(slug)) {
-                    mockMvc.perform(get("/brands/" + slug).param("domainLanguage", "fr"))
+                    mockMvc.perform(get("/brands/" + slug).param("edition", "fr-FR"))
                             .andExpect(status().isNotFound());
                 }
             }
         }
-        mockMvc.perform(get("/brands/liebherr").param("domainLanguage", "fr")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/brands/liebherr").param("edition", "fr-FR")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -911,13 +911,13 @@ class BrandsControllerTest {
                 List.of(new BrandScore("Hotpoint Ariston", 8, 10.6, 1, List.of("Hotpoint Ariston")),
                         new BrandScore("HOTPOINT/ARISTON", 6, 9.8, 2, List.of("HOTPOINT/ARISTON"))))));
 
-        mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/slugs").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 // bosch, brandt, continental-edison, hotpoint-ariston (once), philips, proline, samsung
                 .andExpect(jsonPath("$.length()").value(7))
                 .andExpect(jsonPath("$[3].slug").value("hotpoint-ariston"))
                 .andExpect(jsonPath("$[3].name").value("HOTPOINT/ARISTON"));
-        mockMvc.perform(get("/brands/hotpoint-ariston").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/hotpoint-ariston").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("HOTPOINT/ARISTON"));
     }
@@ -927,7 +927,7 @@ class BrandsControllerTest {
         when(brandScoreService.scores("tv")).thenReturn(Optional.empty());
         when(brandScoreService.scores("oven")).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/brands/slugs").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands/slugs").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -958,10 +958,10 @@ class BrandsControllerTest {
                     .isEqualTo(Optional.ofNullable(entry.getValue()));
         }
         for (String slug : List.of("samsung", "continental-edison", "bosch", "proline")) {
-            mockMvc.perform(get("/brands/" + slug).param("domainLanguage", "fr")).andExpect(status().isOk());
+            mockMvc.perform(get("/brands/" + slug).param("edition", "fr-FR")).andExpect(status().isOk());
         }
         for (String slug : List.of("liebherr", "acme")) {
-            mockMvc.perform(get("/brands/" + slug).param("domainLanguage", "fr")).andExpect(status().isNotFound());
+            mockMvc.perform(get("/brands/" + slug).param("edition", "fr-FR")).andExpect(status().isNotFound());
         }
     }
 
@@ -995,9 +995,8 @@ class BrandsControllerTest {
 
     @Test
     void ranking_listsOnlyRankedBrandsWithSlug() throws Exception {
-        mockMvc.perform(get("/brands").param("verticalId", "tv").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands").param("verticalId", "tv").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(jsonPath("$.verticalId").value("tv"))
                 .andExpect(jsonPath("$.verticalName").value("Téléviseurs"))
                 .andExpect(jsonPath("$.ratedProductCount").value(63))
@@ -1015,11 +1014,11 @@ class BrandsControllerTest {
 
     @Test
     void ranking_unknownOrDisabledVertical_is404_missingVertical_is400() throws Exception {
-        mockMvc.perform(get("/brands").param("verticalId", "unknown").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands").param("verticalId", "unknown").param("edition", "fr-FR"))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/brands").param("verticalId", "wine-cooler").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/brands").param("verticalId", "wine-cooler").param("edition", "fr-FR"))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/brands").param("domainLanguage", "fr")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/brands").param("edition", "fr-FR")).andExpect(status().isBadRequest());
     }
 
     @Test

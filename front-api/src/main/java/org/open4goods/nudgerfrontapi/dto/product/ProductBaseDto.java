@@ -1,5 +1,6 @@
 package org.open4goods.nudgerfrontapi.dto.product;
 
+import java.util.Map;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -38,6 +39,12 @@ public record ProductBaseDto(
         @Schema(description = "Whether the product page may be indexed by search engines: the product has a fresh offer or an ImpactScore of the vertical's current methodology, the rule of the product sitemap. Otherwise the page is served noindex, follow.",
                 example = "true")
         boolean indexable,
+        @Schema(description = "Absolute URLs of this page in the editions where it exists and is indexable, by edition "
+                + "tag, this page included (hreflang). Absent when no other edition has it.",
+                example = "{\"fr-FR\": \"https://site.example/televiseurs/tv-55\", \"de-AT\": \"https://site.example.at/fernseher/tv-55\"}",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        Map<String, String> alternates,
         @Schema(description = "Pages of the same product under several GTINs and their master page, when the vertical "
                 + "enables the canonical to the master page. A page that is not the master points its rel=canonical "
                 + "to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a "

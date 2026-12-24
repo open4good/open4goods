@@ -6,12 +6,14 @@ import type {
   VerticalConfigFullDto,
 } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Categories service for handling category-related API calls
  */
 export const useCategoriesService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -37,7 +39,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
    */
   const getCategories = async (): Promise<VerticalConfigDto[]> => {
     try {
-      return await resolveApi().categories1({ domainLanguage })
+      return await resolveApi().categories1({ edition })
     } catch (error) {
       console.error('Error fetching categories:', error)
       throw error
@@ -53,7 +55,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
     categoryId: string
   ): Promise<VerticalConfigFullDto> => {
     try {
-      return await resolveApi().category({ categoryId, domainLanguage })
+      return await resolveApi().category({ categoryId, edition })
     } catch (error) {
       console.error('Error fetching category detail:', error)
       throw error
@@ -69,7 +71,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
     categoryId: string
   ): Promise<ImpactScoreStatsDto> => {
     try {
-      return await resolveApi().impactScoreStats({ categoryId, domainLanguage })
+      return await resolveApi().impactScoreStats({ categoryId, edition })
     } catch (error) {
       console.error('Error fetching ImpactScore stats:', error)
       throw error
@@ -90,7 +92,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
   } = {}): Promise<CategoryNavigationDto> => {
     try {
       return await resolveApi().navigation({
-        domainLanguage,
+        edition,
         googleCategoryId,
         path,
       })

@@ -16,12 +16,14 @@ The integration follows the pattern: **Service → Server Route → Composable �
 import { CategoriesApi } from '..'
 import type { VerticalConfigDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Categories service for handling category-related API calls
  */
 export const useCategoriesService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -50,7 +52,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
     onlyEnabled?: boolean
   ): Promise<VerticalConfigDto[]> => {
     try {
-      return await resolveApi().categories1({ domainLanguage, onlyEnabled })
+      return await resolveApi().categories1({ edition, onlyEnabled })
     } catch (error) {
       console.error('Error fetching categories:', error)
       throw error
@@ -66,7 +68,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
     categoryId: string
   ): Promise<VerticalConfigFullDto> => {
     try {
-      return await resolveApi().category({ categoryId, domainLanguage })
+      return await resolveApi().category({ categoryId, edition })
     } catch (error) {
       console.error(`Error fetching category ${categoryId}:`, error)
       throw error
@@ -80,7 +82,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
 **Key points:**
 
 - Inject `createBackendApiConfig()` for authentication
-- Required `domainLanguage` parameter
+- `domainLanguage` parameter, sent to front-api as the `edition` tag (`fr-FR`)
 - Server-side guard (throws error if called client-side)
 - Lazy API instantiation
 - Error handling with rethrow for upstream handlers

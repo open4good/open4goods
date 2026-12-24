@@ -2,13 +2,11 @@ package org.open4goods.nudgerfrontapi.service;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
-import org.open4goods.model.Localisable;
 import org.open4goods.model.priceevents.Event;
 import org.open4goods.nudgerfrontapi.config.properties.PriceRestitutionProperties;
 import org.open4goods.nudgerfrontapi.dto.event.CommercialEventDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,47 +26,19 @@ public class CommercialEventService {
      * Retrieve the commercial events configured for the requested domain
      * language.
      *
-     * @param domainLanguage requested language hint
+     * @param edition requested language hint
      * @return commercial events converted to DTOs
      */
-    public List<CommercialEventDto> commercialEvents(DomainLanguage domainLanguage) {
-        return resolveEvents(domainLanguage).stream()
+    public List<CommercialEventDto> commercialEvents(Edition edition) {
+        return resolveEvents(edition).stream()
                 .filter(Objects::nonNull)
                 .map(this::toDto)
                 .toList();
     }
 
-    private List<Event> resolveEvents(DomainLanguage domainLanguage) {
-        Localisable<String, List<Event>> localisable = priceRestitutionProperties.getEvents();
-        if (localisable == null || localisable.isEmpty()) {
-            return List.of();
-        }
-
-        List<Event> events = localisable.i18n(languageKey(domainLanguage));
-        if (events != null) {
-            return events;
-        }
-
-        if (domainLanguage != null) {
-            events = localisable.get(domainLanguage.name());
-            if (events != null) {
-                return events;
-            }
-        }
-
-        events = localisable.get("default");
-        if (events != null) {
-            return events;
-        }
-
-        Optional<List<Event>> firstNonNull = localisable.values().stream()
-                .filter(Objects::nonNull)
-                .findFirst();
-        return firstNonNull.orElse(List.of());
-    }
-
-    private String languageKey(DomainLanguage domainLanguage) {
-        return domainLanguage != null ? domainLanguage.languageTag() : null;
+    private List<Event> resolveEvents(Edition edition) {
+        List<Event> events = edition.localise(priceRestitutionProperties.getEvents());
+        return events == null ? List.of() : events;
     }
 
     private CommercialEventDto toDto(Event event) {

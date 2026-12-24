@@ -10,7 +10,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.InStock;
@@ -56,7 +56,7 @@ import org.springframework.util.StringUtils;
 @ConditionalOnProperty(prefix = "front.css", name = "enabled", havingValue = "true")
 public class CssEligibilityService {
 
-    private static final DomainLanguage LANGUAGE = DomainLanguage.fr;
+    private static final Edition LANGUAGE = Edition.FR_FR;
     private static final String IMAGES_PATH = "/images/";
     private static final String ICONS_PATH = "/icons/";
 
@@ -347,7 +347,7 @@ public class CssEligibilityService {
         if (values == null || values.isEmpty()) {
             return null;
         }
-        for (String key : ProductCanonicalUrl.languageKeys(LANGUAGE)) {
+        for (String key : LANGUAGE.keys()) {
             String value = values.get(key);
             if (StringUtils.hasText(value)) {
                 return value;

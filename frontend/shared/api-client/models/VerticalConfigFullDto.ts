@@ -317,6 +317,10 @@ export interface VerticalConfigFullDto {
    * Feature groups ordering attributes for UI rendering with localised labels.
    */
   featureGroups?: Array<FeatureGroupDto>
+  /**
+   * Absolute URLs of this page in the editions where it exists and is indexable, by edition tag, this page included (hreflang). Absent when no other edition has it.
+   */
+  alternates?: { [key: string]: string } | null
 }
 
 /**
@@ -497,6 +501,12 @@ export function VerticalConfigFullDtoFromJSONTyped(
       json['featureGroups'] == null
         ? undefined
         : (json['featureGroups'] as Array<any>).map(FeatureGroupDtoFromJSON),
+    alternates:
+      json['alternates'] === undefined
+        ? undefined
+        : json['alternates'] === null
+          ? null
+          : json['alternates'],
   }
 }
 
@@ -615,5 +625,6 @@ export function VerticalConfigFullDtoToJSONTyped(
       value['featureGroups'] == null
         ? undefined
         : (value['featureGroups'] as Array<any>).map(FeatureGroupDtoToJSON),
+    alternates: value['alternates'],
   }
 }

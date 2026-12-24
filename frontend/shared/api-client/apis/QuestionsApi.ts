@@ -55,13 +55,13 @@ export interface AnswerQuestionGrillRequest {
    */
   token: string
   /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: AnswerQuestionGrillDomainLanguageEnum
-  /**
    *
    */
   grillAnswersRequestDto: GrillAnswersRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: AnswerQuestionGrillEditionEnum
 }
 
 export interface GetQuestionPageRequest {
@@ -74,16 +74,12 @@ export interface GetQuestionPageRequest {
    */
   slug: string
   /**
-   * Language driving localisation of textual fields (French only for now).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetQuestionPageDomainLanguageEnum
+  edition?: GetQuestionPageEditionEnum
 }
 
 export interface ListQuestionPagesRequest {
-  /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: ListQuestionPagesDomainLanguageEnum
   /**
    * Vertical filter
    */
@@ -96,6 +92,10 @@ export interface ListQuestionPagesRequest {
    * Page size
    */
   size?: number
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ListQuestionPagesEditionEnum
 }
 
 export interface SimilarQuestionsRequest {
@@ -104,20 +104,20 @@ export interface SimilarQuestionsRequest {
    */
   q: string
   /**
-   * Language driving localisation of textual fields (French only for now).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: SimilarQuestionsDomainLanguageEnum
+  edition?: SimilarQuestionsEditionEnum
 }
 
 export interface SubmitQuestionRequest {
   /**
-   * Language driving localisation of textual fields (French only for now).
-   */
-  domainLanguage: SubmitQuestionDomainLanguageEnum
-  /**
    *
    */
   questionSubmitRequestDto: QuestionSubmitRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: SubmitQuestionEditionEnum
 }
 
 export interface TrackQuestionRequest {
@@ -126,9 +126,9 @@ export interface TrackQuestionRequest {
    */
   token: string
   /**
-   * Language driving localisation of textual fields (French only for now).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: TrackQuestionDomainLanguageEnum
+  edition?: TrackQuestionEditionEnum
 }
 
 /**
@@ -148,13 +148,6 @@ export class QuestionsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling answerQuestionGrill().'
-      )
-    }
-
     if (requestParameters['grillAnswersRequestDto'] == null) {
       throw new runtime.RequiredError(
         'grillAnswersRequestDto',
@@ -164,8 +157,8 @@ export class QuestionsApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -263,17 +256,10 @@ export class QuestionsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getQuestionPage().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -354,13 +340,6 @@ export class QuestionsApi extends runtime.BaseAPI {
   async listQuestionPagesRequestOpts(
     requestParameters: ListQuestionPagesRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling listQuestionPages().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['vertical'] != null) {
@@ -375,8 +354,8 @@ export class QuestionsApi extends runtime.BaseAPI {
       queryParameters['size'] = requestParameters['size']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -435,7 +414,7 @@ export class QuestionsApi extends runtime.BaseAPI {
    * List published questions
    */
   async listQuestionPages(
-    requestParameters: ListQuestionPagesRequest,
+    requestParameters: ListQuestionPagesRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<PageDtoQuestionSummaryDto> {
     const response = await this.listQuestionPagesRaw(
@@ -458,21 +437,14 @@ export class QuestionsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling similarQuestions().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['q'] != null) {
       queryParameters['q'] = requestParameters['q']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -547,13 +519,6 @@ export class QuestionsApi extends runtime.BaseAPI {
   async submitQuestionRequestOpts(
     requestParameters: SubmitQuestionRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling submitQuestion().'
-      )
-    }
-
     if (requestParameters['questionSubmitRequestDto'] == null) {
       throw new runtime.RequiredError(
         'questionSubmitRequestDto',
@@ -563,8 +528,8 @@ export class QuestionsApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -651,17 +616,10 @@ export class QuestionsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling trackQuestion().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -738,54 +696,54 @@ export class QuestionsApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const AnswerQuestionGrillDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const AnswerQuestionGrillEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type AnswerQuestionGrillDomainLanguageEnum =
-  (typeof AnswerQuestionGrillDomainLanguageEnum)[keyof typeof AnswerQuestionGrillDomainLanguageEnum]
+export type AnswerQuestionGrillEditionEnum =
+  (typeof AnswerQuestionGrillEditionEnum)[keyof typeof AnswerQuestionGrillEditionEnum]
 /**
  * @export
  */
-export const GetQuestionPageDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetQuestionPageEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetQuestionPageDomainLanguageEnum =
-  (typeof GetQuestionPageDomainLanguageEnum)[keyof typeof GetQuestionPageDomainLanguageEnum]
+export type GetQuestionPageEditionEnum =
+  (typeof GetQuestionPageEditionEnum)[keyof typeof GetQuestionPageEditionEnum]
 /**
  * @export
  */
-export const ListQuestionPagesDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ListQuestionPagesEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ListQuestionPagesDomainLanguageEnum =
-  (typeof ListQuestionPagesDomainLanguageEnum)[keyof typeof ListQuestionPagesDomainLanguageEnum]
+export type ListQuestionPagesEditionEnum =
+  (typeof ListQuestionPagesEditionEnum)[keyof typeof ListQuestionPagesEditionEnum]
 /**
  * @export
  */
-export const SimilarQuestionsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const SimilarQuestionsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SimilarQuestionsDomainLanguageEnum =
-  (typeof SimilarQuestionsDomainLanguageEnum)[keyof typeof SimilarQuestionsDomainLanguageEnum]
+export type SimilarQuestionsEditionEnum =
+  (typeof SimilarQuestionsEditionEnum)[keyof typeof SimilarQuestionsEditionEnum]
 /**
  * @export
  */
-export const SubmitQuestionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const SubmitQuestionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SubmitQuestionDomainLanguageEnum =
-  (typeof SubmitQuestionDomainLanguageEnum)[keyof typeof SubmitQuestionDomainLanguageEnum]
+export type SubmitQuestionEditionEnum =
+  (typeof SubmitQuestionEditionEnum)[keyof typeof SubmitQuestionEditionEnum]
 /**
  * @export
  */
-export const TrackQuestionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const TrackQuestionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type TrackQuestionDomainLanguageEnum =
-  (typeof TrackQuestionDomainLanguageEnum)[keyof typeof TrackQuestionDomainLanguageEnum]
+export type TrackQuestionEditionEnum =
+  (typeof TrackQuestionEditionEnum)[keyof typeof TrackQuestionEditionEnum]

@@ -35,9 +35,9 @@ export interface GetBrandRequest {
    */
   slug: string
   /**
-   * Language driving localisation of the category names and paths.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetBrandDomainLanguageEnum
+  edition?: GetBrandEditionEnum
 }
 
 export interface GetBrandRankingRequest {
@@ -46,16 +46,16 @@ export interface GetBrandRankingRequest {
    */
   verticalId: string
   /**
-   * Language driving localisation of the category names and paths.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetBrandRankingDomainLanguageEnum
+  edition?: GetBrandRankingEditionEnum
 }
 
 export interface GetBrandSlugsRequest {
   /**
-   * Language of the request; the list does not depend on it
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetBrandSlugsDomainLanguageEnum
+  edition?: GetBrandSlugsEditionEnum
 }
 
 /**
@@ -75,17 +75,10 @@ export class BrandsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getBrand().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -167,21 +160,14 @@ export class BrandsApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getBrandRanking().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['verticalId'] != null) {
       queryParameters['verticalId'] = requestParameters['verticalId']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -256,17 +242,10 @@ export class BrandsApi extends runtime.BaseAPI {
   async getBrandSlugsRequestOpts(
     requestParameters: GetBrandSlugsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getBrandSlugs().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -325,7 +304,7 @@ export class BrandsApi extends runtime.BaseAPI {
    * List the brands whose page is served
    */
   async getBrandSlugs(
-    requestParameters: GetBrandSlugsRequest,
+    requestParameters: GetBrandSlugsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<BrandSlugDto>> {
     const response = await this.getBrandSlugsRaw(
@@ -339,27 +318,27 @@ export class BrandsApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const GetBrandDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetBrandEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetBrandDomainLanguageEnum =
-  (typeof GetBrandDomainLanguageEnum)[keyof typeof GetBrandDomainLanguageEnum]
+export type GetBrandEditionEnum =
+  (typeof GetBrandEditionEnum)[keyof typeof GetBrandEditionEnum]
 /**
  * @export
  */
-export const GetBrandRankingDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetBrandRankingEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetBrandRankingDomainLanguageEnum =
-  (typeof GetBrandRankingDomainLanguageEnum)[keyof typeof GetBrandRankingDomainLanguageEnum]
+export type GetBrandRankingEditionEnum =
+  (typeof GetBrandRankingEditionEnum)[keyof typeof GetBrandRankingEditionEnum]
 /**
  * @export
  */
-export const GetBrandSlugsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetBrandSlugsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetBrandSlugsDomainLanguageEnum =
-  (typeof GetBrandSlugsDomainLanguageEnum)[keyof typeof GetBrandSlugsDomainLanguageEnum]
+export type GetBrandSlugsEditionEnum =
+  (typeof GetBrandSlugsEditionEnum)[keyof typeof GetBrandSlugsEditionEnum]

@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -25,7 +24,7 @@ import org.open4goods.nudgerfrontapi.dto.share.ShareExtractionDto;
 import org.open4goods.nudgerfrontapi.dto.share.ShareResolutionRequestDto;
 import org.open4goods.nudgerfrontapi.dto.share.ShareResolutionResponseDto;
 import org.open4goods.nudgerfrontapi.dto.share.ShareResolutionStatus;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.ProductMappingService;
 import org.open4goods.nudgerfrontapi.service.SearchService;
 import org.open4goods.nudgerfrontapi.service.SearchService.GlobalSearchHit;
@@ -73,10 +72,10 @@ public class ShareResolutionService {
      * Accept a share resolution request and start asynchronous processing.
      *
      * @param request        incoming payload
-     * @param domainLanguage localisation hint forwarded to downstream services
+     * @param edition localisation hint forwarded to downstream services
      * @return pending response containing the resolution token
      */
-    public ShareResolutionResponseDto createResolution(ShareResolutionRequestDto request, DomainLanguage domainLanguage) {
+    public ShareResolutionResponseDto createResolution(ShareResolutionRequestDto request, Edition edition) {
         validateRequest(request);
 
         Instant startedAt = clock.instant();
@@ -87,7 +86,7 @@ public class ShareResolutionService {
 
         store.save(pending, startedAt.plus(properties.getStoreTtl()));
 
-        executor.execute(() -> resolve(token, request, domainLanguage, startedAt));
+        executor.execute(() -> resolve(token, request, edition, startedAt));
 
         return pending;
     }
@@ -107,10 +106,10 @@ public class ShareResolutionService {
      *
      * @param token          resolution token
      * @param request        initial request payload
-     * @param domainLanguage localisation hint
+     * @param edition localisation hint
      * @param startedAt      creation timestamp
      */
-    private void resolve(String token, ShareResolutionRequestDto request, DomainLanguage domainLanguage,
+    private void resolve(String token, ShareResolutionRequestDto request, Edition edition,
             Instant startedAt) {
         try {
             Optional<ShareExtractionDto> extraction = extractionService.extract(request.url(), request.title(),
@@ -122,7 +121,7 @@ public class ShareResolutionService {
                 return;
             }
 
-            List<ShareCandidateDto> candidates = resolveCandidates(extraction.get(), domainLanguage);
+            List<ShareCandidateDto> candidates = resolveCandidates(extraction.get(), edition);
 
             Instant now = clock.instant();
             ShareResolutionStatus status = now.isAfter(startedAt.plus(properties.getResolutionWindow()))
@@ -170,18 +169,18 @@ public class ShareResolutionService {
      * Resolve candidates either directly from a GTIN or using a search query.
      *
      * @param extraction     extraction payload
-     * @param domainLanguage localisation hint
+     * @param edition localisation hint
      * @return ordered list of candidates limited by configuration
      */
-    private List<ShareCandidateDto> resolveCandidates(ShareExtractionDto extraction, DomainLanguage domainLanguage) {
+    private List<ShareCandidateDto> resolveCandidates(ShareExtractionDto extraction, Edition edition) {
         List<ShareCandidateDto> candidates = new ArrayList<>();
 
         if (StringUtils.hasText(extraction.gtin())) {
-            mapProductByGtin(extraction.gtin(), domainLanguage).ifPresent(candidates::add);
+            mapProductByGtin(extraction.gtin(), edition).ifPresent(candidates::add);
         }
 
         if (candidates.isEmpty() && StringUtils.hasText(extraction.query())) {
-            candidates.addAll(searchByQuery(extraction.query(), domainLanguage));
+            candidates.addAll(searchByQuery(extraction.query(), edition));
         }
 
         return candidates.stream()
@@ -193,14 +192,13 @@ public class ShareResolutionService {
      * Map a GTIN to a candidate using the repository and mapping service.
      *
      * @param gtin           extracted GTIN
-     * @param domainLanguage localisation hint
+     * @param edition localisation hint
      * @return optional candidate
      */
-    private Optional<ShareCandidateDto> mapProductByGtin(String gtin, DomainLanguage domainLanguage) {
+    private Optional<ShareCandidateDto> mapProductByGtin(String gtin, Edition edition) {
         try {
             long numericGtin = Long.parseLong(gtin);
-            ProductDto dto = productMappingService.getProduct(numericGtin,
-                    Locale.forLanguageTag(domainLanguage.languageTag()), null, domainLanguage);
+            ProductDto dto = productMappingService.getProduct(numericGtin, null, edition);
             return Optional.of(toCandidate(dto, null));
         } catch (InvalidAffiliationTokenException e) {
             LOGGER.warn("Invalid affiliation token while mapping GTIN {}: {}", gtin, e.getMessage());
@@ -220,11 +218,11 @@ public class ShareResolutionService {
      * {@link #toCandidate(ProductDto, Double)} again.</p>
      *
      * @param query          derived search query
-     * @param domainLanguage localisation hint
+     * @param edition localisation hint
      * @return candidates ordered by search score, vertical groups first, without confidence
      */
-    private List<ShareCandidateDto> searchByQuery(String query, DomainLanguage domainLanguage) {
-        GlobalSearchResult searchResult = searchService.globalSearch(query, domainLanguage, null, Sort.unsorted(), null);
+    private List<ShareCandidateDto> searchByQuery(String query, Edition edition) {
+        GlobalSearchResult searchResult = searchService.globalSearch(query, edition, null, Sort.unsorted(), null);
         List<ShareCandidateDto> mapped = new ArrayList<>();
 
         searchResult.verticalGroups().forEach(group -> group.results().stream()

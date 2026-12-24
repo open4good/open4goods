@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -26,7 +27,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.open4goods.commons.helper.GenericFileLogger;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroups;
@@ -256,13 +257,13 @@ public class SitemapGenerationService {
 	 * @param language language key of {@code namings.baseUrls}
 	 * @param verticalLastMods receives, per vertical id, the latest product {@code lastChange}
 	 * @return {@code true} when the file was written, {@code false} when the
-	 *         language has no domain language
+	 *         language has no edition
 	 * @throws IOException when the file cannot be written
 	 */
 	private boolean writeProductPages(String baseUrl, String language, Map<String, Date> verticalLastMods) throws IOException {
-		DomainLanguage domainLanguage = toDomainLanguage(language);
-		if (domainLanguage == null) {
-			LOGGER.error("No domain language for sitemap language '{}', product sitemap not generated", language);
+		Edition edition = toEdition(language);
+		if (edition == null) {
+			LOGGER.error("No edition for sitemap language '{}', product sitemap not generated", language);
 			return false;
 		}
 
@@ -286,7 +287,7 @@ public class SitemapGenerationService {
 					if (!ProductIndexability.isIndexable(product, vertical, now, MAX_OFFER_AGE)) {
 						continue;
 					}
-					String path = productPath(product, vertical, domainLanguage);
+					String path = productPath(product, vertical, edition);
 					if (path == null || !paths.add(path)) {
 						continue;
 					}
@@ -342,14 +343,14 @@ public class SitemapGenerationService {
 	 *
 	 * @param product        exported product
 	 * @param vertical       enabled vertical the product was exported from
-	 * @param domainLanguage domain language of the sitemap
+	 * @param edition        edition of the sitemap
 	 * @return canonical path starting with a slash, or {@code null}
 	 */
-	static String productPath(Product product, VerticalConfig vertical, DomainLanguage domainLanguage) {
+	static String productPath(Product product, VerticalConfig vertical, Edition edition) {
 		if (product == null || !vertical.getId().equals(product.getVertical())) {
 			return null;
 		}
-		String path = ProductCanonicalUrl.fullSlug(product, vertical, domainLanguage);
+		String path = ProductCanonicalUrl.fullSlug(product, vertical, edition);
 		if (path == null) {
 			return null;
 		}
@@ -360,26 +361,15 @@ public class SitemapGenerationService {
 	}
 
 	/**
-	 * Maps a {@code namings.baseUrls} key to the front-api domain language:
-	 * {@code fr} to {@link DomainLanguage#fr}, {@code en} and
-	 * {@code default} to {@link DomainLanguage#en}.
+	 * Maps a {@code namings.baseUrls} key to an edition, by its language ({@code fr}) or its tag ({@code fr-FR}).
 	 *
 	 * @param language language key
-	 * @return domain language, or {@code null} when none matches
+	 * @return edition, or {@code null} when none matches
 	 */
-	static DomainLanguage toDomainLanguage(String language) {
-		if (language == null) {
-			return null;
-		}
-		if (ProductCanonicalUrl.DEFAULT_LANGUAGE_KEY.equals(language)) {
-			return DomainLanguage.en;
-		}
-		for (DomainLanguage candidate : DomainLanguage.values()) {
-			if (candidate.name().equalsIgnoreCase(language) || candidate.languageTag().equalsIgnoreCase(language)) {
-				return candidate;
-			}
-		}
-		return null;
+	static Edition toEdition(String language) {
+		return Arrays.stream(Edition.values())
+				.filter(edition -> edition.language().equalsIgnoreCase(language) || edition.tag().equalsIgnoreCase(language))
+				.findFirst().orElse(null);
 	}
 
 	private AtomicLong registerProductUrlsGauge(String language) {

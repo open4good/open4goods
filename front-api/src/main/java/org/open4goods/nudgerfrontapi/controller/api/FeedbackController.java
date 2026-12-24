@@ -10,7 +10,8 @@ import org.open4goods.nudgerfrontapi.dto.feedback.FeedbackIssueType;
 import org.open4goods.nudgerfrontapi.dto.feedback.FeedbackSubmissionRequestDto;
 import org.open4goods.nudgerfrontapi.dto.feedback.FeedbackSubmissionResponseDto;
 import org.open4goods.nudgerfrontapi.dto.feedback.FeedbackVoteResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.nudgerfrontapi.service.EditionTexts;
 import org.open4goods.nudgerfrontapi.service.FeedbackService;
 import org.open4goods.nudgerfrontapi.service.FeedbackService.FeedbackSubmissionResult;
 import org.open4goods.nudgerfrontapi.utils.IpUtils;
@@ -33,7 +34,6 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -65,9 +65,9 @@ public class FeedbackController {
             summary = "Submit a feedback entry",
             description = "Verify hCaptcha token then create a GitHub issue representing the feedback.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     description = "Feedback payload to submit.",
@@ -75,8 +75,6 @@ public class FeedbackController {
                             schema = @Schema(implementation = FeedbackSubmissionRequestDto.class))),
             responses = {
                     @ApiResponse(responseCode = "201", description = "Feedback registered",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = FeedbackSubmissionResponseDto.class))),
                     @ApiResponse(responseCode = "400", description = "Captcha validation failed",
@@ -88,32 +86,29 @@ public class FeedbackController {
             }
     )
     public ResponseEntity<FeedbackSubmissionResponseDto> submitFeedback(@Valid @RequestBody FeedbackSubmissionRequestDto request,
-                                                                        @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+                                                                        @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
                                                                         HttpServletRequest httpRequest) {
         String clientIp = IpUtils.getIp(httpRequest);
         try {
             FeedbackSubmissionResult result = feedbackService.submitFeedback(request, clientIp);
             FeedbackSubmissionResponseDto body = new FeedbackSubmissionResponseDto(true, result.issueNumber(),
-                    result.issueUrl(), "Merci pour votre retour !");
+                    result.issueUrl(), EditionTexts.text(edition, "feedback.thanks"));
             return ResponseEntity.status(HttpStatus.CREATED)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         } catch (SecurityException e) {
             LOGGER.warn("Invalid captcha while submitting feedback: {}", e.getMessage());
             FeedbackSubmissionResponseDto body = new FeedbackSubmissionResponseDto(false, null, null,
-                    "Captcha invalide : " + e.getMessage());
+                    EditionTexts.text(edition, "feedback.captcha", e.getMessage()));
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         } catch (IOException e) {
             LOGGER.error("Failed to create feedback issue", e);
             FeedbackSubmissionResponseDto body = new FeedbackSubmissionResponseDto(false, null, null,
-                    "Une erreur interne est survenue lors de la création de l'issue.");
+                    EditionTexts.text(edition, "feedback.error"));
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         }
     }
@@ -126,14 +121,12 @@ public class FeedbackController {
                     @Parameter(name = "type", in = ParameterIn.QUERY, required = false,
                             description = "Optional filter on feedback type.",
                             schema = @Schema(implementation = FeedbackIssueType.class)),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Issues returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = FeedbackIssueDto.class)))),
                     @ApiResponse(responseCode = "502", description = "Upstream GitHub failure",
@@ -142,20 +135,18 @@ public class FeedbackController {
             }
     )
     public ResponseEntity<?> listIssues(@RequestParam(name = "type", required = false) FeedbackIssueType type,
-                                        @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+                                        @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         try {
             List<FeedbackIssueDto> issues = feedbackService.listIssues(type);
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(issues);
         } catch (IOException e) {
             LOGGER.error("Failed to list feedback issues", e);
             FeedbackErrorResponseDto body = new FeedbackErrorResponseDto(
-                    "Impossible de récupérer les issues GitHub pour le moment.");
+                    EditionTexts.text(edition, "feedback.list-error"));
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         }
     }
@@ -168,14 +159,12 @@ public class FeedbackController {
                     @Parameter(name = "issueId", in = ParameterIn.QUERY, required = true,
                             description = "GitHub issue number to vote for.",
                             schema = @Schema(type = "string", example = "128")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Vote accepted",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = FeedbackVoteResponseDto.class))),
                     @ApiResponse(responseCode = "403", description = "Voting not allowed on this issue",
@@ -187,28 +176,25 @@ public class FeedbackController {
             }
     )
     public ResponseEntity<?> vote(@RequestParam(name = "issueId") String issueId,
-                                  @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+                                  @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
                                   HttpServletRequest httpRequest) {
         String clientIp = IpUtils.getIp(httpRequest);
         try {
             FeedbackVoteResponseDto body = feedbackService.vote(issueId, clientIp);
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         } catch (VotingNotAllowedException ex) {
             LOGGER.warn("Voting not allowed for issue {}: {}", issueId, ex.getMessage());
             FeedbackErrorResponseDto body = new FeedbackErrorResponseDto(ex.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         } catch (VotingLimitExceededException ex) {
             LOGGER.warn("Vote limit reached for IP {}", clientIp);
             FeedbackErrorResponseDto body = new FeedbackErrorResponseDto(ex.getMessage());
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(body);
         }
     }

@@ -41,24 +41,24 @@ import {
 
 export interface ListIssuesRequest {
   /**
-   * Language driving localisation of textual fields (future use).
-   */
-  domainLanguage: ListIssuesDomainLanguageEnum
-  /**
    * Optional filter on feedback type.
    */
   type?: ListIssuesTypeEnum
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ListIssuesEditionEnum
 }
 
 export interface SubmitFeedbackRequest {
   /**
-   * Language driving localisation of textual fields (future use).
-   */
-  domainLanguage: SubmitFeedbackDomainLanguageEnum
-  /**
    * Feedback payload to submit.
    */
   feedbackSubmissionRequestDto: FeedbackSubmissionRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: SubmitFeedbackEditionEnum
 }
 
 export interface VoteRequest {
@@ -67,9 +67,9 @@ export interface VoteRequest {
    */
   issueId: string
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: VoteDomainLanguageEnum
+  edition?: VoteEditionEnum
 }
 
 /**
@@ -82,21 +82,14 @@ export class FeedbackApi extends runtime.BaseAPI {
   async listIssuesRequestOpts(
     requestParameters: ListIssuesRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling listIssues().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['type'] != null) {
       queryParameters['type'] = requestParameters['type']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -154,7 +147,7 @@ export class FeedbackApi extends runtime.BaseAPI {
    * List feedback issues
    */
   async listIssues(
-    requestParameters: ListIssuesRequest,
+    requestParameters: ListIssuesRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<FeedbackIssueDto>> {
     const response = await this.listIssuesRaw(requestParameters, initOverrides)
@@ -167,13 +160,6 @@ export class FeedbackApi extends runtime.BaseAPI {
   async submitFeedbackRequestOpts(
     requestParameters: SubmitFeedbackRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling submitFeedback().'
-      )
-    }
-
     if (requestParameters['feedbackSubmissionRequestDto'] == null) {
       throw new runtime.RequiredError(
         'feedbackSubmissionRequestDto',
@@ -183,8 +169,8 @@ export class FeedbackApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -271,21 +257,14 @@ export class FeedbackApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling vote().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['issueId'] != null) {
       queryParameters['issueId'] = requestParameters['issueId']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -354,15 +333,6 @@ export class FeedbackApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const ListIssuesDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ListIssuesDomainLanguageEnum =
-  (typeof ListIssuesDomainLanguageEnum)[keyof typeof ListIssuesDomainLanguageEnum]
-/**
- * @export
- */
 export const ListIssuesTypeEnum = {
   Idea: 'IDEA',
   Bug: 'BUG',
@@ -372,18 +342,27 @@ export type ListIssuesTypeEnum =
 /**
  * @export
  */
-export const SubmitFeedbackDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ListIssuesEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SubmitFeedbackDomainLanguageEnum =
-  (typeof SubmitFeedbackDomainLanguageEnum)[keyof typeof SubmitFeedbackDomainLanguageEnum]
+export type ListIssuesEditionEnum =
+  (typeof ListIssuesEditionEnum)[keyof typeof ListIssuesEditionEnum]
 /**
  * @export
  */
-export const VoteDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const SubmitFeedbackEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type VoteDomainLanguageEnum =
-  (typeof VoteDomainLanguageEnum)[keyof typeof VoteDomainLanguageEnum]
+export type SubmitFeedbackEditionEnum =
+  (typeof SubmitFeedbackEditionEnum)[keyof typeof SubmitFeedbackEditionEnum]
+/**
+ * @export
+ */
+export const VoteEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
+} as const
+export type VoteEditionEnum =
+  (typeof VoteEditionEnum)[keyof typeof VoteEditionEnum]

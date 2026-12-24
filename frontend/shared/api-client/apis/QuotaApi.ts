@@ -30,9 +30,9 @@ export interface GetQuotaStatusRequest {
    */
   category: IpQuotaCategory
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetQuotaStatusDomainLanguageEnum
+  edition?: GetQuotaStatusEditionEnum
 }
 
 /**
@@ -52,17 +52,10 @@ export class QuotaApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getQuotaStatus().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -139,9 +132,9 @@ export class QuotaApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const GetQuotaStatusDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetQuotaStatusEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetQuotaStatusDomainLanguageEnum =
-  (typeof GetQuotaStatusDomainLanguageEnum)[keyof typeof GetQuotaStatusDomainLanguageEnum]
+export type GetQuotaStatusEditionEnum =
+  (typeof GetQuotaStatusEditionEnum)[keyof typeof GetQuotaStatusEditionEnum]

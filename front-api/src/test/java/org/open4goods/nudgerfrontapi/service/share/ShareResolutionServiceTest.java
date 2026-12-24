@@ -15,7 +15,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.config.properties.ShareResolutionProperties;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDto;
 import org.open4goods.nudgerfrontapi.dto.share.ShareCandidateDto;
@@ -71,11 +71,11 @@ class ShareResolutionServiceTest {
                         hit("washing-machine", 3L, "middle", 50.0)))),
                 List.of(hit(null, 4L, "no-vertical", 230.0)),
                 1, 1, 0, 20, null);
-        when(searchService.globalSearch(eq(QUERY), eq(DomainLanguage.fr), isNull(), any(Sort.class), isNull()))
+        when(searchService.globalSearch(eq(QUERY), eq(Edition.FR_FR), isNull(), any(Sort.class), isNull()))
                 .thenReturn(result);
 
         ShareResolutionResponseDto pending = service.createResolution(
-                new ShareResolutionRequestDto(SHARED_URL, "Lave-linge Electrolux", null), DomainLanguage.fr);
+                new ShareResolutionRequestDto(SHARED_URL, "Lave-linge Electrolux", null), Edition.FR_FR);
         ShareResolutionResponseDto resolved = service.getResolution(pending.token()).orElseThrow();
 
         assertThat(resolved.status()).isEqualTo(ShareResolutionStatus.RESOLVED);

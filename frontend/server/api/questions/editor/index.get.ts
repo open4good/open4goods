@@ -14,7 +14,7 @@ const isPendingQuestionStatus = (
 ): value is ListPendingQuestionsStatusEnum => STATUSES.has(value)
 
 export default defineEventHandler(async event => {
-  const { api, domainLanguage } = createQuestionsEditorContext(event)
+  const { api, edition } = createQuestionsEditorContext(event)
   const query = getQuery(event)
   const page = Number(query.page ?? 0)
   const size = Number(query.size ?? 20)
@@ -24,7 +24,7 @@ export default defineEventHandler(async event => {
   }
   return callQuestionsBackend('questions:editor:list', () =>
     api.listPendingQuestions({
-      domainLanguage,
+      edition,
       page: Number.isFinite(page) ? page : 0,
       size: Number.isFinite(size) ? size : 20,
       status,

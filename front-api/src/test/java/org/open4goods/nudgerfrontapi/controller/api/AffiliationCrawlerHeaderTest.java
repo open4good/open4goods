@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.nudgerfrontapi.config.SharedTokenFilter;
+import org.open4goods.nudgerfrontapi.config.EditionWebConfig;
 import org.open4goods.nudgerfrontapi.config.WebSecurityConfig;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationClickRefProperties;
 import org.open4goods.nudgerfrontapi.config.properties.SecurityProperties;
@@ -113,15 +114,14 @@ class AffiliationCrawlerHeaderTest {
     void machineTokenCallWithTheHeaderShouldBeRedirectedWithoutAnyRecordNorClickRef(String method) throws Exception {
         mockMvc.perform(redirect(method)
                 .param("token", token)
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header("X-Shared-Token", SHARED_TOKEN)
                 .header(AffiliationController.CRAWLER_HEADER, " Storebot-Google ")
                 .header(AffiliationController.ORIGIN_HEADER, "/fours/four-encastrable")
                 .header(AffiliationController.CONTENT_HEADER, "/blog/choisir-un-four"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.LOCATION, AWIN_URL))
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(header().string("X-Locale", "fr"));
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"));
 
         verify(clicks, never()).save(any());
         verify(votes, never()).save(any());
@@ -133,7 +133,7 @@ class AffiliationCrawlerHeaderTest {
     void invalidTokenShouldStillBeABadRequestForACrawler(String method) throws Exception {
         mockMvc.perform(redirect(method)
                 .param("token", "broken")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header("X-Shared-Token", SHARED_TOKEN)
                 .header(AffiliationController.CRAWLER_HEADER, "Storebot-Google"))
                 .andExpect(status().isBadRequest())
@@ -188,7 +188,7 @@ class AffiliationCrawlerHeaderTest {
 
     /** Click and vote recorded, click reference of the network added: the redirect is counted as today. */
     private void assertCounted(MockHttpServletRequestBuilder request) throws Exception {
-        String location = mockMvc.perform(request.param("token", token).param("domainLanguage", "fr"))
+        String location = mockMvc.perform(request.param("token", token).param("edition", "fr-FR"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andReturn().getResponse().getHeader(HttpHeaders.LOCATION);
@@ -202,7 +202,7 @@ class AffiliationCrawlerHeaderTest {
     @EnableWebMvc
     @EnableConfigurationProperties(SecurityProperties.class)
     @Import({ WebSecurityConfig.class, SharedTokenFilter.class, AffiliationController.class,
-            GlobalExceptionHandler.class })
+            GlobalExceptionHandler.class, EditionWebConfig.class })
     static class TestConfig {
 
         @Bean

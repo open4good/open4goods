@@ -57,7 +57,6 @@ models/CommercialEvent.ts
 models/ContactDetails.ts
 models/ContactRequestDto.ts
 models/ContactResponseDto.ts
-models/CssDryRunReport.ts
 models/DescriptionsAggregationConfig.ts
 models/EprelFeatureReferential.ts
 models/EtimFeatureReferential.ts
@@ -82,7 +81,6 @@ models/GrillAnswerDto.ts
 models/GrillAnswersRequestDto.ts
 models/GrillQuestionDto.ts
 models/IcecatFeatureReferential.ts
-models/ImageReport.ts
 models/ImpactScoreAuditCriterionDto.ts
 models/ImpactScoreAuditDto.ts
 models/ImpactScoreAuditSourceDto.ts
@@ -198,7 +196,6 @@ models/TeamProperties.ts
 models/UploadedLabel.ts
 models/VerticalConfigDto.ts
 models/VerticalConfigFullDto.ts
-models/VerticalReport.ts
 models/VerticalStatsDto.ts
 models/VerticalSubCategoryDto.ts
 models/VerticalSubCategoryHeroBlockDto.ts

@@ -14,6 +14,8 @@ import org.open4goods.model.vertical.ScoringAggregationConfig;
 import org.open4goods.model.vertical.WikiPageConfig;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolConfigDto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -115,6 +117,12 @@ public record VerticalConfigFullDto(
         @Schema(description = "Scoring aggregation configuration.")
         ScoringAggregationConfig scoringAggregationConfig,
         @Schema(description = "Feature groups ordering attributes for UI rendering with localised labels.")
-        List<FeatureGroupDto> featureGroups
+        List<FeatureGroupDto> featureGroups,
+        @Schema(description = "Absolute URLs of this page in the editions where it exists and is indexable, by edition "
+                + "tag, this page included (hreflang). Absent when no other edition has it.",
+                example = "{\"fr-FR\": \"https://site.example/televiseurs\", \"de-AT\": \"https://site.example.at/fernseher\"}",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        Map<String, String> alternates
 ) {
 }

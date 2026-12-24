@@ -4,7 +4,7 @@ import org.open4goods.model.RolesConstants;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataDatasetDto;
 import org.open4goods.nudgerfrontapi.dto.opendata.OpenDataOverviewDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.OpenDataMappingService;
 import java.util.List;
 
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -49,24 +48,21 @@ public class OpenDataController {
             summary = "Get OpenData overview",
             description = "Return aggregated metadata about the available GTIN and ISBN datasets.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Overview returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = OpenDataOverviewDto.class))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
-    public ResponseEntity<OpenDataOverviewDto> overview(@RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        OpenDataOverviewDto body = openDataFrontService.overview(domainLanguage);
+    public ResponseEntity<OpenDataOverviewDto> overview(@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        OpenDataOverviewDto body = openDataFrontService.overview(edition);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", openDataFrontService.resolvedLocaleTag(domainLanguage))
                 .body(body);
     }
 
@@ -75,24 +71,21 @@ public class OpenDataController {
             summary = "Get GTIN dataset metadata",
             description = "Return metadata describing the GTIN OpenData export.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Dataset returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = OpenDataDatasetDto.class))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
-    public ResponseEntity<OpenDataDatasetDto> gtin(@RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        OpenDataDatasetDto body = openDataFrontService.gtin(domainLanguage);
+    public ResponseEntity<OpenDataDatasetDto> gtin(@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        OpenDataDatasetDto body = openDataFrontService.gtin(edition);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", openDataFrontService.resolvedLocaleTag(domainLanguage))
                 .body(body);
     }
 
@@ -101,24 +94,21 @@ public class OpenDataController {
             summary = "Get ISBN dataset metadata",
             description = "Return metadata describing the ISBN OpenData export.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Dataset returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = OpenDataDatasetDto.class))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
-    public ResponseEntity<OpenDataDatasetDto> isbn(@RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        OpenDataDatasetDto body = openDataFrontService.isbn(domainLanguage);
+    public ResponseEntity<OpenDataDatasetDto> isbn(@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        OpenDataDatasetDto body = openDataFrontService.isbn(edition);
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", openDataFrontService.resolvedLocaleTag(domainLanguage))
                 .body(body);
     }
 
@@ -128,25 +118,22 @@ public class OpenDataController {
             description = "Return the impact datasets (one per vertical) listed in the published manifest. Empty "
                     + "while the manifest is not configured or not readable.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Datasets returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = OpenDataDatasetDto.class)))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
     public ResponseEntity<List<OpenDataDatasetDto>> impactDatasets(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", openDataFrontService.resolvedLocaleTag(domainLanguage))
-                .body(openDataFrontService.impactDatasets(domainLanguage));
+                .body(openDataFrontService.impactDatasets(edition));
     }
 
     @GetMapping("/impact/{vertical}")
@@ -157,14 +144,12 @@ public class OpenDataController {
                     @Parameter(name = "vertical", in = ParameterIn.PATH, required = true,
                             description = "Vertical identifier, without the impact- prefix.",
                             schema = @Schema(type = "string", example = "dishwasher")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Dataset returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for textual payloads.",
-                                    schema = @Schema(type = "string", example = "fr-FR")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = OpenDataDatasetDto.class))),
                     @ApiResponse(responseCode = "404", description = "No impact dataset for this vertical"),
@@ -173,11 +158,10 @@ public class OpenDataController {
     )
     public ResponseEntity<OpenDataDatasetDto> impactDataset(
             @PathVariable("vertical") @Pattern(regexp = "[a-z0-9][a-z0-9-]*") String vertical,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        return openDataFrontService.impactDataset(domainLanguage, vertical)
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        return openDataFrontService.impactDataset(edition, vertical)
                 .map(body -> ResponseEntity.ok()
                         .cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                        .header("X-Locale", openDataFrontService.resolvedLocaleTag(domainLanguage))
                         .body(body))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

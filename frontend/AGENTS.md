@@ -551,14 +551,15 @@ list state, and a guide without title falls back on `humanizeSlug`.
   `trackingPlacement` provides it to its offer lines (`useOfferPlacement`): `product-redirect` and `affiliate-click`
   carry `placement = top-rated-inset` instead of `price-row`.
 
-## DomainLanguage injection
+## Edition injection
 
 Every downstream call should be wrapped in a thin service that:
 
 1. Injects the runtime configuration with `createBackendApiConfig()` so the
    `X-Shared-Token` header is always present.
-2. Accepts the caller's domain language (`'en' | 'fr'`) and forwards it to the
-   backend.
+2. Accepts the caller's domain language and sends the matching `edition` tag
+   (`getNuxtLocaleForDomainLanguage`, `fr-FR`) to the backend. front-api no longer
+   declares `domainLanguage` (GOU-4376).
 3. Lazily instantiates the generated API so the client only exists on the
    server (or in Vitest) and can be reused across calls.
 4. Guards against accidental client-side usage to keep secrets such as

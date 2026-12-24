@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.service;
 import java.util.List;
 import java.util.Objects;
 
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
 import org.open4goods.model.product.ProductDuplicateGroup;
@@ -35,18 +35,18 @@ public class ProductDuplicateGroupService {
      *
      * @param product        product of the page
      * @param vConfig        the product's vertical, {@code null} when unknown
-     * @param domainLanguage domain language of the site
+     * @param edition edition of the site
      * @return the group, or {@code null} when none applies
      */
-    public ProductDuplicateGroupDto map(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage) {
+    public ProductDuplicateGroupDto map(Product product, VerticalConfig vConfig, Edition edition) {
         ProductDuplicateGroup group = ProductDuplicateGroups.activeGroup(product);
         if (group == null || !ProductDuplicateGroups.isEnabled(vConfig, properties.getEnabledVerticals())) {
             return null;
         }
         boolean master = group.getMasterId().equals(product.getId());
         String masterFullSlug = master
-                ? ProductCanonicalUrl.fullSlug(product, vConfig, domainLanguage)
-                : ProductCanonicalUrl.fullSlugOfSlugs(group.getMasterUrl(), vConfig, domainLanguage);
+                ? ProductCanonicalUrl.fullSlug(product, vConfig, edition)
+                : ProductCanonicalUrl.fullSlugOfSlugs(group.getMasterUrl(), vConfig, edition);
         if (masterFullSlug == null) {
             return null;
         }

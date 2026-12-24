@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
         + "category, strong and weak criteria, yearly energy use, repairability, warranty, best price against the "
         + "category median, usage advice). Absent when the vertical flag is off or fewer than 4 facts are known.")
 public record ProductFactualSummaryDto(
-        @Schema(description = "Plain text of 80 to 150 words, one sentence per fact, in the requested language",
+        @Schema(description = "Plain text of 80 to 150 words, one sentence per fact, in the language of the edition",
                 example = "Avec un ImpactScore de 13,3/20, ce téléviseur se classe 707e sur 2 133 téléviseurs notés.")
         String text,
         @Schema(description = "Number of product facts in the text (the usage advice is not a fact), at least 4",

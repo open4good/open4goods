@@ -94,6 +94,10 @@ export interface ProductBaseDto {
    */
   indexable?: boolean
   /**
+   * Absolute URLs of this page in the editions where it exists and is indexable, by edition tag, this page included (hreflang). Absent when no other edition has it.
+   */
+  alternates?: { [key: string]: string } | null
+  /**
    * Pages of the same product under several GTINs and their master page, when the vertical enables the canonical to the master page. A page that is not the master points its rel=canonical to masterFullSlug and is not noindex, whatever indexable says. Absent otherwise, so that a vertical without masterCanonical serves the same page as before.
    */
   duplicateGroup?: ProductDuplicateGroupDto
@@ -154,6 +158,12 @@ export function ProductBaseDtoFromJSONTyped(
           ? null
           : json['ecoscoreValue'],
     indexable: json['indexable'] == null ? undefined : json['indexable'],
+    alternates:
+      json['alternates'] === undefined
+        ? undefined
+        : json['alternates'] === null
+          ? null
+          : json['alternates'],
     duplicateGroup:
       json['duplicateGroup'] == null
         ? undefined
@@ -190,6 +200,7 @@ export function ProductBaseDtoToJSONTyped(
     bestName: value['bestName'],
     ecoscoreValue: value['ecoscoreValue'],
     indexable: value['indexable'],
+    alternates: value['alternates'],
     duplicateGroup: ProductDuplicateGroupDtoToJSON(value['duplicateGroup']),
   }
 }

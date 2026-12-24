@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.nudgerfrontapi.dto.contact.ContactRequestDto;
 import org.open4goods.nudgerfrontapi.dto.contact.ContactResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.ContactService;
 import org.open4goods.nudgerfrontapi.utils.IpUtils;
 import org.slf4j.Logger;
@@ -52,9 +52,9 @@ public class ContactController {
             summary = "Submit a contact message",
             description = "Verify captcha token and forward the message to the support mailbox. Supports optional template identifiers to prefill the subject and body.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields (future use).",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     description = "Contact message payload.",
@@ -73,25 +73,22 @@ public class ContactController {
             }
     )
     public ResponseEntity<ContactResponseDto> submit(@Valid @RequestBody ContactRequestDto request,
-                                                     @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage,
+                                                     @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition,
                                                      HttpServletRequest httpRequest) {
         try {
-            contactService.submit(request, IpUtils.getIp(httpRequest), domainLanguage);
+            contactService.submit(request, IpUtils.getIp(httpRequest), edition);
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(new ContactResponseDto(true));
         } catch (SecurityException e) {
         	LOGGER.warn("Security exception while sending email",e);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(new ContactResponseDto(false));
         } catch (Exception e) {
         	LOGGER.warn("Exception while sending email",e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .cacheControl(CacheControl.noCache())
-                    .header("X-Locale", domainLanguage.languageTag())
                     .body(new ContactResponseDto(false));
         }
     }
