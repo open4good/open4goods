@@ -103,7 +103,8 @@
   place keeps the measured height of the first step at each width, to measure again when that step changes. `in-page`
   also takes away the height and slide animations between steps, and keeps the former products, greyed, during a new
   search: what moves more than 500 ms after a click counts in the CLS (GOU-5062, `tests/ci/home-assistant.spec.ts`).
-  `VWindow` ignores `transition`: set it on `VWindowItem`. The
+  `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the former step in the flow for a few
+  frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
   highlights show once (`#home-promises`), with `v2` (no emoji, texts of `home.promises`). Flag off, the page is the
   previous one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
   (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>`
@@ -336,8 +337,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
   its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
-  when the CLS goes over 0.1 up to the products of a slow search, when the focus is not on the question after
-  "Réessayer", or when Enter or Space does not choose a category (GOU-5087).
+  when the CLS goes over 0.1 up to the products of a slow search, when two steps show in the same frame (GOU-5113),
+  when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category
+  (GOU-5087).
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the

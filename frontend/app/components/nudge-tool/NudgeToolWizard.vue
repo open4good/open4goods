@@ -15,6 +15,7 @@
         'nudge-wizard--category': isCategoryStep,
         'nudge-wizard--compact': compact,
         'nudge-wizard--reduced-motion': shouldReduceMotion,
+        'nudge-wizard--in-page': inPage,
       },
     ]"
     :style="{
@@ -1606,6 +1607,13 @@ const cornerIconDimensions = computed(() => {
 
 .nudge-wizard--reduced-motion {
   transition: none;
+}
+
+/* Without animation, Vue still shows the former step for a few frames, in the flow above the new one (GOU-5113). */
+.nudge-wizard--in-page
+  .nudge-wizard__window
+  :deep(.v-window-item:not(.v-window-item--active)) {
+  display: none;
 }
 
 .nudge-wizard--compact {

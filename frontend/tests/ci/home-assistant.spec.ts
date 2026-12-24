@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 /**
  * Assistant of the home page (GOU-5062): the page does not move on the way to the products, and the keyboard focus is
- * not lost after "Réessayer". A category is chosen with the keyboard too (GOU-5087). Only a browser shows them.
+ * not lost after "Réessayer". A category is chosen with the keyboard too (GOU-5087). Two steps never show at once, one
+ * above the other (GOU-5113). Only a browser shows them.
  */
 const openAssistant = async (page: Page) => {
   await page.goto('/', { waitUntil: 'networkidle' })
@@ -23,6 +24,8 @@ for (const viewport of [
     test('the page keeps still up to the products, even with a slow search', async ({
       page,
     }) => {
+      // Every step in turn, and a slow search: up to 28 s on a loaded host.
+      test.setTimeout(60000)
       await page.addInitScript(() => {
         const shifts: { time: number; value: number }[] = []
         Object.assign(window, { __shifts: shifts })
@@ -36,6 +39,18 @@ for (const viewport of [
             }
           }
         }).observe({ type: 'layout-shift', buffered: true })
+
+        // Highest number of steps displayed in the same frame.
+        Object.assign(window, { __maxSteps: 0 })
+        const countSteps = () => {
+          const shown = [
+            ...document.querySelectorAll('#home-assistant .v-window-item'),
+          ].filter(item => item.getClientRects().length > 0).length
+          const state = window as unknown as { __maxSteps: number }
+          state.__maxSteps = Math.max(state.__maxSteps, shown)
+          requestAnimationFrame(countSteps)
+        }
+        requestAnimationFrame(countSteps)
       })
       const { assistant, category, title } = await openAssistant(page)
       await category.click()
@@ -46,6 +61,12 @@ for (const viewport of [
         await next.click()
         await page.waitForTimeout(700)
       }
+      await assistant.getByRole('button', { name: 'Précédent' }).click()
+      await expect(title).not.toHaveText('Neuf ou occasion ?')
+      await page.waitForTimeout(700)
+      await next.click()
+      await expect(title).toHaveText('Neuf ou occasion ?')
+      await page.waitForTimeout(700)
 
       // The answer comes long after the click, which excuses the shifts of the next 500 ms only.
       await page.route('**/api/products/cards', async route => {
@@ -88,6 +109,10 @@ for (const viewport of [
         return worst
       })
       expect(cls).toBeLessThanOrEqual(0.1)
+      const maxSteps = await page.evaluate(
+        () => (window as unknown as { __maxSteps: number }).__maxSteps
+      )
+      expect(maxSteps).toBe(1)
     })
 
     for (const key of ['Enter', 'Space']) {
