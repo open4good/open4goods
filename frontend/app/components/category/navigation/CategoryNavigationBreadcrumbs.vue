@@ -73,6 +73,8 @@ const props = withDefaults(
     ariaLabel: string
     variant?: 'inline' | 'pills'
     separator?: string
+    // The trail stops at the parent of the page (guides): its last item is a link, not the current page.
+    linkLast?: boolean
   }>(),
   {
     variant: 'inline',
@@ -89,9 +91,9 @@ const breadcrumbItems = computed<BreadcrumbRenderItem[]>(() => {
 
   return items.map((item, index) => {
     const rawLink = item.link?.trim()
-    const isLast = index === items.length - 1
+    const isCurrent = index === items.length - 1 && !props.linkLast
 
-    if (!rawLink || isLast) {
+    if (!rawLink || isCurrent) {
       return { title: item.title, type: 'current' }
     }
 

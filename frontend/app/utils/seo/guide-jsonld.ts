@@ -1,3 +1,6 @@
+import type { CategoryBreadcrumbItem } from '../category-breadcrumbs'
+import { buildCanonicalUrl } from './canonical'
+
 export interface GuideArticleJsonLdInput {
   url: string
   headline: string
@@ -37,3 +40,22 @@ export const buildGuideArticleJsonLd = (input: GuideArticleJsonLdInput) => {
     publisher: { '@id': `${input.origin}#organization` },
   }
 }
+
+/** schema.org `BreadcrumbList` of the trail a guide displays. */
+export const buildGuideBreadcrumbJsonLd = (
+  breadcrumbs: CategoryBreadcrumbItem[],
+  origin: string
+) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbs.map((crumb, index) => {
+    const item = crumb.link ? buildCanonicalUrl(crumb.link, origin) : null
+
+    return {
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.title,
+      ...(item ? { item } : {}),
+    }
+  }),
+})
