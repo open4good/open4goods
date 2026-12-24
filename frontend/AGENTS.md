@@ -129,6 +129,13 @@
   their root (GOU-4714, below). The group header wraps its link to a second line rather than overflowing the
   category title; whether it wraps depends on the length of the title, not on a width ("Ordinateurs portables" wraps
   at 390 px, not at 1440 px).
+- Address of a category (GOU-5082): the page and the `#state-` hash are the source of truth, and one gesture is one
+  history entry. `CategoryPage` reads them in one watcher and writes them in another, together; a filter only changes
+  its ref, never the route nor `pageNumber`. The default list (default view and sort, no filter) has an empty hash, and
+  a link without `sort` shows the default one. A state read from the address writes nothing; a refused sort (GOU-4871)
+  and the folded sections of the filters replace the entry. These writes carry `KEEP_SCROLL_STATE`, which
+  `app/router.options.ts` reads to stay in place; a pagination link goes back to the top. The server never sees the
+  hash: the pagination links get it after hydration.
 - Category and sub-category pages (DA phase 4, lot 4b, GOU-4714; the only render since GOU-4717): one-line `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
   `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
@@ -339,6 +346,11 @@ list state, and a guide without title falls back on `humanizeSlug`.
   sort bar, a CLS of 0.1 or more, or a `Hydration` console message; at 1366 px it checks the
   filters column and the view toggle. At 1024, 1400 and 1920 px it fails when the sort select is
   narrower than 200 px (130 px at 390 px) or leaves the toolbar (GOU-4706: shrunk to 47 px).
+- `tests/ci/category-history.spec.ts` (GOU-5082) opens a category at 390 px. It fails when opening it or coming back to
+  it grows `history.length`, when a filter, a sort or "clear the filters" adds more than one entry, when a pagination
+  link loses the filters, when "back" does not find the list, its page and its position, or when a `#state-` link is
+  rewritten. `page.goBack()` ignores the protection of Chrome against entries added without a gesture: only
+  `history.length` shows them.
 - `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, at 390 and 1440 px. It fails when the white banner, its h1 or the count
   of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
   when the category search stops filtering the grid, when its meta does not count the results ("1 résultat", "Aucun

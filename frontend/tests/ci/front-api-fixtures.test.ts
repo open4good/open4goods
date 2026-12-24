@@ -16,6 +16,8 @@ import {
   ProductCardSearchResponseDtoToJSON,
   ProductDtoFromJSON,
   ProductDtoToJSON,
+  ProductFieldOptionsResponseFromJSON,
+  ProductFieldOptionsResponseToJSON,
   ProductSearchResponseDtoFromJSON,
   ProductSearchResponseDtoToJSON,
   VerticalConfigDtoFromJSON,
@@ -84,6 +86,13 @@ const CODECS: Array<{ route: RegExp; decode: (body: unknown) => Json }> = [
     decode: roundTrip(
       ProductSearchResponseDtoFromJSON,
       ProductSearchResponseDtoToJSON
+    ),
+  },
+  {
+    route: /^\/products\/fields\/sortable\/[^/]+$/,
+    decode: roundTrip(
+      ProductFieldOptionsResponseFromJSON,
+      ProductFieldOptionsResponseToJSON
     ),
   },
   {

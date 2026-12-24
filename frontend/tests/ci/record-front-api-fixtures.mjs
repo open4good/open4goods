@@ -38,6 +38,12 @@ const ROUTES = [
     siteRoute: '/api/categories/tv',
   },
   {
+    // Sortable fields of `/televiseurs`, hence its default sort (tests/ci/category-history.spec.ts, GOU-5082).
+    file: 'sortable-fields-tv.json',
+    route: '/products/fields/sortable/tv',
+    siteRoute: '/api/products/fields/sortable/tv',
+  },
+  {
     file: 'category-navigation.json',
     route: '/category/navigation',
     siteRoute: '/api/categories/navigation',
