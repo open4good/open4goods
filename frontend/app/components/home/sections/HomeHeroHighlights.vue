@@ -32,8 +32,8 @@ const props = withDefaults(
     enableLinks?: boolean
     scrollTargetId?: string
     variant?: 'hero' | 'section'
-    // Titles without emoji (home page v2, GOU-4978).
-    plainTitles?: boolean
+    // Titles without emoji and texts that go with them (home page v2, GOU-4978, GOU-4982).
+    v2?: boolean
   }>(),
   {
     partnersCount: undefined,
@@ -49,7 +49,7 @@ const props = withDefaults(
     enableLinks: true,
     scrollTargetId: '',
     variant: 'section',
-    plainTitles: false,
+    v2: false,
   }
 )
 
@@ -62,7 +62,7 @@ const isScrollEnabled = computed(() => Boolean(scrollTargetId.value))
 const isHeroVariant = computed(() => props.variant === 'hero')
 
 const resolveTitle = (highlight: 'impact' | 'price' | 'ethics') =>
-  props.plainTitles
+  props.v2
     ? t(`home.promises.titles.${highlight}`)
     : t(`home.hero.highlights.${highlight}.title`)
 
@@ -97,12 +97,62 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
   const productsCount = formatCount(props.productsCount ?? 0) ?? '0'
   const openDataMillions = formatCount(props.openDataMillions ?? 0) ?? '73M'
 
+  const priceSegments: HeroHighlightSegment[] = props.v2
+    ? [
+        { text: partnersCount, to: '/partenaires' },
+        { text: t('home.promises.price.merchants') },
+        { text: productsCount, to: '/categories' },
+        { text: t('home.promises.price.products') },
+      ]
+    : [
+        { text: `${t('home.hero.priceHighlight.lead')} ` },
+        { text: partnersCount, to: '/partenaires' },
+        { text: ` ${t('home.hero.priceHighlight.merchants')} ` },
+        { text: productsCount, to: '/categories' },
+        { text: ` ${t('home.hero.priceHighlight.products')}` },
+      ]
+
+  const ethicsSegments: HeroHighlightSegment[] = props.v2
+    ? [
+        { text: openDataMillions, to: '/opendata' },
+        { text: t('home.promises.ethics.millions') },
+        { text: t('home.promises.ethics.openData'), to: '/opendata' },
+        { text: t('home.promises.ethics.code') },
+        { text: t('home.promises.ethics.openSource'), to: '/opensource' },
+        {
+          text: t('home.promises.ethics.origin'),
+          icon: 'breton-flag',
+          iconPosition: 'after',
+        },
+        { text: t('home.promises.ethics.privacy') },
+      ]
+    : [
+        { text: t('home.hero.ethicsHighlight.lead') },
+        {
+          text: t('home.hero.ethicsHighlight.origin'),
+          icon: 'breton-flag',
+          iconPosition: 'after',
+        },
+        { text: openDataMillions, to: '/opendata' },
+        { text: `${t('home.hero.ethicsHighlight.millions')} ` },
+        { text: t('home.hero.ethicsHighlight.openData'), to: '/opendata' },
+        { text: ` ${t('home.hero.ethicsHighlight.also')} ` },
+        { text: t('home.hero.ethicsHighlight.openSource'), to: '/opensource' },
+        { text: ` ${t('home.hero.ethicsHighlight.privacy')}` },
+      ]
+
   return [
     {
       title: resolveTitle('impact'),
       icon: 'mdi-leaf',
       segments: [
-        { text: t('home.hero.impactHighlight.lead') + ' ' },
+        {
+          text: `${t(
+            props.v2
+              ? 'home.promises.impact.lead'
+              : 'home.hero.impactHighlight.lead'
+          )} `,
+        },
         { text: t('home.hero.impactHighlight.link'), to: '/impact-score' },
         { text: ` ${t('home.hero.impactHighlight.forProducts')} ` },
         { text: impactProducts, to: localePath({ name: 'search' }) },
@@ -114,35 +164,12 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
     {
       title: resolveTitle('price'),
       icon: 'mdi-currency-eur',
-      segments: [
-        { text: 'Sans se faire avoir sur les prix ! ' },
-        { text: partnersCount, to: '/partenaires' },
-        {
-          text: " commerçants. Achetez au meilleur moment avec l'historique neuf et occasion pour ",
-        },
-        { text: productsCount, to: '/categories' },
-        { text: ' produits.' },
-      ],
+      segments: priceSegments,
     },
     {
       title: resolveTitle('ethics'),
       icon: 'mdi-shield-check',
-      segments: [
-        {
-          text: 'Indépendant. Ouvert. Transparent',
-        },
-        {
-          text: 'Hébergé en Europe, Made in France',
-          icon: 'breton-flag',
-          iconPosition: 'after',
-        },
-        { text: openDataMillions, to: '/opendata' },
-        { text: 'M de produits en ' },
-        { text: 'données ouvertes.', to: '/opendata' },
-        { text: ' Nudger est aussi ' },
-        { text: 'open source', to: '/opensource' },
-        { text: ' et ne collecte aucune donnée personnelle.' },
-      ],
+      segments: ethicsSegments,
     },
   ]
 })

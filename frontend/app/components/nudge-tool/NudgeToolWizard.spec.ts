@@ -1,4 +1,13 @@
-import { beforeAll, describe, it, expect, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  it,
+  expect,
+  vi,
+} from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import type { VerticalConfigDto } from '~~/shared/api-client'
@@ -18,19 +27,25 @@ vi.mock('vuetify', async importOriginal => ({
   useDisplay: () => ({ smAndDown: { value: false }, mobile: { value: false } }),
 }))
 const currentCategory = ref<VerticalConfigDto | null>(null)
+const isLoggedIn = ref(false)
+const fetchCategoryById = vi.fn()
 
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: () => ({
     fetchCategories: vi.fn().mockResolvedValue([]),
-    selectCategoryBySlug: vi.fn(),
+    fetchCategoryById,
     currentCategory,
   }),
 }))
 vi.mock('~/composables/useAuth', () => ({
-  useAuth: () => ({ isLoggedIn: { value: false } }),
+  useAuth: () => ({ isLoggedIn }),
 }))
 vi.mock('~/components/nudge-tool/NudgeWizardHeader.vue', () => ({
-  default: { template: '<div class="header-stub"></div>' },
+  default: {
+    props: ['title', 'subtitle', 'subtitleError'],
+    template:
+      '<div class="header-stub"><slot name="prepend-title" />{{ title }} {{ subtitle }}</div>',
+  },
 }))
 
 // Mock other imports that might cause issues
@@ -82,6 +97,39 @@ beforeAll(() => {
 })
 
 describe('NudgeToolWizard', () => {
+  // Section of the home page v2 (GOU-4982). First: `nudge-categories` is still empty.
+  it('knows its categories at once and has no animated emoji on its first step in a page', async () => {
+    const mountFirstStep = (inPage: boolean) =>
+      mountSuspended(NudgeToolWizard, {
+        shallow: true,
+        global: {
+          stubs: {
+            RoundedCornerCard: {
+              template: '<div><slot name="header" /></div>',
+            },
+            NudgeWizardHeader: false,
+            NudgeToolAnimatedIcon: { template: '<i class="emoji-stub" />' },
+          },
+        },
+        props: {
+          inPage,
+          verticals: [{ id: 'v1' }, { id: 'v2' }] as VerticalConfigDto[],
+        },
+      })
+    const categories = useState<VerticalConfigDto[]>('nudge-categories')
+    expect(categories.value).toBeUndefined()
+
+    const inPage = await mountFirstStep(true)
+    expect(inPage.find('.header-stub').exists()).toBe(true)
+    expect(inPage.find('.emoji-stub').exists()).toBe(false)
+    expect(categories.value.map(({ id }) => id)).toEqual(['v1', 'v2'])
+    inPage.unmount()
+
+    const alone = await mountFirstStep(false)
+    expect(alone.find('.emoji-stub').exists()).toBe(true)
+    alone.unmount()
+  })
+
   it('renders and shows active steps limited to current index', async () => {
     // We cannot easily test internal computed without exposing it or deep interaction.
     // However, we can check v-stepper items prop.
@@ -282,5 +330,208 @@ describe('NudgeToolWizard', () => {
       .map(node => node.attributes('data-step'))
 
     expect(stepKeys).toEqual(['subset', 'condition', 'recommendations'])
+  })
+
+  // The list of the categories carries no `nudgeToolConfig`: the questions come with the detail (GOU-4982).
+  describe('choice of a category', () => {
+    const detailOf = (id: string) => ({
+      id,
+      verticalHomeTitle: id,
+      nudgeToolConfig: {
+        scores: [],
+        subsets: [{ id: `${id}-budget`, title: 'Budget', group: 'price' }],
+      },
+    })
+    const deferred = () => {
+      let resolve!: (value: unknown) => void
+      let reject!: (reason: unknown) => void
+      const promise = new Promise((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+      return { promise, resolve, reject }
+    }
+
+    const mountWizard = async () => {
+      const wrapper = await mountSuspended(NudgeToolWizard, {
+        shallow: true,
+        global: {
+          stubs: {
+            RoundedCornerCard: {
+              template:
+                '<div><slot name="header" /><slot /><slot name="actions" /></div>',
+            },
+            VTooltip: {
+              template: '<div><slot name="activator" :props="{}" /></div>',
+            },
+            VBtn: { template: '<button><slot /></button>' },
+            NudgeWizardHeader: false,
+            VWindow: {
+              props: ['modelValue'],
+              template: '<div :data-active="modelValue"><slot /></div>',
+            },
+            VWindowItem: { template: '<div><slot /></div>' },
+            NudgeToolStepLoading: {
+              emits: ['retry'],
+              template: '<button data-retry @click="$emit(`retry`)" />',
+            },
+            NudgeToolStepCategory: {
+              props: ['categories'],
+              emits: ['select'],
+              template:
+                '<div><button v-for="c in categories" :key="c.id" :data-category="c.id" @click="$emit(`select`, c.id)" /></div>',
+            },
+          },
+        },
+        props: { inPage: true },
+      })
+      return {
+        wrapper,
+        choose: (id: string) =>
+          wrapper.find(`[data-category="${id}"]`).trigger('click'),
+        activeStep: () =>
+          wrapper.find('[data-active]').attributes('data-active'),
+        status: () => wrapper.find('[role="status"]').text(),
+      }
+    }
+
+    beforeEach(() => {
+      currentCategory.value = null
+      isLoggedIn.value = false
+      fetchCategoryById.mockReset()
+      useState<unknown>('nudge-categories').value = [
+        { id: 'tv', verticalHomeUrl: 'televiseurs', enabled: true },
+        { id: 'oven', verticalHomeUrl: 'fours', enabled: true },
+        { id: 'laptop', verticalHomeUrl: 'portables', enabled: false },
+      ]
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('shows a loading step, then the first question of the category', async () => {
+      const detail = deferred()
+      fetchCategoryById.mockReturnValue(detail.promise)
+      const { wrapper, choose, activeStep, status } = await mountWizard()
+
+      await choose('tv')
+      await choose('tv')
+      expect(fetchCategoryById).toHaveBeenCalledTimes(1)
+      expect(fetchCategoryById).toHaveBeenCalledWith('tv')
+      expect(activeStep()).toBe('loading')
+      expect(status()).toBe('nudge-tool.steps.category.loading')
+
+      detail.resolve(detailOf('tv'))
+      await flushPromises()
+      expect(activeStep()).toBe('group-price')
+      expect(status()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('ignores the second click of a double click, wherever it lands', async () => {
+      fetchCategoryById.mockResolvedValue(detailOf('tv'))
+      const { wrapper, activeStep } = await mountWizard()
+      const back = () => wrapper.find('.nudge-wizard__progress-bubble')
+
+      await wrapper.find('[data-category="tv"]').trigger('click', { detail: 1 })
+      await flushPromises()
+      await back().trigger('click', { detail: 2 })
+      expect(activeStep()).toBe('group-price')
+
+      await back().trigger('click', { detail: 1 })
+      expect(activeStep()).toBe('category')
+      wrapper.unmount()
+    })
+
+    it('opens the last chosen category, whatever the order of the answers', async () => {
+      const tv = deferred()
+      const oven = deferred()
+      fetchCategoryById.mockImplementation((id: string) =>
+        id === 'tv' ? tv.promise : oven.promise
+      )
+      const { wrapper, choose, activeStep } = await mountWizard()
+
+      await choose('tv')
+      await choose('oven')
+      tv.resolve(detailOf('tv'))
+      await flushPromises()
+      expect(activeStep()).toBe('loading')
+
+      oven.resolve(detailOf('oven'))
+      await flushPromises()
+      expect(activeStep()).toBe('group-price')
+      wrapper.unmount()
+    })
+
+    it('stops waiting when the next choice is the category of the page, already loaded', async () => {
+      currentCategory.value = detailOf('oven') as unknown as VerticalConfigDto
+      fetchCategoryById.mockReturnValue(new Promise(() => {}))
+      const { wrapper, choose, activeStep, status } = await mountWizard()
+
+      await choose('tv')
+      await choose('oven')
+      await flushPromises()
+      expect(activeStep()).toBe('group-price')
+      expect(status()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('offers to try again when the detail fails', async () => {
+      fetchCategoryById.mockRejectedValueOnce(new Error('503'))
+      const { wrapper, choose, activeStep, status } = await mountWizard()
+
+      await choose('tv')
+      await flushPromises()
+      expect(activeStep()).toBe('loading')
+      expect(status()).toBe('nudge-tool.steps.category.error')
+
+      fetchCategoryById.mockResolvedValue(detailOf('tv'))
+      await wrapper.find('[data-retry]').trigger('click')
+      await flushPromises()
+      expect(activeStep()).toBe('group-price')
+      expect(status()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('stops waiting for a detail that never comes', async () => {
+      fetchCategoryById.mockReturnValue(new Promise(() => {}))
+      const { wrapper, choose, activeStep, status } = await mountWizard()
+
+      vi.useFakeTimers()
+      await choose('tv')
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(activeStep()).toBe('loading')
+      expect(status()).toBe('nudge-tool.steps.category.error')
+      wrapper.unmount()
+    })
+
+    it('goes on with the common steps for a category without question', async () => {
+      fetchCategoryById.mockResolvedValue({ id: 'tv' })
+      const { wrapper, choose, activeStep } = await mountWizard()
+
+      await choose('tv')
+      await flushPromises()
+      expect(activeStep()).toBe('condition')
+      wrapper.unmount()
+    })
+
+    it.each([
+      { loggedIn: false, ids: ['tv', 'oven', 'unknown-category'] },
+      { loggedIn: true, ids: ['tv', 'oven', 'laptop', 'unknown-category'] },
+    ])(
+      'shows the categories the visitor can choose (logged in: $loggedIn)',
+      async ({ loggedIn, ids }) => {
+        isLoggedIn.value = loggedIn
+        const { wrapper } = await mountWizard()
+
+        expect(
+          wrapper
+            .findAll('[data-category]')
+            .map(button => button.attributes('data-category'))
+        ).toEqual(ids)
+        wrapper.unmount()
+      }
+    )
   })
 })

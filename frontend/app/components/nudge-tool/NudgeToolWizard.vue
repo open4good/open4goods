@@ -22,6 +22,7 @@
       transition: 'height 0.3s ease-in-out, min-height 0.3s ease-in-out',
     }"
     :selectable="false"
+    @click.capture="ignoreDoubleClickOnCategory"
   >
     <template #corner>
       <div
@@ -36,7 +37,6 @@
           v-if="!isCategoryStep && categorySummary"
           class="nudge-wizard__corner-summary d-flex flex-column align-center justify-center fill-height pt-1 pb-1"
           variant="text"
-          color="white"
           :aria-label="cornerSummaryLabel"
           :ripple="false"
           @click="navigateToCategoryResults"
@@ -54,15 +54,11 @@
               ]"
               :style="cornerIconDimensions"
             >
-              <v-icon
-                :icon="categorySummary.icon"
-                :size="cornerIconSize"
-                color="white"
-              />
+              <v-icon :icon="categorySummary.icon" :size="cornerIconSize" />
             </div>
           </div>
           <div
-            class="nudge-wizard__corner-text text-white text-center d-flex flex-column align-center"
+            class="nudge-wizard__corner-text text-center d-flex flex-column align-center"
           >
             <div class="nudge-wizard__corner-count font-weight-bold lh-1">
               {{ animatedMatches }}
@@ -82,7 +78,7 @@
         >
           <template #prepend-title>
             <NudgeToolAnimatedIcon
-              v-if="isCategoryStep"
+              v-if="isCategoryStep && !inPage"
               class="me-2"
               variant="bounce"
               :frequency-range="[1000, 2500]"
@@ -90,6 +86,7 @@
             />
           </template>
         </NudgeWizardHeader>
+        <p class="nudge-wizard__status" role="status">{{ categoryStatus }}</p>
       </div>
     </template>
 
@@ -100,8 +97,8 @@
       aria-hidden="true"
     >
       <v-progress-linear
-        :indeterminate="loading"
-        :model-value="loading ? undefined : 0"
+        :indeterminate="loading || Boolean(pendingCategoryId)"
+        :model-value="loading || pendingCategoryId ? undefined : 0"
         color="primary"
         rounded
         bar-height="4"
@@ -138,6 +135,7 @@
               @update:model-value="(value: unknown) => step.onUpdate?.(value)"
               @continue="goToNext"
               @return-to-category="resetForCategorySelection"
+              @retry="retryCategory"
             />
           </div>
         </v-window-item>
@@ -256,6 +254,7 @@
 </template>
 
 <script setup lang="ts">
+import { shallowRef } from 'vue'
 import type { ComponentPublicInstance, DeepReadonly } from 'vue'
 import {
   useDebounceFn,
@@ -267,6 +266,7 @@ import { useCategories } from '~/composables/categories/useCategories'
 import { useAuth } from '~/composables/useAuth'
 import NudgeWizardHeader from '~/components/nudge-tool/NudgeWizardHeader.vue'
 import NudgeToolAnimatedIcon from '~/components/nudge-tool/NudgeToolAnimatedIcon.vue'
+import NudgeToolStepLoading from '~/components/nudge-tool/NudgeToolStepLoading.vue'
 
 import {
   NudgeToolStepCategory,
@@ -285,6 +285,7 @@ import type {
   ProductCardDto,
   ProductCardSearchResponseDto,
   VerticalConfigDto,
+  VerticalConfigFullDto,
   VerticalSubsetDto,
 } from '~~/shared/api-client'
 import type { ProductCardsPayload } from '~~/shared/types/product-cards'
@@ -309,6 +310,9 @@ const props = defineProps<{
   assistantConfig?: NudgeToolConfigDto
   assistantCategoryId?: string | null
   compact?: boolean
+  // Section of the home page v2 (GOU-4982): no animated emoji on the first step, and the categories of `verticals`
+  // at once instead of a card that moves when they arrive.
+  inPage?: boolean
 }>()
 
 const emit = defineEmits<{ (event: 'navigate', target: string): void }>()
@@ -322,10 +326,11 @@ const shouldReduceMotion = computed(
   () => prefersReducedMotion.value === 'reduce'
 )
 
-const { fetchCategories, selectCategoryBySlug, currentCategory } =
-  useCategories()
+const { fetchCategories, fetchCategoryById, currentCategory } = useCategories()
 
-const categories = useState<VerticalConfigDto[]>('nudge-categories', () => [])
+const categories = useState<VerticalConfigDto[]>('nudge-categories', () =>
+  props.inPage ? ([...(props.verticals ?? [])] as VerticalConfigDto[]) : []
+)
 const selectedCategoryId = ref<string | null>(
   props.assistantCategoryId ?? props.initialCategoryId ?? null
 )
@@ -358,10 +363,27 @@ watch(
   }
 )
 
+// Full config of the chosen category: the list leaves out `nudgeToolConfig` (`toListEntry` of `useCategories`), which
+// gives the questions. Kept here, not in the shared `currentCategory`, which is the category of the page.
+const categoryDetail = shallowRef<VerticalConfigFullDto | null>(null)
+const pendingCategoryId = ref<string | null>(null)
+const hasCategoryError = ref(false)
+const hasLoadingStep = ref(false)
+
+const categoryStatus = computed(() => {
+  if (pendingCategoryId.value) {
+    return t('nudge-tool.steps.category.loading')
+  }
+  return hasCategoryError.value ? t('nudge-tool.steps.category.error') : ''
+})
+
 const selectedCategory = computed(() => {
   // Prefer detailed category if loaded and matching
-  if (currentCategory.value?.id === selectedCategoryId.value) {
-    return currentCategory.value
+  const detail = [currentCategory.value, categoryDetail.value].find(
+    category => category && category.id === selectedCategoryId.value
+  )
+  if (detail) {
+    return detail
   }
   return (
     categories.value.find(entry => entry.id === selectedCategoryId.value) ??
@@ -386,8 +408,11 @@ const unknownCategory = computed<NudgeToolCategory>(() => ({
   externalLink: 'https://www.linkedin.com/company/105517334/',
 }))
 
+// A disabled category (hidden launch) can only be chosen by a logged-in user: nobody else sees it.
 const displayCategories = computed<NudgeToolCategory[]>(() => [
-  ...categories.value,
+  ...categories.value.filter(
+    category => isLoggedIn.value || category.enabled !== false
+  ),
   unknownCategory.value,
 ])
 
@@ -458,21 +483,18 @@ const filterRequest = computed<FilterRequestDto>(() => {
 
 const isCategoryStep = computed(() => activeStepKey.value === 'category')
 
+const isFadedStep = (key: string | null) =>
+  key === 'category' || key === 'loading'
+
 const windowTransition = computed(() => {
-  if (
-    activeStepKey.value === 'category' ||
-    previousStepKey.value === 'category'
-  ) {
+  if (isFadedStep(activeStepKey.value) || isFadedStep(previousStepKey.value)) {
     return 'fade-transition'
   }
   return 'slide-x-transition'
 })
 
 const windowReverseTransition = computed(() => {
-  if (
-    activeStepKey.value === 'category' ||
-    previousStepKey.value === 'category'
-  ) {
+  if (isFadedStep(activeStepKey.value) || isFadedStep(previousStepKey.value)) {
     return 'fade-transition'
   }
   return 'slide-x-reverse-transition'
@@ -574,6 +596,19 @@ const steps = computed<WizardStep[]>(() => {
         isAuthenticated: isLoggedIn.value,
         compact: props.compact ?? false,
       },
+    })
+  }
+
+  if (hasLoadingStep.value) {
+    sequence.push({
+      key: 'loading',
+      component: NudgeToolStepLoading,
+      title: selectedCategory.value?.verticalHomeTitle ?? '',
+      subtitle: hasCategoryError.value
+        ? t('nudge-tool.steps.category.errorTitle')
+        : t('nudge-tool.steps.category.loading'),
+      icon: categoryIcon.value,
+      props: { failed: hasCategoryError.value },
     })
   }
 
@@ -755,29 +790,84 @@ const navigateToCategoryResults = () => {
 }
 
 const getFirstContentStepKey = () =>
-  steps.value.find(step => step.key !== 'category')?.key
+  steps.value.find(step => step.key !== 'category' && step.key !== 'loading')
+    ?.key
 
+const CATEGORY_DETAIL_TIMEOUT_MS = 10000
+let lastSelection = 0
+
+const loadCategoryDetail = async (categoryId: string) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('Category detail timeout')),
+      CATEGORY_DETAIL_TIMEOUT_MS
+    )
+  })
+
+  try {
+    return await Promise.race([fetchCategoryById(categoryId), timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// The first question is known once the config of the category is there. Until then the wizard shows the `loading` step,
+// at once: a height that changes later would move the page. On failure that step offers to try again.
 const onCategorySelect = async (categoryId: string) => {
-  if (isAssistantMode.value) {
+  if (isAssistantMode.value || pendingCategoryId.value === categoryId) {
     return
   }
 
+  lastSelection += 1
+  const selection = lastSelection
   selectedCategoryId.value = categoryId
+  pendingCategoryId.value = null
+  hasCategoryError.value = false
 
-  // Optimistically fetch details to ensure attributes are available
-  const simpleCategory = categories.value.find(c => c.id === categoryId)
-  if (simpleCategory?.verticalHomeUrl) {
-    const slug = simpleCategory.verticalHomeUrl.replace(/^\/+/, '')
-    // Don't await strictly to allow transition to start, but we need it for the end step
-    selectCategoryBySlug(slug).catch(() => {
-      /* ignore */
-    })
+  if (!selectedCategory.value?.nudgeToolConfig) {
+    pendingCategoryId.value = categoryId
+    hasLoadingStep.value = true
+    activeStepKey.value = 'loading'
+
+    const detail = await loadCategoryDetail(categoryId).catch(() => null)
+    if (selection !== lastSelection) {
+      return
+    }
+    pendingCategoryId.value = null
+    if (!detail) {
+      hasCategoryError.value = true
+      return
+    }
+    categoryDetail.value = detail
   }
 
+  activeStepKey.value = getFirstContentStepKey() ?? activeStepKey.value
+
+  // Removed once the question is on screen: without its current item, `v-window` goes back to the first one.
   await nextTick()
-  const nextStepKey = getFirstContentStepKey()
-  if (nextStepKey) {
-    activeStepKey.value = nextStepKey
+  if (selection === lastSelection) {
+    hasLoadingStep.value = false
+  }
+}
+
+// The second click of a double click on a category lands on what took its place, such as the bubble that goes back to
+// the categories: it does nothing.
+let clickStartedOnCategories = false
+const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
+  if (event.detail > 1 && clickStartedOnCategories && !isCategoryStep.value) {
+    event.stopPropagation()
+    event.preventDefault()
+    return
+  }
+  if (event.detail <= 1) {
+    clickStartedOnCategories = isCategoryStep.value
+  }
+}
+
+const retryCategory = () => {
+  if (selectedCategoryId.value) {
+    void onCategorySelect(selectedCategoryId.value)
   }
 }
 
@@ -890,7 +980,7 @@ const isNextDisabled = computed(() => {
     return !selectedCategoryId.value
   }
 
-  return hasZeroMatches.value
+  return activeStepKey.value === 'loading' || hasZeroMatches.value
 })
 
 const canAccessStep = (stepKey: string) =>
@@ -922,6 +1012,11 @@ const resetCategorySelectionState = () => {
     return
   }
 
+  // A detail still on its way no longer opens anything.
+  lastSelection += 1
+  pendingCategoryId.value = null
+  hasCategoryError.value = false
+  hasLoadingStep.value = false
   selectedCategoryId.value = null
   selectedScores.value = []
   activeSubsetIds.value = []
@@ -989,11 +1084,8 @@ onMounted(async () => {
       null
   }
 
-  if (props.initialCategoryId && !isAssistantMode.value) {
-    const nextStepKey = getFirstContentStepKey()
-    if (nextStepKey) {
-      activeStepKey.value = nextStepKey
-    }
+  if (props.initialCategoryId && isCategoryStep.value) {
+    await onCategorySelect(props.initialCategoryId)
   }
 
   debouncedFetch()
@@ -1249,6 +1341,17 @@ const cornerIconDimensions = computed(() => {
     height 280ms cubic-bezier(0.4, 0, 0.2, 1),
     min-height 280ms cubic-bezier(0.4, 0, 0.2, 1);
 
+  /* Read by assistive technologies only. */
+  &__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   &__corner-content {
     display: flex;
     flex-direction: column;
@@ -1274,6 +1377,8 @@ const cornerIconDimensions = computed(() => {
     min-width: 0;
     padding-inline: 4px;
     text-transform: none;
+    /* The corner is a pale tint of the card: white was at about 1.6:1 in light (GOU-4982). */
+    color: rgb(var(--v-theme-text-neutral-strong));
 
     :deep(.v-btn__content) {
       width: 100%;
@@ -1317,7 +1422,6 @@ const cornerIconDimensions = computed(() => {
   &__corner-count {
     font-size: clamp(1.2rem, 3vw, 1.5rem);
     line-height: 1;
-    text-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   }
 
   &__stepper {

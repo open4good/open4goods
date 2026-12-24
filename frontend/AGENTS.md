@@ -90,16 +90,21 @@
   score details table. Keep the raw value upstream: numeric checks read it.
 - Page banner (`docs/design/bandeau-en-tete.md`, GOU-3886): `components/shared/hero/PageBanner.vue` is the common v1 model (breadcrumb, left h1, one meta line, intro clamped to 2 lines, one action), tone `plain` (white with a rule) or `gradient` (category banner, `couleurs.md` § 4.2). `CategoryHero` renders it, with the tone given by the page (`banner="gradient"` on `CategoryPage.vue` only). `PageHeader` (search, compare, blog index and the other pages built on it) and `ImpactScoreHero` render it too (GOU-3887): no eyebrow, background image, animation or secondary CTA (`PageHeaderProps` still accepts the eyebrow and background props, unused), `subtitle`/`description` as the intro, `actions` or the default slot as the action, the `meta` prop as the meta line, `Accueil › title` as breadcrumb when the page gives none, and the media column moved under the banner; it reads its slots at render, not in a `computed` (`useSlots()` is not reactive), so a slot a page adds after loading still reaches the banner (`/comparer` back link, GOU-4690). The content templates render it too (GOU-4006): `TheArticle` (Accueil › Blog, author · date · reading time, the summary as intro; `pages/blog/[slug].vue` has no back button), `BuyingGuideRenderer` (Accueil › category, the category kept as a link by `breadcrumb-link-last`; the guide page builds its `BreadcrumbList` from the same trail, GOU-5011), `CmsFullPageRenderer`, `DocsPageRenderer` (over the content and the table of contents) and `/impact-score/versions`; the banner h1 replaces the header one. `app/error.vue` renders it too (GOU-4007), through `components/shared/error/ErrorPageV1.vue` loaded async so the entry chunk stays within its budget (when that chunk fails to load, `error.vue` renders its own section instead): the status message as meta, the description as intro and, on a 404, the search field as the action, the helper, the categories, the buttons and the debug details under it in the page column; eyebrow and status card go, and `v-main` keeps the app bar room after hydration. Its breadcrumb links are 24 px high (WCAG 2.5.8, GOU-4713), the 4 px taken from the gap under the breadcrumb. `tests/ci/page-matrix.spec.ts` checks the banner, one visible h1 per page, breadcrumb links of 24 px at least, the 213 px of the search banner at 1440 px for `/rechercher?q=lave-linge` (259 px without a query, measured with the v1 h1 on two lines; the v2 h1 takes one line, 209 px) and AA contrast of its texts (on the 404, of the category chips and buttons under it too, GOU-4141, and of the placeholder of its focused search, GOU-4147), light and dark, and that no list card of `/televiseurs` overflows its box or cuts its price or compare button at 1280 and 1440 px (GOU-4073, list card B since GOU-4362).
 - Illustrated grid of the rated categories (DA phase 4, C2, GOU-4707): `components/shared/navigation/CategoryIllustratedGrid.vue`, one link per enabled vertical with a home page (`imageSmall`, or its `mdiIcon`), in the `order` of the verticals. It takes the `VerticalConfigDto[]` the page already loads and makes no call. Its styles stay in the component, which Nuxt inlines in the server render of the page that renders it, not in a global sheet (CTO condition of GOU-4593). Measured in GOU-4710: with `inlineStyles: false` the build does not inline them, `config/style-chunks.ts` puts them in `styles-content` since the search page renders it (0.2 KB gzip). `/categories` (GOU-4715) and the empty search state (GOU-4710) render it, and the home page behind its flag (below).
-- Home page v2 (DA phase 4, lot 7a, GOU-4978), behind `runtimeConfig.public.homeV2Enabled`
-  (`NUXT_PUBLIC_HOME_V2_ENABLED=true`, off by default, removed by lot 7c; not to be turned on before lot 7b, which gives
-  the assistant its own section). `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with
-  scan, `CategoryIllustratedGrid`) replaces `PwaMobileLanding` and the client-only `HomeHeroSection` at every width: one
-  server render, no display class, no reveal animation. The "Acheter mieux" section then starts in the first screen at
-  1440 px, where its image is the LCP element: `HomeSolutionSection` takes `priority-image` (`eager`,
-  `fetchpriority="high"`, its size) and its `SectionReveal` the `none` transition, otherwise the image waits for the
-  hydration. The highlights show once (`#home-promises`), with `plain-titles` (no emoji). Flag off, the page is the
-  current one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
-  (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>` otherwise.
+- Home page v2 (DA phase 4, lots 7a and 7b, GOU-4978, GOU-4982), behind `runtimeConfig.public.homeV2Enabled` (on by
+  default, `NUXT_PUBLIC_HOME_V2_ENABLED=false` brings back the previous page; removed by lot 7c).
+  `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
+  replaces `PwaMobileLanding` and the client-only `HomeHeroSection` at every width: one server render, no display class,
+  no reveal animation. The "Acheter mieux" section then starts in the first screen at 1440 px, where its image is the
+  LCP element: with `v2`, `HomeSolutionSection` shows a capture of a product page
+  (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no price nor merchant
+  in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none` transition,
+  otherwise the image waits for the hydration. Under it, `HomeAssistantSection` renders its title on the server and asks
+  for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters the screen; the
+  place keeps the measured height of the first step at each width, to measure again when that step changes. The
+  highlights show once (`#home-promises`), with `v2` (no emoji, texts of `home.promises`). Flag off, the page is the
+  previous one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
+  (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>`
+  otherwise.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key
@@ -282,8 +287,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
     the cookie is not stored, when a light system changes anything, or when a `light` or `dark` cookie is not rendered
     as is. On a product page, when the cards of `#alternatives`, hydrated on scroll, keep another theme class than the
     page: dark system, `dark` cookie, and a switch made before they hydrate, both ways (GOU-4089). On the home page,
-    when a chip of the category row under the hero search reads under 4.5:1 on its real background, light and dark, at
-    390 and 1440 px, at rest and with "view all" hovered (GOU-3989).
+    when a rated category of the banner reads under 4.5:1 on its real background, light and dark, at 390 and 1440 px,
+    at rest and with the last one hovered (GOU-3989, GOU-4982).
   - Dark A (GOU-3893), with a dark theme cookie, on the home page, `/televiseurs`, a sub-category, a product page,
     search, comparator, `/impact-score` and an article, at 390 and 1440 px: on a light surface (fill or gradient stop
     of relative luminance over 0.25) and on a visible text under WCAG AA, outside the light kept on purpose (action
@@ -309,9 +314,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/client-tools.spec.ts` (GOU-4843) fails when a bare `$fetch` of the app posts without its CSRF token, when
-  the service worker leaves its precache empty, when a navigation without network does not show the offline page
-  (`server/routes/offline.get.ts`) with its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does
-  not open on a phone.
+  the assistant of the home page loads before its section is reached or skips the questions of the category, which
+  come with its detail and not with the list (GOU-4982), when the service worker leaves its
+  precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
+  its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the

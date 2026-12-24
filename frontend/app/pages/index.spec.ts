@@ -650,6 +650,12 @@ const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
 }
 
 describe('Home page', () => {
+  let defaultHomeV2Enabled: unknown
+
+  beforeAll(() => {
+    defaultHomeV2Enabled = useRuntimeConfig().public.homeV2Enabled
+  })
+
   beforeEach(() => {
     routerPush.mockReset()
     routerReplace.mockReset()
@@ -659,6 +665,8 @@ describe('Home page', () => {
     fetchCategoriesMock.mockClear()
     fetchArticlesMock.mockClear()
     smAndDownMock.value = false
+    // The current page; the tests of the v2 turn it on.
+    useRuntimeConfig().public.homeV2Enabled = false
   })
 
   afterAll(() => {
@@ -724,13 +732,17 @@ describe('Home page', () => {
       useRuntimeConfig().public.homeV2Enabled = false
     })
 
-    it('is off by default: current page, without banner, image lazy, highlight titles unchanged', async () => {
-      expect(useRuntimeConfig().public.homeV2Enabled).toBe(false)
+    it('is on by default', () => {
+      expect(defaultHomeV2Enabled).toBe(true)
+    })
+
+    it('off: current page, without banner nor assistant section, photo and highlights unchanged', async () => {
       smAndDownMock.value = true
 
       const wrapper = await mountHomePage()
 
       expect(wrapper.find('.home-banner').exists()).toBe(false)
+      expect(wrapper.find('#home-assistant').exists()).toBe(false)
       expect(wrapper.find('.home-page').classes()).toEqual(['home-page'])
       expect(wrapper.find('.pwa-landing').exists()).toBe(true)
       expect(wrapper.find('.home-page__desktop-hero').exists()).toBe(true)
@@ -746,6 +758,9 @@ describe('Home page', () => {
         'home.hero.highlights.price.title',
         'home.hero.highlights.ethics.title',
       ])
+      expect(wrapper.find('.home-hero-highlights').text()).toContain(
+        'home.hero.priceHighlight.lead'
+      )
     })
 
     it.each([false, true])(
@@ -782,7 +797,8 @@ describe('Home page', () => {
 
       const wrapper = await mountHomePage()
 
-      const image = wrapper.find('.home-solution__image')
+      expect(wrapper.find('.home-solution__image').exists()).toBe(false)
+      const image = wrapper.find('.home-solution__capture')
       expect(image.attributes('loading')).toBe('eager')
       expect(image.attributes('fetchpriority')).toBe('high')
       expect(wrapper.find('#home-essentials').html()).not.toContain(
@@ -805,14 +821,54 @@ describe('Home page', () => {
         'home.promises.titles.price',
         'home.promises.titles.ethics',
       ])
-      for (const { home } of [frFR, enUS]) {
-        const texts = [
-          ...Object.values(home.banner),
-          ...Object.values(home.promises.titles),
-        ]
-        expect(texts).toHaveLength(5)
-        expect(texts.every(text => text && !EMOJI.test(text))).toBe(true)
+      const highlights = wrapper.find('.home-hero-highlights').text()
+      expect(highlights).toContain('home.promises.price.merchants')
+      expect(highlights).toContain('home.promises.ethics.origin')
+      expect(highlights).not.toContain('home.hero.priceHighlight')
+      expect(highlights).not.toContain('home.hero.ethicsHighlight')
+
+      const textsOf = (node: object): string[] =>
+        Object.values(node).flatMap(value =>
+          typeof value === 'string' ? [value] : textsOf(value)
+        )
+      const [frTexts, enTexts] = [frFR, enUS].map(({ home }) =>
+        textsOf([
+          home.banner,
+          home.promises.titles,
+          home.promises.impact,
+          home.promises.price,
+          home.promises.ethics,
+          home.assistant,
+          home.solution.v2,
+        ])
+      )
+      expect(enTexts).toHaveLength(frTexts!.length)
+      for (const text of [...frTexts!, ...enTexts!]) {
+        expect(text).toBeTruthy()
+        expect(text).not.toMatch(EMOJI)
       }
+    })
+
+    // Its code and its request wait for the visitor: nothing in the server HTML nor before its place is on screen.
+    it('gives the assistant its own section, under its title, loaded once reached', async () => {
+      useRuntimeConfig().public.homeV2Enabled = true
+
+      const wrapper = await mountHomePage()
+
+      const section = wrapper.find('#home-assistant')
+      expect(section.find('h2').text()).toBe('home.assistant.title')
+      expect(section.find('.home-assistant__holder').exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'NudgeToolWizard' }).exists()).toBe(
+        false
+      )
+      const order = wrapper
+        .findAll('#home-essentials, #home-assistant, #home-promises')
+        .map(element => element.attributes('id'))
+      expect(order).toEqual([
+        'home-essentials',
+        'home-assistant',
+        'home-promises',
+      ])
     })
 
     it('searches from the banner', async () => {

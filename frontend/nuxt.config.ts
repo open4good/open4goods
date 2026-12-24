@@ -850,9 +850,9 @@ export default defineNuxtConfig({
       // NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false brings the previous page back, until 6c removes both.
       compareHeaderV2Enabled: true,
       // Home page of the DA phase 4, lot 7 (GOU-4594): 7a (GOU-4978) puts the slogan, the search and the grid of the
-      // rated categories in one banner and takes the assistant out of it. Off by default (current page): not to be
-      // turned on before 7b, which gives the assistant its own section; NUXT_PUBLIC_HOME_V2_ENABLED=true, removed by 7c.
-      homeV2Enabled: false,
+      // rated categories in one banner, 7b (GOU-4982) gives the assistant its own section lower in the page. On by
+      // default, NUXT_PUBLIC_HOME_V2_ENABLED=false brings back the previous page; removed by 7c.
+      homeV2Enabled: true,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.

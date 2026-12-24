@@ -11,6 +11,7 @@ import type {
 import type { BlogPost } from '~~/shared/utils/blog-post'
 
 import HomeBannerSection from '~/components/home/sections/HomeBannerSection.vue'
+import HomeAssistantSection from '~/components/home/sections/HomeAssistantSection.vue'
 import HomeSolutionSection from '~/components/home/sections/HomeSolutionSection.vue'
 import HomeBlogSection from '~/components/home/sections/HomeBlogSection.vue'
 import HomeFaqSection from '~/components/home/sections/HomeFaqSection.vue'
@@ -63,7 +64,7 @@ const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const display = useDisplay()
 
 // Home page of the DA phase 4, lot 7 (GOU-4594): one banner for every width instead of the mobile landing and the
-// desktop hero, and the highlights shown once.
+// desktop hero, the assistant in its own section lower down, and the highlights shown once.
 const homeV2Enabled = Boolean(useRuntimeConfig().public.homeV2Enabled)
 
 const searchQuery = ref('')
@@ -347,7 +348,13 @@ const solutionBenefits = computed(() => [
   {
     icon: 'mdi-clock-outline',
     label: String(t('home.solution.benefits.time.title')),
-    description: String(t('home.solution.benefits.time.description')),
+    description: String(
+      t(
+        homeV2Enabled
+          ? 'home.solution.v2.timeDescription'
+          : 'home.solution.benefits.time.description'
+      )
+    ),
   },
   {
     icon: 'mdi-piggy-bank-outline',
@@ -357,12 +364,30 @@ const solutionBenefits = computed(() => [
   {
     icon: 'mdi-leaf',
     label: String(t('home.solution.benefits.planet.title')),
-    description: String(t('home.solution.benefits.planet.description')),
+    description: String(
+      t(
+        homeV2Enabled
+          ? 'home.solution.v2.planetDescription'
+          : 'home.solution.benefits.planet.description'
+      )
+    ),
   },
   {
     icon: 'mdi-shield-check-outline',
-    label: String(t('home.solution.benefits.trust.title')),
-    description: String(t('home.solution.benefits.trust.description')),
+    label: String(
+      t(
+        homeV2Enabled
+          ? 'home.solution.v2.trustTitle'
+          : 'home.solution.benefits.trust.title'
+      )
+    ),
+    description: String(
+      t(
+        homeV2Enabled
+          ? 'home.solution.v2.trustDescription'
+          : 'home.solution.benefits.trust.description'
+      )
+    ),
   },
 ])
 
@@ -779,12 +804,14 @@ useHead(() => ({
                 <HomeSolutionSection
                   :benefits="solutionBenefits"
                   :reveal="reveal"
-                  :priority-image="homeV2Enabled"
+                  :v2="homeV2Enabled"
                 />
               </template>
             </SectionReveal>
           </section>
         </ParallaxWidget>
+
+        <HomeAssistantSection v-if="homeV2Enabled" :verticals="rawCategories" />
 
         <section
           id="home-promises"
@@ -808,7 +835,7 @@ useHead(() => ({
                     productsWithoutVerticalCount
                   "
                   variant="section"
-                  :plain-titles="homeV2Enabled"
+                  :v2="homeV2Enabled"
                 />
               </div>
             </template>
