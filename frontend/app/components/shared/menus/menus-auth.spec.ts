@@ -10,7 +10,6 @@ import {
   expect,
   it,
   vi,
-  type MockInstance,
 } from 'vitest'
 import { useNuxtApp } from '#imports'
 
@@ -28,62 +27,7 @@ const routerInstance = {
 }
 const currentRoute = reactive({ path: '/', fullPath: '/' })
 
-const themeName = ref<ThemeName>('light')
-const storedThemePreference = ref<ThemeName>('light')
-const zoomedState = ref(false)
-function createUseStorageMock(): MockInstance<
-  (key: string, defaultValue: ThemeName | boolean) => Ref<ThemeName | boolean>
-> {
-  return vi.fn((_: string, defaultValue: ThemeName | boolean) => {
-    if (typeof defaultValue === 'boolean') {
-      if (zoomedState.value === undefined) {
-        zoomedState.value = defaultValue
-      }
-
-      return zoomedState
-    }
-
-    if (!storedThemePreference.value) {
-      storedThemePreference.value = defaultValue
-    }
-
-    return storedThemePreference as Ref<ThemeName>
-  })
-}
-function createUseCookieMock(): MockInstance<
-  (key: string) => Ref<ThemeName | null>
-> {
-  return vi.fn((_: string) => themeCookiePreference as Ref<ThemeName | null>)
-}
-function getStorageMockRegistry() {
-  return globalThis as {
-    __menusAuthUseStorageMock__?: ReturnType<typeof createUseStorageMock>
-  }
-}
-function ensureStorageMock() {
-  const registry = getStorageMockRegistry()
-
-  registry.__menusAuthUseStorageMock__ ??= createUseStorageMock()
-
-  return registry.__menusAuthUseStorageMock__
-}
-function ensureCookieMock() {
-  const registry = getCookieMockRegistry()
-
-  if (!registry.__menusAuthUseCookieMock__) {
-    registry.__menusAuthUseCookieMock__ = createUseCookieMock()
-  }
-
-  return registry.__menusAuthUseCookieMock__
-}
-function getCookieMockRegistry() {
-  return globalThis as {
-    __menusAuthUseCookieMock__?: ReturnType<typeof createUseCookieMock>
-  }
-}
-const themeCookiePreference = ref<ThemeName | null>(null)
-const preferredDarkMock = ref(false)
-
+const trackEventMock = vi.fn()
 const fetchMock = vi.fn().mockResolvedValue({})
 const fetchCategoriesMock = vi.fn().mockResolvedValue([])
 const categoriesLoadingMock = ref(false)
@@ -148,20 +92,18 @@ vi.mock('vue-i18n', async importOriginal => ({
   }),
 }))
 
-vi.mock('vuetify', async importOriginal => ({
-  ...(await importOriginal<typeof import('vuetify')>()),
-  useTheme: () => ({
-    global: {
-      name: themeName,
-    },
-  }),
-}))
+vi.mock('~/composables/useAnalytics', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('~/composables/useAnalytics')>()
 
-vi.mock('@vueuse/core', async importOriginal => ({
-  ...(await importOriginal<typeof import('@vueuse/core')>()),
-  usePreferredDark: () => preferredDarkMock,
-  useStorage: ensureStorageMock(),
-}))
+  return {
+    ...actual,
+    useAnalytics: () => ({
+      ...actual.useAnalytics(),
+      trackEvent: trackEventMock,
+    }),
+  }
+})
 
 vi.mock('~/composables/categories/useCategories', () => ({
   useCategories: useCategoriesComposable,
@@ -204,19 +146,15 @@ vi.mock('~/composables/pwa/usePwaInstallPromptBridge', () => ({
   }),
 }))
 
-const useStorageMock = ensureStorageMock()
-
 type NuxtImports = typeof import('#imports')
 
 vi.mock('#imports', async () => {
   const actual = await vi.importActual<NuxtImports>('#imports')
-  const cookieMock = ensureCookieMock()
 
   return {
     ...actual,
     useRoute: useRouteMock,
     useRouter: useRouterMock,
-    useCookie: cookieMock,
     // The real app, which its plugins need to start, with `$fetch` replaced.
     useNuxtApp: () =>
       Object.create(actual.useNuxtApp(), {
@@ -227,13 +165,11 @@ vi.mock('#imports', async () => {
 
 vi.mock('#app', async importOriginal => {
   const actual = await importOriginal<typeof import('#app')>()
-  const cookieMock = ensureCookieMock()
 
   return {
     ...actual,
     useRoute: useRouteMock,
     useRouter: useRouterMock,
-    useCookie: cookieMock,
     // The real app, which its plugins need to start, with `$fetch` replaced.
     useNuxtApp: () =>
       Object.create(actual.useNuxtApp(), {
@@ -244,13 +180,11 @@ vi.mock('#app', async importOriginal => {
 
 vi.mock('nuxt/app', async importOriginal => {
   const actual = await importOriginal<typeof import('nuxt/app')>()
-  const cookieMock = ensureCookieMock()
 
   return {
     ...actual,
     useRoute: useRouteMock,
     useRouter: useRouterMock,
-    useCookie: cookieMock,
     // The real app, which its plugins need to start, with `$fetch` replaced.
     useNuxtApp: () =>
       Object.create(actual.useNuxtApp(), {
@@ -276,8 +210,6 @@ vi.mock('~/composables/menus/useMenuSearchControls', async () => {
     useMenuSearchControls: useMenuSearchControlsMock,
   }
 })
-
-const useCookieMock = ensureCookieMock()
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-router')>()),
@@ -362,12 +294,7 @@ describe('Shared menu authentication controls', () => {
     routerPush.mockReset()
     routerReplace.mockReset()
     logoutMock.mockResolvedValue(undefined)
-    themeName.value = 'light'
-    storedThemePreference.value = 'light'
-    themeCookiePreference.value = null
-    preferredDarkMock.value = false
-    useStorageMock.mockClear()
-    useCookieMock.mockClear()
+    trackEventMock.mockReset()
     fetchMock.mockReset().mockResolvedValue({})
     fetchCategoriesMock.mockClear()
     fetchNavigationMock.mockClear()
@@ -580,47 +507,49 @@ describe('Shared menu authentication controls', () => {
     expect(wrapper.emitted('close')).toBeTruthy()
   })
 
-  it.skip('renders theme toggles and synchronises the stored preference', async () => {
-    const heroWrapper = await mountSuspended(TheHeroMenu)
+  // The real theme plugin and the real Vuetify theme: the two menus share them (GOU-5114).
+  it('toggles the theme from both menus, named after the theme it leads to', async () => {
+    const nuxtApp = useNuxtApp()
+    const theme = nuxtApp.$vuetify.theme.global.name
+    nuxtApp.$chooseTheme('light')
 
-    await heroWrapper.get('.accessibility-menu__activator').trigger('click')
-    await flushPromises()
-
-    const heroLightToggle = document.body.querySelector(
-      '[data-testid="hero-theme-light"]'
+    // `VBtn` and `VListItem` stubs keep the attributes, not the slot of the button.
+    const heroWrapper = await mountSuspended(TheHeroMenu, heroMountOptions)
+    const mobileWrapper = await mountSuspended(
+      TheMobileMenu,
+      mobileMountOptions
     )
-    expect(heroLightToggle).not.toBeNull()
-
-    const darkToggle = document.body.querySelector(
-      '[data-testid="hero-theme-dark"]'
+    const heroToggle = heroWrapper.get('[data-testid="hero-theme-toggle"]')
+    const mobileToggle = mobileWrapper.get(
+      '[data-testid="mobile-theme-toggle"]'
     )
-    expect(darkToggle).not.toBeNull()
+    const expectLeadsTo = (next: ThemeName) => {
+      const label = `siteIdentity.menu.theme.${next}`
+      expect(heroToggle.attributes('aria-label')).toBe(label)
+      expect(mobileToggle.text()).toBe(label)
+    }
 
-    darkToggle?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expectLeadsTo('dark')
+
+    await heroToggle.trigger('click')
     await flushPromises()
 
-    expect(storedThemePreference.value).toBe('dark')
-    expect(themeName.value).toBe('dark')
+    expect(theme.value).toBe('dark-v1')
+    expect(document.cookie).toContain('open4goods-preferred-theme=dark')
+    expectLeadsTo('light')
 
-    const mobileWrapper = await mountSuspended(TheMobileMenu)
-
-    await mobileWrapper
-      .get('.mobile-menu__accessibility-activator')
-      .trigger('click')
+    await mobileToggle.trigger('click')
     await flushPromises()
 
-    expect(
-      mobileWrapper.find('[data-testid="mobile-theme-toggle"]').exists()
-    ).toBe(true)
+    expect(theme.value).toBe('nudger-v1')
+    expect(document.cookie).toContain('open4goods-preferred-theme=light')
+    expectLeadsTo('dark')
 
-    const lightToggle = mobileWrapper.get(
-      '[data-testid="mobile-theme-toggle-light"]'
-    )
-
-    await lightToggle.trigger('click')
-    await flushPromises()
-
-    expect(themeName.value).toBe('light')
-    expect(storedThemePreference.value).toBe('light')
+    // The drawer stays open, and only the clicks are counted.
+    expect(mobileWrapper.emitted('close')).toBeUndefined()
+    expect(trackEventMock.mock.calls).toEqual([
+      ['theme-change', { props: { theme: 'dark' } }],
+      ['theme-change', { props: { theme: 'light' } }],
+    ])
   })
 })

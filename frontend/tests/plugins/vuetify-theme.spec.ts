@@ -11,14 +11,24 @@ import plugin, {
 import { vuetifyThemes } from '~~/config/theme/palettes'
 import v1ThemesBefore from './fixtures/vuetify-v1-themes.json'
 import {
+  BROWSER_THEME_COLORS,
   DESIGN_V1_THEME_NAMES,
   themePreferenceFromVuetifyName,
+  type ThemeName,
 } from '~~/shared/constants/theme'
 
 const cookie = vi.hoisted(() => ({ value: null as string | null }))
 const prefersDark = vi.hoisted(() => ({ value: false }))
 
+// `theme-color` tags of the plugin, read when needed: they follow the displayed theme.
+const head = vi.hoisted(() => ({
+  meta: (): { content: string; media: string }[] => [],
+}))
+
 mockNuxtImport('useCookie', () => () => cookie)
+mockNuxtImport('useHead', () => (input: typeof head) => {
+  head.meta = input.meta
+})
 vi.mock('@vueuse/core', async importOriginal => ({
   ...(await importOriginal<typeof import('@vueuse/core')>()),
   usePreferredDark: () => prefersDark,
@@ -47,7 +57,11 @@ const runPlugin = (
         'dark-v1': {},
       }),
     },
-  }
+  },
+  {
+    beforeHydrated,
+    afterHydrated,
+  }: Partial<Record<'beforeHydrated' | 'afterHydrated', ThemeName>> = {}
 ) => {
   const {
     global: { name },
@@ -72,13 +86,33 @@ const runPlugin = (
     },
     payload: { state: {} },
   }
-  ;(plugin as unknown as { setup: (app: NuxtApp) => void }).setup(
-    nuxtApp as unknown as NuxtApp
-  )
+  const {
+    provide: { chooseTheme },
+  } = (
+    plugin as unknown as {
+      setup: (app: NuxtApp) => {
+        provide: { chooseTheme: (value: ThemeName) => void }
+      }
+    }
+  ).setup(nuxtApp as unknown as NuxtApp)
+  const themeColors = () => head.meta().map(({ content }) => content)
+
+  if (beforeHydrated) {
+    chooseTheme(beforeHydrated)
+  }
+
   const rendered = name.value
+  const renderedColors = themeColors()
   hooks['app:suspense:resolve']?.()
+
+  if (afterHydrated) {
+    chooseTheme(afterHydrated)
+  }
+
   return {
     rendered,
+    renderedColors,
+    colors: themeColors(),
     name: name.value,
     themes: Object.keys(themes.value),
   }
@@ -153,6 +187,71 @@ describe('vuetify-theme plugin', () => {
 
     expect(readThemeCookie()).toBeNull()
     expect(window.localStorage.getItem(THEME_SOURCE_STORAGE_KEY)).toBeNull()
+  })
+
+  // GOU-5114: the button of the menus.
+  it.each([
+    // cookie, cookie from the system, system dark, choice
+    [null, false, false, 'dark'],
+    [null, false, true, 'light'],
+    ['dark', true, true, 'light'],
+    ['light', true, false, 'dark'],
+    ['dark', false, false, 'light'],
+  ] as const)(
+    'cookie %s (from system: %s), system dark %s: the choice of %s wins, before or after hydration',
+    (cookieValue, fromSystem, systemDark, choice) => {
+      for (const moment of ['beforeHydrated', 'afterHydrated'] as const) {
+        cookie.value = cookieValue
+        prefersDark.value = systemDark
+        clearThemeCookie()
+
+        if (fromSystem) {
+          window.localStorage.setItem(THEME_SOURCE_STORAGE_KEY, 'system')
+        }
+
+        // The page hydrates in the rendered theme, whenever the click comes.
+        expect(runPlugin(undefined, { [moment]: choice })).toMatchObject({
+          rendered: DESIGN_V1_THEME_NAMES[cookieValue ?? 'light'],
+          name: DESIGN_V1_THEME_NAMES[choice],
+        })
+        expect(readThemeCookie()).toBe(choice)
+        expect(window.localStorage.getItem(THEME_SOURCE_STORAGE_KEY)).toBeNull()
+        expect(resolveSystemTheme(choice, false, choice === 'light')).toBeNull()
+      }
+    }
+  )
+
+  // The HTML without a cookie and with `light` is the same, shared by the edge cache.
+  it.each([
+    // cookie, system dark, rendered colours, displayed theme
+    [null, false, ['light', 'dark'], 'light'],
+    [null, true, ['light', 'dark'], 'dark'],
+    ['light', true, ['light', 'dark'], 'light'],
+    ['dark', false, ['dark', 'dark'], 'dark'],
+  ] as const)(
+    'theme-color with cookie %s, system dark %s: %s, then %s',
+    (cookieValue, systemDark, rendered, displayed) => {
+      cookie.value = cookieValue
+      prefersDark.value = systemDark
+
+      const { renderedColors, colors } = runPlugin()
+
+      expect(renderedColors).toEqual(
+        rendered.map(name => BROWSER_THEME_COLORS[name])
+      )
+      expect(colors).toEqual(Array(2).fill(BROWSER_THEME_COLORS[displayed]))
+      expect(head.meta().map(({ media }) => media)).toEqual([
+        '(prefers-color-scheme: light)',
+        '(prefers-color-scheme: dark)',
+      ])
+    }
+  )
+
+  it('takes theme-color from the palette', () => {
+    expect(BROWSER_THEME_COLORS).toEqual({
+      light: vuetifyThemes['nudger-v1'].colors['action-bg'],
+      dark: vuetifyThemes['dark-v1'].colors['surface-header'],
+    })
   })
 
   it('drops the light and dark themes of Vuetify', () => {

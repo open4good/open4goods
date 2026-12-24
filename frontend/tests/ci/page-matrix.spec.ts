@@ -222,6 +222,20 @@ const COVERAGE: Array<{
     states: ['light cookie, dark system', 'dark cookie'],
   },
   {
+    // Theme button (GOU-5114). Each state chooses against the system: light on a dark one, dark on a light one.
+    checks: ['themeButton'],
+    paths: ['/', '/televiseurs'],
+    viewports: [PHONE, DESKTOP],
+    states: ['light cookie', 'no cookie, dark system'],
+  },
+  {
+    // Its own load: on a product page, the checks of a dark system already take most of the test timeout.
+    checks: ['themeButton'],
+    paths: [PRODUCT_PATH],
+    viewports: [PHONE, DESKTOP],
+    states: ['light cookie'],
+  },
+  {
     // Header logo in the server HTML (GOU-4894).
     checks: ['headerLogo'],
     paths: ['/blog'],
@@ -385,6 +399,41 @@ test('cookie dark: alternatives are dark, then follow a switch made before they 
   await switchTheme(page, 'dark')
   await expectWholePage(page, 'dark')
   await expectAlternativesTheme(page, 'dark')
+})
+
+/**
+ * The edge cache shares one HTML between the visitors without cookie and those who chose the light theme: it cannot
+ * tell them apart (GOU-5114). Only a dark cookie, never shared, may change the page.
+ */
+test('the server HTML is the same without cookie and with a light one', async ({
+  request,
+}) => {
+  const read = async (theme?: Theme) => {
+    const response = await request.get('/blog', {
+      headers: theme ? { Cookie: `${THEME_COOKIE}=${theme}` } : {},
+    })
+    expect(response.status()).toBe(200)
+    return response.text()
+  }
+  const colours = (html: string) =>
+    [...html.matchAll(/<meta name="theme-color"[^>]*>/g)].map(([tag]) => tag)
+  const tag = (colour: string, scheme: Theme) =>
+    `<meta name="theme-color" content="${colour}" media="(prefers-color-scheme: ${scheme})">`
+
+  const shared = await read()
+  expect(await read('light')).toBe(shared)
+  expect(colours(shared)).toEqual([
+    tag('#00DE9F', 'light'),
+    tag('#16232A', 'dark'),
+  ])
+  expect(shared).toContain('aria-label="Passer au thème sombre"')
+
+  const dark = await read('dark')
+  expect(colours(dark)).toEqual([
+    tag('#16232A', 'light'),
+    tag('#16232A', 'dark'),
+  ])
+  expect(dark).toContain('aria-label="Passer au thème clair"')
 })
 
 /**

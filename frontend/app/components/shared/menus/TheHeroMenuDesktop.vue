@@ -6,10 +6,10 @@
       :aria-label="t('siteIdentity.menu.ariaLabel')"
     >
       <!-- Desktop menu -->
-      <div class="d-flex justify-space-between align-center ga-4 w-100">
+      <div class="d-flex justify-space-between align-center w-100">
         <div class="flex-grow-1" />
 
-        <div class="d-flex align-center ga-4">
+        <div class="main-menu-bar d-flex align-center ga-4">
           <v-list class="d-flex justify-end font-weight-bold" role="menubar">
             <template v-for="item in menuItems" :key="item.id">
               <v-list-item
@@ -432,6 +432,21 @@
             </v-expand-x-transition>
           </div>
           <div class="d-flex align-center ga-2">
+            <v-btn
+              class="theme-toggle"
+              icon
+              variant="text"
+              :aria-label="themeToggleLabel"
+              data-testid="hero-theme-toggle"
+              @click="toggleTheme"
+            >
+              <v-icon :icon="themeToggleIcon" />
+              <v-tooltip
+                activator="parent"
+                location="bottom"
+                :text="themeToggleLabel"
+              />
+            </v-btn>
             <!-- TODO: enable later
             <v-menu
               location="bottom"
@@ -464,40 +479,6 @@
                 color="surface-default"
                 elevation="8"
               >
-                <p class="accessibility-menu__section-title">
-                  {{ t('siteIdentity.menu.themeToggle') }}
-                </p>
-
-                <v-list density="compact" class="accessibility-menu__list" nav>
-                  <v-list-item
-                    :active="currentTheme === 'light'"
-                    color="primary"
-                    class="accessibility-menu__item"
-                    data-testid="hero-theme-light"
-                    @click="setTheme('light')"
-                  >
-                    <template #prepend>
-                      <v-icon :icon="mdiWhiteBalanceSunny" size="20" />
-                    </template>
-                    <v-list-item-title>Thème clair</v-list-item-title>
-                  </v-list-item>
-
-                  <v-list-item
-                    :active="currentTheme === 'dark'"
-                    color="primary"
-                    class="accessibility-menu__item"
-                    data-testid="hero-theme-dark"
-                    @click="setTheme('dark')"
-                  >
-                    <template #prepend>
-                      <v-icon :icon="mdiWeatherNight" size="20" />
-                    </template>
-                    <v-list-item-title>Thème sombre</v-list-item-title>
-                  </v-list-item>
-                </v-list>
-
-                <v-divider class="accessibility-menu__divider" />
-
                 <div
                   class="accessibility-menu__zoom-row d-flex align-center px-4 py-2"
                 >
@@ -694,16 +675,6 @@ import {
 /*
 import { useAccessibilityStore } from '~/stores/useAccessibilityStore'
 */
-// TODO: enable later
-/*
-import { useTheme } from 'vuetify'
-import { useStorage } from '@vueuse/core'
-import {
-  THEME_PREFERENCE_KEY,
-  resolveThemeName,
-  type ThemeName,
-} from '~~/shared/constants/theme'
-*/
 
 import SearchSuggestField from '~/components/search/SearchSuggestField.vue'
 
@@ -730,36 +701,8 @@ const { setZoomed } = accessibilityStore
 const accessibilityLabel = computed(() => t('siteIdentity.menu.zoom.label'))
 */
 
-// Theme logic
-// TODO: enable later
-/*
-const theme = useTheme()
-const themeCookie = useCookie<string | null>(THEME_PREFERENCE_KEY, {
-  sameSite: 'lax',
-  path: '/',
-  watch: false,
-})
-*/
-// Initialize storage with current cookie or theme value
-// TODO: enable later
-/*
-const storedPreference = useStorage<ThemeName>(
-  THEME_PREFERENCE_KEY,
-  resolveThemeName(themeCookie.value, theme.global.name.value as ThemeName)
-)
-*/
+const { themeToggleIcon, themeToggleLabel, toggleTheme } = useThemeToggle()
 
-// TODO: enable later
-/*
-const currentTheme = computed(() => theme.global.name.value)
-
-const setTheme = (value: ThemeName) => {
-  theme.global.name.value = value
-  storedPreference.value = value
-  // Persist to cookie for SSR
-  themeCookie.value = value
-}
-*/
 const {
   navigation: categoryNavigation,
   fetchNavigation,
@@ -1330,6 +1273,21 @@ const isMenuItemActive = (item: MenuItem): boolean => {
 </script>
 
 <style scoped lang="sass">
+// Under Vuetify's lg breakpoint (1145 px), the logo, the menu and the account button share a narrow bar.
+@media (max-width: 1144.98px)
+  .main-menu-bar
+    gap: 0.5rem
+
+.theme-toggle
+  color: rgb(var(--v-theme-text-neutral-strong))
+  transition: color 0.3s ease, transform 0.3s ease
+  &:hover
+    color: rgb(var(--v-theme-accent-primary-highlight))
+    transform: scale(1.05)
+  &:focus-visible
+    outline: 2px solid rgb(var(--v-theme-focus-ring))
+    outline-offset: 2px
+
 .main-menu-search
   display: flex
   align-items: center
@@ -1344,7 +1302,8 @@ const isMenuItemActive = (item: MenuItem): boolean => {
 
   &__field-wrapper
     width: 600px
-    max-width: 50vw
+    // Half the window, less the theme button and its gap.
+    max-width: calc(50vw - 56px)
     min-width: 380px
 
   &__actions
@@ -1700,6 +1659,13 @@ const isMenuItemActive = (item: MenuItem): boolean => {
     max-width: 140px
     display: inline-block
 
+    // No room for it in the narrow bar: the avatar icon stays, the name is only read out.
+    @media (max-width: 1144.98px)
+      position: absolute
+      width: 1px
+      height: 1px
+      clip-path: inset(50%)
+
   &__guest-icons
     display: inline-flex
     align-items: center
@@ -1730,26 +1696,6 @@ const isMenuItemActive = (item: MenuItem): boolean => {
   padding: 1rem
   border-radius: 1rem
   box-shadow: 0 18px 40px rgba(var(--v-theme-shadow-primary-600), 0.16)
-
-.accessibility-menu__section-title
-  margin: 0 0 0.5rem
-  font-size: 0.85rem
-  font-weight: 700
-  color: rgb(var(--v-theme-text-neutral-strong))
-  text-transform: uppercase
-  letter-spacing: 0.05em
-
-.accessibility-menu__divider
-  margin-block: 0.5rem
-
-.accessibility-menu__list
-  padding: 0
-
-.accessibility-menu__item
-  border-radius: 0.5rem
-  margin-bottom: 0.25rem
-  &:hover
-    background-color: rgba(var(--v-theme-surface-primary-080), 0.5)
 
 .accessibility-menu__zoom-row,
 .accessibility-menu__reading-row

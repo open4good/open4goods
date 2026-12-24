@@ -270,16 +270,7 @@ export default defineNuxtConfig({
         },
       ],
       meta: [
-        {
-          name: 'theme-color',
-          content: '#00DE9F',
-          media: '(prefers-color-scheme: light)',
-        },
-        {
-          name: 'theme-color',
-          content: '#121212',
-          media: '(prefers-color-scheme: dark)',
-        },
+        // `theme-color` follows the theme: app/plugins/vuetify-theme.ts.
         { name: 'mobile-web-app-capable', content: 'yes' },
         {
           name: 'apple-mobile-web-app-status-bar-style',
