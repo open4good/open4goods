@@ -822,6 +822,7 @@ const onCategorySelect = async (categoryId: string) => {
   lastSelection += 1
   const selection = lastSelection
   selectedCategoryId.value = categoryId
+  pendingCategoryId.value = null
   hasCategoryError.value = false
 
   if (!selectedCategory.value?.nudgeToolConfig) {

@@ -464,6 +464,19 @@ describe('NudgeToolWizard', () => {
       wrapper.unmount()
     })
 
+    it('stops waiting when the next choice is the category of the page, already loaded', async () => {
+      currentCategory.value = detailOf('oven') as unknown as VerticalConfigDto
+      fetchCategoryById.mockReturnValue(new Promise(() => {}))
+      const { wrapper, choose, activeStep, status } = await mountWizard()
+
+      await choose('tv')
+      await choose('oven')
+      await flushPromises()
+      expect(activeStep()).toBe('group-price')
+      expect(status()).toBe('')
+      wrapper.unmount()
+    })
+
     it('offers to try again when the detail fails', async () => {
       fetchCategoryById.mockRejectedValueOnce(new Error('503'))
       const { wrapper, choose, activeStep, status } = await mountWizard()
