@@ -1,7 +1,7 @@
 import type { RouterConfig } from '@nuxt/schema'
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 
-import { SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
+import { KEEP_SCROLL_STATE, SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 
 const HASH_STATE_PREFIX = '#state-'
 
@@ -54,11 +54,16 @@ export default <RouterConfig>{
       return savedPosition
     }
 
-    if (
-      typeof window !== 'undefined' &&
-      to.hash?.startsWith(HASH_STATE_PREFIX)
-    ) {
+    const isSamePath = to.path === from.path
+    if (isSamePath && window.history.state?.[KEEP_SCROLL_STATE]) {
       return false
+    }
+
+    if (to.hash?.startsWith(HASH_STATE_PREFIX)) {
+      // A pagination link shows the top of its list, filtered or not.
+      return isSamePath && to.query.page !== from.query.page
+        ? { left: 0, top: 0 }
+        : false
     }
 
     if (to.hash) {

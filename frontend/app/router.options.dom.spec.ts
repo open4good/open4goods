@@ -2,7 +2,7 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 
-import { SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
+import { KEEP_SCROLL_STATE, SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 
 import routerOptions from './router.options'
 
@@ -29,8 +29,13 @@ const { nuxtAppStub } = vi.hoisted(() => {
 
 mockNuxtImport('useNuxtApp', () => () => nuxtAppStub)
 
-const route = (path: string, hash = '') =>
-  ({ path, hash, fullPath: `${path}${hash}` }) as RouteLocationNormalized
+const route = (path: string, hash = '', query: { page?: string } = {}) =>
+  ({
+    path,
+    hash,
+    query,
+    fullPath: `${path}${hash}`,
+  }) as RouteLocationNormalized
 
 const guide = '/frigos/quel-volume-de-frigo-selon-le-nombre-de-personnes'
 
@@ -53,6 +58,7 @@ describe('router scrollBehavior', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    window.history.replaceState(null, '')
   })
 
   it('keeps a section title below the fixed bar on a same-page anchor link', () => {
@@ -108,6 +114,24 @@ describe('router scrollBehavior', () => {
 
   it('does not scroll on a category state hash', () => {
     expect(scroll(route('/frigos', '#state-abc'), route('/frigos'))).toBe(false)
+  })
+
+  it('goes back to the top on a pagination link that keeps the filters', () => {
+    expect(
+      scroll(
+        route('/frigos', '#state-abc', { page: '2' }),
+        route('/frigos', '#state-abc')
+      )
+    ).toEqual({ left: 0, top: 0 })
+  })
+
+  it('stays in place when the page itself writes its state, on that page only', () => {
+    window.history.replaceState({ [KEEP_SCROLL_STATE]: true }, '')
+
+    // The last filter is removed, from page 3.
+    const filtered = route('/frigos', '#state-abc', { page: '3' })
+    expect(scroll(route('/frigos'), filtered)).toBe(false)
+    expect(scroll(route(guide), filtered)).toEqual({ left: 0, top: 0 })
   })
 
   it('scrolls to the top of a page without hash', () => {

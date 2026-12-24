@@ -591,6 +591,7 @@ import {
   CATEGORY_PAGE_SIZES,
 } from '~/constants/category'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
+import { KEEP_SCROLL_STATE } from '~/constants/scroll'
 import { useCategories } from '~/composables/categories/useCategories'
 import { useAuth } from '~/composables/useAuth'
 import { useAnalytics } from '~/composables/useAnalytics'
@@ -1464,70 +1465,71 @@ const normalizeActiveSubsetIds = (subsetIds: string[]): string[] => {
   return normalized
 }
 
-const applyHashPayload = (payload: CategoryHashState | null) => {
-  const nextViewMode = payload?.view ?? CATEGORY_DEFAULT_VIEW_MODE
-  if (viewMode.value !== nextViewMode) {
-    viewMode.value = nextViewMode
-  }
+/**
+ * List state without what the page shows by default: the default list has an empty hash, and no `sort` means the
+ * default sort, read or written (GOU-5082).
+ */
+const toCanonicalState = (state: CategoryHashState): CategoryHashState => {
+  const sort = state.sort?.sorts?.[0]
+  const sortEntry = { field: sort?.field, order: sort?.order ?? 'desc' }
+  const isDefaultSort =
+    !sortEntry.field ||
+    (sortEntry.field === defaultSortField.value && sortEntry.order === 'desc')
 
-  // The page has no list search: the `search` term of an older link is ignored, nothing could clear it (GOU-4817).
-  const sortEntry = payload?.sort?.sorts?.[0]
-  const nextSortField = sortEntry?.field ?? null
-  const nextSortOrder = sortEntry?.order ?? 'desc'
-
-  if (sortField.value !== nextSortField) {
-    sortField.value = nextSortField
-  }
-
-  if (sortOrder.value !== nextSortOrder) {
-    sortOrder.value = nextSortOrder
-  }
-
-  const nextFilters: FilterRequestDto = payload?.filters?.filters?.length
-    ? payload.filters
-    : {}
-
-  const normalizedFilters = nextFilters.filters?.length
-    ? nextFilters.filters
-        .map(filter => ({ ...filter }))
-        .filter(
-          filter => isAdmin.value || filter.field !== ADMIN_EXCLUDED_FIELD
-        )
-    : []
-
-  const filtersPayload: FilterRequestDto = normalizedFilters.length
-    ? { filters: normalizedFilters }
-    : {}
-
-  if (!areFiltersEqual(manualFilters.value, filtersPayload)) {
-    manualFilters.value = filtersPayload
-  }
-
-  const nextActiveSubsets = normalizeActiveSubsetIds(
-    payload?.activeSubsets ?? []
-  )
-  if (!arraysEqual(activeSubsetIds.value, nextActiveSubsets)) {
-    activeSubsetIds.value = [...nextActiveSubsets]
-  }
-
-  const nextImpactExpanded = payload?.impactExpanded ?? false
-  if (impactExpanded.value !== nextImpactExpanded) {
-    impactExpanded.value = nextImpactExpanded
-  }
-
-  const nextTechnicalExpanded = payload?.technicalExpanded ?? false
-  if (technicalExpanded.value !== nextTechnicalExpanded) {
-    technicalExpanded.value = nextTechnicalExpanded
+  return {
+    filters: state.filters?.filters?.length
+      ? { filters: state.filters.filters }
+      : undefined,
+    activeSubsets: state.activeSubsets,
+    view: state.view === CATEGORY_DEFAULT_VIEW_MODE ? undefined : state.view,
+    sort: isDefaultSort ? undefined : { sorts: [sortEntry] },
+    impactExpanded: state.impactExpanded || undefined,
+    technicalExpanded: state.technicalExpanded || undefined,
   }
 }
 
-const handleHashChange = () => {
-  if (!import.meta.client) {
-    return
+/** What the page applies of the hash. The `search` term of an older link is ignored, nothing could clear it (GOU-4817). */
+const readAddressState = (): CategoryHashState => {
+  const payload = deserializeCategoryHashState(route.hash.slice(1))
+
+  return toCanonicalState({
+    ...payload,
+    filters: {
+      filters: payload?.filters?.filters
+        ?.map(filter => ({ ...filter }))
+        .filter(
+          filter => isAdmin.value || filter.field !== ADMIN_EXCLUDED_FIELD
+        ),
+    },
+    activeSubsets: normalizeActiveSubsetIds(payload?.activeSubsets ?? []),
+  })
+}
+
+const applyAddressState = () => {
+  const state = readAddressState()
+  const sort = state.sort?.sorts?.[0]
+
+  viewMode.value = state.view ?? CATEGORY_DEFAULT_VIEW_MODE
+
+  if (sort?.field) {
+    sortField.value = sort.field
+    sortOrder.value = sort.order ?? 'desc'
+  } else {
+    applyDefaultSort()
   }
 
-  const payload = deserializeCategoryHashState(window.location.hash.slice(1))
-  applyHashPayload(payload)
+  const nextFilters = state.filters ?? {}
+  if (!areFiltersEqual(manualFilters.value, nextFilters)) {
+    manualFilters.value = nextFilters
+  }
+
+  const nextActiveSubsets = state.activeSubsets ?? []
+  if (!arraysEqual(activeSubsetIds.value, nextActiveSubsets)) {
+    activeSubsetIds.value = nextActiveSubsets
+  }
+
+  impactExpanded.value = state.impactExpanded ?? false
+  technicalExpanded.value = state.technicalExpanded ?? false
 }
 
 const subsetFilters = computed(() =>
@@ -1859,19 +1861,14 @@ watch(defaultSortField, (value, previous) => {
   }
 })
 
-// The next hash update replaces the history entry: pushing one would send "back" to the refused link again.
-let replacesHash = false
+const isUnavailableSort = (field: string | null | undefined): boolean =>
+  Boolean(field && hasSortOptions.value && !(field in sortFieldMap.value))
 
 // A shared link may carry a field the API does not sort on (any more), which it answers with a 400: once the
 // sortable fields are known, fall back on the default sort (GOU-4871).
 const resetUnavailableSort = () => {
-  if (
-    sortField.value &&
-    hasSortOptions.value &&
-    !(sortField.value in sortFieldMap.value)
-  ) {
+  if (isUnavailableSort(sortField.value)) {
     applyDefaultSort()
-    replacesHash = true
   }
 }
 
@@ -2312,52 +2309,13 @@ const debouncedFetch = useDebounceFn(() => {
 }, 250)
 
 watch(
-  () => [viewMode.value, sortField.value, sortOrder.value],
+  [viewMode, sortField, sortOrder, manualFilters, activeSubsetIds, pageNumber],
   () => {
-    if (!shouldFetchFreshProducts.value) {
-      return
+    if (shouldFetchFreshProducts.value) {
+      debouncedFetch()
     }
-
-    pageNumber.value = 0
-    debouncedFetch()
-  }
-)
-
-watch(
-  () => manualFilters.value,
-  () => {
-    if (!shouldFetchFreshProducts.value) {
-      return
-    }
-
-    pageNumber.value = 0
-    debouncedFetch()
   },
   { deep: true }
-)
-
-watch(
-  () => activeSubsetIds.value,
-  () => {
-    if (!shouldFetchFreshProducts.value) {
-      return
-    }
-
-    pageNumber.value = 0
-    debouncedFetch()
-  },
-  { deep: true }
-)
-
-watch(
-  () => pageNumber.value,
-  () => {
-    if (!shouldFetchFreshProducts.value) {
-      return
-    }
-
-    debouncedFetch()
-  }
 )
 
 watch(
@@ -2384,19 +2342,21 @@ watch(isAdmin, value => {
   }
 
   if (shouldFetchFreshProducts.value) {
-    pageNumber.value = 0
     debouncedFetch()
   }
 })
 
-const hashState = computed<CategoryHashState>(() => ({
-  filters: manualFilters.value.filters?.length ? manualFilters.value : {},
-  activeSubsets: activeSubsetIds.value,
-  view: viewMode.value,
-  sort: sortRequest.value,
-  impactExpanded: impactExpanded.value || undefined,
-  technicalExpanded: technicalExpanded.value || undefined,
-}))
+const listState = computed(() =>
+  toCanonicalState({
+    filters: manualFilters.value,
+    activeSubsets: activeSubsetIds.value,
+    view: viewMode.value,
+    sort: sortRequest.value,
+    impactExpanded: impactExpanded.value,
+    technicalExpanded: technicalExpanded.value,
+  })
+)
+const listHash = computed(() => buildCategoryHash(listState.value))
 
 const resolveSortGroup = (
   field: string | null
@@ -2437,7 +2397,9 @@ const trackSortUsageEvent = (
   })
 }
 
-const onToolbarSortFieldUpdate = (field: string | null) => {
+const onToolbarSortFieldUpdate = (selected: string | null) => {
+  // A cleared sort is the default one.
+  const field = selected ?? defaultSortField.value
   if (sortField.value === field) {
     return
   }
@@ -2462,52 +2424,77 @@ const onTableSortOrderUpdate = (order: 'asc' | 'desc') => {
   onToolbarSortOrderUpdate(order)
 }
 
-watch(
-  hashState,
-  state => {
-    const navigate = replacesHash ? router.replace : router.push
-    replacesHash = false
+const buildPageLocation = (page: number) => {
+  const query = { ...route.query }
+  if (page > 1) {
+    query.page = String(page)
+  } else {
+    delete query.page
+  }
+  // The server does not know the hash: its links, and the first ones of the browser, go without.
+  const hash = hasHydrated.value ? listHash.value : ''
+  return { path: route.path, query, ...(hash ? { hash } : {}) }
+}
 
-    if (!import.meta.client || !hasHydrated.value) {
-      return
+/** The state without the folded sections of the filters, which do not change the list. */
+const buildListKey = (state: CategoryHashState) =>
+  buildCategoryHash({
+    ...state,
+    impactExpanded: undefined,
+    technicalExpanded: undefined,
+  })
+
+// The address is the source of truth: links, back and forward go through it, and the list follows.
+watch([() => route.hash, queryPage], () => {
+  pageNumber.value = queryPage.value - 1
+  applyAddressState()
+})
+
+// The only place that writes the address, page and hash together: one gesture is one history entry (GOU-5082).
+// States are compared, not strings: a state read from the address writes nothing, however the link spells it.
+watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
+  if (!import.meta.client || !hasHydrated.value) {
+    return
+  }
+
+  const addressState = readAddressState()
+  const isSameList =
+    buildListKey(listState.value) === buildListKey(addressState)
+  const isSamePage = pageNumber.value === queryPage.value - 1
+
+  if (
+    isSameList &&
+    isSamePage &&
+    listHash.value === buildCategoryHash(addressState)
+  ) {
+    return
+  }
+
+  // "Back" must not find a refused sort again, nor stop at a section unfolded in the filters.
+  const isRefusedSort = isUnavailableSort(addressState.sort?.sorts?.[0]?.field)
+  const isGesture = !isRefusedSort && !(isSameList && isSamePage)
+  // Another list starts on its first page.
+  const page = isGesture && !isSameList ? 1 : pageNumber.value + 1
+
+  const navigate = isGesture ? router.push : router.replace
+
+  void navigate({
+    ...buildPageLocation(page),
+    state: { [KEEP_SCROLL_STATE]: true },
+  }).catch(error => {
+    if (!isNavigationFailure(error)) {
+      console.error('Failed to update the category address.', error)
     }
-
-    const hash = buildCategoryHash(state)
-    const currentHash = window.location.hash ?? ''
-
-    if (currentHash !== hash) {
-      const baseLocation = {
-        path: route.path,
-        query: { ...route.query },
-      }
-
-      const targetLocation = hash ? { ...baseLocation, hash } : baseLocation
-
-      void navigate(targetLocation).catch(error => {
-        if (!isNavigationFailure(error)) {
-          console.error('Failed to update category hash fragment.', error)
-        }
-      })
-    }
-  },
-  { deep: true }
-)
+  })
+})
 
 onMounted(async () => {
-  if (import.meta.client) {
-    applyHashPayload(
-      deserializeCategoryHashState(window.location.hash.slice(1))
-    )
-    window.addEventListener('hashchange', handleHashChange)
-  }
+  applyAddressState()
 
   if (verticalId.value) {
     try {
       await Promise.all([loadFilterOptions(), loadSortOptions()])
       resetUnavailableSort()
-      if (!sortField.value) {
-        applyDefaultSort()
-      }
       trackSortUsageEvent('exposed')
     } catch (err) {
       console.error('Failed to load filter/sort options:', err)
@@ -2528,10 +2515,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  if (import.meta.client) {
-    window.removeEventListener('hashchange', handleHashChange)
-  }
-
   structuredDataHeadEntry?.dispose?.()
   structuredDataHeadEntry = null
   removePointerListeners()
@@ -2544,9 +2527,7 @@ watch(verticalId, (id, previousId) => {
   }
 
   if (id && id !== previousId) {
-    sortField.value = null
-    sortOrder.value = 'desc'
-    lastAppliedDefaultSort.value = null
+    applyAddressState()
   }
 })
 
@@ -2648,40 +2629,6 @@ const onFiltersChange = (filters: FilterRequestDto) => {
     source: filtersDrawer.value ? 'drawer' : 'sidebar',
   })
 }
-
-const buildPageLocation = (page: number) => {
-  const query = { ...route.query }
-  if (page > 1) {
-    query.page = String(page)
-  } else {
-    delete query.page
-  }
-  return { path: route.path, query }
-}
-
-// The URL is the source of truth for the page: links, back/forward and filter resets all go
-// through the query string, and the list follows.
-watch(queryPage, page => {
-  if (pageNumber.value !== page - 1) {
-    pageNumber.value = page - 1
-  }
-})
-
-watch(pageNumber, value => {
-  if (
-    !import.meta.client ||
-    !hasHydrated.value ||
-    queryPage.value === value + 1
-  ) {
-    return
-  }
-
-  void router.push(buildPageLocation(value + 1)).catch(error => {
-    if (!isNavigationFailure(error)) {
-      console.error('Failed to update category page query.', error)
-    }
-  })
-})
 
 const applyMobileFilters = () => {
   filtersDrawer.value = false

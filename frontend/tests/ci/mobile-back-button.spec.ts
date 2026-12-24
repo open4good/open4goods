@@ -52,7 +52,6 @@ const expectBackToHome = async (page: Page) => {
   await expect(page.locator('#home-assistant')).toBeAttached()
 }
 
-// Not from a category: it adds its own history entries, so the next back stays on it (GOU-5078).
 test('back closes the menu, then goes to the previous page', async ({
   page,
 }) => {
@@ -62,13 +61,15 @@ test('back closes the menu, then goes to the previous page', async ({
   await expectBackToHome(page)
 })
 
-test('back closes the menu of a category and keeps its address', async ({
+test('back closes the menu of a category, then goes to the previous page', async ({
   page,
 }) => {
   await homeThen(page, '/televiseurs')
   await openMenu(page)
   await expectBackCloses(page, menu(page))
   await expect(page.locator('.category-page')).toBeVisible()
+  // The category adds no entry of its own (GOU-5082).
+  await expectBackToHome(page)
 })
 
 test('back closes the filters of a category and keeps the ones ticked', async ({

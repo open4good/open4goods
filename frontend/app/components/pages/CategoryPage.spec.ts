@@ -5,6 +5,7 @@ import { VLayout } from 'vuetify/components'
 import { flushPromises } from '@vue/test-utils'
 import { useNuxtApp, useRouter } from '#app'
 import CategoryPage from './CategoryPage.vue'
+import { CATEGORY_DEFAULT_VIEW_MODE } from '~/constants/category'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
 import { renderedHeadTags } from '~/tests/head-tags'
 
@@ -220,15 +221,15 @@ describe('CategoryPage (GOU-4714)', () => {
       const push = vi.spyOn(useRouter(), 'push')
       const replace = vi.spyOn(useRouter(), 'replace')
 
-      window.location.hash = sortHash(MODEL)
-      window.dispatchEvent(new Event('hashchange'))
+      await useRouter().push(`/televiseurs${sortHash(MODEL)}`)
       await vi.waitFor(() => expect(csrfFetchMock).toHaveBeenCalled(), 2000)
       const sorts = await sentSorts()
 
       expect(sorts.length).toBeGreaterThan(0)
       sorts.forEach(sort => expect(sort).toEqual(DEFAULT_SORT))
       expect(replace).toHaveBeenCalled()
-      expect(push).not.toHaveBeenCalled()
+      // The link itself.
+      expect(push).toHaveBeenCalledTimes(1)
       push.mockRestore()
       replace.mockRestore()
     })
@@ -237,6 +238,101 @@ describe('CategoryPage (GOU-4714)', () => {
       await mountPage(null, sortHash(PRICE))
 
       expect(await sentSorts()).toContainEqual([{ field: PRICE, order: 'asc' }])
+    })
+
+    // GOU-5082: the address says what the visitor chose, and only a gesture adds a history entry.
+    describe('adresse et historique', () => {
+      type PageState = {
+        viewMode: string
+        sortField: string
+        sortOrder: string
+        impactExpanded: boolean
+        pageNumber: number
+      }
+      const settle = async () => {
+        await new Promise(resolve => setTimeout(resolve, 50))
+        await flushPromises()
+      }
+      const open = async (hash = '', query = '') => {
+        const push = vi.spyOn(useRouter(), 'push')
+        const replace = vi.spyOn(useRouter(), 'replace')
+        const wrapper = await mountPage(null, `${query}${hash}`)
+        await settle()
+        // The mount goes to the route itself.
+        push.mockClear()
+        replace.mockClear()
+        return { state: wrapper.vm as unknown as PageState, push, replace }
+      }
+      const address = () => useRouter().currentRoute.value.fullPath
+      const expectAddress = (expected: string) =>
+        vi.waitFor(() => expect(address()).toBe(expected), 2000)
+
+      afterEach(() => {
+        vi.restoreAllMocks()
+      })
+
+      it('n’écrit rien à l’ouverture, ni quand un choix revient à l’état par défaut', async () => {
+        const { state, push } = await open()
+        expect(address()).toBe('/televiseurs')
+        expect(state.sortField).toBe('scores.ECOSCORE.value')
+
+        state.viewMode = 'table'
+        await expectAddress(
+          `/televiseurs${buildCategoryHash({ view: 'table' })}`
+        )
+        state.viewMode = CATEGORY_DEFAULT_VIEW_MODE
+        await expectAddress('/televiseurs')
+        await settle()
+        expect(push).toHaveBeenCalledTimes(2)
+      })
+
+      it('ne réécrit pas un lien, partiel ou complet', async () => {
+        for (const hash of [
+          buildCategoryHash({ activeSubsets: ['big'] }),
+          buildCategoryHash({
+            activeSubsets: ['big'],
+            view: CATEGORY_DEFAULT_VIEW_MODE,
+            sort: {
+              sorts: [{ field: 'scores.ECOSCORE.value', order: 'desc' }],
+            },
+          }),
+        ]) {
+          const { state, push, replace } = await open(hash, '?page=2')
+
+          expect(address()).toBe(`/televiseurs?page=2${hash}`)
+          expect(state.pageNumber).toBe(1)
+          expect(push).not.toHaveBeenCalled()
+          expect(replace).not.toHaveBeenCalled()
+          vi.restoreAllMocks()
+        }
+      })
+
+      it('replie ou déplie les filtres sans entrée ni changement de page', async () => {
+        const { state, push, replace } = await open('', '?page=2')
+
+        state.impactExpanded = true
+
+        await expectAddress(
+          `/televiseurs?page=2${buildCategoryHash({ impactExpanded: true })}`
+        )
+        await settle()
+        expect(replace).toHaveBeenCalledTimes(1)
+        expect(push).not.toHaveBeenCalled()
+      })
+
+      it('écrit la page et le filtre dans la même entrée', async () => {
+        const { state, push, replace } = await open('', '?page=3')
+
+        state.sortField = PRICE
+
+        await expectAddress(
+          `/televiseurs${buildCategoryHash({ sort: { sorts: [{ field: PRICE, order: 'desc' }] } })}`
+        )
+        await settle()
+        expect(state.pageNumber).toBe(0)
+        expect(push).toHaveBeenCalledTimes(1)
+        expect(replace).not.toHaveBeenCalled()
+      })
     })
   })
 
