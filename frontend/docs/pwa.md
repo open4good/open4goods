@@ -6,7 +6,7 @@ This document explains how the Nudger Nuxt frontend is configured as a PWA and w
 
 - The manifest lives at `app/public/site.webmanifest`. It contains the product name, categories, shortcuts, screenshots and the link to all generated icons.
 - Nuxt exposes it through `app.head.link` inside `nuxt.config.ts`. Update the `link` + `meta` entries whenever a new icon or theme color ships.
-- The same manifest is injected into `@vite-pwa/nuxt` (see `nuxt.config.ts > pwa.manifest`). Keep both in sync by editing the JSON file only, then re-running `pnpm lint` to ensure type safety.
+- `pwa.manifest` is `false` in `nuxt.config.ts`: the file is served as is. Given to `@vite-pwa/nuxt`, the manifest would also enter the precache.
 
 ## Icon & screenshot pipeline
 
@@ -18,22 +18,24 @@ pnpm exec python3 scripts/generate_pwa_assets.py
 
 > The script writes transparent + maskable icons and the two store screenshots referenced by the manifest.
 
-After regenerating assets run `pnpm lint` so the manifest import stays type-checked.
-
 ## Service worker & caching
+
+The service worker does one thing: show the offline page when a navigation has no network. It keeps nothing else (Goulven's decision of 2026-12-24, GOU-5141): the precache of the whole application weighed 380 files and 2.6 MB on the first visit, for a page of 1.3 MB, and the HTTP cache of the browser already holds `/_nuxt/` and the images.
 
 `@vite-pwa/nuxt` is registered in `nuxt.config.ts` with:
 
 - `registerType: 'autoUpdate'`: the new service worker activates in the background, without a prompt.
 - No reload on activation: `usePwaPrompt.ts` passes a no-op `onNeedReload`, because navigations are `NetworkOnly`: the page on screen comes from the server, not from the old worker's cache. The module's own plugin is off (`client.registerPlugin: false`), as it registers the worker a second time and reloads the page. `$pwa` is therefore not available, and `workbox.skipWaiting` and `workbox.clientsClaim` are set by hand: the module only sets them when its plugin is on.
 - A tab left open on the previous release keeps working: the deployment keeps the `/_nuxt/` chunks of earlier builds: 14 days on beta, no limit in production (`docs/operations/frontend-asset-hardening.md`).
-- Workbox runtime caches for API calls (`NetworkFirst`) and media (`StaleWhileRevalidate`).
+- Registration after the `load` event (`immediate: false` in `usePwaPrompt.ts`).
+- A precache of one entry, `/offline`. `workbox.manifestTransforms` drops what the module adds on its own: `_nuxt/builds/*.json` and the payloads.
+- No runtime cache. `app/public/sw-retired-caches.js`, imported by the worker (`workbox.importScripts`), deletes at activation the five caches of the earlier workers: `nudger-images`, `nudger-api`, `nudger-font-styles`, `nudger-font-files` and `nudger-static-cdn`. Workbox removes the old precache entries itself; `cleanupOutdatedCaches` only handles the precaches of older Workbox versions. A runtime cache removed later goes on that list; one that comes back leaves it.
 - A `NetworkOnly` navigation runtime rule that serves `server/routes/offline.get.ts` only when a page navigation actually fails.
 - That offline page is prerendered, then precached in one version for every visitor: static French, without script, as `fr-FR` is the only edition online. Its precache revision is the MD5 of the built file, computed by Workbox (`globPatterns`): a change of text or style reaches the installed workers at their next update, without any constant to bump.
 - No visited page is kept: without network, a document navigation or a reload only shows the offline page. No text (offline page, `pwa.*` keys) may promise a content or a price offline.
 - Workbox's app-shell `navigateFallback` is disabled so the runtime navigation rule is not shadowed.
 
-When touching caching rules adjust the `runtimeCaching` array near the top of `nuxt.config.ts`.
+When touching caching rules adjust the `runtimeCaching` array near the top of `nuxt.config.ts`. `tests/ci/client-tools.spec.ts` checks the first visit, the update of an earlier worker and the navigation without network on the production build.
 
 ## Install & offline UX
 
@@ -60,16 +62,6 @@ When touching caching rules adjust the `runtimeCaching` array near the top of `n
 
 - `app/plugins/pwa-capabilities.client.ts` captures whether the browser supports the Notifications + Service Worker combo and stores the registration once it is ready.
 - The state is SSR-safe and remains accessible from any component or store without leaking browser globals.
-
-### Runtime caching reference
-
-In addition to the default image/API caches, `nuxt.config.ts` now pre-defines the following Workbox strategies:
-
-1. `nudger-font-styles` - `StaleWhileRevalidate` for Google Fonts stylesheets.
-2. `nudger-font-files` - `CacheFirst` for Google Fonts binaries with a one-year TTL.
-3. `nudger-static-cdn` - `StaleWhileRevalidate` for JS/CSS fetched from `cdn.jsdelivr.net` or `unpkg.com`.
-
-These extra caches keep typography and remote UI widgets available offline and reduce layout shifts when the network is flaky.
 
 ## Validation checklist
 

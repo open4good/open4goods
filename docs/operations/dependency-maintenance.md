@@ -83,8 +83,8 @@ types, then the `301` redirects and the `routeRules` headers. What Nuxt 4.4.8 to
   declared again, otherwise the entry is cut into 80 files.
 - The default browser target of Vite 8 is higher: `build.target` keeps the one of
   Vite 7.
-- The source web manifest is copied before the service worker is generated: it
-  stays out of the precache extensions, otherwise the precache is empty.
+- The source web manifest is copied before the service worker is generated: listed
+  twice in the precache, it emptied it. The precache now holds `/offline` alone.
 
 `unhead` and `h3` are not direct dependencies: they follow Nuxt. `h3` stays on
 1.x through `nitropack`, without an override.

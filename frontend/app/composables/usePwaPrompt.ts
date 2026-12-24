@@ -46,7 +46,8 @@ export function usePwaPrompt() {
 
   const swState: RegisterSWState = import.meta.client
     ? useRegisterSW({
-        immediate: true,
+        // Registered after `load`: the first visit does not share its bandwidth with the worker.
+        immediate: false,
         onOfflineReady() {
           offlineReady.value = true
         },

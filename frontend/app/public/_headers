@@ -11,6 +11,9 @@
 /workbox-*.js
   Cache-Control: no-cache, no-store, must-revalidate
 
+/sw-retired-caches.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /_nuxt/builds/latest.json
   Cache-Control: public, max-age=0, must-revalidate
 
