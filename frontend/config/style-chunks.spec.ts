@@ -24,6 +24,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
       `${APP}/pages/guides/[...slug].vue`,
       `${APP}/pages/search/index.vue`,
       `${APP}/pages/metriks/index.vue`,
+      `${APP}/pages/compare/index.vue`,
     ],
   ],
   [`${APP}/assets/sass/main.sass`]: [[], []],
@@ -130,6 +131,26 @@ const GRAPH: Record<string, [string[], string[]]> = {
     [],
   ],
   'vuetify-styles/lib/components/VDataTable/VDataTable.sass': [[], []],
+  // Comparator (GOU-4981): its own styles, and one it shares with the blog index.
+  [`${APP}/pages/compare/index.vue`]: [
+    [
+      style(`${APP}/pages/compare/index.vue`),
+      `${APP}/components/compare/CompareProductsHeader.vue`,
+      `${APP}/components/shared/BlogAndCompare.vue`,
+    ],
+    [],
+  ],
+  [style(`${APP}/pages/compare/index.vue`)]: [[], []],
+  [`${APP}/components/compare/CompareProductsHeader.vue`]: [
+    [style(`${APP}/components/compare/CompareProductsHeader.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/compare/CompareProductsHeader.vue`)]: [[], []],
+  [`${APP}/components/shared/BlogAndCompare.vue`]: [
+    [style(`${APP}/components/shared/BlogAndCompare.vue`)],
+    [],
+  ],
+  [style(`${APP}/components/shared/BlogAndCompare.vue`)]: [[], []],
   [`${APP}/pages/index.vue`]: [
     [`${APP}/components/shared/ImpactScore.vue`],
     [],
@@ -137,6 +158,7 @@ const GRAPH: Record<string, [string[], string[]]> = {
   [`${APP}/pages/blog/index.vue`]: [
     [
       style(`${APP}/pages/blog/index.vue`),
+      `${APP}/components/shared/BlogAndCompare.vue`,
       `${APP}/components/shared/hero/PageBanner.vue`,
     ],
     [`${APP}/utils/highlight-loader.ts`],
@@ -273,6 +295,19 @@ describe('createStyleChunkResolver', () => {
     expect(
       chunkOf('vuetify-styles/lib/components/VCheckbox/VCheckbox.sass')
     ).toBe('styles-core')
+  })
+
+  it('keeps the styles only the comparator renders off the content sheet the home and the blog link (GOU-4981)', () => {
+    expect(chunkOf(style(`${APP}/pages/compare/index.vue`))).toBe(
+      'styles-compare'
+    )
+    expect(
+      chunkOf(style(`${APP}/components/compare/CompareProductsHeader.vue`))
+    ).toBe('styles-compare')
+    // Shared with another content page: it stays in the content sheet.
+    expect(chunkOf(style(`${APP}/components/shared/BlogAndCompare.vue`))).toBe(
+      'styles-content'
+    )
   })
 
   it('keeps app styles shared by content pages and the category page off the core sheet', () => {

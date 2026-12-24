@@ -2471,7 +2471,10 @@
       "usedFrom": "Occasion dès {price}",
       "refurbishedFrom": "Reconditionné dès {price}",
       "viewOffer": "Voir l'offre chez {merchant} : {name}",
-      "viewUsedOffer": "{offer} chez {merchant} : {name}"
+      "viewUsedOffer": "{offer} chez {merchant} : {name}",
+      "viewOfferNoMerchant": "Voir l'offre : {name}",
+      "viewUsedOfferNoMerchant": "{offer} : {name}",
+      "criteriaShort": "{count} critère sur {total} | {count} critères sur {total}"
     },
     "alerts": {
       "verticalMismatch": "Ces produits appartiennent à des catégories différentes. Certaines données ne sont pas comparables."
@@ -2516,7 +2519,7 @@
     "errors": {
       "loadFailed": "Impossible de charger la comparaison. Actualisez la page et réessayez.",
       "invalidNotEnoughProducts": "La comparaison nécessite au moins deux produits différents.",
-      "incomplete": "{count} produit est indisponible. Retirez-le ou modifiez votre sélection."
+      "incomplete": "{count} produit est indisponible. Retirez-le ou modifiez votre sélection. | {count} produits sont indisponibles. Retirez-les ou modifiez votre sélection."
     },
     "provenance": {
       "sourceLabel": "Source",

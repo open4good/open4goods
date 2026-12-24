@@ -72,7 +72,13 @@
           class="compare-products__details"
           data-testid="compare-score-details"
         >
-          {{ column.details }}
+          <span class="compare-products__details-full">{{
+            column.details
+          }}</span>
+          <!-- Phone: "7 critères sur 8 · 23 déc."; the full text above stays for assistive technologies. -->
+          <span class="compare-products__details-short" aria-hidden="true">{{
+            column.shortDetails
+          }}</span>
         </p>
         <p class="compare-products__line">{{ column.entry.brand ?? '—' }}</p>
         <h3 class="compare-products__model" :title="column.model">
@@ -103,12 +109,7 @@
             target="_blank"
             :rel="AFFILIATE_LINK_REL"
             :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
-            :aria-label="
-              t('compare.header.viewOffer', {
-                merchant: column.merchant,
-                name: column.name,
-              })
-            "
+            :aria-label="column.offerLabel"
             color="primary"
             variant="flat"
             height="40"
@@ -135,13 +136,7 @@
           target="_blank"
           :rel="AFFILIATE_LINK_REL"
           :referrerpolicy="AFFILIATE_LINK_REFERRER_POLICY"
-          :aria-label="
-            t('compare.header.viewUsedOffer', {
-              offer: column.usedPrice,
-              merchant: column.usedMerchant,
-              name: column.name,
-            })
-          "
+          :aria-label="column.usedLabel"
           class="compare-products__used compare-products__used--link"
           data-testid="compare-used-offer-link"
           @click="
@@ -168,6 +163,7 @@
           variant="text"
           size="small"
           class="compare-products__remove"
+          data-compare-remove
           :aria-label="
             t('compare.actions.remove', { name: column.entry.title })
           "
@@ -215,7 +211,11 @@ import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { useAnalytics } from '~/composables/useAnalytics'
 import type { CompareProductEntry } from '~/services/compare/CompareService'
 import type { ProductAggregatedPriceDto } from '~~/shared/api-client'
-import { productModelLabel, productInitials } from '~/utils/_compare-product'
+import {
+  productInitials,
+  productModelLabel,
+  productName,
+} from '~/utils/_compare-product'
 import {
   resolveImpactScoreNote,
   type ImpactScoreNoteData,
@@ -245,10 +245,16 @@ const props = withDefaults(
     criteriaSetsDiffer?: boolean
     /** Products of several categories: their scores do not compare. */
     mixedVerticals?: boolean
-    /** "x criteria out of y" of a product, null when unknown or already said by its status. */
-    criteriaLabel?: (entry: CompareProductEntry) => string | null
-    /** Date of the last update of a product, null when unknown. */
-    updatedLabel?: (entry: CompareProductEntry) => string | null
+    /** "x criteria out of y" of a product, null when unknown or already said by its status; `short` for a phone. */
+    criteriaLabel?: (
+      entry: CompareProductEntry,
+      short?: boolean
+    ) => string | null
+    /** Date of the last update of a product, null when unknown; `short` (day and month) for a phone. */
+    updatedLabel?: (
+      entry: CompareProductEntry,
+      short?: boolean
+    ) => string | null
   }>(),
   {
     entries: () => [],
@@ -292,13 +298,17 @@ interface ProductColumn {
   note: ImpactScoreNoteData
   /** Criteria count and date of the last update; empty without either. */
   details: string
+  shortDetails: string
   /** Formatted price of the best new offer; null without one, never the price of a used offer. */
   newPrice: string | null
   merchant: string
   offerHref: string | undefined
+  /** Accessible name of the link, without merchant when it is unknown. */
+  offerLabel: string
   usedPrice: string | null
   usedMerchant: string
   usedHref: string | undefined
+  usedLabel: string
 }
 
 const detailsOf = (entry: CompareProductEntry): string => {
@@ -310,6 +320,11 @@ const detailsOf = (entry: CompareProductEntry): string => {
     .filter(Boolean)
     .join(' · ')
 }
+
+const shortDetailsOf = (entry: CompareProductEntry): string =>
+  [props.criteriaLabel(entry, true), props.updatedLabel(entry, true)]
+    .filter(Boolean)
+    .join(' · ')
 
 const usedPriceLabel = (entry: CompareProductEntry): string | null => {
   const offers = entry.product.offers
@@ -329,24 +344,41 @@ const columns = computed<ProductColumn[]>(() =>
     const offers = entry.product.offers
     const offer = offers?.bestNewOffer
     const usedOffer = offers?.bestOccasionOffer
-    const model = productModelLabel(entry)
+    const name = productName(entry)
+    const merchant = offer?.datasourceName?.trim() ?? ''
+    const usedPrice = usedPriceLabel(entry)
+    const usedMerchant = usedOffer?.datasourceName?.trim() ?? ''
     return {
       entry,
       link: entry.product.fullSlug ?? undefined,
-      model,
-      name: [entry.brand, model].filter(Boolean).join(' '),
+      model: productModelLabel(entry),
+      name,
       note: resolveImpactScoreNote(entry.product),
       details: detailsOf(entry),
+      shortDetails: shortDetailsOf(entry),
       newPrice: formatOfferPrice(offer, n, offers?.bestPrice?.currency),
-      merchant: offer?.datasourceName ?? '',
+      merchant,
       offerHref: offer
         ? resolveOfferHref(offer, affiliationContentPath.value)
         : undefined,
-      usedPrice: usedPriceLabel(entry),
-      usedMerchant: usedOffer?.datasourceName ?? '',
+      offerLabel: merchant
+        ? t('compare.header.viewOffer', { merchant, name })
+        : t('compare.header.viewOfferNoMerchant', { name }),
+      usedPrice,
+      usedMerchant,
       usedHref: usedOffer
         ? resolveOfferHref(usedOffer, affiliationContentPath.value)
         : undefined,
+      usedLabel: usedMerchant
+        ? t('compare.header.viewUsedOffer', {
+            offer: usedPrice,
+            merchant: usedMerchant,
+            name,
+          })
+        : t('compare.header.viewUsedOfferNoMerchant', {
+            offer: usedPrice,
+            name,
+          }),
     }
   })
 )
@@ -569,11 +601,15 @@ const trackOfferClick = (
   font-weight: 600
   color: rgb(var(--v-theme-text-tertiary))
 
-// Kept to three lines (five in narrow columns, two above 960 px): the prices stay level from a column to the next.
+// Kept to three lines (two on a phone, with the short text, and above 960 px): the prices stay level from a column to
+// the next.
 .compare-products__details
   min-height: calc(3 * 1.35em)
   margin: 0
   font-size: 0.75rem
+
+.compare-products__details-short
+  display: none
 
 .compare-products__line
   width: 0
@@ -598,6 +634,9 @@ const trackOfferClick = (
   color: rgb(var(--v-theme-text-primary))
 
 .compare-products__model-link
+  // A one-line reference is 17 px high: the link takes the height kept for two lines.
+  display: block
+  min-height: 24px
   color: inherit
   text-decoration: none
 
@@ -695,11 +734,23 @@ const trackOfferClick = (
 
 // Three columns or more on a phone: about 114 px each at 390 px.
 @media (max-width: 599px)
+  .compare-products__details
+    position: relative
+    min-height: calc(2 * 1.35em)
+
+  .compare-products__details-full
+    position: absolute
+    width: 1px
+    height: 1px
+    overflow: hidden
+    clip: rect(0, 0, 0, 0)
+    white-space: nowrap
+
+  .compare-products__details-short
+    display: inline
+
   .compare-products--dense .compare-products__model
     font-size: 0.8125rem
-
-  .compare-products--dense .compare-products__details
-    min-height: calc(5 * 1.35em)
 
   .compare-products--dense .compare-products__price
     font-size: 1rem

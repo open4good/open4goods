@@ -93,20 +93,29 @@ export const resolveCriteriaCount = (
   return { count, total }
 }
 
+const isSameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
+  a.size === b.size && [...a].every(id => b.has(id))
+
 /**
- * Whether the compared V2 products rest on different criteria. The API only
- * exposes counts, so two products differ when their counts or totals differ.
- * Products without a V2 block (V1) or without counts are ignored.
+ * Whether the compared V2 products rest on different criteria: their counts or
+ * totals differ, or, at equal counts, the criteria themselves when `criteria`
+ * gives them (same order as `statuses`, null when unknown). Products without a
+ * V2 block (V1) or without counts are ignored.
  */
 export const haveDifferentCriteriaSets = (
-  statuses: ReadonlyArray<ProductImpactScoreStatusDto | null | undefined>
+  statuses: ReadonlyArray<ProductImpactScoreStatusDto | null | undefined>,
+  criteria: ReadonlyArray<ReadonlySet<string> | null> = []
 ): boolean => {
   const counts = statuses
     .map(resolveCriteriaCount)
     .filter((c): c is ImpactScoreCriteriaCount => c !== null)
   if (counts.length < 2) return false
   const [first] = counts
-  return counts.some(c => c.count !== first!.count || c.total !== first!.total)
+  if (counts.some(c => c.count !== first!.count || c.total !== first!.total)) {
+    return true
+  }
+  const [firstSet, ...otherSets] = criteria.filter(set => set !== null)
+  return otherSets.some(set => !isSameSet(firstSet!, set))
 }
 
 /**
