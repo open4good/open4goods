@@ -333,9 +333,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/client-tools.spec.ts` (GOU-4843) fails when a bare `$fetch` of the app posts without its CSRF token, when
   the assistant of the home page loads before its section is reached or skips the questions of the category, which
-  come with its detail and not with the list (GOU-4982), when the service worker leaves its
-  precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
-  its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
+  come with its detail and not with the list (GOU-4982), when the service worker is
+  registered before `load` or keeps anything but the offline page, when the update of an earlier worker leaves its caches
+  or reloads the page (GOU-5141), when a navigation without network does not show the offline page
+  (`server/routes/offline.get.ts`) with its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
   when the CLS goes over 0.1 up to the products of a slow search, when two steps show in the same frame (GOU-5113),
   when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category

@@ -1,4 +1,8 @@
-import { devices, expect, test } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import { createServer, request as httpRequest } from 'node:http'
+import type { AddressInfo } from 'node:net'
+
+import { devices, expect, test, type Page } from '@playwright/test'
 
 /**
  * What only a browser on the production build shows, first checked with Nuxt 4.7 (GOU-4843): the client
@@ -42,22 +46,87 @@ test('an unsafe $fetch of the app carries the CSRF token', async ({ page }) => {
   expect(await response.request().headerValue('x-csrf-token')).toBeTruthy()
 })
 
-test('the service worker fills its precache', async ({ page }) => {
-  await page.goto('/blog', { waitUntil: 'load' })
+/** The worker claims the page once its precache is complete: only then does it answer the navigations. */
+const waitForWorker = (page: Page) =>
+  page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 
-  // Two entries of one file with two revisions, and Workbox drops the list: the worker is active, its cache empty.
+/** The server HTML already shows the buttons: a click before the hydration is lost, `load` does not wait for it. */
+const waitForHydration = (page: Page) =>
+  page.waitForFunction(() => {
+    const root = document.querySelector('#__nuxt') as
+      (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } }) | null
+    return root?.__vue_app__?.$nuxt?.isHydrating === false
+  })
+
+/** Paths of the entries of every cache of the site, by cache. */
+const readCaches = (page: Page) =>
+  page.evaluate(async () => {
+    const content: Record<string, string[]> = {}
+    for (const name of await caches.keys()) {
+      const requests = await (await caches.open(name)).keys()
+      content[name] = requests.map(({ url }) => {
+        const { pathname, search } = new URL(url)
+        return `${pathname}${search}`
+      })
+    }
+    return content
+  })
+
+/** What the service worker keeps: the offline page, under the MD5 of the built file, and nothing else. */
+const expectOnlyOfflinePage = async (page: Page) => {
+  const { origin } = new URL(page.url())
+  const offlinePage = await (await page.request.get(`${origin}/offline`)).body()
+  const revision = createHash('md5').update(offlinePage).digest('hex')
   await expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          const name = (await caches.keys()).find(key =>
-            key.startsWith('workbox-precache')
-          )
-          return name ? (await (await caches.open(name)).keys()).length : 0
-        }),
-      { timeout: 20000 }
+    .poll(() => readCaches(page), { timeout: 20000 })
+    .toEqual({
+      [`workbox-precache-v2-${origin}/`]: [
+        `/offline?__WB_REVISION__=${revision}`,
+      ],
+    })
+}
+
+const expectOfflinePage = async (page: Page) => {
+  await page.goto(new URL('/contact', page.url()).href)
+
+  await expect(page).toHaveTitle('Hors ligne | Nudger')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Vous êtes hors ligne' })
+  ).toBeVisible()
+}
+
+test('the first visit registers the service worker after `load`, for the offline page alone', async ({
+  page,
+}) => {
+  // An image that does not answer holds the `load` event back.
+  let releaseImage = () => {}
+  const held = new Promise<void>(resolve => (releaseImage = resolve))
+  await page.route('**/held-image.png', async route => {
+    await held
+    await route.abort()
+  })
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const image = new Image()
+      image.src = '/held-image.png'
+      document.body.append(image)
+    })
+  })
+
+  await page.goto('/blog', { waitUntil: 'domcontentloaded' })
+  await waitForHydration(page)
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => document.readyState)).toBe('interactive')
+  expect(
+    await page.evaluate(
+      async () => (await navigator.serviceWorker.getRegistrations()).length
     )
-    .toBeGreaterThan(100)
+  ).toBe(0)
+
+  releaseImage()
+  await waitForWorker(page)
+  await expectOnlyOfflinePage(page)
 })
 
 test('a navigation without network shows the offline page', async ({
@@ -65,17 +134,119 @@ test('a navigation without network shows the offline page', async ({
   context,
 }) => {
   await page.goto('/blog', { waitUntil: 'load' })
-  // The worker claims the page once its precache is complete: only then does it answer the navigations.
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await waitForWorker(page)
 
   await context.setOffline(true)
-  await page.goto('/contact')
+  await expectOfflinePage(page)
+})
 
-  await expect(page).toHaveTitle('Hors ligne | Nudger')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Vous êtes hors ligne' })
-  ).toBeVisible()
+/** Stands for the worker of the releases before GOU-5141: same script URL, same caches, an offline page of its own. */
+const EARLIER_WORKER = `
+const PRECACHE = 'workbox-precache-v2-' + self.registration.scope
+const CONTENT = {
+  [PRECACHE]: ['/_nuxt/earlier.js', '/site.webmanifest?__WB_REVISION__=1', '/offline?__WB_REVISION__=1'],
+  'nudger-images': ['/images/earlier.webp'],
+  'nudger-api': ['/earlier-api'],
+  'nudger-font-styles': ['/earlier.css'],
+  'nudger-font-files': ['/earlier.woff2'],
+  'nudger-static-cdn': ['/earlier-cdn.js'],
+}
+self.addEventListener('install', event => {
+  self.skipWaiting()
+  event.waitUntil(Promise.all(Object.entries(CONTENT).map(async ([name, urls]) => {
+    const cache = await caches.open(name)
+    await Promise.all(urls.map(url => cache.put(url, new Response('earlier'))))
+  })))
+})
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+`
+
+/**
+ * The site on an origin of its own, first with the earlier worker, then with the one of the build, then unreachable.
+ * Not `context.route` and `setOffline`: Playwright does not follow a worker that updates itself, and the navigations
+ * of the new one still reached the server.
+ */
+const serveWithEarlierWorker = async (appURL: string) => {
+  const app = new URL(appURL)
+  let released = false
+  const server = createServer((request, response) => {
+    if (request.url === '/sw.js' && !released) {
+      response.writeHead(200, {
+        'Content-Type': 'text/javascript',
+        'Cache-Control': 'no-store',
+      })
+      response.end(EARLIER_WORKER)
+      return
+    }
+    const forwarded = httpRequest(
+      {
+        hostname: app.hostname,
+        port: app.port,
+        path: request.url,
+        method: request.method,
+        headers: request.headers,
+      },
+      answer => {
+        response.writeHead(answer.statusCode ?? 502, answer.headers)
+        answer.pipe(response)
+      }
+    )
+    forwarded.on('error', () => response.destroy())
+    request.pipe(forwarded)
+  })
+  await new Promise<void>(resolve => {
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  return {
+    origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    release: () => {
+      released = true
+    },
+    cut: () => {
+      server.close()
+      server.closeAllConnections()
+    },
+  }
+}
+
+test('the update of an earlier service worker removes its caches without a reload', async ({
+  page,
+  baseURL,
+}) => {
+  const site = await serveWithEarlierWorker(baseURL!)
+  try {
+    await page.goto(`${site.origin}/blog`, { waitUntil: 'load' })
+    await waitForWorker(page)
+    expect(Object.keys(await readCaches(page)).sort()).toEqual([
+      'nudger-api',
+      'nudger-font-files',
+      'nudger-font-styles',
+      'nudger-images',
+      'nudger-static-cdn',
+      `workbox-precache-v2-${site.origin}/`,
+    ])
+
+    site.release()
+    let documents = 0
+    page.on('request', request => {
+      if (
+        request.isNavigationRequest() &&
+        request.frame() === page.mainFrame()
+      ) {
+        documents++
+      }
+    })
+    await page.goto(`${site.origin}/blog`, { waitUntil: 'load' })
+    await expectOnlyOfflinePage(page)
+    // The reload of the plugin would follow the activation.
+    await page.waitForTimeout(1000)
+    expect(documents).toBe(1)
+
+    site.cut()
+    await expectOfflinePage(page)
+  } finally {
+    site.cut()
+  }
 })
 
 test.describe('on a phone', () => {
@@ -84,13 +255,7 @@ test.describe('on a phone', () => {
 
   test('the barcode scanner opens', async ({ page }) => {
     await page.goto('/', { waitUntil: 'load' })
-    // The button is in the server HTML: a click before the hydration is lost, `load` does not wait for it.
-    await page.waitForFunction(() => {
-      const root = document.querySelector('#__nuxt') as
-        | (Element & { __vue_app__?: { $nuxt?: { isHydrating?: boolean } } })
-        | null
-      return root?.__vue_app__?.$nuxt?.isHydrating === false
-    })
+    await waitForHydration(page)
     await page.locator('[data-test="search-scanner-button"]').first().click()
 
     // No BarcodeDetector in this Chromium: the scanner of `vue-barcode-reader`.

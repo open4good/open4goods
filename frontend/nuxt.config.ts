@@ -1,10 +1,8 @@
 import { defineNuxtConfig } from 'nuxt/config'
 
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
 
 import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
-import type { ManifestOptions } from 'vite-plugin-pwa'
 
 import VueDevTools from 'vite-plugin-vue-devtools'
 import { VueMcp } from 'vite-plugin-vue-mcp'
@@ -50,45 +48,8 @@ const resourceHostnames = (value?: string): string[] => {
 }
 
 const APP_PAGES_DIR = fileURLToPath(new URL('./app/pages', import.meta.url))
-const manifestFile = new URL('./app/public/site.webmanifest', import.meta.url)
-const nudgerManifest = JSON.parse(
-  readFileSync(manifestFile, 'utf-8')
-) as ManifestOptions
-// Not `webmanifest`: the PWA plugin adds the manifest itself. Listed twice with two revisions, since Nitro copies the
-// source file before the service worker is generated (Nuxt 4.7), Workbox rejects the whole precache (GOU-4843).
-const PRECACHE_EXTENSIONS = [
-  'js',
-  'css',
-  'html',
-  'ico',
-  'png',
-  'svg',
-  'webp',
-  'json',
-  'woff2',
-]
-const PRECACHE_PATTERN = `**/*.{${PRECACHE_EXTENSIONS.join(',')}}`
-const WORKBOX_GLOB_IGNORES = [
-  'videos/**/*',
-  'images/**/*',
-  'resources/**/*',
-  'lighthouse_reports/**/*',
-  'reports/**/*',
-  'reports/test-coverage/**/*',
-  'coverage/**/*',
-  'test-results/**/*',
-  'playwright-report/**/*',
-  'artifacts/**/*',
-  '**/_payload.json',
-  '**/*.ts',
-  '**/*.map',
-  '**/*.pdf',
-  '**/*.wasm',
-  '**/*.worker.*',
-  '**/*.ndjson',
-  '**/node_modules/**',
-  '**/.nuxt/**',
-]
+/** Built by the prerender of `/offline`: the only file the service worker keeps. */
+const OFFLINE_PAGE_FILE = 'offline/index.html'
 const PLAUSIBLE_DOMAIN = process.env.PLAUSIBLE_DOMAIN || 'nudger.fr'
 const PLAUSIBLE_API_HOST =
   process.env.PLAUSIBLE_API_HOST || 'https://plausible.nudger.fr'
@@ -115,72 +76,8 @@ type RuntimeCaching = NonNullable<
   NonNullable<PwaModuleOptions['workbox']>['runtimeCaching']
 >
 
+// No cache at runtime (GOU-5141): the HTTP cache of the browser already holds `/_nuxt/` and the images.
 const runtimeCaching: RuntimeCaching = [
-  {
-    urlPattern: ({ request }) => request.destination === 'image',
-    handler: 'StaleWhileRevalidate',
-    options: {
-      cacheName: 'nudger-images',
-      expiration: {
-        maxEntries: 120,
-        maxAgeSeconds: 60 * 60 * 24 * 30,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) =>
-      [
-        'https://beta.front-api.nudger.fr',
-        'https://front-api.nudger.fr',
-      ].includes(url.origin),
-    handler: 'NetworkFirst',
-    options: {
-      cacheName: 'nudger-api',
-      networkTimeoutSeconds: 5,
-      cacheableResponse: { statuses: [0, 200] },
-      expiration: {
-        maxEntries: 80,
-        maxAgeSeconds: 60 * 5,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) =>
-      ['https://fonts.googleapis.com'].includes(url.origin),
-    handler: 'StaleWhileRevalidate',
-    options: {
-      cacheName: 'nudger-font-styles',
-      expiration: {
-        maxEntries: 20,
-        maxAgeSeconds: 60 * 60 * 24 * 30,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) => ['https://fonts.gstatic.com'].includes(url.origin),
-    handler: 'CacheFirst',
-    options: {
-      cacheName: 'nudger-font-files',
-      cacheableResponse: { statuses: [0, 200] },
-      expiration: {
-        maxEntries: 40,
-        maxAgeSeconds: 60 * 60 * 24 * 365,
-      },
-    },
-  },
-  {
-    urlPattern: ({ url }) =>
-      ['https://cdn.jsdelivr.net', 'https://unpkg.com'].includes(url.origin),
-    handler: 'StaleWhileRevalidate',
-    options: {
-      cacheName: 'nudger-static-cdn',
-      cacheableResponse: { statuses: [0, 200] },
-      expiration: {
-        maxEntries: 60,
-        maxAgeSeconds: 60 * 60 * 24 * 7,
-      },
-    },
-  },
   {
     urlPattern: ({ request }) => request.mode === 'navigate',
     handler: 'NetworkOnly',
@@ -336,6 +233,11 @@ export default defineNuxtConfig({
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     },
+    '/sw-retired-caches.js': {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      },
+    },
     '/_nuxt/builds/latest.json': {
       headers: {
         'Cache-Control': 'public, max-age=0, must-revalidate',
@@ -480,12 +382,8 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'autoUpdate',
-    manifest: nudgerManifest,
-    manifestFilename: 'site.webmanifest',
-    includeAssets: [
-      'pwa-assets/icons/**/*.png',
-      'pwa-assets/screenshots/*.png',
-    ],
+    // Served as is from `app/public/site.webmanifest`: given here, the plugin also adds it to the precache.
+    manifest: false,
     client: {
       installPrompt: true,
       // `usePwaPrompt` is the only registration: the module plugin adds a second one, whose
@@ -501,9 +399,18 @@ export default defineNuxtConfig({
       skipWaiting: true,
       clientsClaim: true,
       cleanupOutdatedCaches: true,
-      globPatterns: [PRECACHE_PATTERN],
-      globIgnores: WORKBOX_GLOB_IGNORES,
-      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      importScripts: ['/sw-retired-caches.js'],
+      globPatterns: [OFFLINE_PAGE_FILE],
+      // Replaces the transform of the module, which adds `_nuxt/builds/latest.json`; the module also adds the payloads
+      // to `globPatterns`. The revision stays the MD5 of the built file.
+      manifestTransforms: [
+        entries => ({
+          manifest: entries
+            .filter(entry => entry.url === OFFLINE_PAGE_FILE)
+            .map(entry => ({ ...entry, url: 'offline' })),
+          warnings: [],
+        }),
+      ],
       navigateFallback: null,
       runtimeCaching,
     },
