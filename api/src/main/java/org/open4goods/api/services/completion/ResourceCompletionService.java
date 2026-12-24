@@ -587,7 +587,7 @@ public class ResourceCompletionService extends AbstractCompletionService
         ResourcesAggregationConfig resourcesConfig = vertical.getResourcesConfig();
 
         List<Resource> candidates = new ArrayList<>(data.getResources());
-        if (coverInPlace != null && imageCap.isReached(data))
+        if (imageCap.isReached(data))
         {
             // Of two identical files, keep the cover, else the one its source declares as the main one (GOU-5019)
             candidates.sort(Comparator.comparing((Resource resource) -> resource != coverInPlace)
