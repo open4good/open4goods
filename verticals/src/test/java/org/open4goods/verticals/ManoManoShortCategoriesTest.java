@@ -208,4 +208,36 @@ class ManoManoShortCategoriesTest {
 			assertThat(classify(Map.of("Fnac FR", fnac, "darty.com", darty, MANOMANO, category), List.of())).isNull();
 		}
 	}
+
+	/** Professional equipment (GOU-5072): its merchant category votes against each vertical it was filed in. */
+	@Test
+	void professionalEquipmentCategoriesVoteAgainstTheHouseholdVerticals() {
+		String pro = "ELECTROMENAGER > MATERIEL PROFESSIONNEL DE CUISINE > ";
+		String fnacWashing = "PETIT MENAGER & CUISINE - LAVAGE";
+		assertThat(classify(Map.of("Fnac FR", fnacWashing, MANOMANO,
+				pro + "EQUIPEMENT DE LAVAGE > LAVE-VAISSELLE PROFESSIONNEL"), List.of())).isNull();
+		String darty = "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER>LAVE-VAISSELLE>LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE";
+		assertThat(classify(Map.of("darty.com", darty), List.of())).isEqualTo("dishwasher");
+		for (String category : List.of(pro + "MOBILIER INOX > TABLE INOX",
+				"GROS ELECTROMENAGER / CUISSON CHR / SAUTEUSE | CUISSON CHR | SAUTEUSE")) {
+			assertThat(classify(Map.of("darty.com", darty, MANOMANO, category), List.of())).isNull();
+		}
+		Map<String, String> plainFreezer = Map.of("RueDuCommerce FR", "CONGELATEUR");
+		assertThat(classify(plainFreezer, List.of())).isEqualTo("freezer");
+		for (String category : List.of("GROS ELECTROMENAGER / FROID CHR / ARMOIRE REFRIGEREE PRO | FROID CHR",
+				pro + "MATERIEL FRIGORIFIQUE > CELLULE DE REFROIDISSEMENT", pro + "MATERIEL FRIGORIFIQUE > CHAMBRE FROIDE",
+				pro + "MATERIEL FRIGORIFIQUE > TABLE REFRIGEREE", pro + "MATERIEL FRIGORIFIQUE > VITRINE REFRIGEREE")) {
+			assertThat(classify(Map.of("RueDuCommerce FR", "CONGELATEUR", MANOMANO, category), List.of())).as(category)
+					.isNull();
+		}
+		String wine = "GROS ELECTROMENAGER / CAVE A VIN / CAVE DE SERVICE | CAVE A VIN | CAVE DE SERVICE";
+		assertThat(classify(Map.of("Darty FR", wine), List.of())).isEqualTo("wine-cooler");
+		assertThat(classify(Map.of("Darty FR", wine, "darty.com",
+				"GROS ELECTROMENAGER / FROID CHR / VITRINE REFRIGEREE | FROID CHR | VITRINE REFRIGEREE"), List.of())).isNull();
+		// 8435484019453 (Cecotec TF 97), 4260707286053 (Heinrich's HGB 5088): household freezers in a professional category
+		for (String category : List.of("CONGELATEUR COFFRE PROFESSIONNEL", "CONGELATEUR ARMOIRE PROFESSIONNEL")) {
+			assertThat(classify(Map.of("RueDuCommerce FR", "CONGELATEUR", MANOMANO,
+					pro + "MATERIEL FRIGORIFIQUE > " + category), List.of())).isEqualTo("freezer");
+		}
+	}
 }

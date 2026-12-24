@@ -204,6 +204,33 @@ technicalFilters:
 # GOU-3080 (29/11/2026): real freezer labels of other merchants added, count = products with an offer and no
 # vertical (products-moustik). Excluded on purpose: mixed or generic labels, facades, parts, professional equipment.
 # The 219 products already in refrigerator stay there (decision of 2026-12-03): no product URL changes.
+# Professional refrigeration (GOU-5072), Regulation 2015/1094. Not the whole ManoMano branch
+# "MATERIEL PROFESSIONNEL DE CUISINE", as in washing-machine: its "CONGELATEUR ARMOIRE PROFESSIONNEL" and "CONGELATEUR
+# COFFRE PROFESSIONNEL" also hold household freezers (Cecotec TF 97, Heinrich's HGB 5088).
+excludingTokensFromCategoriesMatching:
+  - FROID CHR
+  - CELLULE DE REFROIDISSEMENT
+  - CHAMBRE FROIDE
+  - TABLE REFRIGEREE
+  - VITRINE REFRIGEREE
+
+# Same products, filed by other merchants under a plain "CONGELATEUR" (GOU-5072). As in the other verticals, a product
+# leaves when more than half of its titles match and EPREL does not confirm it. Replay: verticals/README.md.
+excludingPatternsFromTitles:
+  - '\bCELLULES? (MIXTE |RAPIDE )?(DE )?(REFROIDISSEMENT|CONGELATION|SURGELATION)\b'
+  - '\bREFROIDISSEUR\b.*\bGN\b'
+  - '\bCHAMBRE (FROIDE|FRIGORIFIQUE)'
+  - '\bVITRINE\b'
+  - '\bARMOIRE (INOX |VITREE )?(REFRIGEREE|POSITIVE|NEGATIVE|VENTILEE|FROIDE|EMBOUTIE)'
+  - '\bTABLE (INOX )?(REFRIGEREE|POSITIVE|NEGATIVE|MIXTE)'
+  - '\bGN ?[12] ?/ ?[1-9]\b'
+  - '\b600 ?X ?400\b'
+  # A household freezer whose titles mostly say "professionnel" would leave too: none has offers on 2026-12-24.
+  - '\b(PROFESSIONNEL(LE)?S?|COMMERCIAL(E|AUX)?)\b'
+  - '\bCONGELATEUR DE LABORATOIRE\b'
+  # Brands sold only to professionals, for the products whose titles name no type above. Not Diamond or Tensai.
+  - '\b(ARKTIC|BARTSCHER|COMBISTEEL|COOL ?HEAD|FURNOTEL|GOLDINOX|HENDI|MAXIMA|POLAR|ROYAL CATERING|SARO|STALGAST|TEFCOLD|VIRTUS)\b'
+
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:

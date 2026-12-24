@@ -36,6 +36,13 @@ class VerticalTitleExclusionTest {
     private static final Map<String, String> OVEN_CATEGORY = Map.of("ManoMano FR",
             "ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL");
 
+    private static final Map<String, String> DISHWASHER_CATEGORY = Map.of("darty.com",
+            "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | GROS ELECTROMENAGER>LAVE-VAISSELLE"
+                    + ">LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE");
+
+    private static final Map<String, String> WINE_COOLER_CATEGORY = Map.of("Darty FR",
+            "GROS ELECTROMENAGER / CAVE A VIN / CAVE DE SERVICE | CAVE A VIN | CAVE DE SERVICE");
+
     private static VerticalsConfigService service;
 
     @BeforeAll
@@ -220,6 +227,106 @@ class VerticalTitleExclusionTest {
         // 698142810931, Tefcold mini-bar registered in EPREL
         assertThat(vertical(REFRIGERATOR_CATEGORY, "refrigeratingappliances2019",
                 "Mini Armoire Réfrigérée Minibar Tm35c - Tefcold")).isEqualTo("refrigerator");
+    }
+
+    /**
+     * Professional equipment filed under a household category (GOU-5072): one real title per pattern, products with
+     * offers in production on 2026-12-24.
+     */
+    @Test
+    void professionalEquipmentLeavesTheHouseholdVerticals() {
+        assertAllLeave("washing-machine", Map.of("Fnac FR", "PETIT MENAGER & CUISINE - LAVAGE"),
+                "Lave-verres Pour Bar Fast Affichage Digital - Panier 390x390 Mm",
+                "Lave Batterie Compact Inox Double Paroi Série LB 4",
+                "Lave-ustensiles Avec Pompe De Vidange Intégrée - Isotech",
+                "Lave-vaisselle Pro - Contrôle Electromécanique - Hendi",
+                "Lave-vaisselle À Capot Niagara - Elettrobar",
+                "Lave-vaisselle Triphasé Professionnel T500 - Mec",
+                "Lave-vaisselle Frontal Revêtement Simple 35 X 35 - 230 V Qqi 37 - Redfox",
+                "Lave-vaisselle Avec Adoucisseur - Panier 50x50 Cm - 3,5 Kw - Elettrobar",
+                "Lave-vaisselle Surélevé - 7,9 Kw - Panier 500 X 600 Mm - Elettrobar",
+                "Lave-Vaisselle L2G EM-LV40-A2P 17L Acier Inoxydable Argent",
+                "Lave-linge Industriel Electrique À Cuve Suspendue 11kg - Schulthess",
+                "Lave Linge Aseptique - Imesa",
+                "Lave-linge Semi-professionnel Avec Pompe De Vidange - 11 Kg - LG",
+                "Lave-linge À Super Essorage 23 Kg - Diamond",
+                "Lave-linge Super Essorage + Séchoir Rotatif - 18 Kg - Diamond",
+                "Lave Linge Gamme D2w 11-12kg - Imesa");
+        assertAllLeave("dishwasher", DISHWASHER_CATEGORY,
+                "Lave-verres 400 - Casselin",
+                "Lave-vaisselle à Capot EVOLINE Triphase - Adler",
+                "Lave-vaisselle professionnel avec commande numérique 3600 W - Hendi",
+                "Lave-vaisselle encastrable - 50 x 50 cm - avec pompe de produit de rinçage - 230V - Maxima",
+                "Lave-vaisselle encastrable - 50 x 60 cm - 400V - Maxima");
+        assertAllLeave("freezer", Map.of("RueDuCommerce FR", "CONGELATEUR"),
+                "Cellule De Refroidissement 5 Niveaux - Cr5-2 - Sofraca",
+                "Refroidisseur 5x GN 1/1, avec roulettes SHFN 0511 KL Redfox",
+                "Mini Chambre Frigorifique Négative Isolation 80 Mm - 1300 L",
+                "Congélateurs verticaux de vitrine UF400VGB",
+                "Armoire Négative Porte Pleine - 268 L - Finition Inox - Afi Collin-lucy",
+                "Armoire Vitrée Négative Tropicalisée 1390 L - Atosa",
+                "Table Réfrigérée Négative 2 Portes - Atosa",
+                "Congélateur Statique 525l Gn2/1 -22°c Réversible Digital Blanc - Diamond",
+                "Congélateur Vitré Statique 525l - 600x400 - Inox Aisi 441 - Diamond",
+                "Congélateur Professionnel Couvercle Coulissant Vitré Blanc - Tensai",
+                "VEVOR Congélateur Commercial 570 L",
+                "Congélateur de Laboratoire SE10-45",
+                "Congélateur Table Top UF100G - TEFCOLD",
+                "Congélateur Coffre 700 Litres Cf 708 - Cool Head");
+        assertAllLeave("refrigerator", REFRIGERATOR_CATEGORY,
+                "Cellule De Refroidissement Rapide 5 Niveaux - Casselin",
+                "Vitrine Congélateur à Glace Modèle IDA W1+ Tefcold",
+                "Vitrine Fromagerie - Positive Ventilée - 427 L - Isotech",
+                "Congélateur de crème glacée IC SCEB Tefcold",
+                "Congélateur coffre avec couvercles coulissants vitrés plats 165 Litres Tefcold",
+                "Congélateur Coffre Avec Portes Vitrées Coulissantes - L2g",
+                "Congélateur Vitré Portes Coulissantes - 528 À 965 Litres - Afi Collin Lucy",
+                "VEVOR Congélateur Commercial 1100 L",
+                "Congélateur De Supermarché Ssf200 - Tefcold",
+                "Refroidisseur De Fût Ckc2 - Tefcold",
+                "Refroidisseur À Bouteilles Et Cannettes Série Fond Plat - Docriluc",
+                "Refroidisseur De Bouteilles Et De Cannettes Fond Plat - Docriluc");
+        assertAllLeave("wine-cooler", WINE_COOLER_CATEGORY,
+                "Vitrine Réfrigérée pour Vin Série PAK Accès Porte Arrière - Sayl",
+                "Armoire de Maturation Sec Professionnelle 900 L Stagionello",
+                "Mini Armoiresréfrigérée Négative Vitrée 140 L Blanche - Casselin");
+        assertAllLeave("oven", OVEN_CATEGORY,
+                "Four pâtissier à convection avec vapeur - Casselin",
+                "Piano de Cuisson sur Four Electrique - Combisteel - 4 Plaques",
+                "Four Convection 87 L - 3000 W - Furnotel",
+                "Cuisinière électrique GOLDINOX - Gamme PREMIUM - 2 plaques rondes",
+                "Four à Convection Manuel 4 Niveaux Porte Battante L2G",
+                "Four À Convection Électrique, Contrôle, 4 435x350 Mm - Mastro",
+                "Four pour préparation rapide SO 4 - Redfox",
+                "Cuisinière Gaz Sur Four Gaz Statique Maxi, 6 Brûleurs- Virtus");
+    }
+
+    /** Household products close to the patterns of GOU-5072, and professional ones that EPREL confirms, stay. */
+    @Test
+    void householdProductsStayDespiteTheProfessionalEquipmentPatterns() {
+        // 7333394153384, 758167131340, and a countertop dishwasher with its three dimensions
+        for (String title : List.of(
+                "Lave-vaisselle intégrable - Electrolux - Commande tactile - Système d'aspersion 360Clean Pro",
+                "Lave-verres électrique Lave-tasses à thé Un bouton Silencieux",
+                "Lave-vaisselle compact 6 couverts 55 x 50 x 44 cm", "Lave-vaisselle compact 44 x 50 x 50 cm")) {
+            assertThat(vertical(DISHWASHER_CATEGORY, null, title)).as(title).isEqualTo("dishwasher");
+        }
+        assertThat(vertical(Map.of("RueDuCommerce FR", "CONGELATEUR"), null, "Congélateur armoire 260 L No Frost blanc"))
+                .isEqualTo("freezer");
+        // Wine coolers for professionals fall under Regulation 2019/2016, as the household ones
+        assertThat(vertical(WINE_COOLER_CATEGORY, null,
+                "Cave À Vin Professionnelle Tfw400-f - 165 Bouteilles - Tefcold")).isEqualTo("wine-cooler");
+        // Miele PWM 1108 EL DP is registered in EPREL
+        assertThat(vertical(Map.of("Fnac FR", "PETIT MENAGER & CUISINE - LAVAGE"), "washingmachines2019",
+                "Miele - Lave Linge Professionnel PWM 1108 EL DP")).isEqualTo("washing-machine");
+    }
+
+    /** Each title alone takes the product out of a vertical that its category gives. */
+    private static void assertAllLeave(String expected, Map<String, String> categories, String... titles) {
+        assertThat(vertical(categories, null, "Titre neutre")).isEqualTo(expected);
+        for (String title : titles) {
+            assertThat(vertical(categories, null, title)).as(title).isNull();
+        }
     }
 
     /** Without patterns, the vertical is the one of the categories, whatever the titles. */
