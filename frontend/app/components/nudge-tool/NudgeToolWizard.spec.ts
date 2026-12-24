@@ -352,8 +352,9 @@ describe('NudgeToolWizard', () => {
       return { promise, resolve, reject }
     }
 
-    const mountWizard = async () => {
+    const mountWizard = async (options: { attachTo?: HTMLElement } = {}) => {
       const wrapper = await mountSuspended(NudgeToolWizard, {
+        ...options,
         shallow: true,
         global: {
           stubs: {
@@ -491,6 +492,28 @@ describe('NudgeToolWizard', () => {
       await flushPromises()
       expect(activeStep()).toBe('group-price')
       expect(status()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('keeps the focus in the wizard when the visitor tries again', async () => {
+      fetchCategoryById.mockRejectedValueOnce(new Error('503'))
+      const { wrapper, choose, activeStep } = await mountWizard({
+        attachTo: document.body,
+      })
+      const frame = wrapper.find('.nudge-wizard__window-wrapper').element
+
+      await choose('tv')
+      await flushPromises()
+      const retry = wrapper.find<HTMLElement>('[data-retry]')
+      retry.element.focus()
+      expect(document.activeElement).toBe(retry.element)
+
+      fetchCategoryById.mockResolvedValue(detailOf('tv'))
+      await retry.trigger('click')
+      expect(document.activeElement).toBe(frame)
+      await flushPromises()
+      expect(activeStep()).toBe('group-price')
+      expect(document.activeElement).toBe(frame)
       wrapper.unmount()
     })
 

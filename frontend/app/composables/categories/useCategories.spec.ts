@@ -256,6 +256,23 @@ describe('useCategories composable', () => {
     expect(activeCategoryId.value).toBeNull()
   })
 
+  it('clears the shared error when a new try at the detail succeeds (GOU-4982)', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error('Backend down'))
+      .mockResolvedValue({ id: 'category-1' })
+
+    const { useCategories } = await import('./useCategories')
+    const { error, fetchCategoryById } = useCategories()
+
+    await expect(fetchCategoryById('category-1')).rejects.toThrow(
+      'Backend down'
+    )
+    expect(error.value).toBe('Backend down')
+
+    await fetchCategoryById('category-1')
+    expect(error.value).toBeNull()
+  })
+
   it('keeps the caches out of the serialized state (GOU-2698)', async () => {
     fetchMock.mockImplementation((request: string) =>
       Promise.resolve(

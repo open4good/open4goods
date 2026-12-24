@@ -107,6 +107,7 @@
 
     <div
       ref="windowWrapperRef"
+      tabindex="-1"
       class="nudge-wizard__window-wrapper"
       :style="windowWrapperStyle"
     >
@@ -867,6 +868,8 @@ const ignoreDoubleClickOnCategory = (event: MouseEvent) => {
 
 const retryCategory = () => {
   if (selectedCategoryId.value) {
+    // The button leaves with the error: the focus stays in the wizard, on the frame that holds every step.
+    windowWrapperRef.value?.focus({ preventScroll: true })
     void onCategorySelect(selectedCategoryId.value)
   }
 }

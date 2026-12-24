@@ -225,6 +225,8 @@ export const useCategories = () => {
   ): Promise<VerticalConfigFullDto> => {
     const forceRefresh = options?.forceRefresh ?? false
     const detailKey = `${cacheScope()}:${id}`
+    // Shared by the whole page: the failure of a previous try must not outlive a successful one.
+    error.value = null
     const cachedDetail = forceRefresh
       ? undefined
       : readCache(categoryDetailCache, detailKey)
