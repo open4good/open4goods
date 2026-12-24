@@ -1311,52 +1311,75 @@
       },
       "frame": "among {rated} {category}",
       "frameRanked": "Ranked better than {percent}% of the {category} {rated} by Nudger.",
+      "frameFirst": "{first} of the {count} {category} {rated} by Nudger.",
+      "frameTiedFirst": "{tiedFirst} among the {count} {category} {rated} by Nudger.",
       "framePoor": "Among the 10% lowest ranked {category} {rated}.",
       "notRated": "Not rated",
       "ariaRanked": "ImpactScore {score} out of 20. {level}: better than {percent}% of {rated} {category}.",
+      "ariaFramed": "ImpactScore {score} out of 20. {level}. {frame}",
       "ariaLevel": "ImpactScore {score} out of 20. {level} among {rated} {category}.",
       "ariaNeutral": "ImpactScore {score} out of 20.",
       "ariaNotRated": "ImpactScore: not rated.",
       "categories": {
         "air-conditioner": {
           "name": "air conditioners",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "dishwasher": {
           "name": "dishwashers",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "freezer": {
           "name": "freezers",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "laptop": {
           "name": "laptops",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "oven": {
           "name": "ovens",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "refrigerator": {
           "name": "refrigerators",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "smartphones": {
           "name": "smartphones",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "tv": {
           "name": "TVs",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "washing-machine": {
           "name": "washing machines",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         },
         "wine-cooler": {
           "name": "wine coolers",
-          "rated": "rated"
+          "rated": "rated",
+          "first": "Ranked first",
+          "tiedFirst": "Tied for first"
         }
       }
     },
@@ -3037,20 +3060,17 @@
       "thumbnailLabel": "Select {type} {index} of {total}: {label}",
       "videoBadge": "Video",
       "viewOffersCount": "View the {count} offers",
-      "energyClassAria": "Energy class {label}",
       "verdict": {
         "title": "Nudger verdict",
         "sentence": "{price}, {impact}.",
         "sentenceImpactOnly": "{impact}.",
         "sentencePriceOnly": "{price}.",
-        "energyLabel": "Energy class",
         "priceLabel": "Price",
         "notRatedDetail": "not rated in its category yet",
         "note": {
           "label": "ImpactScore",
           "betterRatedLink": "See better {rated} {category} at a similar price"
         },
-        "energyPerYear": "{value} kWh/year",
         "vsUsual": "vs usual price {price}",
         "methodLink": "How Nudger reaches this verdict",
         "price": {

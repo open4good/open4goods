@@ -1,4 +1,53 @@
 {
+  "components": {
+    "impactScoreNote": {
+      "frameFirst": "{first} der {count} von Nudger {rated} {category}.",
+      "frameTiedFirst": "{tiedFirst} der {count} von Nudger {rated} {category}.",
+      "ariaFramed": "ImpactScore {score} von 20. {level}. {frame}",
+      "categories": {
+        "air-conditioner": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "dishwasher": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "freezer": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "laptop": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "oven": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "refrigerator": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "smartphones": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "tv": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "washing-machine": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        },
+        "wine-cooler": {
+          "first": "Platz 1",
+          "tiedFirst": "Geteilter Platz 1"
+        }
+      }
+    }
+  },
   "home": {
     "hero": {
       "eyebrow": "Preis und ImpactScore vergleichen",

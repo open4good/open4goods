@@ -3,7 +3,6 @@ import type { ProductDto } from '~~/shared/api-client'
 import {
   normalizeEnergyClass,
   resolveEnergyClass,
-  resolveEnergyClassTone,
 } from './_product-energy-class'
 
 describe('energy class helpers', () => {
@@ -13,12 +12,6 @@ describe('energy class helpers', () => {
     expect(normalizeEnergyClass('H')).toBeNull()
     expect(normalizeEnergyClass('NON')).toBeNull()
     expect(normalizeEnergyClass(7)).toBeNull()
-  })
-
-  it('colours the pre-2021 A+ classes like their letter', () => {
-    expect(resolveEnergyClassTone('A++')).toBe('a')
-    expect(resolveEnergyClassTone('G')).toBe('g')
-    expect(resolveEnergyClassTone(null)).toBeNull()
   })
 
   it('reads the aggregated attribute first, then the EPREL record', () => {

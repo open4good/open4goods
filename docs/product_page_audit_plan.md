@@ -397,8 +397,8 @@ replaces WP5 as a whole:
   the column dissolves (`display: contents`) and CSS `order` puts title, gallery,
   buy box, verdict: the buy box button stays in the first screen down to 360x740.
 - `ProductHeroVerdict`: one sentence on price and impact, then the Impact Score
-  (`ImpactScore` `variant="badge"`), the EU energy arrow
-  (`ProductEnergyClassArrow`) and the price against the usual price. It
+  (`ImpactScore` `variant="badge"`) and the price against the usual price, only when it is at
+  least 5 % lower or higher (the EU energy arrow left the verdict, GOU-5103). It
   replaces `ProductVerdictPanel` and the separate score card. A V2 product
   rated without a position level keeps its score: the sentence speaks of the
   price only, and the detail reads "mieux que x %" or "Position dans la

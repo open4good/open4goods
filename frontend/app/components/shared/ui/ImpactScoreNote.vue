@@ -66,6 +66,16 @@ const props = defineProps({
     type: Number as PropType<number | null>,
     default: null,
   },
+  // Rank among the `ratedCount` rated products, 1 = best, ties share it. Header size only: the frame then says
+  // "first" instead of "better than 100 %" (GOU-5103).
+  position: {
+    type: Number as PropType<number | null>,
+    default: null,
+  },
+  ratedCount: {
+    type: Number as PropType<number | null>,
+    default: null,
+  },
   size: {
     type: String as PropType<ImpactScoreNoteSize>,
     default: 'card',
@@ -77,10 +87,17 @@ const { t, te, n } = useI18n()
 const isRated = computed(
   () => typeof props.score === 'number' && Number.isFinite(props.score)
 )
-// Plural name and agreed participle of the category: "caves à vin", "notées".
+// Plural name and agreed words of the category: "caves à vin", "notées", "La mieux classée".
 const category = computed(() => {
   const key = resolveNoteCategoryKey(props.verticalId, te)
-  return key ? { category: t(`${key}.name`), rated: t(`${key}.rated`) } : null
+  return key
+    ? {
+        category: t(`${key}.name`),
+        rated: t(`${key}.rated`),
+        first: t(`${key}.first`),
+        tiedFirst: t(`${key}.tiedFirst`),
+      }
+    : null
 })
 
 // No level without its category: a level alone renders the neutral pastille.
@@ -114,9 +131,26 @@ const word = computed(() => {
   return levelWord.value
 })
 
+// First of its category: `betterThanPercent` is rounded down, so 100 means that no other product is tied.
+const firstFrame = computed(() => {
+  if (
+    props.position !== 1 ||
+    typeof props.ratedCount !== 'number' ||
+    typeof props.betterThanPercent !== 'number'
+  ) {
+    return ''
+  }
+  const key = props.betterThanPercent === 100 ? 'frameFirst' : 'frameTiedFirst'
+  return t(`components.impactScoreNote.${key}`, {
+    ...category.value,
+    count: n(props.ratedCount, { maximumFractionDigits: 0 }),
+  })
+})
+
 // Header size: the frame sentence of the product page (§ 2). A low score is shown as it is, with its rank.
 const frame = computed(() => {
   if (props.size !== 'header' || !rankedLevel.value) return ''
+  if (firstFrame.value) return firstFrame.value
   if (rankedLevel.value === 'poor') {
     return t('components.impactScoreNote.framePoor', { ...category.value })
   }
@@ -138,6 +172,13 @@ const ariaLabel = computed(() => {
     score,
     level: levelWord.value,
     ...category.value,
+  }
+  // The header label says the visible sentence. Without a percentage, `ariaLevel` already holds the short frame.
+  if (frame.value && typeof props.betterThanPercent === 'number') {
+    return t('components.impactScoreNote.ariaFramed', {
+      ...params,
+      frame: frame.value,
+    })
   }
   return typeof props.betterThanPercent === 'number'
     ? t('components.impactScoreNote.ariaRanked', {

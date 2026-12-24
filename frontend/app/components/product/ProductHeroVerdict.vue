@@ -32,15 +32,6 @@
           {{ betterRatedLink }}
         </a>
       </li>
-      <li v-if="energyClass" class="product-hero-verdict__fact">
-        <ProductEnergyClassArrow :energy-class="energyClass" />
-        <span class="product-hero-verdict__fact-text">
-          <strong>{{ t('product.hero.verdict.energyLabel') }}</strong>
-          <span v-if="energyConsumptionLabel">{{
-            energyConsumptionLabel
-          }}</span>
-        </span>
-      </li>
       <li v-if="priceDeltaLabel" class="product-hero-verdict__fact">
         <span
           class="product-hero-verdict__chip"
@@ -73,7 +64,6 @@ import {
   resolveImpactScoreNote,
   resolveNoteCategoryKey,
 } from '~/utils/_impact-score-note'
-import ProductEnergyClassArrow from '~/components/product/ProductEnergyClassArrow.vue'
 import { useProductVerdict } from '~/composables/useProductVerdict'
 import {
   isImpactScoreNotRated,
@@ -81,15 +71,14 @@ import {
   resolveNotRatedReasonKey,
   resolvePositionLevel,
 } from '~/utils/_impact-score-v2'
-import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
-import { resolveEnergyClass } from '~/utils/_product-energy-class'
 import { formatPrice } from '~/utils/_product-pricing'
 
 /**
  * Nudger verdict of the product hero (fiche produit v3): one sentence on the
- * price and the impact, then the three facts behind it (Impact Score, energy
- * class, price against the usual price). It replaces the verdict chips and
- * the separate Impact Score card: each fact is shown once.
+ * price and the impact, then the facts behind it: the Impact Score, and the
+ * price against the usual price when it is clearly lower or higher (GOU-5103).
+ * It replaces the verdict chips and the separate Impact Score card: each fact
+ * is shown once.
  */
 const props = defineProps<{
   product: ProductDto
@@ -111,10 +100,15 @@ const notRated = computed(
   () => props.impactScore == null || isImpactScoreNotRated(impactStatus.value)
 )
 
-/** DA v1 note: position level in every method version (GOU-3883), same score as the page. */
+/**
+ * DA v1 note: position level in every method version (GOU-3883), same score as
+ * the page. Only this note receives the position: it says "first" (GOU-5103).
+ */
 const note = computed(() => ({
   ...resolveImpactScoreNote(props.product),
   score: notRated.value ? null : props.impactScore,
+  position: props.product.scores?.impactScore?.position ?? null,
+  ratedCount: props.product.scores?.impactScore?.ratedCount ?? null,
 }))
 
 /** Low score: link to better rated products of the vertical at a close price (§ 2). */
@@ -189,37 +183,20 @@ const notRatedDetail = computed(() => {
   return t('product.hero.verdict.notRatedDetail')
 })
 
-const energyClass = computed(() => resolveEnergyClass(props.product))
-
-const energyConsumptionLabel = computed(() => {
-  const raw = resolveAttributeRawValueByKey(
-    props.product,
-    'ENERGY_CONSUMPTION_ANNUAL'
-  )
-  const value =
-    typeof raw === 'number' ? raw : Number.parseFloat(String(raw ?? ''))
-  if (!Number.isFinite(value) || value <= 0) {
-    return null
-  }
-  return t('product.hero.verdict.energyPerYear', {
-    value: n(value, { maximumFractionDigits: 0 }),
-  })
-})
-
+/** An average price has no block: the sentence says it, "0 %" does not help (GOU-5103). */
 const priceDeltaLabel = computed(() => {
   const deviation = priceVerdict.value?.deviationPercent
-  if (!priceLevel.value || typeof deviation !== 'number') {
+  if (
+    (priceLevel.value !== 'good' && priceLevel.value !== 'poor') ||
+    typeof deviation !== 'number'
+  ) {
     return null
   }
-  const sign = deviation > 0 ? '+' : deviation < 0 ? '−' : ''
+  const sign = deviation > 0 ? '+' : '−'
   return `${sign}${n(Math.abs(deviation))} %`
 })
 
-const priceTone = computed(() => {
-  if (priceLevel.value === 'good') return 'high'
-  if (priceLevel.value === 'poor') return 'mid'
-  return 'neutral'
-})
+const priceTone = computed(() => (priceLevel.value === 'good' ? 'high' : 'mid'))
 
 const priceDetail = computed(() => {
   const median = priceVerdict.value?.medianPrice
@@ -303,8 +280,6 @@ const priceDetail = computed(() => {
   font-size: 1.05rem;
   line-height: 1;
   white-space: nowrap;
-  background: rgb(var(--v-theme-impact-tone-unrated-bg));
-  color: rgb(var(--v-theme-impact-tone-unrated-text));
 }
 
 .product-hero-verdict__chip--high {

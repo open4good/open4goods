@@ -62,7 +62,6 @@ continu du graphique de distribution.
 | `app/components/product/impact/ProductImpactSubscoreChart.vue:219` | repère sur la distribution | dégradé rouge, bleu, vert | fiche, explication des critères |
 | `app/components/product/impact/ProductImpactEcoScoreCard.vue:28` | panneau principal | tiers, texte V2 ; niveau de position (mot et teinte), V1 compris | fiche |
 | `app/components/shared/ui/ImpactScoreNotRated.vue:56` | non noté | neutre | fiche, comparateur |
-| `app/components/product/ProductEnergyClassArrow.vue:33` | flèche énergie A à G | `energy-class-a` à `g` (couleurs UE), lettre #101828 | en-tête de fiche |
 | `app/components/product/impact/ProductImpactSubscoreGenericCard.vue:64` | classe énergie | dégradé fixe #22c55e vers #f97316, texte blanc, quelle que soit la lettre | fiche, critères |
 | `.../subscores/ProductImpactSubscoreRepairabilityIndexCard.vue:59` | indice de réparabilité | logo officiel (`/images/reparability/x.x.svg`) | fiche, critères |
 | `app/components/product/ProductPriceRows.vue:439` | neuf / occasion | neuf `primary`, occasion `accent-supporting` (#00DE9F en texte) | cartes, listes |
@@ -91,7 +90,13 @@ le chiffre et le mot restent lisibles sans elle.
 - Le score se montre même mauvais, sans culpabiliser : sur la fiche, "Parmi
   les 10 % les moins bien classés des lave-linge notés" suivi d'un lien "Voir
   des lave-linge mieux notés à prix proche", au lieu d'un avertissement.
-- Libellé accessible : "ImpactScore 16,3 sur 20, top 10 % : mieux que 97 % des
+- Rang dans l'en-tête (GOU-5103), jamais "100 %" : seul premier, "Le mieux classé des
+  2 112 téléviseurs notés par Nudger." ; premier à égalité, "Premier ex æquo sur 4 359
+  smartphones notés par Nudger." ; sinon, "Mieux classé que 87 % des téléviseurs notés
+  par Nudger." Le pourcentage est arrondi vers le bas : 100 veut dire "seul premier".
+  Les mots s'accordent avec la catégorie ("La mieux classée des ... caves à vin notées").
+- Libellé accessible de l'en-tête : la note, le mot, puis la phrase visible.
+- Libellé accessible des autres tailles : "ImpactScore 16,3 sur 20, top 10 % : mieux que 97 % des
   lave-linge notés".
 - Rendu serveur, CSS seul, largeur fixe par taille : pas de décalage (CLS).
 
@@ -219,7 +224,8 @@ compare les deux (ton : [`ton-editorial.md`](ton-editorial.md)) :
 Une forme, un sens (maquette `06-energie-badges.html`) :
 
 - **Rond** : la note de Nudger, seul porteur des couleurs de niveau.
-- **Flèche** : la classe énergie officielle UE. Couleurs UE inchangées
+- **Flèche** : la classe énergie officielle UE, absente du Verdict de la fiche depuis
+  GOU-5103 (elle reste dans la section Impact et les caractéristiques). Couleurs UE inchangées
   (`energy-class-a` à `g`), lettre en encre #101828 (4,1:1 à 15,2:1), contour
   foncé de 1 px : sans lui, C, D et E font 1,1:1 à 1,7:1 sur fond clair. À
   remplacer : le dégradé fixe vert-orange de

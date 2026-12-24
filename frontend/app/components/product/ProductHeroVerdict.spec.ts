@@ -40,20 +40,17 @@ const i18n = createI18n({
       },
       product: {
         hero: {
-          energyClassAria: 'Classe énergie {label}',
           verdict: {
             title: 'Verdict Nudger',
             sentence: '{price}, {impact}.',
             sentenceImpactOnly: '{impact}.',
             sentencePriceOnly: '{price}.',
-            energyLabel: 'Classe énergie',
             priceLabel: 'Prix',
             notRatedDetail: 'pas encore noté dans sa catégorie',
             note: frFR.product.hero.verdict.note,
-            energyPerYear: '{value} kWh/an',
             vsUsual: 'vs prix habituel {price}',
             methodLink: 'Comment Nudger arrive à ce verdict',
-            price: { fair: 'Prix dans la moyenne', good: 'Bon prix' },
+            price: frFR.product.hero.verdict.price,
             impact: {
               unrated: "pas encore d'Impact Score",
               v2: { fair: 'impact sous la médiane' },
@@ -127,11 +124,58 @@ describe('ProductHeroVerdict', () => {
       'Prix dans la moyenne, impact sous la médiane.'
     )
     expect(wrapper.findAll('.impact-score-note')).toHaveLength(1)
-    expect(wrapper.get('.energy-class-arrow').text()).toBe('E')
-    expect(wrapper.text()).toContain('234 kWh/an')
-    expect(wrapper.text()).toContain('+1 %')
     await wrapper.unmount()
   })
+
+  it('shows neither the energy class nor the yearly consumption', async () => {
+    verdictState.price.value = null
+
+    const wrapper = await mountVerdict(v2Fridge, 8.6)
+
+    expect(wrapper.text()).not.toMatch(/classe énergie|kWh/i)
+    expect(wrapper.findAll('.product-hero-verdict__fact')).toHaveLength(1)
+    await wrapper.unmount()
+  })
+
+  it.each([
+    ['good', -12, '−12 %', 'high'],
+    ['poor', 8, '+8 %', 'mid'],
+  ])(
+    'shows the price block for a %s price',
+    async (level, deviationPercent, label, tone) => {
+      verdictState.price.value = { level, deviationPercent, medianPrice: 769 }
+
+      const wrapper = await mountVerdict(v2Fridge, 8.6)
+
+      const chip = wrapper.get('.product-hero-verdict__chip')
+      expect(chip.text()).toBe(label)
+      expect(chip.classes()).toContain(`product-hero-verdict__chip--${tone}`)
+      expect(wrapper.text()).toContain('vs prix habituel 769')
+      await wrapper.unmount()
+    }
+  )
+
+  it.each([-4, 0, 4])(
+    'keeps only the sentence for an average price (%i %%)',
+    async deviationPercent => {
+      verdictState.price.value = {
+        level: 'fair',
+        deviationPercent,
+        medianPrice: 769,
+      }
+
+      const wrapper = await mountVerdict(v2Fridge, 8.6)
+
+      expect(wrapper.get('.product-hero-verdict__sentence').text()).toContain(
+        'Prix dans la moyenne'
+      )
+      expect(wrapper.find('.product-hero-verdict__chip').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('prix habituel')
+      // No empty fact left in the grid.
+      expect(wrapper.findAll('.product-hero-verdict__fact')).toHaveLength(1)
+      await wrapper.unmount()
+    }
+  )
 
   it('speaks of the impact alone when the price has no usual reference', async () => {
     verdictState.price.value = {
@@ -197,6 +241,28 @@ describe('ProductHeroVerdict', () => {
       )
       await wrapper.unmount()
     })
+
+    it.each([
+      [1, 100, 'Le mieux classé des 2 367 réfrigérateurs notés par Nudger.'],
+      [1, 99, 'Premier ex æquo sur 2 367 réfrigérateurs notés par Nudger.'],
+      [2, 99, 'Mieux classé que 99 % des réfrigérateurs notés par Nudger.'],
+    ])(
+      'says the rank of position %i, better than %i %%',
+      async (position, betterThanPercent, sentence) => {
+        const top = structuredClone(v2Fridge)
+        Object.assign(top.scores!.impactScore!, {
+          level: 'excellent',
+          position,
+          betterThanPercent,
+        })
+        const wrapper = await mountVerdict(top, 17.2)
+
+        const text = wrapper.text().replace(/\s/g, ' ')
+        expect(text).toContain(sentence)
+        expect(text).not.toContain('100 %')
+        await wrapper.unmount()
+      }
+    )
 
     it('links a low score to better rated products at a close price', async () => {
       const poor = structuredClone(v2Fridge)

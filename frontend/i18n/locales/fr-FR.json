@@ -1190,52 +1190,75 @@
       },
       "frame": "dans les {category} {rated}",
       "frameRanked": "Mieux classé que {percent} % des {category} {rated} par Nudger.",
+      "frameFirst": "{first} des {count} {category} {rated} par Nudger.",
+      "frameTiedFirst": "{tiedFirst} sur {count} {category} {rated} par Nudger.",
       "framePoor": "Parmi les 10 % les moins bien classés des {category} {rated}.",
       "notRated": "Non noté",
       "ariaRanked": "ImpactScore {score} sur 20. {level} : mieux que {percent} % des {category} {rated}.",
+      "ariaFramed": "ImpactScore {score} sur 20. {level}. {frame}",
       "ariaLevel": "ImpactScore {score} sur 20. {level} dans les {category} {rated}.",
       "ariaNeutral": "ImpactScore {score} sur 20.",
       "ariaNotRated": "ImpactScore : non noté.",
       "categories": {
         "air-conditioner": {
           "name": "climatiseurs",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "dishwasher": {
           "name": "lave-vaisselle",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "freezer": {
           "name": "congélateurs",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "laptop": {
           "name": "ordinateurs portables",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "oven": {
           "name": "fours",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "refrigerator": {
           "name": "réfrigérateurs",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "smartphones": {
           "name": "smartphones",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "tv": {
           "name": "téléviseurs",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "washing-machine": {
           "name": "lave-linge",
-          "rated": "notés"
+          "rated": "notés",
+          "first": "Le mieux classé",
+          "tiedFirst": "Premier ex æquo"
         },
         "wine-cooler": {
           "name": "caves à vin",
-          "rated": "notées"
+          "rated": "notées",
+          "first": "La mieux classée",
+          "tiedFirst": "Première ex æquo"
         }
       }
     },
@@ -2932,20 +2955,17 @@
       "thumbnailLabel": "Sélectionner {type} {index} sur {total} : {label}",
       "videoBadge": "Vidéo",
       "viewOffersCount": "Voir les {count} offres",
-      "energyClassAria": "Classe énergie {label}",
       "verdict": {
         "title": "Verdict Nudger",
         "sentence": "{price}, {impact}.",
         "sentenceImpactOnly": "{impact}.",
         "sentencePriceOnly": "{price}.",
-        "energyLabel": "Classe énergie",
         "priceLabel": "Prix",
         "notRatedDetail": "pas encore noté dans sa catégorie",
         "note": {
           "label": "ImpactScore",
           "betterRatedLink": "Voir des {category} mieux {rated} à prix proche"
         },
-        "energyPerYear": "{value} kWh/an",
         "vsUsual": "vs prix habituel {price}",
         "methodLink": "Comment Nudger arrive à ce verdict",
         "price": {
