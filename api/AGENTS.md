@@ -898,7 +898,8 @@ périmés (`PriceExpirySweepService`).
   (passe remplacée par une plus récente alors qu'un fichier n'avait pas de lecture réglée) est déduite au moment du
   compte.
 - **Groupe d'un seul fichier** : pas de déplacement possible. Règle par fichier de GOU-4803 : toute lecture valide depuis
-  le début de la passe, même lancée à la main, fait expirer les offres vues avant le début de cette lecture.
+  le début de la passe, même lancée à la main, fait expirer les offres vues avant le début de cette lecture, sauf si
+  la passe est marquée `NOT_EXHAUSTIVE`.
 - **Limite** : un groupe dont les fichiers viennent de plusieurs réseaux, avec un réseau dont le catalogue n'a pas pu
   être chargé, n'attend que les fichiers des autres : ceux du réseau absent passent pour retirés.
 - **Lecture valide** : une des `okReads` du journal, réglée (`settledAt`, ci-dessus) et dont

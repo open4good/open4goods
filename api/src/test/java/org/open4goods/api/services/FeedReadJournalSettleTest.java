@@ -323,7 +323,7 @@ class FeedReadJournalSettleTest {
 
 	/**
 	 * GOU-5035: the journal drops the cut read of the third night when the eighth one, also cut, ends. The passes in
-	 * between stay incomplete.
+	 * between stay incomplete, and the expiry starts again at the fifth OK read after that cut.
 	 */
 	@Test
 	void aPassIncompleteByACutStaysSoOnceTheJournalDroppedTheCutRead() {
@@ -348,7 +348,8 @@ class FeedReadJournalSettleTest {
 		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
 		long lastComplete = 0;
 		int night = 0;
-		for (long lines : new long[] { 499_800, 499_800, 500_000, 499_812, 499_812, 499_812, 499_812, 500_000 }) {
+		for (long lines : new long[] { 499_800, 499_800, 500_000, 499_812, 499_812, 499_812, 499_812, 500_000,
+				499_812, 499_812, 499_812, 499_812, 499_812 }) {
 			night++;
 			long pass = startPass(journal);
 			okRead(journal, KEY, pass + 1, pass);
@@ -356,15 +357,19 @@ class FeedReadJournalSettleTest {
 			journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, lines, 400_000);
 			journal.settleReads();
 			expiry.recordInvalidReads("darty.yml", lastComplete);
-			if (night == 2) {
+			// The fifth OK read after the last cut one makes the feed count again
+			if (night == 2 || night == 13) {
 				lastComplete = pass;
 				assertThat(expiry.expiredBefore("darty.yml")).hasValue(pass);
 			}
 			assertThat(expiry.expiredBefore("darty.yml").orElse(0)).as("night %s", night).isLessThanOrEqualTo(lastComplete);
+			if (night == 8) {
+				assertThat(journal.okReads(OTHER_KEY)).filteredOn(FeedRead::capped).hasSize(1);
+				assertThat(expiry.expiredBefore("darty.yml")).isEmpty();
+			}
 			now[0] += Duration.ofDays(1).toMillis();
 		}
-		assertThat(journal.okReads(OTHER_KEY)).filteredOn(FeedRead::capped).hasSize(1);
-		assertThat(expiry.expiredBefore("darty.yml")).isEmpty();
+		assertThat(night).isEqualTo(13);
 	}
 
 	/** A pass over the two feeds of darty.yml. */
