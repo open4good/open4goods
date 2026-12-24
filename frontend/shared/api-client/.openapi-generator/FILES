@@ -131,6 +131,8 @@ models/ProductCardScoresDto.ts
 models/ProductCardSearchResponseDto.ts
 models/ProductCardinalityDto.ts
 models/ProductClassifiedAttributeGroupDto.ts
+models/ProductCountDto.ts
+models/ProductCountsRequestDto.ts
 models/ProductDatasourcesDto.ts
 models/ProductDto.ts
 models/ProductDuplicateGroupDto.ts
