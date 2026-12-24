@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.open4goods.model.Localisable;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
@@ -103,8 +103,8 @@ class SitemapGenerationServiceTest {
 
 		Document xml = parse(rootFolder.resolve("sitemap/fr/product-pages.xml"));
 		assertThat(texts(xml, "loc")).containsExactly(
-				"https://nudger.fr" + ProductCanonicalUrl.fullSlug(renamed, tv, DomainLanguage.fr),
-				"https://nudger.fr" + ProductCanonicalUrl.fullSlug(other, tv, DomainLanguage.fr));
+				"https://nudger.fr" + ProductCanonicalUrl.fullSlug(renamed, tv, Edition.FR_FR),
+				"https://nudger.fr" + ProductCanonicalUrl.fullSlug(other, tv, Edition.FR_FR));
 		assertThat(texts(xml, "loc")).containsExactly(
 				"https://nudger.fr/televiseurs/1-smart-tv-qe32ls03cbu-32-pouces",
 				"https://nudger.fr/televiseurs/2-oled-55");
@@ -227,11 +227,11 @@ class SitemapGenerationServiceTest {
 	}
 
 	@Test
-	void languageKeysMapToDomainLanguages() {
-		assertThat(SitemapGenerationService.toDomainLanguage("fr")).isEqualTo(DomainLanguage.fr);
-		assertThat(SitemapGenerationService.toDomainLanguage("default")).isEqualTo(DomainLanguage.en);
-		assertThat(SitemapGenerationService.toDomainLanguage("en")).isEqualTo(DomainLanguage.en);
-		assertThat(SitemapGenerationService.toDomainLanguage("de")).isNull();
+	void languageKeysMapToEditions() {
+		assertThat(SitemapGenerationService.toEdition("fr")).isEqualTo(Edition.FR_FR);
+		assertThat(SitemapGenerationService.toEdition("de-AT")).isEqualTo(Edition.DE_AT);
+		assertThat(SitemapGenerationService.toEdition("default")).isNull();
+		assertThat(SitemapGenerationService.toEdition(null)).isNull();
 	}
 
 	private List<Path> leftoverTemporaryFiles() throws IOException {

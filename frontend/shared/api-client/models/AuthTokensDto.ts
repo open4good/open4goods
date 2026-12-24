@@ -20,11 +20,11 @@ import { mapValues } from '../runtime'
  */
 export interface AuthTokensDto {
   /**
-   * JWT access token minted for the requested domainLanguage (localisation pending).
+   * JWT access token minted for the requested edition (localisation pending).
    */
   accessToken?: string
   /**
-   * JWT refresh token minted for the requested domainLanguage (localisation pending).
+   * JWT refresh token minted for the requested edition (localisation pending).
    */
   refreshToken?: string
 }

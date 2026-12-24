@@ -1,9 +1,10 @@
 package org.open4goods.nudgerfrontapi.service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 
 /**
  * Language of a global search (GOU-4403, ADR 0025 section 11): the offer name fields its text clause matches, and the
@@ -50,11 +51,11 @@ enum SearchLanguage {
 	}
 
 	/**
-	 * @param domainLanguage language of the request, may be {@code null}
-	 * @return the search language, French when none is given
+	 * @param edition edition of the request, may be {@code null}
+	 * @return the search language of the edition
 	 */
-	static SearchLanguage of(DomainLanguage domainLanguage) {
-		return domainLanguage == DomainLanguage.en ? EN : FR;
+	static SearchLanguage of(Edition edition) {
+		return valueOf(Edition.orDefault(edition).language().toUpperCase(Locale.ROOT));
 	}
 
 	/** Offer name fields matched by the text clause. */

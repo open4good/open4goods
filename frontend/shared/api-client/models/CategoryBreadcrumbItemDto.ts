@@ -24,7 +24,7 @@ export interface CategoryBreadcrumbItemDto {
    */
   title?: string
   /**
-   * Localised URL path for the taxonomy node, resolved against the domain language.
+   * Localised URL path for the taxonomy node, in the language of the edition.
    */
   link?: string
 }

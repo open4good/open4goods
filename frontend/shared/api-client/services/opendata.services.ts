@@ -1,32 +1,17 @@
 import {
-  GtinDomainLanguageEnum,
   OpenDataApi,
-  OverviewDomainLanguageEnum,
   type OpenDataDatasetDto,
   type OpenDataOverviewDto,
 } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
-
-type DomainLanguageEnum =
-  (typeof GtinDomainLanguageEnum)[keyof typeof GtinDomainLanguageEnum]
-
-const resolveLanguageEnum = (
-  domainLanguage: DomainLanguage
-): DomainLanguageEnum =>
-  domainLanguage === 'fr'
-    ? GtinDomainLanguageEnum.Fr
-    : GtinDomainLanguageEnum.En
-
-const resolveOverviewLanguageEnum = (domainLanguage: DomainLanguage) =>
-  domainLanguage === 'fr'
-    ? OverviewDomainLanguageEnum.Fr
-    : OverviewDomainLanguageEnum.En
 
 /**
  * Service responsible for fetching OpenData related metadata from the backend API.
  */
 export const useOpenDataService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -49,7 +34,7 @@ export const useOpenDataService = (domainLanguage: DomainLanguage) => {
   const fetchOverview = async (): Promise<OpenDataOverviewDto> => {
     try {
       return await resolveApi().overview({
-        domainLanguage: resolveOverviewLanguageEnum(domainLanguage),
+        edition,
       })
     } catch (error) {
       console.error('Error fetching OpenData overview:', error)
@@ -60,7 +45,7 @@ export const useOpenDataService = (domainLanguage: DomainLanguage) => {
   const fetchGtinDataset = async (): Promise<OpenDataDatasetDto> => {
     try {
       return await resolveApi().gtin({
-        domainLanguage: resolveLanguageEnum(domainLanguage),
+        edition,
       })
     } catch (error) {
       console.error('Error fetching GTIN dataset metadata:', error)
@@ -71,7 +56,7 @@ export const useOpenDataService = (domainLanguage: DomainLanguage) => {
   const fetchIsbnDataset = async (): Promise<OpenDataDatasetDto> => {
     try {
       return await resolveApi().isbn({
-        domainLanguage: resolveLanguageEnum(domainLanguage),
+        edition,
       })
     } catch (error) {
       console.error('Error fetching ISBN dataset metadata:', error)
@@ -82,7 +67,7 @@ export const useOpenDataService = (domainLanguage: DomainLanguage) => {
   const fetchImpactDatasets = async (): Promise<OpenDataDatasetDto[]> => {
     try {
       return await resolveApi().impactDatasets({
-        domainLanguage: resolveLanguageEnum(domainLanguage),
+        edition,
       })
     } catch (error) {
       console.error('Error fetching impact dataset list:', error)
@@ -96,7 +81,7 @@ export const useOpenDataService = (domainLanguage: DomainLanguage) => {
     try {
       return await resolveApi().impactDataset({
         vertical,
-        domainLanguage: resolveLanguageEnum(domainLanguage),
+        edition,
       })
     } catch (error) {
       console.error('Error fetching impact dataset metadata:', error)

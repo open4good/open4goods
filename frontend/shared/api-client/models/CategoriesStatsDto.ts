@@ -35,7 +35,7 @@ import {
  */
 export interface CategoriesStatsDto {
   /**
-   * Total number of enabled vertical configurations (language agnostic but returned alongside domainLanguage).
+   * Total number of enabled vertical configurations (language agnostic but returned alongside edition).
    */
   enabledVerticalConfigs?: number
   /**

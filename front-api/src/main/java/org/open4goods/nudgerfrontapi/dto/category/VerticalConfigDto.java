@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -50,6 +52,12 @@ public record VerticalConfigDto(
         @Schema(description = "Configuration supporting the guided nudge tool for this vertical.")
         NudgeToolConfigDto nudgeToolConfig,
         @Schema(description = "Search-intent landing pages configured under this vertical.")
-        List<VerticalSubCategoryDto> subCategories
+        List<VerticalSubCategoryDto> subCategories,
+        @Schema(description = "Absolute URLs of this page in the editions where it exists and is indexable, by edition "
+                + "tag, this page included (hreflang). Absent when no other edition has it.",
+                example = "{\"fr-FR\": \"https://site.example/televiseurs\", \"de-AT\": \"https://site.example.at/fernseher\"}",
+                nullable = true)
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        Map<String, String> alternates
 ) {
 }

@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.util.List;
 
 import org.open4goods.model.RolesConstants;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.question.QuestionStatus;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
@@ -49,7 +49,6 @@ import jakarta.validation.constraints.Min;
 @Tag(name = "Questions editor", description = "Validation of visitor question pages by an editor")
 public class QuestionsEditorController {
 
-    private static final String LANGUAGE_DESC = "Language driving localisation of textual fields (French only for now).";
 
     private final QuestionService questionService;
     private final QuestionMapper mapper;
@@ -71,8 +70,9 @@ public class QuestionsEditorController {
                             schema = @Schema(type = "string", defaultValue = "awaiting_review",
                                     allowableValues = {"awaiting_review", "failed", "submitted", "grill_ready",
                                             "grill_answered", "generating", "published", "rejected", "expired"})),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Requests in the status"),
@@ -84,7 +84,7 @@ public class QuestionsEditorController {
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(name = "status", defaultValue = "awaiting_review") String status,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         QuestionStatus filter;
         try {
             filter = QuestionStatus.fromValue(status);
@@ -95,7 +95,6 @@ public class QuestionsEditorController {
                 .map(mapper::toEditorSummary).toList();
         long total = questionService.countByStatus(filter);
         return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(new PageDto<>(new PageMetaDto(page, size, total, (total + size - 1) / size), data));
     }
 
@@ -104,8 +103,9 @@ public class QuestionsEditorController {
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Request detail"),
@@ -113,9 +113,8 @@ public class QuestionsEditorController {
                     @ApiResponse(responseCode = "404", description = "Unknown request or feature disabled")
             })
     public ResponseEntity<QuestionEditorDetailDto> detail(@PathVariable("id") String id,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(mapper.toEditorDetail(questionService.detail(id)));
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE).body(mapper.toEditorDetail(questionService.detail(id)));
     }
 
     @PostMapping("/{id}/approve")
@@ -124,8 +123,9 @@ public class QuestionsEditorController {
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Page published"),
@@ -134,8 +134,8 @@ public class QuestionsEditorController {
                     @ApiResponse(responseCode = "409", description = "Not awaiting review, or slug already taken")
             })
     public ResponseEntity<QuestionEditorDetailDto> approve(@PathVariable("id") String id,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        return ok(mapper.toEditorDetail(questionService.approve(id, System.currentTimeMillis())), domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        return ok(mapper.toEditorDetail(questionService.approve(id, System.currentTimeMillis())));
     }
 
     @PostMapping("/{id}/reject")
@@ -144,8 +144,9 @@ public class QuestionsEditorController {
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Request rejected"),
@@ -156,9 +157,8 @@ public class QuestionsEditorController {
             })
     public ResponseEntity<QuestionEditorDetailDto> reject(@PathVariable("id") String id,
             @Valid @RequestBody QuestionRejectRequestDto body,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        return ok(mapper.toEditorDetail(questionService.reject(id, body.motif(), System.currentTimeMillis())),
-                domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        return ok(mapper.toEditorDetail(questionService.reject(id, body.motif(), System.currentTimeMillis())));
     }
 
     @PostMapping("/{id}/regenerate")
@@ -168,8 +168,9 @@ public class QuestionsEditorController {
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Request queued for a new article run"),
@@ -180,9 +181,8 @@ public class QuestionsEditorController {
             })
     public ResponseEntity<QuestionEditorDetailDto> regenerate(@PathVariable("id") String id,
             @Valid @RequestBody QuestionRegenerateRequestDto body,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        return ok(mapper.toEditorDetail(questionService.regenerate(id, body.note(), System.currentTimeMillis())),
-                domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        return ok(mapper.toEditorDetail(questionService.regenerate(id, body.note(), System.currentTimeMillis())));
     }
 
     @PostMapping("/{id}/retry")
@@ -191,8 +191,9 @@ public class QuestionsEditorController {
             parameters = {
                     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "Request id",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Request queued again"),
@@ -201,12 +202,11 @@ public class QuestionsEditorController {
                     @ApiResponse(responseCode = "409", description = "The request has not failed")
             })
     public ResponseEntity<QuestionEditorDetailDto> retry(@PathVariable("id") String id,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        return ok(mapper.toEditorDetail(questionService.retry(id, System.currentTimeMillis())), domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        return ok(mapper.toEditorDetail(questionService.retry(id, System.currentTimeMillis())));
     }
 
-    private static ResponseEntity<QuestionEditorDetailDto> ok(QuestionEditorDetailDto body, DomainLanguage language) {
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", language.languageTag()).body(body);
+    private static ResponseEntity<QuestionEditorDetailDto> ok(QuestionEditorDetailDto body) {
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE).body(body);
     }
 }

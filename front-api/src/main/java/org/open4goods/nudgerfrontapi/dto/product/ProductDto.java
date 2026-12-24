@@ -22,7 +22,7 @@ public record ProductDto(
         ProductBaseDto base,
         @Schema(description = "Identity facet exposing brand, model and alternate identifiers")
         ProductIdentityDto identity,
-        @Schema(description = "Localised textual information resolved using the domainLanguage query parameter when available.")
+        @Schema(description = "Localised textual information resolved using the edition query parameter when available.")
         ProductNamesDto names,
         @Schema(description = "Structured attributes aggregated from all datasources")
         ProductAttributesDto attributes,

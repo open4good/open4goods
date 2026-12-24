@@ -57,7 +57,7 @@ class SharedTokenFilterIT {
     void missingTokenIsRejected() throws Exception {
         // Authenticated via JWT but without ROLE_FRONTEND/ROLE_EDITOR: @PreAuthorize denies with 403.
         mockMvc.perform(get("/products/fields/sortable")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isForbidden());
     }
@@ -65,7 +65,7 @@ class SharedTokenFilterIT {
     @Test
     void wrongTokenIsRejected() throws Exception {
         mockMvc.perform(get("/products/fields/sortable")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header("X-Shared-Token", "wrong")
                 .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isForbidden());
@@ -74,7 +74,7 @@ class SharedTokenFilterIT {
     @Test
     void validTokenAllowsAccess() throws Exception {
         mockMvc.perform(get("/products/fields/sortable")
-                .param("domainLanguage", "fr")
+                .param("edition", "fr-FR")
                 .header("X-Shared-Token", SHARED_TOKEN)
                 .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))))
                 .andExpect(status().isOk());

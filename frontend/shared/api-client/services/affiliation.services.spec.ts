@@ -40,8 +40,6 @@ vi.mock('..', () => {
 
   return {
     AffiliationApi: AffiliationApiMock,
-    RedirectGetDomainLanguageEnum: { Fr: 'fr', En: 'en' } as const,
-    RedirectPostDomainLanguageEnum: { Fr: 'fr', En: 'en' } as const,
     ResponseError: MockResponseError,
   }
 })
@@ -150,7 +148,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     expect(redirectGetRawMock).toHaveBeenCalledWith(
       {
         token: 'token-123',
-        domainLanguage: 'en',
+        edition: 'fr-FR',
       },
       expect.any(Function)
     )
@@ -189,7 +187,7 @@ describe('useAffiliationService.resolveRedirect', () => {
     expect(redirectPostRawMock).toHaveBeenCalledWith(
       {
         token: 'token-456',
-        domainLanguage: 'fr',
+        edition: 'fr-FR',
       },
       expect.any(Function)
     )

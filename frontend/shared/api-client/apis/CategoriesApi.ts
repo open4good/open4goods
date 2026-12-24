@@ -36,9 +36,9 @@ import {
 
 export interface Categories1Request {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: Categories1DomainLanguageEnum
+  edition?: Categories1EditionEnum
   /**
    * When true, disabled verticals are excluded.
    */
@@ -51,9 +51,9 @@ export interface CategoryRequest {
    */
   categoryId: string
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: CategoryDomainLanguageEnum
+  edition?: CategoryEditionEnum
 }
 
 export interface ImpactScoreStatsRequest {
@@ -62,16 +62,16 @@ export interface ImpactScoreStatsRequest {
    */
   categoryId: string
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: ImpactScoreStatsDomainLanguageEnum
+  edition?: ImpactScoreStatsEditionEnum
 }
 
 export interface NavigationRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: NavigationDomainLanguageEnum
+  edition?: NavigationEditionEnum
   /**
    * Google taxonomy identifier of the category to retrieve.
    */
@@ -92,17 +92,10 @@ export class CategoriesApi extends runtime.BaseAPI {
   async categories1RequestOpts(
     requestParameters: Categories1Request
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling categories1().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     if (requestParameters['onlyEnabled'] != null) {
@@ -164,7 +157,7 @@ export class CategoriesApi extends runtime.BaseAPI {
    * List categories
    */
   async categories1(
-    requestParameters: Categories1Request,
+    requestParameters: Categories1Request = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<VerticalConfigDto>> {
     const response = await this.categories1Raw(requestParameters, initOverrides)
@@ -184,17 +177,10 @@ export class CategoriesApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling category().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -276,17 +262,10 @@ export class CategoriesApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling impactScoreStats().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -365,17 +344,10 @@ export class CategoriesApi extends runtime.BaseAPI {
   async navigationRequestOpts(
     requestParameters: NavigationRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling navigation().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     if (requestParameters['googleCategoryId'] != null) {
@@ -442,7 +414,7 @@ export class CategoriesApi extends runtime.BaseAPI {
    * Get category navigation
    */
   async navigation(
-    requestParameters: NavigationRequest,
+    requestParameters: NavigationRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<CategoryNavigationDto> {
     const response = await this.navigationRaw(requestParameters, initOverrides)
@@ -453,36 +425,36 @@ export class CategoriesApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const Categories1DomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const Categories1EditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type Categories1DomainLanguageEnum =
-  (typeof Categories1DomainLanguageEnum)[keyof typeof Categories1DomainLanguageEnum]
+export type Categories1EditionEnum =
+  (typeof Categories1EditionEnum)[keyof typeof Categories1EditionEnum]
 /**
  * @export
  */
-export const CategoryDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const CategoryEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type CategoryDomainLanguageEnum =
-  (typeof CategoryDomainLanguageEnum)[keyof typeof CategoryDomainLanguageEnum]
+export type CategoryEditionEnum =
+  (typeof CategoryEditionEnum)[keyof typeof CategoryEditionEnum]
 /**
  * @export
  */
-export const ImpactScoreStatsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ImpactScoreStatsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ImpactScoreStatsDomainLanguageEnum =
-  (typeof ImpactScoreStatsDomainLanguageEnum)[keyof typeof ImpactScoreStatsDomainLanguageEnum]
+export type ImpactScoreStatsEditionEnum =
+  (typeof ImpactScoreStatsEditionEnum)[keyof typeof ImpactScoreStatsEditionEnum]
 /**
  * @export
  */
-export const NavigationDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const NavigationEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type NavigationDomainLanguageEnum =
-  (typeof NavigationDomainLanguageEnum)[keyof typeof NavigationDomainLanguageEnum]
+export type NavigationEditionEnum =
+  (typeof NavigationEditionEnum)[keyof typeof NavigationEditionEnum]

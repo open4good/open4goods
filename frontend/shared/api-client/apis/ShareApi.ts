@@ -26,13 +26,13 @@ import {
 
 export interface CreateResolutionRequest {
   /**
-   * Language hint used to resolve locale specific data.
-   */
-  domainLanguage: CreateResolutionDomainLanguageEnum
-  /**
    *
    */
   shareResolutionRequestDto: ShareResolutionRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: CreateResolutionEditionEnum
 }
 
 export interface GetResolutionRequest {
@@ -41,9 +41,9 @@ export interface GetResolutionRequest {
    */
   token: string
   /**
-   * Language hint used to resolve locale specific data.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: GetResolutionDomainLanguageEnum
+  edition?: GetResolutionEditionEnum
 }
 
 /**
@@ -56,13 +56,6 @@ export class ShareApi extends runtime.BaseAPI {
   async createResolutionRequestOpts(
     requestParameters: CreateResolutionRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling createResolution().'
-      )
-    }
-
     if (requestParameters['shareResolutionRequestDto'] == null) {
       throw new runtime.RequiredError(
         'shareResolutionRequestDto',
@@ -72,8 +65,8 @@ export class ShareApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -160,17 +153,10 @@ export class ShareApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling getResolution().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -247,18 +233,18 @@ export class ShareApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const CreateResolutionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const CreateResolutionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type CreateResolutionDomainLanguageEnum =
-  (typeof CreateResolutionDomainLanguageEnum)[keyof typeof CreateResolutionDomainLanguageEnum]
+export type CreateResolutionEditionEnum =
+  (typeof CreateResolutionEditionEnum)[keyof typeof CreateResolutionEditionEnum]
 /**
  * @export
  */
-export const GetResolutionDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GetResolutionEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GetResolutionDomainLanguageEnum =
-  (typeof GetResolutionDomainLanguageEnum)[keyof typeof GetResolutionDomainLanguageEnum]
+export type GetResolutionEditionEnum =
+  (typeof GetResolutionEditionEnum)[keyof typeof GetResolutionEditionEnum]

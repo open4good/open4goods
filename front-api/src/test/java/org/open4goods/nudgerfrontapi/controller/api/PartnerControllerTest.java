@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.open4goods.nudgerfrontapi.config.EditionConversion;
 import org.open4goods.nudgerfrontapi.config.properties.EcosystemPartnersProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MentorPartnersProperties;
 import org.open4goods.nudgerfrontapi.dto.partner.AffiliationPartnerDto;
@@ -56,6 +57,7 @@ class PartnerControllerTest {
         PartnerController controller = new PartnerController(affiliationPartnerService,
                 ecosystemPartnersProperties, mentorPartnersProperties);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setConversionService(EditionConversion.service())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .build();
     }
@@ -69,18 +71,16 @@ class PartnerControllerTest {
         );
         when(affiliationPartnerService.getPartnerDtos()).thenReturn(partnerDtos);
 
-        mockMvc.perform(get("/partners/affiliation").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/partners/affiliation").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(jsonPath("$[0].id").value("p1"))
                 .andExpect(jsonPath("$[0].faviconUrl").value("https://cdn.example/favicon?url=Partner"));
     }
 
     @Test
     void shouldExposeEcosystemPartnersFromProperties() throws Exception {
-        mockMvc.perform(get("/partners/ecosystem").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/partners/ecosystem").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(jsonPath("$[0].name").value("French Tech Ouest"))
                 .andExpect(jsonPath("$[0].blocId").value("pages:ecosystem:french-tech"))
                 .andExpect(jsonPath("$[0].url").value("https://www.ft-brestbretagneouest.bzh/"))
@@ -89,9 +89,8 @@ class PartnerControllerTest {
 
     @Test
     void shouldExposeMentorPartnersFromProperties() throws Exception {
-        mockMvc.perform(get("/partners/mentors").param("domainLanguage", "fr"))
+        mockMvc.perform(get("/partners/mentors").param("edition", "fr-FR"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("X-Locale", "fr"))
                 .andExpect(jsonPath("$[0].name").value("Moovance"))
                 .andExpect(jsonPath("$[0].blocId").value("pages:partners:moovance"))
                 .andExpect(jsonPath("$[0].url").value("https://www.moovance.fr/"))

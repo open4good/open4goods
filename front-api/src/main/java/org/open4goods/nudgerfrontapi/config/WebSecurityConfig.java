@@ -30,7 +30,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.LocaleResolver;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.jwk.source.JWKSource;
@@ -101,13 +100,11 @@ public class WebSecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                  LocaleResolver localeResolver,
                                                   JwtAuthenticationConverter jwtAuthenticationConverter,
                                                   SharedTokenFilter sharedTokenFilter) throws Exception {
         http
             .csrf(AbstractHttpConfigurer::disable)
-            .cors(Customizer.withDefaults())
-            .setSharedObject(LocaleResolver.class, localeResolver);
+            .cors(Customizer.withDefaults());
 
         if (securityProperties.isEnabled()) {
             http.authenticationProvider(new ActuatorMonitorAuthenticationProvider(actuatorMonitorCredentials));

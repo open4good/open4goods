@@ -17,10 +17,8 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.open4goods.model.attribute.IndexedAttribute;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -140,10 +138,8 @@ class ProductFactualSummaryCasesTest {
     /** Case 7: the best offer is used: said, with the best new price. */
     @Test
     void usedOfferIsSaidUsed() {
-        assertThat(lastParagraph(WINE_COOLER_USED, DomainLanguage.fr))
+        assertThat(lastParagraph(WINE_COOLER_USED))
                 .containsSubsequence("occasion", "340\u00A0€", "neuve", "499\u00A0€");
-        assertThat(lastParagraph(WINE_COOLER_USED, DomainLanguage.en))
-                .containsSubsequence("€340", "new", "€499").containsIgnoringCase("second-hand");
     }
 
     /** Case 8: 19.99 € for a smartphone is another product: no price. */
@@ -156,7 +152,7 @@ class ProductFactualSummaryCasesTest {
     /** Case 9: a 24-inch TV is not compared with the median price or watts of all sizes. */
     @Test
     void priceAndWattsOfASmallTvAreNotComparedWithAllSizes() {
-        assertThat(lastParagraph(TV_SMALL, DomainLanguage.fr)).contains("177\u00A0€", "9 marchands")
+        assertThat(lastParagraph(TV_SMALL)).contains("177\u00A0€", "9 marchands")
                 .doesNotContain("médian", "722");
         assertThat(text(TV_SMALL)).contains("17\u00A0W").doesNotContain("77\u00A0W", "moyenne de");
     }
@@ -164,7 +160,7 @@ class ProductFactualSummaryCasesTest {
     /** Case 10: built-in refrigerator, whose installation type is unknown: only an advice valid for all. */
     @Test
     void builtInRefrigeratorGetsAnAdviceThatSuitsIt() {
-        assertThat(lastParagraph(REFRIGERATOR_BUILT_IN, DomainLanguage.fr)).contains("Conseil d'usage", "931\u00A0€")
+        assertThat(lastParagraph(REFRIGERATOR_BUILT_IN)).contains("Conseil d'usage", "931\u00A0€")
                 .doesNotContain("mur", "éloigne", "déplace");
     }
 
@@ -185,14 +181,13 @@ class ProductFactualSummaryCasesTest {
         assertThat(text(TV_FIRST)).contains("769\u00A0€");
     }
 
-    /** What no text may say, in both languages: "0 %", "100 %", cents, a median, a quoted criterion, and paragraphs out of bounds. */
-    @ParameterizedTest
-    @EnumSource(DomainLanguage.class)
-    void everyCaseKeepsTheRules(DomainLanguage language) {
+    /** What no text may say: "0 %", "100 %", cents, a median, a quoted criterion, and paragraphs out of bounds. */
+    @Test
+    void everyCaseKeepsTheRules() {
         assertThat(CASES).hasSize(12);
         CASES.keySet().forEach(gtin -> {
-            ProductFactualSummaryDto summary = build(gtin, language);
-            assertThat(summary).as("%s %s", gtin, language).isNotNull();
+            ProductFactualSummaryDto summary = build(gtin);
+            assertThat(summary).as("%s", gtin).isNotNull();
             String text = String.join(" ", summary.paragraphs());
 
             assertThat(summary.paragraphs()).as(text).hasSizeBetween(2, 3).allSatisfy(
@@ -207,25 +202,25 @@ class ProductFactualSummaryCasesTest {
     }
 
     private static List<String> paragraphs(long gtin) {
-        return build(gtin, DomainLanguage.fr).paragraphs();
+        return build(gtin).paragraphs();
     }
 
     private static String text(long gtin) {
         return String.join(" ", paragraphs(gtin));
     }
 
-    private static String lastParagraph(long gtin, DomainLanguage language) {
-        List<String> paragraphs = build(gtin, language).paragraphs();
+    private static String lastParagraph(long gtin) {
+        List<String> paragraphs = build(gtin).paragraphs();
         return paragraphs.get(paragraphs.size() - 1);
     }
 
-    private static ProductFactualSummaryDto build(long gtin, DomainLanguage language) {
+    private static ProductFactualSummaryDto build(long gtin) {
         JsonNode data = CASES.get(gtin);
         ProductRepository repository = mock(ProductRepository.class);
         when(repository.verticalMedianBestPrice(anyString())).thenReturn(data.get("medianPrice").asDouble());
         ProductFactualSummaryService service = new ProductFactualSummaryService(
                 new OfferFreshnessService(new OfferFreshnessProperties()), repository, new FactualSummaryProperties());
-        return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), language);
+        return service.build(product(data), verticals.getConfigById(data.get("vertical").asString()), Edition.FR_FR);
     }
 
     private static Product product(JsonNode data) {

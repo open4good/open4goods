@@ -18,6 +18,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.question.GrillQuestion;
 import org.open4goods.model.question.QuestionRequest;
 import org.open4goods.model.question.QuestionStatus;
@@ -191,7 +192,7 @@ class QuestionServiceTest {
         ArgumentCaptor<QuestionRequest> saved = ArgumentCaptor.forClass(QuestionRequest.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getEmail()).as("address already gone from the stored document").isNull();
-        verify(mail).sendPublished("visiteur@example.com", "https://nudger.fr/lave-linge/questions/mon-slug");
+        verify(mail).sendPublished("visiteur@example.com", "https://nudger.fr/lave-linge/questions/mon-slug", Edition.FR_FR);
     }
 
     @Test
@@ -209,7 +210,7 @@ class QuestionServiceTest {
     void approve_mailFailureStillLeavesNoAddress() {
         QuestionRequest r = request(QuestionStatus.AWAITING_REVIEW);
         when(repository.findById("id1")).thenReturn(Optional.of(r));
-        when(mail.sendPublished(anyString(), anyString())).thenReturn(false);
+        when(mail.sendPublished(anyString(), anyString(), any())).thenReturn(false);
 
         QuestionRequest out = service.approve("id1", NOW);
 
@@ -251,9 +252,9 @@ class QuestionServiceTest {
         QuestionRequest out = service.reject("id1", "Hors sujet", NOW);
 
         assertThat(out.getStatus()).isEqualTo(QuestionStatus.REJECTED);
-        assertThat(out.getRejectionReason()).isEqualTo("Hors sujet");
+        assertThat(out.getRejectionReason()).isEqualTo("Hors sujet", Edition.FR_FR);
         assertThat(out.getEmail()).isNull();
-        verify(mail).sendRejected("visiteur@example.com", "Hors sujet");
+        verify(mail).sendRejected("visiteur@example.com", "Hors sujet", Edition.FR_FR);
     }
 
     @Test

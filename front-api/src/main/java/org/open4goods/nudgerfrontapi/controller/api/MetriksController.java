@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.Hidden;
  * same shape as api's {@code /api/metriks/*}.
  * <p>
  * Machine endpoint, not used by the Nuxt frontend: {@link Hidden} keeps it out of the {@code front} OpenAPI contract
- * the frontend client is generated from, which is why it takes no {@code domainLanguage} and is not open to
+ * the frontend client is generated from, which is why it takes no {@code edition} and is not open to
  * {@code ROLE_FRONTEND} or {@code ROLE_EDITOR} (front-api AGENTS.md rules for frontend endpoints).
  */
 @RestController

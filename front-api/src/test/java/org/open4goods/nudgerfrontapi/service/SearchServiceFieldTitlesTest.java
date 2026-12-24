@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.GlobalSearchProperties;
@@ -46,19 +46,17 @@ class SearchServiceFieldTitlesTest {
         List<String> rawTitles = new ArrayList<>();
         List<String> checked = new ArrayList<>();
         for (VerticalConfig vertical : verticals.getConfigsWithoutDefault()) {
-            for (DomainLanguage language : DomainLanguage.values()) {
-                ProductFieldOptionsResponse fields = searchService.resolveVerticalFields(vertical, language, List.of());
-                Stream.of(fields.global(), fields.impact(), fields.technical()).flatMap(List::stream)
-                        .filter(field -> field.mapping().startsWith(SCORE_PREFIX))
-                        .forEach(field -> {
-                            String key = scoreKey(field);
-                            checked.add(vertical.getId() + " " + key);
-                            if (field.title() == null || field.title().isBlank() || field.title().equals(key)) {
-                                rawTitles.add(vertical.getId() + " (" + language + "): " + field.mapping() + " -> "
-                                        + field.title());
-                            }
-                        });
-            }
+            ProductFieldOptionsResponse fields = searchService.resolveVerticalFields(vertical, Edition.FR_FR, List.of());
+            Stream.of(fields.global(), fields.impact(), fields.technical()).flatMap(List::stream)
+                    .filter(field -> field.mapping().startsWith(SCORE_PREFIX))
+                    .forEach(field -> {
+                        String key = scoreKey(field);
+                        checked.add(vertical.getId() + " " + key);
+                        if (field.title() == null || field.title().isBlank() || field.title().equals(key)) {
+                            rawTitles.add(vertical.getId() + " (" + Edition.FR_FR + "): " + field.mapping() + " -> "
+                                    + field.title());
+                        }
+                    });
         }
 
         assertThat(checked).contains("smartphones BRAND_RELIABILITY", "tv BRAND_RELIABILITY");
@@ -66,7 +64,7 @@ class SearchServiceFieldTitlesTest {
     }
 
     @Test
-    void brandReliabilityIsLabelledInBothLanguages() {
+    void brandReliabilityIsLabelled() {
         VerticalsConfigService verticals = new VerticalsConfigService(new SerialisationService(),
                 mock(GoogleTaxonomyService.class), new PathMatchingResourcePatternResolver(), "",
                 ImpactScoreMethodology.parseBrandCriteriaVerticals("smartphones"));
@@ -76,10 +74,8 @@ class SearchServiceFieldTitlesTest {
                 new MasterCanonicalProperties());
         VerticalConfig smartphones = verticals.getConfigById("smartphones");
 
-        assertThat(title(searchService.resolveVerticalFields(smartphones, DomainLanguage.fr, List.of())))
+        assertThat(title(searchService.resolveVerticalFields(smartphones, Edition.FR_FR, List.of())))
                 .isEqualTo("Fiabilité de la marque");
-        assertThat(title(searchService.resolveVerticalFields(smartphones, DomainLanguage.en, List.of())))
-                .isEqualTo("Brand reliability");
     }
 
     private static String title(ProductFieldOptionsResponse fields) {

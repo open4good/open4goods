@@ -14,7 +14,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -89,7 +89,7 @@ class SearchServiceLanguageFieldsIT {
         when(verticalsConfigService.getConfigsWithoutDefault()).thenReturn(List.of(fridge));
         when(verticalsConfigService.getConfigById("refrigerator")).thenReturn(fridge);
         ProductMappingService productMappingService = mock(ProductMappingService.class);
-        when(productMappingService.mapProduct(any(), any(), any(), any(), anyBoolean()))
+        when(productMappingService.mapProduct(any(), any(), any(), anyBoolean()))
                 .thenReturn(mock(ProductDto.class));
         searchService = new SearchService(new ProductRepository(operations), verticalsConfigService,
                 productMappingService, mock(ApiProperties.class),
@@ -115,15 +115,15 @@ class SearchServiceLanguageFieldsIT {
     }
 
     @Test
-    void englishQueryDropsItsStopWords_frenchQueryStillNeedsEveryWord() {
-        assertThat(verticals("the fridge freezer", DomainLanguage.en)).containsExactly("refrigerator");
+    void germanQueryDropsItsStopWords_frenchQueryStillNeedsEveryWord() {
+        assertThat(verticals("der fridge freezer", Edition.DE_AT)).containsExactly("refrigerator");
         // Before GOU-4403 every word of the query had to be in the offer names: still so in French
-        assertThat(verticals("the fridge freezer", DomainLanguage.fr)).isEmpty();
-        assertThat(verticals("fridge freezer", DomainLanguage.fr)).containsExactly("refrigerator");
+        assertThat(verticals("der fridge freezer", Edition.FR_FR)).isEmpty();
+        assertThat(verticals("fridge freezer", Edition.FR_FR)).containsExactly("refrigerator");
     }
 
-    private List<String> verticals(String query, DomainLanguage language) {
-        return searchService.globalSearch(query, language, null, Sort.unsorted(), null).verticalGroups().stream()
+    private List<String> verticals(String query, Edition edition) {
+        return searchService.globalSearch(query, edition, null, Sort.unsorted(), null).verticalGroups().stream()
                 .map(SearchService.GlobalSearchVerticalGroup::verticalId).toList();
     }
 

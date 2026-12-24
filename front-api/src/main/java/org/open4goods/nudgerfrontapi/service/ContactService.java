@@ -6,7 +6,7 @@ import org.open4goods.nudgerfrontapi.config.properties.ContactProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MailTemplateProperties;
 import org.open4goods.nudgerfrontapi.config.properties.MailTemplateProperties.MailTemplate;
 import org.open4goods.nudgerfrontapi.dto.contact.ContactRequestDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.captcha.service.HcaptchaService;
 import org.springframework.stereotype.Service;
 
@@ -42,10 +42,10 @@ public class ContactService {
      *
      * @param request contact request payload
      * @param clientIp IP address reported by the caller
-     * @param domainLanguage locale hint used to select template translations
+     * @param edition locale hint used to select template translations
      * @throws Exception when captcha verification or email dispatch fails
      */
-    public void submit(ContactRequestDto request, String clientIp, DomainLanguage domainLanguage) throws Exception {
+    public void submit(ContactRequestDto request, String clientIp, Edition edition) throws Exception {
         hcaptchaService.verifyRecaptcha(clientIp, request.captchaResponse());
 
         String targetEmail = contactProperties.getEmail();
@@ -59,8 +59,8 @@ public class ContactService {
             if (StringUtils.hasText(template.getTo())) {
                 targetEmail = template.getTo();
             }
-            subject = renderTemplateValue(template.getSubject(), request, subject, domainLanguage);
-            body = renderTemplateValue(template.getBody(), request, body, domainLanguage);
+            subject = renderTemplateValue(template.getSubject(), request, subject, edition);
+            body = renderTemplateValue(template.getBody(), request, body, edition);
         } else if (StringUtils.hasText(request.subject())) {
             subject = request.subject();
         }
@@ -78,15 +78,11 @@ public class ContactService {
     }
 
     private String renderTemplateValue(java.util.Map<String, String> localizedValues, ContactRequestDto request,
-            String fallback, DomainLanguage domainLanguage) {
-        if (localizedValues == null || localizedValues.isEmpty()) {
+            String fallback, Edition edition) {
+        String chosen = edition.localise(localizedValues);
+        if (chosen == null) {
             return fallback;
         }
-        String languageKey = domainLanguage.languageTag();
-        String chosen = Optional.ofNullable(localizedValues.get(languageKey))
-                .or(() -> Optional.ofNullable(localizedValues.get(languageKey.split("-")[0])))
-                .or(() -> Optional.ofNullable(localizedValues.get("en")))
-                .orElse(localizedValues.values().iterator().next());
 
         return chosen
                 .replace("{{name}}", request.name())

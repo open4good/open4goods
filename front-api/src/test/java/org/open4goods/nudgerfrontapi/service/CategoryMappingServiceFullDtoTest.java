@@ -17,6 +17,7 @@ import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ProductCategory;
+import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.category.CategoryBreadcrumbItemDto;
@@ -26,7 +27,7 @@ import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
 import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
 import org.open4goods.verticals.VerticalsConfigService;
@@ -42,7 +43,7 @@ class CategoryMappingServiceFullDtoTest {
         ApiProperties apiProperties = new ApiProperties();
         googleTaxonomyService = mock(GoogleTaxonomyService.class);
         service = new CategoryMappingService(apiProperties, googleTaxonomyService,
-                ImpactScoreBrandSourceServiceTest.service("2026-12-18"));
+                ImpactScoreBrandSourceServiceTest.service("2026-12-18"), mock(EditionIndexingService.class));
     }
 
     @Test
@@ -64,7 +65,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setEnabled(true);
         config.setGoogleTaxonomyId(3);
 
-        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(config, DomainLanguage.fr);
+        VerticalConfigFullDto dto = service.toVerticalConfigFullDto(config, Edition.FR_FR);
 
         assertThat(dto.breadCrumb())
                 .extracting(CategoryBreadcrumbItemDto::title)
@@ -75,6 +76,27 @@ class CategoryMappingServiceFullDtoTest {
                         "/categories/appareils-electroniques",
                         "/categories/appareils-electroniques/video",
                         "/categories/appareils-electroniques/video/televiseurs");
+    }
+
+    /** ADR 0025: a category without texts in the language has null texts, never the French ones (GOU-4376). */
+    @Test
+    void editionWithoutTranslationHasNullTexts() {
+        ProductI18nElements french = new ProductI18nElements();
+        french.setVerticalHomeTitle("Téléviseurs");
+        french.setVerticalHomeDescription("Comparez les téléviseurs");
+        french.setVerticalHomeUrl("televiseurs");
+        VerticalConfig config = new VerticalConfig();
+        config.setId("tv");
+        config.setI18n(new HashMap<>(Map.of("fr", french, "default", french)));
+
+        VerticalConfigFullDto inFrench = service.toVerticalConfigFullDto(config, Edition.FR_FR);
+        assertThat(inFrench.verticalHomeTitle()).isEqualTo("Téléviseurs");
+        assertThat(inFrench.verticalHomeUrl()).isEqualTo("televiseurs");
+
+        VerticalConfigFullDto untranslated = service.toVerticalConfigFullDto(config, Edition.DE_AT);
+        assertThat(untranslated.verticalHomeTitle()).isNull();
+        assertThat(untranslated.verticalHomeDescription()).isNull();
+        assertThat(untranslated.verticalHomeUrl()).isNull();
     }
 
     /** GOU-1882: the category exposes the vertical's current ImpactScore methodology. */
@@ -93,7 +115,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setId("tv");
         config.setImpactScoreConfig(impactScoreConfig);
 
-        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(v1.methodologyVersion()).isEqualTo(1);
         assertThat(v1.criteriasPonderation()).containsOnlyKeys("ENERGY", "DATA_QUALITY");
         assertThat(v1.minRealWeightCoverage()).isNull();
@@ -101,7 +123,7 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(v1.positionLabels()).isEmpty();
 
         impactScoreConfig.setMethodologyVersionOverride(2);
-        ImpactScoreConfigDto v2Dto = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto v2Dto = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(v2Dto.methodologyVersion()).isEqualTo(2);
         assertThat(v2Dto.criteriasPonderation()).containsOnlyKeys("ENERGY");
         assertThat(v2Dto.minRealWeightCoverage()).isEqualTo(0.6);
@@ -124,7 +146,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setId("washing-machine");
         config.setImpactScoreConfig(impactScoreConfig);
 
-        ImpactScoreConfigDto flagEmpty = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto flagEmpty = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(flagEmpty.brandCriteriaEnabled()).isNull();
         assertThat(flagEmpty.brandCriteriasPonderation()).isNull();
         Map<String, Object> json = MAPPER.convertValue(flagEmpty, Map.class);
@@ -133,7 +155,7 @@ class CategoryMappingServiceFullDtoTest {
                 "methodologyRevision", "audit");
 
         impactScoreConfig.setBrandCriteriaEnabled(true);
-        ImpactScoreConfigDto active = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto active = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(active.brandCriteriaEnabled()).isTrue();
         assertThat(active.brandCriteriasPonderation()).containsExactly(Map.entry("BRAND_RELIABILITY", 0.05));
         assertThat(active.criteriasPonderation()).containsOnlyKeys("ENERGY", "BRAND_RELIABILITY");
@@ -143,7 +165,7 @@ class CategoryMappingServiceFullDtoTest {
                 "FNAC_DARTY_SERVICE_BAROMETER", "2026", "2026-03-12", "https://example.org/barometre-2026", 0.05));
 
         impactScoreConfig.setMethodologyVersionOverride(1);
-        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig();
+        ImpactScoreConfigDto v1 = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig();
         assertThat(v1.brandCriteriaEnabled()).as("flag set, but V1 never takes the brand").isNull();
         assertThat(v1.brandCriteriasPonderation()).isNull();
         assertThat(v1.brandCriteria()).isNull();
@@ -182,7 +204,7 @@ class CategoryMappingServiceFullDtoTest {
         config.setId("tv");
         config.setImpactScoreConfig(impactScoreConfig);
 
-        ImpactScoreAuditDto audit = service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig().audit();
+        ImpactScoreAuditDto audit = service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit();
 
         assertThat(audit.whatItMeansForUsers()).isEqualTo("Compare within the category.");
         assertThat(audit.notAnAbsoluteFootprint()).isTrue();
@@ -195,16 +217,16 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(audit.sources()).extracting("id").containsExactly("S1");
 
         impactScoreConfig.setAiResult(null);
-        assertThat(service.toVerticalConfigFullDto(config, DomainLanguage.fr).impactScoreConfig().audit()).isNull();
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();
     }
 
-    /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the requested language. */
+    /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the language of the edition. */
     @Test
     void refineGroupsOfTheTvYamlAreExposedLocalised() throws Exception {
         VerticalConfig tv = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
                 new PathMatchingResourcePatternResolver()).getConfigById("tv");
 
-        VerticalConfigFullDto fr = service.toVerticalConfigFullDto(tv, DomainLanguage.fr);
+        VerticalConfigFullDto fr = service.toVerticalConfigFullDto(tv, Edition.FR_FR);
 
         assertThat(fr.refineGroups()).extracting(RefineGroupDto::id)
                 .containsExactly("size", "budget", "condition", "impactscore", "panel");
@@ -226,8 +248,21 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(fr.refineFilters()).containsExactly("BRAND", "FREQUENCY_RATE", "HDMI_PORTS_QUANTITY");
         assertThat(fr.comparisonCriteria()).isEqualTo("le prix, la consommation et l'Impact Score");
 
-        VerticalConfigFullDto en = service.toVerticalConfigFullDto(tv, DomainLanguage.en);
-        assertThat(en.refineGroups().get(0).title()).isEqualTo("Screen size");
-        assertThat(en.comparisonCriteria()).isEqualTo("price, energy use and Impact Score");
+        // No German text in the YAML: the groups stay, without any French text nor link to a French page
+        VerticalConfigFullDto austria = service.toVerticalConfigFullDto(tv, Edition.DE_AT);
+        assertThat(austria.refineGroups()).extracting(RefineGroupDto::id)
+                .containsExactly("size", "budget", "condition", "impactscore", "panel");
+        assertThat(austria.refineGroups()).allSatisfy(group -> {
+            assertThat(group.title()).isNull();
+            assertThat(group.helpLink()).isNull();
+            assertThat(group.options()).allSatisfy(option -> {
+                assertThat(option.label()).isNull();
+                assertThat(option.hint()).isNull();
+            });
+            if (group.other() != null) {
+                assertThat(group.other().label()).isNull();
+            }
+        });
+        assertThat(austria.comparisonCriteria()).isNull();
     }
 }

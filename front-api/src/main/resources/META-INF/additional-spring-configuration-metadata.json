@@ -200,6 +200,11 @@
       "defaultValue": true
     },
     {
+      "name": "front.editions",
+      "type": "java.util.Map<org.open4goods.model.localization.Edition,org.open4goods.nudgerfrontapi.config.properties.EditionProperties>",
+      "description": "Settings of the site editions by tag (fr-FR, de-AT): base-url (absolute site URL, needed for hreflang), status (noindex or live) and index-rule (offer-or-score or offer-and-score). By default fr-FR is live with offer-or-score, the others are noindex with offer-and-score."
+    },
+    {
       "name": "front.google-taxonomy.english-taxonomy-url",
       "type": "java.lang.String",
       "description": "URL of the English Google product taxonomy.",

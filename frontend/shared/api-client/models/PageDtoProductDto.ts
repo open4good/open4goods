@@ -39,7 +39,7 @@ export interface PageDtoProductDto {
    */
   page?: PageMetaDto
   /**
-   * Current page content, to be localised using the domainLanguage query parameter when supported.
+   * Current page content, to be localised using the edition query parameter when supported.
    */
   data?: Array<ProductDto>
 }

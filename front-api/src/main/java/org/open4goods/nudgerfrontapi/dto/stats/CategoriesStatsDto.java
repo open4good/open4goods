@@ -8,7 +8,7 @@ import java.util.Map;
  * DTO exposing aggregated statistics about vertical categories.
  */
 public record CategoriesStatsDto(
-        @Schema(description = "Total number of enabled vertical configurations (language agnostic but returned alongside domainLanguage).", example = "42")
+        @Schema(description = "Total number of enabled vertical configurations (language agnostic but returned alongside edition).", example = "42")
         int enabledVerticalConfigs,
 
         @Schema(description = "Number of affiliation partners available for price comparison.", example = "18")

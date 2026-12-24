@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.open4goods.model.Localisable;
 import org.open4goods.model.RolesConstants;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
@@ -19,7 +18,7 @@ import org.open4goods.nudgerfrontapi.dto.category.NudgeToolConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolScoreDto;
 import org.open4goods.nudgerfrontapi.dto.category.NudgeToolSubsetGroupDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalSubsetDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +35,6 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -64,7 +62,7 @@ public class AssistantConfigController {
     /**
      * List all available assistant configurations.
      *
-     * @param domainLanguage language used to localise the returned fields
+     * @param edition edition of the site
      * @return the assistant configurations with their identifiers
      */
     @GetMapping
@@ -73,30 +71,28 @@ public class AssistantConfigController {
             operationId = "assistantConfigs",
             description = "Return YAML-based assistant configurations available for the nudge tool wizard.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Assistant configurations returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for the response"),
                             content = @Content(mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = AssistantConfigDto.class)))),
                     @ApiResponse(responseCode = "500", description = "Internal server error")
             }
     )
     public ResponseEntity<List<AssistantConfigDto>> listAssistants(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Listing assistant configurations for {}", domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Listing assistant configurations for {}", edition);
         List<AssistantConfigDto> body = verticalsConfigService.getAssistantConfigs().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.naturalOrder()))
-                .map(entry -> new AssistantConfigDto(entry.getKey(), mapNudgeToolConfig(entry.getValue(), domainLanguage)))
+                .map(entry -> new AssistantConfigDto(entry.getKey(), mapNudgeToolConfig(entry.getValue(), edition)))
                 .filter(dto -> dto.config() != null)
                 .toList();
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIFTEEN_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
                 .body(body);
     }
 
@@ -104,7 +100,7 @@ public class AssistantConfigController {
      * Retrieve an assistant configuration by identifier.
      *
      * @param assistantId identifier of the assistant to retrieve
-     * @param domainLanguage language used to localise the returned fields
+     * @param edition edition of the site
      * @return the assistant configuration, or 404 when missing
      */
     @GetMapping("/{assistantId}")
@@ -116,13 +112,12 @@ public class AssistantConfigController {
                     @Parameter(name = "assistantId", in = ParameterIn.PATH, required = true,
                             description = "Identifier of the assistant to retrieve.",
                             schema = @Schema(type = "string", example = "tv")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language driving localisation of textual fields.",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Assistant configuration returned",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale for the response"),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = NudgeToolConfigDto.class))),
                     @ApiResponse(responseCode = "400", description = "Invalid assistant id"),
@@ -132,8 +127,8 @@ public class AssistantConfigController {
     )
     public ResponseEntity<NudgeToolConfigDto> getAssistant(
             @PathVariable("assistantId") String assistantId,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Fetching assistant configuration {} for {}", assistantId, domainLanguage);
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Fetching assistant configuration {} for {}", assistantId, edition);
         if (!StringUtils.hasText(assistantId)) {
             LOGGER.warn("Assistant id is required");
             return ResponseEntity.badRequest().build();
@@ -145,40 +140,39 @@ public class AssistantConfigController {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControlConstants.FIFTEEN_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag())
-                .body(mapNudgeToolConfig(config, domainLanguage));
+                .body(mapNudgeToolConfig(config, edition));
     }
 
     /**
      * Map the backend nudge tool configuration to its DTO representation.
      *
      * @param nudgeToolConfig the configuration to map
-     * @param domainLanguage language used for localisation
+     * @param edition edition of the site
      * @return mapped DTO or {@code null} if the input is null
      */
-    private NudgeToolConfigDto mapNudgeToolConfig(NudgeToolConfig nudgeToolConfig, DomainLanguage domainLanguage) {
+    private NudgeToolConfigDto mapNudgeToolConfig(NudgeToolConfig nudgeToolConfig, Edition edition) {
         if (nudgeToolConfig == null) {
             return null;
         }
 
         List<NudgeToolScoreDto> scores = defaultList(nudgeToolConfig.getScores()).stream()
-                .map(score -> mapNudgeToolScore(score, domainLanguage))
+                .map(score -> mapNudgeToolScore(score, edition))
                 .filter(Objects::nonNull)
                 .toList();
 
         return new NudgeToolConfigDto(scores,
-                mapVerticalSubsets(nudgeToolConfig.getSubsets(), domainLanguage),
-                mapNudgeToolSubsetGroups(nudgeToolConfig.getSubsetGroups(), domainLanguage));
+                mapVerticalSubsets(nudgeToolConfig.getSubsets(), edition),
+                mapNudgeToolSubsetGroups(nudgeToolConfig.getSubsetGroups(), edition));
     }
 
     /**
      * Map a score entry to the DTO used by the frontend.
      *
      * @param score the score configuration
-     * @param domainLanguage language used for localisation
+     * @param edition edition of the site
      * @return mapped score DTO or {@code null} if the input is null
      */
-    private NudgeToolScoreDto mapNudgeToolScore(NudgeToolScore score, DomainLanguage domainLanguage) {
+    private NudgeToolScoreDto mapNudgeToolScore(NudgeToolScore score, Edition edition) {
         if (score == null) {
             return null;
         }
@@ -189,21 +183,21 @@ public class AssistantConfigController {
                 score.getToPercent(),
                 score.getMdiIcon(),
                 score.getDisabled(),
-                localise(score.getTitle(), domainLanguage),
-                localise(score.getDescription(), domainLanguage));
+                edition.localise(score.getTitle()),
+                edition.localise(score.getDescription()));
     }
 
     /**
      * Map subset group definitions to DTOs.
      *
      * @param subsetGroups configured groups
-     * @param domainLanguage language used for localisation
+     * @param edition edition of the site
      * @return list of mapped group DTOs
      */
     private List<NudgeToolSubsetGroupDto> mapNudgeToolSubsetGroups(List<NudgeToolSubsetGroup> subsetGroups,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         return defaultList(subsetGroups).stream()
-                .map(group -> mapNudgeToolSubsetGroup(group, domainLanguage))
+                .map(group -> mapNudgeToolSubsetGroup(group, edition))
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -212,32 +206,32 @@ public class AssistantConfigController {
      * Map a subset group to the DTO used by the frontend.
      *
      * @param group group configuration
-     * @param domainLanguage language used for localisation
+     * @param edition edition of the site
      * @return mapped group DTO or {@code null} if the input is null
      */
-    private NudgeToolSubsetGroupDto mapNudgeToolSubsetGroup(NudgeToolSubsetGroup group, DomainLanguage domainLanguage) {
+    private NudgeToolSubsetGroupDto mapNudgeToolSubsetGroup(NudgeToolSubsetGroup group, Edition edition) {
         if (group == null) {
             return null;
         }
         return new NudgeToolSubsetGroupDto(
                 group.getId(),
-                localise(group.getTitle(), domainLanguage),
-                localise(group.getDescription(), domainLanguage),
+                edition.localise(group.getTitle()),
+                edition.localise(group.getDescription()),
                 group.getMdiIcon(),
                 group.getLayout(),
-                localise(group.getCtaLabel(), domainLanguage));
+                edition.localise(group.getCtaLabel()));
     }
 
     /**
      * Map vertical subsets to DTOs.
      *
      * @param subsets configured subsets
-     * @param domainLanguage language used for localisation
+     * @param edition edition of the site
      * @return list of mapped subset DTOs
      */
-    private List<VerticalSubsetDto> mapVerticalSubsets(List<VerticalSubset> subsets, DomainLanguage domainLanguage) {
+    private List<VerticalSubsetDto> mapVerticalSubsets(List<VerticalSubset> subsets, Edition edition) {
         return defaultList(subsets).stream()
-                .map(subset -> mapVerticalSubset(subset, domainLanguage))
+                .map(subset -> mapVerticalSubset(subset, edition))
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -246,10 +240,10 @@ public class AssistantConfigController {
      * Map a single subset to its DTO, ensuring percentile operators are applied.
      *
      * @param subset the subset configuration
-     * @param domainLanguage language used for localisation
+     * @param edition edition of the site
      * @return mapped subset DTO or {@code null} if the input is null
      */
-    private VerticalSubsetDto mapVerticalSubset(VerticalSubset subset, DomainLanguage domainLanguage) {
+    private VerticalSubsetDto mapVerticalSubset(VerticalSubset subset, Edition edition) {
         if (subset == null) {
             return null;
         }
@@ -269,25 +263,10 @@ public class AssistantConfigController {
                 subset.getGroup(),
                 criterias,
                 subset.getImage(),
-                localise(subset.getUrl(), domainLanguage),
-                localise(subset.getCaption(), domainLanguage),
-                localise(subset.getTitle(), domainLanguage),
-                localise(subset.getDescription(), domainLanguage));
-    }
-
-    /**
-     * Localise a localisable map into the requested language tag.
-     *
-     * @param localisable map of language keys to values
-     * @param domainLanguage language requested by the caller
-     * @return localised value or {@code null} if the map is null
-     */
-    private String localise(Localisable<String, String> localisable, DomainLanguage domainLanguage) {
-        if (localisable == null) {
-            return null;
-        }
-        String languageTag = domainLanguage == null ? null : domainLanguage.languageTag();
-        return localisable.i18n(languageTag);
+                edition.localise(subset.getUrl()),
+                edition.localise(subset.getCaption()),
+                edition.localise(subset.getTitle()),
+                edition.localise(subset.getDescription()));
     }
 
     /**

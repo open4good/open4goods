@@ -19,7 +19,7 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.dto.stats.ActiveMerchantDomainsDto;
 import org.open4goods.nudgerfrontapi.dto.stats.CategoriesStatsDto;
 import org.open4goods.nudgerfrontapi.model.stats.ActiveMerchantDomains;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.nudgerfrontapi.service.opendata.OpenDataManifestService;
@@ -78,7 +78,7 @@ class StatsServiceTest {
         StatsService service = new StatsService(serialisationService, resolver, partnerService, openDataManifestService, productRepository, merchantDomainsService,
                 verticalsConfigService);
 
-        CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
+        CategoriesStatsDto dto = service.categories(Edition.FR_FR);
 
         assertThat(dto.enabledVerticalConfigs()).isEqualTo(1);
         assertThat(dto.affiliationPartnersCount()).isEqualTo(2);
@@ -117,7 +117,7 @@ class StatsServiceTest {
         StatsService service = new StatsService(new SerialisationService(), resolver, mock(AffiliationPartnerService.class),
                 manifestService, mock(ProductRepository.class), merchantDomainsService, mock(VerticalsConfigService.class));
 
-        CategoriesStatsDto dto = service.categories(DomainLanguage.fr);
+        CategoriesStatsDto dto = service.categories(Edition.FR_FR);
 
         assertThat(dto.gtinOpenDataItemsCount()).isEqualTo(4_000_000L);
         assertThat(dto.isbnOpenDataItemsCount()).isEqualTo(8_700_000L);

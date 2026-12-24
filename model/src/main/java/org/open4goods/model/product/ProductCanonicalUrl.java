@@ -1,12 +1,8 @@
 package org.open4goods.model.product;
 
-import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 
@@ -21,13 +17,11 @@ import org.open4goods.model.vertical.VerticalConfig;
  * that redirects.</p>
  *
  * <p>The rule only depends on the product, its vertical configuration and the
- * domain language, never on the request locale, so a canonical URL is stable
- * whatever the client sends as {@code Accept-Language}.</p>
+ * edition. A product without a slug, or whose vertical has no home URL, in the
+ * language of another edition than the default one has no page there: the path
+ * is {@code null}, never the one of another language (ADR 0025).</p>
  */
 public final class ProductCanonicalUrl {
-
-	/** Localisation key holding the international fallback value. */
-	public static final String DEFAULT_LANGUAGE_KEY = "default";
 
 	private ProductCanonicalUrl() {
 	}
@@ -38,22 +32,22 @@ public final class ProductCanonicalUrl {
 	 * @param product        product to address
 	 * @param verticalConfig configuration of the product vertical, or {@code null}
 	 *                       when the product has no known vertical
-	 * @param domainLanguage domain language of the site
+	 * @param edition        edition of the site
 	 * @return path starting with a slash, or {@code null} when the product has no
-	 *         slug for this language
+	 *         page in this edition
 	 */
-	public static String fullSlug(Product product, VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+	public static String fullSlug(Product product, VerticalConfig verticalConfig, Edition edition) {
 		if (product == null) {
 			return null;
 		}
-		String slug = slug(product, domainLanguage);
+		String slug = slug(product, edition);
 		if (!hasText(slug)) {
 			return null;
 		}
-		String verticalHomeUrl = hasText(product.getVertical())
-				? verticalHomeUrl(verticalConfig, domainLanguage)
-				: null;
-		return path(slug, verticalHomeUrl);
+		if (!hasText(product.getVertical())) {
+			return path(slug, null);
+		}
+		return verticalPath(slug, verticalConfig, edition);
 	}
 
 	/**
@@ -62,48 +56,45 @@ public final class ProductCanonicalUrl {
 	 *
 	 * @param localisedSlugs slugs by language ({@code names.url} of the product), may be {@code null}
 	 * @param verticalConfig configuration of the product vertical
-	 * @param domainLanguage domain language of the site
-	 * @return path starting with a slash, or {@code null} when no slug is available
+	 * @param edition        edition of the site
+	 * @return path starting with a slash, or {@code null} when the product has no
+	 *         page in this edition
 	 */
 	public static String fullSlugOfSlugs(Map<String, String> localisedSlugs, VerticalConfig verticalConfig,
-			DomainLanguage domainLanguage) {
-		return path(localise(localisedSlugs, domainLanguage), verticalHomeUrl(verticalConfig, domainLanguage));
+			Edition edition) {
+		return verticalPath(edition.localise(localisedSlugs), verticalConfig, edition);
 	}
 
 	/**
 	 * Resolve the localised product slug ({@code names.url}).
 	 *
 	 * @param product        product to address
-	 * @param domainLanguage domain language of the site
+	 * @param edition        edition of the site
 	 * @return slug, or {@code null} when none is available
 	 */
-	public static String slug(Product product, DomainLanguage domainLanguage) {
+	public static String slug(Product product, Edition edition) {
 		if (product == null || product.getNames() == null) {
 			return null;
 		}
-		return localise(product.getNames().getUrl(), domainLanguage);
+		return edition.localise(product.getNames().getUrl());
 	}
 
 	/**
 	 * Resolve the localised vertical home URL.
 	 *
 	 * @param verticalConfig vertical configuration, may be {@code null}
-	 * @param domainLanguage domain language of the site
+	 * @param edition        edition of the site
 	 * @return vertical home URL, or {@code null} when none is configured
 	 */
-	public static String verticalHomeUrl(VerticalConfig verticalConfig, DomainLanguage domainLanguage) {
+	public static String verticalHomeUrl(VerticalConfig verticalConfig, Edition edition) {
 		if (verticalConfig == null) {
 			return null;
-		}
-		ProductI18nElements i18n = localise(verticalConfig.getI18n(), domainLanguage);
-		if (i18n != null && hasText(i18n.getVerticalHomeUrl())) {
-			return i18n.getVerticalHomeUrl();
 		}
 		Map<String, ProductI18nElements> values = verticalConfig.getI18n();
 		if (values == null) {
 			return null;
 		}
-		for (String key : languageKeys(domainLanguage)) {
+		for (String key : edition.keys()) {
 			ProductI18nElements candidate = values.get(key);
 			if (candidate != null && hasText(candidate.getVerticalHomeUrl())) {
 				return candidate.getVerticalHomeUrl();
@@ -132,48 +123,11 @@ public final class ProductCanonicalUrl {
 	}
 
 	/**
-	 * Ordered language keys tried when localising a value: the domain language
-	 * in its usual spellings, then {@value #DEFAULT_LANGUAGE_KEY}.
-	 *
-	 * @param domainLanguage domain language, may be {@code null}
-	 * @return ordered, de-duplicated keys
+	 * Path of a product of a vertical. Without a vertical home URL, only the default edition keeps the root path.
 	 */
-	public static Set<String> languageKeys(DomainLanguage domainLanguage) {
-		LinkedHashSet<String> keys = new LinkedHashSet<>();
-		if (domainLanguage != null) {
-			String iso = domainLanguage.name();
-			String normalizedTag = domainLanguage.languageTag().replace('_', '-');
-			keys.add(iso);
-			keys.add(iso.toLowerCase(Locale.ROOT));
-			keys.add(iso.toUpperCase(Locale.ROOT));
-			keys.add(domainLanguage.languageTag());
-			keys.add(normalizedTag);
-			keys.add(normalizedTag.toLowerCase(Locale.ROOT));
-			if (normalizedTag.contains("-")) {
-				String base = normalizedTag.substring(0, normalizedTag.indexOf('-'));
-				keys.add(base);
-				keys.add(base.toLowerCase(Locale.ROOT));
-			}
-		}
-		keys.add(DEFAULT_LANGUAGE_KEY);
-		return keys;
-	}
-
-	/**
-	 * Pick the value for the domain language, then the default value, then the
-	 * first non-null value.
-	 */
-	private static <T> T localise(Map<String, T> values, DomainLanguage domainLanguage) {
-		if (values == null || values.isEmpty()) {
-			return null;
-		}
-		for (String key : languageKeys(domainLanguage)) {
-			T value = values.get(key);
-			if (value != null) {
-				return value;
-			}
-		}
-		return values.values().stream().filter(Objects::nonNull).findFirst().orElse(null);
+	private static String verticalPath(String slug, VerticalConfig verticalConfig, Edition edition) {
+		String verticalHomeUrl = verticalHomeUrl(verticalConfig, edition);
+		return hasText(verticalHomeUrl) || edition == Edition.DEFAULT ? path(slug, verticalHomeUrl) : null;
 	}
 
 	private static String trimSlashes(String value) {

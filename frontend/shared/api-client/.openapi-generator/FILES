@@ -58,6 +58,8 @@ models/ContactDetails.ts
 models/ContactRequestDto.ts
 models/ContactResponseDto.ts
 models/CssDryRunReport.ts
+models/CssHeadlineDelivery.ts
+models/CssHeadlineStock.ts
 models/DescriptionsAggregationConfig.ts
 models/EprelFeatureReferential.ts
 models/EtimFeatureReferential.ts

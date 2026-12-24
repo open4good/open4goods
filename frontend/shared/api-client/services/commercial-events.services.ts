@@ -1,9 +1,11 @@
 import { CommercialEventsApi } from '..'
 import type { CommercialEvent } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 export const useCommercialEventsService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -25,7 +27,7 @@ export const useCommercialEventsService = (domainLanguage: DomainLanguage) => {
 
   const listCommercialEvents = async (): Promise<CommercialEvent[]> => {
     try {
-      return await resolveApi().commercialEvents({ domainLanguage })
+      return await resolveApi().commercialEvents({ edition })
     } catch (error) {
       console.error('Error fetching commercial events', error)
       throw error

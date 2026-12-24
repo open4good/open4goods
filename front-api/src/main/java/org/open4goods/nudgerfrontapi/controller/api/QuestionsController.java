@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.util.List;
 
 import org.open4goods.model.RolesConstants;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.question.QuestionRequest;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.dto.PageDto;
@@ -59,7 +59,6 @@ public class QuestionsController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuestionsController.class);
 
-    private static final String LANGUAGE_DESC = "Language driving localisation of textual fields (French only for now).";
 
     private final QuestionService questionService;
     private final QuestionMapper mapper;
@@ -74,8 +73,9 @@ public class QuestionsController {
     @PostMapping
     @Operation(operationId = "submitQuestion", summary = "Submit a question",
             description = "Verifies the hCaptcha token first, then registers the question. At most 3 questions per IP and per day.",
-            parameters = @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                    description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class)),
+            parameters = @Parameter(name = "edition", in = ParameterIn.QUERY,
+                                 description = "Edition of the site: market and language. Without it, fr-FR.",
+                                 schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG)),
             responses = {
                     @ApiResponse(responseCode = "201", description = "Question registered"),
                     @ApiResponse(responseCode = "400", description = "Missing or invalid captcha, unknown vertical, invalid text"),
@@ -83,13 +83,12 @@ public class QuestionsController {
                     @ApiResponse(responseCode = "429", description = "Rate or daily limit exceeded")
             })
     public ResponseEntity<QuestionSubmitResponseDto> submit(@Valid @RequestBody QuestionSubmitRequestDto request,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage, HttpServletRequest httpRequest) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition, HttpServletRequest httpRequest) {
         questionService.ensureEnabled();
         String ip = IpUtils.getIp(httpRequest);
         throttle("submit", ip);
         String token = questionService.submit(request, ip, System.currentTimeMillis());
-        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(new QuestionSubmitResponseDto(token));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE).body(new QuestionSubmitResponseDto(token));
     }
 
     @GetMapping("/suivi/{token}")
@@ -98,8 +97,9 @@ public class QuestionsController {
             parameters = {
                     @Parameter(name = "token", in = ParameterIn.PATH, required = true, description = "Tracking token",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Request status"),
@@ -107,12 +107,11 @@ public class QuestionsController {
                     @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
             })
     public ResponseEntity<QuestionTrackingDto> track(@PathVariable("token") String token,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage, HttpServletRequest httpRequest) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition, HttpServletRequest httpRequest) {
         questionService.ensureEnabled();
         throttle("suivi", IpUtils.getIp(httpRequest));
         QuestionRequest request = questionService.track(token);
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(mapper.toTracking(request));
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE).body(mapper.toTracking(request));
     }
 
     @PostMapping("/suivi/{token}/grill")
@@ -121,8 +120,9 @@ public class QuestionsController {
             parameters = {
                     @Parameter(name = "token", in = ParameterIn.PATH, required = true, description = "Tracking token",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Answers stored"),
@@ -133,12 +133,11 @@ public class QuestionsController {
             })
     public ResponseEntity<QuestionTrackingDto> answerGrill(@PathVariable("token") String token,
             @Valid @RequestBody GrillAnswersRequestDto request,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage, HttpServletRequest httpRequest) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition, HttpServletRequest httpRequest) {
         questionService.ensureEnabled();
         throttle("grill", IpUtils.getIp(httpRequest));
         QuestionRequest updated = questionService.answerGrill(token, request.answers(), System.currentTimeMillis());
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(mapper.toTracking(updated));
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE).body(mapper.toTracking(updated));
     }
 
     @GetMapping("/similar")
@@ -147,8 +146,9 @@ public class QuestionsController {
             parameters = {
                     @Parameter(name = "q", in = ParameterIn.QUERY, required = true, description = "Free text",
                             schema = @Schema(type = "string", maxLength = 500)),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Suggestions, possibly empty"),
@@ -156,12 +156,11 @@ public class QuestionsController {
                     @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
             })
     public ResponseEntity<List<QuestionSummaryDto>> similar(@RequestParam("q") @Size(max = 500) String q,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage, HttpServletRequest httpRequest) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition, HttpServletRequest httpRequest) {
         questionService.ensureEnabled();
         throttle("similar", IpUtils.getIp(httpRequest));
         List<QuestionSummaryDto> body = questionService.similar(q).stream().map(mapper::toSummary).toList();
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(body);
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.PRIVATE_NO_STORE_CACHE).body(body);
     }
 
     @GetMapping("/pages")
@@ -174,8 +173,9 @@ public class QuestionsController {
                             schema = @Schema(type = "integer", minimum = "0", defaultValue = "0")),
                     @Parameter(name = "size", in = ParameterIn.QUERY, description = "Page size",
                             schema = @Schema(type = "integer", minimum = "1", maximum = "100", defaultValue = "20")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Page of published questions"),
@@ -184,13 +184,12 @@ public class QuestionsController {
     public ResponseEntity<PageDto<QuestionSummaryDto>> list(@RequestParam(name = "vertical", required = false) String vertical,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         List<QuestionSummaryDto> data = questionService.listPublished(vertical, page, size).stream()
                 .map(mapper::toSummary).toList();
         long total = questionService.countPublished(vertical);
         PageMetaDto meta = new PageMetaDto(page, size, total, (total + size - 1) / size);
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(new PageDto<>(meta, data));
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE).body(new PageDto<>(meta, data));
     }
 
     @GetMapping("/pages/{vertical}/{slug}")
@@ -200,18 +199,18 @@ public class QuestionsController {
                             schema = @Schema(type = "string")),
                     @Parameter(name = "slug", in = ParameterIn.PATH, required = true, description = "Page slug",
                             schema = @Schema(type = "string")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Published page"),
                     @ApiResponse(responseCode = "404", description = "No such published page, or feature disabled")
             })
     public ResponseEntity<QuestionPageDto> page(@PathVariable("vertical") String vertical,
-            @PathVariable("slug") String slug, @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
+            @PathVariable("slug") String slug, @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
         QuestionRequest request = questionService.published(vertical, slug);
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(mapper.toPage(request));
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.FIVE_MINUTES_PUBLIC_CACHE).body(mapper.toPage(request));
     }
 
     private void throttle(String scope, String ip) {

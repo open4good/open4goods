@@ -3,7 +3,7 @@ package org.open4goods.nudgerfrontapi.controller.api;
 import java.util.List;
 
 import org.open4goods.model.RolesConstants;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.controller.CacheControlConstants;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandDto;
 import org.open4goods.nudgerfrontapi.dto.brand.BrandRankingDto;
@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -47,7 +46,6 @@ public class BrandsController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BrandsController.class);
 
-    private static final String LANGUAGE_DESC = "Language driving localisation of the category names and paths.";
 
     private final BrandPageService brandPageService;
 
@@ -58,7 +56,7 @@ public class BrandsController {
     /**
      * Brands whose page is served, for the sitemap and the links (GOU-4660).
      *
-     * @param domainLanguage requested language (the list does not depend on it)
+     * @param edition requested language (the list does not depend on it)
      * @return the brands, sorted by slug
      */
     @GetMapping("/slugs")
@@ -69,30 +67,27 @@ public class BrandsController {
                     + "canonical names give the same slug, the name served by the brand page (first in alphabetical "
                     + "order) is given. Meant for the sitemap and the links to the brand pages.",
             parameters = {
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = "Language of the request; the list does not depend on it",
-                            schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Brands whose page is served, empty when none",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale",
-                                    schema = @Schema(type = "string", example = "fr")),
                             content = @Content(mediaType = "application/json",
                                     array = @ArraySchema(schema = @Schema(implementation = BrandSlugDto.class)))),
                     @ApiResponse(responseCode = "500", description = "Brand scores unavailable")
             })
     public ResponseEntity<List<BrandSlugDto>> slugs(
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering slugs(domainLanguage={})", domainLanguage);
-        return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
-                .header("X-Locale", domainLanguage.languageTag()).body(brandPageService.brandSlugs(domainLanguage));
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering slugs(edition={})", edition);
+        return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE).body(brandPageService.brandSlugs(edition));
     }
 
     /**
      * Brand page.
      *
      * @param slug           brand slug
-     * @param domainLanguage language of the category names and paths
+     * @param edition language of the category names and paths
      * @return the brand, 404 when no brand with a rated product has this slug
      */
     @GetMapping("/{slug}")
@@ -111,24 +106,22 @@ public class BrandsController {
                                     + "normalized the same way (case, accents, separators) and the response carries the "
                                     + "canonical slug",
                             schema = @Schema(type = "string", example = "samsung")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Brand found",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale",
-                                    schema = @Schema(type = "string", example = "fr")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = BrandDto.class))),
                     @ApiResponse(responseCode = "404", description = "Unknown brand"),
                     @ApiResponse(responseCode = "500", description = "Brand scores unavailable")
             })
     public ResponseEntity<BrandDto> brand(@PathVariable("slug") String slug,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering brand(slug={}, domainLanguage={})", slug, domainLanguage);
-        return brandPageService.brand(slug, domainLanguage)
-                .map(brand -> ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
-                        .header("X-Locale", domainLanguage.languageTag()).body(brand))
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering brand(slug={}, edition={})", slug, edition);
+        return brandPageService.brand(slug, edition)
+                .map(brand -> ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE).body(brand))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -136,7 +129,7 @@ public class BrandsController {
      * Ranking of the brands of a category.
      *
      * @param verticalId     vertical identifier
-     * @param domainLanguage language of the category name and path
+     * @param edition language of the category name and path
      * @return the ranked brands, 404 when the category is unknown or disabled
      */
     @GetMapping
@@ -146,13 +139,12 @@ public class BrandsController {
             parameters = {
                     @Parameter(name = "verticalId", in = ParameterIn.QUERY, required = true,
                             description = "Vertical identifier", schema = @Schema(type = "string", example = "tv")),
-                    @Parameter(name = "domainLanguage", in = ParameterIn.QUERY, required = true,
-                            description = LANGUAGE_DESC, schema = @Schema(implementation = DomainLanguage.class))
+                    @Parameter(name = "edition", in = ParameterIn.QUERY,
+                            description = "Edition of the site: market and language. Without it, fr-FR.",
+                            schema = @Schema(implementation = Edition.class, defaultValue = Edition.DEFAULT_TAG))
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "Ranking of the category",
-                            headers = @Header(name = "X-Locale", description = "Resolved locale",
-                                    schema = @Schema(type = "string", example = "fr")),
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = BrandRankingDto.class))),
                     @ApiResponse(responseCode = "400", description = "Missing verticalId"),
@@ -160,11 +152,10 @@ public class BrandsController {
                     @ApiResponse(responseCode = "500", description = "Brand scores unavailable")
             })
     public ResponseEntity<BrandRankingDto> ranking(@RequestParam(name = "verticalId") String verticalId,
-            @RequestParam(name = "domainLanguage") DomainLanguage domainLanguage) {
-        LOGGER.info("Entering ranking(verticalId={}, domainLanguage={})", verticalId, domainLanguage);
-        return brandPageService.ranking(verticalId, domainLanguage)
-                .map(ranking -> ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
-                        .header("X-Locale", domainLanguage.languageTag()).body(ranking))
+            @RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition) {
+        LOGGER.info("Entering ranking(verticalId={}, edition={})", verticalId, edition);
+        return brandPageService.ranking(verticalId, edition)
+                .map(ranking -> ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE).body(ranking))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

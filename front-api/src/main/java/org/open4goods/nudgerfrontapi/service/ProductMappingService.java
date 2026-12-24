@@ -14,14 +14,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.open4goods.icecat.model.AttributesFeatureGroups;
 import org.open4goods.icecat.services.IcecatService;
-import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.attribute.ProductAttribute;
 import org.open4goods.model.attribute.ProductAttributes;
@@ -96,7 +94,7 @@ import org.open4goods.nudgerfrontapi.dto.search.AggregationRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
 import org.open4goods.nudgerfrontapi.utils.ImpactScorePosition;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -127,7 +125,6 @@ import com.ibm.icu.util.ULocale;
 public class ProductMappingService {
 
     private static final Logger logger = LoggerFactory.getLogger(ProductMappingService.class);
-    private static final String DEFAULT_LANGUAGE_KEY = "default";
     private static final String IMAGES_PATH = "/images/";
     private static final String PDFS_PATH = "/pdfs/";
     private static final String VIDEOS_PATH = "/videos/";
@@ -155,6 +152,7 @@ public class ProductMappingService {
     private final DatasourceAttributionService datasourceAttributionService;
     private final MerchantDomainsService merchantDomainsService;
     private final BrandPageService brandPageService;
+    private final EditionIndexingService editionIndexingService;
 
     public ProductMappingService(ProductRepository repository,
             ApiProperties apiProperties,
@@ -171,7 +169,8 @@ public class ProductMappingService {
             ProductFactualSummaryService productFactualSummaryService,
             ProductDuplicateGroupService productDuplicateGroupService,
             MerchantDomainsService merchantDomainsService,
-            BrandPageService brandPageService) {
+            BrandPageService brandPageService,
+            EditionIndexingService editionIndexingService) {
         this.repository = repository;
         this.apiProperties = apiProperties;
         this.verticalsConfigService = verticalsConfigService;
@@ -188,6 +187,7 @@ public class ProductMappingService {
         this.datasourceAttributionService = datasourceAttributionService;
         this.merchantDomainsService = merchantDomainsService;
         this.brandPageService = brandPageService;
+        this.editionIndexingService = editionIndexingService;
         if (this.referenceCache == null) {
             logger.warn("Cache {} is not configured; product reference caching disabled.",
                     CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME);
@@ -198,16 +198,15 @@ public class ProductMappingService {
      * Retrieve a product from the repository and project it to the frontend DTO.
      *
      * @param gtin           GTIN identifier used to lookup the product
-     * @param locale         locale requested by the caller
      * @param includes       optional set of DTO components to include
-     * @param domainLanguage domain language requested by the caller
+     * @param edition edition of the site, {@code null} for the default one
      * @return populated DTO ready to be serialised
      * @throws ResourceNotFoundException when the product does not exist
      */
-    public ProductDto getProduct(long gtin, Locale locale, Set<String> includes, DomainLanguage domainLanguage)
+    public ProductDto getProduct(long gtin, Set<String> includes, Edition edition)
             throws ResourceNotFoundException {
         Product product = repository.getByIdWithoutEmbedding(gtin);
-        return mapProduct(product, locale, includes, domainLanguage, true);
+        return mapProduct(product, includes, Edition.orDefault(edition), true);
     }
 
     /**
@@ -215,14 +214,13 @@ public class ProductMappingService {
      * applying localisation rules.
      *
      * @param product        product retrieved from the repository
-     * @param locale         locale requested by the caller
      * @param includes       requested components (defaults to all when
      *                       {@code null})
-     * @param domainLanguage domain language requested by the caller
+     * @param edition edition of the site
      * @return DTO representing the product or {@code null} when no vertical
      *         configuration matches
      */
-    public ProductDto mapProduct(Product product, Locale locale, Set<String> includes, DomainLanguage domainLanguage,
+    public ProductDto mapProduct(Product product, Set<String> includes, Edition edition,
             boolean resolveProductReferences) {
 
     	/*
@@ -235,16 +233,16 @@ public class ProductMappingService {
         EnumSet<ProductDtoComponent> components = resolveComponents(includes);
 
         ProductBaseDto base = components.contains(ProductDtoComponent.base)
-                ? mapBase(product, vConfig, domainLanguage, locale)
+                ? mapBase(product, vConfig, edition)
                 : null;
         ProductIdentityDto identity = components.contains(ProductDtoComponent.identity)
-                ? mapIdentity(product, domainLanguage, locale)
+                ? mapIdentity(product, edition)
                 : null;
         ProductNamesDto names = components.contains(ProductDtoComponent.names)
-                ? mapNames(product, domainLanguage, locale, vConfig)
+                ? mapNames(product, edition, vConfig)
                 : null;
         ProductAttributesDto attributes = components.contains(ProductDtoComponent.attributes)
-                ? mapAttributes(product, vConfig, domainLanguage)
+                ? mapAttributes(product, vConfig, edition)
                 : null;
         ProductResourcesDto resources = components.contains(ProductDtoComponent.resources) ? mapResources(product)
                 : null;
@@ -253,10 +251,10 @@ public class ProductMappingService {
                 : null;
         Map<Long, ProductReferenceDto> referencedProducts = components.contains(ProductDtoComponent.scores)
                 && resolveProductReferences
-                        ? resolveReferencedProducts(product, domainLanguage, locale, vConfig)
+                        ? resolveReferencedProducts(product, edition, vConfig)
                         : Collections.emptyMap();
         ProductScoresDto scores = components.contains(ProductDtoComponent.scores)
-                ? mapScores(product, domainLanguage, vConfig, referencedProducts)
+                ? mapScores(product, edition, vConfig, referencedProducts)
                 : null;
         ProductEprelDto eprel = components.contains(ProductDtoComponent.eprel)
                 ? mapEprel(product)
@@ -267,9 +265,9 @@ public class ProductMappingService {
                 : null;
 
         // Slug and canonical path follow the single rule shared with the sitemap
-        // generation (GOU-1366): they never depend on the request locale.
-        String slug = ProductCanonicalUrl.slug(product, domainLanguage);
-        String fullSlug = ProductCanonicalUrl.fullSlug(product, vConfig, domainLanguage);
+        // generation (GOU-1366): they only depend on the edition.
+        String slug = ProductCanonicalUrl.slug(product, edition);
+        String fullSlug = ProductCanonicalUrl.fullSlug(product, vConfig, edition);
 
         ProductDto dto = new ProductDto(
                 product.getId(),
@@ -297,13 +295,12 @@ public class ProductMappingService {
      * Resolve the products referenced by score extremes or rankings and project
      * them to lightweight DTOs.
      */
-    private Map<Long, ProductReferenceDto> resolveReferencedProducts(Product product, DomainLanguage domainLanguage,
-            Locale locale, VerticalConfig vConf) {
+    private Map<Long, ProductReferenceDto> resolveReferencedProducts(Product product, Edition edition, VerticalConfig vConf) {
         Set<Long> referencedIds = collectReferencedProductIds(product);
         if (referencedIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        return fetchProductReferences(referencedIds, domainLanguage, locale, vConf);
+        return fetchProductReferences(referencedIds, edition, vConf);
     }
 
     /**
@@ -353,8 +350,7 @@ public class ProductMappingService {
     /**
      * Retrieve product references from the cache or repository.
      */
-    private Map<Long, ProductReferenceDto> fetchProductReferences(Set<Long> ids, DomainLanguage domainLanguage,
-            Locale locale, VerticalConfig vConf) {
+    private Map<Long, ProductReferenceDto> fetchProductReferences(Set<Long> ids, Edition edition, VerticalConfig vConf) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -364,7 +360,7 @@ public class ProductMappingService {
             if (id == null) {
                 continue;
             }
-            ProductReferenceDto cached = getCachedProductReference(id, domainLanguage, locale);
+            ProductReferenceDto cached = getCachedProductReference(id, edition);
             if (cached != null) {
                 resolved.put(id, cached);
             } else {
@@ -377,10 +373,9 @@ public class ProductMappingService {
                 for (Long id : missing) {
                     Product referencedProduct = fetched.get(String.valueOf(id));
                     if (referencedProduct != null) {
-                        ProductReferenceDto referenceDto = mapProductReference(referencedProduct, domainLanguage,
-                                locale, vConf);
+                        ProductReferenceDto referenceDto = mapProductReference(referencedProduct, edition, vConf);
                         resolved.put(id, referenceDto);
-                        cacheProductReference(id, domainLanguage, locale, referenceDto);
+                        cacheProductReference(id, edition, referenceDto);
                     }
                 }
             } catch (ResourceNotFoundException ex) {
@@ -394,18 +389,17 @@ public class ProductMappingService {
      * Project a referenced product to the lightweight DTO used by rankings and
      * extremes.
      */
-    private ProductReferenceDto mapProductReference(Product referencedProduct, DomainLanguage domainLanguage,
-            Locale locale, VerticalConfig vConf) {
+    private ProductReferenceDto mapProductReference(Product referencedProduct, Edition edition, VerticalConfig vConf) {
         if (referencedProduct == null) {
             return null;
         }
-        String preferredName = resolvePreferredName(referencedProduct, domainLanguage, locale);
+        String preferredName = resolvePreferredName(referencedProduct, edition);
         String fullSlug = ProductCanonicalUrl.fullSlug(referencedProduct,
-                resolveVerticalConfig(referencedProduct.getVertical()), domainLanguage);
+                resolveVerticalConfig(referencedProduct.getVertical()), edition);
 
         ProductScoresDto scores = null;
         if (referencedProduct.getScores().size() > 0) {
-            scores = mapScores(referencedProduct, domainLanguage, vConf, null);
+            scores = mapScores(referencedProduct, edition, vConf, null);
         }
 
         return new ProductReferenceDto(
@@ -420,11 +414,11 @@ public class ProductMappingService {
     /**
      * Retrieve a product reference from the cache when available.
      */
-    private ProductReferenceDto getCachedProductReference(Long id, DomainLanguage domainLanguage, Locale locale) {
+    private ProductReferenceDto getCachedProductReference(Long id, Edition edition) {
         if (referenceCache == null || id == null) {
             return null;
         }
-        Cache.ValueWrapper wrapper = referenceCache.get(referenceCacheKey(id, domainLanguage, locale));
+        Cache.ValueWrapper wrapper = referenceCache.get(referenceCacheKey(id, edition));
         if (wrapper == null) {
             return null;
         }
@@ -438,27 +432,19 @@ public class ProductMappingService {
     /**
      * Store a freshly resolved product reference in the cache.
      */
-    private void cacheProductReference(Long id, DomainLanguage domainLanguage, Locale locale,
+    private void cacheProductReference(Long id, Edition edition,
             ProductReferenceDto referenceDto) {
         if (referenceCache == null || id == null || referenceDto == null) {
             return;
         }
-        referenceCache.put(referenceCacheKey(id, domainLanguage, locale), referenceDto);
+        referenceCache.put(referenceCacheKey(id, edition), referenceDto);
     }
 
     /**
      * Build the cache key used to store referenced products.
      */
-    private String referenceCacheKey(Long id, DomainLanguage domainLanguage, Locale locale) {
-        String languageKey;
-        if (domainLanguage != null && StringUtils.hasText(domainLanguage.languageTag())) {
-            languageKey = domainLanguage.languageTag();
-        } else if (locale != null) {
-            languageKey = locale.toLanguageTag();
-        } else {
-            languageKey = DEFAULT_LANGUAGE_KEY;
-        }
-        return PRODUCT_REFERENCE_CACHE_PREFIX + ':' + id + ':' + languageKey;
+    private String referenceCacheKey(Long id, Edition edition) {
+        return PRODUCT_REFERENCE_CACHE_PREFIX + ':' + id + ':' + edition.tag();
     }
 
     /**
@@ -490,11 +476,10 @@ public class ProductMappingService {
      * Map immutable product fields describing core metadata (creation timestamps,
      * vertical etc.).
      */
-    private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage,
-            Locale locale) {
+    private ProductBaseDto mapBase(Product product, VerticalConfig vConfig, Edition edition) {
         VerticalConfig methodologyVertical = methodologyVertical(product, vConfig);
         Score ecoscore = currentEcoscore(product, methodologyVertical);
-        String preferredName = resolvePreferredName(product, domainLanguage, locale);
+        String preferredName = resolvePreferredName(product, edition);
         return new ProductBaseDto(
                 product.getId(),
                 product.getCreationDate(),
@@ -505,12 +490,13 @@ public class ProductMappingService {
                 product.isExcluded(),
                 product.getExcludedCauses() == null ? Collections.emptySet()
                         : new LinkedHashSet<>(product.getExcludedCauses()),
-                mapGtinInfo(product.getGtinInfos(), domainLanguage, locale),
+                mapGtinInfo(product.getGtinInfos(), edition),
                 resolveCoverImageUrl(product.getCoverImagePath()),
                 preferredName,
                 ecoscore == null ? null : ecoscore.getValue(),
-                offerFreshnessService.isIndexable(product, methodologyVertical),
-                productDuplicateGroupService.map(product, vConfig, domainLanguage));
+                editionIndexingService.isIndexable(product, vConfig, edition),
+                editionIndexingService.productAlternates(product, vConfig, edition),
+                productDuplicateGroupService.map(product, vConfig, edition));
     }
 
     /**
@@ -518,11 +504,10 @@ public class ProductMappingService {
      * {@link BrandPageService#servedSlug(String)} serves it (GOU-4661).
      *
      * @param product product being mapped
-     * @param domainLanguage requested domain language
-     * @param locale requested locale
+     * @param edition edition of the site
      * @return mapped identity dto
      */
-    private ProductIdentityDto mapIdentity(Product product, DomainLanguage domainLanguage, Locale locale) {
+    private ProductIdentityDto mapIdentity(Product product, Edition edition) {
         Map<String, String> akaBrandsByDatasource = product.getAkaBrands() == null
                 ? Collections.emptyMap()
                 : new LinkedHashMap<>(product.getAkaBrands());
@@ -538,7 +523,7 @@ public class ProductMappingService {
                 brand,
                 brandPageService.servedSlug(brand).orElse(null),
                 product.model(),
-                resolvePreferredName(product, domainLanguage, locale),
+                resolvePreferredName(product, edition),
                 safeCall(product::randomModel),
                 safeCall(product::shortestModel),
                 akaModels,
@@ -563,46 +548,46 @@ public class ProductMappingService {
      * </p>
      *
      * @param product        product being mapped
-     * @param domainLanguage requested domain language
-     * @param locale         requested locale
+     * @param edition edition of the site
      * @param vConfig        resolved vertical configuration
      * @return localised names or {@code null} when the product has no names
      */
-    private ProductNamesDto mapNames(Product product, DomainLanguage domainLanguage, Locale locale, VerticalConfig vConfig) {
+    private ProductNamesDto mapNames(Product product, Edition edition, VerticalConfig vConfig) {
         if (product.getNames() == null) {
             return null;
         }
-        String seoName = resolveProductSeoName(product, domainLanguage, locale);
-        String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, domainLanguage);
+        String seoName = resolveProductSeoName(product, edition);
+        String metaDescription = productSeoMetaService.buildMetaDescription(product, seoName, vConfig, edition);
         // A model that does not name the product (APPLE A3094, SAMSUNG SM-A175F/DSB) gives way to the commercial name
-        String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, domainLanguage);
+        String commercialLabel = productSeoMetaService.commercialLabel(product, seoName, vConfig, edition);
         String pageTitleLabel = commercialLabel == null ? null
-                : productSeoMetaService.pageTitleLabel(product, seoName, vConfig, domainLanguage);
+                : productSeoMetaService.pageTitleLabel(product, seoName, vConfig, edition);
         return new ProductNamesDto(
-                commercialLabel != null ? commercialLabel : resolveDisplayName(product, domainLanguage, locale),
+                commercialLabel != null ? commercialLabel : resolveDisplayName(product, edition),
                 commercialLabel != null ? commercialLabel
-                        : safeCanonicalName(product, resolveLocalisedString(product.getNames().getCardName(), domainLanguage, locale)),
+                        : safeCanonicalName(product, edition, edition.localise(product.getNames().getCardName())),
                 pageTitleLabel != null ? pageTitleLabel
-                        : productSeoMetaService.withColorSuffix(product, vConfig, domainLanguage,
+                        : productSeoMetaService.withColorSuffix(product, vConfig, edition,
                                 productSeoMetaService.stripManufacturerReference(
-                                        safeCanonicalName(product, resolveLocalisedString(product.getNames().getPageTitle(), domainLanguage, locale)),
+                                        safeCanonicalName(product, edition, edition.localise(product.getNames().getPageTitle())),
                                         product)),
-                safeCanonicalName(product, resolveLocalisedString(product.getNames().getSeoName(), domainLanguage, locale)),
-                productSeoMetaService.buildMetaTitle(product, seoName, vConfig, domainLanguage),
+                safeCanonicalName(product, edition, edition.localise(product.getNames().getSeoName())),
+                productSeoMetaService.buildMetaTitle(product, seoName, vConfig, edition),
                 metaDescription != null ? metaDescription
-                        : resolveLocalisedString(product.getNames().getMetaDescription(), domainLanguage, locale),
-                resolveLocalisedString(product.getNames().getProductMetaOpenGraphTitle(), domainLanguage, locale),
-                resolveLocalisedString(product.getNames().getProductMetaOpenGraphDescription(), domainLanguage, locale),
-                productFactualSummaryService.build(product, vConfig, domainLanguage));
+                        : edition.localise(product.getNames().getMetaDescription()),
+                edition.localise(product.getNames().getProductMetaOpenGraphTitle()),
+                edition.localise(product.getNames().getProductMetaOpenGraphDescription()),
+                productFactualSummaryService.build(product, vConfig, edition));
     }
 
     /**
      * Resolve the display name. A product without vertical whose name falls back to brand and model (or the GTIN)
-     * takes the name of its best offer instead, cleaned and truncated; otherwise the name is unchanged.
+     * takes the name of its best offer instead, cleaned and truncated; otherwise the name is unchanged. Only the default
+     * edition does so: the offer names of the catalogue are in French.
      */
-    private String resolveDisplayName(Product product, DomainLanguage domainLanguage, Locale locale) {
-        String name = safeCanonicalName(product, resolveLocalisedString(product.getNames().getDisplayName(), domainLanguage, locale));
-        if (StringUtils.hasText(product.getVertical())) {
+    private String resolveDisplayName(Product product, Edition edition) {
+        String name = safeCanonicalName(product, edition, edition.localise(product.getNames().getDisplayName()));
+        if (edition != Edition.DEFAULT || StringUtils.hasText(product.getVertical())) {
             return name;
         }
         String fallback = (product.brand() == null ? "" : product.brand().trim()) + " "
@@ -657,27 +642,26 @@ public class ProductMappingService {
      * Resolve the most SEO-friendly product name from localized product texts.
      *
      * @param product product being mapped
-     * @param domainLanguage requested domain language
-     * @param locale requested locale
+     * @param edition edition of the site
      * @return localized SEO name or fallback display name
      */
-    private String resolveProductSeoName(Product product, DomainLanguage domainLanguage, Locale locale) {
+    private String resolveProductSeoName(Product product, Edition edition) {
         ProductTexts names = product == null ? null : product.getNames();
         if (names == null) {
             return null;
         }
 
-        String resolved = safeCanonicalName(product, resolveLocalisedString(names.getSeoName(), domainLanguage, locale));
+        String resolved = safeCanonicalName(product, edition, edition.localise(names.getSeoName()));
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        resolved = safeCanonicalName(product, resolveLocalisedString(names.getPageTitle(), domainLanguage, locale));
+        resolved = safeCanonicalName(product, edition, edition.localise(names.getPageTitle()));
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        return safeCanonicalName(product, resolvePreferredName(names, domainLanguage, locale));
+        return safeCanonicalName(product, edition, resolvePreferredName(names, edition));
     }
 
     /**
@@ -685,72 +669,75 @@ public class ProductMappingService {
      * and generic vertical labels.
      *
      * @param product product identity used by the resolver
+     * @param edition edition of the site
      * @param candidate candidate name
      * @return safe candidate or resolver fallback
      */
-    private String safeCanonicalName(Product product, String candidate) {
+    private String safeCanonicalName(Product product, Edition edition, String candidate) {
         if (ProductNameResolver.isSafeProductName(candidate, product)) {
             return candidate;
         }
-        return ProductNameResolver.resolve(product, null);
+        return neutralName(product, edition);
     }
 
     /**
-     * Resolve the preferred localized name for the product using the requested
-     * language and locale.
+     * Name of a product without text in the edition. The merchants of the catalogue write the offer names in French: no
+     * other edition falls back to them.
+     */
+    private static String neutralName(Product product, Edition edition) {
+        return edition == Edition.DEFAULT ? ProductNameResolver.resolve(product, null)
+                : ProductNameResolver.resolveWithoutOffers(product);
+    }
+
+    /**
+     * Name of the product in the edition, else its brand and model, which belong to no language.
      *
      * @param product product to resolve
-     * @param domainLanguage requested domain language
-     * @param locale requested locale
+     * @param edition edition of the site
      * @return resolved name, or {@code null} when none exists
      */
-    private String resolvePreferredName(Product product, DomainLanguage domainLanguage, Locale locale) {
+    private String resolvePreferredName(Product product, Edition edition) {
         if (product == null) {
             return null;
         }
 
         ProductTexts names = product.getNames();
-        String resolved = resolvePreferredName(names, domainLanguage, locale);
+        String resolved = resolvePreferredName(names, edition);
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        String languageKey = domainLanguage != null ? domainLanguage.languageTag() : null;
-        if (languageKey == null && locale != null) {
-            languageKey = locale.toLanguageTag();
-        }
-        return product.preferredName(languageKey);
+        return neutralName(product, edition);
     }
 
     /**
      * Resolve the preferred localized name from the product names block.
      *
      * @param names product names container
-     * @param domainLanguage requested domain language
-     * @param locale requested locale
+     * @param edition edition of the site
      * @return resolved name or {@code null} when not available
      */
-    private String resolvePreferredName(ProductTexts names, DomainLanguage domainLanguage, Locale locale) {
+    private String resolvePreferredName(ProductTexts names, Edition edition) {
         if (names == null) {
             return null;
         }
 
-        String resolved = resolveLocalisedString(names.getDisplayName(), domainLanguage, locale);
+        String resolved = edition.localise(names.getDisplayName());
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        resolved = resolveLocalisedString(names.getCardName(), domainLanguage, locale);
+        resolved = edition.localise(names.getCardName());
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        resolved = resolveLocalisedString(names.getPageTitle(), domainLanguage, locale);
+        resolved = edition.localise(names.getPageTitle());
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        resolved = resolveLocalisedString(names.getSeoName(), domainLanguage, locale);
+        resolved = edition.localise(names.getSeoName());
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
@@ -761,10 +748,10 @@ public class ProductMappingService {
     /**
      * Map the detailed attributes block including indexed and referential values.
      */
-    private ProductAttributesDto mapAttributes(Product product, VerticalConfig vConfig, DomainLanguage domainLanguage) {
+    private ProductAttributesDto mapAttributes(Product product, VerticalConfig vConfig, Edition edition) {
         ProductAttributes attributes = product.getAttributes();
         List<ProductClassifiedAttributeGroupDto> classifiedAttributes = mapClassifiedAttributes(product, vConfig,
-                domainLanguage);
+                edition);
         if (attributes == null) {
             return new ProductAttributesDto(Collections.emptyMap(), Collections.emptyMap(), classifiedAttributes, Collections.emptyMap());
         }
@@ -776,7 +763,7 @@ public class ProductMappingService {
             indexed = new LinkedHashMap<>();
             attributes.getIndexed().forEach((key, value) -> {
                 if (!excluded.contains(key)) {
-                    indexed.put(key, mapIndexedAttribute(value, vConfig, domainLanguage));
+                    indexed.put(key, mapIndexedAttribute(value, vConfig, edition));
                 }
             });
         }
@@ -817,11 +804,11 @@ public class ProductMappingService {
     }
 
     private List<ProductClassifiedAttributeGroupDto> mapClassifiedAttributes(Product product, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         if (product == null || product.getAttributes() == null || vConfig == null) {
             return Collections.emptyList();
         }
-        List<AttributesFeatureGroups> groups = icecatService.features(vConfig, resolveIcecatLanguage(domainLanguage),
+        List<AttributesFeatureGroups> groups = icecatService.features(vConfig, edition.language(),
                 product);
         if (groups == null || groups.isEmpty()) {
             return Collections.emptyList();
@@ -841,16 +828,12 @@ public class ProductMappingService {
                             .collect(java.util.stream.Collectors.toList());
 
                     return new ProductClassifiedAttributeGroupDto(
-                            group.getName(),
+                            edition.localise(group.getFeatureGroup().getName()),
                             mapAttributeList(filteredAttributes),
                             mapAttributeList(features),
                             mapAttributeList(unFeatures));
                 })
                 .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
-    }
-
-    private String resolveIcecatLanguage(DomainLanguage domainLanguage) {
-        return domainLanguage == null ? DomainLanguage.en.languageTag() : domainLanguage.languageTag();
     }
 
     private List<ProductAttributeDto> mapAttributeList(List<ProductAttribute> attributes) {
@@ -954,7 +937,7 @@ public class ProductMappingService {
      * {@code scores.ECOSCORE} and {@code ranking} are left out and {@code impactScore} says {@code NOT_RATED}
      * ({@code OUTDATED_METHOD}). See {@link ImpactScoreConfig#isCurrentMethodology(ImpactScoreConfig, Product)}.
      */
-    private ProductScoresDto mapScores(Product product, DomainLanguage domainLanguage, VerticalConfig vConf,
+    private ProductScoresDto mapScores(Product product, Edition edition, VerticalConfig vConf,
             Map<Long, ProductReferenceDto> referencedProducts) {
         VerticalConfig methodologyVertical = methodologyVertical(product, vConf);
         ImpactScoreConfig impactScoreConfig = methodologyVertical == null ? null
@@ -965,12 +948,12 @@ public class ProductMappingService {
                 : product.getScores().entrySet().stream()
                         .filter(entry -> currentMethodology || !Product.ECOSCORE_NAME.equals(entry.getKey()))
                         .collect(Collectors.toMap(Entry::getKey,
-                                entry -> mapScore(entry.getValue(), domainLanguage, vConf, referencedProducts),
+                                entry -> mapScore(entry.getValue(), edition, vConf, referencedProducts),
                                 (left, right) -> right,
                                 LinkedHashMap::new));
         ProductScoreDto ecoscore = !currentMethodology || product.ecoscore() == null
                 ? null
-                : mapScore(product.ecoscore(), domainLanguage, vConf, referencedProducts);
+                : mapScore(product.ecoscore(), edition, vConf, referencedProducts);
         ProductRankingDto ranking = currentMethodology ? mapRanking(product, referencedProducts) : null;
         ProductImpactScoreStatusDto impactScore = impactScoreConfig == null ? null
                 : mapImpactScoreStatus(product, impactScoreConfig, currentMethodology);
@@ -1164,33 +1147,21 @@ public class ProductMappingService {
     }
 
     /**
-     * Retrieve a paginated list of products and map them to DTOs.
-     *
-     * @param pageable       pagination configuration
-     * @param locale         locale requested by the caller
-     * @param includes       optional set of components to include
-     * @param aggregation    aggregation configuration (currently ignored but
-     *                       reserved for future use)
-     * @param domainLanguage domain language requested by the caller
-     * @return page of mapped products
-     */
-    /**
      * Execute a paginated search on products and convert the results to DTOs
      * alongside aggregation metadata.
      *
      * @param pageable       pagination information requested by the caller
-     * @param locale         locale resolved for the request
      * @param includes       requested DTO components
      * @param aggregation    optional aggregation definition
-     * @param domainLanguage requested domain language
+     * @param edition edition of the site
      * @param verticalId     optional vertical identifier
      * @param query          optional free text query
      * @param filters        optional search filters applied on the Elasticsearch
      *                       query
      * @return response payload containing paginated products and aggregations
      */
-    public ProductSearchResponseDto searchProducts(Pageable pageable, Locale locale, Set<String> includes,
-            AggregationRequestDto aggregation, DomainLanguage domainLanguage, String verticalId, String query,
+    public ProductSearchResponseDto searchProducts(Pageable pageable, Set<String> includes,
+            AggregationRequestDto aggregation, Edition edition, String verticalId, String query,
             FilterRequestDto filters) {
 
         SearchService.SearchResult result = searchService.search(pageable, verticalId, query, aggregation, filters);
@@ -1198,7 +1169,7 @@ public class ProductMappingService {
 
         List<ProductDto> items = hits.getSearchHits().stream()
                 .map(SearchHit::getContent)
-                .map(product -> mapProduct(product, locale, includes, domainLanguage, false))
+                .map(product -> mapProduct(product, includes, edition, false))
                 .toList();
 
         Page<ProductDto> page = new PageImpl<>(items, pageable, hits.getTotalHits());
@@ -1226,7 +1197,7 @@ public class ProductMappingService {
     /**
      * Map GTIN related information including localisation of country name.
      */
-    private ProductGtinInfoDto mapGtinInfo(GtinInfo gtinInfo, DomainLanguage domainLanguage, Locale locale) {
+    private ProductGtinInfoDto mapGtinInfo(GtinInfo gtinInfo, Edition edition) {
         if (gtinInfo == null) {
             return null;
         }
@@ -1238,24 +1209,10 @@ public class ProductMappingService {
             return new ProductGtinInfoDto(upcType, null, null, null);
         }
 
-        ULocale displayLocale = resolveDisplayLocale(domainLanguage, locale);
-        String countryName = new ULocale("", countryCode).getDisplayCountry(displayLocale);
+        String countryName = new ULocale("", countryCode).getDisplayCountry(ULocale.forLanguageTag(edition.language()));
         String countryFlagUrl = "/images/flags/" + countryCode.toLowerCase(Locale.ROOT) + ".webp";
 
         return new ProductGtinInfoDto(upcType, countryCode, countryName, countryFlagUrl);
-    }
-
-    /**
-     * Resolve the ICU locale used to display country names.
-     */
-    private ULocale resolveDisplayLocale(DomainLanguage domainLanguage, Locale locale) {
-        if (domainLanguage != null && StringUtils.hasText(domainLanguage.languageTag())) {
-            return ULocale.forLanguageTag(domainLanguage.languageTag());
-        }
-        if (locale != null) {
-            return ULocale.forLocale(locale);
-        }
-        return ULocale.getDefault();
     }
 
     /**
@@ -1332,28 +1289,19 @@ public class ProductMappingService {
 
     /**
      * Map indexed attributes which include localisation hints and scoring flags.
-     */
-    /**
-     * Map indexed attributes which include localisation hints and scoring flags.
      *
      * <p>
-     * This method applies defensive null handling to prevent NPE when
-     * AttributeConfig
-     * entries have missing or incomplete name fields. Fallback order:
-     * <ol>
-     * <li>Requested locale from domainLanguage</li>
-     * <li>'default' locale if requested locale missing</li>
-     * <li>Raw attribute key if name field is null</li>
-     * </ol>
+     * An attribute without a name in the edition keeps its catalogue key, which belongs to no language.
+     * </p>
      *
      * @param attribute      the indexed attribute to map
      * @param vConfig        the vertical configuration containing attribute
      *                       metadata
-     * @param domainLanguage the requested domain language for localisation
+     * @param edition the edition of the site
      * @return the mapped DTO or null if the input attribute is null
      */
     private ProductIndexedAttributeDto mapIndexedAttribute(IndexedAttribute attribute, VerticalConfig vConfig,
-            DomainLanguage domainLanguage) {
+            Edition edition) {
         if (attribute == null) {
             return null;
         }
@@ -1364,43 +1312,11 @@ public class ProductMappingService {
         String verticalId = vConfig == null ? null : vConfig.getId();
 
         if (config != null) {
-
-            // Defensive null handling: check if getName() returns null
-            if (config.getName() == null) {
-                logger.warn(
-                        "AttributeConfig.getName() is null for attribute key='{}', vertical='{}', locale='{}'. Falling back to attribute key.",
-                        attribute.getName(),
-                        verticalId,
-                        domainLanguage.languageTag());
-                displayName = attribute.getName(); // Fallback to attribute key
+            String localisedName = edition.localise(config.getName());
+            if (localisedName == null) {
+                logger.debug("Attribute '{}' of vertical '{}' has no name in edition {}: its key is served.",
+                        attribute.getName(), verticalId, edition.tag());
             } else {
-                // Try to get the requested locale
-                String requestedLocale = domainLanguage.languageTag();
-                String localisedName = config.getName().get(requestedLocale);
-
-                if (localisedName == null) {
-                    // Requested locale missing, try 'default' locale
-                    localisedName = config.getName().get(DEFAULT_LANGUAGE_KEY);
-
-                    if (localisedName == null) {
-                        // Even 'default' locale missing, fall back to attribute key
-                        logger.warn(
-                                "AttributeConfig missing both locale '{}' and 'default' for attribute key='{}', vertical='{}'. Available locales: {}. Falling back to attribute key.",
-                                requestedLocale,
-                                attribute.getName(),
-                                verticalId,
-                                config.getName().keySet());
-                        localisedName = attribute.getName();
-                    } else {
-                        // Successfully fell back to 'default' locale
-                        logger.debug(
-                                "AttributeConfig missing locale '{}' for attribute key='{}', vertical='{}'. Using 'default' locale.",
-                                requestedLocale,
-                                attribute.getName(),
-                                verticalId);
-                    }
-                }
-
                 displayName = localisedName;
             }
         }
@@ -1416,8 +1332,8 @@ public class ProductMappingService {
                         : new ProductValueProvenanceDto(provenance.sourceClass(), provenance.date(),
                                 provenance.confidence()),
                 isUnverified(provenance, config == null ? null : config.getGovernance()),
-                config == null || domainLanguage == null ? null
-                        : config.valueLabel(attribute.getValue(), domainLanguage.languageTag()));
+                config == null ? null
+                        : config.valueLabel(attribute.getValue(), edition.language()));
     }
 
     /**
@@ -1812,7 +1728,7 @@ public class ProductMappingService {
      * Map a score into its DTO, including localisation of impact criteria when
      * possible.
      */
-    private ProductScoreDto mapScore(Score score, DomainLanguage domainLanguage, VerticalConfig vConf,
+    private ProductScoreDto mapScore(Score score, Edition edition, VerticalConfig vConf,
             Map<Long, ProductReferenceDto> referencedProducts) {
         if (score == null) {
             return null;
@@ -1829,19 +1745,19 @@ public class ProductMappingService {
             // vertical's nudge tool scores. Otherwise fall back to the score identifier.
             NudgeToolScore nudgeToolScore = nudgeToolScore(vConf, score.getName());
             if (nudgeToolScore != null) {
-                title = localise(nudgeToolScore.getTitle(), domainLanguage);
-                description = localise(nudgeToolScore.getDescription(), domainLanguage);
+                title = edition.localise(nudgeToolScore.getTitle());
+                description = edition.localise(nudgeToolScore.getDescription());
             }
             if (!StringUtils.hasText(title)) {
                 logger.debug("No attribute-backed metadata found for score {}", score.getName());
                 title = score.getName();
             }
         } else {
-            title = localise(attributeConfig.getScoreTitle(), domainLanguage);
+            title = edition.localise(attributeConfig.getScoreTitle());
             if (!StringUtils.hasText(title)) {
-                title = localise(attributeConfig.getName(), domainLanguage);
+                title = edition.localise(attributeConfig.getName());
             }
-            description = localise(attributeConfig.getScoreDescription(), domainLanguage);
+            description = edition.localise(attributeConfig.getScoreDescription());
         }
 
         Map<Long, ProductReferenceDto> references = referencedProducts == null ? Collections.emptyMap()
@@ -1903,85 +1819,6 @@ public class ProductMappingService {
     }
 
     /**
-     * Convenience overload to localise string attributes when no display locale is
-     * available.
-     */
-    private String localise(Localisable<String, String> localisable, DomainLanguage domainLanguage) {
-        return resolveLocalisedString(localisable, domainLanguage, null);
-    }
-
-    /**
-     * Resolve a string localisable by delegating to
-     * {@link #resolveLocalised(Localisable, DomainLanguage, Locale)}.
-     */
-    private String resolveLocalisedString(Localisable<String, String> localisable, DomainLanguage domainLanguage,
-            Locale locale) {
-        ResolvedLocalisedValue<String> resolved = resolveLocalised(localisable, domainLanguage, locale);
-        return resolved.value();
-    }
-
-    /**
-     * Resolve the best matching value from a {@link Localisable} structure.
-     */
-    private <T> ResolvedLocalisedValue<T> resolveLocalised(Localisable<String, T> localisable,
-            DomainLanguage domainLanguage, Locale locale) {
-        if (localisable == null || localisable.isEmpty()) {
-            return new ResolvedLocalisedValue<>(null, null);
-        }
-        for (String key : candidateLanguageKeys(domainLanguage, locale)) {
-            if (localisable.containsKey(key)) {
-                T value = localisable.get(key);
-                if (value != null) {
-                    return new ResolvedLocalisedValue<>(key, value);
-                }
-            }
-        }
-        Optional<Entry<String, T>> fallback = localisable.entrySet().stream()
-                .filter(entry -> entry.getValue() != null)
-                .findFirst();
-        return fallback.map(entry -> new ResolvedLocalisedValue<>(entry.getKey(), entry.getValue()))
-                .orElseGet(() -> new ResolvedLocalisedValue<>(null, null));
-    }
-
-    /**
-     * Build a deterministic list of language keys used to look up localised values.
-     */
-    private Set<String> candidateLanguageKeys(DomainLanguage domainLanguage, Locale locale) {
-        LinkedHashSet<String> keys = new LinkedHashSet<>();
-        if (domainLanguage != null) {
-            String iso = domainLanguage.name();
-            String tag = domainLanguage.languageTag();
-            String normalizedTag = tag.replace('_', '-');
-            keys.add(iso);
-            keys.add(iso.toLowerCase(Locale.ROOT));
-            keys.add(iso.toUpperCase(Locale.ROOT));
-            keys.add(tag);
-            keys.add(tag.toLowerCase(Locale.ROOT));
-            keys.add(normalizedTag);
-            keys.add(normalizedTag.toLowerCase(Locale.ROOT));
-            if (normalizedTag.contains("-")) {
-                String base = normalizedTag.substring(0, normalizedTag.indexOf('-'));
-                keys.add(base);
-                keys.add(base.toLowerCase(Locale.ROOT));
-            }
-        }
-        if (locale != null) {
-            String language = locale.getLanguage();
-            if (language != null && !language.isBlank()) {
-                keys.add(language);
-                keys.add(language.toLowerCase(Locale.ROOT));
-            }
-            String localeTag = locale.toLanguageTag();
-            if (localeTag != null && !localeTag.isBlank()) {
-                keys.add(localeTag);
-                keys.add(localeTag.toLowerCase(Locale.ROOT));
-            }
-        }
-        keys.add(DEFAULT_LANGUAGE_KEY);
-        return keys;
-    }
-
-    /**
      * Execute a supplier and swallow unexpected exceptions, returning {@code null}
      * on failure.
      */
@@ -1992,12 +1829,5 @@ public class ProductMappingService {
             logger.debug("Computed helper failed: {}", ex.getMessage());
             return null;
         }
-    }
-
-    /**
-     * Small value object capturing the resolved key and value for localisation
-     * lookups.
-     */
-    private record ResolvedLocalisedValue<T>(String key, T value) {
     }
 }

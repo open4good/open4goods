@@ -116,7 +116,7 @@ disabled by default) goes through `CssDryRunService#start()`; figures for monito
 (`CssDryRunService#persistedReport()`, `CssSyncStatsService`, GOU-4497): never a scan or a Google call per HTTP
 request, never a GTIN in an aggregate. `GET /api/metriks/css` (`MetriksController`, `CssMetriksService`, GOU-4498)
 exposes them to the Metriks collector: `ROLE_METRIKS` only, `@Hidden` from the frontend contract (hence no
-`domainLanguage`), always 200; keep its event ids stable (README "Metriks endpoint of the CSS work", per-vertical
+`edition`), always 200; keep its event ids stable (README "Metriks endpoint of the CSS work", per-vertical
 events at 0 for every vertical known by the report or the state), a missing report or a disabled module is an `ok`
 event marked in `params.state`; a report, state or history file that exists and cannot be read is `error` on the
 events depending on it, with a fixed message (never a path or an exception text). Read the history strictly for
@@ -257,15 +257,15 @@ Every controller MUST declare at the class level :
 public ResponseEntity<List<OfferDto>> getOffers(@PathVariable String gtin) { ... }
 ~~~
 
-### 6.4 Domain language contract
+### 6.4 Edition contract
 
-- Every exposed controller method **must** declare a required
-  `@RequestParam DomainLanguage domainLanguage` query parameter and document it
-  in the `@Operation.parameters` array.
-- Document the localisation hint by adding an `X-Locale` header to successful
-  `@ApiResponse` entries.
-- Pass the `DomainLanguage` argument through to the service layer even if it is
-  not used yet.
+- Every exposed controller method takes
+  `@RequestParam(name = "edition", defaultValue = Edition.DEFAULT_TAG) Edition edition` and documents it in the
+  `@Operation.parameters` array (optional, default `fr-FR`).
+- Pass the `Edition` through to the service layer. Read a localised map with `Edition.localise(map)` only: a missing
+  translation is `null`, never the text of another language.
+- A sentence written by front-api goes in `texts/edition_<language>.properties` (`EditionTexts`), not in Java.
+- Details: README "Edition contract".
 
 ### 6.2 DTO annotations  
 *Every field* must have `@Schema`.

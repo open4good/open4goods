@@ -21,9 +21,9 @@ import {
 
 export interface TeamRequest {
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: TeamDomainLanguageEnum
+  edition?: TeamEditionEnum
 }
 
 /**
@@ -36,17 +36,10 @@ export class TeamApi extends runtime.BaseAPI {
   async teamRequestOpts(
     requestParameters: TeamRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling team().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -104,7 +97,7 @@ export class TeamApi extends runtime.BaseAPI {
    * Get eco-nudger team roster
    */
   async team(
-    requestParameters: TeamRequest,
+    requestParameters: TeamRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<TeamProperties> {
     const response = await this.teamRaw(requestParameters, initOverrides)
@@ -115,9 +108,9 @@ export class TeamApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const TeamDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const TeamEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type TeamDomainLanguageEnum =
-  (typeof TeamDomainLanguageEnum)[keyof typeof TeamDomainLanguageEnum]
+export type TeamEditionEnum =
+  (typeof TeamEditionEnum)[keyof typeof TeamEditionEnum]

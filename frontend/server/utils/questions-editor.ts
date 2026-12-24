@@ -4,7 +4,10 @@ import { useRuntimeConfig } from '#imports'
 
 import { Configuration, QuestionsEditorApi } from '~~/shared/api-client'
 import { createBackendApiConfig } from '~~/shared/api-client/services/createBackendApiConfig'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  resolveDomainLanguage,
+  type NuxtLocale,
+} from '~~/shared/utils/domain-language'
 
 import { requireAdminAccess } from './auth'
 import { setDomainLanguageCacheHeaders } from './cache-headers'
@@ -20,7 +23,7 @@ import {
  */
 export interface QuestionsEditorContext {
   api: QuestionsEditorApi
-  domainLanguage: 'fr' | 'en'
+  edition: NuxtLocale
 }
 
 export const createQuestionsEditorContext = (
@@ -37,7 +40,7 @@ export const createQuestionsEditorContext = (
   const base = createBackendApiConfig()
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { locale: edition } = resolveDomainLanguage(rawHost)
 
   const api = new QuestionsEditorApi(
     new Configuration({
@@ -45,7 +48,7 @@ export const createQuestionsEditorContext = (
       headers: { ...base.headers, Authorization: `Bearer ${token}` },
     })
   )
-  return { api, domainLanguage }
+  return { api, edition }
 }
 
 /** Reads the `id` route parameter or fails with a 400. */

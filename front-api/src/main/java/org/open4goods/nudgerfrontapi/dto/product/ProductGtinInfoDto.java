@@ -12,7 +12,7 @@ public record ProductGtinInfoDto(
         BarcodeType upcType,
         @Schema(description = "Manufacturer country code inferred from the GTIN prefix", example = "FR")
         String countryCode,
-        @Schema(description = "Manufacturer country name localised with the requested domainLanguage", example = "France")
+        @Schema(description = "Manufacturer country name localised with the requested edition", example = "France")
         String countryName,
         @Schema(description = "URL of the country flag icon matching the manufacturer country", example = "/images/flags/fr.png")
         String countryFlagUrl

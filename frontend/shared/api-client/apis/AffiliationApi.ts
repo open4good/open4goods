@@ -25,9 +25,9 @@ export interface RedirectGetRequest {
    */
   token: string
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: RedirectGetDomainLanguageEnum
+  edition?: RedirectGetEditionEnum
   /**
    * Path of the page the click comes from (path only: starts with '/', no query nor fragment, at most 200 characters). Any other value is ignored.
    */
@@ -48,9 +48,9 @@ export interface RedirectPostRequest {
    */
   token: string
   /**
-   * Language driving localisation of textual fields (future use).
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: RedirectPostDomainLanguageEnum
+  edition?: RedirectPostEditionEnum
   /**
    * Path of the page the click comes from (path only: starts with '/', no query nor fragment, at most 200 characters). Any other value is ignored.
    */
@@ -82,21 +82,14 @@ export class AffiliationApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling redirectGet().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['token'] != null) {
       queryParameters['token'] = requestParameters['token']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -189,21 +182,14 @@ export class AffiliationApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling redirectPost().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['token'] != null) {
       queryParameters['token'] = requestParameters['token']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -287,18 +273,18 @@ export class AffiliationApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const RedirectGetDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const RedirectGetEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type RedirectGetDomainLanguageEnum =
-  (typeof RedirectGetDomainLanguageEnum)[keyof typeof RedirectGetDomainLanguageEnum]
+export type RedirectGetEditionEnum =
+  (typeof RedirectGetEditionEnum)[keyof typeof RedirectGetEditionEnum]
 /**
  * @export
  */
-export const RedirectPostDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const RedirectPostEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type RedirectPostDomainLanguageEnum =
-  (typeof RedirectPostDomainLanguageEnum)[keyof typeof RedirectPostDomainLanguageEnum]
+export type RedirectPostEditionEnum =
+  (typeof RedirectPostEditionEnum)[keyof typeof RedirectPostEditionEnum]

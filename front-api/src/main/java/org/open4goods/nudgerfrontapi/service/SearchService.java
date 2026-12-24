@@ -23,7 +23,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.ReferentielKey;
 import org.open4goods.model.constants.CacheConstants;
 import org.open4goods.model.price.AggregatedPrice;
@@ -59,7 +58,7 @@ import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterField;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterOperator;
 import org.open4goods.nudgerfrontapi.dto.search.FilterRequestDto.FilterValueType;
 import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.services.productrepository.services.ProductRepository;
 import org.open4goods.verticals.VerticalsConfigService;
 import org.slf4j.Logger;
@@ -228,18 +227,18 @@ public class SearchService {
      * Resolve the search capabilities for the requested vertical.
      *
      * @param normalizedVerticalId optional vertical identifier supplied by the client
-     * @param domainLanguage       language used to localise filter metadata
+     * @param edition       edition of the site
      * @param globalFields         list of fields available regardless of the vertical
      * @return aggregation, sort and filter capabilities derived from the vertical configuration
      */
-    public SearchCapabilities buildSearchCapabilities(String normalizedVerticalId, DomainLanguage domainLanguage,
+    public SearchCapabilities buildSearchCapabilities(String normalizedVerticalId, Edition edition,
             List<FieldMetadataDto> globalFields) {
         LOGGER.info(
-                "Entering buildSearchCapabilities(normalizedVerticalId={}, domainLanguage={}, globalFieldCount={})",
-                normalizedVerticalId, domainLanguage, globalFields != null ? globalFields.size() : 0);
+                "Entering buildSearchCapabilities(normalizedVerticalId={}, edition={}, globalFieldCount={})",
+                normalizedVerticalId, edition, globalFields != null ? globalFields.size() : 0);
         boolean hasVertical = StringUtils.hasText(normalizedVerticalId);
         VerticalConfig config = hasVertical ? verticalsConfigService.getConfigById(normalizedVerticalId) : null;
-        ProductFieldOptionsResponse fieldOptions = resolveVerticalFields(config, domainLanguage, globalFields);
+        ProductFieldOptionsResponse fieldOptions = resolveVerticalFields(config, edition, globalFields);
         Set<String> allowedFilters = collectAllowedFieldMappings(fieldOptions);
         augmentWithAttributesConfig(allowedFilters, config);
         augmentWithAggregatedScores(allowedFilters, config);
@@ -251,11 +250,11 @@ public class SearchService {
         return new SearchCapabilities(allowedFilters, allowedSorts, allowedAggregations);
     }
 
-    public ProductFieldOptionsResponse resolveVerticalFields(VerticalConfig config, DomainLanguage domainLanguage,
+    public ProductFieldOptionsResponse resolveVerticalFields(VerticalConfig config, Edition edition,
             List<FieldMetadataDto> globalFields) {
         LOGGER.info(
-                "Entering resolveVerticalFields(config={}, domainLanguage={}, globalFieldCount={})",
-                config, domainLanguage, globalFields != null ? globalFields.size() : 0);
+                "Entering resolveVerticalFields(config={}, edition={}, globalFieldCount={})",
+                config, edition, globalFields != null ? globalFields.size() : 0);
         List<FieldMetadataDto> immutableGlobal = List.copyOf(globalFields);
         if (config == null) {
             return new ProductFieldOptionsResponse(immutableGlobal, List.of(), List.of());
@@ -264,14 +263,13 @@ public class SearchService {
         // Global ("Les sous") = core global numeric fields (price, offersCount) followed by the
         // vertical money filters (e.g. USAGE_COST_YEAR), which therefore appear last in the group.
         List<FieldMetadataDto> globalCombined = new ArrayList<>(immutableGlobal);
-        globalCombined.addAll(mapVerticalAttributeFilters(config.getMoneyFilters(), config, domainLanguage));
+        globalCombined.addAll(mapVerticalAttributeFilters(config.getMoneyFilters(), config, edition));
         List<FieldMetadataDto> globalWithAggregation = augmentFieldsWithAggregationMetadata(globalCombined, config);
         List<FieldMetadataDto> impactFields = new ArrayList<>();
 
         // Prepend the main ECOSCORE entries so they appear first in the impact section.
         FieldMetadataDto.AggregationMetadata ecoscoreAgg = resolveAggregationMetadata(config, "scores.ECOSCORE.value", "ECOSCORE");
-        String ecoscoreTitle = resolveEcoscoreTitle(domainLanguage);
-        impactFields.add(new FieldMetadataDto("scores.ECOSCORE.value", ecoscoreTitle, null, VALUE_TYPE_NUMERIC, ecoscoreAgg));
+        impactFields.add(new FieldMetadataDto("scores.ECOSCORE.value", "Impact Score", null, VALUE_TYPE_NUMERIC, ecoscoreAgg));
 
         // Manufacturing country (resolved from the GTIN prefix) belongs to the "La planète" group.
         // Title is left null so the frontend localises it (category.filters.fields.country).
@@ -279,12 +277,12 @@ public class SearchService {
 
         // Eco filters are vertical-level ecological filters configured in YAML and
         // should be rendered with impact filters in the frontend.
-        impactFields.addAll(mapVerticalAttributeFilters(config.getEcoFilters(), config, domainLanguage));
-        mapImpactScores(config, domainLanguage).forEach(impactFields::add);
+        impactFields.addAll(mapVerticalAttributeFilters(config.getEcoFilters(), config, edition));
+        mapImpactScores(config, edition).forEach(impactFields::add);
 
         List<FieldMetadataDto> technicalFields = new ArrayList<>();
-        technicalFields.addAll(mapVerticalAttributeFilters(config.getGlobalTechnicalFilters(), config, domainLanguage));
-        technicalFields.addAll(mapVerticalAttributeFilters(config.getTechnicalFilters(), config, domainLanguage));
+        technicalFields.addAll(mapVerticalAttributeFilters(config.getGlobalTechnicalFilters(), config, edition));
+        technicalFields.addAll(mapVerticalAttributeFilters(config.getTechnicalFilters(), config, edition));
 
         // Deduplicate technical fields by mapping to prevent duplicates when the same
         // attribute appears in both technical filter lists (globalTechnicalFilters, technicalFilters)
@@ -522,8 +520,8 @@ public class SearchService {
         }
     }
 
-    private List<FieldMetadataDto> mapImpactScores(VerticalConfig config, DomainLanguage domainLanguage) {
-        LOGGER.info("Entering mapImpactScores(config={}, domainLanguage={})", config, domainLanguage);
+    private List<FieldMetadataDto> mapImpactScores(VerticalConfig config, Edition edition) {
+        LOGGER.info("Entering mapImpactScores(config={}, edition={})", config, edition);
         List<FieldMetadataDto> results = new ArrayList<>();
         for (String normalizedKey : impactScoreCriteriaKeys(config)) {
             AttributeConfig attributeConfig = config.getAttributesConfig() == null
@@ -535,8 +533,8 @@ public class SearchService {
             }
 
             // Titles and descriptions now rely on attribute metadata when available.
-            String title = resolveImpactScoreTitle(attributeConfig, normalizedKey, domainLanguage);
-            String description = resolveImpactScoreDescription(attributeConfig, domainLanguage);
+            String title = resolveImpactScoreTitle(attributeConfig, normalizedKey, edition);
+            String description = resolveImpactScoreDescription(attributeConfig, edition);
 
             String mapping = "scores." + normalizedKey + ".value";
             FieldMetadataDto.AggregationMetadata aggregation = resolveAggregationMetadata(config, mapping, normalizedKey);
@@ -571,33 +569,26 @@ public class SearchService {
         }
     }
 
-    private String resolveImpactScoreTitle(AttributeConfig attributeConfig, String key, DomainLanguage domainLanguage) {
-        String localizedTitle = attributeConfig == null ? null : localise(attributeConfig.getScoreTitle(), domainLanguage);
+    private String resolveImpactScoreTitle(AttributeConfig attributeConfig, String key, Edition edition) {
+        String localizedTitle = attributeConfig == null ? null : edition.localise(attributeConfig.getScoreTitle());
         if (!StringUtils.hasText(localizedTitle) && attributeConfig != null) {
-            localizedTitle = localise(attributeConfig.getName(), domainLanguage);
+            localizedTitle = edition.localise(attributeConfig.getName());
         }
         return StringUtils.hasText(localizedTitle) ? localizedTitle : key;
     }
 
-    private String resolveImpactScoreDescription(AttributeConfig attributeConfig, DomainLanguage domainLanguage) {
+    private String resolveImpactScoreDescription(AttributeConfig attributeConfig, Edition edition) {
         if (attributeConfig == null) {
             return null;
         }
-        String localizedDescription = localise(attributeConfig.getScoreDescription(), domainLanguage);
+        String localizedDescription = edition.localise(attributeConfig.getScoreDescription());
         return StringUtils.hasText(localizedDescription) ? localizedDescription : null;
     }
 
-    private String resolveEcoscoreTitle(DomainLanguage domainLanguage) {
-        if (domainLanguage == DomainLanguage.fr) {
-            return "Impact Score";
-        }
-        return "Impact Score";
-    }
-
     private List<FieldMetadataDto> mapVerticalAttributeFilters(List<String> filters, VerticalConfig config,
-            DomainLanguage domainLanguage) {
-        LOGGER.info("Entering mapVerticalAttributeFilters(filtersSize={}, config={}, domainLanguage={})",
-                filters != null ? filters.size() : null, config, domainLanguage);
+            Edition edition) {
+        LOGGER.info("Entering mapVerticalAttributeFilters(filtersSize={}, config={}, edition={})",
+                filters != null ? filters.size() : null, config, edition);
         if (filters == null || filters.isEmpty()) {
             return List.of();
         }
@@ -613,7 +604,7 @@ public class SearchService {
                 // Shared filter (globalTechnicalFilters) on an attribute the vertical does not configure
                 continue;
             }
-            String title = resolveAttributeTitle(config, normalizedName, domainLanguage);
+            String title = resolveAttributeTitle(config, normalizedName, edition);
             String valueType = resolveAttributeValueType(config, normalizedName);
             FieldMetadataDto.AggregationMetadata aggregation = resolveAggregationMetadata(config, mapping, normalizedName);
             FieldMetadataDto dto = new FieldMetadataDto(mapping, title, null, valueType, aggregation);
@@ -642,9 +633,9 @@ public class SearchService {
         };
     }
 
-    private String resolveAttributeTitle(VerticalConfig config, String attributeKey, DomainLanguage domainLanguage) {
-        LOGGER.info("Entering resolveAttributeTitle(attributeKey={}, domainLanguage={}, config={})", attributeKey,
-                domainLanguage, config);
+    private String resolveAttributeTitle(VerticalConfig config, String attributeKey, Edition edition) {
+        LOGGER.info("Entering resolveAttributeTitle(attributeKey={}, edition={}, config={})", attributeKey,
+                edition, config);
         if (config.getAttributesConfig() == null) {
             return null;
         }
@@ -652,7 +643,7 @@ public class SearchService {
         if (attributeConfig == null || attributeConfig.getName() == null) {
             return null;
         }
-        return localise(attributeConfig.getName(), domainLanguage);
+        return edition.localise(attributeConfig.getName());
     }
 
     private String resolveAttributeValueType(VerticalConfig config, String attributeKey) {
@@ -677,10 +668,9 @@ public class SearchService {
 	 * the frontend.
 	 *
 	 * @param pageable       pagination information requested by the caller
-	 * @param locale         locale used to map product display fields
 	 * @param includes       product components requested by the caller
 	 * @param aggregation    optional aggregation definition mirroring the Nuxt contract
-	 * @param domainLanguage language used to localize mapped product fields
+	 * @param edition edition of the site
 	 * @param verticalId     optional vertical identifier used to scope the search
 	 * @param query          optional free text query applied on offer names
 	 * @param filters        optional structured filters applied on the search query
@@ -688,8 +678,8 @@ public class SearchService {
 	 */
 	@io.micrometer.core.annotation.Timed(value = "search.products", description = "Time taken to search products", extraTags = {"service", "search"})
 	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
-    public ProductSearchResponseDto searchProducts(Pageable pageable, Locale locale, Set<String> includes,
-            AggregationRequestDto aggregation, DomainLanguage domainLanguage, String verticalId, String query,
+    public ProductSearchResponseDto searchProducts(Pageable pageable, Set<String> includes,
+            AggregationRequestDto aggregation, Edition edition, String verticalId, String query,
             FilterRequestDto filters) {
 
         pageable = boundPageable(pageable);
@@ -698,7 +688,7 @@ public class SearchService {
 
         List<ProductDto> items = hits.getSearchHits().stream()
                 .map(SearchHit::getContent)
-                .map(product -> productMappingService.mapProduct(product, locale, includes, domainLanguage, false))
+                .map(product -> productMappingService.mapProduct(product, includes, edition, false))
                 .toList();
 
         Page<ProductDto> page = new PageImpl<>(items, pageable, hits.getTotalHits());
@@ -706,23 +696,23 @@ public class SearchService {
                 page.getTotalPages());
         PageDto<ProductDto> pageDto = new PageDto<>(meta, items);
 
-        return new ProductSearchResponseDto(pageDto, withValueLabels(result.aggregations(), verticalId, domainLanguage));
+        return new ProductSearchResponseDto(pageDto, withValueLabels(result.aggregations(), verticalId, edition));
     }
 
 	/**
-	 * Adds to the terms buckets of an indexed attribute the label of their code in the requested language
+	 * Adds to the terms buckets of an indexed attribute the label of their code in the language of the edition
 	 * ({@link AttributeConfig#valueLabel}, ADR 0025 section 10): the attribute of the vertical, else its catalogue
 	 * definition. A code without label in that language keeps no label, the front shows the code as before.
 	 * {@link #search} is cached without the language, so the labels are added here.
 	 *
 	 * @param aggregations   aggregations computed by {@link #search}
 	 * @param verticalId     vertical of the search, may be {@code null}
-	 * @param domainLanguage requested language
+	 * @param edition edition of the site
 	 * @return the aggregations, with labels when the catalogue has some
 	 */
 	List<AggregationResponseDto> withValueLabels(List<AggregationResponseDto> aggregations, String verticalId,
-			DomainLanguage domainLanguage) {
-		if (aggregations == null || aggregations.isEmpty() || domainLanguage == null) {
+			Edition edition) {
+		if (aggregations == null || aggregations.isEmpty() || edition == null) {
 			return aggregations;
 		}
 		VerticalConfig config = StringUtils.hasText(verticalId) ? verticalsConfigService.getConfigById(verticalId) : null;
@@ -736,7 +726,7 @@ public class SearchService {
 			}
 			List<AggregationBucketDto> buckets = aggregation.buckets().stream()
 					.map(bucket -> bucket.missing() ? bucket
-							: bucket.withLabel(attribute.valueLabel(bucket.key(), domainLanguage.languageTag())))
+							: bucket.withLabel(attribute.valueLabel(bucket.key(), edition.language())))
 					.toList();
 			labelled.add(new AggregationResponseDto(aggregation.name(), aggregation.field(), aggregation.type(),
 					buckets, aggregation.min(), aggregation.max()));
@@ -1234,7 +1224,7 @@ public class SearchService {
 	 * </p>
 	 *
 	 * @param query                    raw user query
-	 * @param domainLanguage           language of the query ({@link SearchLanguage#of}): offer name fields and
+	 * @param edition           language of the query ({@link SearchLanguage#of}): offer name fields and
 	 *                                 relevance rules, French when {@code null}
 	 * @param filters                  optional filter criteria scoped to the global search
 	 * @param sort                     optional sort definition for global search results
@@ -1243,24 +1233,24 @@ public class SearchService {
 	 */
 	@io.micrometer.core.annotation.Timed(value = "search.global", description = "Time taken to execute global search", extraTags = {"service", "search"})
 	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
-	public GlobalSearchResult globalSearch(String query, DomainLanguage domainLanguage, FilterRequestDto filters,
+	public GlobalSearchResult globalSearch(String query, Edition edition, FilterRequestDto filters,
 			Sort sort, Pageable missingVerticalPageable) {
 
 		String sanitizedQuery = sanitize(query);
 		FilterRequestDto normalizedFilters = normalizeFilters(filters);
-		CategorySuggestion verticalCta = findExactVerticalMatch(sanitizedQuery, domainLanguage);
+		CategorySuggestion verticalCta = findExactVerticalMatch(sanitizedQuery, edition);
 
 		Pageable effectivePageable = missingVerticalPageable != null
 				? missingVerticalPageable
 				: PageRequest.of(0, GLOBAL_SEARCH_LIMIT);
 
-		GlobalSearchRelevance relevance = languageRelevances.get(SearchLanguage.of(domainLanguage));
+		GlobalSearchRelevance relevance = languageRelevances.get(SearchLanguage.of(edition));
 		Query accessoryQuery = relevance.accessoryQuery(sanitizedQuery);
 		Query longTailAccessoryQuery = relevance.longTailAccessoryQuery(sanitizedQuery);
-		MissingVerticalPagedResult missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, domainLanguage,
+		MissingVerticalPagedResult missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, edition,
 				normalizedFilters, sort, effectivePageable, longTailAccessoryQuery, false);
 
-		List<GlobalSearchHit> lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, domainLanguage,
+		List<GlobalSearchHit> lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, edition,
 				normalizedFilters, sort, accessoryQuery, false);
 		List<GlobalSearchVerticalGroup> verticalGroups = groupHitsByVertical(lexicalVerticalHits, sort);
 
@@ -1269,9 +1259,9 @@ public class SearchService {
 				&& missingVerticalResult.accessoryHits().isEmpty() && isTypoTolerant(sanitizedQuery)) {
 			// No query text in the log: it may come from an AI assistant's user (ADR 0022, directory policy)
 			LOGGER.info("Global search found nothing, retrying with typo tolerance");
-			missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, domainLanguage,
+			missingVerticalResult = executeMissingVerticalLexicalSearchPaged(sanitizedQuery, edition,
 					normalizedFilters, sort, effectivePageable, longTailAccessoryQuery, true);
-			lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, domainLanguage, normalizedFilters, sort,
+			lexicalVerticalHits = executeVerticalLexicalSearch(sanitizedQuery, edition, normalizedFilters, sort,
 					accessoryQuery, true);
 			verticalGroups = groupHitsByVertical(lexicalVerticalHits, sort);
 		}
@@ -1290,12 +1280,12 @@ public class SearchService {
 	 * Generate suggest data by combining vertical matches and product hits.
 	 *
 	 * @param query          user input fragment
-	 * @param domainLanguage localisation hint for categories
+	 * @param edition localisation hint for categories
 	 * @return bundle of category and product suggestions
 	 */
 	@io.micrometer.core.annotation.Timed(value = "search.suggest", description = "Time taken to execute suggest", extraTags = {"service", "search"})
 	@Cacheable(cacheNames = CacheConstants.ONE_HOUR_LOCAL_CACHE_NAME, keyGenerator = CacheConstants.KEY_GENERATOR)
-	public SuggestResult suggest(String query, DomainLanguage domainLanguage) {
+	public SuggestResult suggest(String query, Edition edition) {
 		String sanitizedQuery = sanitize(query);
 		if (!StringUtils.hasText(sanitizedQuery)) {
 			return new SuggestResult(List.of(), List.of());
@@ -1303,47 +1293,39 @@ public class SearchService {
 
 		List<String> categoryTokens = normalizedTokens(normalizeForComparison(sanitizedQuery));
 		List<CategorySuggestion> categoryMatches = categoryTokens.isEmpty() ? List.of()
-				: findCategoryMatches(categoryTokens, domainLanguage);
+				: findCategoryMatches(categoryTokens, edition);
 
 		List<String> scriptTokens = tokenizeForScript(sanitizedQuery);
 		SearchHits<Product> productHits = executeSuggestProductSearch(sanitizedQuery, scriptTokens);
-		List<ProductSuggestHit> productMatches = mapSuggestHits(productHits, domainLanguage);
+		List<ProductSuggestHit> productMatches = mapSuggestHits(productHits, edition);
 
 		LOGGER.info("Suggest for {} : {} categories match, {} product matched", query, categoryMatches.size(),
 				productMatches.size());
 		return new SuggestResult(categoryMatches, productMatches);
 	}
 
-	private List<CategorySuggestion> findCategoryMatches(List<String> tokens, DomainLanguage domainLanguage) {
+	private List<CategorySuggestion> findCategoryMatches(List<String> tokens, Edition edition) {
 		if (tokens == null || tokens.isEmpty()) {
 			return List.of();
 		}
-		String requestedLanguage = domainLanguage != null ? domainLanguage.languageTag() : null;
-		List<VerticalSuggestionEntry> suggestions = verticalSuggestions;
-		List<CategorySuggestion> matches = suggestions.stream()
-				.filter(entry -> entry.matchesLanguage(requestedLanguage)).filter(entry -> entry.matches(tokens))
-				.limit(SUGGEST_RESULT_LIMIT).map(this::toCategorySuggestion).toList();
-
-		if (matches.isEmpty() && StringUtils.hasText(requestedLanguage)) {
-			matches = suggestions.stream().filter(entry -> entry.matches(tokens)).limit(SUGGEST_RESULT_LIMIT)
-					.map(this::toCategorySuggestion).toList();
-		}
-		return matches;
+		return verticalSuggestions.stream().filter(entry -> entry.belongsTo(edition))
+				.filter(entry -> entry.matches(tokens)).limit(SUGGEST_RESULT_LIMIT).map(this::toCategorySuggestion)
+				.toList();
 	}
 
 	private CategorySuggestion toCategorySuggestion(VerticalSuggestionEntry entry) {
 		return new CategorySuggestion(entry.verticalId(), entry.imageSmall(), entry.title(), entry.url());
 	}
 
-	private List<ProductSuggestHit> mapSuggestHits(SearchHits<Product> hits, DomainLanguage domainLanguage) {
+	private List<ProductSuggestHit> mapSuggestHits(SearchHits<Product> hits, Edition edition) {
 		if (hits == null || hits.isEmpty()) {
 			return List.of();
 		}
-		return hits.getSearchHits().stream().map(hit -> mapSuggestHit(hit, domainLanguage)).filter(Objects::nonNull)
+		return hits.getSearchHits().stream().map(hit -> mapSuggestHit(hit, edition)).filter(Objects::nonNull)
 				.toList();
 	}
 
-	private ProductSuggestHit mapSuggestHit(SearchHit<Product> hit, DomainLanguage domainLanguage) {
+	private ProductSuggestHit mapSuggestHit(SearchHit<Product> hit, Edition edition) {
 		if (hit == null || hit.getContent() == null) {
 			return null;
 		}
@@ -1362,7 +1344,7 @@ public class SearchService {
 		Currency bestPriceCurrency = bestPrice != null ? bestPrice.getCurrency() : null;
 		String displayName = null;
 		if (product.getNames() != null && product.getNames().getDisplayName() != null) {
-			displayName = localise(product.getNames().getDisplayName(), domainLanguage);
+			displayName = edition.localise(product.getNames().getDisplayName());
 		}
 		return new ProductSuggestHit(model, brand, gtin, product.getCoverImagePath(), product.getVertical(),
 				ecoscoreValue, bestPriceValue, bestPriceCurrency, (double) hit.getScore(), displayName);
@@ -2161,7 +2143,7 @@ public class SearchService {
 	 * </p>
 	 *
 	 * @param sanitizedQuery sanitized query string
-	 * @param domainLanguage localisation hint for result mapping
+	 * @param edition localisation hint for result mapping
 	 * @param filters        optional filters to apply
 	 * @param sort           optional sort definition
 	 * @param pageable       pagination parameters
@@ -2169,10 +2151,10 @@ public class SearchService {
 	 * @return paged result with hits, pagination metadata and accessories set apart
 	 */
 	private MissingVerticalPagedResult executeMissingVerticalLexicalSearchPaged(String sanitizedQuery,
-			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Pageable pageable,
+			Edition edition, FilterRequestDto filters, Sort sort, Pageable pageable,
 			Query accessoryQuery, boolean fuzzy) {
 
-		SearchLanguage language = SearchLanguage.of(domainLanguage);
+		SearchLanguage language = SearchLanguage.of(edition);
 		Query base = buildMissingVerticalSearchQuery(sanitizedQuery, filters, false, fuzzy, language);
 		Query longTailQuery = accessoryQuery == null ? base
 				: Query.of(q -> q.bool(b -> b.must(base).mustNot(accessoryQuery)));
@@ -2210,8 +2192,8 @@ public class SearchService {
 
 		Map<String, SearchHit<Product>> products = fetchProducts(Stream
 				.concat(pageCandidates.stream(), accessoryCandidates.stream()).map(SearchHit::getId).toList());
-		List<GlobalSearchHit> hits = mapCandidates(pageCandidates, products, domainLanguage, sort);
-		List<GlobalSearchHit> accessoryHits = mapCandidates(accessoryCandidates, products, domainLanguage, sort);
+		List<GlobalSearchHit> hits = mapCandidates(pageCandidates, products, edition, sort);
+		List<GlobalSearchHit> accessoryHits = mapCandidates(accessoryCandidates, products, edition, sort);
 
 		int read = candidates == null ? 0 : candidates.getSearchHits().size();
 		long totalElements = displayable.size();
@@ -2298,12 +2280,12 @@ public class SearchService {
 	 *
 	 * @param candidates     displayed candidates, in ranking order
 	 * @param products       complete products by identifier
-	 * @param domainLanguage localisation hint for result mapping
+	 * @param edition localisation hint for result mapping
 	 * @param sort           optional sort definition
 	 * @return mapped hits
 	 */
 	private List<GlobalSearchHit> mapCandidates(List<SearchHit<Product>> candidates,
-			Map<String, SearchHit<Product>> products, DomainLanguage domainLanguage, Sort sort) {
+			Map<String, SearchHit<Product>> products, Edition edition, Sort sort) {
 		if (candidates.isEmpty()) {
 			return List.of();
 		}
@@ -2314,7 +2296,7 @@ public class SearchService {
 		List<SearchHit<Product>> ordered = sort == null || sort.isUnsorted() ? complete
 				: sortGlobalHits(complete, sort);
 		return ordered.stream()
-				.map(hit -> mapHit(hit, domainLanguage, scores.get(hit.getId())))
+				.map(hit -> mapHit(hit, edition, scores.get(hit.getId())))
 				.filter(Objects::nonNull)
 				.toList();
 	}
@@ -2323,21 +2305,21 @@ public class SearchService {
 	 * Executes a lexical fallback search scoped to products WITH a vertical assignment.
 	 *
 	 * @param sanitizedQuery sanitized query string
-	 * @param domainLanguage localisation hint for result mapping
+	 * @param edition localisation hint for result mapping
 	 * @param filters        optional filters to apply
 	 * @param sort           optional sort definition
 	 * @param accessoryQuery accessory query demoted in the groups, {@code null} when accessories are not demoted
 	 * @return list of mapped hits with a vertical assignment
 	 */
 	private List<GlobalSearchHit> executeVerticalLexicalSearch(String sanitizedQuery,
-			DomainLanguage domainLanguage, FilterRequestDto filters, Sort sort, Query accessoryQuery, boolean fuzzy) {
+			Edition edition, FilterRequestDto filters, Sort sort, Query accessoryQuery, boolean fuzzy) {
 
 
 		Pageable pageable = PageRequest.of(0, GLOBAL_SEARCH_LIMIT);
 
 		// Build a query similar to buildProductSearchQuery but ensuring vertical exists, then rank it
 		Query query = globalSearchRelevance.demoteAccessories(globalSearchRelevance.rank(
-				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false, fuzzy, SearchLanguage.of(domainLanguage)),
+				buildLexicalQuery(null, sanitizedQuery, filters, true, true, false, fuzzy, SearchLanguage.of(edition)),
 				sanitizedQuery), accessoryQuery);
 
 		NativeQueryBuilder builder = new NativeQueryBuilder()
@@ -2353,10 +2335,10 @@ public class SearchService {
 			throw e;
 		}
 
-		return mapHits(hits, domainLanguage, sort);
+		return mapHits(hits, edition, sort);
 	}
 
-	private List<GlobalSearchHit> mapHits(SearchHits<Product> hits, DomainLanguage domainLanguage, Sort sort) {
+	private List<GlobalSearchHit> mapHits(SearchHits<Product> hits, Edition edition, Sort sort) {
 		if (hits == null || hits.isEmpty()) {
 			return List.of();
 		}
@@ -2364,18 +2346,17 @@ public class SearchService {
 		// GOU-2590: the indexed offersCount keeps expired offers; a product without fresh offer shows no price
 		return sortedHits.stream()
 				.filter(hit -> hit.getContent() != null && offerFreshnessService.offersCount(hit.getContent()) > 0)
-				.map(hit -> mapHit(hit, domainLanguage, hit.getScore()))
+				.map(hit -> mapHit(hit, edition, hit.getScore()))
 				.filter(Objects::nonNull)
 				.toList();
 	}
 
-	private GlobalSearchHit mapHit(SearchHit<Product> hit, DomainLanguage domainLanguage, double score) {
+	private GlobalSearchHit mapHit(SearchHit<Product> hit, Edition edition, double score) {
 		if (hit == null || hit.getContent() == null) {
 			return null;
 		}
 		Product product = hit.getContent();
-		Locale locale = resolveLocale(domainLanguage);
-		ProductDto productDto = productMappingService.mapProduct(product, locale, null, domainLanguage, false);
+		ProductDto productDto = productMappingService.mapProduct(product, null, edition, false);
 		if (productDto == null) {
 			return null;
 		}
@@ -2467,13 +2448,6 @@ public class SearchService {
 			return null;
 		}
 		return value.trim().toLowerCase(Locale.ROOT);
-	}
-
-	private Locale resolveLocale(DomainLanguage domainLanguage) {
-		if (domainLanguage == null || !StringUtils.hasText(domainLanguage.languageTag())) {
-			return Locale.ROOT;
-		}
-		return Locale.forLanguageTag(domainLanguage.languageTag());
 	}
 
 	private AggregationResponseDto extractTermsAggregation(ElasticsearchAggregations aggregations,
@@ -2741,10 +2715,10 @@ public class SearchService {
 	 * shortcut.
 	 *
 	 * @param query          user query
-	 * @param domainLanguage localisation hint
+	 * @param edition localisation hint
 	 * @return a category suggestion if a strict match is found
 	 */
-	private CategorySuggestion findExactVerticalMatch(String query, DomainLanguage domainLanguage) {
+	private CategorySuggestion findExactVerticalMatch(String query, Edition edition) {
 		if (!StringUtils.hasText(query)) {
 			return null;
 		}
@@ -2755,7 +2729,7 @@ public class SearchService {
 		}
 
 		// 1. Try to find a match in the suggestions
-		List<CategorySuggestion> matches = findCategoryMatches(tokens, domainLanguage);
+		List<CategorySuggestion> matches = findCategoryMatches(tokens, edition);
 
 		if (matches.isEmpty()) {
 			return null;
@@ -2857,15 +2831,8 @@ public class SearchService {
 	private record VerticalSuggestionEntry(String verticalId, String languageKey, String imageSmall, String title,
 			String url, String normalizedTitle, String normalizedId, String normalizedUrl) {
 
-		boolean matchesLanguage(String requestedLanguage) {
-			if (!StringUtils.hasText(requestedLanguage)) {
-				return true;
-			}
-			return requestedLanguage.equalsIgnoreCase(languageKey);
-		}
-
-		boolean isDefaultLanguage() {
-			return DEFAULT_LANGUAGE_KEY.equalsIgnoreCase(languageKey);
+		boolean belongsTo(Edition edition) {
+			return edition.keys().contains(languageKey);
 		}
 
 		boolean matches(List<String> tokens) {
@@ -2912,13 +2879,5 @@ public class SearchService {
 		} else {
 			LOGGER.error("Error executing elasticsearch query", e);
 		}
-	}
-
-	private String localise(Localisable<String, String> localisable, DomainLanguage domainLanguage) {
-		if (localisable == null) {
-			return null;
-		}
-		String language = domainLanguage != null ? domainLanguage.languageTag() : null;
-		return localisable.i18n(language);
 	}
 }

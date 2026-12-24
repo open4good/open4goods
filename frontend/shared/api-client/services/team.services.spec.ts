@@ -48,7 +48,7 @@ describe('useTeamService', () => {
       contributors: [],
     })
     expect(String(fetchApiMock.mock.calls[0]?.[0])).toContain(
-      '/team?domainLanguage=fr'
+      '/team?edition=fr-FR'
     )
   })
 

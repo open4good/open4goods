@@ -66,16 +66,16 @@ import {
 
 export interface ComponentsRequest {
   /**
-   * Language used to localise component labels in future responses.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: ComponentsDomainLanguageEnum
+  edition?: ComponentsEditionEnum
 }
 
 export interface FilterableFieldsRequest {
   /**
-   * Language used to localise field labels in future responses.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: FilterableFieldsDomainLanguageEnum
+  edition?: FilterableFieldsEditionEnum
 }
 
 export interface FilterableFieldsForVerticalRequest {
@@ -84,20 +84,20 @@ export interface FilterableFieldsForVerticalRequest {
    */
   verticalId: string
   /**
-   * Language used to localise field labels in future responses.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: FilterableFieldsForVerticalDomainLanguageEnum
+  edition?: FilterableFieldsForVerticalEditionEnum
 }
 
 export interface GlobalSearchRequest {
   /**
-   * Language hint used to resolve locale specific data.
-   */
-  domainLanguage: GlobalSearchDomainLanguageEnum
-  /**
    * Global search payload containing the query.
    */
   globalSearchRequestDto: GlobalSearchRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: GlobalSearchEditionEnum
 }
 
 export interface ProductRequest {
@@ -106,20 +106,16 @@ export interface ProductRequest {
    */
   gtin: number
   /**
-   * Language driving localisation of textual fields (future use).
-   */
-  domainLanguage: ProductDomainLanguageEnum
-  /**
    * Components to include in the response (repeatable parameter)
    */
   include?: Array<ProductIncludeEnum>
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ProductEditionEnum
 }
 
 export interface ProductCardsRequest {
-  /**
-   * Language driving localisation of textual fields.
-   */
-  domainLanguage: ProductCardsDomainLanguageEnum
   /**
    * Zero-based page index
    */
@@ -137,6 +133,10 @@ export interface ProductCardsRequest {
    */
   query?: string
   /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ProductCardsEditionEnum
+  /**
    * Optional JSON payload carrying sort, aggregation and filter definitions.
    */
   productSearchRequestDto?: ProductSearchRequestDto
@@ -148,20 +148,16 @@ export interface ProductCountsRequest {
    */
   verticalId: string
   /**
-   * Language driving localisation of textual fields.
-   */
-  domainLanguage: ProductCountsDomainLanguageEnum
-  /**
    * Filter sets to count, 40 at most, each with a distinct key.
    */
   productCountsRequestDto: ProductCountsRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ProductCountsEditionEnum
 }
 
 export interface ProductsRequest {
-  /**
-   * Language driving localisation of textual fields (future use).
-   */
-  domainLanguage: ProductsDomainLanguageEnum
   /**
    * Components to include (can be coma separated)
    */
@@ -183,6 +179,10 @@ export interface ProductsRequest {
    */
   query?: string
   /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ProductsEditionEnum
+  /**
    * Optional JSON payload carrying sort, aggregation and filter definitions.
    */
   productSearchRequestDto?: ProductSearchRequestDto
@@ -190,9 +190,9 @@ export interface ProductsRequest {
 
 export interface SortableFieldsRequest {
   /**
-   * Language used to localise field labels in future responses.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: SortableFieldsDomainLanguageEnum
+  edition?: SortableFieldsEditionEnum
 }
 
 export interface SortableFieldsForVerticalRequest {
@@ -201,9 +201,9 @@ export interface SortableFieldsForVerticalRequest {
    */
   verticalId: string
   /**
-   * Language used to localise field labels in future responses.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: SortableFieldsForVerticalDomainLanguageEnum
+  edition?: SortableFieldsForVerticalEditionEnum
 }
 
 export interface SuggestRequest {
@@ -212,9 +212,9 @@ export interface SuggestRequest {
    */
   query: string
   /**
-   * Language hint to resolve localised category metadata.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: SuggestDomainLanguageEnum
+  edition?: SuggestEditionEnum
 }
 
 /**
@@ -227,17 +227,10 @@ export class ProductApi extends runtime.BaseAPI {
   async componentsRequestOpts(
     requestParameters: ComponentsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling components().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -293,7 +286,7 @@ export class ProductApi extends runtime.BaseAPI {
    * Get available components
    */
   async components(
-    requestParameters: ComponentsRequest,
+    requestParameters: ComponentsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<string>> {
     const response = await this.componentsRaw(requestParameters, initOverrides)
@@ -306,17 +299,10 @@ export class ProductApi extends runtime.BaseAPI {
   async filterableFieldsRequestOpts(
     requestParameters: FilterableFieldsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling filterableFields().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -373,7 +359,7 @@ export class ProductApi extends runtime.BaseAPI {
    * Get filterable fields
    */
   async filterableFields(
-    requestParameters: FilterableFieldsRequest,
+    requestParameters: FilterableFieldsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<string>> {
     const response = await this.filterableFieldsRaw(
@@ -396,17 +382,10 @@ export class ProductApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling filterableFieldsForVertical().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -485,13 +464,6 @@ export class ProductApi extends runtime.BaseAPI {
   async globalSearchRequestOpts(
     requestParameters: GlobalSearchRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling globalSearch().'
-      )
-    }
-
     if (requestParameters['globalSearchRequestDto'] == null) {
       throw new runtime.RequiredError(
         'globalSearchRequestDto',
@@ -501,8 +473,8 @@ export class ProductApi extends runtime.BaseAPI {
 
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -588,21 +560,14 @@ export class ProductApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling product().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['include'] != null) {
       queryParameters['include'] = requestParameters['include']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -677,13 +642,6 @@ export class ProductApi extends runtime.BaseAPI {
   async productCardsRequestOpts(
     requestParameters: ProductCardsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling productCards().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['pageNumber'] != null) {
@@ -702,8 +660,8 @@ export class ProductApi extends runtime.BaseAPI {
       queryParameters['query'] = requestParameters['query']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -766,7 +724,7 @@ export class ProductApi extends runtime.BaseAPI {
    * List product cards
    */
   async productCards(
-    requestParameters: ProductCardsRequest,
+    requestParameters: ProductCardsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<ProductCardSearchResponseDto> {
     const response = await this.productCardsRaw(
@@ -789,13 +747,6 @@ export class ProductApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling productCounts().'
-      )
-    }
-
     if (requestParameters['productCountsRequestDto'] == null) {
       throw new runtime.RequiredError(
         'productCountsRequestDto',
@@ -809,8 +760,8 @@ export class ProductApi extends runtime.BaseAPI {
       queryParameters['verticalId'] = requestParameters['verticalId']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -888,13 +839,6 @@ export class ProductApi extends runtime.BaseAPI {
   async productsRequestOpts(
     requestParameters: ProductsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling products().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['include'] != null) {
@@ -917,8 +861,8 @@ export class ProductApi extends runtime.BaseAPI {
       queryParameters['query'] = requestParameters['query']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -981,7 +925,7 @@ export class ProductApi extends runtime.BaseAPI {
    * List products
    */
   async products(
-    requestParameters: ProductsRequest,
+    requestParameters: ProductsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<ProductSearchResponseDto> {
     const response = await this.productsRaw(requestParameters, initOverrides)
@@ -994,17 +938,10 @@ export class ProductApi extends runtime.BaseAPI {
   async sortableFieldsRequestOpts(
     requestParameters: SortableFieldsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling sortableFields().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -1061,7 +998,7 @@ export class ProductApi extends runtime.BaseAPI {
    * Get sortable fields
    */
   async sortableFields(
-    requestParameters: SortableFieldsRequest,
+    requestParameters: SortableFieldsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<string>> {
     const response = await this.sortableFieldsRaw(
@@ -1084,17 +1021,10 @@ export class ProductApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling sortableFieldsForVertical().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -1180,21 +1110,14 @@ export class ProductApi extends runtime.BaseAPI {
       )
     }
 
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling suggest().'
-      )
-    }
-
     const queryParameters: any = {}
 
     if (requestParameters['query'] != null) {
       queryParameters['query'] = requestParameters['query']
     }
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -1263,48 +1186,39 @@ export class ProductApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const ComponentsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ComponentsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ComponentsDomainLanguageEnum =
-  (typeof ComponentsDomainLanguageEnum)[keyof typeof ComponentsDomainLanguageEnum]
+export type ComponentsEditionEnum =
+  (typeof ComponentsEditionEnum)[keyof typeof ComponentsEditionEnum]
 /**
  * @export
  */
-export const FilterableFieldsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const FilterableFieldsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type FilterableFieldsDomainLanguageEnum =
-  (typeof FilterableFieldsDomainLanguageEnum)[keyof typeof FilterableFieldsDomainLanguageEnum]
+export type FilterableFieldsEditionEnum =
+  (typeof FilterableFieldsEditionEnum)[keyof typeof FilterableFieldsEditionEnum]
 /**
  * @export
  */
-export const FilterableFieldsForVerticalDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const FilterableFieldsForVerticalEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type FilterableFieldsForVerticalDomainLanguageEnum =
-  (typeof FilterableFieldsForVerticalDomainLanguageEnum)[keyof typeof FilterableFieldsForVerticalDomainLanguageEnum]
+export type FilterableFieldsForVerticalEditionEnum =
+  (typeof FilterableFieldsForVerticalEditionEnum)[keyof typeof FilterableFieldsForVerticalEditionEnum]
 /**
  * @export
  */
-export const GlobalSearchDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const GlobalSearchEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type GlobalSearchDomainLanguageEnum =
-  (typeof GlobalSearchDomainLanguageEnum)[keyof typeof GlobalSearchDomainLanguageEnum]
-/**
- * @export
- */
-export const ProductDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
-} as const
-export type ProductDomainLanguageEnum =
-  (typeof ProductDomainLanguageEnum)[keyof typeof ProductDomainLanguageEnum]
+export type GlobalSearchEditionEnum =
+  (typeof GlobalSearchEditionEnum)[keyof typeof GlobalSearchEditionEnum]
 /**
  * @export
  */
@@ -1325,30 +1239,30 @@ export type ProductIncludeEnum =
 /**
  * @export
  */
-export const ProductCardsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ProductEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ProductCardsDomainLanguageEnum =
-  (typeof ProductCardsDomainLanguageEnum)[keyof typeof ProductCardsDomainLanguageEnum]
+export type ProductEditionEnum =
+  (typeof ProductEditionEnum)[keyof typeof ProductEditionEnum]
 /**
  * @export
  */
-export const ProductCountsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ProductCardsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ProductCountsDomainLanguageEnum =
-  (typeof ProductCountsDomainLanguageEnum)[keyof typeof ProductCountsDomainLanguageEnum]
+export type ProductCardsEditionEnum =
+  (typeof ProductCardsEditionEnum)[keyof typeof ProductCardsEditionEnum]
 /**
  * @export
  */
-export const ProductsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ProductCountsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type ProductsDomainLanguageEnum =
-  (typeof ProductsDomainLanguageEnum)[keyof typeof ProductsDomainLanguageEnum]
+export type ProductCountsEditionEnum =
+  (typeof ProductCountsEditionEnum)[keyof typeof ProductCountsEditionEnum]
 /**
  * @export
  */
@@ -1369,27 +1283,36 @@ export type ProductsIncludeEnum =
 /**
  * @export
  */
-export const SortableFieldsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const ProductsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SortableFieldsDomainLanguageEnum =
-  (typeof SortableFieldsDomainLanguageEnum)[keyof typeof SortableFieldsDomainLanguageEnum]
+export type ProductsEditionEnum =
+  (typeof ProductsEditionEnum)[keyof typeof ProductsEditionEnum]
 /**
  * @export
  */
-export const SortableFieldsForVerticalDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const SortableFieldsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SortableFieldsForVerticalDomainLanguageEnum =
-  (typeof SortableFieldsForVerticalDomainLanguageEnum)[keyof typeof SortableFieldsForVerticalDomainLanguageEnum]
+export type SortableFieldsEditionEnum =
+  (typeof SortableFieldsEditionEnum)[keyof typeof SortableFieldsEditionEnum]
 /**
  * @export
  */
-export const SuggestDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const SortableFieldsForVerticalEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type SuggestDomainLanguageEnum =
-  (typeof SuggestDomainLanguageEnum)[keyof typeof SuggestDomainLanguageEnum]
+export type SortableFieldsForVerticalEditionEnum =
+  (typeof SortableFieldsForVerticalEditionEnum)[keyof typeof SortableFieldsForVerticalEditionEnum]
+/**
+ * @export
+ */
+export const SuggestEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
+} as const
+export type SuggestEditionEnum =
+  (typeof SuggestEditionEnum)[keyof typeof SuggestEditionEnum]

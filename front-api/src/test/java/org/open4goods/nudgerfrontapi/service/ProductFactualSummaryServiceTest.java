@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.open4goods.model.attribute.IndexedAttribute;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.price.Currency;
@@ -120,17 +120,17 @@ class ProductFactualSummaryServiceTest {
                         .as(config.getId()).isEqualTo(ENABLED_VERTICALS.contains(config.getId())));
         assertThat(fresh.getDefaultConfig().getFactualSummary().isEnabled()).isFalse();
         Product product = fullTv(8806097120667L);
-        assertThat(service.build(product, fresh.getConfigById("tv"), DomainLanguage.fr)).isNotNull();
+        assertThat(service.build(product, fresh.getConfigById("tv"), Edition.FR_FR)).isNotNull();
         for (String id : EXTENDED) {
             assertThat(service.build(appliance(3_500_000_000_000L, id, false), fresh.getConfigById(id),
-                    DomainLanguage.fr)).as(id).isNotNull();
+                    Edition.FR_FR)).as(id).isNotNull();
         }
     }
 
     /**
      * Lots 1 and 2 (GOU-4571, GOU-4572): with the 4 facts most rated products of the vertical have (rank, one weak
      * criterion, warranty, price) and a single fresh offer, and with every fact the vertical can cite, the text keeps
-     * within the word bounds in both languages and all its facts, on 60 GTINs (so 60 draws of the wordings), and no
+     * within the word bounds and all its facts, on 60 GTINs (so 60 draws of the wordings), and no
      * sentence refers to the product by a pronoun. A repairability index is cited in dishwashers and laptops
      * only ({@link #CITING_INDEX}): the other verticals have no legal index of their own.
      */
@@ -141,25 +141,23 @@ class ProductFactualSummaryServiceTest {
         VerticalConfig vertical = verticals.getConfigById(verticalId);
         for (boolean rich : new boolean[] {false, true}) {
             for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
-                for (DomainLanguage language : DomainLanguage.values()) {
-                    Product product = appliance(gtin, verticalId, rich);
-                    ProductFactualSummaryDto summary = service.build(product, vertical, language);
+                Product product = appliance(gtin, verticalId, rich);
+                ProductFactualSummaryDto summary = service.build(product, vertical, Edition.FR_FR);
 
-                    assertThat(summary).as("%s %s %s rich=%s", verticalId, gtin, language, rich).isNotNull();
-                    assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
-                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
-                    assertThat(summary.factsCount()).as(text(summary))
-                            .isEqualTo(rich ? RICH_FACTS.get(verticalId) : 4);
-                    assertThat(text(summary)).doesNotContain("{", "}", "||", "[[", "null", "NaN", "Liebherr", "KGN39");
-                    if (rich && CITING_INDEX.contains(verticalId)) {
-                        assertThat(text(summary)).containsAnyOf("9,4/10", "9.4/10");
-                    } else if ("smartphones".equals(verticalId)) { // the EU index (out of 5) is a criterion
-                        assertThat(text(summary)).doesNotContain("/10");
-                    } else {
-                        assertThat(text(summary)).doesNotContain("indice", "index");
-                    }
-                    assertNoProductPronoun(text(summary));
+                assertThat(summary).as("%s %s %s rich=%s", verticalId, gtin, Edition.FR_FR, rich).isNotNull();
+                assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
+                        .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                assertThat(summary.factsCount()).as(text(summary))
+                        .isEqualTo(rich ? RICH_FACTS.get(verticalId) : 4);
+                assertThat(text(summary)).doesNotContain("{", "}", "||", "[[", "null", "NaN", "Liebherr", "KGN39");
+                if (rich && CITING_INDEX.contains(verticalId)) {
+                    assertThat(text(summary)).containsAnyOf("9,4/10", "9.4/10");
+                } else if ("smartphones".equals(verticalId)) { // the EU index (out of 5) is a criterion
+                    assertThat(text(summary)).doesNotContain("/10");
+                } else {
+                    assertThat(text(summary)).doesNotContain("indice", "index");
                 }
+                assertNoProductPronoun(text(summary));
             }
         }
     }
@@ -176,19 +174,17 @@ class ProductFactualSummaryServiceTest {
         VerticalConfig vertical = verticals.getConfigById(verticalId);
         int texts = 0;
         for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
-            for (DomainLanguage language : DomainLanguage.values()) {
-                Product product = appliance(gtin, verticalId, false);
-                product.getScores().remove(weakCriterion(product, verticalId)); // its score gone: no criterion
-                index(product, "REPAIRABILITY_INDEX", 9.4);
-                ProductFactualSummaryDto summary = service.build(product, vertical, language);
-                if (summary != null) {
-                    texts++;
-                    assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
-                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
-                    assertThat(summary.factsCount()).as(text(summary))
-                            .isEqualTo(CITING_INDEX.contains(verticalId) ? 4 : 3);
-                    assertNoProductPronoun(text(summary));
-                }
+            Product product = appliance(gtin, verticalId, false);
+            product.getScores().remove(weakCriterion(product, verticalId)); // its score gone: no criterion
+            index(product, "REPAIRABILITY_INDEX", 9.4);
+            ProductFactualSummaryDto summary = service.build(product, vertical, Edition.FR_FR);
+            if (summary != null) {
+                texts++;
+                assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
+                        .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                assertThat(summary.factsCount()).as(text(summary))
+                        .isEqualTo(CITING_INDEX.contains(verticalId) ? 4 : 3);
+                assertNoProductPronoun(text(summary));
             }
         }
         assertThat(texts).isPositive();
@@ -249,7 +245,7 @@ class ProductFactualSummaryServiceTest {
         index(product, "DURABILITY_INDEX", 6.8);
         index(product, "REPAIRABILITY_INDEX", 7.9);
 
-        ProductFactualSummaryDto summary = service.build(product, tv, DomainLanguage.fr);
+        ProductFactualSummaryDto summary = service.build(product, tv, Edition.FR_FR);
 
         assertThat(summary).isNotNull();
         assertThat(text(summary)).contains("6,8/10").doesNotContain("7,9/10");
@@ -266,7 +262,7 @@ class ProductFactualSummaryServiceTest {
         index(product, "DURABILITY_INDEX", 6.8);
         index(product, "REPAIRABILITY_INDEX", 9.4);
 
-        ProductFactualSummaryDto summary = service.build(product, dishwasher, DomainLanguage.fr);
+        ProductFactualSummaryDto summary = service.build(product, dishwasher, Edition.FR_FR);
 
         assertThat(dishwasher.getI18n().get("fr").getFactualSummary().getDurability()).isNull();
         assertThat(summary).isNotNull();
@@ -294,13 +290,13 @@ class ProductFactualSummaryServiceTest {
                 new OfferFreshnessService(new OfferFreshnessProperties()), repository, beta);
 
         assertThat(shipped.getFactualSummary().isEnabled()).isFalse();
-        assertThat(betaService.build(fullTv(8806097120667L), shipped, DomainLanguage.fr)).isNotNull();
+        assertThat(betaService.build(fullTv(8806097120667L), shipped, Edition.FR_FR)).isNotNull();
     }
 
     @Test
     void sameProductGivesSameText() {
-        ProductFactualSummaryDto first = service.build(fullTv(8806097120667L), tv, DomainLanguage.fr);
-        ProductFactualSummaryDto second = service.build(fullTv(8806097120667L), tv, DomainLanguage.fr);
+        ProductFactualSummaryDto first = service.build(fullTv(8806097120667L), tv, Edition.FR_FR);
+        ProductFactualSummaryDto second = service.build(fullTv(8806097120667L), tv, Edition.FR_FR);
 
         assertThat(first).isNotNull();
         assertThat(second).isEqualTo(first);
@@ -311,7 +307,7 @@ class ProductFactualSummaryServiceTest {
     void wordingVariesAcrossGtins() {
         Set<String> texts = new LinkedHashSet<>();
         for (long gtin = 8806097120660L; gtin < 8806097120680L; gtin++) {
-            texts.add(text(service.build(fullTv(gtin), tv, DomainLanguage.fr)));
+            texts.add(text(service.build(fullTv(gtin), tv, Edition.FR_FR)));
         }
 
         assertThat(texts).hasSizeGreaterThan(10);
@@ -320,23 +316,21 @@ class ProductFactualSummaryServiceTest {
     @Test
     void textKeepsWithinTheWordBoundsWithoutPlaceholderOrName() {
         for (long gtin = 8806097120660L; gtin < 8806097120760L; gtin++) {
-            for (DomainLanguage language : DomainLanguage.values()) {
-                ProductFactualSummaryDto summary = service.build(fullTv(gtin), tv, language);
+            ProductFactualSummaryDto summary = service.build(fullTv(gtin), tv, Edition.FR_FR);
 
-                assertThat(summary).as("%s %s", gtin, language).isNotNull();
-                assertThat(ProductFactualSummaryService.countWords(text(summary)))
-                        .as(text(summary))
-                        .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
-                assertThat(summary.factsCount()).isGreaterThanOrEqualTo(ProductFactualSummaryService.MIN_FACTS);
-                assertThat(text(summary)).doesNotContain("{", "}", "||", "null", "NaN", "Samsung", "QE55");
-                assertNoProductPronoun(text(summary));
-            }
+            assertThat(summary).as("%s %s", gtin, Edition.FR_FR).isNotNull();
+            assertThat(ProductFactualSummaryService.countWords(text(summary)))
+                    .as(text(summary))
+                    .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+            assertThat(summary.factsCount()).isGreaterThanOrEqualTo(ProductFactualSummaryService.MIN_FACTS);
+            assertThat(text(summary)).doesNotContain("{", "}", "||", "null", "NaN", "Samsung", "QE55");
+            assertNoProductPronoun(text(summary));
         }
     }
 
     @Test
     void frenchTextStatesTheFactsWithFrenchFormats() {
-        String text = text(service.build(fullTv(8806097120667L), tv, DomainLanguage.fr));
+        String text = text(service.build(fullTv(8806097120667L), tv, Edition.FR_FR));
 
         assertThat(text)
                 .contains("13,3/20")
@@ -354,12 +348,10 @@ class ProductFactualSummaryServiceTest {
                 .doesNotContain("15,19", "707", "870", "médian", "an(s)", "Year", "Power consumption");
     }
 
+    /** ADR 0025: no text for an edition without templates and texts, never the French one (GOU-4376). */
     @Test
-    void englishTextUsesEnglishFormats() {
-        String text = text(service.build(fullTv(8806097120667L), tv, DomainLanguage.en));
-
-        assertThat(text).contains("13.3/20").contains("66%").contains("2,133").contains("€768").contains("€15")
-                .contains("7\u00A0years").doesNotContain("téléviseur", "an(s)", "707", "median");
+    void editionWithoutTextsHasNoSummary() {
+        assertThat(service.build(fullTv(8806097120667L), tv, Edition.DE_AT)).isNull();
     }
 
     @Test
@@ -367,8 +359,8 @@ class ProductFactualSummaryServiceTest {
         Product product = fullTv(8806097120667L);
         product.getAttributes().getIndexed().remove(ProductFactualSummaryService.WARRANTY_ATTRIBUTE);
 
-        ProductFactualSummaryDto full = service.build(fullTv(8806097120667L), tv, DomainLanguage.fr);
-        ProductFactualSummaryDto withoutWarranty = service.build(product, tv, DomainLanguage.fr);
+        ProductFactualSummaryDto full = service.build(fullTv(8806097120667L), tv, Edition.FR_FR);
+        ProductFactualSummaryDto withoutWarranty = service.build(product, tv, Edition.FR_FR);
 
         assertThat(withoutWarranty).isNotNull();
         assertThat(withoutWarranty.factsCount()).isEqualTo(full.factsCount() - 1);
@@ -380,7 +372,7 @@ class ProductFactualSummaryServiceTest {
     void priceSentenceIsDroppedWithoutVerticalMedian() {
         when(repository.verticalMedianBestPrice(anyString())).thenReturn(null);
 
-        String text = text(service.build(fullTv(8806097120667L), tv, DomainLanguage.fr));
+        String text = text(service.build(fullTv(8806097120667L), tv, Edition.FR_FR));
 
         assertThat(text).doesNotContain("768").doesNotContain("marchand");
     }
@@ -392,7 +384,7 @@ class ProductFactualSummaryServiceTest {
         index(product, "WARRANTY", 2.0);
         index(product, "MINAVAILABILITYSPAREPARTSYEARS", 7.0);
 
-        assertThat(service.build(product, tv, DomainLanguage.fr)).isNull();
+        assertThat(service.build(product, tv, Edition.FR_FR)).isNull();
     }
 
     @Test
@@ -400,7 +392,7 @@ class ProductFactualSummaryServiceTest {
         // The configuration is shared by the tests: restore it. The fixture is rated in V2: roll TVs back to V1.
         tv.getImpactScoreConfig().setMethodologyVersionOverride(1);
         try {
-            ProductFactualSummaryDto summary = service.build(fullTv(8806097120667L), tv, DomainLanguage.fr);
+            ProductFactualSummaryDto summary = service.build(fullTv(8806097120667L), tv, Edition.FR_FR);
 
             assertThat(summary == null ? "" : text(summary)).doesNotContain("/20");
         } finally {
@@ -415,7 +407,7 @@ class ProductFactualSummaryServiceTest {
         criterion(product, "POWER_CONSUMPTION_HDR", 182.0, 4.9, 152.24);
         criterion(product, "POWER_CONSUMPTION_STANDBY_NETWORKD", 0.5, 4.8, 0.52);
 
-        String text = text(service.build(product, tv, DomainLanguage.fr));
+        String text = text(service.build(product, tv, Edition.FR_FR));
 
         assertThat(text).doesNotContain("182\u00A0W").doesNotContain("en veille");
         assertThat(text).contains("64\u00A0W");
@@ -427,21 +419,21 @@ class ProductFactualSummaryServiceTest {
      */
     @Test
     void criterionBelowOneShowsTwoDecimals() {
-        ProductFactualSummaryService.Formats fr = new ProductFactualSummaryService.Formats("fr");
+        ProductFactualSummaryService.Formats fr = new ProductFactualSummaryService.Formats(Edition.FR_FR);
         VerticalConfig smartphones = verticals.getConfigById("smartphones");
         Product television = fullTv(8806097120667L);
         criterion(television, "POWER_CONSUMPTION_OFF", 0.04, 4.9, 0.31);
         Product smartphone = appliance(3_500_000_000_000L, "smartphones", false);
         criterion(smartphone, "WEIGHT", 0.25, 1.3, 0.21);
 
-        assertThat(service.criteria(television, tv, "fr", fr)).filteredOn(c -> "POWER_CONSUMPTION_OFF".equals(c.key()))
+        assertThat(service.criteria(television, tv, Edition.FR_FR, fr)).filteredOn(c -> "POWER_CONSUMPTION_OFF".equals(c.key()))
                 .extracting(c -> c.value() + " / " + c.average()).containsExactly("0,04\u00A0W / 0,31\u00A0W");
-        assertThat(service.criteria(smartphone, smartphones, "fr", fr)).filteredOn(c -> "WEIGHT".equals(c.key()))
+        assertThat(service.criteria(smartphone, smartphones, Edition.FR_FR, fr)).filteredOn(c -> "WEIGHT".equals(c.key()))
                 .extracting(c -> c.value() + " / " + c.average()).containsExactly("0,25\u00A0kg / 0,21\u00A0kg");
         assertThat(text(service.build(appliance(3_500_000_000_000L, "smartphones", true), smartphones,
-                DomainLanguage.fr))).contains("0,14\u00A0kg", "0,21\u00A0kg");
+                Edition.FR_FR))).contains("0,14\u00A0kg", "0,21\u00A0kg");
         criterion(television, "POWER_CONSUMPTION_OFF", 0.004, 4.9, 0.31);
-        assertThat(service.criteria(television, tv, "fr", fr)).extracting(ProductFactualSummaryService.Criterion::key)
+        assertThat(service.criteria(television, tv, Edition.FR_FR, fr)).extracting(ProductFactualSummaryService.Criterion::key)
                 .doesNotContain("POWER_CONSUMPTION_OFF");
     }
 
@@ -466,7 +458,7 @@ class ProductFactualSummaryServiceTest {
 
     @Test
     void frenchFormatsUseDecimalCommaAndNoBreakSpace() {
-        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats("fr");
+        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats(Edition.FR_FR);
 
         assertThat(formats.withUnit(formats.number(60.0, 1), "cm", 60.0)).isEqualTo("60\u00A0cm");
         assertThat(formats.number(0.6, 1)).isEqualTo("0,6");
@@ -476,28 +468,18 @@ class ProductFactualSummaryServiceTest {
         assertThat(formats.podium(2)).isEqualTo("deuxième");
         assertThat(formats.podium(3)).isEqualTo("troisième");
         assertThat(formats.euros(new java.math.BigDecimal("1299.90"))).isEqualTo("1\u202F300\u00A0€");
-        ProductFactualSummaryService.Formats en = new ProductFactualSummaryService.Formats("en");
-        assertThat(en.podium(2)).isEqualTo("second");
-        assertThat(en.euros(new java.math.BigDecimal("1299.49"))).isEqualTo("€1,299");
-        assertThat(en.withUnit("1", "Year(s)", 1.0)).isEqualTo("1\u00A0year");
     }
 
-    /** Decimal numbers group thousands like integers: "1 058,3 W" (U+202F) in French, "1,058.3" in English (GOU-4671). */
+    /** Decimal numbers group thousands like integers: "1 058,3 W" (U+202F) in French (GOU-4671). */
     @Test
     void numberGroupsThousands() {
-        ProductFactualSummaryService.Formats fr = new ProductFactualSummaryService.Formats("fr");
-        ProductFactualSummaryService.Formats en = new ProductFactualSummaryService.Formats("en");
+        ProductFactualSummaryService.Formats fr = new ProductFactualSummaryService.Formats(Edition.FR_FR);
 
         assertThat(fr.number(1058.3, 1)).isEqualTo("1\u202F058,3");
-        assertThat(en.number(1058.3, 1)).isEqualTo("1,058.3");
         assertThat(fr.number(1234567, 0)).isEqualTo("1\u202F234\u202F567");
-        assertThat(en.number(1234567, 0)).isEqualTo("1,234,567");
         assertThat(fr.number(999, 1)).isEqualTo("999");
-        assertThat(en.number(999.5, 1)).isEqualTo("999.5");
         assertThat(fr.number(0, 2)).isEqualTo("0");
-        assertThat(en.number(0, 0)).isEqualTo("0");
         assertThat(fr.number(-1058.3, 1)).isEqualTo("-1\u202F058,3");
-        assertThat(en.number(-1058.3, 1)).isEqualTo("-1,058.3");
         assertThat(fr.withUnit(fr.number(1058.3, 1), "W", 1058.3)).isEqualTo("1\u202F058,3\u00A0W")
                 .doesNotContain("  ");
         assertThat(fr.integer(1058)).isEqualTo("1\u202F058");
@@ -514,13 +496,10 @@ class ProductFactualSummaryServiceTest {
         energyClass(product, "E");
         index(product, "ENERGY_CONSUMPTION_ANNUAL", 150.0);
 
-        ProductFactualSummaryDto fr = service.build(product, refrigerator, DomainLanguage.fr);
-        ProductFactualSummaryDto en = service.build(product, refrigerator, DomainLanguage.en);
+        ProductFactualSummaryDto fr = service.build(product, refrigerator, Edition.FR_FR);
 
         assertThat(fr.factsCount()).isEqualTo(5);
         assertThat(text(fr)).contains("150\u00A0kWh/an").containsPattern("(classe|classé|affichée :) E");
-        assertThat(en.factsCount()).isEqualTo(5);
-        assertThat(text(en)).contains("150\u00A0kWh/year");
     }
 
     /** GOU-4669: without a consumption attribute (air conditioners), the class alone, A+ to A+++ included. */
@@ -530,7 +509,7 @@ class ProductFactualSummaryServiceTest {
         energyClass(product, "A+++");
 
         ProductFactualSummaryDto summary = service.build(product, verticals.getConfigById("air-conditioner"),
-                DomainLanguage.fr);
+                Edition.FR_FR);
 
         assertThat(summary.factsCount()).isEqualTo(5);
         assertThat(text(summary)).contains("A+++").doesNotContain("kWh");
@@ -547,7 +526,7 @@ class ProductFactualSummaryServiceTest {
         }
 
         ProductFactualSummaryDto summary = service.build(product, verticals.getConfigById("refrigerator"),
-                DomainLanguage.fr);
+                Edition.FR_FR);
 
         assertThat(summary.factsCount()).isEqualTo(4);
         assertThat(text(summary)).doesNotContain("kWh");
@@ -560,13 +539,13 @@ class ProductFactualSummaryServiceTest {
         Product product = appliance(3_500_000_000_001L, "refrigerator", false);
         criterion(product, "ENERGY_CONSUMPTION_ANNUAL", 82.0, 5.0, 201.3);
         energyClass(product, "A");
-        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats("fr");
+        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats(Edition.FR_FR);
 
-        assertThat(service.criteria(product, refrigerator, "fr", formats))
+        assertThat(service.criteria(product, refrigerator, Edition.FR_FR, formats))
                 .extracting(ProductFactualSummaryService.Criterion::key).containsExactly("NOISE_LEVEL");
-        assertThat(service.energyLabelVariables(product, refrigerator, "fr", formats))
+        assertThat(service.energyLabelVariables(product, refrigerator, Edition.FR_FR, formats))
                 .containsEntry("energyClass", "A").containsEntry("consumption", "82\u00A0kWh/an");
-        assertThat(text(service.build(product, refrigerator, DomainLanguage.fr))).containsOnlyOnce("82\u00A0kWh/an");
+        assertThat(text(service.build(product, refrigerator, Edition.FR_FR))).containsOnlyOnce("82\u00A0kWh/an");
     }
 
     /**
@@ -579,14 +558,14 @@ class ProductFactualSummaryServiceTest {
         String usagePower = tv.getUsagePowerAttribute();
         Product product = fullTv(8806097120667L);
         energyClass(product, "B");
-        String before = text(service.build(product, tv, DomainLanguage.fr));
+        String before = text(service.build(product, tv, Edition.FR_FR));
         try {
             templates.setEnergyLabel("Étiquette témoin {energyClass}.");
 
-            assertThat(text(service.build(product, tv, DomainLanguage.fr))).isEqualTo(before)
+            assertThat(text(service.build(product, tv, Edition.FR_FR))).isEqualTo(before)
                     .doesNotContain("témoin");
             tv.setUsagePowerAttribute(null);
-            assertThat(text(service.build(product, tv, DomainLanguage.fr))).contains("Étiquette témoin B.")
+            assertThat(text(service.build(product, tv, Edition.FR_FR))).contains("Étiquette témoin B.")
                     .doesNotContain("kWh par an");
         } finally {
             templates.setEnergyLabel(null);
@@ -604,20 +583,18 @@ class ProductFactualSummaryServiceTest {
         VerticalConfig vertical = verticals.getConfigById(verticalId);
         int texts = 0;
         for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
-            for (DomainLanguage language : DomainLanguage.values()) {
-                Product product = appliance(gtin, verticalId, false);
-                product.getScores().remove(weakCriterion(product, verticalId));
-                energyClass(product, "A");
-                index(product, "ENERGY_CONSUMPTION_ANNUAL", 150.0);
-                index(product, "OVEN_ENERGY_CONSUMPTION_CYCLE", 0.79);
-                ProductFactualSummaryDto summary = service.build(product, vertical, language);
-                if (summary != null) {
-                    texts++;
-                    assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
-                            .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
-                    assertThat(summary.factsCount()).as(text(summary)).isEqualTo(4);
-                    assertNoProductPronoun(text(summary));
-                }
+            Product product = appliance(gtin, verticalId, false);
+            product.getScores().remove(weakCriterion(product, verticalId));
+            energyClass(product, "A");
+            index(product, "ENERGY_CONSUMPTION_ANNUAL", 150.0);
+            index(product, "OVEN_ENERGY_CONSUMPTION_CYCLE", 0.79);
+            ProductFactualSummaryDto summary = service.build(product, vertical, Edition.FR_FR);
+            if (summary != null) {
+                texts++;
+                assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
+                        .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                assertThat(summary.factsCount()).as(text(summary)).isEqualTo(4);
+                assertNoProductPronoun(text(summary));
             }
         }
         assertThat(texts).as(verticalId).isPositive();
@@ -636,7 +613,7 @@ class ProductFactualSummaryServiceTest {
         Product product = ranked(fullTv(8806097120667L), position, worse, count);
 
         ProductFactualSummaryService.Ranking ranking = service.ranking(product, tv,
-                new ProductFactualSummaryService.Formats("fr"));
+                new ProductFactualSummaryService.Formats(Edition.FR_FR));
 
         assertThat(ranking.situation()).isEqualTo(expected);
         assertThat(ranking.variables().getOrDefault("percent", "50")).isNotIn("0\u00A0%", "100\u00A0%");
@@ -644,7 +621,7 @@ class ProductFactualSummaryServiceTest {
 
     @Test
     void sharedScoreGivesTheNumberOfOthers() {
-        String text = text(service.build(ranked(fullTv(8806097120667L), 37, 49, 257), tv, DomainLanguage.fr));
+        String text = text(service.build(ranked(fullTv(8806097120667L), 37, 49, 257), tv, Edition.FR_FR));
 
         assertThat(text).contains("171 autres modèles", "257");
     }
@@ -654,7 +631,7 @@ class ProductFactualSummaryServiceTest {
     @CsvSource({ "1, 0, 1000", "1, 0, 1", "0, 10, 1000", "900, 200, 1000", "5, -1, 1000" })
     void rankingWithoutMeaningIsLeftOut(long position, int worse, long count) {
         assertThat(service.ranking(ranked(fullTv(8806097120667L), position, worse, count), tv,
-                new ProductFactualSummaryService.Formats("fr"))).isNull();
+                new ProductFactualSummaryService.Formats(Edition.FR_FR))).isNull();
     }
 
     @Test
@@ -671,11 +648,11 @@ class ProductFactualSummaryServiceTest {
         VerticalConfig dishwasher = verticals.getConfigById("dishwasher");
         Product product = ranked(appliance(3_500_000_000_000L, "dishwasher", true), 460, 9, 469);
 
-        assertThat(service.build(product, dishwasher, DomainLanguage.fr).paragraphs().get(0))
+        assertThat(service.build(product, dishwasher, Edition.FR_FR).paragraphs().get(0))
                 .containsSubsequence("moins bien notés", "41\u00A0dB", "6,5\u00A0L/cycle");
 
         product.getScores().remove("NOISE_LEVEL");
-        assertThat(service.build(product, dishwasher, DomainLanguage.fr).paragraphs().get(0))
+        assertThat(service.build(product, dishwasher, Edition.FR_FR).paragraphs().get(0))
                 .contains("moins bien notés").doesNotContain("6,5\u00A0L/cycle");
     }
 
@@ -704,10 +681,10 @@ class ProductFactualSummaryServiceTest {
         Set<String> pyrolytic = new LinkedHashSet<>();
         for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
             Product product = appliance(gtin, "oven", false);
-            assertThat(text(service.build(product, oven, DomainLanguage.fr))).doesNotContain("pyrolyse");
+            assertThat(text(service.build(product, oven, Edition.FR_FR))).doesNotContain("pyrolyse");
             product.getAttributes().getIndexed().put("OVEN_CLEANING_MODE",
                     new IndexedAttribute("OVEN_CLEANING_MODE", "PYROLYSIS"));
-            pyrolytic.add(text(service.build(product, oven, DomainLanguage.fr)));
+            pyrolytic.add(text(service.build(product, oven, Edition.FR_FR)));
         }
         assertThat(pyrolytic).anyMatch(text -> text.contains("pyrolyse"));
     }
@@ -720,10 +697,10 @@ class ProductFactualSummaryServiceTest {
         offers(product, offer("a", 400.4, condition));
         VerticalConfig refrigerator = verticals.getConfigById("refrigerator");
 
-        assertThat(lastParagraph(service.build(product, refrigerator, DomainLanguage.fr)))
+        assertThat(lastParagraph(service.build(product, refrigerator, Edition.FR_FR)))
                 .containsIgnoringCase("d'occasion").contains("400\u00A0€").doesNotContain("neuf");
         offers(product, offer("a", 400.4, condition), offer("b", 599.5, ProductCondition.NEW));
-        assertThat(lastParagraph(service.build(product, refrigerator, DomainLanguage.fr)))
+        assertThat(lastParagraph(service.build(product, refrigerator, Edition.FR_FR)))
                 .contains("400\u00A0€", "neuf", "600\u00A0€");
     }
 
@@ -735,11 +712,11 @@ class ProductFactualSummaryServiceTest {
 
         offers(product, offer("a", 500.0, ProductCondition.NEW), offer("a", 510.0, ProductCondition.NEW),
                 offer("b", 600.0, ProductCondition.OCCASION));
-        assertThat(lastParagraph(service.build(product, refrigerator, DomainLanguage.fr)))
+        assertThat(lastParagraph(service.build(product, refrigerator, Edition.FR_FR)))
                 .containsIgnoringCase("un seul marchand").contains("500\u00A0€");
 
         offers(product, offer("a", 500.0, ProductCondition.NEW), offer("b", 510.0, null));
-        assertThat(lastParagraph(service.build(product, refrigerator, DomainLanguage.fr)))
+        assertThat(lastParagraph(service.build(product, refrigerator, Edition.FR_FR)))
                 .contains("2 marchands", "à partir de 500\u00A0€");
     }
 
@@ -749,20 +726,20 @@ class ProductFactualSummaryServiceTest {
         Product product = fullTv(8806097120667L);
 
         offers(product, offer("a", 86.9, ProductCondition.NEW));
-        assertThat(text(service.build(product, tv, DomainLanguage.fr))).doesNotContain("marchand");
+        assertThat(text(service.build(product, tv, Edition.FR_FR))).doesNotContain("marchand");
         offers(product, offer("a", 87.0, ProductCondition.NEW));
-        assertThat(lastParagraph(service.build(product, tv, DomainLanguage.fr))).contains("87\u00A0€");
+        assertThat(lastParagraph(service.build(product, tv, Edition.FR_FR))).contains("87\u00A0€");
     }
 
     /** What follows the size of the product (watts of a screen, weight) is not compared with all sizes. */
     @Test
     void sizeDependentCriteriaAreNotCited() {
-        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats("fr");
+        ProductFactualSummaryService.Formats formats = new ProductFactualSummaryService.Formats(Edition.FR_FR);
 
-        assertThat(service.criteria(fullTv(8806097120667L), tv, "fr", formats))
+        assertThat(service.criteria(fullTv(8806097120667L), tv, Edition.FR_FR, formats))
                 .extracting(ProductFactualSummaryService.Criterion::key).doesNotContain("POWER_CONSUMPTION_SDR");
         assertThat(service.criteria(appliance(3_500_000_000_000L, "dishwasher", true),
-                verticals.getConfigById("dishwasher"), "fr", formats))
+                verticals.getConfigById("dishwasher"), Edition.FR_FR, formats))
                 .extracting(ProductFactualSummaryService.Criterion::key).contains("WATER_CONSUMPTION")
                 .doesNotContain("WEIGHT");
     }
@@ -770,7 +747,7 @@ class ProductFactualSummaryServiceTest {
     /** Ranking and strong points; consumption and lifespan; price and advice. */
     @Test
     void paragraphsFollowTheirSubject() {
-        List<String> paragraphs = service.build(fullTv(8806097120667L), tv, DomainLanguage.fr).paragraphs();
+        List<String> paragraphs = service.build(fullTv(8806097120667L), tv, Edition.FR_FR).paragraphs();
 
         assertThat(paragraphs).hasSize(3);
         assertThat(paragraphs.get(0)).contains("/20").doesNotContain("kWh", "€");
@@ -783,13 +760,13 @@ class ProductFactualSummaryServiceTest {
     void usualWarrantyIsOnlyALastResort() {
         Product television = fullTv(8806097120667L);
         index(television, "WARRANTY", 2.0);
-        assertThat(text(service.build(television, tv, DomainLanguage.fr))).doesNotContain("garanti", "2\u00A0ans");
+        assertThat(text(service.build(television, tv, Edition.FR_FR))).doesNotContain("garanti", "2\u00A0ans");
 
         VerticalConfig refrigerator = verticals.getConfigById("refrigerator");
         Product poor = appliance(3_500_000_000_000L, "refrigerator", false);
         index(poor, "WARRANTY", 2.0);
         poor.setRanking(null); // noise and price are left
-        ProductFactualSummaryDto summary = service.build(poor, refrigerator, DomainLanguage.fr);
+        ProductFactualSummaryDto summary = service.build(poor, refrigerator, Edition.FR_FR);
 
         assertThat(summary).isNotNull();
         assertThat(summary.factsCount()).isEqualTo(3);
@@ -805,15 +782,15 @@ class ProductFactualSummaryServiceTest {
         statistics(product, "NOISE_LEVEL", 41.0, 37.5, 3.0);
         VerticalConfig dishwasher = verticals.getConfigById("dishwasher");
 
-        assertThat(opening(service.build(product, dishwasher, DomainLanguage.fr))).contains("eau", "6,5");
-        assertThat(service.build(product, dishwasher, DomainLanguage.fr))
-                .isEqualTo(service.build(product, dishwasher, DomainLanguage.fr));
+        assertThat(opening(service.build(product, dishwasher, Edition.FR_FR))).contains("eau", "6,5");
+        assertThat(service.build(product, dishwasher, Edition.FR_FR))
+                .isEqualTo(service.build(product, dishwasher, Edition.FR_FR));
 
         statistics(product, "NOISE_LEVEL", 41.0, 37.5, 0.5);
-        assertThat(opening(service.build(product, dishwasher, DomainLanguage.fr))).contains("41\u00A0dB");
+        assertThat(opening(service.build(product, dishwasher, Edition.FR_FR))).contains("41\u00A0dB");
 
         statistics(product, Product.ECOSCORE_NAME, 11.8, 11.0, 0.1);
-        assertThat(opening(service.build(product, dishwasher, DomainLanguage.fr))).contains("ImpactScore");
+        assertThat(opening(service.build(product, dishwasher, Edition.FR_FR))).contains("ImpactScore");
     }
 
     /** The ranking opens at both ends of the ranking, whatever the other facts. */
@@ -825,7 +802,7 @@ class ProductFactualSummaryServiceTest {
         statistics(product, "WATER_CONSUMPTION", 6.5, 9.6, 0.1);
         statistics(product, "NOISE_LEVEL", 41.0, 37.5, 0.1);
 
-        assertThat(opening(service.build(product, verticals.getConfigById("dishwasher"), DomainLanguage.fr)))
+        assertThat(opening(service.build(product, verticals.getConfigById("dishwasher"), Edition.FR_FR)))
                 .contains("ImpactScore");
     }
 
@@ -841,9 +818,9 @@ class ProductFactualSummaryServiceTest {
             statistics(product, "NOISE_LEVEL", 41.0, 37.5, 0.5);
         }
 
-        assertThat(opening(service.build(good, dishwasher, DomainLanguage.fr))).contains("6,5");
+        assertThat(opening(service.build(good, dishwasher, Edition.FR_FR))).contains("6,5");
         statistics(bad, "WATER_CONSUMPTION", 6.5, 9.6, 0.1);
-        assertThat(opening(service.build(bad, dishwasher, DomainLanguage.fr))).contains("41\u00A0dB");
+        assertThat(opening(service.build(bad, dishwasher, Edition.FR_FR))).contains("41\u00A0dB");
     }
 
     /** A weak point after a good rank is introduced as such, not after a figure given without judgement. */
@@ -853,14 +830,14 @@ class ProductFactualSummaryServiceTest {
         VerticalConfig refrigerator = verticals.getConfigById("refrigerator");
 
         assertThat(text(service.build(appliance(3_500_000_000_000L, "refrigerator", false), refrigerator,
-                DomainLanguage.fr))).containsAnyOf(contrasts);
+                Edition.FR_FR))).containsAnyOf(contrasts);
         assertThat(text(service.build(ranked(appliance(3_500_000_000_000L, "refrigerator", false), 400, 69, 469),
-                refrigerator, DomainLanguage.fr))).doesNotContain(contrasts);
+                refrigerator, Edition.FR_FR))).doesNotContain(contrasts);
         Product unranked = appliance(3_500_000_000_000L, "refrigerator", false);
         unranked.setRanking(null);
         criterion(unranked, "WARRANTY", 5.0, 4.9, 2.0);
         statistics(unranked, "WARRANTY", 5.0, 2.0, 0.5);
-        String text = text(service.build(unranked, refrigerator, DomainLanguage.fr));
+        String text = text(service.build(unranked, refrigerator, Edition.FR_FR));
         assertThat(text).doesNotContain(contrasts);
         assertThat(text.indexOf("5\u00A0ans")).isPositive().isLessThan(text.indexOf("41\u00A0dB"));
     }
@@ -872,10 +849,8 @@ class ProductFactualSummaryServiceTest {
             Product product = fullTv(gtin);
             criterion(product, "POWER_CONSUMPTION_STANDBY_NETWORKD", 0.0, 5.0, 1.92);
 
-            assertThat(text(service.build(product, tv, DomainLanguage.fr))).contains("ne consomme rien")
+            assertThat(text(service.build(product, tv, Edition.FR_FR))).contains("ne consomme rien")
                     .doesNotContain("0\u00A0W contre").doesNotContainPattern("(?<![\\d,])0\u00A0W");
-            assertThat(text(service.build(product, tv, DomainLanguage.en))).contains("uses no electricity")
-                    .doesNotContainPattern("(?<![\\d.])0\u00A0W");
         }
     }
 
@@ -903,17 +878,17 @@ class ProductFactualSummaryServiceTest {
     void everyCitableCriterionHasItsSentences() {
         for (String id : ENABLED_VERTICALS) {
             VerticalConfig vertical = verticals.getConfigById(id);
+            Set<String> citable = new LinkedHashSet<>();
+            for (double value : new double[] {10, 30}) { // better than the average of 20 in either direction
+                Product product = new Product(3_500_000_000_000L);
+                vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()
+                        .forEach(key -> criterion(product, key, value, 4.9, 20.0));
+                service.criteria(product, vertical, Edition.FR_FR,
+                        new ProductFactualSummaryService.Formats(Edition.FR_FR))
+                        .forEach(criterion -> citable.add(criterion.key()));
+            }
             for (String lang : List.of("fr", "en")) {
                 FactualSummaryTemplates templates = vertical.getI18n().get(lang).getFactualSummary();
-                Set<String> citable = new LinkedHashSet<>();
-                for (double value : new double[] {10, 30}) { // better than the average of 20 in either direction
-                    Product product = new Product(3_500_000_000_000L);
-                    vertical.getImpactScoreConfig().activeCriteriasPonderation().keySet()
-                            .forEach(key -> criterion(product, key, value, 4.9, 20.0));
-                    service.criteria(product, vertical, lang, new ProductFactualSummaryService.Formats(lang))
-                            .forEach(criterion -> citable.add(criterion.key()));
-                }
-
                 assertThat(templates.getCriteria().keySet()).as("%s %s", id, lang)
                         .containsExactlyInAnyOrderElementsOf(citable);
                 templates.getCriteria().forEach((key, sentences) -> {

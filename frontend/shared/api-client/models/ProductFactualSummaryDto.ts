@@ -20,7 +20,7 @@ import { mapValues } from '../runtime'
  */
 export interface ProductFactualSummaryDto {
   /**
-   * Paragraphs in plain text, in display order and in the requested language: ranking and strong or weak points; consumption and lifespan; best price and usage advice. A paragraph without any known fact is left out
+   * Paragraphs in plain text, in display order and in the language of the edition: ranking and strong or weak points; consumption and lifespan; best price and usage advice. A paragraph without any known fact is left out
    */
   paragraphs?: Array<string>
   /**

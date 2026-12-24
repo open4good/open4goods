@@ -24,7 +24,7 @@ export interface ProductIdentityDto {
    */
   brand?: string
   /**
-   * Slug of the brand page (GET /brands/{slug}) of the product's canonical brand; null when that page does not answer 200 (brand without rated product in an enabled vertical, brand pages disabled)
+   * Slug of the brand page (GET /brands/{slug}) of the product's canonical brand; null when that page does not answer 200 (brand without rated product in an enabled vertical)
    */
   brandSlug?: string | null
   /**

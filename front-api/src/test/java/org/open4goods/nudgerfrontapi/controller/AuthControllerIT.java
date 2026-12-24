@@ -25,7 +25,7 @@ import org.open4goods.icecat.repository.IcecatSupplierRepository;
 import org.open4goods.services.contribution.repository.AffiliationClickRepository;
 import org.open4goods.services.contribution.repository.ContributionVoteRepository;
 import org.open4goods.nudgerfrontapi.dto.auth.GoogleSsoLoginRequest;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.nudgerfrontapi.service.auth.GoogleIdentity;
 import org.open4goods.nudgerfrontapi.service.auth.GoogleIdentityService;
 import org.open4goods.nudgerfrontapi.service.auth.JwtService;
@@ -116,7 +116,7 @@ class AuthControllerIT {
         String refresh = jwtService.generateRefreshToken(auth);
         var result = mockMvc.perform(post("/auth/refresh")
                         .cookie(new Cookie("refresh-token", refresh))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(cookie().exists("access-token"))
                 .andReturn();
@@ -131,7 +131,7 @@ class AuthControllerIT {
 
         var result = mockMvc.perform(post("/auth/refresh")
                         .cookie(new Cookie("refresh-token", refresh))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -147,7 +147,7 @@ class AuthControllerIT {
         var login = mockMvc.perform(post("/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(new GoogleSsoLoginRequest("valid-id-token", "expected-nonce")))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
 
@@ -219,7 +219,7 @@ class AuthControllerIT {
         var result = mockMvc.perform(post("/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(req))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(cookie().exists("access-token"))
                 .andExpect(cookie().exists("refresh-token"))
@@ -236,7 +236,7 @@ class AuthControllerIT {
         mockMvc.perform(post("/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(req))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -249,7 +249,7 @@ class AuthControllerIT {
         mockMvc.perform(post("/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(req))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isNotFound());
     }
 
@@ -258,7 +258,7 @@ class AuthControllerIT {
         var result = mockMvc.perform(post("/auth/logout")
                         .cookie(new Cookie("access-token", "access"),
                                 new Cookie("refresh-token", "refresh"))
-                        .param("domainLanguage", "FR"))
+                        .param("edition", "fr-FR"))
                 .andExpect(status().isOk())
                 .andExpect(cookie().value("access-token", ""))
                 .andExpect(cookie().maxAge("access-token", 0))

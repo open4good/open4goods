@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -29,6 +30,7 @@ public class GlobalExceptionHandler {
     private final Counter notFoundCounter;
     private final Counter accessDeniedCounter;
     private final Counter invalidTokenCounter;
+    private final Counter invalidParameterCounter;
     private final Counter unhandledExceptionCounter;
 
     public GlobalExceptionHandler(MeterRegistry meterRegistry) {
@@ -48,6 +50,12 @@ public class GlobalExceptionHandler {
                 .tag("type", "invalid_affiliation_token")
                 .tag("status", String.valueOf(HttpStatus.BAD_REQUEST.value()))
                 .description("Count of invalid affiliation token exceptions")
+                .register(meterRegistry);
+
+        this.invalidParameterCounter = Counter.builder("api.exceptions")
+                .tag("type", "invalid_parameter")
+                .tag("status", String.valueOf(HttpStatus.BAD_REQUEST.value()))
+                .description("Count of request parameters with an unreadable value")
                 .register(meterRegistry);
 
         this.unhandledExceptionCounter = Counter.builder("api.exceptions")
@@ -83,6 +91,20 @@ public class GlobalExceptionHandler {
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         pd.setTitle("Invalid affiliation token");
         pd.setDetail(exception.getMessage() != null ? exception.getMessage() : exception.toString());
+        return pd;
+    }
+
+    /**
+     * A parameter whose value cannot be read ({@code edition=xx-YY}). The exception message names Java types: only the
+     * parameter is told.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleInvalidParameter(MethodArgumentTypeMismatchException ex) {
+        invalidParameterCounter.increment();
+        log.warn("Invalid value for parameter '{}'", ex.getName());
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        pd.setTitle("Invalid parameter");
+        pd.setDetail("Invalid value for parameter '" + ex.getName() + "'");
         return pd;
     }
 

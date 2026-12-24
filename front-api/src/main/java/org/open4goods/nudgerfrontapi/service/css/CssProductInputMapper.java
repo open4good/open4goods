@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.open4goods.model.eprel.EprelProduct;
-import org.open4goods.model.localization.DomainLanguage;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
@@ -124,7 +124,7 @@ public class CssProductInputMapper {
         List<AggregatedPrice> sameCurrency = eligibility.sentOffers(product, headline);
         AggregatedPrice highest = sameCurrency.getLast();
         String name = eligibility.title(product);
-        String title = seoMetaService.channelTitle(product, name, verticalConfig, DomainLanguage.fr);
+        String title = seoMetaService.channelTitle(product, name, verticalConfig, Edition.FR_FR);
 
         Attributes.Builder attributes = Attributes.newBuilder()
                 .setCppLink(withTrackingParams(canonicalUrl, properties.getCppLinkTrackingParams()))
@@ -146,7 +146,7 @@ public class CssProductInputMapper {
             attributes.setHeadlineOfferShippingPrice(price(headline.getShippingCost(), currency));
         }
         String description = ProductSeoMetaService.buildFactualDescription(product,
-                StringUtils.hasText(title) ? title : name, verticalConfig, DomainLanguage.fr);
+                StringUtils.hasText(title) ? title : name, verticalConfig, Edition.FR_FR);
         if (StringUtils.hasText(description)) {
             attributes.setDescription(description);
         }
@@ -206,7 +206,7 @@ public class CssProductInputMapper {
      * description, never a raw attribute.
      */
     private List<ProductDetail> details(Product product, VerticalConfig verticalConfig) {
-        return ProductSeoMetaService.governedAttributeFacts(product, verticalConfig, DomainLanguage.fr).stream()
+        return ProductSeoMetaService.governedAttributeFacts(product, verticalConfig, Edition.FR_FR).stream()
                 .limit(properties.getMaxProductDetails())
                 .map(fact -> ProductDetail.newBuilder().setSectionName(DETAILS_SECTION)
                         .setAttributeName(fact.name()).setAttributeValue(fact.value()).build())

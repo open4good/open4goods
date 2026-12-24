@@ -336,6 +336,10 @@ export interface VerticalConfigFullDto {
    * Localised end of the banner sentence, naming criteria shown in the category.
    */
   comparisonCriteria?: string
+  /**
+   * Absolute URLs of this page in the editions where it exists and is indexable, by edition tag, this page included (hreflang). Absent when no other edition has it.
+   */
+  alternates?: { [key: string]: string } | null
 }
 
 /**
@@ -526,6 +530,12 @@ export function VerticalConfigFullDtoFromJSONTyped(
       json['comparisonCriteria'] == null
         ? undefined
         : json['comparisonCriteria'],
+    alternates:
+      json['alternates'] === undefined
+        ? undefined
+        : json['alternates'] === null
+          ? null
+          : json['alternates'],
   }
 }
 
@@ -650,5 +660,6 @@ export function VerticalConfigFullDtoToJSONTyped(
         : (value['refineGroups'] as Array<any>).map(RefineGroupDtoToJSON),
     refineFilters: value['refineFilters'],
     comparisonCriteria: value['comparisonCriteria'],
+    alternates: value['alternates'],
   }
 }

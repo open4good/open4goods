@@ -11,7 +11,7 @@ public record CategoryBreadcrumbItemDto(
                 example = "Électroménager")
         String title,
 
-        @Schema(description = "Localised URL path for the taxonomy node, resolved against the domain language.",
+        @Schema(description = "Localised URL path for the taxonomy node, in the language of the edition.",
                 example = "/categories/electromenager")
         String link
 ) {

@@ -36,7 +36,7 @@ export interface AggregationBucketDto {
    */
   missing?: boolean
   /**
-   * Label of the value code of an indexed attribute in the requested language, from the values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: no fallback to another language.
+   * Label of the value code of an indexed attribute in the language of the edition, from the values block of attributes/<KEY>.yml (ADR 0025, section 10). Absent when the code has no label in that language: no fallback to another language.
    */
   label?: string | null
 }

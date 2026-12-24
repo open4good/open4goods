@@ -21,9 +21,9 @@ import {
 
 export interface CommercialEventsRequest {
   /**
-   * Language driving localisation of textual fields.
+   * Edition of the site: market and language. Without it, fr-FR.
    */
-  domainLanguage: CommercialEventsDomainLanguageEnum
+  edition?: CommercialEventsEditionEnum
 }
 
 /**
@@ -36,17 +36,10 @@ export class CommercialEventsApi extends runtime.BaseAPI {
   async commercialEventsRequestOpts(
     requestParameters: CommercialEventsRequest
   ): Promise<runtime.RequestOpts> {
-    if (requestParameters['domainLanguage'] == null) {
-      throw new runtime.RequiredError(
-        'domainLanguage',
-        'Required parameter "domainLanguage" was null or undefined when calling commercialEvents().'
-      )
-    }
-
     const queryParameters: any = {}
 
-    if (requestParameters['domainLanguage'] != null) {
-      queryParameters['domainLanguage'] = requestParameters['domainLanguage']
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
     }
 
     const headerParameters: runtime.HTTPHeaders = {}
@@ -84,7 +77,7 @@ export class CommercialEventsApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return configured commercial events for the requested domain language.
+   * Return configured commercial events for the edition.
    * List commercial events
    */
   async commercialEventsRaw(
@@ -101,11 +94,11 @@ export class CommercialEventsApi extends runtime.BaseAPI {
   }
 
   /**
-   * Return configured commercial events for the requested domain language.
+   * Return configured commercial events for the edition.
    * List commercial events
    */
   async commercialEvents(
-    requestParameters: CommercialEventsRequest,
+    requestParameters: CommercialEventsRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction
   ): Promise<Array<CommercialEvent>> {
     const response = await this.commercialEventsRaw(
@@ -119,9 +112,9 @@ export class CommercialEventsApi extends runtime.BaseAPI {
 /**
  * @export
  */
-export const CommercialEventsDomainLanguageEnum = {
-  Fr: 'fr',
-  En: 'en',
+export const CommercialEventsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
 } as const
-export type CommercialEventsDomainLanguageEnum =
-  (typeof CommercialEventsDomainLanguageEnum)[keyof typeof CommercialEventsDomainLanguageEnum]
+export type CommercialEventsEditionEnum =
+  (typeof CommercialEventsEditionEnum)[keyof typeof CommercialEventsEditionEnum]

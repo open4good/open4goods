@@ -12,7 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * Configuration holder for reusable mail templates used by the contact flow.
  * <p>
  * Templates can be shared across the application (agents, contact forms, etc.)
- * and are resolved at runtime based on the domain language. Values are
+ * and are resolved at runtime for the edition. Values are
  * provided through the {@code front.mail-templates} configuration namespace.
  * </p>
  */

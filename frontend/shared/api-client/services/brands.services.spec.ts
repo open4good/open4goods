@@ -38,7 +38,7 @@ describe('useBrandsService().getBrandRanking', () => {
     expect(BRAND_RANKING_TIMEOUT_MS).toBe(2500)
     expect(timeout).toHaveBeenCalledWith(BRAND_RANKING_TIMEOUT_MS)
     expect(fetchMock.mock.calls[0]![0]).toBe(
-      'https://front-api.example/brands?verticalId=tv&domainLanguage=fr'
+      'https://front-api.example/brands?verticalId=tv&edition=fr-FR'
     )
 
     limit.abort(new DOMException('The operation timed out', 'TimeoutError'))

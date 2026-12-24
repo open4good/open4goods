@@ -1,20 +1,14 @@
-import { GetQuotaStatusDomainLanguageEnum, QuotaApi } from '..'
+import { QuotaApi } from '..'
 import type { IpQuotaCategory, IpQuotaStatusDto } from '..'
 import type { DomainLanguage } from '../../utils/domain-language'
+import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
 import { createBackendApiConfig } from './createBackendApiConfig'
-
-const DOMAIN_LANGUAGE_TO_QUOTA_MAP: Record<
-  DomainLanguage,
-  GetQuotaStatusDomainLanguageEnum
-> = {
-  fr: GetQuotaStatusDomainLanguageEnum.Fr,
-  en: GetQuotaStatusDomainLanguageEnum.En,
-}
 
 /**
  * Service wrapper around the Quota API. Only usable from the server runtime.
  */
 export const useQuotaService = (domainLanguage: DomainLanguage) => {
+  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -39,7 +33,7 @@ export const useQuotaService = (domainLanguage: DomainLanguage) => {
   ): Promise<IpQuotaStatusDto> => {
     return resolveApi().getQuotaStatus({
       category,
-      domainLanguage: DOMAIN_LANGUAGE_TO_QUOTA_MAP[domainLanguage],
+      edition,
     })
   }
 
