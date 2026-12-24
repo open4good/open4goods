@@ -76,8 +76,27 @@ describe('getStaticFullPage', () => {
         ?.htmlContent ?? ''
     expect(html).toContain('3.5 Mesure des visites récurrentes')
     expect(html).toContain('nudger_derniere_visite')
-    expect(html).toContain('Réinitialiser le stockage local')
+    expect(html).not.toContain('Réinitialiser le stockage local')
     expect(html).toContain('Do Not Track')
+  })
+
+  it('publishes the approved cookies (3.3) and erasure (3.5) texts (GOU-5131)', () => {
+    const html =
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+        ?.htmlContent ?? ''
+    expect(html).toContain('<h3>3.3 Cookies : aucun suivi</h3>')
+    expect(html).toContain(
+      '<p>Nudger n’utilise <strong>aucun</strong> cookie pour vous suivre ou tracer vos comportements. Nous utilisons l’outil de mesure d’audience <strong>Plausible</strong>, qui est sans cookie et conforme au RGPD. Le Site utilise des cookies nécessaires à son fonctionnement ou qui retiennent vos réglages d’affichage. Par exemple, le cookie <code>open4goods-preferred-theme</code> retient le thème clair ou sombre pendant un an ; il contient seulement « light » ou « dark », aucun identifiant. Vous pouvez effacer ces cookies à tout moment dans votre navigateur.</p>'
+    )
+    expect(html).toContain(
+      'ou jusqu’à ce que vous l’effaciez en supprimant les données du site dans votre navigateur. Pour vous opposer à cette mesure, activez « Do Not Track »'
+    )
+    expect(html).not.toContain('Absence de cookies')
+    expect(html).toContain('Dernière mise à jour : 24 décembre 2026')
+    const legal =
+      getStaticFullPage('webpages:default:legal-notice:WebHome', 'fr')
+        ?.htmlContent ?? ''
+    expect(legal).toContain('Dernière mise à jour : 19 décembre 2026')
   })
 
   it('returns the real data-privacy page with its metadata', () => {
