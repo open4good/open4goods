@@ -51,3 +51,33 @@ export const resolveFilledCriteria = (
   )
   return criteria.size === count.count ? criteria : null
 }
+
+/**
+ * Columns that hold the best value of a row, judged on the value the visitor reads: two scores shown "14,5" are a tie,
+ * two equal prices too, one being refurbished or not. None with fewer than two values, or when they are all equal:
+ * nothing is then better than the rest.
+ */
+export const resolveBestColumns = (
+  values: ReadonlyArray<number | null>,
+  labels: ReadonlyArray<string | null>,
+  preference: 'higher' | 'lower'
+): Set<number> => {
+  const candidates = values.flatMap((value, index) =>
+    value === null ? [] : [{ index, value, label: labels[index] ?? null }]
+  )
+  if (candidates.length < 2) return new Set()
+  const target = (preference === 'higher' ? Math.max : Math.min)(
+    ...candidates.map(({ value }) => value)
+  )
+  const bestLabels = new Set(
+    candidates
+      .filter(({ value, label }) => value === target && label !== null)
+      .map(({ label }) => label)
+  )
+  const best = candidates.filter(
+    ({ value, label }) => value === target || bestLabels.has(label)
+  )
+  return best.length === candidates.length
+    ? new Set()
+    : new Set(best.map(({ index }) => index))
+}

@@ -997,6 +997,7 @@ import {
   productInitials,
   productModelLabel,
   productName,
+  resolveBestColumns,
   resolveFilledCriteria,
 } from '~/utils/_compare-product'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
@@ -1325,10 +1326,14 @@ const normalizeNumericValue = (value: unknown): number | null => {
   return null
 }
 
+/** Columns framed and crowned in a row of the table; `labels` are its displayed values, read by v2 only. */
 const computeHighlightSet = (
   values: Array<number | null>,
+  labels: Array<string | null>,
   preference: 'higher' | 'lower'
 ): Set<number> => {
+  if (headerV2) return resolveBestColumns(values, labels, preference)
+
   const entries = values
     .map((value, index) => ({ index, value }))
     .filter(
@@ -1524,52 +1529,60 @@ const priceRows = computed<AttributeRow[]>(() => {
     entry => entry.product.offers?.offersCount ?? null
   )
 
+  const newPriceLabels = productEntries.value.map(
+    entry =>
+      formatOfferPrice(
+        entry.product.offers?.bestNewOffer,
+        n,
+        entry.product.offers?.bestPrice?.currency
+      ) ??
+      // v2: the best price can be the one of a used offer, never shown as a new price.
+      (headerV2
+        ? t('compare.header.noNewOffer')
+        : formatBestPrice(entry.product, t, n))
+  )
+  const occasionPriceLabels = productEntries.value.map(entry => {
+    const offer = entry.product.offers?.bestOccasionOffer
+    const price = formatOfferPrice(
+      offer,
+      n,
+      entry.product.offers?.bestPrice?.currency
+    )
+    return price && isRefurbished(offer?.condition)
+      ? `${price} · ${t('product.price.condition.REFURBISHED')}`
+      : price
+  })
+  const offersCountLabels = productEntries.value.map(entry =>
+    formatOffersCount(entry.product, translatePlural)
+  )
+
   const rows: AttributeRow[] = [
     {
       key: 'new-price',
       icon: 'mdi-currency-eur',
       label: t('compare.pricing.newPrice'),
-      values: productEntries.value.map(
-        entry =>
-          formatOfferPrice(
-            entry.product.offers?.bestNewOffer,
-            n,
-            entry.product.offers?.bestPrice?.currency
-          ) ??
-          // v2: the best price can be the one of a used offer, never shown as a new price.
-          (headerV2
-            ? t('compare.header.noNewOffer')
-            : formatBestPrice(entry.product, t, n))
-      ),
-      highlight: computeHighlightSet(newPrices, 'lower'),
+      values: newPriceLabels,
+      highlight: computeHighlightSet(newPrices, newPriceLabels, 'lower'),
       availability: newPrices.map(value => value != null),
     },
     {
       key: 'occasion-price',
       icon: 'mdi-rotate-orbit',
       label: t('compare.pricing.occasionPrice'),
-      values: productEntries.value.map(entry => {
-        const offer = entry.product.offers?.bestOccasionOffer
-        const price = formatOfferPrice(
-          offer,
-          n,
-          entry.product.offers?.bestPrice?.currency
-        )
-        return price && isRefurbished(offer?.condition)
-          ? `${price} · ${t('product.price.condition.REFURBISHED')}`
-          : price
-      }),
-      highlight: computeHighlightSet(occasionPrices, 'lower'),
+      values: occasionPriceLabels,
+      highlight: computeHighlightSet(
+        occasionPrices,
+        occasionPriceLabels,
+        'lower'
+      ),
       availability: occasionPrices.map(value => value != null),
     },
     {
       key: 'offers-count',
       icon: 'mdi-store-outline',
       label: t('compare.pricing.offersCount'),
-      values: productEntries.value.map(entry =>
-        formatOffersCount(entry.product, translatePlural)
-      ),
-      highlight: computeHighlightSet(offersCounts, 'higher'),
+      values: offersCountLabels,
+      highlight: computeHighlightSet(offersCounts, offersCountLabels, 'higher'),
       availability: offersCounts.map(value => value != null),
     },
   ]
@@ -1590,16 +1603,25 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
     resolveScoreValue(entry.product.scores?.scores?.DATA_QUALITY ?? null)
   )
 
+  type ScoreData = ReturnType<typeof resolveScoreValue>
+  // v2: every score is rated within its category, data quality counts the criteria of its category. None is the best
+  // against another category.
+  const highlightOf = (data: ScoreData[], comparable = true) =>
+    headerV2 && (hasMixedVerticals.value || !comparable)
+      ? new Set<number>()
+      : computeHighlightSet(
+          data.map(entry => entry.numeric),
+          data.map(entry => entry.display),
+          'higher'
+        )
+
   const rows: AttributeRow[] = [
     {
       key: 'ecoscore',
       icon: 'mdi-leaf',
       label: t('compare.ecological.ecoscore'),
       values: ecoscoreData.map(entry => entry.display),
-      highlight: computeHighlightSet(
-        ecoscoreData.map(entry => entry.numeric),
-        'higher'
-      ),
+      highlight: highlightOf(ecoscoreData, !criteriaSetsDiffer.value),
       availability: ecoscoreData.map(entry => entry.display != null),
     },
     {
@@ -1607,10 +1629,7 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-earth',
       label: t('compare.ecological.brandSustainability'),
       values: brandScoreData.map(entry => entry.display),
-      highlight: computeHighlightSet(
-        brandScoreData.map(entry => entry.numeric),
-        'higher'
-      ),
+      highlight: highlightOf(brandScoreData),
       availability: brandScoreData.map(entry => entry.display != null),
     },
     {
@@ -1618,10 +1637,7 @@ const ecologicalScoreRows = computed<AttributeRow[]>(() => {
       icon: 'mdi-shield-check-outline',
       label: t('compare.ecological.dataQuality'),
       values: dataQualityData.map(entry => entry.display),
-      highlight: computeHighlightSet(
-        dataQualityData.map(entry => entry.numeric),
-        'higher'
-      ),
+      highlight: highlightOf(dataQualityData),
       availability: dataQualityData.map(entry => entry.display != null),
     },
   ]
@@ -1667,7 +1683,7 @@ const resolveAttributeRow = (
     icon,
     label: label ?? config?.name ?? key,
     values: formattedValues,
-    highlight: computeHighlightSet(numericValues, betterIs),
+    highlight: computeHighlightSet(numericValues, formattedValues, betterIs),
     availability,
   }
 }
@@ -1790,7 +1806,11 @@ const classifiedAttributeGroups = computed<ClassifiedGroup[]>(() => {
           'LOWER'
             ? 'lower'
             : 'higher'
-        row.highlight = computeHighlightSet(numericValues, preference)
+        row.highlight = computeHighlightSet(
+          numericValues,
+          row.values,
+          preference
+        )
       })
     })
   })

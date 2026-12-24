@@ -870,7 +870,9 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     offers?: Record<string, unknown>
     criteria?: number
     /** Criteria the score rests on, by id. */
-    scores?: Record<string, { virtual?: boolean }>
+    scores?: Record<string, { virtual?: boolean; value?: number }>
+    /** Values of the technical details, by name. */
+    attributes?: Record<string, string>
     fullSlug?: string
     lastChange?: number
   }
@@ -882,6 +884,7 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
       offers = {},
       criteria = 5,
       scores = {},
+      attributes = {},
       fullSlug,
       lastChange,
     }: ProductOptions = {}
@@ -898,8 +901,19 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
         identity: { brand: 'Marque', model },
         base: { vertical: 'washing-machine', lastChange },
         offers,
-        attributes: {},
+        attributes: {
+          classifiedAttributes: [
+            {
+              name: 'Dimensions',
+              attributes: Object.entries(attributes).map(([name, value]) => ({
+                name,
+                value,
+              })),
+            },
+          ],
+        },
         scores: {
+          ecoscore: score === null ? null : { value: score },
           scores: { ECOSCORE: { value: score ?? 19 }, ...scores },
           impactScore: {
             status: score === null ? 'NOT_RATED' : 'RATED',
@@ -932,15 +946,28 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     return wrapper
   }
   type Wrapper = Awaited<ReturnType<typeof run>>
-  /** Values of the "Prix neuf" row of the table. */
-  const newPriceCells = (wrapper: Wrapper) =>
+  const rowOf = (wrapper: Wrapper, label: string) =>
     wrapper
       .findAll('.compare-grid__row')
-      .find(
-        row => row.get('.compare-grid__feature-label').text() === 'Prix neuf'
-      )!
+      .find(row => row.get('.compare-grid__feature-label').text() === label)!
+  /** Values of the "Prix neuf" row of the table. */
+  const newPriceCells = (wrapper: Wrapper) =>
+    rowOf(wrapper, 'Prix neuf')
       .findAll('.compare-grid__value-text')
       .map(cell => cell.text())
+  /** Columns put forward in a row of the table: frame, crown and text read go together. */
+  const crownedIn = (wrapper: Wrapper, label: string) =>
+    rowOf(wrapper, label)
+      .findAll('.compare-grid__value')
+      .flatMap((cell, index) => {
+        const marks = [
+          cell.classes('compare-grid__value--highlight'),
+          cell.find('[data-icon="mdi-crown"]').exists(),
+          cell.text().includes('Meilleure valeur'),
+        ]
+        expect(new Set(marks).size).toBe(1)
+        return marks[0] ? [index] : []
+      })
   const landmarksOf = async (entries: CompareProductEntryLike[]) =>
     (await run(entries))
       .findAll('[data-testid="compare-landmarks"] li')
@@ -1178,6 +1205,81 @@ describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
     ])
 
     expect(newPriceCells(wrapper)).toEqual(["Pas d'offre neuve", euro(657)])
+  })
+
+  describe('best value of a row (GOU-4981)', () => {
+    const scored = (model: string, score: number, criteria = 5, data = 5) =>
+      product(model, {
+        score,
+        criteria,
+        offers: newOffer(score * 10),
+        scores: {
+          DATA_QUALITY: { value: data },
+          BRAND_SUSTAINABILITY: { value: data },
+        },
+      })
+
+    it('crowns the best score on the same criteria', async () => {
+      const wrapper = await run([scored('A', 14), scored('B', 12)])
+      expect(crownedIn(wrapper, 'Écoscore')).toEqual([0])
+    })
+
+    it('crowns no score on different criteria, the other rows still do', async () => {
+      const wrapper = await run([scored('A', 14, 7, 7), scored('B', 12, 6, 6)])
+      expect(crownedIn(wrapper, 'Écoscore')).toEqual([])
+      expect(crownedIn(wrapper, 'Qualité des données')).toEqual([0])
+      expect(crownedIn(wrapper, 'Prix neuf')).toEqual([1])
+    })
+
+    it('crowns no score across categories: impact, brand, data quality', async () => {
+      hasMixedVerticalsMock.mockReturnValue(true)
+      const wrapper = await run([scored('A', 14, 5, 7), scored('B', 12, 5, 10)])
+      for (const label of [
+        'Écoscore',
+        'Durabilité marque',
+        'Qualité des données',
+      ]) {
+        expect(crownedIn(wrapper, label)).toEqual([])
+      }
+      expect(crownedIn(wrapper, 'Prix neuf')).toEqual([1])
+    })
+
+    it('needs two values', async () => {
+      const wrapper = await run([
+        product('A', { offers: newOffer(735.06) }),
+        product('B'),
+      ])
+      expect(crownedIn(wrapper, 'Prix neuf')).toEqual([])
+    })
+
+    it('crowns nothing when all the values are equal, judged on the displayed value', async () => {
+      const wrapper = await run([
+        product('A', { score: 14.48, attributes: { Garantie: '2 ans' } }),
+        product('B', { score: 14.52, attributes: { Garantie: '2 ans' } }),
+      ])
+      expect(crownedIn(wrapper, 'Écoscore')).toEqual([])
+      expect(crownedIn(wrapper, 'Garantie')).toEqual([])
+    })
+
+    it('crowns the products tied on the displayed value, ahead of another one', async () => {
+      const wrapper = await run([
+        product('A', { score: 14.48, attributes: { Poids: '60 kg' } }),
+        product('B', { score: 12, attributes: { Poids: '70 kg' } }),
+        product('C', { score: 14.52, attributes: { Poids: '70 kg' } }),
+      ])
+      expect(crownedIn(wrapper, 'Écoscore')).toEqual([0, 2])
+      expect(crownedIn(wrapper, 'Poids')).toEqual([1, 2])
+    })
+
+    it('leaves the crowns of the previous page while the flag is off', async () => {
+      setHeaderV2(false)
+      const wrapper = await run([
+        scored('A', 14, 7),
+        product('B', { score: 12, criteria: 6 }),
+      ])
+      expect(crownedIn(wrapper, 'Écoscore')).toEqual([0])
+      expect(crownedIn(wrapper, 'Prix neuf')).toEqual([0])
+    })
   })
 
   describe('same number of criteria, not the same ones (GOU-4981)', () => {
