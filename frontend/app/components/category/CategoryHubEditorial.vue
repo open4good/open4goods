@@ -121,6 +121,7 @@ import type {
   ProductCardSearchResponseDto,
   VerticalSubCategoryDto,
 } from '~~/shared/api-client'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import {
   buildCategoryHubFaqJsonLd,
   type CategoryHubResponse,
@@ -208,7 +209,7 @@ const { data } = await useAsyncData(
               pageNumber: 1,
               pageSize: CATEGORY_PAGE_SIZES[CATEGORY_DEFAULT_VIEW_MODE],
               sort: CATEGORY_INITIAL_SORT,
-            },
+            } satisfies ProductCardsPayload,
           }
         )
         nextRankedProducts = rankedModels([

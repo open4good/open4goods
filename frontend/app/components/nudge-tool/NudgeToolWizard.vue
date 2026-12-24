@@ -287,6 +287,7 @@ import type {
   VerticalConfigDto,
   VerticalSubsetDto,
 } from '~~/shared/api-client'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import type { NudgeToolCategory } from '~/types/nudge-tool'
 import unknownCategoryIcon from '~/assets/nudge-tool/unknown-category.svg?url'
 
@@ -804,7 +805,7 @@ const fetchRecommendations = async () => {
             sorts: [{ field: 'scores.ECOSCORE.value', order: 'desc' }],
           },
           filters: hasFilters ? filterRequest.value : undefined,
-        },
+        } satisfies ProductCardsPayload,
       }
     )
 

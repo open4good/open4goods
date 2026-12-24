@@ -274,6 +274,34 @@ describe('ProductAlternatives', () => {
     ])
   })
 
+  // GOU-5009: front-api ignores a `sort` without `sorts`, and answers 500 to 'DESC'.
+  it('asks for the best rated first and stays full without the current product', async () => {
+    fetchMock.mockResolvedValue({
+      products: {
+        data: [product.gtin, 1, 2, 3, 4].map(gtin => ({
+          gtin,
+          fullSlug: `/phones/${gtin}`,
+        })),
+      },
+    })
+
+    const wrapper = await mountSuspended(ProductAlternatives, {
+      props: { product, verticalId: 'phones-sort', popularAttributes },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toMatchObject({
+      pageSize: 5,
+      sort: { sorts: [{ field: 'scores.ECOSCORE.value', order: 'desc' }] },
+    })
+    expect(
+      wrapper
+        .findAll('.category-product-card-grid-stub a')
+        .map(link => link.attributes('href'))
+    ).toEqual(['/phones/1', '/phones/2', '/phones/3', '/phones/4'])
+  })
+
   // GOU-3778: ProductPage hydrates the section on scroll, once the app
   // hydration has ended; the server result must be reused, not refetched
   // behind a skeleton (hydration mismatch).

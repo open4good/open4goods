@@ -571,6 +571,7 @@ import type {
   VerticalConfigFullDto,
   VerticalSubsetDto,
 } from '~~/shared/api-client'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import { AggTypeEnum } from '~~/shared/api-client/models/Agg'
 
 import CategoryActiveFilters from '~/components/category/CategoryActiveFilters.vue'
@@ -1039,7 +1040,7 @@ const { data: initialProductsData, error: initialProductsError } =
             pageSize: CATEGORY_PAGE_SIZES[CATEGORY_DEFAULT_VIEW_MODE],
             sort: CATEGORY_INITIAL_SORT,
             filters: subCategoryBaseFilters.value,
-          },
+          } satisfies ProductCardsPayload,
         }
       )
     },
@@ -2279,7 +2280,7 @@ const fetchProducts = async ({ silent = false }: { silent?: boolean } = {}) => {
             filterOptions.value,
             adminFilterFields.value
           ),
-        },
+        } satisfies ProductCardsPayload,
       }
     )
 

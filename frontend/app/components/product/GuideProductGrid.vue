@@ -55,6 +55,7 @@ import type {
   ProductCardSearchResponseDto,
   SortRequestDto,
 } from '~~/shared/api-client'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import ListProductGrid from '~/components/product/ListProductGrid.vue'
 import { useGuideContext } from '~/composables/useGuideContext'
 import { useAnalytics } from '~/composables/useAnalytics'
@@ -361,7 +362,7 @@ const { data, pending } = await useAsyncData<GridData>(
             ...(searchFilters.length
               ? { filters: { filters: searchFilters } }
               : {}),
-          },
+          } satisfies ProductCardsPayload,
         }
       )
 
