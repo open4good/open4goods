@@ -14,17 +14,17 @@
 
 import { mapValues } from '../runtime'
 /**
- * Factual summary of the product page, built by rules from the product data (position in the category, strong and weak criteria, yearly energy use, repairability, warranty, best price against the category median, usage advice). Absent when the vertical flag is off or fewer than 4 facts are known.
+ * Factual summary of the product page, built by rules from the product data. Absent when the vertical flag is off or too few facts are known.
  * @export
  * @interface ProductFactualSummaryDto
  */
 export interface ProductFactualSummaryDto {
   /**
-   * Plain text of 80 to 150 words, one sentence per fact, in the requested language
+   * Paragraphs in plain text, in display order and in the requested language: ranking and strong or weak points; consumption and lifespan; best price and usage advice. A paragraph without any known fact is left out
    */
-  text?: string
+  paragraphs?: Array<string>
   /**
-   * Number of product facts in the text (the usage advice is not a fact), at least 4
+   * Number of product facts in the text (the usage advice is not a fact), at least 3
    */
   factsCount?: number
   /**
@@ -56,7 +56,7 @@ export function ProductFactualSummaryDtoFromJSONTyped(
     return json
   }
   return {
-    text: json['text'] == null ? undefined : json['text'],
+    paragraphs: json['paragraphs'] == null ? undefined : json['paragraphs'],
     factsCount: json['factsCount'] == null ? undefined : json['factsCount'],
     templateVersion:
       json['templateVersion'] == null ? undefined : json['templateVersion'],
@@ -78,7 +78,7 @@ export function ProductFactualSummaryDtoToJSONTyped(
   }
 
   return {
-    text: value['text'],
+    paragraphs: value['paragraphs'],
     factsCount: value['factsCount'],
     templateVersion: value['templateVersion'],
   }

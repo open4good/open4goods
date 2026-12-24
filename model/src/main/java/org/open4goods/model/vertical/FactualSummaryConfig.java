@@ -1,10 +1,12 @@
 package org.open4goods.model.vertical;
 
+import java.util.Set;
+
 /**
  * Switch of the factual product summary of a vertical (SEO lot I.8, GOU-2802).
  * <p>
- * The summary is a 80 to 150 word text built by rules from the product data, with the sentence templates of
- * {@code i18n.<lang>.factualSummary} ({@link FactualSummaryTemplates}). It is only computed when
+ * The summary is a short text in two or three paragraphs, built by rules from the product data with the sentence
+ * templates of {@code i18n.<lang>.factualSummary} ({@link FactualSummaryTemplates}). It is only computed when
  * {@code factualSummary.enabled} is {@code true}; the default ({@code _default.yml}) is {@code false}.
  * </p>
  */
@@ -19,6 +21,12 @@ public class FactualSummaryConfig {
 	 * {@code usagePowerAttribute} (GOU-4669). Optional: without it, the sentence cites the energy class alone.
 	 */
 	private String energyConsumptionAttribute;
+
+	/**
+	 * ImpactScore criteria that mostly follow the size of the product (yearly use, weight, watts of a screen): never
+	 * cited as a strong or weak point, since the average they are compared with mixes all sizes (GOU-5104).
+	 */
+	private Set<String> sizeDependentCriteria = Set.of();
 
 	/**
 	 * @return {@code true} when the factual summary is built for the vertical
@@ -47,5 +55,19 @@ public class FactualSummaryConfig {
 	 */
 	public void setEnergyConsumptionAttribute(String energyConsumptionAttribute) {
 		this.energyConsumptionAttribute = energyConsumptionAttribute;
+	}
+
+	/**
+	 * @return keys of the criteria never cited as a strong or weak point
+	 */
+	public Set<String> getSizeDependentCriteria() {
+		return sizeDependentCriteria;
+	}
+
+	/**
+	 * @param sizeDependentCriteria keys of the criteria never cited as a strong or weak point
+	 */
+	public void setSizeDependentCriteria(Set<String> sizeDependentCriteria) {
+		this.sizeDependentCriteria = sizeDependentCriteria;
 	}
 }

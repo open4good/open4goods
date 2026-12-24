@@ -145,7 +145,7 @@ test.describe('the "Description" block of the server HTML (GOU-5105)', () => {
       )
     ) as {
       body: {
-        names: { factualSummary: { text: string } }
+        names: { factualSummary: { paragraphs: string[] } }
         datasources: { descriptions: Record<string, string> }
       }
     }
@@ -158,7 +158,9 @@ test.describe('the "Description" block of the server HTML (GOU-5105)', () => {
     ).toHaveCount(1)
     const block = page.locator('.product-descriptions')
     await expect(block).toHaveCount(1)
-    await expect(block.locator('p')).toHaveText(body.names.factualSummary.text)
+    await expect(block.locator('p')).toHaveText(
+      body.names.factualSummary.paragraphs
+    )
     await expect(block).not.toContainText('icecat.biz')
   })
 

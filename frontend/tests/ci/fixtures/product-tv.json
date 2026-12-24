@@ -54,7 +54,11 @@
       "ogTitle": "PHILIPS - 40PFS6009 : Ecoscore de ECOSCORE:2.0078387557102997--> rel:(0.0 > 2.458492021410769 < 5.0 (2466 elements))2.0078387557102997--> abs:(0.9960011843078364 > 2.7283335977571426 < 4.519161720039885 (1739 elements)). Venez nudger ce téléviseur au meilleur prix, et reversez gratuitement 0.93",
       "ogDescription": "productMetaOpenGraphDescription",
       "factualSummary": {
-        "text": "Son ImpactScore de 14,8/20 le place au 2e rang sur 2 139 téléviseurs, mieux que 99 % des modèles notés. Ses points forts : le critère « consommation électrique (HDR) », à 42 W contre 155 W en moyenne et le critère « consommation électrique (SDR) » avec 27 W, la moyenne étant de 76,3 W. À 27 W en fonctionnement, comptez 35 kWh par an (classe D), soit un coût estimé à 6,84 €. Son indice de durabilité officiel est de 5,2/10. La disponibilité des pièces détachées est garantie 7 ans. Mises à jour logicielles prévues : 8 ans au minimum. Durée de garantie déclarée : 2 ans. Le 7 décembre 2026, son meilleur prix relevé était de 329,98 €, soit 54 % de moins que le prix médian des téléviseurs (720,33 €). Conseil d'usage : baissez la luminosité et activez le mode éco.",
+        "paragraphs": [
+          "Avec 14,8/20 à l'ImpactScore, ce téléviseur est deuxième sur 2 139 modèles notés. Atouts mesurés de ce modèle : 10 ans pour le critère « support garanti », face à une moyenne de 7,2 ans.",
+          "Avec 27 W en marche, ce téléviseur consomme environ 35 kWh par an (classe D), soit 7 € d'électricité. L'indice de durabilité officiel de ce téléviseur est de 5,2/10. La disponibilité des pièces détachées est garantie 7 ans. Mises à jour logicielles prévues : 8 ans au minimum. Durée de garantie déclarée : 2 ans.",
+          "Un seul marchand propose ce téléviseur neuf, à 330 €. Conseil d'usage : baissez la luminosité et activez le mode éco."
+        ],
         "factsCount": 8,
         "templateVersion": "fs-3e10e4eb"
       }

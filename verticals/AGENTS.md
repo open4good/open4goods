@@ -260,12 +260,17 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   product pages; the sentence templates are in `i18n.<lang>.factualSummary` (GOU-2802). Placeholders and
   rules: front-api `README.md`, "Factual product summary".
 - A template never names the product, never repeats a block of the page word for word, and stays
-  grammatical for every value (avoid agreements with a variable: "le critère" + label in quotes, "au {position}
-  rang"). A vertical is turned on by a separate PR, after the QA check in beta.
+  grammatical for every value (avoid agreements with a variable: "le critère" + label in quotes). Each sentence
+  names its subject: no pronoun nor possessive that could stand for the price or the index (GOU-4670). `position`
+  has one template per `RankingSituation`; an `advice` tied to a feature sets `attribute` and `values`, any other
+  must be true of every product of the vertical (GOU-5104). A vertical is turned on by a separate PR, after the QA check in beta.
 - Exception (owner decision GOU-4548, 19/12/2026): the factual summary is extended to every vertical but
   `washing-machine` (control) without a prior beta check; the beta check follows the merge, and the rollback is
   `factualSummary.enabled: false` in the faulty vertical. Lot 1: `refrigerator`, `freezer`, `wine-cooler`,
   `dishwasher` (GOU-4571). Lot 2: `oven`, `air-conditioner`, `smartphones`, `laptop` (GOU-4572).
+
+- `factualSummary.sizeDependentCriteria` lists the criteria that follow the size of the product (watts of a TV, kWh of
+  a refrigerator): compared with the average of all sizes they would mislead, so they are never cited (GOU-5104).
 
 ## Canonical to the master page of duplicate pages
 

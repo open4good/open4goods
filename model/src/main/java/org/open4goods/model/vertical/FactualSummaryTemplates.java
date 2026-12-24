@@ -1,6 +1,9 @@
 package org.open4goods.model.vertical;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -16,14 +19,26 @@ import java.util.Map;
  */
 public class FactualSummaryTemplates {
 
-	/** Position of the product in the vertical ImpactScore ranking. */
-	private String position;
+	/**
+	 * Position of the product in the vertical ImpactScore ranking, one template per {@link RankingSituation}
+	 * (GOU-5104): {@code {score}}, {@code {count}} and the placeholders of the situation.
+	 */
+	private Map<RankingSituation, String> position = new EnumMap<>(RankingSituation.class);
 
 	/** One or two strong ImpactScore criteria, {@code {criteria}}. */
 	private String strengths;
 
 	/** One weak ImpactScore criterion, {@code {criteria}}. */
 	private String weakness;
+
+	/**
+	 * Weak criterion of a badly ranked product, cited before anything else (GOU-5104): {@code {label}},
+	 * {@code {value}} and, optional, {@code {average}}.
+	 */
+	private String mainWeakness;
+
+	/** The strong criterion of a badly ranked product, after its weak point: as {@link #mainWeakness}. */
+	private String asset;
 
 	/** A criterion with its value and the vertical average: {@code {label}}, {@code {value}}, {@code {average}}. */
 	private String criterion;
@@ -40,6 +55,9 @@ public class FactualSummaryTemplates {
 	 */
 	private String energyLabel;
 
+	/** No consumption at all when switched off; optional {@code {watts}}, the power in use (GOU-5104). */
+	private String noOffPower;
+
 	/** Official repairability index: {@code {index}}. */
 	private String repairability;
 
@@ -55,53 +73,47 @@ public class FactualSummaryTemplates {
 	/** Warranty duration: {@code {years}}. */
 	private String warranty;
 
-	/** Best price below the vertical median: {@code {price}}, {@code {date}}, {@code {median}}, {@code {gap}}. */
-	private String priceBelow;
+	/** Best price, new, from 2 merchants: {@code {price}}, {@code {merchants}}. */
+	private String price;
 
-	/** Best price above the vertical median: same placeholders as {@link #priceBelow}. */
-	private String priceAbove;
+	/** Best price, new, of the only merchant: {@code {price}}. */
+	private String priceSingle;
 
-	/** Best price within 5 % of the vertical median: same placeholders as {@link #priceBelow}. */
-	private String priceNear;
+	/** Best price of a used or refurbished offer: {@code {price}} and, optional, {@code {newPrice}}. */
+	private String priceUsed;
 
-	/** Usage advice of the vertical, without placeholder. Not counted as a fact. */
-	private String advice;
+	/** Usage advice of the vertical, one is picked among those that suit the product. Not counted as a fact. */
+	private List<FactualSummaryAdvice> advice = new ArrayList<>();
 
 	/**
 	 * All templates by name, in a stable order, used to derive the template version.
 	 *
-	 * @return the templates by name, absent ones included as {@code null} except {@code energyLabel}
+	 * @return the templates by name, absent ones included as {@code null}
 	 */
 	public Map<String, String> asMap() {
 		Map<String, String> templates = new LinkedHashMap<>();
-		templates.put("position", position);
+		position.forEach((situation, template) -> templates.put("position." + situation, template));
 		templates.put("strengths", strengths);
 		templates.put("weakness", weakness);
+		templates.put("mainWeakness", mainWeakness);
+		templates.put("asset", asset);
 		templates.put("criterion", criterion);
 		templates.put("criterionWithoutAverage", criterionWithoutAverage);
 		templates.put("energy", energy);
-		if (energyLabel != null) {
-			// Only when set, so the version of the verticals without this template does not change.
-			templates.put("energyLabel", energyLabel);
-		}
+		templates.put("energyLabel", energyLabel);
+		templates.put("noOffPower", noOffPower);
 		templates.put("repairability", repairability);
 		templates.put("durability", durability);
 		templates.put("spareParts", spareParts);
 		templates.put("softwareUpdates", softwareUpdates);
 		templates.put("warranty", warranty);
-		templates.put("priceBelow", priceBelow);
-		templates.put("priceAbove", priceAbove);
-		templates.put("priceNear", priceNear);
-		templates.put("advice", advice);
+		templates.put("price", price);
+		templates.put("priceSingle", priceSingle);
+		templates.put("priceUsed", priceUsed);
+		for (int i = 0; i < advice.size(); i++) {
+			templates.put("advice." + i, advice.get(i).toString());
+		}
 		return templates;
-	}
-
-	public String getPosition() {
-		return position;
-	}
-
-	public void setPosition(String position) {
-		this.position = position;
 	}
 
 	public String getStrengths() {
@@ -192,35 +204,67 @@ public class FactualSummaryTemplates {
 		this.warranty = warranty;
 	}
 
-	public String getPriceBelow() {
-		return priceBelow;
+	public Map<RankingSituation, String> getPosition() {
+		return position;
 	}
 
-	public void setPriceBelow(String priceBelow) {
-		this.priceBelow = priceBelow;
+	public void setPosition(Map<RankingSituation, String> position) {
+		this.position = position;
 	}
 
-	public String getPriceAbove() {
-		return priceAbove;
+	public String getMainWeakness() {
+		return mainWeakness;
 	}
 
-	public void setPriceAbove(String priceAbove) {
-		this.priceAbove = priceAbove;
+	public void setMainWeakness(String mainWeakness) {
+		this.mainWeakness = mainWeakness;
 	}
 
-	public String getPriceNear() {
-		return priceNear;
+	public String getAsset() {
+		return asset;
 	}
 
-	public void setPriceNear(String priceNear) {
-		this.priceNear = priceNear;
+	public void setAsset(String asset) {
+		this.asset = asset;
 	}
 
-	public String getAdvice() {
+	public String getNoOffPower() {
+		return noOffPower;
+	}
+
+	public void setNoOffPower(String noOffPower) {
+		this.noOffPower = noOffPower;
+	}
+
+	public String getPrice() {
+		return price;
+	}
+
+	public void setPrice(String price) {
+		this.price = price;
+	}
+
+	public String getPriceSingle() {
+		return priceSingle;
+	}
+
+	public void setPriceSingle(String priceSingle) {
+		this.priceSingle = priceSingle;
+	}
+
+	public String getPriceUsed() {
+		return priceUsed;
+	}
+
+	public void setPriceUsed(String priceUsed) {
+		this.priceUsed = priceUsed;
+	}
+
+	public List<FactualSummaryAdvice> getAdvice() {
 		return advice;
 	}
 
-	public void setAdvice(String advice) {
+	public void setAdvice(List<FactualSummaryAdvice> advice) {
 		this.advice = advice;
 	}
 }
