@@ -45,12 +45,19 @@
         class="product-alternatives__skeleton"
       />
       <template v-else>
-        <div v-if="alternatives.length" class="product-alternatives__grid">
+        <div
+          v-if="alternatives.length"
+          class="product-alternatives__grid"
+          :class="{
+            'product-alternatives__grid--four': alternatives.length === 4,
+          }"
+        >
           <CategoryProductCardGrid
             :products="alternatives"
             :popular-attributes="normalizedPopularAttributes"
             size="medium"
             variant="compact-tile"
+            :priority-count="0"
           />
         </div>
         <div
@@ -113,7 +120,7 @@ const props = defineProps({
   },
   maxResults: {
     type: Number,
-    default: 4,
+    default: 6,
   },
   subtitleParams: {
     type: Object as PropType<Record<string, string> | undefined>,
@@ -622,6 +629,8 @@ type AlternativesResult = {
 
 // Below this count, the default filters are relaxed (GOU-1215).
 const MIN_ALTERNATIVES = 3
+/** The only count with no even row, neither in 2, 3 nor 4 columns: 4 are shown (GOU-5109). */
+const UNEVEN_COUNT = 5
 
 const resolveClausesFor = (keys: string[]): Filter[] =>
   keys
@@ -683,7 +692,8 @@ const searchAlternatives = async (
   const products = pageData.filter(
     candidate => candidate.gtin !== props.product?.gtin
   )
-  return products.slice(0, props.maxResults)
+  const shown = products.slice(0, props.maxResults)
+  return shown.length === UNEVEN_COUNT ? shown.slice(0, -1) : shown
 }
 
 const logFetchError = (error: unknown) => {
@@ -869,6 +879,18 @@ const retryFetch = () => {
 .product-alternatives__grid {
   max-width: 100%;
   overflow: hidden;
+}
+
+/* Even rows on a wide screen: 3 columns, or 4 cards on a single row. Same column variable as
+   Vuetify, whose layer it wins over (unlayered). */
+@media (min-width: 1145px) {
+  .product-alternatives__grid :deep(.category-product-card-col) {
+    --v-col-size: 4;
+  }
+
+  .product-alternatives__grid--four :deep(.category-product-card-col) {
+    --v-col-size: 3;
+  }
 }
 
 .product-alternatives__skeleton {

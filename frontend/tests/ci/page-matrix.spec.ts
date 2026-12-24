@@ -188,7 +188,7 @@ const COVERAGE: Array<{
   {
     checks: ['alternativesFit'],
     paths: [PRODUCT_PATH],
-    viewports: [{ width: 360, height: 844 }, PHONE, DESKTOP],
+    viewports: [{ width: 360, height: 844 }, PHONE, DESKTOP, wide(1920)],
     states: ['no cookie, dark system'],
   },
   {

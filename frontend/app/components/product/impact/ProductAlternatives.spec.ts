@@ -23,6 +23,7 @@ vi.mock('~/components/category/products/CategoryProductCardGrid.vue', () => ({
       popularAttributes: Array,
       size: String,
       variant: String,
+      priorityCount: Number,
     },
     template:
       '<div class="category-product-card-grid-stub"><a v-for="item in products" :key="item.gtin" :href="item.fullSlug">{{ item.gtin }}</a></div>',
@@ -278,7 +279,7 @@ describe('ProductAlternatives', () => {
   it('asks for the best rated first and stays full without the current product', async () => {
     fetchMock.mockResolvedValue({
       products: {
-        data: [product.gtin, 1, 2, 3, 4].map(gtin => ({
+        data: [product.gtin, 1, 2, 3, 4, 5, 6].map(gtin => ({
           gtin,
           fullSlug: `/phones/${gtin}`,
         })),
@@ -292,14 +293,44 @@ describe('ProductAlternatives', () => {
     await flushPromises()
 
     expect(fetchMock.mock.calls[0]?.[1]?.body).toMatchObject({
-      pageSize: 5,
+      pageSize: 7,
       sort: { sorts: [{ field: 'scores.ECOSCORE.value', order: 'desc' }] },
     })
     expect(
       wrapper
         .findAll('.category-product-card-grid-stub a')
         .map(link => link.attributes('href'))
-    ).toEqual(['/phones/1', '/phones/2', '/phones/3', '/phones/4'])
+    ).toEqual([1, 2, 3, 4, 5, 6].map(gtin => `/phones/${gtin}`))
+    // Below the fold: a preload would compete with the image of the product (GOU-5109).
+    expect(
+      wrapper
+        .findComponent({ name: 'CategoryProductCardGridStub' })
+        .props('priorityCount')
+    ).toBe(0)
+  })
+
+  it('shows 4 of 5 alternatives, which no row width lays out evenly (GOU-5109)', async () => {
+    fetchMock.mockResolvedValue({
+      products: {
+        data: [1, 2, 3, 4, 5].map(gtin => ({
+          gtin,
+          fullSlug: `/phones/${gtin}`,
+        })),
+      },
+    })
+
+    const wrapper = await mountSuspended(ProductAlternatives, {
+      props: { product, verticalId: 'phones-five', popularAttributes },
+      global: { plugins: [i18n] },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('.category-product-card-grid-stub a')).toHaveLength(
+      4
+    )
+    expect(wrapper.find('.product-alternatives__grid--four').exists()).toBe(
+      true
+    )
   })
 
   // GOU-3778: ProductPage hydrates the section on scroll, once the app

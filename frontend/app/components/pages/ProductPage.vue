@@ -169,6 +169,12 @@
             />
           </section>
 
+          <ProductBuyingGuides
+            v-if="categoryDetail?.id"
+            class="product-page__section"
+            :vertical-id="categoryDetail.id"
+          />
+
           <section
             v-if="questionsEnabled && categoryDetail?.id"
             class="product-page__section d-flex justify-center"
@@ -178,16 +184,6 @@
               :vertical-id="categoryDetail.id"
               :product-name="productTitle"
               source="product"
-            />
-          </section>
-
-          <section class="product-page__section">
-            <ProductRelatedLinks
-              :products="relatedLinks.products"
-              :sub-category="relatedLinks.subCategory"
-              :vertical-home-url="verticalHomeUrl"
-              :vertical-title="normalizedVerticalTitle"
-              :guides="categoryDetail?.guides ?? []"
             />
           </section>
 
@@ -343,8 +339,8 @@ import { useI18n } from 'vue-i18n'
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { formatBrandModelTitle, humanizeSlug } from '~/utils/_product-title'
 import { resolveProductTitle } from '~/utils/_product-title-resolver'
-import ProductRelatedLinks from '~/components/product/ProductRelatedLinks.vue'
-import { useProductRelatedLinks } from '~/composables/product/useProductRelatedLinks'
+import ProductBuyingGuides from '~/components/product/ProductBuyingGuides.vue'
+import { findProductSubCategory } from '~/utils/_product-sub-category'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
@@ -721,9 +717,6 @@ const { data: aggregationsData } = await useAsyncData<
 
 const aggregations = computed(() => aggregationsData.value ?? {})
 
-// Crawlable internal links (sub-category, sibling products, guides), resolved during SSR.
-const relatedLinks = await useProductRelatedLinks(product, categoryDetail)
-
 const productTitle = computed(() => {
   const rawSlug = product.value?.slug ?? ''
   const normalizedSlug = rawSlug.trim()
@@ -967,15 +960,20 @@ const productBreadcrumbs = computed<ProductHeroBreadcrumb[]>(() => {
 
   const homeUrl = verticalHomeUrl.value
   if (homeUrl) {
-    crumbs.push({
-      title: verticalTitle.value || homeUrl,
-      link: homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`,
-    })
-  }
+    const homePath = homeUrl.startsWith('/') ? homeUrl : `/${homeUrl}`
+    crumbs.push({ title: verticalTitle.value || homeUrl, link: homePath })
 
-  const subCategory = relatedLinks.value.subCategory
-  if (subCategory) {
-    crumbs.push({ title: subCategory.title, link: subCategory.href })
+    // Computed from the loaded attributes, without any search (GOU-5106).
+    const subCategory = findProductSubCategory(
+      categoryDetail.value.subCategories,
+      product.value?.attributes?.indexedAttributes
+    )
+    if (subCategory) {
+      crumbs.push({
+        title: subCategory.h1Title?.trim() || subCategory.slug,
+        link: `${homePath.replace(/\/+$/u, '')}/${subCategory.slug.trim()}`,
+      })
+    }
   }
 
   return crumbs

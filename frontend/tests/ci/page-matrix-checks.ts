@@ -247,7 +247,7 @@ const alternatives = async ({ page }: Visit) => {
 
 /**
  * Each alternative card stays inside its frame (GOU-5010): a grid sized by its content was wider than the frame on a
- * phone, and `overflow: hidden` cut both sides without widening the page.
+ * phone, and `overflow: hidden` cut both sides without widening the page. No row is left with fewer cards.
  */
 const alternativesFit = async ({ page }: Visit) => {
   const frame = page.locator('.product-alternatives__grid')
@@ -267,6 +267,17 @@ const alternativesFit = async ({ page }: Visit) => {
       })
     )
     .toEqual([])
+  // The 6 products of the stub, every row full (GOU-5109).
+  const rows = await frame.evaluate(element => {
+    const tops = [
+      ...element.querySelectorAll('.category-product-card-col'),
+    ].map(card => (card as HTMLElement).offsetTop)
+    return [...new Set(tops)].map(
+      top => tops.filter(other => other === top).length
+    )
+  })
+  expect(rows.reduce((total, row) => total + row, 0)).toBe(6)
+  expect(new Set(rows).size, `cards per row: ${rows}`).toBe(1)
 }
 
 // Scope attributes (`data-v-…`) of the scoped styles that apply to an element.
@@ -1386,7 +1397,7 @@ export const CHECKS = {
     run: alternatives,
   },
   alternativesFit: {
-    title: 'alternative cards inside their frame',
+    title: 'alternative cards inside their frame, in full rows',
     run: alternativesFit,
   },
   darkSystemHydration: {
