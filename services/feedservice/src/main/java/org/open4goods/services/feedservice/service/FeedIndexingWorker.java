@@ -144,7 +144,9 @@ public class FeedIndexingWorker implements Runnable {
 	        "nom usuel du produit",
 	        "Nom",
 	        "Désignation",
-	        "designation");
+	        "designation",
+	        // Shopify export without a usual name column: SEO title of the product, empty on some rows (GOU-5020)
+	        "Metafield: title_tag [string]");
 
 	private static final List<String> DEFAULT_PRICE_COLUMNS = List.of(
 	        "price",
