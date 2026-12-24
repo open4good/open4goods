@@ -357,12 +357,11 @@ const homeCategories = async ({ page, theme }: Visit) => {
 // Dark A complete (docs/design/mode-sombre.md, choices 2 and 4, GOU-3893)
 
 // Light surfaces kept on purpose: the action colour (couleurs.md rule 2), the white frame of product photos
-// (mockup `carte-produit.html`), energy classes, note pastilles and score bars, the active chip on the gradient
+// (mockup `carte-produit.html`), note pastilles and score bars, the active chip on the gradient
 // (couleurs.md § 4.2) and loaders.
 const KEPT_LIGHT = [
   '.product-card__media-wrapper',
   '.product-gallery-wrapper',
-  '.energy-class-arrow',
   '.impact-score-note__dot',
   '.impact-score-panel__fill',
   '.page-banner__chip',

@@ -153,7 +153,7 @@ describe('ImpactScoreNote', () => {
       'Mieux classé que 64 % des caves à vin notées par Nudger.'
     )
     expect(wrapper.attributes('aria-label')).toBe(
-      'ImpactScore 15,1 sur 20. Moitié haute : mieux que 64 % des caves à vin notées.'
+      'ImpactScore 15,1 sur 20. Moitié haute. Mieux classé que 64 % des caves à vin notées par Nudger.'
     )
   })
 
@@ -169,6 +169,70 @@ describe('ImpactScoreNote', () => {
     expect(wrapper.find('.impact-score-note__frame').text()).toBe(
       'Parmi les 10 % les moins bien classés des téléviseurs notés.'
     )
+    expect(wrapper.attributes('aria-label')).toBe(
+      'ImpactScore 10 sur 20. Bas du classement. Parmi les 10 % les moins bien classés des téléviseurs notés.'
+    )
+  })
+
+  it.each([
+    ['tv', 1, 100, 'Le mieux classé des 2 112 téléviseurs notés par Nudger.'],
+    [
+      'wine-cooler',
+      1,
+      100,
+      'La mieux classée des 2 112 caves à vin notées par Nudger.',
+    ],
+    [
+      'smartphones',
+      1,
+      99,
+      'Premier ex æquo sur 2 112 smartphones notés par Nudger.',
+    ],
+    [
+      'wine-cooler',
+      1,
+      99,
+      'Première ex æquo sur 2 112 caves à vin notées par Nudger.',
+    ],
+    ['tv', 2, 99, 'Mieux classé que 99 % des téléviseurs notés par Nudger.'],
+  ])(
+    'says the rank of %s in position %i, better than %i %%, to everyone',
+    (verticalId, position, betterThanPercent, sentence) => {
+      const wrapper = mountNote({
+        score: 17,
+        level: 'excellent',
+        verticalId,
+        position,
+        ratedCount: 2112,
+        betterThanPercent,
+        size: 'header',
+      })
+      const plain = (text?: string) => text?.replace(/\s/g, ' ')
+
+      expect(plain(wrapper.find('.impact-score-note__frame').text())).toBe(
+        sentence
+      )
+      expect(plain(wrapper.attributes('aria-label'))).toBe(
+        `ImpactScore 17 sur 20. Top 10 %. ${sentence}`
+      )
+    }
+  )
+
+  it.each(['list', 'card'])('ignores the position in the %s size', size => {
+    const wrapper = mountNote({
+      score: 17,
+      level: 'excellent',
+      verticalId: 'tv',
+      position: 1,
+      ratedCount: 2112,
+      betterThanPercent: 100,
+      size,
+    })
+
+    expect(wrapper.find('.impact-score-note__frame').exists()).toBe(false)
+    expect(wrapper.attributes('aria-label')).toBe(
+      'ImpactScore 17 sur 20. Top 10 % : mieux que 100 % des téléviseurs notés.'
+    )
   })
 
   it('names every vertical of the YAML in both locales', () => {
@@ -179,10 +243,11 @@ describe('ImpactScoreNote', () => {
     expect(verticals.length).toBeGreaterThan(0)
     for (const messages of [frFR, enUS]) {
       const categories = messages.components.impactScoreNote
-        .categories as Record<string, { name: string; rated: string }>
+        .categories as Record<string, Record<string, string>>
       for (const vertical of verticals) {
-        expect(categories[vertical]?.name, vertical).toBeTruthy()
-        expect(categories[vertical]?.rated, vertical).toBeTruthy()
+        for (const key of ['name', 'rated', 'first', 'tiedFirst']) {
+          expect(categories[vertical]?.[key], `${vertical}.${key}`).toBeTruthy()
+        }
       }
     }
   })
