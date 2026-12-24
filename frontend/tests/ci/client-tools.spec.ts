@@ -32,6 +32,11 @@ test('an unsafe $fetch of the app carries the CSRF token', async ({ page }) => {
     .first()
     .click()
 
+  // The first question of the category, not the last steps: they come with its detail, that the list leaves out.
+  await expect(
+    page.locator('#home-assistant').getByRole('heading', { level: 2 }).last()
+  ).toHaveText('Budget')
+
   const response = await posted
   expect(response.status()).toBe(200)
   expect(await response.request().headerValue('x-csrf-token')).toBeTruthy()

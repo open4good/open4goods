@@ -305,6 +305,7 @@
         "title": "Prix, impact et fiabilité sur une seule page",
         "imageAlt": "Fiche produit du CROSSCALL CORE-X5 sur Nudger : verdict, impact parmi les mieux classés ; ImpactScore de 17,6 sur 20, mieux que 99 % des smartphones notés ; classe énergie A.",
         "timeDescription": "Nous comparons les données pour vous.",
+        "planetDescription": "Comparez les produits sur leur impact, pas seulement sur leur prix.",
         "trustTitle": "Indépendant",
         "trustDescription": "Code et données ouverts, classement sans lien avec l'affiliation."
       },
@@ -3896,6 +3897,7 @@
       "seeAll": "Voir toutes les recommandations",
       "previous": "Précédent",
       "next": "Suivant",
+      "retry": "Réessayer",
       "advancedSearch": "Recherche avancée",
       "viewCategoryResults": "Ouvrir {category} avec vos filtres"
     },
@@ -3910,9 +3912,12 @@
     },
     "steps": {
       "category": {
-        "title": "Impact Score : étape par étape.",
+        "title": "ImpactScore : étape par étape.",
         "subtitle": "Trouvez le produit idéal qui correspond à votre budget et vos valeurs",
-        "step": "Étape {step}"
+        "step": "Étape {step}",
+        "loading": "Chargement des questions",
+        "errorTitle": "Chargement impossible",
+        "error": "Les questions de cette catégorie n'ont pas pu se charger."
       },
       "condition": {
         "title": "Neuf ou occasion ?",
@@ -3924,7 +3929,7 @@
         }
       },
       "scores": {
-        "title": "Critères Impact Score",
+        "title": "Critères ImpactScore",
         "subtitle": ""
       },
       "recommendations": {

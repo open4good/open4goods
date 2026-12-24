@@ -300,7 +300,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/not-found-page.spec.ts` (GOU-3463) opens an unknown URL and fails unless it answers 404
   with the French title, the search form and links to the categories, without "Server Error".
 - `tests/ci/client-tools.spec.ts` (GOU-4843) fails when a bare `$fetch` of the app posts without its CSRF token, when
-  the assistant of the home page loads before its section is reached (GOU-4982), when the service worker leaves its
+  the assistant of the home page loads before its section is reached or skips the questions of the category, which
+  come with its detail and not with the list (GOU-4982), when the service worker leaves its
   precache empty, when a navigation without network does not show the offline page (`server/routes/offline.get.ts`) with
   its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a

@@ -364,7 +364,13 @@ const solutionBenefits = computed(() => [
   {
     icon: 'mdi-leaf',
     label: String(t('home.solution.benefits.planet.title')),
-    description: String(t('home.solution.benefits.planet.description')),
+    description: String(
+      t(
+        homeV2Enabled
+          ? 'home.solution.v2.planetDescription'
+          : 'home.solution.benefits.planet.description'
+      )
+    ),
   },
   {
     icon: 'mdi-shield-check-outline',
