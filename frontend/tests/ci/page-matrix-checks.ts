@@ -226,6 +226,30 @@ const alternatives = async ({ page }: Visit) => {
   await expectAlternativesTheme(page, 'dark')
 }
 
+/**
+ * Each alternative card stays inside its frame (GOU-5010): a grid sized by its content was wider than the frame on a
+ * phone, and `overflow: hidden` cut both sides without widening the page.
+ */
+const alternativesFit = async ({ page }: Visit) => {
+  const frame = page.locator('.product-alternatives__grid')
+  await frame.scrollIntoViewIfNeeded()
+  await expect(frame.locator('.product-card').first()).toBeVisible()
+  await expect
+    .poll(() =>
+      frame.evaluate(element => {
+        const { left, right } = element.getBoundingClientRect()
+        return [...element.querySelectorAll('.product-card')]
+          .map(card => card.getBoundingClientRect())
+          .filter(card => card.left < left - 0.5 || card.right > right + 0.5)
+          .map(
+            card =>
+              `card ${Math.round(card.left)}-${Math.round(card.right)}, frame ${Math.round(left)}-${Math.round(right)}`
+          )
+      })
+    )
+    .toEqual([])
+}
+
 // Scope attributes (`data-v-…`) of the scoped styles that apply to an element.
 const scopeIds = (page: Page, selector: string) =>
   page
@@ -1242,6 +1266,10 @@ export const CHECKS = {
   alternatives: {
     title: 'alternatives hydrated on scroll are dark',
     run: alternatives,
+  },
+  alternativesFit: {
+    title: 'alternative cards inside their frame',
+    run: alternativesFit,
   },
   darkSystemHydration: {
     title: 'no light theme left once scrolled, no text under AA',

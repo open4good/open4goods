@@ -867,8 +867,6 @@ const retryFetch = () => {
 }
 
 .product-alternatives__grid {
-  display: flex;
-  justify-content: center;
   max-width: 100%;
   overflow: hidden;
 }
