@@ -121,7 +121,7 @@
     {
       "name": "product-index.vertical-indexes",
       "type": "java.util.List<java.lang.String>",
-      "description": "Verticals whose sitemap reads their own index products-v-<id> (ADR 0026, lot 4a), comma-separated; empty by default: the sitemap reads the global index. Must equal the api value, which creates the indexes."
+      "description": "Verticals whose sitemap reads their own index products-v-<id> (ADR 0026, lot 4a), comma-separated; empty: the sitemap reads the global index. application.yml lists every configured vertical. Must equal the api value, which creates the indexes."
     }
   ],
   "hints": []

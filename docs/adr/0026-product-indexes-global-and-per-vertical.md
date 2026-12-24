@@ -272,3 +272,9 @@ Each lot is an issue under GOU-4590 with the usual gates; production follows the
 - 2026-12-23 (GOU-4938): `GlobalReindexService` refuses the reindex (ERROR, nothing created) while a configured vertical
   is missing from `product-index.vertical-indexes`: its filters and sorts on scores would break at the switch. The
   runbook holds the figures of the beta run (GOU-4781).
+- 2026-12-24 (GOU-4937): `product-index.vertical-indexes` lists every configured vertical in the `application.yml` of
+  `api`, `front-api` and `ui`, no longer in their `application-beta.yml`: lots 3 to 5 are active in production from the
+  release that holds this change, the condition of section 6. A parity test fails when the three lists differ or when
+  a configured vertical is missing. The `api` keeps an empty list in its `dev` and `local` profiles.
+  `ProductIndexMappingRunner` now runs before the vertical index manager: the first copies last tens of minutes in
+  production and must not delay the mapping of a field added by the same release.

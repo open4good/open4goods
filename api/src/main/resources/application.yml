@@ -153,6 +153,13 @@ impactscore:
   brand-reliability-verticals: ""
   brand-reliability-excluded-brands: PROLINE
 
+# Verticals with their own products index products-v-<id> (ADR 0026, GOU-4937): every configured vertical, enabled or
+# not, in every deployed environment. At startup the api creates each missing index, copies the vertical from the
+# global index, then writes it with every product of the vertical. The front-api and ui application.yml hold the same
+# list (BrandCriteriaVerticalsParityTest of front-api); a new vertical is added to the three files in its own PR.
+product-index:
+  vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+
 # EPREL matching precision rules (GOU-3278); set a switch to false to turn its rule off without a revert.
 eprel-matching:
   # A whole-word containment (evidence score 1) needs a product model of at least 7 compact characters.
