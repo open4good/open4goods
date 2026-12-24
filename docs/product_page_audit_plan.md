@@ -411,7 +411,8 @@ replaces WP5 as a whole:
   offer no dearer, size in the band of the MCP `find_better_alternatives` tool,
   equal and known installation type, criteria at least as complete, not a
   variant of the same model. Without one of these facts there is no card.
-  Fridges show none until `INSTALLATION_TYPE` is filled for them.
+  The matrix of the category must list each compared attribute
+  (`_hero-alternative.spec.ts` checks it).
 - `ProductSectionBar` (sticky tabs, with the best price once the hero is passed)
   and `ProductMobileBuyBar` replace `ProductSummaryNavigation` and
   `ProductStickyPriceBanner`. Placements: see `frontend/docs/analytics-events.md`.
