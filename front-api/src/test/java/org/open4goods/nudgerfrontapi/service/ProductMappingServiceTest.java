@@ -536,6 +536,33 @@ class ProductMappingServiceTest {
     }
 
     @Test
+    void anotherEditionNeverShowsAFrenchOfferName() throws Exception {
+        String offer = "Batterie de rechange 3000 mAh";
+        Product named = brandModelProduct(5901247000005L, null, offer);
+        named.setOfferNames(Set.of(offer));
+        // Neither brand nor model: the French site shows the offer name, the others the GTIN
+        Product unnamed = new Product(5901247000006L);
+        unnamed.setOfferNames(Set.of(offer));
+        unnamed.setPrice(named.getPrice());
+        unnamed.setNames(new ProductTexts());
+        when(repository.getByIdWithoutEmbedding(named.getId())).thenReturn(named);
+        when(repository.getByIdWithoutEmbedding(unnamed.getId())).thenReturn(unnamed);
+        Set<String> facets = Set.of("base", "identity", "names");
+
+        ProductDto austrian = service.getProduct(named.getId(), facets, Edition.DE_AT);
+        ProductDto austrianUnnamed = service.getProduct(unnamed.getId(), facets, Edition.DE_AT);
+        ProductDto frenchUnnamed = service.getProduct(unnamed.getId(), facets, Edition.FR_FR);
+
+        assertThat(austrian.names().displayName()).isEqualTo("SAMSUNG BN5901247A-1");
+        assertThat(austrian.base().bestName()).isEqualTo("SAMSUNG BN5901247A-1");
+        assertThat(austrianUnnamed.names().displayName()).isEqualTo("5901247000006");
+        assertThat(austrianUnnamed.base().bestName()).isEqualTo("5901247000006");
+        assertThat(austrianUnnamed.toString()).doesNotContain("Batterie");
+        assertThat(frenchUnnamed.names().displayName()).isEqualTo(offer);
+        assertThat(frenchUnnamed.base().bestName()).isEqualTo(offer);
+    }
+
+    @Test
     void displayNameTruncatesLongOfferName() throws Exception {
         long gtin = 5901247000002L;
         when(repository.getByIdWithoutEmbedding(gtin)).thenReturn(

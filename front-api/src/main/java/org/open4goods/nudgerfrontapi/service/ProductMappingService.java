@@ -565,13 +565,13 @@ public class ProductMappingService {
         return new ProductNamesDto(
                 commercialLabel != null ? commercialLabel : resolveDisplayName(product, edition),
                 commercialLabel != null ? commercialLabel
-                        : safeCanonicalName(product, edition.localise(product.getNames().getCardName())),
+                        : safeCanonicalName(product, edition, edition.localise(product.getNames().getCardName())),
                 pageTitleLabel != null ? pageTitleLabel
                         : productSeoMetaService.withColorSuffix(product, vConfig, edition,
                                 productSeoMetaService.stripManufacturerReference(
-                                        safeCanonicalName(product, edition.localise(product.getNames().getPageTitle())),
+                                        safeCanonicalName(product, edition, edition.localise(product.getNames().getPageTitle())),
                                         product)),
-                safeCanonicalName(product, edition.localise(product.getNames().getSeoName())),
+                safeCanonicalName(product, edition, edition.localise(product.getNames().getSeoName())),
                 productSeoMetaService.buildMetaTitle(product, seoName, vConfig, edition),
                 metaDescription != null ? metaDescription
                         : edition.localise(product.getNames().getMetaDescription()),
@@ -582,11 +582,12 @@ public class ProductMappingService {
 
     /**
      * Resolve the display name. A product without vertical whose name falls back to brand and model (or the GTIN)
-     * takes the name of its best offer instead, cleaned and truncated; otherwise the name is unchanged.
+     * takes the name of its best offer instead, cleaned and truncated; otherwise the name is unchanged. Only the default
+     * edition does so: the offer names of the catalogue are in French.
      */
     private String resolveDisplayName(Product product, Edition edition) {
-        String name = safeCanonicalName(product, edition.localise(product.getNames().getDisplayName()));
-        if (StringUtils.hasText(product.getVertical())) {
+        String name = safeCanonicalName(product, edition, edition.localise(product.getNames().getDisplayName()));
+        if (edition != Edition.DEFAULT || StringUtils.hasText(product.getVertical())) {
             return name;
         }
         String fallback = (product.brand() == null ? "" : product.brand().trim()) + " "
@@ -650,17 +651,17 @@ public class ProductMappingService {
             return null;
         }
 
-        String resolved = safeCanonicalName(product, edition.localise(names.getSeoName()));
+        String resolved = safeCanonicalName(product, edition, edition.localise(names.getSeoName()));
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        resolved = safeCanonicalName(product, edition.localise(names.getPageTitle()));
+        resolved = safeCanonicalName(product, edition, edition.localise(names.getPageTitle()));
         if (StringUtils.hasText(resolved)) {
             return resolved;
         }
 
-        return safeCanonicalName(product, resolvePreferredName(names, edition));
+        return safeCanonicalName(product, edition, resolvePreferredName(names, edition));
     }
 
     /**
@@ -668,14 +669,24 @@ public class ProductMappingService {
      * and generic vertical labels.
      *
      * @param product product identity used by the resolver
+     * @param edition edition of the site
      * @param candidate candidate name
      * @return safe candidate or resolver fallback
      */
-    private String safeCanonicalName(Product product, String candidate) {
+    private String safeCanonicalName(Product product, Edition edition, String candidate) {
         if (ProductNameResolver.isSafeProductName(candidate, product)) {
             return candidate;
         }
-        return ProductNameResolver.resolve(product, null);
+        return neutralName(product, edition);
+    }
+
+    /**
+     * Name of a product without text in the edition. The merchants of the catalogue write the offer names in French: no
+     * other edition falls back to them.
+     */
+    private static String neutralName(Product product, Edition edition) {
+        return edition == Edition.DEFAULT ? ProductNameResolver.resolve(product, null)
+                : ProductNameResolver.resolveWithoutOffers(product);
     }
 
     /**
@@ -696,7 +707,7 @@ public class ProductMappingService {
             return resolved;
         }
 
-        return ProductNameResolver.resolve(product, null);
+        return neutralName(product, edition);
     }
 
     /**
