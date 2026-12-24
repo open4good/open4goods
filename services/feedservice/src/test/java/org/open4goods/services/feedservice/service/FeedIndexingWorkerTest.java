@@ -129,11 +129,14 @@ class FeedIndexingWorkerTest {
                 out.write(body);
             }
         });
-        // A Shopify product export: a priced row, then a row without price holding a 10 kB cell
+        // A Shopify product export: a priced row, a row without price holding a 10 kB cell, then a priced row whose
+        // title_tag is empty while its multi-line neighbour is filled
         server.createContext("/shopify/", exchange -> {
-            byte[] body = ("ID,Handle,URL,Variant SKU,Variant Barcode,Variant Price,Variant Compare At Price,Metafield: details.large [string]\n"
-                    + "1,parasol,https://shop.example/parasol,222722,3760313249233,1079.90,1299.90,Parasol\n"
-                    + "2,table,https://shop.example/table,222723,3701741538728,,," + "x".repeat(10_000) + "\n")
+            byte[] body = ("ID,Handle,URL,Variant SKU,Variant Barcode,Variant Price,Variant Compare At Price,Metafield: details.large [string],"
+                    + "Metafield: title_tag [multi_line_text_field],Metafield: title_tag [string]\n"
+                    + "1,parasol,https://shop.example/parasol,222722,3760313249233,1079.90,1299.90,Parasol,Texte voisin,Parasol déporté 3 x 4 m\n"
+                    + "2,table,https://shop.example/table,222723,3701741538728,,," + "x".repeat(10_000) + ",,\n"
+                    + "3,banc,https://shop.example/banc,222724,3701741507403,89.90,,Banc,Texte voisin,\n")
                     .getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
@@ -405,9 +408,11 @@ class FeedIndexingWorkerTest {
      * GOU-4853: a Shopify export gives its price in {@code Variant Price}, in the datasource currency as it has no
      * currency column, and its GTIN in {@code Variant Barcode}, without which the offer joins no product. A row
      * without price is still reported, in a bounded message without the row values.
+     * GOU-5020: its name comes from {@code Metafield: title_tag [string]}; an empty cell leaves a valid offer without
+     * name, neither {@code Handle} nor the multi-line column of the same metafield replaces it.
      */
     @Test
-    void shopifyExportGivesPriceAndGtinAndReportsARowWithoutPriceBriefly() throws Exception {
+    void shopifyExportGivesPriceGtinAndNameAndReportsARowWithoutPriceBriefly() throws Exception {
         when(csvService.detectSchema(any(File.class), any(Charset.class)))
                 .thenReturn(CsvSchema.emptySchema().withHeader().withColumnSeparator(','));
         DataFragmentIndexer indexer = mock(DataFragmentIndexer.class);
@@ -417,17 +422,38 @@ class FeedIndexingWorkerTest {
         newWorker(indexer).fetch(ds);
 
         ArgumentCaptor<DataFragment> fragments = ArgumentCaptor.forClass(DataFragment.class);
-        verify(indexer, org.mockito.Mockito.times(2)).index(fragments.capture(), anyString());
+        verify(indexer, org.mockito.Mockito.times(3)).index(fragments.capture(), anyString());
         DataFragment priced = fragments.getAllValues().get(0);
         assertThat(priced.getPrice().getPrice()).isEqualTo(1079.90);
         assertThat(priced.getPrice().getCurrency()).isEqualTo(Currency.EUR);
         assertThat(priced.getUrl()).isEqualTo("https://shop.example/parasol");
         assertThat(priced.gtin()).isEqualTo("3760313249233");
+        assertThat(priced.getNames()).containsExactly("Parasol déporté 3 x 4 m");
         assertThat(fragments.getAllValues().get(1).getPrice()).isNull();
+        DataFragment unnamed = fragments.getAllValues().get(2);
+        assertThat(unnamed.getNames()).isEmpty();
+        assertThat(unnamed.getPrice().getPrice()).isEqualTo(89.90);
+        assertThat(unnamed.gtin()).isEqualTo("3701741507403");
         assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
                 .filteredOn(message -> message.startsWith("No price extracted"))
                 .singleElement().satisfies(message -> assertThat(message)
                         .contains("Variant Price").doesNotContain("xxxx").hasSizeLessThan(1000));
+    }
+
+    /**
+     * GOU-5020: the metafield is the last name column, a feed that already names its offers keeps its names.
+     */
+    @Test
+    void titleTagNeverReplacesAnotherNameColumn() throws Exception {
+        Map<String, String> row = new LinkedHashMap<>(Map.of("Metafield: title_tag [string]", "Titre SEO", "designation", "Banc",
+                "URL", "https://shop.example/banc", "Variant Price", "89.90"));
+        DataSourceProperties ds = datasource("https://shop.example/feed.csv");
+        ds.getCsvDatasource().setCurrency(Currency.EUR);
+
+        DataFragment fragment = newWorker().parseCsvLine(ds, row, "shop.yml",
+                (Logger) LoggerFactory.getLogger("feed-indexing-worker-test"), "feed");
+
+        assertThat(fragment.getNames()).containsExactly("Banc");
     }
 
     /**

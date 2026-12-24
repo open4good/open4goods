@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Products indexes (ADR 0026). {@code product-index.vertical-indexes} lists the verticals that have their own index,
- * empty by default: no vertical index is created or written.
+ * every configured vertical in application.yml; empty: no vertical index is created or written.
  */
 @ConfigurationProperties(prefix = "product-index")
 public class ProductIndexProperties {

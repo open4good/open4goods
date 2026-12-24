@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,9 +23,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.open4goods.api.services.ProductIndexMappingRunner.Action;
+import org.open4goods.api.services.productindex.VerticalIndexManager;
 import org.open4goods.model.product.Product;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexInformation;
@@ -224,6 +228,18 @@ class ProductIndexMappingRunnerTest {
         assertThat(events(Level.INFO)).extracting(ILoggingEvent::getFormattedMessage)
                 .contains("Products index mapping: scores and attributes.indexed stay dynamic, verticals [oven] have no"
                         + " index of their own (product-index.vertical-indexes)");
+    }
+
+    /** GOU-4937: the copies of the vertical indexes never delay the mapping of a field added by the release. */
+    @Test
+    void runsBeforeTheCopiesOfTheVerticalIndexes() {
+        VerticalIndexManager copies = new VerticalIndexManager(operations, null, null, null, List.of(),
+                Clock.systemUTC());
+        List<ApplicationRunner> runners = new ArrayList<>(List.of(copies, runner));
+
+        AnnotationAwareOrderComparator.sort(runners); // as SpringApplication does before it calls them
+
+        assertThat(runners).containsExactly(runner, copies);
     }
 
     private static List<IndexInformation> information(int totalFieldsLimit) {
