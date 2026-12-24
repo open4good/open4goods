@@ -38,6 +38,7 @@ import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.NudgeToolConfig;
 import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
+import org.open4goods.model.vertical.RefineGroup;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.VerticalSubset;
@@ -1091,6 +1092,7 @@ public class VerticalsConfigService {
 				mergeStringSet(defaults.getRequiredAttributes(), config.getRequiredAttributes()));
 		config.setBrandsAlias(mergeMap(defaults.getBrandsAlias(), config.getBrandsAlias()));
 		config.setSubsets(mergeByKey(defaults.getSubsets(), config.getSubsets(), VerticalSubset::getId));
+		config.setRefineGroups(resolveRefineGroups(defaults.getRefineGroups(), config.getRefineGroups()));
 		// Aggregation configuration (e.g. the global Impact Score scale) is inherited from the
 		// defaults; a vertical may still override a specific field key.
 		config.setAggregationConfiguration(
@@ -1119,6 +1121,21 @@ public class VerticalsConfigService {
 			nudgeToolConfig.setSubsetGroups(mergeByKey(defaultNudgeToolConfig.getSubsetGroups(),
 					nudgeToolConfig.getSubsetGroups(), NudgeToolSubsetGroup::getId));
 		}
+	}
+
+	/**
+	 * Replaces the groups declared by their id alone with the default group of this id. The order is the one of the
+	 * vertical. An id unknown to the defaults stays as is: {@code RefineGroupsTest} refuses it.
+	 */
+	private static List<RefineGroup> resolveRefineGroups(List<RefineGroup> defaults, List<RefineGroup> groups) {
+		if (defaults == null || groups == null) {
+			return groups;
+		}
+		return groups.stream()
+				.map(group -> !group.isReference() ? group
+						: defaults.stream().filter(byDefault -> Objects.equals(byDefault.id(), group.id())).findFirst()
+								.orElse(group))
+				.toList();
 	}
 
 	private static <T> List<T> mergeByKey(List<T> defaults, List<T> overrides, Function<T, String> keyExtractor) {

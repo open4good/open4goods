@@ -3,8 +3,10 @@ package org.open4goods.nudgerfrontapi.dto.search;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 
@@ -25,6 +27,20 @@ public record FilterRequestDto(
         List<Filter> filters,
         @Schema(description = "Collection of filter groups combined with AND. Each group can mix mandatory (must) and optional (should) clauses.")
         List<FilterGroup> filterGroups) {
+
+    /**
+     * Every clause of the request: the top-level filters, then the {@code must} and {@code should} of each group.
+     *
+     * @return the clauses, a {@code null} entry of a list included
+     */
+    public Stream<Filter> clauses() {
+        return Stream.concat(stream(filters), stream(filterGroups).filter(Objects::nonNull)
+                .flatMap(group -> Stream.concat(stream(group.must()), stream(group.should()))));
+    }
+
+    private static <T> Stream<T> stream(List<T> values) {
+        return values == null ? Stream.empty() : values.stream();
+    }
 
     /**
      * Groups filter clauses to preserve AND combinations before joining groups

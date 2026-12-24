@@ -25,6 +25,10 @@ reference-datasets:
 # the beta proof (on, off, on again). Location stays the application.yml value.
 eprel-matching:
   curated-matches: true
+  # GOU-5134: the Cecotec reference read in the GTIN (GOU-5071) applied by the batch in beta first. Prod stays the
+  # application.yml value until the beta proof (own PR). Rollback: remove this line, then the next batch removes these
+  # matches and their models.
+  gtin-references: true
 
 # GOU-4183: the re-aggregation of the products without vertical holding an excluded brand (GOU-4179) runs in beta
 # first; prod by its own PR after the beta proof. The bound stays the application.yml value.

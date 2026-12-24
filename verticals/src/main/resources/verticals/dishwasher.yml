@@ -156,18 +156,28 @@ i18n:
         HIGH: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle fait mieux que {percent} des {count} modèles notés | Ce lave-vaisselle se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
         MIDDLE: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle se situe au milieu du classement, devant {percent} des {count} modèles notés | Ce lave-vaisselle obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle est dans le bas du classement : {percent} des {count} modèles notés font mieux | Ce lave-vaisselle obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
-        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle figure parmi les {last} moins bien notés sur {count} modèles | Ce lave-vaisselle fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle figure parmi les {last} modèles les moins bien notés sur {count} | Ce lave-vaisselle fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, ce lave-vaisselle arrive dernier[[ {tied}]] sur {count} modèles notés | Ce lave-vaisselle occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
-      strengths: "||À l'avantage de ce lave-vaisselle face aux autres modèles : | Ce lave-vaisselle se distingue des autres modèles sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
-      weakness: "||Son point faible face aux autres lave-vaisselle : | Point à surveiller avant de choisir ce modèle : | Ce modèle reste en retrait des autres lave-vaisselle sur | Point faible relevé pour ce lave-vaisselle :|| {criteria}."
-      mainWeakness: "||Point faible relevé pour ce lave-vaisselle : {label}, à {value}[[ contre {average} en moyenne]] | Ce lave-vaisselle pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      asset: "||Ce lave-vaisselle a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, ce lave-vaisselle se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des lave-vaisselle étant de {average}||"
-      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
+      # One sentence per criterion, in everyday words, whole and naming the product (GOU-5108).
+      criteria:
+        NOISE_LEVEL:
+          strong: "||ce lave-vaisselle est plus silencieux que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, ce lave-vaisselle fait peu de bruit||"
+          weak: "||ce lave-vaisselle est plus bruyant que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, ce lave-vaisselle fait plus de bruit que les autres||"
+        POWER_CONSUMPTION_OFF:
+          strong: "||ce lave-vaisselle consomme peu à l'arrêt : {value} contre {average} en moyenne | à l'arrêt, ce lave-vaisselle consomme moins que la moyenne : {value} contre {average}||"
+          weak: "||ce lave-vaisselle consomme plus que la moyenne à l'arrêt : {value} contre {average} | même à l'arrêt, ce lave-vaisselle consomme {value}, contre {average} en moyenne||"
+        POWER_CONSUMPTION_STANDBY:
+          strong: "||ce lave-vaisselle consomme peu en veille : {value} contre {average} en moyenne | en veille, ce lave-vaisselle consomme moins que la moyenne : {value} contre {average}||"
+          weak: "||ce lave-vaisselle consomme plus que la moyenne en veille : {value} contre {average} | en veille, ce lave-vaisselle consomme {value}, contre {average} en moyenne||"
+          zero: "||ce lave-vaisselle ne consomme rien en veille | en veille, ce lave-vaisselle ne consomme rien, contre {average} en moyenne||"
+        WATER_CONSUMPTION:
+          strong: "||ce lave-vaisselle utilise moins d'eau que la moyenne : {value} contre {average} | côté eau, ce lave-vaisselle se contente de {value}, contre {average} en moyenne||"
+          weak: "||ce lave-vaisselle utilise plus d'eau que la moyenne : {value} contre {average} | côté eau, ce lave-vaisselle demande {value}, contre {average} en moyenne||"
+      contrast: "||En revanche, | À l'inverse,|| {fact}"
       noOffPower: "||Ce lave-vaisselle ne consomme rien à l'arrêt[[ et {watts} en marche]] | À l'arrêt, ce lave-vaisselle ne consomme pas d'électricité[[, contre {watts} en marche]]||."
-      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, ce lave-vaisselle est classé {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
+      energyLabel: "||Ce lave-vaisselle est classé {energyClass} sur l'étiquette énergie[[, pour une consommation de {consumption}]] | L'étiquette énergie de ce lave-vaisselle affiche la classe {energyClass}[[ et une consommation de {consumption}]] | Sur l'étiquette énergie, ce lave-vaisselle est classé {energyClass}[[ et consomme {consumption}]]||."
       repairability: "||L'indice de réparabilité relevé pour ce lave-vaisselle est de {index}/10 | L'indice de réparabilité indiqué pour ce lave-vaisselle atteint {index}/10 | Côté réparation, ce lave-vaisselle obtient un indice de réparabilité de {index}/10||."
-      warranty: "||La garantie annoncée pour ce lave-vaisselle est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      warranty: "||Ce lave-vaisselle est garanti {years} | La garantie annoncée pour ce lave-vaisselle est de {years} | Côté garantie, ce lave-vaisselle est couvert pendant {years}||."
       price: "||Ce lave-vaisselle se trouve neuf à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent ce lave-vaisselle neuf, à partir de {price}||."
       priceSingle: "||Ce lave-vaisselle se trouve neuf à {price}, chez un seul marchand | Un seul marchand propose ce lave-vaisselle neuf, à {price}||."
       priceUsed: "||Ce lave-vaisselle se trouve d'occasion à {price}[[ ; neuf, à partir de {newPrice}]] | D'occasion, ce lave-vaisselle se trouve à {price}[[ ; neuf, comptez au moins {newPrice}]]||."
@@ -217,18 +227,28 @@ i18n:
         HIGH: "||With {score}/20 on the ImpactScore, this dishwasher does better than {percent} of the {count} rated models | This dishwasher ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
         MIDDLE: "||With {score}/20 on the ImpactScore, this dishwasher sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This dishwasher scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this dishwasher is in the lower part of the ranking: {percent} of the {count} rated models do better | This dishwasher scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
-        BOTTOM: "||With {score}/20 on the ImpactScore, this dishwasher is among the {last} worst rated out of {count} models | This dishwasher is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this dishwasher is among the {last} worst rated models out of {count} | This dishwasher is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this dishwasher comes[[ {tied}]] last out of {count} rated models | This dishwasher takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
-      strengths: "||In favour of this dishwasher against other models: | This dishwasher stands out from other models on | Among its measured strengths, we note | On the plus side, this model stands out on|| {criteria}."
-      weakness: "||Its weak point against other dishwashers: | Point to check before choosing this model: | This model lags behind other dishwashers on | Weak point noted for this dishwasher:|| {criteria}."
-      mainWeakness: "||Weak point found for this dishwasher: {label}, at {value}[[ against {average} on average]] | This dishwasher falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
-      asset: "||This dishwasher still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this dishwasher stands out on one point: {label}, at {value}[[ against {average} on average]]||."
-      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the dishwasher average being {average}||"
-      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
+      # Sentences of the criteria, see the fr block.
+      criteria:
+        NOISE_LEVEL:
+          strong: "||this dishwasher is quieter than average: {value} against {average} | at {value} against {average} on average, this dishwasher makes little noise||"
+          weak: "||this dishwasher is noisier than average: {value} against {average} | at {value} against {average} on average, this dishwasher makes more noise than the others||"
+        POWER_CONSUMPTION_OFF:
+          strong: "||this dishwasher uses little power when switched off: {value} against {average} on average | switched off, this dishwasher draws less than average: {value} against {average}||"
+          weak: "||this dishwasher draws more than average when switched off: {value} against {average} | even switched off, this dishwasher draws {value}, against {average} on average||"
+        POWER_CONSUMPTION_STANDBY:
+          strong: "||this dishwasher uses little power on standby: {value} against {average} on average | on standby, this dishwasher draws less than average: {value} against {average}||"
+          weak: "||this dishwasher draws more than average on standby: {value} against {average} | on standby, this dishwasher draws {value}, against {average} on average||"
+          zero: "||this dishwasher uses no electricity on standby | on standby, this dishwasher uses no electricity, against {average} on average||"
+        WATER_CONSUMPTION:
+          strong: "||this dishwasher uses less water than average: {value} against {average} | for water, this dishwasher needs only {value}, against {average} on average||"
+          weak: "||this dishwasher uses more water than average: {value} against {average} | for water, this dishwasher needs {value}, against {average} on average||"
+      contrast: "||On the other hand, | Conversely,|| {fact}"
       noOffPower: "||This dishwasher uses no electricity when switched off[[ and {watts} when on]] | Switched off, this dishwasher uses no electricity[[, against {watts} when on]]||."
-      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this dishwasher is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
+      energyLabel: "||This dishwasher is rated {energyClass} on the energy label[[, for a use of {consumption}]] | The energy label of this dishwasher shows class {energyClass}[[ and a use of {consumption}]] | On the energy label, this dishwasher is rated {energyClass}[[ and uses {consumption}]]||."
       repairability: "||The repairability index recorded for this dishwasher is {index}/10 | The repairability index given for this dishwasher reaches {index}/10 | For repairs, this dishwasher has a repairability index of {index}/10||."
-      warranty: "||The warranty announced for this dishwasher runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
+      warranty: "||This dishwasher comes with a warranty of {years} | The warranty announced for this dishwasher runs for {years} | For the warranty, this dishwasher is covered for {years}||."
       price: "||This dishwasher sells new from {price}, at {merchants} merchants | {merchants} merchants sell this dishwasher new, from {price}||."
       priceSingle: "||This dishwasher sells new for {price}, at a single merchant | A single merchant sells this dishwasher new, for {price}||."
       priceUsed: "||This dishwasher sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this dishwasher sells for {price}[[; new, expect at least {newPrice}]]||."
@@ -687,6 +707,89 @@ subsets:
   description:
     en: "Dishwashers that can be placed anywhere."
     fr: "Lave-vaisselles pouvant être installés n'importe où."
+
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "format"
+    title:
+      en: "Format"
+      fr: "Format"
+    layout: "rows"
+    options:
+      - subCategory: "dishwasher_builtin_60"
+        label:
+          en: "Built-in"
+          fr: "Encastrable"
+        hint:
+          en: "60 cm"
+          fr: "60 cm"
+      - subCategory: "dishwasher_freestanding"
+        label:
+          en: "Freestanding"
+          fr: "Pose libre"
+      - subCategory: "dishwasher_45"
+        label:
+          en: "Slimline"
+          fr: "Étroit"
+        hint:
+          en: "45 cm"
+          fr: "45 cm"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_400"
+        label:
+          en: "< €400"
+          fr: "< 400 €"
+      - subset: "price_400_700"
+        label:
+          en: "€400 to €700"
+          fr: "400 à 700 €"
+      - subset: "price_greater_700"
+        label:
+          en: "≥ €700"
+          fr: "≥ 700 €"
+
+  - id: "condition"
+
+  - id: "noise"
+    title:
+      en: "Noise"
+      fr: "Bruit"
+    layout: "tiles"
+    options:
+      - subCategory: "dishwasher_under_40_db"
+        label:
+          en: "< 40 dB"
+          fr: "< 40 dB"
+      - subCategory: "dishwasher_40_43_db"
+        label:
+          en: "40 to 43 dB"
+          fr: "40 à 43 dB"
+      - subCategory: "dishwasher_43_46_db"
+        label:
+          en: "43 to 46 dB"
+          fr: "43 à 46 dB"
+    other:
+      label:
+        en: "Other level"
+        fr: "Autre niveau"
+      field: "NOISE_LEVEL"
+
+  - id: "impactscore"
+
+refineFilters:
+  - "BRAND"
+  - "PLACE_SETTINGS"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
 
 ##############################################################################
 # Custom search filters : the following filters

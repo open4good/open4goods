@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -65,6 +66,9 @@ class ProductFactualSummaryCasesTest {
     /** Any mention of an amount, in French or in English. */
     private static final Pattern AMOUNT = Pattern.compile("€");
     private static final Pattern CENTS = Pattern.compile("\\d[.,]\\d\\d[\\s\\u00A0\\u202F]?€|€[\\d,]*\\.\\d");
+
+    /** An amount of watts, given once in a text (GOU-5108). */
+    private static final Pattern WATTS = Pattern.compile("[\\d.,]+\u00A0W(?!\\p{L})");
 
     private static VerticalsConfigService verticals;
     private static final Map<Long, JsonNode> CASES = new LinkedHashMap<>();
@@ -125,7 +129,8 @@ class ProductFactualSummaryCasesTest {
         String ranking = paragraphs(REFRIGERATOR_LAST).get(0);
 
         assertThat(ranking).contains("3/20", "2\u202F522").containsAnyOf("dernier", "dernière place")
-                .containsSubsequence("193\u00A0kWh/an", "niveau sonore", "23\u00A0dB");
+                .containsSubsequence("193\u00A0kWh/an", "ce réfrigérateur", "23\u00A0dB")
+                .containsAnyOf("plus silencieux", "peu de bruit");
         assertThat(ranking).containsPattern("(classe|classé|affichée :) G");
         assertThat(text(REFRIGERATOR_LAST)).contains("216\u00A0€", "4 marchands").containsOnlyOnce("kWh");
     }
@@ -176,7 +181,7 @@ class ProductFactualSummaryCasesTest {
         assertThat(text(TV_FIRST)).contains("769\u00A0€");
     }
 
-    /** What no text may say: "0 %", "100 %", cents, a median, and paragraphs out of bounds. */
+    /** What no text may say: "0 %", "100 %", cents, a median, a quoted criterion, and paragraphs out of bounds. */
     @Test
     void everyCaseKeepsTheRules() {
         assertThat(CASES).hasSize(12);
@@ -189,7 +194,8 @@ class ProductFactualSummaryCasesTest {
                     paragraph -> assertThat(paragraph).isNotBlank().endsWith("."));
             assertThat(EMPTY_PERCENT.matcher(text).find()).as(text).isFalse();
             assertThat(CENTS.matcher(text).find()).as(text).isFalse();
-            assertThat(text).doesNotContain("médian", "median", "{", "[[", "||", "null");
+            assertThat(text).doesNotContain("médian", "median", "{", "[[", "||", "null", "critère", "criterion", "\"");
+            assertThat(WATTS.matcher(text).results().map(MatchResult::group)).as(text).doesNotHaveDuplicates();
             assertThat(ProductFactualSummaryService.countWords(text)).as(text)
                     .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
         });
@@ -231,6 +237,7 @@ class ProductFactualSummaryCasesTest {
             EcoScoreRanking position = new EcoScoreRanking();
             position.setGlobalPosition(ranking.get("position").asLong());
             position.setGlobalCount(ranking.get("count").asLong());
+            ecoscore.setAbsolute(statistics(ranking));
             product.setRanking(position);
         }
         data.get("attributes").properties().forEach(entry -> {
@@ -244,9 +251,7 @@ class ProductFactualSummaryCasesTest {
             Cardinality relative = new Cardinality();
             relative.setValue(entry.getValue().get("relative").asDouble());
             score.setRelativ(relative);
-            Cardinality absolute = new Cardinality();
-            absolute.setAvg(entry.getValue().get("average").asDouble());
-            score.setAbsolute(absolute);
+            score.setAbsolute(statistics(entry.getValue()));
             product.getScores().put(entry.getKey(), score);
         });
         Set<AggregatedPrice> offers = new LinkedHashSet<>();
@@ -267,5 +272,18 @@ class ProductFactualSummaryCasesTest {
             product.setOffersCount(offers.size());
         }
         return product;
+    }
+
+    /** Value, average and standard deviation of a score in the vertical. */
+    private static Cardinality statistics(JsonNode node) {
+        double average = node.get("average").asDouble();
+        double deviation = node.get("stdDev").asDouble();
+        Cardinality statistics = new Cardinality();
+        statistics.setValue(node.get("absolute").asDouble());
+        statistics.setAvg(average);
+        statistics.setCount(2);
+        statistics.setSum(2 * average);
+        statistics.setSumOfSquares(2 * (average * average + deviation * deviation));
+        return statistics;
     }
 }

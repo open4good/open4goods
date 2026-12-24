@@ -34,6 +34,11 @@ import {
   ProductCardSearchResponseDtoToJSON,
 } from '../models/ProductCardSearchResponseDto'
 import {
+  type ProductCountsRequestDto,
+  ProductCountsRequestDtoFromJSON,
+  ProductCountsRequestDtoToJSON,
+} from '../models/ProductCountsRequestDto'
+import {
   type ProductDto,
   ProductDtoFromJSON,
   ProductDtoToJSON,
@@ -135,6 +140,21 @@ export interface ProductCardsRequest {
    * Optional JSON payload carrying sort, aggregation and filter definitions.
    */
   productSearchRequestDto?: ProductSearchRequestDto
+}
+
+export interface ProductCountsRequest {
+  /**
+   * Vertical whose products are counted.
+   */
+  verticalId: string
+  /**
+   * Filter sets to count, 40 at most, each with a distinct key.
+   */
+  productCountsRequestDto: ProductCountsRequestDto
+  /**
+   * Edition of the site: market and language. Without it, fr-FR.
+   */
+  edition?: ProductCountsEditionEnum
 }
 
 export interface ProductsRequest {
@@ -715,6 +735,105 @@ export class ProductApi extends runtime.BaseAPI {
   }
 
   /**
+   * Creates request options for productCounts without sending the request
+   */
+  async productCountsRequestOpts(
+    requestParameters: ProductCountsRequest
+  ): Promise<runtime.RequestOpts> {
+    if (requestParameters['verticalId'] == null) {
+      throw new runtime.RequiredError(
+        'verticalId',
+        'Required parameter "verticalId" was null or undefined when calling productCounts().'
+      )
+    }
+
+    if (requestParameters['productCountsRequestDto'] == null) {
+      throw new runtime.RequiredError(
+        'productCountsRequestDto',
+        'Required parameter "productCountsRequestDto" was null or undefined when calling productCounts().'
+      )
+    }
+
+    const queryParameters: any = {}
+
+    if (requestParameters['verticalId'] != null) {
+      queryParameters['verticalId'] = requestParameters['verticalId']
+    }
+
+    if (requestParameters['edition'] != null) {
+      queryParameters['edition'] = requestParameters['edition']
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {}
+
+    headerParameters['Content-Type'] = 'application/json'
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters['Authorization'] =
+        'Basic ' +
+        btoa(
+          (this.configuration.username || '') +
+            ':' +
+            (this.configuration.password || '')
+        )
+    }
+    if (this.configuration && this.configuration.accessToken) {
+      const token = this.configuration.accessToken
+      const tokenString = await token('bearerAuth', [])
+
+      if (tokenString) {
+        headerParameters['Authorization'] = `Bearer ${tokenString}`
+      }
+    }
+
+    let urlPath = `/products/counts`
+
+    return {
+      path: urlPath,
+      method: 'POST',
+      headers: headerParameters,
+      query: queryParameters,
+      body: ProductCountsRequestDtoToJSON(
+        requestParameters['productCountsRequestDto']
+      ),
+    }
+  }
+
+  /**
+   * Return the number of products of each filter set of a vertical, computed in one request. Each number is the total of POST /products/cards for the same vertical and filters.
+   * Count products per filter set
+   */
+  async productCountsRaw(
+    requestParameters: ProductCountsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<runtime.ApiResponse<{ [key: string]: number }>> {
+    const requestOptions =
+      await this.productCountsRequestOpts(requestParameters)
+    const response = await this.request(requestOptions, initOverrides)
+
+    return new runtime.JSONApiResponse<any>(response)
+  }
+
+  /**
+   * Return the number of products of each filter set of a vertical, computed in one request. Each number is the total of POST /products/cards for the same vertical and filters.
+   * Count products per filter set
+   */
+  async productCounts(
+    requestParameters: ProductCountsRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction
+  ): Promise<{ [key: string]: number }> {
+    const response = await this.productCountsRaw(
+      requestParameters,
+      initOverrides
+    )
+    return await response.value()
+  }
+
+  /**
    * Creates request options for products without sending the request
    */
   async productsRequestOpts(
@@ -1135,6 +1254,15 @@ export const ProductCardsEditionEnum = {
 } as const
 export type ProductCardsEditionEnum =
   (typeof ProductCardsEditionEnum)[keyof typeof ProductCardsEditionEnum]
+/**
+ * @export
+ */
+export const ProductCountsEditionEnum = {
+  FrFr: 'fr-FR',
+  DeAt: 'de-AT',
+} as const
+export type ProductCountsEditionEnum =
+  (typeof ProductCountsEditionEnum)[keyof typeof ProductCountsEditionEnum]
 /**
  * @export
  */

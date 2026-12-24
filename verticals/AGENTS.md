@@ -149,6 +149,9 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
 - The category page titles each `group` of `subsets` with `category.fastFilters.groups.<group>`
   of the frontend locales, otherwise with the code name in English. A new group adds its label in
   `fr-FR.json` and `en-US.json`; `FastFilterGroupLabelsTest` checks every vertical (GOU-4604).
+- `refineGroups`, `refineFilters` and `comparisonCriteria` describe the "Refine your choice" column and the banner
+  sentence (GOU-5126). A sub-category or subset removed or renamed is also changed there; `RefineGroupsTest` checks
+  every vertical. Rule: `README.md`, "Refine your choice".
 
 ## Units and plausible ranges of numeric attributes
 
@@ -264,7 +267,7 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   product pages; the sentence templates are in `i18n.<lang>.factualSummary` (GOU-2802). Placeholders and
   rules: front-api `README.md`, "Factual product summary".
 - A template never names the product, never repeats a block of the page word for word, and stays
-  grammatical for every value (avoid agreements with a variable: "le critère" + label in quotes). Each sentence
+  grammatical for every value (no agreement with a variable). Each sentence
   names its subject: no pronoun nor possessive that could stand for the price or the index (GOU-4670). `position`
   has one template per `RankingSituation`; an `advice` tied to a feature sets `attribute` and `values`, any other
   must be true of every product of the vertical (GOU-5104). A vertical is turned on by a separate PR, after the QA check in beta.
@@ -273,6 +276,12 @@ by the listing (frontend `_subset-to-filters.ts`, front-api `SearchService`, GOU
   `factualSummary.enabled: false` in the faulty vertical. Lot 1: `refrigerator`, `freezer`, `wine-cooler`,
   `dishwasher` (GOU-4571). Lot 2: `oven`, `air-conditioner`, `smartphones`, `laptop` (GOU-4572).
 
+- `criteria` gives each citable criterion its own sentences in everyday words (GOU-5108): `strong` and `weak`, and
+  `zero` when 0 is a strong value ("ne consomme rien en veille"). No internal label, no "le critère", no straight
+  quote. Whole sentences that name the product, starting in lower case and without final full stop, so that
+  `contrast` can introduce them. A criterion without sentence is never cited: a new criterion of the ImpactScore with
+  a unit needs its sentences in `fr` and `en`.
+- `factualSummary.usualWarrantyYears` (2 by default) is the warranty that is not worth a sentence (GOU-5108).
 - `factualSummary.sizeDependentCriteria` lists the criteria that follow the size of the product (watts of a TV, kWh of
   a refrigerator): compared with the average of all sizes they would mislead, so they are never cited (GOU-5104).
 

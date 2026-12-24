@@ -10,7 +10,9 @@ const handleToggleDrawer = () => emit('toggle-drawer')
   <v-app-bar app flat color="surface-default" class="main-menu-app-bar">
     <v-container fluid class="py-0 mt-2">
       <div class="d-flex align-center w-100">
-        <v-app-bar-title class="d-flex align-center mt-sm">
+        <v-app-bar-title
+          class="main-menu-app-bar__title d-flex align-center mt-sm"
+        >
           <the-main-logo />
         </v-app-bar-title>
         <the-hero-menu
@@ -28,6 +30,11 @@ const handleToggleDrawer = () => emit('toggle-drawer')
   background-color: rgb(var(--v-theme-surface-default))
   border-radius: 0 0 var(--app-bar-radius) var(--app-bar-radius)
   box-shadow: 0 16px 28px rgba(var(--v-theme-shadow-primary-600), 0.12);
+
+  // Sized on the logo (`flex: 1` in Vuetify): it stays whole while the empty space before the menu gives way,
+  // and shrinks only for the open search field.
+  &__title
+    flex: 0 1 auto
 
 // DA v1 (GOU-3893): the header has its own role (`surface.header`, couleurs.md § 1), not the page surface.
 .v-theme--nudger-v1 .main-menu-app-bar,

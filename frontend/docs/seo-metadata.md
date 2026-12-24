@@ -38,7 +38,7 @@ product `<title>` and meta description; the page renders them as-is.
   append to the model (`E62LB200S 911572124`) is removed, and brands written in
   capitals are title-cased (`ELECTROLUX` → `Electrolux`, acronyms such as `LG`
   are kept). A feature the label already shows is not repeated: `Samsung Galaxy
-A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
+  A57 128 Go : smartphone`, never `smartphone 128 Go`. Drop order when too long
   (GOU-4775): colour of the label, features from the last, long suffix for the
   short one (`- prix et impact`, EN `- prices and impact`), suffix last. Without
   suffix the colour comes back when it fits, to tell the variants apart

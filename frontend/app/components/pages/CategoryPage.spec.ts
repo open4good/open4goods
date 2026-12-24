@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { VLayout } from 'vuetify/components'
 import { flushPromises } from '@vue/test-utils'
-import { useNuxtApp, useRouter } from '#app'
+import { useNuxtApp, useRouter, useRuntimeConfig } from '#app'
 import CategoryPage from './CategoryPage.vue'
 import { CATEGORY_DEFAULT_VIEW_MODE } from '~/constants/category'
 import { buildCategoryHash } from '~/utils/_category-filter-state'
@@ -397,6 +397,71 @@ describe('CategoryPage (GOU-4714)', () => {
 
     await closeFirstChip()
     await vi.waitFor(() => expect(blocks()).toHaveLength(0))
+  })
+
+  // GOU-5125: Plausible drops array and object properties.
+  it('envoie à Plausible les filtres et les choix rapides en chaînes, dans leur état après le geste', async () => {
+    const trackEvent = vi.fn()
+    const nuxtApp = useNuxtApp() as unknown as { $plausible?: unknown }
+    const plausibleConfig = useRuntimeConfig().public.plausible as {
+      enabled: boolean
+    }
+    const previous = {
+      tracker: Object.getOwnPropertyDescriptor(nuxtApp, '$plausible'),
+      enabled: plausibleConfig.enabled,
+    }
+    Object.defineProperty(nuxtApp, '$plausible', {
+      value: { trackEvent },
+      configurable: true,
+    })
+    plausibleConfig.enabled = true
+
+    try {
+      const wrapper = await mountPage()
+      const filterEvents = () =>
+        trackEvent.mock.calls
+          .filter(([name]) => name === 'category-filter-change')
+          .map(([, options]) => options.props)
+
+      wrapper
+        .findComponent({ name: 'CategoryFiltersSidebar' })
+        .vm.$emit('update:filters', {
+          filters: [
+            {
+              field: 'attributes.referentielAttributes.BRAND',
+              operator: 'term',
+              terms: ['LG'],
+            },
+          ],
+        })
+      const fastFilters = wrapper.findComponent({ name: 'CategoryFastFilters' })
+      fastFilters.vm.$emit('toggle-subset', 'price_lower_500', true)
+      // Same group: the new budget replaces the previous one.
+      fastFilters.vm.$emit('toggle-subset', 'price_greater_1000', true)
+      fastFilters.vm.$emit('toggle-subset', 'price_greater_1000', false)
+
+      const BRAND = 'attributes.referentielAttributes.BRAND'
+      expect(
+        filterEvents().map(({ filterFields, subsetIds }) => [
+          filterFields,
+          subsetIds,
+        ])
+      ).toEqual([
+        [BRAND, undefined],
+        [BRAND, 'price_lower_500'],
+        [BRAND, 'price_greater_1000'],
+        [BRAND, undefined],
+      ])
+      // The brand picked by the visitor is not sent, only the field name.
+      expect(JSON.stringify(filterEvents())).not.toContain('LG')
+    } finally {
+      plausibleConfig.enabled = previous.enabled
+      if (previous.tracker) {
+        Object.defineProperty(nuxtApp, '$plausible', previous.tracker)
+      } else {
+        delete nuxtApp.$plausible
+      }
+    }
   })
 
   // GOU-4911: the real drawer of Vuetify, which closes on every route change by default.

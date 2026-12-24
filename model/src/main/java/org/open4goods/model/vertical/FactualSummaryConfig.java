@@ -29,6 +29,12 @@ public class FactualSummaryConfig {
 	private Set<String> sizeDependentCriteria = Set.of();
 
 	/**
+	 * Warranty that most products of the vertical have, in years: 2, the legal one. It says nothing of a product, so
+	 * the warranty sentence is left out at this value (GOU-5108).
+	 */
+	private double usualWarrantyYears = 2;
+
+	/**
 	 * @return {@code true} when the factual summary is built for the vertical
 	 */
 	public boolean isEnabled() {
@@ -69,5 +75,19 @@ public class FactualSummaryConfig {
 	 */
 	public void setSizeDependentCriteria(Set<String> sizeDependentCriteria) {
 		this.sizeDependentCriteria = sizeDependentCriteria;
+	}
+
+	/**
+	 * @return warranty in years at which the warranty sentence is left out
+	 */
+	public double getUsualWarrantyYears() {
+		return usualWarrantyYears;
+	}
+
+	/**
+	 * @param usualWarrantyYears warranty in years at which the warranty sentence is left out
+	 */
+	public void setUsualWarrantyYears(double usualWarrantyYears) {
+		this.usualWarrantyYears = usualWarrantyYears;
 	}
 }

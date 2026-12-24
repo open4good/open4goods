@@ -3776,14 +3776,6 @@
           }
         }
       },
-      "theme": {
-        "darkAriaLabel": "Activate dark theme",
-        "darkTooltip": "Switch to dark theme",
-        "lightAriaLabel": "Activate light theme",
-        "lightTooltip": "Switch to light theme",
-        "nudgerAriaLabel": "Activate Nudger signature theme",
-        "nudgerTooltip": "Switch to the Nudger signature theme"
-      },
       "zoom": {
         "label": "Toggle zoom",
         "activate": "Zoom in (120%)",
@@ -3794,7 +3786,10 @@
         "shortLabel": "ABC",
         "ariaLabel": "Toggle dyslexia-friendly font"
       },
-      "themeToggle": "Toggle theme",
+      "theme": {
+        "dark": "Switch to dark theme",
+        "light": "Switch to light theme"
+      },
       "title": "Menu"
     },
     "siteName": "Nudger"

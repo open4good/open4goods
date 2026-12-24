@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -23,6 +24,7 @@ import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
+import org.open4goods.model.vertical.RefineGroup;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.VerticalSubset;
@@ -47,6 +49,10 @@ import org.open4goods.nudgerfrontapi.dto.category.ScoreNormalizationParamsDto;
 import org.open4goods.nudgerfrontapi.dto.category.ScoreScaleDto;
 import org.open4goods.nudgerfrontapi.dto.category.ScoreScoringConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.SiteNamingDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineHelpLinkDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineOptionDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineOtherFilterDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalSubCategoryDto;
@@ -188,7 +194,37 @@ public class CategoryMappingService {
                 verticalConfig.getDescriptionsAggregationConfig(),
                 verticalConfig.getScoringAggregationConfig(),
                 mapFeatureGroups(verticalConfig.getFeatureGroups(), edition),
+                defaultList(verticalConfig.getRefineGroups()).stream()
+                        .map(group -> mapRefineGroup(group, edition))
+                        .toList(),
+                defaultList(verticalConfig.getRefineFilters()),
+                edition.localise(verticalConfig.getComparisonCriteria()),
                 editionIndexingService.categoryAlternates(verticalConfig, edition));
+    }
+
+    /**
+     * Map a group of the "Refine your choice" column.
+     */
+    private RefineGroupDto mapRefineGroup(RefineGroup group, Edition edition) {
+        RefineGroup.Type type = group.type() == null ? RefineGroup.Type.OPTIONS : group.type();
+        RefineGroup.HelpLink helpLink = group.helpLink();
+        // The link leads to a page in the language of its label: no label, no link
+        String helpLabel = helpLink == null ? null : edition.localise(helpLink.label());
+        RefineGroup.OtherFilter other = group.other();
+
+        return new RefineGroupDto(
+                group.id(),
+                type.name().toLowerCase(Locale.ROOT),
+                edition.localise(group.title()),
+                group.layout() == null ? null : group.layout().name().toLowerCase(Locale.ROOT),
+                Boolean.TRUE.equals(group.collapsed()),
+                helpLabel == null ? null : new RefineHelpLinkDto(helpLabel, helpLink.url()),
+                defaultList(group.options()).stream()
+                        .map(option -> new RefineOptionDto(option.subCategory(), option.subset(),
+                                edition.localise(option.label()), edition.localise(option.hint())))
+                        .toList(),
+                other == null ? null
+                        : new RefineOtherFilterDto(edition.localise(other.label()), other.field()));
     }
 
     /**

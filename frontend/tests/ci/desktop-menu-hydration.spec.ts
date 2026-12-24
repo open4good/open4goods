@@ -229,4 +229,114 @@ test.describe('desktop menu on a desktop', () => {
     await expect(page.locator('.products-menu')).toHaveClass(/v-theme--dark-v1/)
     expect(await lightThemedMenuElements(page)).toEqual([])
   })
+
+  // 840 px: the narrowest header that shows this menu, where a button more cut the logo; 1145 px: the narrowest
+  // one that shows the account name (GOU-5114).
+  for (const { width, session } of [
+    { width: 840, session: 'anonymous' },
+    { width: 840, session: 'signed in' },
+    { width: 1145, session: 'signed in' },
+  ]) {
+    test(`the theme button holds in the header at ${width} px, ${session}`, async ({
+      browser,
+      baseURL,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        serviceWorkers: 'block',
+      })
+      if (session === 'signed in') {
+        const part = (value: object) =>
+          Buffer.from(JSON.stringify(value)).toString('base64url')
+        // Only decoded by the frontend, never verified there: a session of the stub needs no signature.
+        const token = `${part({ alg: 'none' })}.${part({
+          sub: 'prenom.compose-testeur',
+          roles: [],
+          exp: Math.floor(Date.now() / 1000) + 3600,
+        })}.x`
+        await context.addCookies([
+          { name: 'access_token', value: token, url: baseURL! },
+        ])
+      }
+      const page = await context.newPage()
+      const box = () => page.getByTestId('hero-theme-toggle').boundingBox()
+
+      // Without the scripts: the box of the server HTML is the hydrated one, nothing moves.
+      await page.route(/\/_nuxt\/.+\.js$/, route => route.abort())
+      await page.goto(ARTICLE)
+      const served = await box()
+      expect(served).toMatchObject({ width: 48, height: 48 })
+
+      await page.unroute(/\/_nuxt\/.+\.js$/)
+      await page.goto(ARTICLE)
+      await waitForHydration(page)
+      await expect(page.getByTestId('hero-account-menu-activator')).toHaveCount(
+        session === 'signed in' ? 1 : 0
+      )
+      expect(await box()).toEqual(served)
+
+      const overflow = await page.evaluate(() => {
+        const header = document.querySelector('header.v-app-bar, .v-app-bar')!
+        const { right } = header.getBoundingClientRect()
+        return [...header.querySelectorAll('a, button, img, [role="menuitem"]')]
+          .map(element => element.getBoundingClientRect())
+          .filter(rect => rect.width && (rect.right > right || rect.left < 0))
+          .length
+      })
+      expect(overflow, 'header elements out of the window').toBe(0)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
+
+      // The title of the bar cuts what it cannot hold: a cut logo overflows nothing, compare the two boxes.
+      const cut = await page.evaluate(() => {
+        const logo = document.querySelector('#main-logo-link')!
+        const title = logo.closest('.v-toolbar-title')!
+        return (
+          logo.getBoundingClientRect().right -
+          title.getBoundingClientRect().right
+        )
+      })
+      expect(cut, 'pixels of the logo cut').toBeLessThanOrEqual(0)
+
+      // The open search field takes the place of the logo: it does not push the theme button out.
+      if (session === 'anonymous') {
+        await page
+          .getByRole('button', { name: 'Ouvrir la recherche rapide' })
+          .click()
+        await expect(page.locator('.main-menu-search__activator')).toHaveCount(
+          0
+        )
+        await expect
+          .poll(async () => {
+            const { x, width: size } = (await box())!
+            return x + size
+          })
+          .toBeLessThanOrEqual(width)
+      }
+      await context.close()
+    })
+  }
+
+  test('the theme button works from the keyboard, with a visible focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.goto(ARTICLE)
+    await waitForHydration(page)
+    const button = page.getByTestId('hero-theme-toggle')
+    // The search button is just before it.
+    await page
+      .getByRole('button', { name: 'Ouvrir la recherche rapide' })
+      .focus()
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    await expect(button).toHaveCSS('outline-style', 'solid')
+    await expect(button).toHaveCSS('outline-width', '2px')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark-v1/)
+    await expect(button).toBeFocused()
+    await expect(button).toHaveAccessibleName('Passer au thème clair')
+    expect(await lightThemedMenuElements(page)).toEqual([])
+  })
 })

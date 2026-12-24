@@ -25,9 +25,13 @@ import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreAuditDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreBrandSourceDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScoreConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.ImpactScorePositionLabelDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.services.serialisation.service.SerialisationService;
 import org.open4goods.verticals.GoogleTaxonomyService;
+import org.open4goods.verticals.VerticalsConfigService;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 class CategoryMappingServiceFullDtoTest {
 
@@ -214,5 +218,51 @@ class CategoryMappingServiceFullDtoTest {
 
         impactScoreConfig.setAiResult(null);
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();
+    }
+
+    /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the language of the edition. */
+    @Test
+    void refineGroupsOfTheTvYamlAreExposedLocalised() throws Exception {
+        VerticalConfig tv = new VerticalsConfigService(new SerialisationService(), googleTaxonomyService,
+                new PathMatchingResourcePatternResolver()).getConfigById("tv");
+
+        VerticalConfigFullDto fr = service.toVerticalConfigFullDto(tv, Edition.FR_FR);
+
+        assertThat(fr.refineGroups()).extracting(RefineGroupDto::id)
+                .containsExactly("size", "budget", "condition", "impactscore", "panel");
+        RefineGroupDto size = fr.refineGroups().get(0);
+        assertThat(size.type()).isEqualTo("options");
+        assertThat(size.layout()).isEqualTo("tiles");
+        assertThat(size.collapsed()).isFalse();
+        assertThat(size.title()).isEqualTo("Taille d'écran");
+        assertThat(size.helpLink()).isEqualTo(new RefineGroupDto.RefineHelpLinkDto("Quelle taille choisir ?",
+                "/blog/quelle-taille-de-tv-choisir-pour-son-salon"));
+        assertThat(size.options()).hasSize(6)
+                .contains(new RefineGroupDto.RefineOptionDto("tv_55_inches", null, "55″", "139 cm"));
+        assertThat(size.other()).isEqualTo(new RefineGroupDto.RefineOtherFilterDto("Autre taille", "DIAGONALE_POUCES"));
+        RefineGroupDto condition = fr.refineGroups().get(2);
+        assertThat(condition).isEqualTo(
+                new RefineGroupDto("condition", "condition", "État", "tiles", false, null, List.of(), null));
+        assertThat(fr.refineGroups().get(3).options().get(0))
+                .isEqualTo(new RefineGroupDto.RefineOptionDto(null, "impact_low", "Mieux classés", "1er tiers"));
+        assertThat(fr.refineFilters()).containsExactly("BRAND", "FREQUENCY_RATE", "HDMI_PORTS_QUANTITY");
+        assertThat(fr.comparisonCriteria()).isEqualTo("le prix, la consommation et l'Impact Score");
+
+        // No German text in the YAML: the groups stay, without any French text nor link to a French page
+        VerticalConfigFullDto austria = service.toVerticalConfigFullDto(tv, Edition.DE_AT);
+        assertThat(austria.refineGroups()).extracting(RefineGroupDto::id)
+                .containsExactly("size", "budget", "condition", "impactscore", "panel");
+        assertThat(austria.refineGroups()).allSatisfy(group -> {
+            assertThat(group.title()).isNull();
+            assertThat(group.helpLink()).isNull();
+            assertThat(group.options()).allSatisfy(option -> {
+                assertThat(option.label()).isNull();
+                assertThat(option.hint()).isNull();
+            });
+            if (group.other() != null) {
+                assertThat(group.other().label()).isNull();
+            }
+        });
+        assertThat(austria.comparisonCriteria()).isNull();
     }
 }

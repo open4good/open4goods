@@ -158,16 +158,16 @@ i18n:
         HIGH: "||Avec {score}/20 à l'ImpactScore, cette cave à vin fait mieux que {percent} des {count} modèles notés | Cette cave à vin se classe dans le haut du tableau : {score}/20 à l'ImpactScore, devant {percent} des {count} modèles notés||."
         MIDDLE: "||Avec {score}/20 à l'ImpactScore, cette cave à vin se situe au milieu du classement, devant {percent} des {count} modèles notés | Cette cave à vin obtient {score}/20 à l'ImpactScore, un résultat moyen : {percent} des {count} modèles notés font moins bien||."
         LOW: "||Avec {score}/20 à l'ImpactScore, cette cave à vin est dans le bas du classement : {percent} des {count} modèles notés font mieux | Cette cave à vin obtient {score}/20 à l'ImpactScore et {percent} des {count} modèles notés font mieux||."
-        BOTTOM: "||Avec {score}/20 à l'ImpactScore, cette cave à vin figure parmi les {last} moins bien notés sur {count} modèles | Cette cave à vin fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
+        BOTTOM: "||Avec {score}/20 à l'ImpactScore, cette cave à vin figure parmi les {last} modèles les moins bien notés sur {count} | Cette cave à vin fait partie des {last} modèles les moins bien notés sur {count}, avec {score}/20 à l'ImpactScore||."
         LAST: "||Avec {score}/20 à l'ImpactScore, cette cave à vin arrive dernière[[ {tied}]] sur {count} modèles notés | Cette cave à vin occupe la dernière place[[ {tied}]] du classement, sur {count} modèles notés, avec {score}/20 à l'ImpactScore||."
-      strengths: "||Ses points forts face aux autres caves à vin : | Cette cave à vin se distingue des autres modèles sur | Parmi ses atouts mesurés, on relève | Côté points forts, ce modèle se distingue sur|| {criteria}."
-      weakness: "||Son point faible face aux autres caves à vin : | Point à surveiller avant de choisir ce modèle : | Ce modèle reste en retrait des autres caves à vin sur | Point faible relevé pour cette cave à vin :|| {criteria}."
-      mainWeakness: "||Point faible relevé pour cette cave à vin : {label}, à {value}[[ contre {average} en moyenne]] | Cette cave à vin pèche d'abord sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      asset: "||Cette cave à vin a tout de même un atout : {label}, à {value}[[ contre {average} en moyenne]] | Côté positif, cette cave à vin se distingue sur un point : {label}, à {value}[[ contre {average} en moyenne]]||."
-      criterion: "||le critère \"{label}\", à {value} contre {average} en moyenne | le critère \"{label}\" ({value}, pour une moyenne de {average}) | le critère \"{label}\" avec {value}, la moyenne des caves à vin étant de {average}||"
-      criterionWithoutAverage: "||le critère \"{label}\", à {value} | le critère \"{label}\" ({value})||"
-      energyLabel: "||Étiquette énergie : classe {energyClass}[[, pour une consommation déclarée de {consumption}]] | Classe énergétique affichée : {energyClass}[[ ; consommation déclarée : {consumption}]] | Sur l'étiquette énergie, cette cave à vin est classée {energyClass}[[ pour {consumption}]] | Classe énergie {energyClass}[[ et consommation annoncée de {consumption}]] pour ce modèle||."
-      warranty: "||La garantie annoncée pour cette cave à vin est de {years} | Ce modèle est couvert par une garantie déclarée de {years} | Durée de garantie déclarée pour cet appareil : {years} | Côté garantie, la durée annoncée pour ce modèle atteint {years}||."
+      # One sentence per criterion, in everyday words, whole and naming the product (GOU-5108).
+      criteria:
+        NOISE_LEVEL:
+          strong: "||cette cave à vin est plus silencieuse que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, cette cave à vin fait peu de bruit||"
+          weak: "||cette cave à vin est plus bruyante que la moyenne : {value} contre {average} | avec {value} contre {average} en moyenne, cette cave à vin fait plus de bruit que les autres||"
+      contrast: "||En revanche, | À l'inverse,|| {fact}"
+      energyLabel: "||Cette cave à vin est classée {energyClass} sur l'étiquette énergie[[, pour une consommation de {consumption}]] | L'étiquette énergie de cette cave à vin affiche la classe {energyClass}[[ et une consommation de {consumption}]] | Sur l'étiquette énergie, cette cave à vin est classée {energyClass}[[ et consomme {consumption}]]||."
+      warranty: "||Cette cave à vin est garantie {years} | La garantie annoncée pour cette cave à vin est de {years} | Côté garantie, cette cave à vin est couverte pendant {years}||."
       price: "||Cette cave à vin se trouve neuve à partir de {price}, chez {merchants} marchands | {merchants} marchands proposent cette cave à vin neuve, à partir de {price}||."
       priceSingle: "||Cette cave à vin se trouve neuve à {price}, chez un seul marchand | Un seul marchand propose cette cave à vin neuve, à {price}||."
       priceUsed: "||Cette cave à vin se trouve d'occasion à {price}[[ ; neuve, à partir de {newPrice}]] | D'occasion, cette cave à vin se trouve à {price}[[ ; neuve, comptez au moins {newPrice}]]||."
@@ -206,16 +206,16 @@ i18n:
         HIGH: "||With {score}/20 on the ImpactScore, this wine cooler does better than {percent} of the {count} rated models | This wine cooler ranks in the upper part of the table: {score}/20 on the ImpactScore, ahead of {percent} of the {count} rated models||."
         MIDDLE: "||With {score}/20 on the ImpactScore, this wine cooler sits in the middle of the ranking, ahead of {percent} of the {count} rated models | This wine cooler scores {score}/20 on the ImpactScore, an average result: {percent} of the {count} rated models do worse||."
         LOW: "||With {score}/20 on the ImpactScore, this wine cooler is in the lower part of the ranking: {percent} of the {count} rated models do better | This wine cooler scores {score}/20 on the ImpactScore and {percent} of the {count} rated models do better||."
-        BOTTOM: "||With {score}/20 on the ImpactScore, this wine cooler is among the {last} worst rated out of {count} models | This wine cooler is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
+        BOTTOM: "||With {score}/20 on the ImpactScore, this wine cooler is among the {last} worst rated models out of {count} | This wine cooler is one of the {last} worst rated models out of {count}, with {score}/20 on the ImpactScore||."
         LAST: "||With {score}/20 on the ImpactScore, this wine cooler comes[[ {tied}]] last out of {count} rated models | This wine cooler takes[[ {tied}]] last place out of {count} rated models, with {score}/20 on the ImpactScore||."
-      strengths: "||Its strong points against other wine coolers: | This wine cooler stands out from other models on | Among its measured strengths, we note | On the plus side, this model stands out on|| {criteria}."
-      weakness: "||Its weak point against other wine coolers: | Point to check before choosing this model: | This model lags behind other wine coolers on | Weak point noted for this wine cooler:|| {criteria}."
-      mainWeakness: "||Weak point found for this wine cooler: {label}, at {value}[[ against {average} on average]] | This wine cooler falls short on one point first: {label}, at {value}[[ against {average} on average]]||."
-      asset: "||This wine cooler still has one asset: {label}, at {value}[[ against {average} on average]] | On the plus side, this wine cooler stands out on one point: {label}, at {value}[[ against {average} on average]]||."
-      criterion: "||the \"{label}\" criterion, at {value} against an average of {average} | the \"{label}\" criterion ({value}, against an average of {average}) | the \"{label}\" criterion with {value}, the wine cooler average being {average}||"
-      criterionWithoutAverage: "||the \"{label}\" criterion, at {value} | the \"{label}\" criterion ({value})||"
-      energyLabel: "||Energy label: class {energyClass}[[, for a declared use of {consumption}]] | Energy class shown: {energyClass}[[; declared use: {consumption}]] | On the energy label, this wine cooler is rated {energyClass}[[ for {consumption}]] | Energy class {energyClass}[[ and declared use of {consumption}]] for this model||."
-      warranty: "||The warranty announced for this wine cooler runs for {years} | This model is covered by a declared warranty of {years} | The declared warranty period for this appliance is {years} | The warranty announced for this model runs for {years}||."
+      # Sentences of the criteria, see the fr block.
+      criteria:
+        NOISE_LEVEL:
+          strong: "||this wine cooler is quieter than average: {value} against {average} | at {value} against {average} on average, this wine cooler makes little noise||"
+          weak: "||this wine cooler is noisier than average: {value} against {average} | at {value} against {average} on average, this wine cooler makes more noise than the others||"
+      contrast: "||On the other hand, | Conversely,|| {fact}"
+      energyLabel: "||This wine cooler is rated {energyClass} on the energy label[[, for a use of {consumption}]] | The energy label of this wine cooler shows class {energyClass}[[ and a use of {consumption}]] | On the energy label, this wine cooler is rated {energyClass}[[ and uses {consumption}]]||."
+      warranty: "||This wine cooler comes with a warranty of {years} | The warranty announced for this wine cooler runs for {years} | For the warranty, this wine cooler is covered for {years}||."
       price: "||This wine cooler sells new from {price}, at {merchants} merchants | {merchants} merchants sell this wine cooler new, from {price}||."
       priceSingle: "||This wine cooler sells new for {price}, at a single merchant | A single merchant sells this wine cooler new, for {price}||."
       priceUsed: "||This wine cooler sells second-hand for {price}[[; new, from {newPrice}]] | Second-hand, this wine cooler sells for {price}[[; new, expect at least {newPrice}]]||."
@@ -226,6 +226,11 @@ i18n:
           values: ["FREE_STANDING"]
         - text: "Usage tip: open the door as rarely as possible and check that the seal is tight, to keep a steady temperature around the bottles."
         - text: "Usage tip: for long-term ageing, a steady temperature of about 12\u00A0°C and a relative humidity of about 70% suit most wines."
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
 
 ecoFilters:
   - "CLASSE_ENERGY"
