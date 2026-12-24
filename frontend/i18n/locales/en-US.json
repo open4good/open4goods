@@ -4433,7 +4433,6 @@
       "title": "Metriks - Catalogue {'|'} Nudger",
       "source": "api (catalogue)",
       "note": "Read live from the product index, cached one hour.",
-      "ratedShare": "{share} of the products",
       "measures": {
         "products": "Products",
         "rated": "Rated products (ImpactScore)",

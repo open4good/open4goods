@@ -87,6 +87,17 @@ test.describe('metriks catalogue', () => {
     ready: 'metriks-catalog-products',
     routes: ROUTES,
   })
+
+  test('shows the number of rated products without a share (GOU-5046)', async ({
+    page,
+  }) => {
+    await mockMetriks(page, ROUTES)
+    await openSubPage(page, '/metriks/catalogue', 'metriks-catalog-rated')
+    const rated = page.getByTestId('metriks-catalog-rated')
+    await expect(rated.getByTestId('metriks-value')).toHaveText(/61\s840/)
+    await expect(rated).toContainText('Score de la méthode en vigueur')
+    await expect(rated).not.toContainText('%')
+  })
 })
 
 test.describe('metriks technique', () => {

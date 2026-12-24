@@ -553,8 +553,9 @@ Every downstream call should be wrapped in a thin service that:
   selected no tab (GOU-4577). `/metriks/revenus` and `/metriks/trafic` (GOU-4576) read the same response through
   `app/utils/_metriks-revenue.ts` and `_metriks-traffic.ts`: the total of the network table comes from
   `buildOverviewCards`, so it equals the overview card; a network in error reads "Indisponible" and is left out
-  of the total with a mention. Their tables render through `components/metriks/MetriksTable.vue` (scrolls inside
-  its card at 390 px); the other sub-pages reuse it.
+  of the total with a mention. The clicks total of "Par page d'origine" counts every page of `originClicks`, those
+  without a sale included: the note under the table explains the gap with its rows (GOU-5046). The tables render
+  through `components/metriks/MetriksTable.vue` (scrolls inside its card at 390 px); the other sub-pages reuse it.
 - The other `/metriks` sub-pages (GOU-4577) read the Metriks schema 2.0 events through
   `server/utils/metriks-events.ts`: `/api/metriks/{seo,seo-templates,functional,system,psi}` from api
   (`metriksApiUrl`, `metriksApiKey`) and `/api/metriks/css` from front-api (`apiUrl`, `metriksFrontApiKey`),
