@@ -424,20 +424,19 @@ vertical before the PR that sets its flag. Exception: the owner decision GOU-454
 a prior beta check; the check follows the merge, and the rollback is
 `factualSummary.enabled: false` in the faulty vertical.
 
-One sentence per fact, in this order, each dropped when its fact or one of its
-placeholders is missing (never filled):
+One sentence per fact, in this order except the opening (below), each dropped
+when its fact or one of its placeholders is missing (never filled):
 
 | Template | Fact | Placeholders |
 |---|---|---|
 | `position` | ImpactScore rank (current methodology only), one template per situation (`RankingSituation`, below) | `score`, `count`, and by situation `percent`, `last`, `same`, `rank`, `tied` (optional) |
-| `strengths` / `weakness` | up to 2 strong / 1 weak criteria of the active matrix with a numeric value and a unit, picked like the "why this score" block (relative score minus 2.5, then weight, then key) | `criteria` |
-| `mainWeakness`, then `asset` | badly ranked product (`LOW`, `BOTTOM`, `LAST`), in place of the two above: its weak criterion first, then its best one | `label`, `value`, `average` (optional) |
-| `criterion` / `criterionWithoutAverage` | one criterion of `strengths` and `weakness` | `label`, `value`, `average` |
+| `criteria.<KEY>` | one sentence per cited criterion (`strong`, `weak`, or `zero` for a strong value of 0; GOU-5108): up to 2 strong then 1 weak criteria of the active matrix with a numeric value, a unit and a vertical average, picked like the "why this score" block (relative score minus 2.5, then weight, then key). Badly ranked product (`LOW`, `BOTTOM`, `LAST`): its weak criterion first, then its best one. A criterion without sentence is never cited | `value`, `average` |
+| `contrast` | put around the sentence of a criterion that goes against the ranking or the criterion before it in the same paragraph ("En revanche, ...") | `fact` |
 | `noOffPower` | `POWER_CONSUMPTION_OFF` at 0, never written "0 W" | `watts` (optional) |
 | `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
 | `energyLabel` | energy label, only when `energy` is not produced (verticals without `usagePowerAttribute`; GOU-4669): class of `CLASSE_ENERGY` (A to G, or A+ to A+++), and the value of `factualSummary.energyConsumptionAttribute` with the unit of its attribute | `energyClass`, `consumption` (optional) |
 | `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
-| `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit | `years` |
+| `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit; the warranty is left out when it is the usual one (below) | `years` |
 | `price` / `priceSingle` | best fresh price of a new product, sold by several merchants or by one | `price`, `merchants` |
 | `priceUsed` | the best fresh price is used or refurbished: the condition is always said, with the best new price when there is one | `price`, `newPrice` (optional) |
 | `advice` | one usage advice among those that suit the product: without `attribute`, or whose `attribute` has one of the `values`. Not counted as a fact | - |
@@ -463,7 +462,19 @@ between, so the text never says "100 %" nor "0 %":
   (warranty, spare parts, software updates, indexes, consumption) and those of
   `factualSummary.sizeDependentCriteria`, which follow the size of the product:
   the average mixes all sizes.
-- A criterion compared with the vertical average is cited only when its value
+- The text opens with its most striking fact (GOU-5108): the ranking, a
+  criterion or a fact of the second paragraph, whichever has the score the
+  furthest from the vertical average, in standard deviations
+  (`scores.<KEY>.absolute`, real scores only). The ranking always opens at both
+  ends (`FIRST`, `TIED_FIRST`, `PODIUM`, `BOTTOM`, `LAST`). A fact that goes
+  against the ranking never opens the text, nor do the price and the advice.
+  Same data, same opening.
+- A warranty equal to `factualSummary.usualWarrantyYears` (2 by default, the
+  legal one) says nothing of the product: its sentence is only given when the
+  text would otherwise be below 3 facts or 40 words, never as the opening.
+- Two criteria with the same figure ("0,3 W" off and on standby) are not both
+  cited.
+- A criterion is cited only when its value
   is better (strong) or worse (weak) than that average by at least 5 %, given
   `impactBetterIs`: on a min-max scale the relative midpoint is not the average.
   Value and average take two decimals when one of them is below 1, one
