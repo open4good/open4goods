@@ -111,6 +111,10 @@ api and move the file away.
   | `NO_URL` | the network gave a feed without URL |
   | `NOT_READ` | a newer pass started while a feed had no settled read of this one |
 
+  An api older than GOU-5035 cannot read `NOT_EXHAUSTIVE`: after a rollback, it
+  renames a journal that holds it `.corrupt-<epoch ms>` and starts an empty one.
+  The 48-hour rule applies until the passes are complete again.
+
   The current pass counts only once a cause is known. Passes run in `off` never
   settle: after a switch to `dry-run`, they count as `RESTART` or `NOT_READ`.
 

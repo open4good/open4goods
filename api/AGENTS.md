@@ -911,7 +911,8 @@ périmés (`PriceExpirySweepService`).
   donc sans chute de volume. Une lecture est plafonnée (`FeedRead.capped()`) quand `linesRead` ≥ 10 000 et que
   `linesRead % 10 000` vaut 0 ou 9 999. Une lecture plafonnée, ou précédée d'une lecture `OK` plafonnée encore gardée au
   journal (5 par fichier), n'est pas valide : la passe du groupe est incomplète (`NOT_EXHAUSTIVE`), un groupe d'un seul
-  fichier n'expire rien non plus, et leurs offres gardent la règle des 2 jours. Ni liste de marchands ni réglage.
+  fichier n'expire rien non plus, et leurs offres gardent la règle des 2 jours. Une passe marquée ainsi le reste, même
+  quand le journal a oublié la lecture plafonnée. Ni liste de marchands ni réglage.
 - **Affichage** : `price.offers` garde une offre par (nom de datasource, état), par la règle d'avant (`currentOffer` :
   ancre sur l'offre la plus récente, fenêtre de 12 h, prix le plus bas).
   - `off` et `dry-run` : calculée depuis `price.offers` seul, exactement comme avant GOU-4803 ; `minPrice`,

@@ -137,6 +137,10 @@ public class OfferExpiryByFeedRead {
 
 	private OptionalLong computeExpiredBefore(String datasourceConfigName) {
 		for (FeedPass pass : journal.passes(datasourceConfigName)) {
+			// Stays incomplete once the journal has dropped the cut read that made it so (GOU-5035)
+			if (pass.incompleteBy() == PassIncompleteCause.NOT_EXHAUSTIVE) {
+				continue;
+			}
 			if (pass.feedKeys().size() == 1) {
 				Optional<FeedRead> read = lastValidRead(pass.feedKeys().get(0))
 						.filter(valid -> valid.startedAt() >= pass.startedAt());

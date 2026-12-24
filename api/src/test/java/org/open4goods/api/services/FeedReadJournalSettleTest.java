@@ -321,6 +321,52 @@ class FeedReadJournalSettleTest {
 		assertThat(new FeedReadJournalService(file, CLOCK).passes("darty.yml")).isEqualTo(journal.passes("darty.yml"));
 	}
 
+	/**
+	 * GOU-5035: the journal drops the cut read of the third night when the eighth one, also cut, ends. The passes in
+	 * between stay incomplete.
+	 */
+	@Test
+	void aPassIncompleteByACutStaysSoOnceTheJournalDroppedTheCutRead() {
+		long[] now = { NOW };
+		FeedReadJournalService journal = new FeedReadJournalService(folder.resolve("journal.json"), new Clock() {
+			@Override
+			public Instant instant() {
+				return Instant.ofEpochMilli(now[0]);
+			}
+
+			@Override
+			public ZoneOffset getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(java.time.ZoneId zone) {
+				return this;
+			}
+		});
+		journal.setFragmentProgress(progress);
+		OfferExpiryByFeedRead expiry = new OfferExpiryByFeedRead(Mode.ON, 0.7, journal);
+		long lastComplete = 0;
+		int night = 0;
+		for (long lines : new long[] { 499_800, 499_800, 500_000, 499_812, 499_812, 499_812, 499_812, 500_000 }) {
+			night++;
+			long pass = startPass(journal);
+			okRead(journal, KEY, pass + 1, pass);
+			journal.readStarted(OTHER_KEY, "darty.yml", pass + 1, pass);
+			journal.readEnded(OTHER_KEY, pass + 1, FeedReadOutcome.OK, lines, 400_000);
+			journal.settleReads();
+			expiry.recordInvalidReads("darty.yml", lastComplete);
+			if (night == 2) {
+				lastComplete = pass;
+				assertThat(expiry.expiredBefore("darty.yml")).hasValue(pass);
+			}
+			assertThat(expiry.expiredBefore("darty.yml").orElse(0)).as("night %s", night).isLessThanOrEqualTo(lastComplete);
+			now[0] += Duration.ofDays(1).toMillis();
+		}
+		assertThat(journal.okReads(OTHER_KEY)).filteredOn(FeedRead::capped).hasSize(1);
+		assertThat(expiry.expiredBefore("darty.yml")).isEmpty();
+	}
+
 	/** A pass over the two feeds of darty.yml. */
 	private static long startPass(FeedReadJournalService journal) {
 		DataSourceProperties datasource = new DataSourceProperties();
