@@ -1676,6 +1676,13 @@ public class VerticalConfig {
 		 */
 		private Boolean eprelOnlyWhenPresent;
 
+		/**
+		 * From this number of years, an EPREL warranty equal to the support, software update or spare part duration
+		 * EPREL gives for the same product is left out: the supplier typed the support duration in the warranty field.
+		 * The other sources stay. {@code null}: rule off (GOU-5122).
+		 */
+		private Double eprelIgnoredFromYearsWhenEqualToSupport;
+
 		public Double getMinYears() {
 			return minYears;
 		}
@@ -1698,6 +1705,14 @@ public class VerticalConfig {
 
 		public void setEprelOnlyWhenPresent(Boolean eprelOnlyWhenPresent) {
 			this.eprelOnlyWhenPresent = eprelOnlyWhenPresent;
+		}
+
+		public Double getEprelIgnoredFromYearsWhenEqualToSupport() {
+			return eprelIgnoredFromYearsWhenEqualToSupport;
+		}
+
+		public void setEprelIgnoredFromYearsWhenEqualToSupport(Double eprelIgnoredFromYearsWhenEqualToSupport) {
+			this.eprelIgnoredFromYearsWhenEqualToSupport = eprelIgnoredFromYearsWhenEqualToSupport;
 		}
 	}
 }

@@ -244,3 +244,22 @@ Ouverture (`enabled: true`, GOU-3690) : seuils inchangés, soumis à l'approbati
 - **Version de méthode** : pas de V3. La clé du critère change, donc `methodologyRevision` passe de `8c729d5e` à
   `49ab9e22`.
 - **Retour arrière** : revert de la PR, puis le batch suivant.
+
+## TV : garantie EPREL égale à une durée de support (24/12/2026)
+
+- **Décision** : approbation board `00975e75-7038-4dde-99a2-bbf77ebf3bfc`, Goulven, 24/12/2026. Mesure : document
+  `mesure` de GOU-5111. Mise en œuvre : GOU-5122.
+- **Motif** : des fournisseurs saisissent la durée de support dans le champ garantie d'EPREL. HAIER H65M92FUX était
+  premier du classement avec 8 ans de garantie, pour 8 ans de support, 8 de mises à jour et 7 de pièces.
+- **Règle, TV seulement** : une garantie EPREL de 5 ans ou plus, égale à la durée de support, de mises à jour ou de
+  pièces déclarée par EPREL pour le même produit, est écartée. La garantie vient alors des autres sources, sinon elle
+  est absente. Ce n'est pas un plafond : 8 ans avec 7/7/7 reste.
+- **Clé** : `parsers.warranty.eprelIgnoredFromYearsWhenEqualToSupport`, à `5.0` dans `tv.yml`, absente ailleurs (règle
+  inactive). Des smartphones ont une vraie garantie de 5 ans. La déclaration EPREL brute reste dans la fiche.
+- **Effets** (export prod du 24/12, `ImpactScoreSimulationTest` avec `-Dimpactscore.simulation.reparse=WARRANTY`) :
+  21 TV concernées, dont 20 notées ; 18 n'ont plus de garantie, 3 PANASONIC reprennent les 2 ans de la Fnac. 2 112 TV
+  notées avant et après. H65M92FUX de 14,20 à 13,55 (rang 1 à 3), CELED32SGHD24B6 de 13,31 à 12,63 (4 à 15). La
+  cohorte bouge : une garantie de 1 an perd 0,26 à 0,48 point, 3 ans en gagne 0,22 à 0,36.
+- **Limite** : un fabricant qui offre vraiment 5 ans, avec 5 ans de support, serait écarté à tort. Aucun cas trouvé.
+- **Version de méthode** : pas de V3, `methodologyRevision` inchangée (critères, poids et bornes ne changent pas).
+- **Retour arrière** : retirer la clé de `tv.yml`, puis le batch suivant.

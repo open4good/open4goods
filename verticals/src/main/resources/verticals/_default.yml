@@ -16,6 +16,9 @@ parsers:
     # true: a warranty read from EPREL is the only source, merchants are ignored; without one, the longest warranty
     # of the sources is kept (GOU-3097). On in smartphones only.
     eprelOnlyWhenPresent: false
+    # eprelIgnoredFromYearsWhenEqualToSupport (years, absent: rule off): from this duration, an EPREL warranty equal to
+    # the support, software update or spare part duration EPREL gives for the product is left out; the other sources
+    # stay (GOU-5122). On in tv only.
 
 # If true, product titles and meta are regenerated on each batch. The URL slug is frozen once
 # generated and only changes with the product vertical (GOU-1708).

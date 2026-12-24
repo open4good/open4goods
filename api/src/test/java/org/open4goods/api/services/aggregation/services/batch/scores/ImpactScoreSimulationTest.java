@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -29,7 +30,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.open4goods.api.config.ShippedSourceClasses;
 import org.open4goods.api.config.yml.ApiProperties;
 import org.open4goods.api.services.AggregationFacadeService;
+import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.ExclusionRules;
+import org.open4goods.api.services.completion.EprelCompletionService;
 import org.open4goods.brand.model.Brand;
 import org.open4goods.brand.model.Company;
 import org.open4goods.brand.model.CompanyScore;
@@ -59,6 +62,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
@@ -114,6 +118,11 @@ class ImpactScoreSimulationTest {
 	private static final String DATA_QUALITY = "DATA_QUALITY";
 
 	private final SerialisationService serialisation = new SerialisationService();
+
+	/** Applies the EPREL warranty rule of the aggregation on {@code impactscore.simulation.reparse} (GOU-5122). */
+	private static final AttributeRealtimeAggregationService AGGREGATION = new AttributeRealtimeAggregationService(
+			mock(BrandService.class), LOGGER, mock(IcecatFeatureResolver.class), ShippedSourceClasses.RESOLVER,
+			new SimpleMeterRegistry());
 
 	/**
 	 * Reader of the export: the settings of {@link SerialisationService}, which cannot read a {@link Product} back.
@@ -445,7 +454,7 @@ class ImpactScoreSimulationTest {
 	/**
 	 * Reads one product of the export, then elects again the attributes of {@code -Dimpactscore.simulation.reparse}
 	 * as the aggregation does: the parser of the attribute over its sources, a NUMERIC source whose cleaned value was
-	 * rejected left out. An attribute the parser no longer reads is removed.
+	 * rejected and an EPREL warranty equal to a support duration (GOU-5122) left out. An attribute the parser no longer reads is removed.
 	 */
 	private static Product read(String line, VerticalConfig conf) throws Exception {
 		Product product = EXPORT_READER.readValue(line, Product.class);
@@ -460,6 +469,8 @@ class ImpactScoreSimulationTest {
 			sources.setName(attributeConfig.getKey());
 			sources.setSource(indexed.getSource().stream().filter(source -> !"".equals(source.getCleanedValue()))
 					.collect(Collectors.toCollection(LinkedHashSet::new)));
+			sources = AGGREGATION.withoutEprelWarrantyEqualToSupport(sources, attributeConfig, conf,
+					eprelSupportYears(product));
 			String value = attributeConfig.getParserInstance().parse(sources, attributeConfig, conf);
 			if (value == null) {
 				product.getAttributes().getIndexed().remove(attributeConfig.getKey());
@@ -469,6 +480,15 @@ class ImpactScoreSimulationTest {
 			}
 		}
 		return product;
+	}
+
+	/** The durations the aggregation compares an EPREL warranty with (GOU-5122), read from the indexed attributes. */
+	private static Set<Double> eprelSupportYears(Product product) {
+		return AttributeRealtimeAggregationService.SUPPORT_DURATION_KEYS.stream()
+				.map(product.getAttributes().getIndexed()::get).filter(Objects::nonNull)
+				.flatMap(indexed -> indexed.getSource().stream())
+				.filter(source -> EprelCompletionService.EPREL_DS_NAME.equals(source.getDataSourcename()))
+				.map(source -> Double.valueOf(source.getValue())).collect(Collectors.toSet());
 	}
 
 	private void applyParams(Map<String, VerticalConfig> v2) throws Exception {

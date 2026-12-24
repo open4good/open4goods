@@ -2094,6 +2094,78 @@ class AttributeRealtimeAggregationServiceTest {
 	}
 
 	/**
+	 * GOU-5122: in the TV vertical, an EPREL warranty of 5 years or more equal to the support, software update or
+	 * spare part duration of EPREL is left out, whatever the order of the raw attributes. Everything else is kept.
+	 */
+	@ParameterizedTest(name = "{0}: {1} years, support {2}/{3}/{4}, merchant {5} -> {6}")
+	@CsvSource(nullValues = "-", value = {
+			"Haier H65M92FUX,                    8,  8, 8, 7, -,      -",
+			"Continental Edison CELED65SV2QL25B6, 8, 7, 8, 7, -,      -",
+			"Panasonic TB-65W60AEZ,              7,  7, 8, 7, 2 ans,  2",
+			"equal to the spare parts only,      8,  7, 7, 8, -,      -",
+			"at the threshold,                   5,  5, 5, 5, -,      -",
+			"typed in months,                    96, 8, 7, 7, -,      -",
+			"other durations,                    8,  7, 7, 7, -,      8",
+			"other durations and merchant,       8,  7, 7, 7, 2 ans,  8",
+			"below the threshold,                2,  2, 2, 2, -,      2",
+			"just below the threshold,           4,  4, 4, 4, -,      4",
+			"no duration,                        8,  -, -, -, -,      8",
+			"long merchant warranty,             2,  7, 8, 7, 5 ans,  5",
+			"merchant equal to the support,      2,  8, 8, 8, 8 ans,  8" })
+	void onProductLeavesOutATvEprelWarrantyEqualToASupportDuration(String label, String warranty, String support,
+			String updates, String parts, String merchant, String expected) throws Exception {
+		List<String[]> attributes = eprelDurations(warranty, support, updates, parts, merchant);
+		for (List<String[]> ordered : List.of(attributes, attributes.reversed())) {
+			Product product = productWithAttributesInOrder(ordered.toArray(String[][]::new));
+
+			service.onProduct(product, realVerticals.getConfigById("tv"));
+
+			IndexedAttribute indexed = product.getAttributes().getIndexed().get("WARRANTY");
+			assertThat(indexed == null ? null : indexed.getValue()).as(label).isEqualTo(expected);
+			// the raw EPREL declaration stays
+			assertThat(product.getAttributes().getAll().get("MINGUARANTEEDGUARANTEE").getSource()).hasSize(1);
+		}
+	}
+
+	/** GOU-5122: the rule is off without the key: a 5-year smartphone warranty equal to the support is kept. */
+	@Test
+	void onProductKeepsASmartphoneEprelWarrantyEqualToTheSupport() throws Exception {
+		Product product = productWithAttributesInOrder(
+				eprelDurations("5", "5", "5", "5", null).toArray(String[][]::new));
+
+		service.onProduct(product, realVerticals.getConfigById("smartphones"));
+
+		assertThat(product.getAttributes().getIndexed().get("WARRANTY").getValue()).isEqualTo("5");
+	}
+
+	/** GOU-5122: a TV already indexed with the 8-year EPREL warranty loses it at the next aggregation. */
+	@Test
+	void onProductDropsAnIndexedTvWarrantyEqualToTheSupport() throws Exception {
+		VerticalConfig tv = realVerticals.getConfigById("tv");
+		Product product = productWithAttributesInOrder(
+				eprelDurations("8", null, null, null, null).toArray(String[][]::new));
+		service.onProduct(product, tv);
+		assertThat(product.getAttributes().getIndexed().get("WARRANTY").getValue()).isEqualTo("8");
+
+		addSourcedAttribute(product, "MINGUARANTEEDSUPPORTYEARS", "8", "eprel");
+		service.onProduct(product, tv);
+
+		assertThat(product.getAttributes().getIndexed()).doesNotContainKey("WARRANTY");
+	}
+
+	/** Raw attributes as EPREL and Fnac give them in production; a {@code null} value gives no attribute. */
+	private static List<String[]> eprelDurations(String warranty, String support, String updates, String parts,
+			String merchant) {
+		return Stream.of(
+				new String[] { "MINGUARANTEEDGUARANTEE", warranty, "eprel" },
+				new String[] { "MINGUARANTEEDSUPPORTYEARS", support, "eprel" },
+				new String[] { "MINAVAILABILITYSOFTWAREUPDATESYEARS", updates, "eprel" },
+				new String[] { "MINAVAILABILITYSPAREPARTSYEARS", parts, "eprel" },
+				new String[] { "WARRANTY", merchant, "fnac.com" })
+				.filter(attribute -> attribute[1] != null).toList();
+	}
+
+	/**
 	 * Returns the attribute configuration shipped for a vertical, with its real synonyms, parser and mappings.
 	 */
 	private static AttributeConfig realAttribute(String verticalId, String key) {

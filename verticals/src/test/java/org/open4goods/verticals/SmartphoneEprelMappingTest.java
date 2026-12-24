@@ -55,6 +55,10 @@ class SmartphoneEprelMappingTest {
             VerticalConfig.WarrantyParserConfig warranty = vertical.getParsers().getWarranty();
             assertThat(warranty.getEprelOnlyWhenPresent()).as("eprelOnlyWhenPresent of %s", vertical.getId())
                     .isEqualTo("smartphones".equals(vertical.getId()));
+            // GOU-5122: decided for TVs only, some smartphones have a real 5-year warranty
+            assertThat(warranty.getEprelIgnoredFromYearsWhenEqualToSupport())
+                    .as("eprelIgnoredFromYearsWhenEqualToSupport of %s", vertical.getId())
+                    .isEqualTo("tv".equals(vertical.getId()) ? 5.0 : null);
             // the bounds of _default.yml stay
             assertThat(warranty.getMinYears()).as("minYears of %s", vertical.getId()).isEqualTo(0.5);
             assertThat(warranty.getMaxYears()).as("maxYears of %s", vertical.getId()).isEqualTo(10.0);
