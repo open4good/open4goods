@@ -25,6 +25,12 @@ springdoc:
 impactscore:
   brand-reliability-verticals: ""
 
+# Verticals whose searches read their own products index products-v-<id> (ADR 0026, GOU-4937). Must equal the value of
+# the api, which creates the indexes, and hold every configured vertical (BrandCriteriaVerticalsParityTest). An index
+# not created yet gives way to the global index.
+product-index:
+  vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
+
 brand:
   # Daily download of the brand referential (GOU-4967), at the time of the api, so that both serve the same one.
   # Without this key nothing is reloaded.

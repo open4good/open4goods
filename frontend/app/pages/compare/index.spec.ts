@@ -1,7 +1,13 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, reactive, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import { useRuntimeConfig } from '#app'
+import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
+import {
+  AFFILIATE_LINK_REFERRER_POLICY,
+  AFFILIATE_LINK_REL,
+} from '~/utils/_product-pricing'
 
 type CompareProductEntryLike = {
   gtin: string
@@ -58,6 +64,23 @@ vi.mock('~/utils/_product-attributes', () => ({
   resolveAttributeRawValueByKey: () => null,
 }))
 
+const { trackAffiliateClick, trackProductRedirect } = vi.hoisted(() => ({
+  trackAffiliateClick: vi.fn(),
+  trackProductRedirect: vi.fn(),
+}))
+vi.mock('~/composables/useAnalytics', async importOriginal => {
+  const original =
+    await importOriginal<typeof import('~/composables/useAnalytics')>()
+  return {
+    ...original,
+    useAnalytics: () => ({
+      ...original.useAnalytics(),
+      trackAffiliateClick,
+      trackProductRedirect,
+    }),
+  }
+})
+
 const localeRef = ref('fr-FR')
 
 const messages: Record<string, string> = {
@@ -106,6 +129,22 @@ const messages: Record<string, string> = {
   'compare.provenance.sourceLabel': 'Source',
   'compare.provenance.updatedLabel': 'Dernière mise à jour',
   'compare.provenance.unknown': 'Source non disponible',
+  'compare.header.landmarks': 'Repères',
+  'compare.header.bestScore': 'Meilleure note : {name} ({score}/20)',
+  'compare.header.bestScoreTie':
+    'Meilleure note à égalité : {name} ({score}/20)',
+  'compare.header.lowestPrice': 'Prix neuf le plus bas : {name} ({price})',
+  'compare.header.lowestPriceTie':
+    'Prix neuf le plus bas à égalité : {name} ({price})',
+  'compare.header.bestScoreAndPrice':
+    'Meilleure note ({score}/20) et prix neuf le plus bas ({price}) : {name}',
+  'compare.header.noNewOffer': "Pas d'offre neuve",
+  'compare.header.usedFrom': 'Occasion dès {price}',
+  'compare.header.refurbishedFrom': 'Reconditionné dès {price}',
+  'compare.header.viewOffer': "Voir l'offre chez {merchant} : {name}",
+  'compare.header.viewUsedOffer': '{offer} chez {merchant} : {name}',
+  'topRatedInset.disclosure':
+    'Liens affiliés : Nudger peut percevoir une commission si vous achetez, sans surcoût pour vous et sans effet sur le classement.',
   'category.products.compare.itemsCount': '{count} produits',
   'components.impactScore.tooltip': '{value} sur {max}',
   'components.impactScoreNote.levels.good': 'Moitié haute',
@@ -774,5 +813,454 @@ describe('Impact Score V2 criteria', () => {
         'dans les lave-linge notés'
       )
     })
+  })
+})
+
+describe('Products header v2 (compareHeaderV2Enabled, GOU-4977)', () => {
+  const SKELETON = '[data-testid="compare-products-skeleton"]'
+  const HEADER = '[data-testid="compare-products"]'
+  const euro = (value: number) =>
+    new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(value)
+
+  beforeEach(() => {
+    useRuntimeConfig().public.compareHeaderV2Enabled = true
+    loadProductsMock.mockReset()
+    loadVerticalMock.mockReset()
+    hasMixedVerticalsMock.mockReset()
+    routerReplace.mockReset()
+    vi.mocked(parseCompareHash).mockReturnValue(['0001', '0002'])
+    route.hash = '#0001Vs0002'
+    localeRef.value = 'fr-FR'
+    hasMixedVerticalsMock.mockReturnValue(false)
+    loadVerticalMock.mockResolvedValue({
+      verticalHomeTitle: 'Machines à laver',
+      verticalHomeUrl: 'lave-linges',
+    })
+  })
+  afterEach(() => {
+    useRuntimeConfig().public.compareHeaderV2Enabled = false
+    vi.mocked(parseCompareHash).mockReturnValue(['1234567890123'])
+  })
+
+  interface ProductOptions {
+    score?: number | null
+    offers?: Record<string, unknown>
+    criteria?: number
+    fullSlug?: string
+    lastChange?: number
+  }
+
+  const product = (
+    model: string,
+    {
+      score = 12,
+      offers = {},
+      criteria = 5,
+      fullSlug,
+      lastChange,
+    }: ProductOptions = {}
+  ) =>
+    createEntry({
+      gtin: model,
+      title: `Produit ${model}`,
+      brand: 'Marque',
+      model,
+      // Left by an older method on a not rated product: never read.
+      impactScore: score ?? 19,
+      product: {
+        fullSlug,
+        identity: { brand: 'Marque', model },
+        base: { vertical: 'washing-machine', lastChange },
+        offers,
+        attributes: {},
+        scores: {
+          scores: { ECOSCORE: { value: score ?? 19 } },
+          impactScore: {
+            status: score === null ? 'NOT_RATED' : 'RATED',
+            currentMethodologyVersion: 2,
+            realCriteriaCount: criteria,
+            totalCriteriaCount: 8,
+          },
+        },
+      },
+    })
+  const newOffer = (price: number, extra: Record<string, unknown> = {}) => ({
+    bestNewOffer: {
+      price,
+      currency: 'EUR',
+      condition: 'NEW',
+      datasourceName: 'marchand.example',
+      url: '/contrib/token-neuf',
+      ...extra,
+    },
+  })
+
+  const run = async (entries: CompareProductEntryLike[]) => {
+    loadProductsMock.mockResolvedValue(entries)
+    const wrapper = await mountPage()
+    await flushPromises()
+    await flushPromises()
+    return wrapper
+  }
+  const landmarksOf = async (entries: CompareProductEntryLike[]) =>
+    (await run(entries))
+      .findAll('[data-testid="compare-landmarks"] li')
+      .map(item => item.text())
+
+  it('keeps the current page while the flag is off', async () => {
+    useRuntimeConfig().public.compareHeaderV2Enabled = false
+    const wrapper = await run([product('A'), product('B')])
+
+    expect(wrapper.find(HEADER).exists()).toBe(false)
+    expect(wrapper.find('.compare-page--v2').exists()).toBe(false)
+    expect(wrapper.get('h1').text()).toBe('Comparateur de machines à laver')
+    expect(wrapper.find('.page-header__subtitle').exists()).toBe(true)
+    expect(wrapper.find('.compare-page__hero-back').exists()).toBe(true)
+    expect(wrapper.findAll('.compare-grid__product')).toHaveLength(2)
+    expect(wrapper.find('a[href^="/contrib/"]').exists()).toBe(false)
+  })
+
+  it('renders the skeleton until everything is loaded, then the comparison, under the same banner', async () => {
+    let resolveVertical: (value: Record<string, unknown>) => void = () => {}
+    loadVerticalMock.mockReturnValue(
+      new Promise(resolve => {
+        resolveVertical = resolve
+      })
+    )
+    const wrapper = await run([product('A'), product('B')])
+
+    // The products are there, the category is not: nothing has moved yet.
+    expect(wrapper.find(SKELETON).exists()).toBe(true)
+    expect(wrapper.find(HEADER).exists()).toBe(false)
+    expect(wrapper.find('.compare-page__empty').exists()).toBe(false)
+    expect(wrapper.get('h1').text()).toBe('Comparateur de produits')
+    expect(wrapper.get('.page-banner__meta').element.textContent).toContain(
+      '\u00A0'
+    )
+
+    resolveVertical({ verticalHomeTitle: 'Machines à laver' })
+    await flushPromises()
+
+    expect(wrapper.find(SKELETON).exists()).toBe(false)
+    expect(wrapper.findAll(`${HEADER} .compare-products__card`)).toHaveLength(2)
+    expect(wrapper.find('.compare-grid__product').exists()).toBe(false)
+    expect(wrapper.get('h1').text()).toBe('Comparateur de produits')
+    expect(wrapper.get('.page-banner__meta').text()).toBe(
+      'Machines à laver · 2 produits'
+    )
+    expect(wrapper.find('.page-header__subtitle').exists()).toBe(false)
+  })
+
+  it('ends on the empty state without a hash', async () => {
+    vi.mocked(parseCompareHash).mockReturnValue([])
+    const wrapper = await run([])
+
+    expect(wrapper.find(SKELETON).exists()).toBe(false)
+    expect(wrapper.find(HEADER).exists()).toBe(false)
+    expect(wrapper.find('.compare-page__empty').exists()).toBe(true)
+    expect(loadProductsMock).not.toHaveBeenCalled()
+  })
+
+  it('ends on the error when the products do not load', async () => {
+    loadProductsMock.mockRejectedValue(new Error('down'))
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    expect(wrapper.find(SKELETON).exists()).toBe(false)
+    expect(wrapper.text()).toContain('Échec de chargement')
+    error.mockRestore()
+  })
+
+  it('links to the best new offer as every merchant link, and announces the affiliation', async () => {
+    const wrapper = await run([
+      product('A', {
+        offers: newOffer(1067.88),
+        fullSlug: '/lave-linges/1-produit-a',
+      }),
+      product('B'),
+    ])
+    const cards = wrapper.findAll('.compare-products__card')
+    const link = cards[0]!.get('[data-testid="compare-offer-link"]')
+
+    expect(link.attributes()).toMatchObject({
+      href: '/contrib/token-neuf',
+      target: '_blank',
+      rel: AFFILIATE_LINK_REL,
+      referrerpolicy: AFFILIATE_LINK_REFERRER_POLICY,
+      'aria-label': "Voir l'offre chez marchand.example : Marque A",
+    })
+    expect(cards[0]!.text()).toContain(euro(1067.88))
+    expect(cards[0]!.text()).toContain('marchand.example')
+    expect(wrapper.text()).toContain('Liens affiliés')
+
+    trackProductRedirect.mockClear()
+    trackAffiliateClick.mockClear()
+    await link.trigger('click')
+    expect(trackProductRedirect).toHaveBeenCalledExactlyOnceWith({
+      token: 'token-neuf',
+      placement: 'compare-header',
+      source: 'marchand.example',
+      url: '/contrib/token-neuf',
+    })
+    expect(trackAffiliateClick).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        placement: 'compare-header',
+        gtin: 'A',
+        categorySlug: 'lave-linges',
+        price: 1067.88,
+        condition: 'NEW',
+      })
+    )
+
+    expect(cards[1]!.find('a[href^="/contrib/"]').exists()).toBe(false)
+    expect(cards[1]!.text()).toContain("Pas d'offre neuve")
+  })
+
+  it('states the criteria count and the update date next to the score, nothing for what is missing', async () => {
+    const lastChange = Date.UTC(2026, 11, 12, 13, 5)
+    const date = new Intl.DateTimeFormat('fr-FR', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(lastChange)
+    const wrapper = await run([
+      product('A', { criteria: 7, lastChange }),
+      product('B', { criteria: 6 }),
+      product('C', { score: null, lastChange }),
+      product('D', { score: null }),
+    ])
+
+    expect(
+      wrapper
+        .findAll('.impact-score-note + [data-testid="compare-score-details"]')
+        .map(details => details.text())
+    ).toEqual([
+      `7 critères sur 8 · Dernière mise à jour ${date}`,
+      '6 critères sur 8',
+      `Dernière mise à jour ${date}`,
+      '',
+    ])
+  })
+
+  it('has no line under the score when no product has a count or a date', async () => {
+    const wrapper = await run([
+      product('A', { score: null }),
+      product('B', { score: null }),
+    ])
+
+    expect(wrapper.find('[data-testid="compare-score-details"]').exists()).toBe(
+      false
+    )
+  })
+
+  it('links the used offer as every merchant link, and names the merchant of a product only sold used', async () => {
+    const usedOffer = {
+      price: 342.99,
+      currency: 'EUR',
+      condition: 'OCCASION',
+      datasourceName: 'occasion.example',
+      affiliationToken: 'token-occasion',
+    }
+    const wrapper = await run([
+      product('A', { offers: { bestOccasionOffer: usedOffer } }),
+      product('B', {
+        offers: {
+          bestOccasionOffer: {
+            ...usedOffer,
+            condition: 'REFURBISHED',
+            affiliationToken: undefined,
+          },
+        },
+      }),
+    ])
+    const cards = wrapper.findAll('.compare-products__card')
+    const link = cards[0]!.get('[data-testid="compare-used-offer-link"]')
+
+    expect(link.text()).toBe(`Occasion dès ${euro(342.99)}`)
+    expect(link.attributes()).toMatchObject({
+      href: '/contrib/token-occasion',
+      target: '_blank',
+      rel: AFFILIATE_LINK_REL,
+      referrerpolicy: AFFILIATE_LINK_REFERRER_POLICY,
+      'aria-label': `Occasion dès ${euro(342.99)} chez occasion.example : Marque A`,
+    })
+    expect(cards[0]!.text()).toContain('occasion.example')
+    expect(cards[0]!.find('[data-testid="compare-offer-link"]').exists()).toBe(
+      false
+    )
+    expect(wrapper.text()).toContain('Liens affiliés')
+
+    trackProductRedirect.mockClear()
+    trackAffiliateClick.mockClear()
+    await link.trigger('click')
+    expect(trackProductRedirect).toHaveBeenCalledExactlyOnceWith({
+      token: 'token-occasion',
+      placement: 'compare-header',
+      source: 'occasion.example',
+      url: '/contrib/token-occasion',
+    })
+    expect(trackAffiliateClick).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        placement: 'compare-header',
+        merchantName: 'occasion.example',
+        gtin: 'A',
+        price: 342.99,
+        condition: 'OCCASION',
+      })
+    )
+
+    // No URL: the price stays a text.
+    expect(cards[1]!.find('a[target="_blank"]').exists()).toBe(false)
+    expect(cards[1]!.text()).toContain(`Reconditionné dès ${euro(342.99)}`)
+  })
+
+  it('links the category of the banner to its page', async () => {
+    const wrapper = await run([product('A'), product('B')])
+    const meta = wrapper.get('.page-banner__meta')
+
+    expect(meta.text()).toBe('Machines à laver · 2 produits')
+    expect(meta.get('a').text()).toBe('Machines à laver')
+    expect(meta.get('a').attributes('href')).toBe('/lave-linges')
+  })
+
+  it('never shows a used price as the new one, and names a refurbished offer', async () => {
+    const used = (condition: string) => ({
+      bestOccasionOffer: { price: 342.99, currency: 'EUR', condition },
+      bestPrice: { price: 342.99, currency: 'EUR' },
+    })
+    const wrapper = await run([
+      product('A', { offers: used('OCCASION') }),
+      product('B', { offers: { ...newOffer(500), ...used('REFURBISHED') } }),
+    ])
+    const cards = wrapper.findAll('.compare-products__card')
+
+    expect(cards[0]!.text()).toContain("Pas d'offre neuve")
+    expect(cards[0]!.text()).toContain(`Occasion dès ${euro(342.99)}`)
+    expect(cards[1]!.get('.compare-products__price').text()).toContain(
+      euro(500)
+    )
+    expect(cards[1]!.text()).toContain(`Reconditionné dès ${euro(342.99)}`)
+    // One new price only: nothing to compare.
+    expect(wrapper.text()).not.toContain('Prix neuf le plus bas')
+  })
+
+  it('asks to remove a product from its column', async () => {
+    const wrapper = await run([product('0001'), product('0002')])
+    await wrapper.findAll('.compare-products__remove')[1]!.trigger('click')
+
+    expect(compareStore.removeById).toHaveBeenCalledWith('0002')
+    expect(vi.mocked(buildCompareHash)).toHaveBeenLastCalledWith(['0001'])
+    expect(routerReplace).toHaveBeenCalled()
+  })
+
+  it.each<[string, Array<[string, ProductOptions]>, string[]]>([
+    [
+      'two products',
+      [
+        ['A', { score: 14.4, offers: newOffer(700) }],
+        ['B', { score: 13, offers: newOffer(650) }],
+      ],
+      [
+        'Meilleure note : Marque A (14,4/20)',
+        `Prix neuf le plus bas : Marque B (${euro(650)})`,
+      ],
+    ],
+    [
+      'the same product twice',
+      [
+        ['A', { score: 14.4, offers: newOffer(600) }],
+        ['B', { score: 13, offers: newOffer(650) }],
+      ],
+      [
+        `Meilleure note (14,4/20) et prix neuf le plus bas (${euro(600)}) : Marque A`,
+      ],
+    ],
+    [
+      'ties, on the displayed value',
+      [
+        ['A', { score: 14.41, offers: newOffer(600) }],
+        ['B', { score: 14.44, offers: newOffer(600) }],
+        ['C', { score: 9, offers: newOffer(650) }],
+      ],
+      [
+        'Meilleure note à égalité : Marque A et Marque B (14,4/20)',
+        `Prix neuf le plus bas à égalité : Marque A et Marque B (${euro(600)})`,
+      ],
+    ],
+    [
+      'a single rated product, a single price',
+      [
+        ['A', { score: 14, offers: newOffer(600) }],
+        ['B', { score: null }],
+      ],
+      [],
+    ],
+    [
+      'a not rated product among three',
+      [
+        ['A', { score: 11 }],
+        ['B', { score: null }],
+        ['C', { score: 12 }],
+      ],
+      ['Meilleure note : Marque C (12/20)'],
+    ],
+    [
+      'prices in two currencies',
+      [
+        ['A', { score: null, offers: newOffer(600) }],
+        ['B', { score: null, offers: newOffer(500, { currency: 'GBP' }) }],
+      ],
+      [],
+    ],
+  ])('names the landmarks: %s', async (_case, products, expected) => {
+    expect(
+      await landmarksOf(products.map(([model, data]) => product(model, data)))
+    ).toEqual(expected)
+  })
+
+  it('names no best score on different criteria, and warns under the landmarks', async () => {
+    const wrapper = await run([
+      product('A', { score: 14, criteria: 7, offers: newOffer(600) }),
+      product('B', { score: 13, criteria: 6, offers: newOffer(650) }),
+    ])
+
+    expect(wrapper.get('[data-testid="compare-landmarks"]').text()).toBe(
+      `Prix neuf le plus bas : Marque A (${euro(600)})`
+    )
+    expect(
+      wrapper
+        .find(
+          '[data-testid="compare-landmarks"] + [data-testid="compare-criteria-warning"]'
+        )
+        .exists()
+    ).toBe(true)
+  })
+
+  it('names no best score across categories', async () => {
+    hasMixedVerticalsMock.mockReturnValue(true)
+    let resolveVertical: (value: null) => void = () => {}
+    loadVerticalMock.mockReturnValue(
+      new Promise(resolve => {
+        resolveVertical = resolve
+      })
+    )
+    const wrapper = await run([
+      product('A', { score: 14 }),
+      product('B', { score: 13 }),
+    ])
+    // The warning comes with the comparison, not above the skeleton.
+    expect(wrapper.text()).not.toContain('Alerte')
+    resolveVertical(null)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Alerte')
+
+    expect(wrapper.find('[data-testid="compare-landmarks"]').exists()).toBe(
+      false
+    )
+    expect(wrapper.get('.page-banner__meta').text()).toBe('2 produits')
   })
 })

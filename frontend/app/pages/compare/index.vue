@@ -1,19 +1,20 @@
 <template>
-  <div class="compare-page">
+  <div class="compare-page" :class="{ 'compare-page--v2': headerV2 }">
     <PageHeader
       :title="heroTitle"
       :eyebrow="t('compare.hero.eyebrow')"
       layout="single-column"
       container="lg"
       background="image"
-      :meta="productCount ? compareSummary : undefined"
-      class="mb-8"
+      :meta="heroMeta"
+      :meta-link="heroMetaLink"
+      :class="{ 'mb-8': !headerV2 }"
     >
-      <template #subtitle>
+      <template v-if="!headerV2" #subtitle>
         <p class="page-header__subtitle">{{ heroSubtitle }}</p>
       </template>
 
-      <template v-if="heroBackLink" #actions>
+      <template v-if="heroBackLink && !headerV2" #actions>
         <v-btn
           :to="heroBackLink"
           variant="text"
@@ -48,7 +49,7 @@
     </v-alert>
 
     <v-alert
-      v-else-if="hasMixedVerticals"
+      v-else-if="hasMixedVerticals && !showSkeleton"
       type="warning"
       variant="tonal"
       border="start"
@@ -58,8 +59,12 @@
       {{ t('compare.alerts.verticalMismatch') }}
     </v-alert>
 
+    <v-container v-if="showSkeleton" fluid>
+      <CompareProductsHeader loading />
+    </v-container>
+
     <v-progress-linear
-      v-if="loading"
+      v-else-if="loading"
       indeterminate
       color="primary"
       class="mb-10"
@@ -83,7 +88,16 @@
       fluid
       class="compare-page__content"
     >
-      <section class="compare-section">
+      <CompareProductsHeader
+        v-if="headerV2"
+        :entries="products"
+        :criteria-sets-differ="criteriaSetsDiffer"
+        :mixed-verticals="hasMixedVerticals"
+        :criteria-label="criteriaCountLabel"
+        :updated-label="provenanceUpdatedLabel"
+        @remove="handleRemove"
+      />
+      <section v-else class="compare-section">
         <h2 class="compare-section__title">
           {{ explicitComparisonTitle }}
         </h2>
@@ -939,6 +953,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import CompareProductsHeader from '~/components/compare/CompareProductsHeader.vue'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
@@ -953,6 +968,7 @@ import {
   type CompareProductEntry,
 } from '~/services/compare/CompareService'
 import { useProductCompareStore } from '~/stores/useProductCompareStore'
+import { productModelLabel, productInitials } from '~/utils/_compare-product'
 import { buildCompareHash, parseCompareHash } from '~/utils/_compare-url'
 import {
   formatBestPrice,
@@ -1025,7 +1041,12 @@ definePageMeta({
   ssr: false,
 })
 
-const loading = ref(false)
+// Products header of the DA phase 4, lot 6a (GOU-4977).
+const headerV2 = Boolean(useRuntimeConfig().public.compareHeaderV2Enabled)
+
+// v2: the server and the hydration render the skeleton, the hash is only read once mounted.
+const loading = ref(headerV2)
+const showSkeleton = computed(() => headerV2 && loading.value)
 const loadError = ref<string | null>(null)
 const products = ref<CompareProductEntry[]>([])
 const verticalConfig = ref<VerticalConfigFullDto | null>(null)
@@ -1107,7 +1128,39 @@ const normalizedVerticalTitle = computed(() => {
   }
 })
 
+// v2: the category goes from the title to the meta, as a link to its page. The meta line is kept while the products
+// load.
+const heroCategory = computed(() =>
+  headerV2 && !loading.value && productCount.value && !hasMixedVerticals.value
+    ? rawVerticalTitle.value
+    : ''
+)
+
+const heroMetaLink = computed(() =>
+  heroCategory.value && heroBackLink.value
+    ? { label: heroCategory.value, to: heroBackLink.value }
+    : undefined
+)
+
+const heroMeta = computed(() => {
+  if (!headerV2) {
+    return productCount.value ? compareSummary.value : undefined
+  }
+
+  if (loading.value || !productCount.value) {
+    return '\u00A0'
+  }
+
+  return [heroMetaLink.value ? '' : heroCategory.value, compareSummary.value]
+    .filter(Boolean)
+    .join(' · ')
+})
+
 const heroTitle = computed(() => {
+  if (headerV2) {
+    return t('compare.title')
+  }
+
   if (normalizedVerticalTitle.value) {
     return t('compare.hero.title', {
       verticalTitle: normalizedVerticalTitle.value,
@@ -1699,19 +1752,6 @@ const handleRemove = (gtin: string) => {
 const productLink = (entry: CompareProductEntry) => {
   return entry.product.fullSlug ?? undefined
 }
-
-const productModelLabel = (entry: CompareProductEntry) => {
-  return entry.model ?? entry.title ?? '—'
-}
-
-const productInitials = (title: string) => {
-  return title
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(part => part[0]?.toUpperCase())
-    .slice(0, 2)
-    .join('')
-}
 </script>
 
 <style scoped lang="sass">
@@ -1721,6 +1761,19 @@ const productInitials = (title: string) => {
   flex-direction: column
   gap: 2.5rem
   padding-bottom: 3rem
+
+// Every state (skeleton, comparison, empty, error) fills the window: the footer never enters it nor leaves it.
+.compare-page--v2
+  gap: 0
+  min-height: 100vh
+
+  .compare-page__content
+    gap: 2rem
+
+  // Vuetify lets an alert grow (`flex: 1 1`): in this column, alone on the page, it would fill the window.
+  > .v-alert
+    flex: none
+    margin: var(--space-16) var(--space-16) 0
 
 .compare-page__hero-back
   display: inline-flex

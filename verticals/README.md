@@ -511,6 +511,10 @@ others are written back without vertical. A hidden vertical (`enabled: false`) a
 published one when `batchUnclassifiedStock` is true, the value of `_default.yml` (GOU-3675). Set it to `false`
 in a vertical to stop it there. The timings log gives, per vertical, the products added and the load time.
 
+Add the id of the new vertical, enabled or not, to `product-index.vertical-indexes` in the `application.yml` of
+`api`, `front-api` and `ui`, in the same PR: `BrandCriteriaVerticalsParityTest` (front-api) fails otherwise
+([products index mapping](../docs/operations/product-index-mapping.md#vertical-indexes-adr-0026-lot-2a-gou-4648)).
+
 ## Model of the attached EPREL record (GOU-4248)
 
 EPREL registers the model as the manufacturer names it, and some identifiers fail the model storage rules

@@ -163,6 +163,8 @@ export interface PageHeaderProps {
   descriptionHtml?: string
   /** One meta line of the DA v1 banner, e.g. a count */
   meta?: string
+  /** Link shown before the meta line, e.g. the category of the comparator */
+  metaLink?: { label: string; to: string }
 
   // === Background & Style ===
   /** Background type */

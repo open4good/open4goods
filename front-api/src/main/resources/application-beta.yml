@@ -5,13 +5,6 @@
 impactscore:
   brand-reliability-verticals: tv,smartphones,dishwasher
 
-# GOU-4651, GOU-4653: vertical indexes (ADR 0026, lots 3 and 4), beta only, every vertical, as in the api
-# application-beta.yml. The search of a vertical reads products-v-<id>, the navigation of several verticals
-# products-verticals; a vertical index not created yet by the api gives way to the global index. Prod stays on the
-# global index.
-product-index:
-  vertical-indexes: tv,smartphones,laptop,dishwasher,washing-machine,refrigerator,freezer,oven,wine-cooler,air-conditioner
-
 # GOU-4879: read-only service login of QA (docs/operations/beta-service-login.md). Without the rendered
 # front.security.service-login.token-sha256, POST /auth/service answers 404.
 front:

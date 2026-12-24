@@ -2626,6 +2626,19 @@
       "backFallback": "Back to the category",
       "backAriaFallback": "Return to the previous category"
     },
+    "header": {
+      "landmarks": "Key points",
+      "bestScore": "Best score: {name} ({score}/20)",
+      "bestScoreTie": "Best score, tied: {name} ({score}/20)",
+      "lowestPrice": "Lowest new price: {name} ({price})",
+      "lowestPriceTie": "Lowest new price, tied: {name} ({price})",
+      "bestScoreAndPrice": "Best score ({score}/20) and lowest new price ({price}): {name}",
+      "noNewOffer": "No new offer",
+      "usedFrom": "Second-hand from {price}",
+      "refurbishedFrom": "Refurbished from {price}",
+      "viewOffer": "See the offer at {merchant}: {name}",
+      "viewUsedOffer": "{offer} at {merchant}: {name}"
+    },
     "alerts": {
       "verticalMismatch": "These products belong to different categories. Some metrics may not be comparable."
     },
