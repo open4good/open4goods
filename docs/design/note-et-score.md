@@ -81,8 +81,8 @@ le chiffre et le mot restent lisibles sans elle.
 
 | Taille | Usage | Pastille | Chiffre | Mot |
 |---|---|---|---|---|
-| liste | rangée de recherche, tableau, suggestions | 10 px | 16 px gras | dans `aria-label` et `title` |
-| carte | carte de liste, comparateur | 12 px | 20 px gras | 14 px, ligne suivante (hauteur fixe) |
+| liste | rangée de recherche, tableau, suggestions, en-tête du comparateur | 10 px | 16 px gras | dans `aria-label` et `title` |
+| carte | carte de liste | 12 px | 20 px gras | 14 px, ligne suivante (hauteur fixe) |
 | en-tête | en-tête de fiche | 20 px | 40 px gras (700 : trois graisses, choix 6) | 18 px gras, puis la phrase de cadre |
 
 - Place dans la carte : sous le titre, avant le prix ; l'image reste libre.
