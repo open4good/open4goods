@@ -17,6 +17,7 @@ import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
 import org.open4goods.model.vertical.ProductCategory;
+import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.dto.category.CategoryBreadcrumbItemDto;
@@ -71,6 +72,27 @@ class CategoryMappingServiceFullDtoTest {
                         "/categories/appareils-electroniques",
                         "/categories/appareils-electroniques/video",
                         "/categories/appareils-electroniques/video/televiseurs");
+    }
+
+    /** ADR 0025: a category without texts in the language has null texts, never the French ones (GOU-4376). */
+    @Test
+    void editionWithoutTranslationHasNullTexts() {
+        ProductI18nElements french = new ProductI18nElements();
+        french.setVerticalHomeTitle("Téléviseurs");
+        french.setVerticalHomeDescription("Comparez les téléviseurs");
+        french.setVerticalHomeUrl("televiseurs");
+        VerticalConfig config = new VerticalConfig();
+        config.setId("tv");
+        config.setI18n(new HashMap<>(Map.of("fr", french, "default", french)));
+
+        VerticalConfigFullDto inFrench = service.toVerticalConfigFullDto(config, Edition.FR_FR);
+        assertThat(inFrench.verticalHomeTitle()).isEqualTo("Téléviseurs");
+        assertThat(inFrench.verticalHomeUrl()).isEqualTo("televiseurs");
+
+        VerticalConfigFullDto untranslated = service.toVerticalConfigFullDto(config, Edition.DE_AT);
+        assertThat(untranslated.verticalHomeTitle()).isNull();
+        assertThat(untranslated.verticalHomeDescription()).isNull();
+        assertThat(untranslated.verticalHomeUrl()).isNull();
     }
 
     /** GOU-1882: the category exposes the vertical's current ImpactScore methodology. */
