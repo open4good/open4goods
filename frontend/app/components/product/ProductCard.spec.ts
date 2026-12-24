@@ -40,4 +40,25 @@ describe('ProductCard', () => {
     expect(note.attributes('data-level')).toBe('excellent')
     expect(note.attributes('aria-label')).toContain('lave-linge')
   })
+
+  it('offers the image at 320px and its double (GOU-5142)', async () => {
+    const wrapper = await mountSuspended(ProductCard, {
+      props: {
+        product: {
+          ...product,
+          resources: {
+            coverImagePath: 'https://static.nudger.fr/images/cover.webp',
+          },
+        } as ProductCardDto,
+      },
+      global: { stubs: { ProductPriceRows: true, CompareToggleButton: true } },
+    })
+
+    const img = wrapper.get('img.product-card__image')
+    expect(img.attributes('sizes')).toBe('320px')
+    expect(img.attributes('srcset')!.match(/ \d+w/g)).toEqual([
+      ' 320w',
+      ' 640w',
+    ])
+  })
 })

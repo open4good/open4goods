@@ -20,7 +20,7 @@
             v-if="heroMedia.type === 'image'"
             :src="heroMedia.previewUrl"
             :alt="heroMedia.alt"
-            sizes="(max-width: 960px) 100vw, 560px"
+            :sizes="HERO_IMAGE_SIZES"
             format="webp"
             :width="heroMedia.width"
             :height="heroMedia.height"
@@ -190,7 +190,7 @@
       <NuxtImg
         :src="heroFallbackImage"
         :alt="title"
-        sizes="(max-width: 960px) 100vw, 560px"
+        :sizes="HERO_IMAGE_SIZES"
         format="webp"
         :width="960"
         :height="720"
@@ -251,6 +251,9 @@ const canScrollThumbnailsLeft = ref(false)
 const canScrollThumbnailsRight = ref(false)
 
 const { t, te } = useI18n()
+// `@nuxt/image` syntax (`screen:size`, screens of `nuxt.config.ts`), not the HTML one. Up to 960px the stage is 240px
+// high at most, so an image is never wider than about 360px; from 1281px on, the stage is about 580px wide.
+const HERO_IMAGE_SIZES = 'xs:360px lg:580px'
 const FALLBACK_IMAGE_SRC = '/images/no-image.png'
 
 const { galleryItems, heroFallbackImage } = useProductGallery(

@@ -35,7 +35,7 @@
           :alt="imageAlt"
           :width="400"
           :height="300"
-          sizes="(max-width: 600px) 90vw, (max-width: 1280px) 45vw, 320px"
+          sizes="320px"
           :priority="isPriority"
           class="product-card__image"
         />

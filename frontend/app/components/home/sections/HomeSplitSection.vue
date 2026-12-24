@@ -39,7 +39,7 @@ const fallbackImage = computed<SplitImage>(() => {
   return {
     src: isPainVisual ? painImageSrc : gainImageSrc,
     alt: isPainVisual ? t('home.split.painAlt') : t('home.split.gainAlt'),
-    sizes: '(min-width: 960px) 320px, 70vw',
+    sizes: 'xs:70vw sm:70vw md:320px',
     loading: 'lazy',
   }
 })
@@ -129,9 +129,7 @@ const sectionClasses = computed(() => [
                     :src="resolvedImage.src"
                     :alt="resolvedImage.alt"
                     :class="['home-split__image', resolvedImageClass]"
-                    :sizes="
-                      resolvedImage.sizes ?? '(min-width: 960px) 320px, 70vw'
-                    "
+                    :sizes="resolvedImage.sizes ?? 'xs:70vw sm:70vw md:320px'"
                     :loading="resolvedImage.loading ?? 'lazy'"
                     :width="resolvedImage.width"
                     :height="resolvedImage.height"

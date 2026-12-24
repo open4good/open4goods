@@ -1,52 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import {
-  stripUnprefetchedDynamicImports,
-  stripHeavyChunkPreloads,
-} from './manifest-preload'
+import { disablePrefetch, stripHeavyChunkPreloads } from './manifest-preload'
 
 describe('stripHeavyChunkPreloads', () => {
-  it('disables preload and prefetch of echarts and pdf chunks only', () => {
+  it('disables the preload of echarts and pdf chunks only', () => {
     const manifest = {
-      a: { name: 'vendor-echarts', preload: true, prefetch: true },
-      b: { name: 'vendor-pdf-viewer', preload: true, prefetch: true },
-      c: { name: 'echarts-loader', preload: true, prefetch: true },
-      d: { name: 'ProductPage', preload: true, prefetch: true },
+      a: { name: 'vendor-echarts', preload: true },
+      b: { name: 'vendor-pdf-viewer', preload: true },
+      c: { name: 'echarts-loader', preload: true },
+      d: { name: 'ProductPage', preload: true },
     }
     stripHeavyChunkPreloads(manifest)
-    expect(manifest.a).toMatchObject({ preload: false, prefetch: false })
-    expect(manifest.b).toMatchObject({ preload: false, prefetch: false })
-    expect(manifest.c).toMatchObject({ preload: false, prefetch: false })
-    expect(manifest.d).toMatchObject({ preload: true, prefetch: true })
+    expect(manifest.a.preload).toBe(false)
+    expect(manifest.b.preload).toBe(false)
+    expect(manifest.c.preload).toBe(false)
+    expect(manifest.d.preload).toBe(true)
   })
 })
 
-describe('stripUnprefetchedDynamicImports', () => {
-  it('removes the v1 error page from the dynamic imports and keeps its preload', () => {
-    const errorPage = 'components/shared/error/ErrorPageV1.vue'
+describe('disablePrefetch', () => {
+  it('disables the prefetch of every entry and keeps the preloads (GOU-5142)', () => {
     const manifest = {
-      'node_modules/nuxt/dist/app/entry.js': {
-        isEntry: true,
-        dynamicImports: ['pages/index.vue', errorPage, 'layouts/default.vue'],
-      },
-      [errorPage]: { name: 'ErrorPageV1', preload: true, prefetch: true },
-      'pages/index.vue': { dynamicImports: [errorPage] },
+      'entry.js': { name: 'entry', preload: true, prefetch: true },
+      'menu.vue': { name: 'menu', preload: true, prefetch: true },
+      'menu.css': { preload: false },
     }
-    stripUnprefetchedDynamicImports(manifest)
-    expect(
-      manifest['node_modules/nuxt/dist/app/entry.js'].dynamicImports
-    ).toEqual(['pages/index.vue', 'layouts/default.vue'])
-    expect(manifest['pages/index.vue'].dynamicImports).toEqual([])
-    expect(manifest[errorPage]).toMatchObject({ preload: true, prefetch: true })
-  })
-
-  it('removes the top rated inset, which most articles do not render (GOU-4645)', () => {
-    const grid = 'components/product/GuideProductGrid.vue'
-    const manifest = {
-      'pages/blog/[slug].vue': {
-        dynamicImports: [grid, 'components/product/TopRatedInset.vue'],
-      },
-    }
-    stripUnprefetchedDynamicImports(manifest)
-    expect(manifest['pages/blog/[slug].vue'].dynamicImports).toEqual([grid])
+    disablePrefetch(manifest)
+    expect(manifest).toEqual({
+      'entry.js': { name: 'entry', preload: true, prefetch: false },
+      'menu.vue': { name: 'menu', preload: true, prefetch: false },
+      'menu.css': { preload: false, prefetch: false },
+    })
   })
 })
