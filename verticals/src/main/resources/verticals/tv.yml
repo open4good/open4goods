@@ -35,6 +35,11 @@ parsers:
   weight:
     minKg: 1.0
     maxKg: 120.0
+  # Some suppliers type the support duration in the EPREL warranty field (8 years for a Haier H65M92FUX). An EPREL
+  # warranty of 5 years or more equal to the support, software update or spare part duration is left out: another
+  # source gives the warranty, else there is none (GOU-5122). Remove the key to switch the rule off.
+  warranty:
+    eprelIgnoredFromYearsWhenEqualToSupport: 5.0
   # Plausible ranges (GOU-2707), in the unit of the indexed value: cm, kg. A source outside its range does not
   # vote; an elected value outside it is neither shown nor used by the ImpactScore, and is logged.
   bounds:
