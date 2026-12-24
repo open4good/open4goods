@@ -3260,6 +3260,16 @@
         "free": "Livraison offerte",
         "delay": "Livrée sous {count} jour | Livrée sous {count} jours"
       },
+      "checkedAt": "Prix relevé le {date} à {time}",
+      "availability": {
+        "unknown": "Disponibilité à vérifier chez le marchand"
+      },
+      "report": {
+        "label": "Signaler une erreur",
+        "aria": "Signaler une erreur sur l'offre de {merchant}",
+        "subject": "Erreur sur une offre : {gtin} chez {merchant}",
+        "message": "Produit (GTIN) : {gtin}\nMarchand : {merchant}\n\nErreur constatée (prix, disponibilité, livraison) :"
+      },
       "newOffersOnly": "Toutes les offres",
       "viewDeal": "Voir l'offre",
       "history": "Historique des prix",

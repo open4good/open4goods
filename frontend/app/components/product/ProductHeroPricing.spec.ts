@@ -68,92 +68,92 @@ vi.mock('~/composables/useProductPriceTrend', async () => {
 describe('ProductHeroPricing', () => {
   // The app ships fr-FR only: each case picks the labels fed to that locale.
   const labels = {
-      english: {
-        product: {
-          amazonSearch: {
-            label: 'Search on Amazon',
-            disclosure:
-              'As an Amazon Associate I earn from qualifying purchases.',
+    english: {
+      product: {
+        amazonSearch: {
+          label: 'Search on Amazon',
+          disclosure:
+            'As an Amazon Associate I earn from qualifying purchases.',
+        },
+        hero: {
+          bestPriceTitle: 'Best price',
+          buyBox: { atMerchant: 'at {merchant}' },
+          viewSingleOffer: 'View the offer',
+          viewOffersCount: 'View the {count} offers',
+          offersCountLabel: '{count} offers',
+          offerConditions: {
+            occasion: 'Second-hand',
+            new: 'New',
           },
-          hero: {
-            bestPriceTitle: 'Best price',
-            buyBox: { atMerchant: 'at {merchant}' },
-            viewSingleOffer: 'View the offer',
-            viewOffersCount: 'View the {count} offers',
-            offersCountLabel: '{count} offers',
-            offerConditions: {
-              occasion: 'Second-hand',
-              new: 'New',
-            },
-            noOffers: {
-              new: 'No new offers yet!',
-              occasion: 'No second-hand offers yet!',
-            },
-            noOffersUnified: 'No offers available right now',
-            moreOffersBadge:
-              '+{count} more offer below | +{count} more offers below',
-            alternativeOffers: {
-              label: 'All offers',
-              placeholder: 'Select another offer',
-              unknownMerchant: 'Unknown merchant',
-            },
-            trendTooltip: 'Deviation of {deviation} over {period}',
-            trendPeriodDays: '{count} day | {count} days',
-            trendPeriodHours: '{count} hour | {count} hours',
-            trendPeriodMinutes: '{count} minute | {count} minutes',
+          noOffers: {
+            new: 'No new offers yet!',
+            occasion: 'No second-hand offers yet!',
           },
-          price: {
-            trend: {
-              decrease: 'Price drop of {amount}',
-              increase: 'Price increase of {amount}',
-              stable: 'Price unchanged',
-            },
+          noOffersUnified: 'No offers available right now',
+          moreOffersBadge:
+            '+{count} more offer below | +{count} more offers below',
+          alternativeOffers: {
+            label: 'All offers',
+            placeholder: 'Select another offer',
+            unknownMerchant: 'Unknown merchant',
+          },
+          trendTooltip: 'Deviation of {deviation} over {period}',
+          trendPeriodDays: '{count} day | {count} days',
+          trendPeriodHours: '{count} hour | {count} hours',
+          trendPeriodMinutes: '{count} minute | {count} minutes',
+        },
+        price: {
+          trend: {
+            decrease: 'Price drop of {amount}',
+            increase: 'Price increase of {amount}',
+            stable: 'Price unchanged',
           },
         },
       },
-      french: {
-        product: {
-          amazonSearch: {
-            label: 'Rechercher sur Amazon',
-            disclosure:
-              'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.',
+    },
+    french: {
+      product: {
+        amazonSearch: {
+          label: 'Rechercher sur Amazon',
+          disclosure:
+            'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.',
+        },
+        hero: {
+          bestPriceTitle: 'Meilleur prix',
+          viewSingleOffer: "Voir l'offre",
+          viewOffersCount: 'Voir les {count} offres',
+          offersCountLabel: '{count} offres',
+          offerConditions: {
+            occasion: 'Occasion',
+            new: 'Neuf',
           },
-          hero: {
-            bestPriceTitle: 'Meilleur prix',
-            viewSingleOffer: "Voir l'offre",
-            viewOffersCount: 'Voir les {count} offres',
-            offersCountLabel: '{count} offres',
-            offerConditions: {
-              occasion: 'Occasion',
-              new: 'Neuf',
-            },
-            noOffers: {
-              new: 'Aucune offre neuve',
-              occasion: 'Aucune offre occasion',
-            },
-            noOffersUnified: 'Aucune offre disponible',
-            moreOffersBadge:
-              '+{count} autre offre ci-dessous | +{count} autres offres ci-dessous',
-            alternativeOffers: {
-              label: 'Toutes les offres',
-              placeholder: 'Choisir une autre offre',
-              unknownMerchant: 'Marchand inconnu',
-            },
-            trendTooltip: 'Ecart de {deviation} sur {period}',
-            trendPeriodDays: '{count} jour | {count} jours',
-            trendPeriodHours: '{count} heure | {count} heures',
-            trendPeriodMinutes: '{count} minute | {count} minutes',
+          noOffers: {
+            new: 'Aucune offre neuve',
+            occasion: 'Aucune offre occasion',
           },
-          price: {
-            condition: frFR.product.price.condition,
-            trend: {
-              decrease: 'Baisse de prix de {amount}',
-              increase: 'Hausse de prix de {amount}',
-              stable: 'Prix stable',
-            },
+          noOffersUnified: 'Aucune offre disponible',
+          moreOffersBadge:
+            '+{count} autre offre ci-dessous | +{count} autres offres ci-dessous',
+          alternativeOffers: {
+            label: 'Toutes les offres',
+            placeholder: 'Choisir une autre offre',
+            unknownMerchant: 'Marchand inconnu',
+          },
+          trendTooltip: 'Ecart de {deviation} sur {period}',
+          trendPeriodDays: '{count} jour | {count} jours',
+          trendPeriodHours: '{count} heure | {count} heures',
+          trendPeriodMinutes: '{count} minute | {count} minutes',
+        },
+        price: {
+          condition: frFR.product.price.condition,
+          trend: {
+            decrease: 'Baisse de prix de {amount}',
+            increase: 'Hausse de prix de {amount}',
+            stable: 'Prix stable',
           },
         },
       },
+    },
   }
 
   const createWrapper = async (
@@ -366,7 +366,11 @@ describe('ProductHeroPricing', () => {
   })
 
   it('gathers occasion and refurbished offers in one panel and names the state of each (GOU-4579)', async () => {
-    const offer = (price: number, condition: string, datasourceName: string) => ({
+    const offer = (
+      price: number,
+      condition: string,
+      datasourceName: string
+    ) => ({
       price,
       currency: 'EUR',
       datasourceName,
@@ -777,4 +781,71 @@ describe('ProductHeroPricing', () => {
 
     await wrapper.unmount()
   })
+
+  it.each([
+    [
+      'unknown quantity',
+      { timeStamp: Date.UTC(2026, 11, 23, 23, 5), shippingTimeDays: 1 },
+      [
+        'Disponibilité à vérifier chez le marchand',
+        'Livrée sous 1 jour',
+        'Prix relevé le 24 déc. à 00:05',
+      ],
+      'Meilleur prix',
+    ],
+    [
+      'no stock',
+      { timeStamp: Date.UTC(2026, 11, 23, 23, 5), quantityInStock: 0 },
+      ['Prix relevé le 24 déc. à 00:05'],
+      'Offre en rupture de stock',
+    ],
+    ['stock and nothing else', { quantityInStock: 2 }, [], 'Meilleur prix'],
+  ])(
+    'writes what is known of the offer: %s (GOU-5032)',
+    async (_, fields, expected, title) => {
+      const wrapper = await mountSuspended(ProductHeroPricing, {
+        props: {
+          product: {
+            gtin: '6978965500146',
+            offers: {
+              bestNewOffer: {
+                price: 799,
+                currency: 'EUR',
+                datasourceName: 'darty.com',
+                url: 'https://darty.example',
+                condition: 'NEW',
+                ...fields,
+              },
+            },
+          } as unknown as ProductDto,
+        },
+        global: {
+          plugins: [
+            createI18n({
+              legacy: false,
+              locale: 'fr-FR',
+              messages: { 'fr-FR': frFR },
+            }),
+          ],
+        },
+      })
+
+      expect(
+        wrapper.findAll('.product-offer-mentions span').map(span => span.text())
+      ).toEqual(expected)
+      expect(wrapper.find('.product-offer-mentions').exists()).toBe(
+        expected.length > 0
+      )
+      expect(wrapper.get('.product-buy-box__head').text()).toContain(title)
+
+      const report = wrapper.get('.product-offer-report')
+      expect(report.attributes('rel')).toBe('nofollow')
+      const url = new URL(report.attributes('href')!, 'https://nudger.fr')
+      expect(url.pathname).toBe('/contact')
+      expect(url.searchParams.get('subject')).toBe(
+        'Erreur sur une offre : 6978965500146 chez darty.com'
+      )
+      await wrapper.unmount()
+    }
+  )
 })

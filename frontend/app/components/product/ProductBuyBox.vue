@@ -19,6 +19,7 @@
     <p v-if="merchant" class="product-buy-box__merchant">
       {{ t('product.hero.buyBox.atMerchant', { merchant: merchant.name }) }}
     </p>
+    <slot name="mentions" />
 
     <button
       v-if="trendLabel"
@@ -103,6 +104,7 @@
     <p class="product-buy-box__legal">
       {{ t('product.hero.buyBox.disclosure') }}
     </p>
+    <slot name="report" />
   </section>
 </template>
 
@@ -176,6 +178,13 @@ const emit = defineEmits<{
     payload: { name: string | null; url: string | null }
   ): void
   (event: 'trend-click' | 'view-offers'): void
+}>()
+
+defineSlots<{
+  /** What is known of the offer (delay, availability, time of the reading), above the button. */
+  mentions?: () => unknown
+  /** Link to report an error on the offer, last line of the box. */
+  report?: () => unknown
 }>()
 
 const { t } = useI18n()

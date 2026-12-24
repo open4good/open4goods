@@ -107,3 +107,29 @@ test('the Product JSON-LD description is the meta description alone (GOU-4776)',
   expect(product?.description).toBe(fixture.body.names.metaDescription)
   expect(product?.description).not.toContain(' - Comparez')
 })
+
+test('the time an offer was read is the same on the server and in a browser of another zone (GOU-5032)', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    timezoneId: 'America/New_York',
+  })
+  const page = await context.newPage()
+  const hydrationMessages: string[] = []
+  page.on('console', message => {
+    if (/hydrat/i.test(message.text())) hydrationMessages.push(message.text())
+  })
+
+  const response = await page.goto(PRODUCT_PATH, { waitUntil: 'networkidle' })
+  const mentions = page.locator('.product-buy-box .product-offer-mentions')
+  const checkedAt = await mentions.locator('span').last().innerText()
+  expect(checkedAt).toMatch(/^Prix relevé le \d.* à \d{2}:\d{2}$/)
+  expect(await response!.text()).toContain(checkedAt)
+  await expect(mentions).toContainText(
+    'Disponibilité à vérifier chez le marchand'
+  )
+  expect(hydrationMessages).toEqual([])
+  await context.close()
+})
