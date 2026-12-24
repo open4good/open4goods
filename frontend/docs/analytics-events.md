@@ -60,6 +60,15 @@ cookie `nudger_nav` ne changent pas.
 >
 > Interrupteur : `NUXT_AFFILIATION_REQUIRE_NAVIGATION_SIGNAL=false` (vrai par défaut, seule une valeur explicite `false`/`0`/`off`/`no` coupe le contrôle) rétablit le comportement de GOU-1175 (aucun contrôle de cookie) sans nouveau build. Journal : un `warn` agrégé au plus par minute (nombre de refus depuis le précédent, un UA tronqué et les 6 premiers caractères du jeton en exemple), jamais d'IP ni de jeton entier.
 
+### `theme-change`
+
+A visitor clicks the light / dark theme button, in the header or in the mobile drawer (GOU-5114). Nothing is sent on
+load, nor when the page follows the system.
+
+Props:
+
+- `theme`: theme chosen, `light` or `dark`
+
 ### `affiliate-click`
 
 Tracks clicks on affiliate redirect links (typically `/contrib/<token>`). Emit
@@ -344,6 +353,7 @@ goal useful in the self-hosted UI:
 - `destinationHost`
 - `metric`, `template`, `rating`, `value` (`web-vitals` goal)
 - `pageType`, `position` (`list-product-click` goal; `placement` above)
+- `theme` (`theme-change` goal)
 
 Use `affiliate-click` as the canonical affiliation conversion goal. Keep
 `product-redirect` only for historical comparisons while dashboards migrate.

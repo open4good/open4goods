@@ -3708,7 +3708,10 @@
         "shortLabel": "ABC",
         "ariaLabel": "Activer la police dyslexie"
       },
-      "themeToggle": "Changer de thème",
+      "theme": {
+        "dark": "Passer au thème sombre",
+        "light": "Passer au thème clair"
+      },
       "title": "Menu"
     },
     "siteName": "Nudger"

@@ -3794,7 +3794,10 @@
         "shortLabel": "ABC",
         "ariaLabel": "Toggle dyslexia-friendly font"
       },
-      "themeToggle": "Toggle theme",
+      "theme": {
+        "dark": "Switch to dark theme",
+        "light": "Switch to light theme"
+      },
       "title": "Menu"
     },
     "siteName": "Nudger"

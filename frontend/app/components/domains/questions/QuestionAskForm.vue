@@ -104,6 +104,7 @@
         <div class="question-form__captcha mb-4">
           <ClientOnly v-if="siteKey">
             <VueHcaptcha
+              :key="captchaTheme"
               ref="captchaRef"
               :sitekey="siteKey"
               :language="captchaLocale"
@@ -206,6 +207,10 @@ const siteKey = computed(() =>
 const captchaTheme = computed(() =>
   theme.global.current.value.dark ? 'dark' : 'light'
 )
+// hCaptcha reads its theme once: the widget is rebuilt with the theme, and the former widget takes its token away.
+watch(captchaTheme, () => {
+  captchaToken.value = ''
+})
 const captchaLocale = computed(() =>
   locale.value?.startsWith('fr') ? 'fr' : 'en'
 )

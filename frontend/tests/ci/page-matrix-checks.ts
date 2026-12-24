@@ -64,23 +64,42 @@ export const expectWholePage = async (page: Page, theme: Theme) => {
   expect(appBackground).toBe(rootBackground)
 }
 
-export const switchTheme = (page: Page, theme: Theme) =>
+/** Clicks the theme button: the one of the header, or the last line of the drawer on a mobile (GOU-5114). */
+export const switchTheme = async (page: Page, theme: Theme) => {
+  const name = `Passer au thème ${theme === 'dark' ? 'sombre' : 'clair'}`
+  const inHeader = page.getByTestId('hero-theme-toggle')
+  if (await inHeader.isVisible()) {
+    await expect(inHeader).toHaveAccessibleName(name)
+    await inHeader.click()
+    // Out of the button, its tooltip does not cover the page.
+    await page.mouse.move(0, 400)
+    return
+  }
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  const inDrawer = page.getByTestId('mobile-theme-toggle')
+  await expect(inDrawer).toHaveText(name)
+  await inDrawer.click()
+  // The drawer stays open and follows the theme.
+  await expect(inDrawer).toHaveText(
+    `Passer au thème ${theme === 'dark' ? 'clair' : 'sombre'}`
+  )
+  expect(await elementsLeftIn(page, theme, '.mobile-menu')).toEqual([])
+  await page.getByRole('button', { name: 'Fermer le menu' }).click()
+  await expect(inDrawer).not.toBeInViewport()
+}
+
+const otherTheme = (theme: Theme): Theme =>
+  theme === 'dark' ? 'light' : 'dark'
+
+/** Elements that carry the class of the other theme. */
+const elementsLeftIn = (page: Page, theme: Theme, scope = 'body') =>
   page.evaluate(
-    value => {
-      const app = (
-        document.querySelector('#__nuxt') as Element & {
-          __vue_app__: {
-            config: {
-              globalProperties: {
-                $vuetify: { theme: { global: { name: { value: string } } } }
-              }
-            }
-          }
-        }
-      ).__vue_app__
-      app.config.globalProperties.$vuetify.theme.global.name.value = value
-    },
-    THEME_CLASSES[theme].replace('v-theme--', '')
+    selector =>
+      [...document.querySelectorAll(selector)].map(
+        element =>
+          `${element.tagName.toLowerCase()}.${[...element.classList].slice(0, 3).join('.')}`
+      ),
+    `${scope} .${THEME_CLASSES[otherTheme(theme)]}`
   )
 
 // Theme classes inside the alternatives section, scrolled into view so that it hydrates: sections hydrated on
@@ -555,14 +574,49 @@ const darkSystemHydration = async ({ page, path }: Visit) => {
       await expect(icon).toHaveClass(/v-theme--dark-v1/)
     }
   }
-  const lightThemed = await page.evaluate(() =>
-    [...document.querySelectorAll('.v-theme--nudger-v1')].map(
-      element =>
-        `${element.tagName.toLowerCase()}.${[...element.classList].slice(0, 3).join('.')}`
-    )
-  )
-  expect(lightThemed).toEqual([])
+  expect(await elementsLeftIn(page, 'dark')).toEqual([])
   await expectDarkA(page)
+}
+
+const BROWSER_COLOURS = { light: '#00DE9F', dark: '#16232A' } as const
+
+const expectBrowserColour = (page: Page, theme: Theme) =>
+  expect
+    .poll(() =>
+      page
+        .locator('meta[name="theme-color"]')
+        .evaluateAll(tags => tags.map(tag => tag.getAttribute('content')))
+    )
+    .toEqual([BROWSER_COLOURS[theme], BROWSER_COLOURS[theme]])
+
+/**
+ * Theme button (GOU-5114): a click switches the whole page, sections hydrated late included, with the colour of the
+ * browser bar. The choice holds on the next page against the system, then a click there switches it back.
+ */
+const themeButton = async ({ page, path, theme }: Visit) => {
+  const choose = async (chosen: Theme) => {
+    await switchTheme(page, chosen)
+    await expectWholePage(page, chosen)
+    await expectBrowserColour(page, chosen)
+    await expect(page.locator(LOGO_SELECTOR)).toHaveAttribute(
+      'src',
+      new RegExp(LOGO_STOPS[chosen])
+    )
+    await scrollAndSettle(page)
+    expect(await elementsLeftIn(page, chosen)).toEqual([])
+    expect(await themeCookie(page)).toBe(chosen)
+  }
+  const other = otherTheme(theme)
+  await expectWholePage(page, theme)
+  await choose(other)
+
+  const next = await gotoAndReadHtml(page, path)
+  expectServerTheme(next.html, other)
+  await expectWholePage(page, other)
+  await expectBrowserColour(page, other)
+  expect(await themeCookie(page)).toBe(other)
+
+  await choose(theme)
 }
 
 // GOU-4137: the offline-ready snackbar shows once the service worker has cached the app, too late or too early
@@ -1374,6 +1428,11 @@ export const CHECKS = {
   radarTooltip: {
     title: 'the radar tooltip is whole on screen, clear of the bars',
     run: radarTooltip,
+  },
+  // Last: it leaves the page in the other theme.
+  themeButton: {
+    title: 'the theme button switches the whole page, for the next ones too',
+    run: themeButton,
   },
 } satisfies Record<string, Check>
 
