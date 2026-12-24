@@ -450,6 +450,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
   product alternatives) fetch `POST /api/products/cards`, which returns
   `ProductCardDto` items (about 4 KB each) instead of the full `ProductDto`
   (about 50 KB) of `/api/products/search` (GOU-2710).
+- Check the body of every call with `satisfies ProductCardsPayload`
+  (`shared/types/product-cards.ts`): `$fetch` does not type it, front-api ignores
+  an unknown field (a sort outside `sorts` returns an unsorted list) and answers
+  500 to an upper-case `order` (GOU-5009).
 - `ProductCardDto` keeps the field names of `ProductDto`, so listing
   components keep their `ProductDto` props. A listing component must only read
   the fields listed in front-api `README.md` ("Listing cards"); a new need adds

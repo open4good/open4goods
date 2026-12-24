@@ -91,6 +91,7 @@ import type {
   ProductDto,
   ProductCardSearchResponseDto,
 } from '~~/shared/api-client'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import CategoryProductCardGrid from '~/components/category/products/CategoryProductCardGrid.vue'
 import { resolveAttributeRawValueByKey } from '~/utils/_product-attributes'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
@@ -665,14 +666,14 @@ const searchAlternatives = async (
       signal,
       body: {
         verticalId: props.verticalId,
-        pageSize: props.maxResults,
+        // One more: the product of the page may be in the results.
+        pageSize: props.maxResults + 1,
         pageNumber: 0,
         sort: {
-          field: ECOSCORE_RELATIVE_FIELD,
-          order: 'DESC',
+          sorts: [{ field: ECOSCORE_RELATIVE_FIELD, order: 'desc' }],
         },
         filters: clauses.length ? { filters: clauses } : undefined,
-      },
+      } satisfies ProductCardsPayload,
     }
   )
 

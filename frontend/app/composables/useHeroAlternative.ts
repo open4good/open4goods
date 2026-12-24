@@ -5,6 +5,7 @@ import type {
   ProductCardSearchResponseDto,
   ProductDto,
 } from '~~/shared/api-client'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import {
   buildHeroAlternativeReference,
@@ -63,9 +64,11 @@ export function useHeroAlternative(
               verticalId: ref.verticalId,
               pageSize: HERO_ALTERNATIVE_PAGE_SIZE,
               pageNumber: 0,
-              sort: { field: ECOSCORE_RELATIVE_FIELD, order: 'DESC' },
+              sort: {
+                sorts: [{ field: ECOSCORE_RELATIVE_FIELD, order: 'desc' }],
+              },
               filters: { filters: ref.filters },
-            },
+            } satisfies ProductCardsPayload,
           }
         )
         const candidates = Array.isArray(response.products?.data)

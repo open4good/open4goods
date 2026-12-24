@@ -1,12 +1,8 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 
-import type {
-  AggregationRequestDto,
-  FilterRequestDto,
-  ProductCardSearchResponseDto,
-  SortRequestDto,
-} from '~~/shared/api-client'
+import type { ProductCardSearchResponseDto } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
+import type { ProductCardsPayload } from '~~/shared/types/product-cards'
 import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
 import { widenSecondHandFilters } from '~~/shared/utils/offer-condition'
 
@@ -16,20 +12,6 @@ import {
   logFacetQualityIssues,
   sanitizeFacetAggregations,
 } from '../../utils/facet-quality'
-
-/**
- * Listing search payload: the same fields as `/api/products/search`, without
- * `include` since a card has a fixed shape.
- */
-export interface ProductCardsPayload {
-  verticalId?: string
-  pageNumber?: number
-  pageSize?: number
-  query?: string
-  sort?: SortRequestDto
-  aggs?: AggregationRequestDto
-  filters?: FilterRequestDto
-}
 
 /**
  * Lightweight listing search (GOU-2710): proxies `POST /products/cards` of
