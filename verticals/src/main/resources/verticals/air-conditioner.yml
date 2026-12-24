@@ -291,6 +291,60 @@ matchingCategories:
   Cdiscount FR:
     - "GROS ELECTROMENAGER / CLIMATISEUR / CLIMATISEUR FIXE | GROS ELECTROMENAGER>CLIMATISEUR>CLIMATISEUR FIXE | CLIMATISEUR | CLIMATISEUR FIXE"
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "noise"
+    title:
+      en: "Noise"
+      fr: "Bruit"
+    layout: "tiles"
+    options:
+      - subset: "quiet_air_conditioners"
+        label:
+          en: "< 61 dB"
+          fr: "< 61 dB"
+      - subset: "standard_noise_air_conditioners"
+        label:
+          en: "61 to 64 dB"
+          fr: "61 à 64 dB"
+      - subset: "loud_air_conditioners"
+        label:
+          en: "≥ 64 dB"
+          fr: "≥ 64 dB"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_450"
+        label:
+          en: "< €450"
+          fr: "< 450 €"
+      - subset: "price_450_1000"
+        label:
+          en: "€450 to €1,000"
+          fr: "450 à 1 000 €"
+      - subset: "price_greater_1000"
+        label:
+          en: "≥ €1,000"
+          fr: "≥ 1 000 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+refineFilters:
+  - "BRAND"
+  - "PRODUCT_TYPE"
+  - "COOLING_CAPACITY"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 aggregationConfiguration:
   "scores.CLASSE_ENERGY.value":
     interval: 1

@@ -214,6 +214,58 @@ i18n:
     # Text displaid as jumbotron for the vertical
     verticalHomeDescription: "Explore our selection of washing machines. Water and energy use, noise levels, and durability all matter for environmental impact. Nudger helps you find the model best ranked on the Impact Score that still matches your daily needs."
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "capacity"
+    title:
+      en: "Capacity"
+      fr: "Capacité"
+    layout: "tiles"
+    options:
+      - subCategory: "washing_machine_under_8_kg"
+        label:
+          en: "< 8 kg"
+          fr: "< 8 kg"
+      - subCategory: "washing_machine_8_9_kg"
+        label:
+          en: "8 to 9 kg"
+          fr: "8 à 9 kg"
+      - subCategory: "washing_machine_10_kg_and_more"
+        label:
+          en: "10 kg and more"
+          fr: "10 kg et plus"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_budget"
+        label:
+          en: "< €400"
+          fr: "< 400 €"
+      - subset: "price_mid"
+        label:
+          en: "€400 to €550"
+          fr: "400 à 550 €"
+      - subset: "price_premium"
+        label:
+          en: "≥ €550"
+          fr: "≥ 550 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+refineFilters:
+  - "BRAND"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ##############################################################################
 # Custom search filters : the following filters
 # will also be availlable in search for this vertical (must be an attribute or a score)

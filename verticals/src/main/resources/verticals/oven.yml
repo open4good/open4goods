@@ -771,6 +771,80 @@ subsets:
 
 
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "cleaning"
+    title:
+      en: "Cleaning"
+      fr: "Nettoyage"
+    layout: "tiles"
+    options:
+      - subCategory: "oven_pyrolysis"
+        label:
+          en: "Pyrolytic"
+          fr: "Pyrolyse"
+      - subCategory: "oven_catalysis"
+        label:
+          en: "Catalytic"
+          fr: "Catalyse"
+    other:
+      label:
+        en: "Other cleaning mode"
+        fr: "Autre nettoyage"
+      field: "OVEN_CLEANING_MODE"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_300"
+        label:
+          en: "< €300"
+          fr: "< 300 €"
+      - subset: "price_300_1000"
+        label:
+          en: "€300 to €1,000"
+          fr: "300 à 1 000 €"
+      - subset: "price_greater_1000"
+        label:
+          en: "≥ €1,000"
+          fr: "≥ 1 000 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+  - id: "capacity"
+    title:
+      en: "Capacity"
+      fr: "Volume"
+    layout: "tiles"
+    options:
+      - subset: "capacity_compact"
+        label:
+          en: "< 60 L"
+          fr: "< 60 L"
+      - subset: "capacity_standard"
+        label:
+          en: "60 to 72 L"
+          fr: "60 à 72 L"
+      - subset: "capacity_large"
+        label:
+          en: "≥ 72 L"
+          fr: "≥ 72 L"
+
+refineFilters:
+  - "BRAND"
+  - "OVEN_INSTALLATION_TYPE"
+  - "OVEN_STEAM_COOKING"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ##############################################################################
 # Custom search filters : the following filters
 # will also be availlable in search for this vertical (must be an attribute or a score)

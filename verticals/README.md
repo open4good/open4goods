@@ -533,6 +533,47 @@ mvn --offline -pl verticals -am test -Dtest=TitleExclusionReplayTest -Dsurefire.
   -Dtitles.replay.input=/abs/path/export.json -Dtitles.replay.output=/abs/path/report.md
 ```
 
+## Refine your choice (GOU-5126)
+
+Three keys of a vertical describe the "Refine your choice" column of its category page and the end of its banner
+sentence. front-api exposes them, localised, in the full category configuration (`VerticalConfigFullDto`).
+
+| Key | Content |
+|---|---|
+| `refineGroups` | Groups of the column, in display order |
+| `refineFilters` | Attribute keys of the filters shown folded under the groups, in display order; `BRAND` is the brand |
+| `comparisonCriteria` | End of the banner sentence, `en` and `fr`: name only criteria shown in the category |
+
+```yaml
+refineGroups:
+  - id: "noise"                  # unique in the vertical
+    title: { en: "Noise", fr: "Bruit" }
+    layout: "tiles"              # tiles, or rows for longer labels
+    collapsed: true              # optional: closed on arrival
+    helpLink:                    # optional; address on the site, starting with /
+      label: { en: "Which level?", fr: "Quel niveau ?" }
+      url: "/blog/..."
+    options:
+      - subCategory: "dishwasher_under_40_db"   # id of a sub-category, or subset: "price_lower_400"
+        label: { en: "< 40 dB", fr: "< 40 dB" }
+        hint: { en: "very quiet", fr: "très silencieux" }   # optional
+    other:                       # optional last choice, opens the filter of an attribute
+      label: { en: "Other level", fr: "Autre niveau" }
+      field: "NOISE_LEVEL"
+  - id: "condition"              # id alone: the group of _default.yml
+  - id: "impactscore"
+```
+
+- An option names a sub-category or a subset and never copies its criteria: these stay in `subCategories` and
+  `subsets`.
+- `type: "condition"` is the condition group (new, used), read from `price.conditions`; it lists no option.
+- `_default.yml` gives the condition, the Impact Score tiers and the brand filter. A vertical that declares
+  `refineGroups` replaces the whole list, order included: it repeats `condition` and `impactscore` by their id.
+  `refineFilters` is replaced the same way.
+- Every sub-category is an option of a group, or its field is in `refineFilters`.
+- `RefineGroupsTest` checks every vertical: unknown sub-category, subset or attribute, missing text, missing
+  condition or Impact Score group, unreachable sub-category.
+
 ## Contributing new verticals
 
 The rule above runs only when a product is aggregated: a changed feed fragment, the nightly batch of its

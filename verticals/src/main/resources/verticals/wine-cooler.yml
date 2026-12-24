@@ -227,6 +227,11 @@ i18n:
         - text: "Usage tip: open the door as rarely as possible and check that the seal is tight, to keep a steady temperature around the bottles."
         - text: "Usage tip: for long-term ageing, a steady temperature of about 12\u00A0°C and a relative humidity of about 70% suit most wines."
 
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ecoFilters:
   - "CLASSE_ENERGY"
 

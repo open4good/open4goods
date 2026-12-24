@@ -224,6 +224,11 @@ aggregationConfiguration:
     interval: 1
     buckets: 15
 
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ecoFilters:
   - "CLASSE_ENERGY"
 

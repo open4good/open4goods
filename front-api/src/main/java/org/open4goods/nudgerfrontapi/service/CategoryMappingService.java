@@ -24,6 +24,7 @@ import org.open4goods.model.vertical.NudgeToolScore;
 import org.open4goods.model.vertical.NudgeToolSubsetGroup;
 import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.SiteNaming;
+import org.open4goods.model.vertical.RefineGroup;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.model.vertical.VerticalSubCategory;
 import org.open4goods.model.vertical.VerticalSubset;
@@ -48,6 +49,10 @@ import org.open4goods.nudgerfrontapi.dto.category.ScoreNormalizationParamsDto;
 import org.open4goods.nudgerfrontapi.dto.category.ScoreScaleDto;
 import org.open4goods.nudgerfrontapi.dto.category.ScoreScoringConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.SiteNamingDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineHelpLinkDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineOptionDto;
+import org.open4goods.nudgerfrontapi.dto.category.RefineGroupDto.RefineOtherFilterDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalConfigFullDto;
 import org.open4goods.nudgerfrontapi.dto.category.VerticalSubCategoryDto;
@@ -184,7 +189,36 @@ public class CategoryMappingService {
                 verticalConfig.getRecommandationsConfig(),
                 verticalConfig.getDescriptionsAggregationConfig(),
                 verticalConfig.getScoringAggregationConfig(),
-                mapFeatureGroups(verticalConfig.getFeatureGroups(), domainLanguage));
+                mapFeatureGroups(verticalConfig.getFeatureGroups(), domainLanguage),
+                defaultList(verticalConfig.getRefineGroups()).stream()
+                        .map(group -> mapRefineGroup(group, domainLanguage))
+                        .toList(),
+                defaultList(verticalConfig.getRefineFilters()),
+                localise(verticalConfig.getComparisonCriteria(), domainLanguage));
+    }
+
+    /**
+     * Map a group of the "Refine your choice" column.
+     */
+    private RefineGroupDto mapRefineGroup(RefineGroup group, DomainLanguage domainLanguage) {
+        RefineGroup.Type type = group.type() == null ? RefineGroup.Type.OPTIONS : group.type();
+        RefineGroup.HelpLink helpLink = group.helpLink();
+        RefineGroup.OtherFilter other = group.other();
+
+        return new RefineGroupDto(
+                group.id(),
+                type.name().toLowerCase(Locale.ROOT),
+                localise(group.title(), domainLanguage),
+                group.layout() == null ? null : group.layout().name().toLowerCase(Locale.ROOT),
+                Boolean.TRUE.equals(group.collapsed()),
+                helpLink == null ? null
+                        : new RefineHelpLinkDto(localise(helpLink.label(), domainLanguage), helpLink.url()),
+                defaultList(group.options()).stream()
+                        .map(option -> new RefineOptionDto(option.subCategory(), option.subset(),
+                                localise(option.label(), domainLanguage), localise(option.hint(), domainLanguage)))
+                        .toList(),
+                other == null ? null
+                        : new RefineOtherFilterDto(localise(other.label(), domainLanguage), other.field()));
     }
 
     /**

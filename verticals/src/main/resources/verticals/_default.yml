@@ -301,6 +301,51 @@ subsets:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "condition"
+    type: "condition"
+    title:
+      en: "Condition"
+      fr: "État"
+    layout: "tiles"
+
+  - id: "impactscore"
+    title:
+      en: "Impact Score"
+      fr: "Impact Score"
+    layout: "rows"
+    options:
+      - subset: "impact_low"
+        label:
+          en: "Best ranked"
+          fr: "Mieux classés"
+        hint:
+          en: "top third"
+          fr: "1er tiers"
+      - subset: "impact_medium"
+        label:
+          en: "Mid-ranked"
+          fr: "Milieu"
+        hint:
+          en: "middle third"
+          fr: "2e tiers"
+      - subset: "impact_high"
+        label:
+          en: "Lower ranked"
+          fr: "Moins bien classés"
+        hint:
+          en: "bottom third"
+          fr: "3e tiers"
+
+refineFilters:
+  - "BRAND"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price and Impact Score"
+  fr: "le prix et l'Impact Score"
+
 #####################################################################################################################################
 # I18N CONFIGURATION
 # Configure in a i18n way all the texts of a product, including the Url, the title, the description, the open graph metas, ....

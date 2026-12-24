@@ -815,6 +815,124 @@ subsets:
       en: "TVs with a screen size of 55 inches or more."
       fr: "Les TV avec une taille d'écran supérieure ou égale à 55 pouces."
 
+# "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
+refineGroups:
+  - id: "size"
+    title:
+      en: "Screen size"
+      fr: "Taille d'écran"
+    layout: "tiles"
+    helpLink:
+      label:
+        en: "Which size to choose?"
+        fr: "Quelle taille choisir ?"
+      url: "/blog/quelle-taille-de-tv-choisir-pour-son-salon"
+    options:
+      - subCategory: "tv_32_inches"
+        label:
+          en: "32″"
+          fr: "32″"
+        hint:
+          en: "81 cm"
+          fr: "81 cm"
+      - subCategory: "tv_43_inches"
+        label:
+          en: "43″"
+          fr: "43″"
+        hint:
+          en: "109 cm"
+          fr: "109 cm"
+      - subCategory: "tv_50_inches"
+        label:
+          en: "50″"
+          fr: "50″"
+        hint:
+          en: "127 cm"
+          fr: "127 cm"
+      - subCategory: "tv_55_inches"
+        label:
+          en: "55″"
+          fr: "55″"
+        hint:
+          en: "139 cm"
+          fr: "139 cm"
+      - subCategory: "tv_65_inches"
+        label:
+          en: "65″"
+          fr: "65″"
+        hint:
+          en: "165 cm"
+          fr: "165 cm"
+      - subCategory: "tv_75_inches"
+        label:
+          en: "75″"
+          fr: "75″"
+        hint:
+          en: "190 cm"
+          fr: "190 cm"
+    other:
+      label:
+        en: "Other size"
+        fr: "Autre taille"
+      field: "DIAGONALE_POUCES"
+
+  - id: "budget"
+    title:
+      en: "Budget"
+      fr: "Budget"
+    layout: "tiles"
+    options:
+      - subset: "price_lower_500"
+        label:
+          en: "< €500"
+          fr: "< 500 €"
+      - subset: "price_500_1000"
+        label:
+          en: "€500 to €1,000"
+          fr: "500 à 1 000 €"
+      - subset: "price_greater_1000"
+        label:
+          en: "≥ €1,000"
+          fr: "≥ 1 000 €"
+
+  - id: "condition"
+
+  - id: "impactscore"
+
+  - id: "panel"
+    title:
+      en: "Panel"
+      fr: "Dalle"
+    layout: "tiles"
+    options:
+      - subCategory: "tv_led"
+        label:
+          en: "LED"
+          fr: "LED"
+      - subCategory: "tv_qled"
+        label:
+          en: "QLED"
+          fr: "QLED"
+      - subCategory: "tv_oled"
+        label:
+          en: "OLED"
+          fr: "OLED"
+    other:
+      label:
+        en: "Other panel"
+        fr: "Autre dalle"
+      field: "DISPLAY_TECHNOLOGY"
+
+refineFilters:
+  - "BRAND"
+  - "FREQUENCY_RATE"
+  - "HDMI_PORTS_QUANTITY"
+
+# End of the banner sentence: only criteria shown in the category
+comparisonCriteria:
+  en: "price, energy use and Impact Score"
+  fr: "le prix, la consommation et l'Impact Score"
+
 ##############################################################################
 # Custom search filters : the following filters
 # will also be availlable in search for this vertical (must be an attribute or a score)
