@@ -8,8 +8,20 @@ import {
   it,
   vi,
 } from 'vitest'
+import type { Component } from 'vue'
 
 import QuestionAskForm from './QuestionAskForm.vue'
+
+vi.mock('@hcaptcha/vue3-hcaptcha', () => ({
+  __esModule: true,
+  default: {
+    name: 'VueHcaptcha',
+    props: ['sitekey', 'language', 'theme'],
+    emits: ['verify', 'expired', 'error'],
+    template: '<div />',
+    methods: { reset() {} },
+  },
+}))
 
 type FetchOptions = { method?: string; body?: unknown; signal?: AbortSignal }
 
@@ -111,5 +123,52 @@ describe('QuestionAskForm suggestions', () => {
     await vi.advanceTimersByTimeAsync(400)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     wrapper.unmount()
+  })
+})
+
+// The widget reads its theme once, when it is built: it has to be rebuilt when the visitor changes the theme.
+describe.each([
+  ['QuestionAskForm', () => import('./QuestionAskForm.vue'), {}],
+  [
+    'ContactFormCard',
+    () => import('~/components/domains/contact/ContactFormCard.vue'),
+    { siteKey: 'key' },
+  ],
+  [
+    'FeedbackSubmissionForm',
+    () => import('~/components/domains/feedback/FeedbackSubmissionForm.vue'),
+    { siteKey: 'key', currentLocale: 'fr-FR' },
+  ],
+] as const)('%s hCaptcha', (_name, load, props) => {
+  it('is rebuilt in the theme the visitor chooses, its former token dropped', async () => {
+    const runtimeConfig = useRuntimeConfig()
+    const { hcaptchaSiteKey, questionsEnabled } = runtimeConfig.public
+    runtimeConfig.public.hcaptchaSiteKey = 'key'
+    runtimeConfig.public.questionsEnabled = true
+    const { default: Form } = await load()
+    const wrapper = await mountSuspended(Form as Component, { props })
+    const themeName = useNuxtApp().$vuetify.theme.global.name
+    const initialTheme = themeName.value
+    const widget = () => wrapper.findComponent({ name: 'VueHcaptcha' })
+    const submit = () => wrapper.find('button[type="submit"]')
+
+    try {
+      themeName.value = 'nudger-v1'
+      await vi.waitFor(() => expect(widget().exists()).toBe(true))
+      const former = widget().element
+      widget().vm.$emit('verify', 'token')
+      await nextTick()
+      expect(submit().attributes('disabled')).toBeUndefined()
+
+      themeName.value = 'dark-v1'
+      await nextTick()
+      expect(widget().element).not.toBe(former)
+      expect(widget().props('theme')).toBe('dark')
+      expect(submit().attributes('disabled')).toBeDefined()
+    } finally {
+      themeName.value = initialTheme
+      Object.assign(runtimeConfig.public, { hcaptchaSiteKey, questionsEnabled })
+      wrapper.unmount()
+    }
   })
 })
