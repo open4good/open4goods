@@ -19,6 +19,8 @@ const PAGES = [
       '.impact-score-panel__context-link',
       '.product-hero__breadcrumbs',
       '.product-buy-box__legal',
+      '.product-offer-mentions',
+      '.product-offer-report',
       '.product-hero__brand',
       '.product-hero__brand-link',
     ],

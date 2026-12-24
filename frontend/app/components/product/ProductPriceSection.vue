@@ -50,9 +50,13 @@
                     class="rounded"
                     :alt="item.datasourceName"
                   />
-                  <span class="font-weight-semibold">{{
-                    item.datasourceName
-                  }}</span>
+                  <div class="product-price__merchant">
+                    <span class="font-weight-semibold">{{
+                      item.datasourceName
+                    }}</span>
+                    <!-- The delivery delay has its own column. -->
+                    <ProductOfferMentions :offer="item" :show-delay="false" />
+                  </div>
                 </div>
               </template>
               <template #[`item.price`]="{ item }">
@@ -102,6 +106,11 @@
                 </v-chip>
               </template>
               <template #[`item.actions`]="{ item }">
+                <ProductOfferReportLink
+                  :gtin="productGtin"
+                  :merchant="item.datasourceName"
+                  icon
+                />
                 <v-btn
                   :href="resolveOfferLink(item) ?? undefined"
                   target="_blank"
@@ -262,6 +271,16 @@
                     :label="$t('product.price.noOffers.new')"
                     :hint="lastKnownNewPriceLabel"
                   />
+                  <div
+                    v-if="bestNewOffer && bestNewOfferLink"
+                    class="product-price__history-cta-mentions"
+                  >
+                    <ProductOfferMentions :offer="bestNewOffer" />
+                    <ProductOfferReportLink
+                      :gtin="productGtin"
+                      :merchant="bestNewOffer.datasourceName"
+                    />
+                  </div>
 
                   <div v-if="newStats" class="product-price__metrics-summary">
                     <div class="product-price__metrics-list">
@@ -468,6 +487,16 @@
                     :hint="lastKnownOccasionPriceLabel"
                   />
                   <div
+                    v-if="bestOccasionOffer && bestOccasionOfferLink"
+                    class="product-price__history-cta-mentions"
+                  >
+                    <ProductOfferMentions :offer="bestOccasionOffer" />
+                    <ProductOfferReportLink
+                      :gtin="productGtin"
+                      :merchant="bestOccasionOffer.datasourceName"
+                    />
+                  </div>
+                  <div
                     v-if="occasionStats"
                     class="product-price__metrics-summary"
                   >
@@ -645,6 +674,8 @@ import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
 import ProductPriceEmptyCard from '~/components/product/ProductPriceEmptyCard.vue'
 import ProductPriceVerdict from '~/components/product/ProductPriceVerdict.vue'
+import ProductOfferMentions from '~/components/product/ProductOfferMentions.vue'
+import ProductOfferReportLink from '~/components/product/ProductOfferReportLink.vue'
 import ProductAmazonSearchLink from '~/components/product/ProductAmazonSearchLink.vue'
 
 let echartsRegistered = false
@@ -2064,6 +2095,17 @@ onBeforeUnmount(() => {
 .product-price__history-cta-condition {
   font-size: 0.75rem;
   color: rgba(var(--v-theme-text-secondary), 0.9);
+}
+
+.product-price__history-cta-mentions {
+  margin-top: 0.5rem;
+}
+
+/* Wide enough for the time on one line; at 360 px the price stays in view beside it. */
+.product-price__merchant {
+  min-width: 10.5rem;
+  margin-inline-start: 0.5rem;
+  padding-block: 0.25rem;
 }
 
 .product-price__history-cta-merchant {
