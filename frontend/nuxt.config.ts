@@ -26,7 +26,7 @@ import {
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyThemes } from './config/theme/palettes'
 import {
-  stripUnprefetchedDynamicImports,
+  disablePrefetch,
   stripHeavyChunkPreloads,
 } from './config/manifest-preload'
 import { createStyleChunkResolver } from './config/style-chunks'
@@ -452,6 +452,11 @@ export default defineNuxtConfig({
     differentDomains: true,
     pages: buildI18nPagesConfig(),
     vueI18n: './i18n.config.ts',
+    experimental: {
+      // Browser cache of `/_i18n/<hash>/<locale>/messages.json`, one year (default: 10 s): the URL changes with the
+      // texts, and an unknown hash is answered `no-store` (GOU-5142).
+      httpCacheDuration: 31536000,
+    },
   },
   // Note: Vuetify styles are now handled by moduleOptions.styles: 'sass' for tree-shaking
   css: ['~/assets/sass/main.sass'],
@@ -804,10 +809,10 @@ export default defineNuxtConfig({
       }
     },
     // ECharts and the PDF reader are loaded on demand: never preload them in the SSR head (GOU-2711).
-    // The modules of `UNPREFETCHED_DYNAMIC_IMPORTS` are not prefetched on every page (GOU-4007).
+    // No `<link rel="prefetch">` on any page (GOU-5142).
     'build:manifest'(manifest) {
       stripHeavyChunkPreloads(manifest)
-      stripUnprefetchedDynamicImports(manifest)
+      disablePrefetch(manifest)
     },
     // Width and height of the local body images, read with sharp at build time: no layout shift
     // when they load (GOU-3379, config/content-image-dimensions.ts).

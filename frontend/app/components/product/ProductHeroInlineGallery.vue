@@ -84,7 +84,7 @@
             <NuxtImg
               :src="currentMedia?.originalUrl"
               :alt="currentMedia?.alt"
-              sizes="(max-width: 960px) 100vw, 900px"
+              sizes="xs:100vw sm:100vw md:900px"
               format="webp"
               class="product-inline-gallery__media"
               @dragstart.prevent

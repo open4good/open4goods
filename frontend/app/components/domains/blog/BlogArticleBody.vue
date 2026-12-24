@@ -23,7 +23,6 @@ const ProductGridOnScroll = defineLazyHydratedComponent(
 const TvSizeCalculatorOnScroll = defineLazyHydratedComponent(
   () => import('~/components/content/TvSizeCalculator.vue')
 )
-// Not prefetched on the articles without inset (`config/manifest-preload.ts`).
 const TopRatedInsetOnScroll = defineLazyHydratedComponent(
   () => import('~/components/product/TopRatedInset.vue')
 )
