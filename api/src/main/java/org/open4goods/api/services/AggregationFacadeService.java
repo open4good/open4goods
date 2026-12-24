@@ -26,6 +26,7 @@ import org.open4goods.api.services.aggregation.services.batch.scores.Participati
 import org.open4goods.api.services.aggregation.services.realtime.AttributeRealtimeAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.IdentityAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.MediaAggregationService;
+import org.open4goods.api.services.resource.SourceImageCap;
 import org.open4goods.api.services.aggregation.services.realtime.NamesAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.PriceAggregationService;
 import org.open4goods.api.services.aggregation.services.realtime.TaxonomyRealTimeAggregationService;
@@ -168,7 +169,7 @@ public class AggregationFacadeService {
 				new UsageCostAggregationService(standardLog),
 				new NamesAggregationService(standardLog, blablaService),
 				priceAggregation,
-				new MediaAggregationService(standardLog)), configService);
+				new MediaAggregationService(standardLog, SourceImageCap.from(apiProperties))), configService);
 
 		Logger classificationLog = aggregationLogger(CLASSIFICATION_LOG);
 		this.classificationOnlyAggregator = new StandardAggregator(List.of(
