@@ -1067,6 +1067,11 @@
       "missingBreadcrumbTitle": "Category",
       "infoCardToggle": "Show the full text",
       "infoCardCollapse": "Collapse the text",
+      "comparison": {
+        "one": "{count} product: compare {criteria}.",
+        "other": "{count} products: compare {criteria}."
+      },
+      "comparisonWithoutCount": "Compare {criteria}.",
       "nudge": {
         "cta": "Get tailored picks",
         "subtitle": "Skip straight to the best matches for this category with a guided setup.",

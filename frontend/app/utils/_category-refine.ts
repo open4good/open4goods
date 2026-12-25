@@ -298,7 +298,7 @@ export const buildRefineColumn = ({
 
         return {
           key: `${config.id}:${option.id}`,
-          label: keepNumbersWhole(option.label),
+          label: option.label,
           hint: option.hint,
           active: link?.current || (!isPageGroup && isChosen(option, state)),
           link,

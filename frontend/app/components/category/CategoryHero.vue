@@ -1,7 +1,10 @@
 <template>
   <PageBanner
     class="category-hero--v1"
-    :class="{ 'category-hero--compact': compact }"
+    :class="{
+      'category-hero--compact': compact,
+      'category-hero--reduced': reduced,
+    }"
     data-testid="category-hero"
     :tone="banner"
     :title="title"
@@ -14,8 +17,9 @@
       t('categories.navigation.verticals.subcategoriesAriaLabel')
     "
   >
-    <template v-if="description" #intro>
-      <MDC :value="description" />
+    <template v-if="sentence || description" #intro>
+      <p v-if="sentence" class="category-hero__sentence">{{ sentence }}</p>
+      <MDC v-else-if="description" :value="description" />
     </template>
     <template v-if="hasInfoCard" #aside>
       <div class="category-hero__info-heading">
@@ -89,6 +93,8 @@ const props = withDefaults(
   defineProps<{
     title: string
     description?: string | null
+    // One plain sentence in place of the description, never cut (GOU-5129).
+    sentence?: string | null
     breadcrumbs?: CategoryBreadcrumbItemDto[]
     rightInfoCard?: VerticalSubCategoryHeroBlockDto | null
     subcategories?: VerticalSubCategoryDto[] | null
@@ -100,9 +106,12 @@ const props = withDefaults(
     // keep it whole) and the info card folds to 2 lines. At every width, a toggle of its heading row opens the card
     // when its text is cut (GOU-4817).
     compact?: boolean
+    // Tighter gaps under the title, for a sub-category that keeps its description and card (GOU-5129).
+    reduced?: boolean
   }>(),
   {
     description: null,
+    sentence: null,
     breadcrumbs: () => [],
     rightInfoCard: null,
     subcategories: null,
@@ -110,6 +119,7 @@ const props = withDefaults(
     banner: 'plain',
     meta: null,
     compact: false,
+    reduced: false,
   }
 )
 
@@ -262,6 +272,23 @@ defineExpose({ headingId, t })
 
     .category-hero__info-body
       -webkit-line-clamp: 2
+
+// GOU-5129. The doubled classes win over `PageBanner`: its clamp to 2 lines, its gaps. The title does not move.
+.category-hero--v1 .category-hero__sentence.category-hero__sentence
+  display: block
+
+.category-hero--v1.category-hero--reduced
+  padding-bottom: var(--space-12)
+
+  :deep(.page-banner__intro)
+    margin-top: var(--space-4)
+
+  @media (max-width: 959.98px)
+    :deep(.page-banner__inner)
+      gap: var(--space-12)
+
+  @media (min-width: 960px)
+    padding-bottom: var(--space-16)
 
 // Rules of the former hero that still style the sub-category card (colours: the block above).
 .category-hero__info-icon
