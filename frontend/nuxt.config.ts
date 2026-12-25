@@ -1,5 +1,6 @@
 import { defineNuxtConfig } from 'nuxt/config'
 
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
@@ -7,7 +8,12 @@ import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
 import VueDevTools from 'vite-plugin-vue-devtools'
 import { VueMcp } from 'vite-plugin-vue-mcp'
 
-import { buildI18nLocaleDomain } from './shared/utils/editions'
+import {
+  EDITIONS,
+  buildI18nLocaleDomain,
+  type Edition,
+} from './shared/utils/editions'
+import { buildOfflinePage } from './shared/utils/offline-page'
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
@@ -45,8 +51,10 @@ const resourceHostnames = (value?: string): string[] => {
 }
 
 const APP_PAGES_DIR = fileURLToPath(new URL('./app/pages', import.meta.url))
-/** Built by the prerender of `/offline`: the only file the service worker keeps. */
-const OFFLINE_PAGE_FILE = 'offline/index.html'
+/** One build serves every edition: the service worker fetches `/offline` again when the page of any edition changes. */
+const OFFLINE_PAGE_REVISION = createHash('md5')
+  .update((Object.keys(EDITIONS) as Edition[]).map(buildOfflinePage).join(''))
+  .digest('hex')
 const PLAUSIBLE_DOMAIN = process.env.PLAUSIBLE_DOMAIN || 'nudger.fr'
 const PLAUSIBLE_API_HOST =
   process.env.PLAUSIBLE_API_HOST || 'https://plausible.nudger.fr'
@@ -158,7 +166,7 @@ export default defineNuxtConfig({
           sizes: '180x180',
           href: '/pwa-assets/icons/ios/180.png',
         },
-        { rel: 'manifest', href: '/site.webmanifest' },
+        // The PWA manifest depends on the edition: app/app.vue.
         // Preload the variable font (every weight, docs/design/typographie.md)
         {
           rel: 'preload',
@@ -270,7 +278,6 @@ export default defineNuxtConfig({
     //'/blog/**': { isr: { expiration: 60 } } // regenerates every 60s
     // Pages generated once as static output
     //'/articles/**': { static: true },
-    '/offline': { prerender: true },
     '/ecoscore': { redirect: { to: '/impact-score', statusCode: 301 } },
     '/eco-score': { redirect: { to: '/impact-score', statusCode: 301 } },
     // Page withdrawn: the donation claim is not substantiated (GOU-1993)
@@ -325,9 +332,6 @@ export default defineNuxtConfig({
     // Product PDFs are served by static.nudger.fr; older pages linked them on
     // nudger.fr, where Google still crawls them as 404s.
     '/pdfs/**': { redirect: { to: 'https://static.nudger.fr/pdfs/**', statusCode: 301 } },
-    // English search route, gone with the EN config (SEO audit D4); the French
-    // search page is /rechercher. The query string is kept.
-    '/search': { redirect: { to: '/rechercher', statusCode: 301 } },
     // Coverage reports are published for the /opensource page, not for search:
     // keep them crawlable so Google sees the noindex (no robots.txt Disallow).
     '/reports/test-coverage/**': {
@@ -388,7 +392,7 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'autoUpdate',
-    // Served as is from `app/public/site.webmanifest`: given here, the plugin also adds it to the precache.
+    // Static files, one per edition (`app/public/site*.webmanifest`): given here, the plugin also adds it to the precache.
     manifest: false,
     client: {
       installPrompt: true,
@@ -406,17 +410,13 @@ export default defineNuxtConfig({
       clientsClaim: true,
       cleanupOutdatedCaches: true,
       importScripts: ['/sw-retired-caches.js'],
-      globPatterns: [OFFLINE_PAGE_FILE],
-      // Replaces the transform of the module, which adds `_nuxt/builds/latest.json`; the module also adds the payloads
-      // to `globPatterns`. The revision stays the MD5 of the built file.
-      manifestTransforms: [
-        entries => ({
-          manifest: entries
-            .filter(entry => entry.url === OFFLINE_PAGE_FILE)
-            .map(entry => ({ ...entry, url: 'offline' })),
-          warnings: [],
-        }),
+      // The offline page is the only entry, rendered by the server in the language of the edition. The empty manifest
+      // drops the files of the build and replaces the transform of the module, which adds `_nuxt/builds/latest.json`;
+      // Workbox adds `additionalManifestEntries` after it.
+      additionalManifestEntries: [
+        { url: 'offline', revision: OFFLINE_PAGE_REVISION },
       ],
+      manifestTransforms: [() => ({ manifest: [], warnings: [] })],
       navigateFallback: null,
       runtimeCaching,
     },

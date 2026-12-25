@@ -11,7 +11,7 @@ const brands = (v: string, ...names: string[]) => ({
 })
 
 describe('isLikelyAutomatedBrowser', () => {
-  const secure = { isSecureContext: true }
+  const secure = { isSecureContext: true, editionLanguage: 'fr' as const }
 
   it.each([
     ['Tencent', { userAgent: win(133) }],
@@ -78,7 +78,11 @@ describe('isLikelyAutomatedBrowser', () => {
 
   it('ignores rule 3 in insecure contexts', () => {
     expect(
-      isLikelyAutomatedBrowser({ userAgent: win(133), isSecureContext: false })
+      isLikelyAutomatedBrowser({
+        ...secure,
+        userAgent: win(133),
+        isSecureContext: false,
+      })
     ).toBe(false)
   })
 
@@ -166,6 +170,20 @@ describe('isLikelyAutomatedBrowser', () => {
       ['languages empty', { ...real154, languages: [] }],
     ])('keeps %s', (_n, s) => {
       expect(isLikelyAutomatedBrowser({ ...secure, ...s })).toBe(false)
+    })
+
+    it.each([
+      ['zh-CN with de-AT', ['zh-CN', 'de-AT'], false],
+      ['zh-CN with fr', ['zh-CN', 'fr'], true],
+    ])('reads the language of the edition: %s', (_n, languages, automated) => {
+      expect(
+        isLikelyAutomatedBrowser({
+          ...secure,
+          ...real154,
+          languages,
+          editionLanguage: 'de',
+        })
+      ).toBe(automated)
     })
   })
 })

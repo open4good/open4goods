@@ -118,7 +118,6 @@ const canonicalUrl = computed(() =>
 )
 
 const siteName = computed(() => String(t('siteIdentity.siteName')))
-const ogLocale = computed(() => locale.value.replace('-', '_'))
 const ogImageUrl = computed(() =>
   new URL('/nudger-icon-512x512.png', requestURL.origin).toString()
 )
@@ -218,7 +217,6 @@ useSeoMeta({
   ogType: () => 'website',
   ogImage: () => ogImageUrl.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => ogLocale.value,
   ogImageAlt: () => ogImageAlt.value,
 })
 

@@ -1,8 +1,7 @@
 import type { H3Event } from 'h3'
-import { getRequestHeader, setResponseHeader } from 'h3'
+import { setResponseHeader } from 'h3'
 
 import { isContentDraftsFlagEnabled } from '~~/shared/utils/content-drafts'
-import { resolveEdition } from '~~/shared/utils/editions'
 
 import { setEditionCacheHeaders } from './cache-headers'
 import { findBlogDocBySlug, type BlogContentDoc } from './blog-content'
@@ -26,11 +25,6 @@ export async function findRequestedBlogDoc(
       statusMessage: 'Article slug is required',
     })
   }
-
-  const rawHost =
-    getRequestHeader(event, 'x-forwarded-host') ??
-    getRequestHeader(event, 'host')
-  resolveEdition(rawHost)
 
   const { blogShowDrafts } = useRuntimeConfig(event)
   const doc = await findBlogDocBySlug(event, slug, {

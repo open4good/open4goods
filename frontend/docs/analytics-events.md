@@ -27,7 +27,8 @@ le DNT et le référent local) quand `isLikelyAutomatedBrowser`
 4. **Langue (GOU-2573)** : Chrome de bureau **Windows ou Linux** (hors Mac,
    Android, ChromeOS, Edge, Opera et dérivés), `navigator.languages` valant
    exactement `['en-US', 'en']` ou dont la première valeur commence par `zh-CN`
-   (insensible à la casse), et aucune langue commençant par `fr`. `languages`
+   (insensible à la casse), et aucune langue commençant par celle de l'édition (`fr` sur
+   nudger.fr, `de` pour `de-AT`). `languages`
    absent, vide ou non tableau : règle ignorée. Pas de condition de version ni de
    contexte sécurisé.
 

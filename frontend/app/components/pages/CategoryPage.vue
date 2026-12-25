@@ -978,7 +978,6 @@ const ogImage = computed(() => {
     return undefined
   }
 })
-const ogLocale = computed(() => locale.value.replace('-', '_'))
 
 useSeoMeta({
   title: () => seoTitle.value,
@@ -988,7 +987,6 @@ useSeoMeta({
   ogUrl: () => canonicalUrl.value,
   ogImage: () => ogImage.value,
   ogSiteName: () => siteName.value,
-  ogLocale: () => ogLocale.value,
   ogImageAlt: () => pageTitle.value,
 })
 

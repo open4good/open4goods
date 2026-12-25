@@ -35,5 +35,8 @@
 /site.webmanifest
   Cache-Control: public, max-age=86400
 
+/site.de-AT.webmanifest
+  Cache-Control: public, max-age=86400
+
 /robots.txt
   Cache-Control: public, max-age=3600

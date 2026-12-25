@@ -1,7 +1,6 @@
-import { getQuery, getRequestHeader } from 'h3'
+import { getQuery } from 'h3'
 
 import type { BlogPostPage } from '~~/shared/utils/blog-post'
-import { resolveEdition } from '~~/shared/utils/editions'
 
 import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { listBlogDocs, toBlogPostDto } from '../../utils/blog-content'
@@ -14,16 +13,6 @@ import { listBlogDocs, toBlogPostDto } from '../../utils/blog-content'
  */
 export default defineEventHandler(async (event): Promise<BlogPostPage> => {
   setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
-
-  // Resolved for parity with the other blog routes and future edition-driven
-  // filtering; the collection is French-only today so it isn't used to filter yet.
-  // h3's getRequestHeader (not the raw event.node.req.headers the old front-api-proxying
-  // version used) since this route has no backend call left to justify depending on the
-  // Node-specific request shape.
-  const rawHost =
-    getRequestHeader(event, 'x-forwarded-host') ??
-    getRequestHeader(event, 'host')
-  resolveEdition(rawHost)
 
   const query = getQuery(event)
   const pageNumberParam = Array.isArray(query.pageNumber)

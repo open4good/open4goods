@@ -358,7 +358,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
   come with its detail and not with the list (GOU-4982), when the service worker is
   registered before `load` or keeps anything but the offline page, when the update of an earlier worker leaves its caches
   or reloads the page (GOU-5141), when a navigation without network does not show the offline page
-  (`server/routes/offline.get.ts`) with its French title and `lang="fr"` (GOU-4892), or when the barcode scanner does not open on a phone.
+  (`server/routes/offline.get.ts`) with its French title and `lang="fr-FR"` (GOU-4892), or when the barcode scanner does not open on a phone.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
   when the CLS goes over 0.1 up to the products of a slow search, when two steps show in the same frame (GOU-5113),
   when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category
@@ -706,10 +706,9 @@ Every downstream call should be wrapped in a thin service that:
   after the "Part marque" one), fed by `GET /api/brands?verticalId=`, which proxies front-api
   `GET /brands?verticalId=` (`useBrandsService().getBrandRanking()`, 400 without `verticalId`,
   `public, max-age=3600`). The brands keep the api order (rank, then name; equal scores
-  share the rank), each with its mean ImpactScore on 20; a brand links to `/marques/<slug>` only with the slug the api
-  gives, never one built from its name, and stays plain text without it.
-  Outside the French edition, the page fetches nothing; a failed
-  or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
+  share the rank), each with its mean ImpactScore on 20; a brand links to its page
+  (`resolveLocalizedRoutePath('marques-slug', locale, { slug })`) only with the slug the api gives, never one built from
+  its name, and stays plain text without it. A failed or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
   `docs/business/ranking-and-listing-disclosure.md`. The product page links its brand on a "Marque :" line under the h1
   (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. Build a link to a brand
   page with `resolveLocalizedRoutePath('marques-slug', locale, { slug })`: its path depends on the edition.

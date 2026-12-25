@@ -114,7 +114,9 @@ describe('buildQuestionArticleJsonLd', () => {
       description: 'Réponse',
       publishedAt: Date.UTC(2026, 10, 28),
       origin: 'https://nudger.fr',
+      locale: 'de-AT',
     })
+    expect(ld.inLanguage).toBe('de-AT')
     expect(ld['@type']).toBe('Article')
     expect(ld.author.name).toBe('Nudger')
     expect(ld.publisher.name).toBe('Nudger')

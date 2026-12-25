@@ -97,15 +97,22 @@ export const configureEditionHosts = (value: string): void => {
   loggedHosts.clear()
 }
 
-/** Public origin of an edition, from its main domain. `null` when no host is mapped to it. */
-export const getEditionOrigin = (edition: Edition): string | null => {
+/** Main domain of an edition: its first host in the map. `null` when no host is mapped to it. */
+export const getEditionMainDomain = (edition: Edition): string | null => {
   for (const [host, hostEdition] of editionByHost) {
     if (hostEdition === edition) {
-      return `https://${host}`
+      return host
     }
   }
 
   return null
+}
+
+/** Public origin of an edition, from its main domain. `null` when no host is mapped to it. */
+export const getEditionOrigin = (edition: Edition): string | null => {
+  const domain = getEditionMainDomain(edition)
+
+  return domain && `https://${domain}`
 }
 
 export const resolveEdition = (
@@ -170,3 +177,24 @@ export const applyEditionToI18nConfig = (
 
   config.domainLocales = domains
 }
+
+/**
+ * One Plausible site per domain (ADR 0025): the default edition keeps the site of the configuration, another one is
+ * counted under its main domain, never under the site of the default edition.
+ */
+export const applyEditionToPlausibleConfig = (
+  config: { domain?: string },
+  edition: Edition
+): void => {
+  const domain = getEditionMainDomain(edition)
+
+  if (edition !== DEFAULT_EDITION && domain) {
+    config.domain = domain
+  }
+}
+
+/** PWA manifest of an edition, a static file of `app/public`. */
+export const getEditionManifestPath = (edition: Edition): string =>
+  edition === DEFAULT_EDITION
+    ? '/site.webmanifest'
+    : `/site.${edition}.webmanifest`

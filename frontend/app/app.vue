@@ -2,22 +2,8 @@
 import { computed } from 'vue'
 import {
   getEditionFromHostname,
-  getEditionLanguage,
+  getEditionManifestPath,
 } from '~~/shared/utils/editions'
-
-let requestURL: URL | null = null
-
-try {
-  requestURL = useRequestURL()
-} catch {
-  requestURL = null
-}
-
-const documentLanguage = computed(() =>
-  getEditionLanguage(
-    getEditionFromHostname(requestURL?.hostname ?? null).edition
-  )
-)
 
 const clientErrorToast = useState<string | null>(
   'client-error-toast',
@@ -32,11 +18,16 @@ const isClientErrorToastOpen = computed({
   },
 })
 
-useHead(() => ({
-  htmlAttrs: {
-    lang: documentLanguage.value,
-  },
-}))
+// The host fixes these tags for the whole visit: the browser keeps those of the server.
+if (import.meta.server) {
+  const { edition } = getEditionFromHostname(useRequestURL().hostname)
+
+  useHead({
+    htmlAttrs: { lang: edition },
+    link: [{ rel: 'manifest', href: getEditionManifestPath(edition) }],
+  })
+  useSeoMeta({ ogLocale: edition.replace('-', '_') })
+}
 </script>
 
 <template>
