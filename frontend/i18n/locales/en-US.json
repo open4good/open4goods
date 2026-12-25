@@ -119,7 +119,7 @@
       "title": "Our buying guides"
     },
     "seo": {
-      "title": "Nudger - Price and Impact Score comparator",
+      "title": "Nudger {'|'} Price and Impact Score comparator",
       "description": "Compare prices and Impact Scores for over {count} million products: a score out of 20, published methodology.",
       "imageAlt": "Illustration of the Nudger dashboard showing impact scores and price comparisons."
     },
@@ -1395,7 +1395,7 @@
     "seo": {
       "description": "Get in touch with the Nudger collective for partnerships, product questions or impact insights.",
       "imageAlt": "Nudger logomark used for the contact page preview",
-      "title": "Contact Nudger"
+      "title": "Contact us {'|'} Nudger"
     },
     "prefill": {
       "title": {
@@ -5091,7 +5091,7 @@
       "insufficientData": "Insufficient data",
       "insufficientDataHint": "A score needs at least {min} rated products.",
       "rank": "Rank",
-      "rankValue": "{rank} of {total}",
+      "rankValue": "{rank} of {total} | {rank} of {total} | {rank} of {total}",
       "verticalAverage": "Category average",
       "products": "Rated products",
       "productsLink": "See the {count} {brand} products | See the {brand} product | See the {count} {brand} products",
@@ -5154,7 +5154,7 @@
       "title": "Fnac Darty after-sales barometer",
       "notice": "Scores out of 200 published by Fnac Darty from the breakdowns and repairs of its after-sales service. They change neither the ImpactScore nor the brand score.",
       "publisherBrand": "{brand} is a brand of the retailer that publishes the barometer.",
-      "edition": "Edition {number}, {year}",
+      "edition": "Edition {number}, {year} | Edition {number}, {year} | Edition {number}, {year}",
       "editionWithoutNumber": "Edition {year}",
       "publishedAt": "Published on",
       "notes": {

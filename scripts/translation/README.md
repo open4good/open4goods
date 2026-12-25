@@ -77,7 +77,7 @@ A gap is a missing key, a key absent from French, or a broken template (`templat
 
 | Template part | Rule |
 |---------------|------|
-| `{name}`, `{'\|'}` | same set of placeholders |
+| `{name}`, `{'\|'}` | same set of placeholders; a literal of French typography (`{'\u00A0'}`, guillemets) is free |
 | `[[...]]` optional segment | balanced, same placeholders inside the segments |
 | `\|\|a \| b\|\|` alternation group | balanced, same number of groups (the number of variants is free) |
 | bare `\|` (vue-i18n plural) | same number of plural forms |
@@ -86,7 +86,8 @@ A gap is a missing key, a key absent from French, or a broken template (`templat
 Wording, units, typography and non-breaking spaces depend on the language: the AI reviewer checks them.
 
 The languages listed in `managed-locales.yml` block the merge on any gap: list a language there when the
-translation tool delivers it. The legacy English translation is only counted until it reaches parity.
+translation tool delivers it. Every catalogue that the frontend can load (it has a `<locale>.ts` wrapper) must be
+listed, `en-US` included; a test checks it. The English of the YAML is only counted until it reaches parity.
 
 The check runs in `./scripts/lint.sh`, so in `Lint Suite` on every PR. Its tests are
 `scripts/tests/translation_parity_test.py` and `scripts/tests/translation_translate_test.py`.

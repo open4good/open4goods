@@ -51,7 +51,7 @@ language per domain. Only `fr-FR` is open today.
 - A page emits an `hreflang` alternate only if the page exists and is indexable in the other edition; alternates
   are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live.
 - No silent fallback to another language: a page untranslated in an edition is `noindex`, out of the sitemap and
-  without hreflang; a key-parity test of the catalogues blocks the merge (see « Catalogues »).
+  without hreflang; a key-parity test of the catalogues blocks the merge (see [Catalogues](#catalogues)).
 - `i18n/locales/en-US.*` is kept for the English edition. nudger.com is not owned: it is not an edition.
 
 ## Indexing rules (GOU-2696)
@@ -84,13 +84,12 @@ host to `de-AT` before they are.
 
 ## Catalogues
 
-`fr-FR.json` is the reference. [`catalogue-parity.spec.ts`](../i18n/locales/catalogue-parity.spec.ts) blocks the merge
-when:
+`fr-FR.json` is the reference. Two checks block the merge:
 
-- a catalogue that the app can load (it has a `<code>.ts` wrapper) lacks a key of `fr-FR`;
-- any catalogue, `de-AT.json` included while its translation is in progress, has a key unknown to `fr-FR` or a message
-  whose `{placeholders}` differ;
-- the code calls a literal key (`t('…')`, `tm('…')`, `keypath="…"`) that `fr-FR` does not have.
+- the parity check of [`scripts/translation`](../../scripts/translation/README.md): every catalogue that the app can load
+  (it has a `<code>.ts` wrapper) is listed in `managed-locales.yml` and has the keys and the placeholders of `fr-FR`;
+- [`called-keys.spec.ts`](../i18n/locales/called-keys.spec.ts): the code calls no literal key (`t('a.b')`, `tm('a.b')`,
+  `keypath="a.b"`) that `fr-FR` does not have.
 
 So a text never has a default in the code, and a new key is written in every loadable catalogue in the same PR. The
 currency fallback is the currency of the market; `/metriks` stays in euros, the currency of Nudger's own accounts.
@@ -109,7 +108,8 @@ When adding or updating a locale:
 1. Modify the JSON file to adjust application messages.
 2. Ensure a sibling `.ts` wrapper imports both the JSON bundle and the relevant
    Vuetify pack from `vuetify/locale`, then spreads them into the default export.
-3. Register the locale in `nuxt.config.ts` (file points to the `.ts` wrapper) and
+3. List it in `scripts/translation/managed-locales.yml`: its parity with `fr-FR` then blocks the merge.
+4. Register the locale in `nuxt.config.ts` (file points to the `.ts` wrapper) and
    extend `i18n.config.ts` if the locale should be available at runtime.
 
 Each host automatically loads the bundle of its edition; there is no

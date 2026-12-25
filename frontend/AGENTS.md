@@ -510,7 +510,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
 ## I18n localisation
 
 - Every static strings in .vue pages must be loacalized through the i18n resources.
-- A new key goes in **every** loadable catalogue of `i18n/locales/` in the same PR: `catalogue-parity.spec.ts` fails on a missing key, an extra key, a different placeholder or a call to a key that does not exist. Never pass a default text to `t()`, nor test `te()` to fall back to a hard-coded text: it would show one language on the site of another (ADR 0025).
+- A new key goes in **every** loadable catalogue of `i18n/locales/` in the same PR: `scripts/translation/parity.py` (in `./scripts/lint.sh`) fails on a missing key, an extra key or a different placeholder, and `called-keys.spec.ts` on a call to a key that does not exist. Never pass a default text to `t()`, nor test `te()` to fall back to a hard-coded text: it would show one language on the site of another (ADR 0025).
 - No `locale.startsWith('fr')`, `'fr' : 'en'` nor `'EUR'` in the code: the currency comes from `useMarketCurrency()`, a day from `formatLocalizedDay` (`shared/utils/localized-day.ts`), the language from `new Intl.Locale(locale).language`. See `docs/internationalisation.md`.
 - Call `useI18n()` in a component `setup` only (or a composable called there). In a store, middleware or plugin, use
   `useNuxtApp().$i18n`: the auto-imported `useI18n()` throws there in dev mode (`@nuxtjs/i18n` 10.8).
