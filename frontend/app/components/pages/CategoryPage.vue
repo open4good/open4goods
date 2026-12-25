@@ -578,7 +578,11 @@ import {
   useStorage,
 } from '@vueuse/core'
 import { useDisplay } from 'vuetify'
-import { isNavigationFailure } from 'vue-router'
+import {
+  isNavigationFailure,
+  type RouteLocation,
+  type RouteLocationAsPath,
+} from 'vue-router'
 import type {
   AggregationRequestDto,
   AggregationResponseDto,
@@ -2570,6 +2574,29 @@ watch([() => route.hash, queryPage], () => {
   applyAddressState()
 })
 
+/** The address asked for by the page, until its navigation ends. */
+let requestedAddress: RouteLocation | null = null
+
+const writeAddress = (
+  navigate: typeof router.push,
+  location: RouteLocationAsPath
+) => {
+  const requested = router.resolve(location)
+  requestedAddress = requested
+
+  navigate({ ...location, state: { [KEEP_SCROLL_STATE]: true } })
+    .catch(error => {
+      if (!isNavigationFailure(error)) {
+        console.error('Failed to update the category address.', error)
+      }
+    })
+    .finally(() => {
+      if (requestedAddress === requested) {
+        requestedAddress = null
+      }
+    })
+}
+
 // The only place that writes the address, page and hash together: one gesture is one history entry (GOU-5082).
 // States are compared, not strings: a state read from the address writes nothing, however the link spells it.
 watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
@@ -2587,6 +2614,13 @@ watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
     isSamePage &&
     listHash.value === buildCategoryHash(addressState)
   ) {
+    // The visitor came back to the current address before the requested one was reached: asking for the current one
+    // cancels the other, which would apply the undone choice again (GOU-5164). Without `force`, vue-router sees a
+    // duplicate and scrolls to the top.
+    if (requestedAddress && requestedAddress.fullPath !== route.fullPath) {
+      const { path, query, hash } = route
+      writeAddress(router.replace, { path, query, hash, force: true })
+    }
     return
   }
 
@@ -2596,16 +2630,10 @@ watch([listHash, pageNumber, hasHydrated, () => route.hash], () => {
   // Another list starts on its first page.
   const page = isGesture && !isSameList ? 1 : pageNumber.value + 1
 
-  const navigate = isGesture ? router.push : router.replace
-
-  void navigate({
-    ...buildPageLocation(page),
-    state: { [KEEP_SCROLL_STATE]: true },
-  }).catch(error => {
-    if (!isNavigationFailure(error)) {
-      console.error('Failed to update the category address.', error)
-    }
-  })
+  writeAddress(
+    isGesture ? router.push : router.replace,
+    buildPageLocation(page)
+  )
 })
 
 onMounted(async () => {
