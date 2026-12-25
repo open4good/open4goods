@@ -119,10 +119,12 @@ The YAML texts have more rules (`yaml_text_issues` in `parity.py`):
 `fr-BE` has no translation: the site loads `fr-FR.json`, then `fr-BE.json`, which holds only the texts that depend on the
 market (ADR 0025, section 3). Its parity is checked on the loaded catalogue, always blocking:
 
-- a key of `fr-BE.json` exists in `fr-FR.json`, with the same placeholders and another text;
-- a French text that names France or a French scheme (`FRANCE` in `parity.py`) is a gap: write its Belgian version in
-  `fr-BE.json`, or list its key with a reason under `overlays` in `managed-locales.yml` when the French text is right
-  there too. An exception that no longer serves is a gap as well.
+- a key of `fr-BE.json` exists in `fr-FR.json`, with the same placeholders and another text. A list is loaded whole:
+  to change one item, copy the others, which may then equal the French ones;
+- no text of `fr-BE.json` shows the French flag;
+- a French text that names France, shows its flag or names a French scheme (`FRANCE` in `parity.py`) is a gap: write
+  its Belgian version in `fr-BE.json`, or list its key with a reason under `overlays` in `managed-locales.yml` when the
+  French text is right there too. An exception that no longer serves is a gap as well.
 
 `translate.py` does not handle these files.
 
