@@ -154,7 +154,7 @@
         "openData": "données ouvertes.",
         "also": "Nudger est aussi",
         "openSource": "open source",
-        "privacy": "et ne collecte aucune donnée personnelle."
+        "privacy": "et ne revend aucune donnée personnelle."
       },
       "iconAlt": "Icône du lanceur de l'application Nudger",
       "search": {
@@ -256,7 +256,7 @@
         "code": "Le code de Nudger est",
         "openSource": "open source.",
         "origin": "Comparateur indépendant, hébergé en Europe, fait en France.",
-        "privacy": "Aucune donnée personnelle collectée."
+        "privacy": "Sans compte à créer. Aucune donnée personnelle revendue."
       },
       "ariaLabel": "Nos promesses et engagements pour comparer en connaissance de cause"
     },
@@ -3609,7 +3609,7 @@
           "subtitle": "Nudger reste transparent : vous gardez le contrôle sur vos données.",
           "hero": {
             "title": "On respecte vos données",
-            "subtitle": "Nudger ne collecte aucune donnée personnelle."
+            "subtitle": "Nudger ne revend aucune donnée personnelle."
           },
           "sections": {
             "remote": "Données distantes",
@@ -3617,7 +3617,7 @@
           },
           "ip": {
             "title": "Votre adresse IP",
-            "description": "Nous l'utilisons uniquement pour des besoins techniques et de sécurité.",
+            "description": "Elle sert à la sécurité et à la maintenance du site, et au calcul du don aux associations.",
             "unavailable": "Indisponible"
           },
           "userAgent": {
@@ -3625,8 +3625,8 @@
             "unavailable": "Indisponible"
           },
           "technicalOnly": {
-            "label": "Les seules données collectées",
-            "tooltip": "Uniquement des données techniques, aucune donnée personnelle."
+            "label": "Données techniques collectées",
+            "tooltip": "Adresse IP et navigateur, conservés 1 an au maximum."
           },
           "cookies": {
             "title": "Cookies sur cet appareil",

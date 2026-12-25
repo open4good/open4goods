@@ -108,7 +108,7 @@ const messages: Record<string, unknown> = {
           to: '/opensource',
         },
         {
-          text: 'and collects no personal data.',
+          text: 'and never sells personal data.',
         },
       ],
     },

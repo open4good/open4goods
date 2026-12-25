@@ -14,7 +14,7 @@
     
     La plateforme est **open source** et **open data**, garantissant la transparence du calcul de l'**Impact Score** et la réutilisabilité des données.
     
-    → Nudger n'utilise pas de cookies et ne collecte pas de données personnelles, illustrant une pratique d'un numérique éthique.
+    → Nudger n'utilise pas de cookies pour suivre ses visiteurs et ne revend aucune donnée personnelle, illustrant une pratique d'un numérique éthique.
     
 - **Innovation technologique au service du bien commun**
     

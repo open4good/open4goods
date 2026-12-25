@@ -154,7 +154,7 @@
         "openData": "open data.",
         "also": "Nudger is also",
         "openSource": "open source",
-        "privacy": "and collects no personal data."
+        "privacy": "and never sells personal data."
       },
       "iconAlt": "Nudger PWA launcher icon",
       "imageAlt": "Illustration of the Nudger comparison experience with product cards and impact charts.",
@@ -256,7 +256,7 @@
         "code": "The code of Nudger is",
         "openSource": "open source.",
         "origin": "Independent comparator, hosted in Europe, made in France.",
-        "privacy": "No personal data collected."
+        "privacy": "No account needed. No personal data sold."
       },
       "ariaLabel": "Our promises and commitments to compare with full information"
     },
@@ -3609,7 +3609,7 @@
           "subtitle": "We keep Nudger transparent: you decide what stays on your device.",
           "hero": {
             "title": "We respect your data",
-            "subtitle": "Nudger collects no personal data."
+            "subtitle": "Nudger never sells personal data."
           },
           "sections": {
             "remote": "Remote data",
@@ -3617,7 +3617,7 @@
           },
           "ip": {
             "title": "Your IP address",
-            "description": "We only use it for technical and security needs on our servers.",
+            "description": "It is used for site security and maintenance, and to calculate the donation to charities.",
             "unavailable": "Unavailable"
           },
           "userAgent": {
@@ -3625,8 +3625,8 @@
             "unavailable": "Unavailable"
           },
           "technicalOnly": {
-            "label": "Only data collected",
-            "tooltip": "Only technical data, no personal data."
+            "label": "Technical data collected",
+            "tooltip": "IP address and browser, kept for 1 year at most."
           },
           "cookies": {
             "title": "Cookies on this device",
