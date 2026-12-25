@@ -289,6 +289,11 @@ const resolveProductColor = (
   return colorAvg
 }
 
+// Always one line each: the two labels overlap when their buckets are the same
+// or side by side (GOU-5207). Both lines fit in the 36 px above the grid.
+const AVERAGE_LABEL_DISTANCE = 5
+const PRODUCT_LABEL_DISTANCE = 20
+
 const chartOption = computed<EChartsOption | null>(() => {
   if (!hasData.value) {
     return null
@@ -310,7 +315,8 @@ const chartOption = computed<EChartsOption | null>(() => {
     tooltipKey: string,
     tooltipParams: Record<string, string>,
     labelText: string,
-    labelColor: string
+    labelColor: string,
+    labelDistance: number
   ): BarSeriesOption | null => {
     if (index == null) {
       return null
@@ -330,6 +336,7 @@ const chartOption = computed<EChartsOption | null>(() => {
       label: {
         show: true,
         position: 'top',
+        distance: labelDistance,
         formatter: (params: { dataIndex: number }) =>
           params.dataIndex === index ? labelText : '',
         fontSize: 11,
@@ -368,7 +375,8 @@ const chartOption = computed<EChartsOption | null>(() => {
       'product.impact.subscoreChart.markerAverage',
       { scoreLabel: props.label },
       t('product.impact.subscoreChart.averageLabel'),
-      chartColor('chart-label')
+      chartColor('chart-label'),
+      AVERAGE_LABEL_DISTANCE
     ),
     buildMarkerSeries(
       'product',
@@ -378,7 +386,8 @@ const chartOption = computed<EChartsOption | null>(() => {
       { productName: resolveProductName.value },
       t('product.impact.subscoreChart.productLabel'),
       // v1: a label is text, never a vivid chart colour (couleurs.md rule 8).
-      chartColor('chart-label')
+      chartColor('chart-label'),
+      PRODUCT_LABEL_DISTANCE
     ),
   ].filter(
     (series): series is NonNullable<ReturnType<typeof buildMarkerSeries>> =>
@@ -386,7 +395,8 @@ const chartOption = computed<EChartsOption | null>(() => {
   )
 
   return {
-    grid: { top: 36, left: 40, right: 20, bottom: 40 },
+    // `right`: room for a label centred on the last bucket.
+    grid: { top: 36, left: 40, right: 32, bottom: 40 },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     xAxis: {
       type: 'category',

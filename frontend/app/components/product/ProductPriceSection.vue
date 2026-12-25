@@ -811,6 +811,15 @@ const EVENT_BAND_PADDING = 6
 const EVENT_BAND_GAP = 10
 const EVENT_MIN_WIDTH = 2
 
+// Without `bottom`, ECharts lays the slider over the axis dates (GOU-5207).
+// It draws its 7 px move bar at the place of the slider and pushes the slider
+// down by as much: `bottom` keeps that room, or the canvas cuts the slider.
+const ZOOM_SLIDER_HEIGHT = 18
+const ZOOM_SLIDER_BOTTOM = 11
+const CHART_GRID_BOTTOM = 58
+// Room for the date ECharts writes outside each handle on hover.
+const ZOOM_SLIDER_SIDE_MARGIN = 64
+
 const hashLabel = (label: string) =>
   label.split('').reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) | 0, 0)
 
@@ -1375,6 +1384,43 @@ const isCartesianCoordSys = (
   'width' in coordSys &&
   typeof coordSys.width === 'number'
 
+const buildDataZoom = (xAxisIndex?: number[]) => {
+  const target = xAxisIndex ? { xAxisIndex } : {}
+
+  return [
+    { type: 'inside', ...target },
+    {
+      type: 'slider',
+      ...target,
+      height: ZOOM_SLIDER_HEIGHT,
+      bottom: ZOOM_SLIDER_BOTTOM,
+      left: ZOOM_SLIDER_SIDE_MARGIN,
+      right: ZOOM_SLIDER_SIDE_MARGIN,
+      labelFormatter: formatAxisLabel,
+      textStyle: { color: chartColor('chart-label') },
+      backgroundColor: 'transparent',
+      fillerColor: chartColor('chart-price-line', 0),
+      borderColor: chartColor('chart-neutral', 0.38),
+      handleStyle: {
+        color: chartColor('chart-zoom-handle'),
+        borderColor: chartColor('chart-price-line'),
+        borderWidth: 2,
+      },
+      moveHandleStyle: {
+        color: chartColor('chart-price-line'),
+      },
+      dataBackground: {
+        lineStyle: { color: chartColor('chart-price-overview', 0.35) },
+        areaStyle: { color: chartColor('chart-price-overview', 0) },
+      },
+      selectedDataBackground: {
+        lineStyle: { color: chartColor('chart-price-overview') },
+        areaStyle: { color: chartColor('chart-price-overview', 0.35) },
+      },
+    },
+  ]
+}
+
 const buildChartOption = (
   entries: HistoryEntry[],
   events: ResolvedCommercialEvent[],
@@ -1387,6 +1433,11 @@ const buildChartOption = (
   const data = entries.map(entry => [entry.timestamp, entry.price])
   const currency = props.offers?.bestPrice?.currency ?? marketCurrency
   const labelColor = chartColor('chart-label')
+  const dateAxisLabel = {
+    color: labelColor,
+    formatter: formatAxisLabel,
+    hideOverlap: true,
+  }
   const axisLine = { lineStyle: { color: chartColor('chart-neutral') } }
   const splitLine = {
     lineStyle: { color: chartColor('chart-neutral', 0.35) },
@@ -1403,35 +1454,7 @@ const buildChartOption = (
         }),
       axisPointer: { type: 'line' },
     },
-    dataZoom: [
-      {
-        type: 'inside',
-      },
-      {
-        type: 'slider',
-        height: 18,
-        textStyle: { color: labelColor },
-        backgroundColor: 'transparent',
-        fillerColor: chartColor('chart-price-line', 0),
-        borderColor: chartColor('chart-neutral', 0.38),
-        handleStyle: {
-          color: chartColor('chart-zoom-handle'),
-          borderColor: chartColor('chart-price-line'),
-          borderWidth: 2,
-        },
-        moveHandleStyle: {
-          color: chartColor('chart-price-line'),
-        },
-        dataBackground: {
-          lineStyle: {
-            color: chartColor('chart-price-overview', 0.35),
-          },
-          areaStyle: {
-            color: chartColor('chart-price-overview', 0),
-          },
-        },
-      },
-    ],
+    dataZoom: buildDataZoom(),
   }
 
   const lineSeries = {
@@ -1452,11 +1475,11 @@ const buildChartOption = (
   if (!config.enableEventBand || events.length === 0) {
     return {
       ...baseOption,
-      grid: { left: 40, right: 24, top: 48, bottom: 48 },
+      grid: { left: 40, right: 24, top: 48, bottom: CHART_GRID_BOTTOM },
       xAxis: {
         type: 'time',
         axisLine,
-        axisLabel: { color: labelColor, formatter: formatAxisLabel },
+        axisLabel: dateAxisLabel,
       },
       yAxis: {
         type: 'value',
@@ -1497,14 +1520,14 @@ const buildChartOption = (
     ...baseOption,
     grid: [
       { left: 40, right: 24, top: eventBandTop, height: eventBandHeight },
-      { left: 40, right: 24, top: mainChartTop, bottom: 48 },
+      { left: 40, right: 24, top: mainChartTop, bottom: CHART_GRID_BOTTOM },
     ],
     xAxis: [
       {
         type: 'time',
         gridIndex: 1,
         axisLine,
-        axisLabel: { color: labelColor, formatter: formatAxisLabel },
+        axisLabel: dateAxisLabel,
       },
       {
         type: 'time',
@@ -1543,37 +1566,7 @@ const buildChartOption = (
         splitLine: { show: false },
       },
     ],
-    dataZoom: [
-      {
-        type: 'inside',
-        xAxisIndex: [0, 1],
-      },
-      {
-        type: 'slider',
-        height: 18,
-        textStyle: { color: labelColor },
-        backgroundColor: 'transparent',
-        fillerColor: chartColor('chart-price-line', 0),
-        borderColor: chartColor('chart-neutral', 0.38),
-        handleStyle: {
-          color: chartColor('chart-zoom-handle'),
-          borderColor: chartColor('chart-price-line'),
-          borderWidth: 2,
-        },
-        moveHandleStyle: {
-          color: chartColor('chart-price-line'),
-        },
-        dataBackground: {
-          lineStyle: {
-            color: chartColor('chart-price-overview', 0.35),
-          },
-          areaStyle: {
-            color: chartColor('chart-price-overview', 0),
-          },
-        },
-        xAxisIndex: [0, 1],
-      },
-    ],
+    dataZoom: buildDataZoom([0, 1]),
     series: [
       {
         ...lineSeries,
@@ -1897,11 +1890,11 @@ onBeforeUnmount(() => {
 }
 
 .product-price__chart {
-  height: 300px;
+  height: 310px;
 }
 
 .product-price__chart-placeholder {
-  height: 300px;
+  height: 310px;
   border-radius: 18px;
   background: rgba(148, 163, 184, 0.14);
 }
