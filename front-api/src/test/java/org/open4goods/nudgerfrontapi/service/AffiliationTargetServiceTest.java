@@ -88,7 +88,7 @@ class AffiliationTargetServiceTest {
     @ValueSource(strings = { "www.awin1.com", "action.metaffiliation.com", "track.effiliation.com",
             "tc.tradetracker.net", "lzm.boulanger.com", "www.carrefour.fr", "www.bax-shop.fr",
             "qby.mda-electromenager.com", "partner.conrad.fr", "nvr.villatech.fr", "mqs.centrale-brico.com",
-            "partner.aosom.fr", "www.amazon.fr", "fr.shopping.rakuten.com" })
+            "partner.aosom.fr", "www.amazon.fr", "fr.shopping.rakuten.com", "rua.jequipemamaison.com" })
     void knownHostIsRedirectedAndRecordedOnce(String host) {
         String url = "https://" + host + "/p/1?x=2";
 
@@ -136,7 +136,8 @@ class AffiliationTargetServiceTest {
     @ValueSource(strings = { AWIN + "https%3A%2F%2Fwww.carrefour.fr%2Fp%2Fa-1%3Fu%3D1", AWIN + "https://www.boulanger.com/ref/1",
             AWIN + "https%253A%252F%252Fwww.darty.com%252Fp", AWIN + "%2Fnav%2Fp", AWIN + "https%3A%2F%2Fwww.carrefour.fr",
             "https://action.metaffiliation.com/trk.php?mclic=X&redir=https%3A%2F%2Fwww.darty.com%2Fp%3Fa%3D50%25",
-            "https://www.carrefour.fr//p//a%20b?q=four|noir&t=12:30&n=50%" })
+            "https://www.carrefour.fr//p//a%20b?q=four|noir&t=12:30&n=50%",
+            "https://rua.jequipemamaison.com/?P1" })
     void linkTowardsAKnownMerchantIsRedirected(String url) {
         assertThat(follow(AffiliationTargetTestSupport.shipped("darty.com"), "darty.com", url)).isEqualTo(url);
     }
