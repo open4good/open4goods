@@ -3,8 +3,8 @@
  * in front-api. The hosts are not here: they are configuration (`runtimeConfig.public.editionHosts`).
  */
 export const EDITIONS = {
-  'fr-FR': { language: 'fr', currency: 'EUR', amazonMarketplace: 'amazon.fr' },
-  'de-AT': { language: 'de', currency: 'EUR', amazonMarketplace: 'amazon.de' },
+  'fr-FR': { language: 'fr', currency: 'EUR' },
+  'de-AT': { language: 'de', currency: 'EUR' },
 } as const
 
 export type Edition = keyof typeof EDITIONS
@@ -55,10 +55,6 @@ export const getEditionLanguage = (edition: Edition): EditionLanguage =>
 /** ISO 4217 currency of the market: every price of the edition is in it (ADR 0025). */
 export const getEditionCurrency = (edition: Edition): EditionCurrency =>
   EDITIONS[edition].currency
-
-/** Amazon store of the market, named as front-api records it. */
-export const getEditionAmazonMarketplace = (edition: Edition) =>
-  EDITIONS[edition].amazonMarketplace
 
 export const normalizeHost = (
   rawHost: string | string[] | undefined | null

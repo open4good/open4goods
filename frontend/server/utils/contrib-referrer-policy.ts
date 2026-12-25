@@ -1,7 +1,7 @@
 import { setHeader } from 'h3'
 import type { H3Event } from 'h3'
 
-import { EDITIONS } from '~~/shared/utils/editions'
+import { AMAZON_MARKETPLACES } from '~~/shared/utils/amazon-marketplaces'
 
 /**
  * Referrer-Policy of the /contrib/ redirect, chosen by target host.
@@ -15,9 +15,7 @@ export const CONTRIB_DEFAULT_REFERRER_POLICY = 'no-referrer'
 export const CONTRIB_AMAZON_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 /** Hosts that receive the origin: the Amazon store of each market and its sub-domains. */
-const ORIGIN_REFERRER_HOSTS = Object.values(EDITIONS).map(
-  ({ amazonMarketplace }) => amazonMarketplace
-)
+const ORIGIN_REFERRER_HOSTS = Object.values(AMAZON_MARKETPLACES)
 
 const isOriginReferrerHost = (host: string): boolean =>
   ORIGIN_REFERRER_HOSTS.some(

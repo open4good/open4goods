@@ -12,7 +12,7 @@ closed list of the editions, the same as `Edition` in front-api. The hosts are n
 | Edition in a page or a sitemap, no log | `getEditionFromHostname(hostname)` |
 | Language of the texts (`fr`, `de`)     | `getEditionLanguage(edition)`      |
 | Public origin (`https://nudger.fr`)    | `getEditionOrigin(edition)`        |
-| Amazon store of the market             | `getEditionAmazonMarketplace(...)` |
+| Amazon store of the market             | `AMAZON_MARKETPLACES[edition]`     |
 | Currency of the market, on the server  | `getEditionCurrency(edition)`      |
 | Currency of the market, in a component | `useMarketCurrency()`              |
 | Day in the language of a locale        | `formatLocalizedDay(date, locale)` |
@@ -109,7 +109,7 @@ Everything below follows the host of the request; nothing depends on the build. 
 | `/search`, former English address                | `server/routes/search.ts`: 301 to the search page of the edition        |
 | Plausible site                                   | `applyEditionToPlausibleConfig`, see below                              |
 | Bot guard of Plausible: language of a visitor    | `app/plugins/plausible-guard.client.ts`                                 |
-| Amazon store: referrer policy, recorded merchant | `amazonMarketplace` in `EDITIONS`                                       |
+| Amazon store: referrer policy, recorded merchant | `shared/utils/amazon-marketplaces.ts`                                   |
 | Refusal and gateway page of `/contrib/`          | `server/utils/affiliation-redirect.ts`, `contrib-navigation-gateway.ts` |
 | Blog posts: pages, tags, RSS, sitemap            | `language` of the post (`server/utils/blog-content.ts`)                 |
 
@@ -124,10 +124,10 @@ Not per edition yet: the sitemaps and `hreflang` (GOU-4382), `llms.txt`, which i
 
 Example: `de-AT` on nudger.at. The order matters: the public host comes last.
 
-1. **Edition**: add it to `Edition` in front-api and to `EDITIONS` in `shared/utils/editions.ts` (language, currency,
-   Amazon store).
+1. **Edition**: add it to `Edition` in front-api and to `EDITIONS` in `shared/utils/editions.ts` (language,
+   currency).
 2. **Texts typed per edition**: `pnpm typecheck` then lists what is missing: slugs (`LOCALIZED_ROUTE_PATHS`), offline
-   page, `/contrib/` refusal and gateway. The refusal is a status message: ASCII only.
+   page, `/contrib/` refusal and gateway, Amazon store. The refusal is a status message: ASCII only.
 3. **Catalogue**: follow [Relationship with content bundles](#relationship-with-content-bundles), with the locale under
    `frontend_in_translation`.
 4. **Manifest**: add `app/public/site.<edition>.webmanifest`, in the language of the edition only, and its cache rule in

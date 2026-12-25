@@ -29,7 +29,7 @@ import {
   AFFILIATE_LINK_REL,
   withAffiliationContent,
 } from '~/utils/_product-pricing'
-import { getEditionAmazonMarketplace } from '~~/shared/utils/editions'
+import { AMAZON_MARKETPLACES } from '~~/shared/utils/amazon-marketplaces'
 import { normalizeLocale } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
@@ -51,9 +51,7 @@ const { trackAffiliateClick, trackProductRedirect, extractTokenFromLink } =
 
 const handleClick = () => {
   const token = extractTokenFromLink(props.link)
-  const merchantName = getEditionAmazonMarketplace(
-    normalizeLocale(locale.value)
-  )
+  const merchantName = AMAZON_MARKETPLACES[normalizeLocale(locale.value)]
 
   trackProductRedirect({
     token,

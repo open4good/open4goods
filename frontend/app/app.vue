@@ -5,16 +5,6 @@ import {
   getEditionManifestPath,
 } from '~~/shared/utils/editions'
 
-let requestURL: URL | null = null
-
-try {
-  requestURL = useRequestURL()
-} catch {
-  requestURL = null
-}
-
-const { edition } = getEditionFromHostname(requestURL?.hostname ?? null)
-
 const clientErrorToast = useState<string | null>(
   'client-error-toast',
   () => null
@@ -28,11 +18,16 @@ const isClientErrorToastOpen = computed({
   },
 })
 
-useHead({
-  htmlAttrs: { lang: edition },
-  link: [{ rel: 'manifest', href: getEditionManifestPath(edition) }],
-})
-useSeoMeta({ ogLocale: edition.replace('-', '_') })
+// The host fixes these tags for the whole visit: the browser keeps those of the server.
+if (import.meta.server) {
+  const { edition } = getEditionFromHostname(useRequestURL().hostname)
+
+  useHead({
+    htmlAttrs: { lang: edition },
+    link: [{ rel: 'manifest', href: getEditionManifestPath(edition) }],
+  })
+  useSeoMeta({ ogLocale: edition.replace('-', '_') })
+}
 </script>
 
 <template>
