@@ -1,6 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { createVuetify } from 'vuetify'
+import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
+import { parseHexColor, rgbaColor } from '~/composables/useChartColors'
 import DatavizChart from './DatavizChart.vue'
 
 // GOU-3370: data hydrated from the SSR payload is present at mount, with no
@@ -54,6 +57,43 @@ describe('DatavizChart (GOU-3370)', () => {
       { name: 'SIEMENS', value: 80 },
     ])
   })
+
+  // GOU-5149: the default grey of ECharts is unreadable on the dark theme.
+  it.each(['donut', 'bar', 'scatter'])(
+    'draws the texts of a %s in the label colour of the theme, and again after a change',
+    async chartType => {
+      const vuetify = createVuetify({
+        theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+      })
+      const wrapper = await mountSuspended(DatavizChart, {
+        props: {
+          preset,
+          chartData: { ...chartData, chartType },
+          loading: false,
+        },
+        global: { plugins: [[vuetify]] },
+      })
+      await flushPromises()
+
+      for (const theme of ['nudger-v1', 'dark-v1', 'nudger-v1'] as const) {
+        vuetify.theme.change(theme)
+        await flushPromises()
+        const palette = vuetifyPalettes[theme]
+        const label = rgbaColor(parseHexColor(palette['chart-label']!))
+        const grid = rgbaColor(parseHexColor(palette['chart-neutral']!), 0.35)
+        const option = setOptionMock.mock.lastCall?.[0]
+        if (chartType === 'donut') {
+          expect(option.series[0].label.color, theme).toBe(label)
+        } else {
+          expect(option.xAxis.axisLabel.color, theme).toBe(label)
+          expect(option.yAxis.axisLabel.color, theme).toBe(label)
+          expect(option.yAxis.splitLine.lineStyle.color, theme).toBe(grid)
+        }
+      }
+      expect(setOptionMock).toHaveBeenCalledTimes(3)
+      wrapper.unmount()
+    }
+  )
 
   it('renders the empty state without drawing when there is no data', async () => {
     const wrapper = await mountSuspended(DatavizChart, {

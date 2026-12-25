@@ -391,9 +391,15 @@ const chartOption = computed<EChartsOption | null>(() => {
     xAxis: {
       type: 'category',
       data: displayDistribution.map(bucket => bucket.label),
-      axisLabel: { rotate: 35 },
+      axisLine: { lineStyle: { color: chartColor('chart-neutral') } },
+      axisLabel: { color: chartColor('chart-label'), rotate: 35 },
     },
-    yAxis: { type: 'value', max: yAxisMax },
+    yAxis: {
+      type: 'value',
+      max: yAxisMax,
+      axisLabel: { color: chartColor('chart-label') },
+      splitLine: { lineStyle: { color: chartColor('chart-neutral', 0.35) } },
+    },
     series: [
       {
         type: 'bar',

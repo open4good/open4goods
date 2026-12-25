@@ -116,6 +116,25 @@ describe('router scrollBehavior', () => {
     expect(scroll(route('/frigos', '#state-abc'), route('/frigos'))).toBe(false)
   })
 
+  it('opens a filtered link to another page at the top', () => {
+    expect(scroll(route('/frigos', '#state-abc'), route(guide))).toEqual({
+      left: 0,
+      top: 0,
+    })
+  })
+
+  it('does not scroll on the direct load of a filtered page', () => {
+    expect(scroll(route('/frigos', '#state-abc'), START_LOCATION)).toBe(false)
+  })
+
+  it('restores the saved position when going back to a filtered page', () => {
+    const savedPosition = { left: 0, top: 2051 }
+
+    expect(
+      scroll(route('/frigos', '#state-abc'), route(guide), savedPosition)
+    ).toBe(savedPosition)
+  })
+
   it('goes back to the top on a pagination link that keeps the filters', () => {
     expect(
       scroll(

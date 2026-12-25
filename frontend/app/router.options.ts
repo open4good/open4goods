@@ -60,8 +60,14 @@ export default <RouterConfig>{
     }
 
     if (to.hash?.startsWith(HASH_STATE_PREFIX)) {
-      // A pagination link shows the top of its list, filtered or not.
-      return isSamePath && to.query.page !== from.query.page
+      // Checked first: the path of START_LOCATION is `/`, not the loaded page.
+      if (from === START_LOCATION) {
+        return false
+      }
+
+      // A filtered link to another page opens at the top, and a pagination
+      // link shows the top of its list. A filter or a sort stays in place.
+      return !isSamePath || to.query.page !== from.query.page
         ? { left: 0, top: 0 }
         : false
     }

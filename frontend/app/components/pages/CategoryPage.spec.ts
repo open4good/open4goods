@@ -250,6 +250,7 @@ describe('CategoryPage (GOU-4714)', () => {
         sortOrder: string
         impactExpanded: boolean
         pageNumber: number
+        manualFilters: { filters?: unknown[] }
       }
       const settle = async () => {
         await new Promise(resolve => setTimeout(resolve, 50))
@@ -334,6 +335,36 @@ describe('CategoryPage (GOU-4714)', () => {
         expect(state.pageNumber).toBe(0)
         expect(push).toHaveBeenCalledTimes(1)
         expect(replace).not.toHaveBeenCalled()
+      })
+
+      // GOU-5164: the address of the first gesture came after the second one, and applied the filter again.
+      it('laisse retiré un filtre manuel coché puis décoché avant la fin de la navigation', async () => {
+        const { state } = await open('', '?page=2')
+        const filter = { field: PRICE, operator: 'range', max: 500 }
+        let release = () => {}
+        const held = new Promise<void>(resolve => (release = resolve))
+        const removeGuard = useRouter().beforeEach(() => held)
+
+        try {
+          state.manualFilters = { filters: [filter] }
+          await settle()
+          expect(address()).toBe('/televiseurs?page=2')
+          state.manualFilters = {}
+          await settle()
+        } finally {
+          release()
+          removeGuard()
+        }
+        await settle()
+
+        expect(state.manualFilters).toEqual({})
+        expect(address()).toBe('/televiseurs?page=2')
+
+        // The next gesture writes the address again.
+        state.manualFilters = { filters: [filter] }
+        await expectAddress(
+          `/televiseurs${buildCategoryHash({ filters: { filters: [filter] } } as Parameters<typeof buildCategoryHash>[0])}`
+        )
       })
     })
   })
