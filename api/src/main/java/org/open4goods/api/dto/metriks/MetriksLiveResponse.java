@@ -43,12 +43,22 @@ public record MetriksLiveResponse(Instant generatedAt, String zone, LocalDate fi
     }
 
     /**
+     * Traffic of a day or a window as Plausible received it: robot and other hosts included (GOU-5230). The
+     * {@code visitors}, {@code visits} and {@code pageviews} next to it leave them out.
+     */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record RawTraffic(long visitors, long visits, long pageviews) {
+    }
+
+    /**
      * Figures of one day. Commissions (EUR) and sales by sale date, declined excluded, summed over the revenue
      * networks read: {@code null} as soon as one enabled network is in error (never a partial sum).
+     *
+     * @param raw traffic before the robot is left out, {@code null} when it cannot be read
      */
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Day(LocalDate date, Long visitors, Long visits, Long pageviews, Long clicks,
-            BigDecimal commissionPending, BigDecimal commissionValidated, Long sales) {
+            BigDecimal commissionPending, BigDecimal commissionValidated, Long sales, RawTraffic raw) {
     }
 
     /**
@@ -73,10 +83,11 @@ public record MetriksLiveResponse(Instant generatedAt, String zone, LocalDate fi
      *
      * @param topSources the 10 sources with the most visitors ({@code 1d}, {@code 7d} and {@code 28d} only)
      * @param topPages   the 20 pages with the most visitors ({@code 1d}, {@code 7d} and {@code 28d} only)
+     * @param raw        traffic before the robot is left out, {@code null} when it cannot be read
      */
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Window(LocalDate start, LocalDate end, Long visitors, Long visits, Long pageviews,
-            List<Top> topSources, List<Top> topPages) {
+            List<Top> topSources, List<Top> topPages, RawTraffic raw) {
     }
 
     /**

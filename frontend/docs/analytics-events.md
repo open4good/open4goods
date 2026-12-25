@@ -48,6 +48,28 @@ résidentiels exécutent le JS avec un UA " Chrome Windows " ancien sans
 toujours les pages ; ce filtre ne nettoie que Plausible. `/contrib/` et le
 cookie `nudger_nav` ne changent pas.
 
+## Trafic hors robot (GOU-5230)
+
+`/metriks` compte par défaut les visites de `nudger.fr`, sans le robot. La
+définition est codée à un seul endroit, dans api :
+`org.open4goods.api.services.metriks.plausible.PlausibleTrafficFilter`. Elle
+s'applique à toutes les lectures de `PlausibleStatsClient` (périodes, périodes
+précédentes, jours, sources, pages).
+
+- Compté : `event:hostname` = `nudger.fr`, sauf le robot.
+- Robot : les quatre critères à la fois : `visit:source` = `Direct / None`,
+  `visit:browser` = `Chrome`, `visit:os` = `Windows`, `GNU/Linux` ou `Ubuntu`
+  (noms de Plausible pour Linux), `visit:country` hors `FR`, `BE`, `CH`, `LU`,
+  `CA`, `MC`.
+
+C'est une approximation : un vrai visiteur qui remplit les quatre critères est
+écarté aussi. Rien n'est supprimé dans Plausible : `GET /api/metriks/live` donne
+le total sans filtre dans `raw` (`visitors`, `visits`, `pageviews`), par jour et
+par période, et `/metriks` affiche l'écart (`raw.visits - visits`).
+
+Le tableau de bord de Plausible n'applique pas ce filtre : pour comparer un
+chiffre avec `/metriks`, ou pour lire `web-vitals`, poser les mêmes critères.
+
 ## Event catalog
 
 > **Filtrage robots sur `/contrib/` (GOU-1175)** : `/contrib/<jeton>` et `/api/contrib/<jeton>` refusent (403 `text/plain`, sans appel à front-api) les UA vides ou reconnus comme robots par `isbot`, plus les motifs de `NUXT_AFFILIATION_BLOCKED_USER_AGENTS` (sous-chaînes séparées par des virgules, insensibles à la casse, vide par défaut). Les IP clientes listées dans `NUXT_AFFILIATION_BLOCKED_IPS` (IP exactes ou préfixes CIDR IPv4/IPv6, séparés par des virgules, vide par défaut ; IP cliente = `CF-Connecting-IP`, sinon IP de la requête, via `server/utils/client-ip.ts`, partagé avec les routes des questions) sont refusées de la même façon, sans appel à front-api donc sans `AffiliationClick` (GOU-2577). Exception (GOU-4563) : un robot listé dans `NUXT_AFFILIATION_VERIFIED_CRAWLERS` (`Storebot-Google` par défaut) dont l'IP est vérifiée comme celle de Google (DNS inverse puis direct, `server/utils/google-crawler.ts`) est redirigé sans contrôle de cookie, sans origine ni article et avec `X-Affiliation-Crawler` ; tout 403 servi à une IP vérifiée de Google est journalisé. Voir `docs/architecture/affiliation-clicks.md`. Aucune page HTML n'est jamais rendue sous `/contrib/**` (erreurs en `text/plain`) et Plausible est désactivé côté client sur ce chemin.
@@ -315,7 +337,8 @@ Props:
 
 Plausible setup: add the goal `web-vitals` and the custom properties `metric`,
 `template`, `rating`, `value`. Read the share of `poor` per `metric` and
-`template`; the median needs the `value` breakdown.
+`template`; the median needs the `value` breakdown. Read it with the filter of
+"Trafic hors robot" above, to cover the same visits as `/metriks`.
 
 ### `share-resolution-*`
 

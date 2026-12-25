@@ -5,7 +5,11 @@
  * period, read live from api (`/api/metriks/live`).
  */
 import type { MetriksLiveTop } from '~~/shared/types/metriks-live'
-import { dailySeries, failedSourcesOfMeasure } from '~/utils/_metriks-overview'
+import {
+  dailySeries,
+  excludedVisits,
+  failedSourcesOfMeasure,
+} from '~/utils/_metriks-overview'
 import { buildTrafficCards, trafficTops } from '~/utils/_metriks-traffic'
 import {
   formatCount,
@@ -37,6 +41,10 @@ const isAdmin = useMetriksAccess()
 const { period } = useMetriksPeriod()
 const { data: live, status, refresh } = useMetriksLive(isAdmin)
 const { sourceNames } = useMetriksSourceNames()
+
+const excluded = computed(() =>
+  live.value ? excludedVisits(live.value, period.value) : null
+)
 
 const cards = computed(() =>
   live.value ? buildTrafficCards(live.value, period.value) : []
@@ -93,6 +101,8 @@ const unavailable = computed(() =>
         :failed-source-names="sourceNames(card.failedSources)"
       />
     </section>
+
+    <MetriksExcludedVisits :visits="excluded" />
 
     <MetriksDailyChart
       :key="`visitors-${period}`"

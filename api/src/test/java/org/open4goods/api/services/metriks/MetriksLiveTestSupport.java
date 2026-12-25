@@ -118,6 +118,8 @@ final class MetriksLiveTestSupport {
         /** Filled from the parallel reads of {@link MetriksLiveService}: a plain list loses entries. */
         final List<String> tops = Collections.synchronizedList(new ArrayList<>());
         PlausibleException failure;
+        /** Fails the reads without filter only. */
+        PlausibleException rawFailure;
         RuntimeException crash;
 
         FakePlausible(String apiKey) {
@@ -150,6 +152,27 @@ final class MetriksLiveTestSupport {
             check();
             return start.datesUntil(end.plusDays(1)).map(day -> new DayTotals(day,
                     new Totals(day.getDayOfMonth(), 2L * day.getDayOfMonth(), 3L * day.getDayOfMonth()))).toList();
+        }
+
+        /** Twice the visits of {@link #aggregate}. */
+        @Override
+        public Totals rawAggregate(LocalDate start, LocalDate end) throws PlausibleException {
+            checkRaw();
+            long days = ChronoUnit.DAYS.between(start, end) + 1;
+            return new Totals(30 * days, 40 * days, 50 * days);
+        }
+
+        @Override
+        public List<DayTotals> rawDaily(LocalDate start, LocalDate end) throws PlausibleException {
+            checkRaw();
+            return start.datesUntil(end.plusDays(1)).map(day -> new DayTotals(day, new Totals(100, 200, 300))).toList();
+        }
+
+        private void checkRaw() throws PlausibleException {
+            check();
+            if (rawFailure != null) {
+                throw rawFailure;
+            }
         }
 
         @Override

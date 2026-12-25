@@ -39,6 +39,7 @@ const liveResponse = (failing: string[] = []) => {
       commissionPending: revenueKnown ? 1 : null,
       commissionValidated: revenueKnown ? 0.5 : null,
       sales: revenueKnown ? (age % 4 === 0 ? 1 : 0) : null,
+      raw: { visitors: 190, visits: 210, pageviews: 460 },
     }
   })
   const window = (start: string, end: string, visitors: number) => ({
@@ -49,6 +50,11 @@ const liveResponse = (failing: string[] = []) => {
     pageviews: visitors * 3,
     topSources: null,
     topPages: null,
+    raw: {
+      visitors: visitors + 900,
+      visits: visitors + 958,
+      pageviews: visitors * 4,
+    },
   })
   return {
     generatedAt: new Date(Date.now() - 30.5 * 60_000).toISOString(),
@@ -162,6 +168,18 @@ test.describe('metriks overview — live figures', () => {
       /\/metriks\/revenus\?periode=1j/
     )
   })
+
+  for (const path of ['/metriks', '/metriks/trafic']) {
+    test(`${path} says how many visits are left out`, async ({ page }) => {
+      await mockLive(page)
+      await page.goto(`${path}?periode=28j`)
+
+      await expect(page.getByTestId('metriks-excluded')).toHaveText(
+        'Hors robots et hors autres hôtes : 938 visites écartées',
+        { timeout: 30_000 }
+      )
+    })
+  }
 
   test('names the failing network instead of showing 0', async ({ page }) => {
     await mockLive(page, ['awin'])

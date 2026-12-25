@@ -30,12 +30,15 @@ import tools.jackson.databind.node.ObjectNode;
  * used by {@code GET /api/metriks/live} (GOU-4573). Nothing is ever written to Plausible.
  * <p>
  * Request: {@code {site_id, metrics, date_range: ["yyyy-MM-dd", "yyyy-MM-dd"], dimensions?, order_by?,
- * pagination?}}, authenticated by {@code Authorization: Bearer <key>}. A custom {@code date_range} of two dates is
+ * pagination?, filters?}}, authenticated by {@code Authorization: Bearer <key>}. A custom {@code date_range} of two dates is
  * inclusive and read in the <b>Reporting timezone of the site</b> (Plausible site settings), which also sets the day
  * boundaries of {@code time:day}: the site is expected to report in Europe/Paris, like the Metriks windows. The
  * response is {@code {results: [{dimensions: [...], metrics: [...]}], meta}}, the metric values being in the order
  * of the requested {@code metrics}. A {@code time:day} bucket without any event is absent from the response: it is a
  * real {@code 0}, filled here.
+ * <p>
+ * Every read counts the traffic without the robot ({@link PlausibleTrafficFilter}, GOU-5230), except the ones named
+ * {@code raw}, which send no {@code filters}.
  * <p>
  * Failures never become zeros: a missing key, an HTTP error, a timeout or an unreadable response is a
  * {@link PlausibleException} with a secret-free message (see there); the caller reports the source in error.
@@ -120,12 +123,25 @@ public class PlausibleStatsClient {
      * @throws PlausibleException when the key is missing or Plausible cannot be read
      */
     public Totals aggregate(LocalDate start, LocalDate end) throws PlausibleException {
-        JsonNode results = query("agrégat", start, end, List.of(), null, null);
+        return aggregate("agrégat", start, end, true);
+    }
+
+    /**
+     * Same as {@link #aggregate} for everything Plausible received, robot and other hosts included.
+     *
+     * @throws PlausibleException when the key is missing or Plausible cannot be read
+     */
+    public Totals rawAggregate(LocalDate start, LocalDate end) throws PlausibleException {
+        return aggregate("agrégat brut", start, end, false);
+    }
+
+    private Totals aggregate(String step, LocalDate start, LocalDate end, boolean filtered) throws PlausibleException {
+        JsonNode results = query(step, start, end, List.of(), null, null, filtered);
         if (results.isEmpty()) {
             // A period with no event: Plausible has nothing to report, which is a real zero.
             return Totals.ZERO;
         }
-        return totals(results.get(0), "agrégat");
+        return totals(results.get(0), step);
     }
 
     /**
@@ -134,13 +150,27 @@ public class PlausibleStatsClient {
      * @throws PlausibleException when the key is missing or Plausible cannot be read
      */
     public List<DayTotals> daily(LocalDate start, LocalDate end) throws PlausibleException {
-        JsonNode results = query("série par jour", start, end, List.of("time:day"), null, null);
+        return daily("série par jour", start, end, true);
+    }
+
+    /**
+     * Same as {@link #daily} for everything Plausible received, robot and other hosts included.
+     *
+     * @throws PlausibleException when the key is missing or Plausible cannot be read
+     */
+    public List<DayTotals> rawDaily(LocalDate start, LocalDate end) throws PlausibleException {
+        return daily("série brute par jour", start, end, false);
+    }
+
+    private List<DayTotals> daily(String step, LocalDate start, LocalDate end, boolean filtered)
+            throws PlausibleException {
+        JsonNode results = query(step, start, end, List.of("time:day"), null, null, filtered);
         Map<LocalDate, Totals> byDay = new LinkedHashMap<>();
         for (JsonNode row : results) {
             try {
-                byDay.put(LocalDate.parse(dimension(row, "série par jour")), totals(row, "série par jour"));
+                byDay.put(LocalDate.parse(dimension(row, step)), totals(row, step));
             } catch (DateTimeParseException e) {
-                throw new PlausibleException("Plausible : réponse illisible (série par jour)");
+                throw new PlausibleException("Plausible : réponse illisible (" + step + ")");
             }
         }
         List<DayTotals> days = new ArrayList<>();
@@ -172,7 +202,7 @@ public class PlausibleStatsClient {
             throws PlausibleException {
         ArrayNode order = objectMapper.createArrayNode();
         order.addArray().add("visitors").add("desc");
-        JsonNode results = query(step, start, end, List.of(dimension), order, limit);
+        JsonNode results = query(step, start, end, List.of(dimension), order, limit, true);
         List<Ranked> rows = new ArrayList<>();
         for (JsonNode row : results) {
             rows.add(new Ranked(dimension(row, step), totals(row, step)));
@@ -181,7 +211,7 @@ public class PlausibleStatsClient {
     }
 
     private JsonNode query(String step, LocalDate start, LocalDate end, List<String> dimensions, ArrayNode orderBy,
-            Integer limit) throws PlausibleException {
+            Integer limit, boolean filtered) throws PlausibleException {
         if (!missingCredentials().isEmpty()) {
             throw new PlausibleException("Credential manquant : " + API_KEY_PROPERTY);
         }
@@ -203,6 +233,9 @@ public class PlausibleStatsClient {
         }
         if (limit != null) {
             body.putObject("pagination").put("limit", limit).put("offset", 0);
+        }
+        if (filtered) {
+            body.set("filters", objectMapper.valueToTree(PlausibleTrafficFilter.FILTERS));
         }
         HttpResponse<String> response;
         try {

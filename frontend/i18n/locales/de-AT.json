@@ -4232,6 +4232,8 @@
       "other": "andere Netzwerke"
     },
     "unavailable": "Nicht verfügbar",
+    "excludedVisits": "Ohne Bots und ohne andere Hosts: {visits} Besuch ausgeschlossen | Ohne Bots und ohne andere Hosts: {visits} Besuche ausgeschlossen",
+    "excludedVisitsUnavailable": "Ohne Bots und ohne andere Hosts: Zahl der ausgeschlossenen Besuche nicht verfügbar",
     "unavailableSources": "Quelle mit Fehler: {sources}",
     "overview": {
       "cardsLabel": "Zahlen des Zeitraums",
