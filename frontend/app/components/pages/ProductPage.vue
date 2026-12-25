@@ -310,6 +310,7 @@ import {
 import type { ScoreView } from '~/components/product/impact/impact-types'
 import { resolveComputedCriterionValue } from '~/components/product/impact/impact-criterion-value'
 import type { ProductRouteMatch } from '~~/shared/utils/_product-route'
+import { toEditionPaths } from '~~/shared/utils/hreflang'
 import {
   isBackendNotFoundError,
   isValidGtin,
@@ -2494,6 +2495,13 @@ useHead(() => ({
 useHead(() => ({
   link: [{ rel: 'canonical', href: seoCanonicalUrl.value }],
 }))
+
+// A noindex page or a duplicate, whose canonical is another page, belongs to no cluster.
+useHreflang(() =>
+  productRobotsContent.value || seoCanonicalUrl.value !== canonicalUrl.value
+    ? {}
+    : toEditionPaths(product.value?.base?.alternates)
+)
 
 useHead(() => {
   const scripts = [] as {

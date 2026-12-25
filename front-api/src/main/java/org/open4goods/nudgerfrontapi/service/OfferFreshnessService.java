@@ -14,6 +14,7 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCondition;
+import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.ProductIndexability;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -85,15 +86,17 @@ public class OfferFreshnessService {
     }
 
     /**
-     * Tell whether a product page may be indexed: it has a fresh offer or an ImpactScore of the vertical's current
-     * methodology. Same rule as the product sitemap ({@link ProductIndexability}, GOU-2705).
+     * Tell whether a product meets the index rule of an edition, on the offers of its market. Same rule as the product
+     * sitemap ({@link ProductIndexability}, GOU-2705).
      *
      * @param product product to check, may be {@code null}
      * @param vConfig the product's vertical, {@code null} when unknown
+     * @param rule    index rule of the edition
+     * @param market  market of the edition
      * @return {@code true} when the page may be indexed
      */
-    public boolean isIndexable(Product product, VerticalConfig vConfig) {
-        return ProductIndexability.isIndexable(product, vConfig, clock.millis(), maxAge);
+    public boolean isIndexable(Product product, VerticalConfig vConfig, ProductIndexRule rule, Market market) {
+        return ProductIndexability.isIndexable(product, vConfig, rule, market, clock.millis(), maxAge);
     }
 
     /**

@@ -35,6 +35,8 @@ const appServer = (
     // Host map of tests/ci/edition-hosts.spec.ts (GOU-4379): read at run time, not in the build.
     NUXT_PUBLIC_EDITION_HOSTS:
       'nudger.fr=fr-FR,beta.nudger.fr=fr-FR,127.0.0.1=fr-FR,nudger.at=de-AT',
+    // Open here, closed by default on the other server: tests/ci/edition-indexing.spec.ts needs both.
+    ...(port === APP_PORT && { NUXT_PUBLIC_EDITION_STATUSES: 'de-AT=live' }),
     ...env,
   },
 })

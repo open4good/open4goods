@@ -19,7 +19,12 @@ import type {
   WikiPageConfig,
 } from '~~/shared/api-client'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
-import { RESERVED_CATEGORY_SEGMENTS } from '~~/shared/utils/localized-routes'
+import { DEFAULT_EDITION } from '~~/shared/utils/editions'
+import {
+  RESERVED_CATEGORY_SEGMENTS,
+  normalizeLocale,
+} from '~~/shared/utils/localized-routes'
+import { NOINDEX_ROBOTS } from '~~/shared/utils/sitemap-config'
 
 const CmsFullPageRenderer = defineAsyncComponent(
   () => import('~/components/cms/CmsFullPageRenderer.vue')
@@ -348,6 +353,11 @@ const guideImageUrl = computed(() => {
 // A sub-category slug renders CategoryPage, which has its own BreadcrumbList.
 if (!matchedSubCategory) {
   useHead(() => ({
+    // The guides are written in French: another edition does not publish them (ADR 0025, section 5).
+    meta:
+      normalizeLocale(locale.value) === DEFAULT_EDITION
+        ? []
+        : [{ name: 'robots', content: NOINDEX_ROBOTS }],
     script: [
       {
         key: 'guide-breadcrumb-jsonld',

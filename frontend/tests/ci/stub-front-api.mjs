@@ -38,6 +38,31 @@ const findFixture = (candidates, { body, params }) =>
 
 const fixtures = loadFixtures()
 
+/**
+ * What front-api adds once the de-AT edition is open (GOU-4382) and the recorded answers, from a site with one edition,
+ * do not have: the URLs of a page in each edition, and a product without offer in Austria.
+ */
+const alternates = (french, german = french) => ({
+  'fr-FR': `https://nudger.fr/${french}`,
+  'de-AT': `https://nudger.at/${german}`,
+})
+const EDITION_DATA = {
+  '/category/tv': body => ({ ...body, alternates: alternates('televiseurs') }),
+  '/products/8718863041000': body => ({
+    ...body,
+    base: {
+      ...body.base,
+      alternates: alternates(body.fullSlug.replace(/^\//, '')),
+    },
+  }),
+  '/products/8718863046678': (body, isGerman) => ({
+    ...body,
+    base: { ...body.base, indexable: !isGerman },
+  }),
+}
+const withEditionData = (url, body) =>
+  EDITION_DATA[url.pathname]?.(body, url.search.includes('de-AT')) ?? body
+
 const send = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json' })
   res.end(JSON.stringify(body))
@@ -65,7 +90,7 @@ createServer(async (req, res) => {
   })
   if (fixture) {
     console.log(`[stub-front-api] 200 ${req.method} ${req.url}`)
-    send(res, 200, fixture.body)
+    send(res, 200, withEditionData(url, fixture.body))
     return
   }
   console.log(`[stub-front-api] unstubbed ${req.method} ${req.url}`)

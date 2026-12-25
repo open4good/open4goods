@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.Objects;
 
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.vertical.ImpactScoreConfig;
@@ -21,6 +22,8 @@ import org.open4goods.model.vertical.VerticalConfig;
  *       {@code docs/impactscore/v2-design.md}, section 4.2): once a vertical switches to V2 (GOU-1889), only a V2
  *       score counts.</li>
  * </ul>
+ * <p>That is the rule of the French site. Each edition has its own {@link ProductIndexRule}, on the offers of its market
+ * (ADR 0025).</p>
  * <p>The product sitemap lists only indexable products and the front-api exposes the same answer to the product
  * page, which renders {@code noindex, follow} otherwise. Vertical-level rules (disabled vertical, uncategorised or
  * excluded product) stay with their callers.</p>
@@ -41,6 +44,32 @@ public final class ProductIndexability {
 	 */
 	public static boolean isIndexable(Product product, VerticalConfig vertical, long nowMillis, Duration maxOfferAge) {
 		return hasActiveOffer(product, nowMillis, maxOfferAge) || shownImpactScore(product, vertical) != null;
+	}
+
+	/**
+	 * Whether a product page may be indexed in an edition, by the rule of that edition and the offers of its market. An
+	 * offer without market belongs to France ({@link AggregatedPrice#getMarket()}): it opens no other edition.
+	 *
+	 * @param product     product to check, may be {@code null}
+	 * @param vertical    the product's vertical, {@code null} when unknown
+	 * @param rule        rule of the edition
+	 * @param market      market of the edition
+	 * @param nowMillis   current instant, epoch milliseconds
+	 * @param maxOfferAge maximum age of an active offer
+	 * @return {@code true} when the product meets the rule
+	 */
+	public static boolean isIndexable(Product product, VerticalConfig vertical, ProductIndexRule rule, Market market,
+			long nowMillis, Duration maxOfferAge) {
+		AggregatedPrices prices = product == null ? null : product.getPrice();
+		Collection<AggregatedPrice> offers = prices == null ? null : prices.getOffers();
+		boolean offered = offers != null && offers.stream()
+				.anyMatch(offer -> isActiveOffer(offer, nowMillis, maxOfferAge) && offer.getMarket() == market);
+		boolean scored = shownImpactScore(product, vertical) != null;
+		return switch (rule) {
+			case OFFER_OR_SCORE -> offered || scored;
+			case OFFER_AND_SCORE -> offered && scored && vertical != null && vertical.getImpactScoreConfig() != null
+					&& vertical.getImpactScoreConfig().isV2Active();
+		};
 	}
 
 	/**

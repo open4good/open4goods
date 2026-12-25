@@ -252,3 +252,6 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - 2026-12-24 (GOU-5066): section 4 says where the prices of a market live in the global index and the vertical indexes
   of ADR 0026, which read uses which index, and replaces the migration of existing data to `FR` by a definition.
   Section 11, search: the per-language fields are in the shared base mapping, no longer in a single index.
+- 2026-12-25 (GOU-4382): section 7, the cluster of a page is in its `<link>` tags only. The sitemaps list the URLs of
+  their own edition, without `xhtml:link`: the two forms are equivalent for a search engine, and a second copy written
+  by `ui` could contradict the first.

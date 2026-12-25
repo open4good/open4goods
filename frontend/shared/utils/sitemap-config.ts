@@ -1,5 +1,8 @@
 import { getLocalizedPathPrefixes } from './localized-routes'
 
+/** Kept out of the index, links followed. */
+export const NOINDEX_ROBOTS = 'noindex, follow'
+
 export const SITEMAP_PATH_PREFIX = '/sitemap'
 export const APP_ROUTES_SITEMAP_KEY = 'main-pages'
 export const BLOG_POSTS_SITEMAP_KEY = 'blog-posts'
@@ -47,11 +50,11 @@ export const resolveNoindexRobots = (
   query: Record<string, unknown> = {}
 ): string | null => {
   if (isNoindexPath(path)) {
-    return 'noindex, follow'
+    return NOINDEX_ROBOTS
   }
 
   if (SEARCH_PATHS.includes(path) && Object.keys(query).length > 0) {
-    return 'noindex, follow'
+    return NOINDEX_ROBOTS
   }
 
   return null

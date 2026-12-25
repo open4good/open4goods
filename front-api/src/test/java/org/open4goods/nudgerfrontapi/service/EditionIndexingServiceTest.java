@@ -15,6 +15,7 @@ import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.product.ImpactScoreMeta;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductDuplicateGroup;
+import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.product.Score;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScoreV2Config;
@@ -23,7 +24,6 @@ import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.CommercialNameProperties;
 import org.open4goods.nudgerfrontapi.config.properties.EditionProperties;
-import org.open4goods.nudgerfrontapi.config.properties.EditionProperties.IndexRule;
 import org.open4goods.nudgerfrontapi.config.properties.EditionProperties.Status;
 import org.open4goods.nudgerfrontapi.config.properties.MasterCanonicalProperties;
 import org.open4goods.nudgerfrontapi.config.properties.OfferFreshnessProperties;
@@ -106,7 +106,7 @@ class EditionIndexingServiceTest {
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isFalse();
 
         // The rule is a setting of the edition: it can be relaxed without code
-        properties.getEditions().get(Edition.DE_AT).setIndexRule(IndexRule.OFFER_OR_SCORE);
+        properties.getEditions().get(Edition.DE_AT).setIndexRule(ProductIndexRule.OFFER_OR_SCORE);
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isTrue();
     }
 

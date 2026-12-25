@@ -46,6 +46,12 @@ locale or section needs to be published.
 The host of the request gives the edition, whose language selects the files. The host map is configuration
 (`NUXT_PUBLIC_EDITION_HOSTS`): see [Internationalisation](./internationalisation.md#host-map).
 
+- `server/plugins/edition-hosts.ts` gives the origin of the edition to `nuxt-site-config`, which writes the URLs.
+- `main-pages.xml` lists the slugs of the edition, without the pages written in French only. The blog, brand and question
+  sitemaps are in the index of `fr-FR` only.
+- `server/middleware/edition-sitemaps.ts` answers 404 for the files of another language and for every sitemap of a
+  [closed edition](./internationalisation.md#open-or-close-an-edition).
+
 ## Additional sitemap files per language
 
 Additional sitemap entries are declared in the server-only `runtimeConfig`
@@ -61,9 +67,9 @@ runtimeConfig: {
       '/opt/open4goods/sitemap/fr/category-pages.xml',
       '/opt/open4goods/sitemap/fr/product-pages.xml',
     ],
-    en: [
-      '/opt/open4goods/sitemap/default/category-pages.xml',
-      '/opt/open4goods/sitemap/default/product-pages.xml',
+    de: [
+      '/opt/open4goods/sitemap/de/category-pages.xml',
+      '/opt/open4goods/sitemap/de/product-pages.xml',
     ],
   },
   // ...
@@ -73,6 +79,7 @@ runtimeConfig: {
 `guides.xml` is not listed: the ui only writes it for non-vertical guides
 under `verticals/src/main/resources/guides/default/`, which holds none, so the
 entry pointed to a 404 (GOU-1366). Add it back with the first default guide.
+A file that does not exist yet is not announced.
 
 To add or override entries for another language, extend this map with the new
 domain language key and provide the list of file paths. Because the configuration
@@ -99,7 +106,10 @@ prod only configures `fr`).
   vertical are `noindex`, products without vertical are not listed), not
   `excluded`, and indexable: an active offer (timestamp no older than 2 days)
   **or** an impact score of the vertical's current methodology (decision D2,
-  GOU-2705). `ProductIndexability` (`model` module) is the single rule: the
+  GOU-2705). Outside `fr-FR`, both are needed, with an offer of the market of
+  the edition; `sitemap-index-rules.<edition>` of the ui relaxes it
+  (`offer-or-score`), as does its front-api counterpart: change both together.
+  `ProductIndexability` (`model` module) is the single rule: the
   sitemap applies it to each exported product, and the front-api exposes it as
   `base.indexable`, which `ProductPage.vue` turns into `noindex, follow` when
   `false`. `ProductRepository.exportVerticalForSitemap` is only a pre-filter.

@@ -1182,6 +1182,11 @@ Settings, by tag, under `front.editions.<tag>`:
 | `status` | `live` or `noindex` | `live` for `fr-FR`, `noindex` elsewhere |
 | `index-rule` | `offer-or-score` or `offer-and-score` (offer of the market and ImpactScore V2) | `offer-or-score` for `fr-FR`, `offer-and-score` elsewhere |
 
+Two other modules hold the same settings, and the values of an environment must agree: `ui` for the product sitemap
+(`sitemap-index-rules.<tag>` = `index-rule`, same code `ProductIndexability`), and the Nuxt server for the `noindex` of
+the whole edition (`NUXT_PUBLIC_EDITION_STATUSES` = `status`,
+[Internationalisation](../frontend/docs/internationalisation.md#open-or-close-an-edition)).
+
 ## Building
 
 From this directory run:

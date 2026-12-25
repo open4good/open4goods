@@ -7,15 +7,11 @@ import java.util.Map;
 import java.util.function.Function;
 
 import org.open4goods.model.localization.Edition;
-import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
 import org.open4goods.model.product.ProductCanonicalUrl;
-import org.open4goods.model.product.ProductIndexability;
-import org.open4goods.model.vertical.ProductI18nElements;
 import org.open4goods.model.vertical.VerticalConfig;
 import org.open4goods.nudgerfrontapi.config.properties.ApiProperties;
 import org.open4goods.nudgerfrontapi.config.properties.EditionProperties;
-import org.open4goods.nudgerfrontapi.config.properties.EditionProperties.IndexRule;
 import org.open4goods.nudgerfrontapi.dto.product.ProductDuplicateGroupDto;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -91,13 +87,8 @@ public class EditionIndexingService {
         if (!vertical.isEnabled()) {
             return Map.of();
         }
-        return alternates(edition, candidate -> {
-            ProductI18nElements texts = candidate.localise(vertical.getI18n());
-            boolean translated = texts != null && StringUtils.hasText(texts.getVerticalHomeTitle())
-                    && StringUtils.hasText(texts.getVerticalMetaTitle())
-                    && StringUtils.hasText(texts.getVerticalMetaDescription());
-            return translated ? ProductCanonicalUrl.path(texts.getVerticalHomeUrl(), null) : null;
-        });
+        return alternates(edition, candidate -> vertical.isTranslatedIn(candidate)
+                ? ProductCanonicalUrl.path(candidate.localise(vertical.getI18n()).getVerticalHomeUrl(), null) : null);
     }
 
     /**
@@ -143,15 +134,8 @@ public class EditionIndexingService {
     }
 
     private boolean meetsRule(Product product, VerticalConfig methodologyVertical, Edition edition) {
-        if (settings(edition).indexRule(edition) == IndexRule.OFFER_OR_SCORE) {
-            // Same rule as the product sitemap (D2, GOU-2705)
-            return offerFreshnessService.isIndexable(product, methodologyVertical);
-        }
-        AggregatedPrices offers = offerFreshnessService.freshPrices(product, edition.market());
-        return offers != null && !offers.getOffers().isEmpty()
-                && methodologyVertical != null && methodologyVertical.getImpactScoreConfig() != null
-                && methodologyVertical.getImpactScoreConfig().isV2Active()
-                && ProductIndexability.shownImpactScore(product, methodologyVertical) != null;
+        return offerFreshnessService.isIndexable(product, methodologyVertical, settings(edition).indexRule(edition),
+                edition.market());
     }
 
     private EditionProperties settings(Edition edition) {
