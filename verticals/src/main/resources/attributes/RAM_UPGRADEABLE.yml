@@ -12,6 +12,7 @@ faIcon: "mdi-memory"
 name:
   default: "Upgradeable memory"
   fr: "Mémoire vive extensible"
+  de: "Erweiterbarer Arbeitsspeicher"
 filteringType: "BOOLEAN"
 asScore: true
 numericMapping:
@@ -30,10 +31,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Mémoire vive extensible"
+  de: "Erweiterbarer Arbeitsspeicher"
 scoreDescription:
   fr: "La mémoire vive s'étend ou se remplace par l'utilisateur"
+  de: "Der Arbeitsspeicher kann vom Nutzer erweitert oder ausgetauscht werden"
 scoreUtility:
   fr: "Une mémoire extensible prolonge la durée d'usage de l'ordinateur sans en racheter un, et limite l'impact de fabrication d'une nouvelle machine."
+  de: >-
+    Ein erweiterbarer Arbeitsspeicher verlängert die Nutzungsdauer des Computers, ohne einen neuen kaufen zu
+    müssen, und begrenzt die Auswirkungen der Herstellung einer neuen Maschine.
   en: "Upgradeable memory extends the useful life of the computer without buying a new one, avoiding the manufacturing impact of a replacement."
 synonyms:
   all:

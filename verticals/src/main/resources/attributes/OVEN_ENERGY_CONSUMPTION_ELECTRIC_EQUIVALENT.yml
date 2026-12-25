@@ -17,9 +17,11 @@ faIcon: "mdi-flash"
 name:
   default: "Energy consumption per cycle (electric equivalent)"
   fr: "Consommation d'énergie par cycle (équivalent électrique)"
+  de: "Energieverbrauch pro Zyklus (Strom-Äquivalent)"
 suffix:
   default: "kWh/cycle"
   fr: "kWh/cycle"
+  de: "kWh/Zyklus"
 filteringType: "NUMERIC"
 asScore: true
 scoreSources:
@@ -38,12 +40,20 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation d'énergie par cycle (équivalent électrique)"
+  de: "Energieverbrauch pro Zyklus (Strom-Äquivalent)"
   en: "Energy consumption per cycle (electric equivalent)"
 scoreDescription:
   fr: "L'énergie d'un cycle de cuisson standard, dans le mode le plus efficace déclaré à l'EPREL. Pour un four au gaz, elle est ramenée à celle d'un four électrique de même volume et de même indice d'efficacité, selon les consommations de référence du règlement européen 65/2014."
+  de: >-
+    Die Energie eines Standard-Garzyklus im effizientesten, in EPREL angegebenen Modus. Bei einem Gasbackofen wird
+    sie auf die eines Elektrobackofens gleichen Volumens und gleichen Effizienzindex umgerechnet, nach den
+    Referenzverbräuchen der europäischen Verordnung 65/2014.
   en: "The energy of a standard cooking cycle, in the most efficient mode declared in EPREL. For a gas oven, it is converted into that of an electric oven of the same volume and the same efficiency index, with the reference consumptions of EU Regulation 65/2014."
 scoreUtility:
   fr: "Compare la consommation des fours électriques et au gaz sur la même base : un four au gaz n'est plus noté sur ses kWh de gaz face aux kWh d'électricité des autres."
+  de: >-
+    Vergleicht den Verbrauch von Elektro- und Gasbacköfen auf gleicher Grundlage: Ein Gasbackofen wird nicht mehr
+    mit seinen Gas-kWh gegen die Strom-kWh der anderen bewertet.
   en: "Compares electric and gas ovens on the same basis: a gas oven is no longer rated on its gas kWh against the electric kWh of the others."
 # GOU-4735: grouped with the consumption it replaces, not under "Divers" on the product page.
 participateInScores:

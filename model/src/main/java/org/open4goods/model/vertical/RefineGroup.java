@@ -54,7 +54,7 @@ public record RefineGroup(String id, Type type, Localisable<String, String> titl
 
 	/**
 	 * @param label localised text of the link
-	 * @param url   path on the site, without locale prefix
+	 * @param url   path of a page of the default edition; the other editions show no link
 	 */
 	public record HelpLink(Localisable<String, String> label, String url) {
 	}

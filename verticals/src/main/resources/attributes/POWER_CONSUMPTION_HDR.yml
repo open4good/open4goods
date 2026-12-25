@@ -26,10 +26,13 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique (HDR)"
+  de: "Stromverbrauch (HDR)"
 scoreDescription:
   fr: "La consommation électrique du téléviseur en mode HDR (haute définition)"
+  de: "Der Stromverbrauch des Fernsehers im HDR-Modus (hoher Dynamikumfang)"
 scoreUtility:
   fr: "Prend en compte l’énergie dépensée dans le mode HDR plus exigeant, important pour les usages intensifs."
+  de: "Berücksichtigt die Energie im anspruchsvolleren HDR-Modus, wichtig bei intensiver Nutzung."
   en: "Captures energy used in demanding HDR mode, which matters for heavy viewing and higher brightness peaks."
 participateInScores:
   - ENERGY_CONSUMPTION
@@ -39,9 +42,11 @@ faIcon: "mdi-power-plug-off"
 name:
   default: "Power consumption (HDR)"
   fr: "Consommation électrique (haute définition)"
+  de: "Stromverbrauch (HDR)"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 synonyms:
   all:
     - "POWERONMODEHDR"

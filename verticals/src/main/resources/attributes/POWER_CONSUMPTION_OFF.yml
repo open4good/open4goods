@@ -14,10 +14,13 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique (arrêt)"
+  de: "Stromverbrauch (Aus)"
 scoreDescription:
   fr: "La consommation électrique à l'arrêt, ou en veille"
+  de: "Der Stromverbrauch im ausgeschalteten Zustand oder im Standby"
 scoreUtility:
   fr: "Met en lumière les pertes résiduelles quand l’appareil est éteint pour réduire le gaspillage permanent."
+  de: "Macht die Restverluste im ausgeschalteten Zustand sichtbar, um dauerhafte Verschwendung zu verringern."
   en: "Highlights residual losses when the device is off to reduce permanent waste."
 participateInScores:
   - ENERGY_CONSUMPTION
@@ -26,6 +29,7 @@ participateInACV:
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 faIcon: "mdi-power-plug-off"
 
 referentials:
@@ -35,6 +39,7 @@ referentials:
 name:
   default: "Power consumption (off)"
   fr: "Consommation électrique (arrêt/veille)"
+  de: "Stromverbrauch (Aus/Standby)"
 
 synonyms:
   all:

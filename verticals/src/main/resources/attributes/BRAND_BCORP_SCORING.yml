@@ -15,6 +15,7 @@ faIcon: "mdi-certificate"
 name:
   default: "Brand B Corp score"
   fr: "Score B Corp de la marque"
+  de: "B-Corp-Wert der Marke"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -27,12 +28,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Score B Corp de la marque"
+  de: "B-Corp-Wert der Marke"
   en: "Brand B Corp score"
 scoreDescription:
   fr: "Score de certification B Corp de la marque"
+  de: "B-Corp-Zertifizierungswert der Marke"
   en: "Brand B Corp certification score"
 scoreUtility:
   fr: "Reflète les standards sociaux et environnementaux de l'entreprise propriétaire de la marque."
+  de: "Spiegelt die sozialen und ökologischen Standards des Unternehmens wider, dem die Marke gehört."
   en: "Reflects the social and environmental standards of the company owning the brand."
 
 synonyms:

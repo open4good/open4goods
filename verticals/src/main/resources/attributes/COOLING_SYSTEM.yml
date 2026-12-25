@@ -16,6 +16,7 @@ faIcon: "mdi-air-filter"
 name:
   default: "Cooling system"
   fr: "Type de froid"
+  de: "Kühlsystem"
 filteringType: "TEXT"
 asScore: false
 

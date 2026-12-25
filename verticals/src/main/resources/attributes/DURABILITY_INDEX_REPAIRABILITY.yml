@@ -8,6 +8,7 @@ faIcon: "mdi-tools"
 name:
   default: "Durability index: repairability"
   fr: "Indice de durabilité : réparabilité"
+  de: "Haltbarkeitsindex: Reparierbarkeit"
 filteringType: "NUMERIC"
 suffix:
   default: "/10"

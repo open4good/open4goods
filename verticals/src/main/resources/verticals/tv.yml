@@ -329,6 +329,74 @@ i18n:
         - text: "Conseil d'usage : éteignez complètement le téléviseur plutôt que de laisser la veille active."
         - text: "Conseil d'usage : gardez votre téléviseur longtemps et faites réparer les pannes plutôt que d'acheter un modèle neuf."
         - text: "Conseil d'usage : réglez la luminosité de l'image selon la lumière de la pièce."
+  de:
+    url:
+      prefix: "|| fernseher | tv | tv-geraet ||"
+      attrs:
+        - "TV_TYPE"
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Fernsehers"
+      - "dieses Fernsehers"
+      - "dieses Fernsehgeräts"
+      - "des Fernsehgeräts"
+      - "dieses Bildschirms"
+      - "dieses TV-Geräts"
+    verticalHomeUrl: "fernseher"
+    verticalHomeTitle: "Fernseher"
+    verticalMetaTitle: "Fernseher im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Fernseher nach Preis, Verbrauch in Watt und ImpactScore (Note von 20): Finden Sie das Modell
+      mit dem geringsten Verbrauch für Ihr Budget.
+    verticalHomeDescription: >-
+      Willkommen in unserer Rubrik Fernseher. Fernseher sind für viele fast unverzichtbar geworden, doch für die
+      Umwelt sind sie leider nicht neutral. Zum Glück informiert Nudger Sie und hilft Ihnen, unter den Modellen, die
+      Ihren Bedarf erfüllen, das beim ImpactScore am besten bewertete zu finden.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieser Fernseher an erster Stelle von {count} bewerteten Modellen | Dieser Fernseher liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieser Fernseher teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieser Fernseher dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieser Fernseher teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Fernseher belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieser Fernseher besser ab als {percent} der {count} bewerteten Modelle | Dieser Fernseher liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieser Fernseher erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieser Fernseher erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieser Fernseher zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieser Fernseher gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieser Fernseher auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieser Fernseher belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        MINGUARANTEEDSUPPORTYEARS:
+          strong: "||der Support des Herstellers ist für diesen Fernseher {value} lang garantiert, im Durchschnitt {average} | der Hersteller garantiert {value} Support für diesen Fernseher, im Durchschnitt {average}||"
+          weak: "||der Support des Herstellers ist für diesen Fernseher nur {value} lang garantiert, im Durchschnitt {average} | der Hersteller garantiert nur {value} Support für diesen Fernseher, im Durchschnitt {average}||"
+        POWER_CONSUMPTION_OFF:
+          strong: "||dieser Fernseher verbraucht im ausgeschalteten Zustand wenig: {value} gegenüber durchschnittlich {average} | im ausgeschalteten Zustand verbraucht dieser Fernseher weniger als der Durchschnitt: {value} gegenüber {average}||"
+          weak: "||dieser Fernseher verbraucht im ausgeschalteten Zustand mehr als der Durchschnitt: {value} gegenüber {average} | selbst im ausgeschalteten Zustand verbraucht dieser Fernseher {value}, im Durchschnitt sind es {average}||"
+        POWER_CONSUMPTION_STANDBY_NETWORKD:
+          strong: "||dieser Fernseher verbraucht im Standby wenig, auch mit Internetverbindung: {value} gegenüber durchschnittlich {average} | im Standby mit Internetverbindung verbraucht dieser Fernseher weniger als der Durchschnitt: {value} gegenüber {average}||"
+          weak: "||dieser Fernseher verbraucht im Standby mehr als der Durchschnitt, wenn das Internet aktiv bleibt: {value} gegenüber {average} | im Standby mit Internetverbindung verbraucht dieser Fernseher {value}, im Durchschnitt sind es {average}||"
+          zero: "||dieser Fernseher verbraucht im Standby keinen Strom, auch mit Internetverbindung | im Standby verbraucht dieser Fernseher auch mit Internetverbindung nichts, im Durchschnitt sind es {average}||"
+        POWER_DENSITY_SDR:
+          strong: "||bei gleicher Bildschirmgröße verbraucht dieser Fernseher weniger als der Durchschnitt: {value} gegenüber {average} | dieser Fernseher verbraucht für diese Bildschirmgröße wenig: {value} gegenüber durchschnittlich {average}||"
+          weak: "||bei gleicher Bildschirmgröße verbraucht dieser Fernseher mehr als der Durchschnitt: {value} gegenüber {average} | dieser Fernseher verbraucht für diese Bildschirmgröße viel: {value} gegenüber durchschnittlich {average}||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      noOffPower: "||Dieser Fernseher verbraucht im ausgeschalteten Zustand keinen Strom[[ und {watts} im Betrieb]] | Im ausgeschalteten Zustand verbraucht dieser Fernseher keinen Strom[[, im Betrieb {watts}]]||."
+      energy: "||Dieser Fernseher verbraucht[[ mit {watts} im Betrieb]] etwa {kwh} pro Jahr[[ (Klasse {energyClass})]], das entspricht Stromkosten von {cost} | Der Jahresverbrauch dieses Fernsehers wird auf {kwh}[[ in Klasse {energyClass}]][[ bei {watts} im Betrieb]] geschätzt, das sind {cost} auf der Rechnung | Rechnen Sie für dieses Modell[[ bei {watts} im Betrieb]] mit {kwh} pro Jahr[[ (Klasse {energyClass})]], also geschätzten Kosten von {cost} | Bei durchschnittlicher Nutzung ({hours} pro Tag[[ bei {watts}]]) verbraucht dieses Modell[[ der Klasse {energyClass}]] {kwh} pro Jahr, das sind {cost} | {kwh} pro Jahr: Das ist der geschätzte Verbrauch dieses Fernsehers[[ in Klasse {energyClass}]][[ bei {watts} im Betrieb]], bei Stromkosten von {cost}||."
+      repairability: "||Der offizielle Reparierbarkeitsindex dieses Fernsehers beträgt {index}/10 | Der angezeigte Reparierbarkeitsindex dieses Modells erreicht {index}/10 | Bei der Reparierbarkeit gibt der offizielle Index diesem Fernseher die Note {index}/10||."
+      durability: "||Der offizielle Haltbarkeitsindex dieses Fernsehers beträgt {index}/10 | Der angezeigte Haltbarkeitsindex dieses Modells erreicht {index}/10 | Bei der Lebensdauer gibt der offizielle Index diesem Fernseher die Note {index}/10||."
+      spareParts: "||Ersatzteile für diesen Fernseher sollen mindestens {years} lang verfügbar sein | Für die Reparatur dieses Fernsehers bleiben Ersatzteile mindestens {years} lang verfügbar | Für Reparaturen an diesem Fernseher sind Ersatzteile mindestens {years} lang vorgesehen||."
+      softwareUpdates: "||Die Software-Updates für diesen Fernseher sind für mindestens {years} angekündigt | Bei der Software soll dieser Fernseher mindestens {years} lang Updates erhalten | Für diesen Fernseher sind Software-Updates für mindestens {years} angekündigt||."
+      warranty: "||Dieser Fernseher hat {years} Garantie | Die angegebene Garantie für diesen Fernseher beträgt {years} | Die Garantie für diesen Fernseher gilt {years} lang||."
+      price: "||Diesen Fernseher gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten diesen Fernseher neu an, ab {price}||."
+      priceSingle: "||Diesen Fernseher gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet diesen Fernseher neu an, für {price}||."
+      priceUsed: "||Diesen Fernseher gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es diesen Fernseher für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: "Nutzungstipp: Verringern Sie die Helligkeit und aktivieren Sie den Eco-Modus."
+        - text: "Nutzungstipp: Schalten Sie den Fernseher ganz aus, statt den Standby aktiv zu lassen."
+        - text: >-
+            Nutzungstipp: Behalten Sie Ihren Fernseher lange und lassen Sie Defekte reparieren, statt ein neues Modell zu
+            kaufen.
+        - text: "Nutzungstipp: Stellen Sie die Bildhelligkeit passend zum Licht im Raum ein."
 
   en:
     # The layout a product url will have. Ex : 81234555-tv-led-samsung-QL659P 2023
@@ -418,24 +486,30 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Pick a price comfort zone."
         fr: "Votre budget"
+        de: "Ihr Budget"
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
     - id: "screen_size"
       mdiIcon: "mdi-television-classic"
       layout: "grid"
       title:
         en: "Screen size"
         fr: "Taille d'écran"
+        de: "Bildschirmgröße"
       description:
         en: "Find the diagonal that fits your space."
         fr: "Trouvez la diagonale adaptée à votre espace."
+        de: "Finden Sie die Diagonale, die zu Ihrem Platz passt."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
   subsets:
     ################
     # Impact Score
@@ -450,15 +524,19 @@ nudgeToolConfig:
       url:
         en: "lower-ranked"
         fr: "moins-bien-classes"
+        de: "schlechter-bewertet"
       caption:
         en: "Lower "
         fr: "Moins bien "
+        de: "Schlechter "
       title:
         en: "Lower ranked"
         fr: "Moins bien classés"
+        de: "Schlechter bewertet"
       description:
         en: "Products in the bottom third of their category on the Impact Score"
         fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_medium" # Middle 34%
       group: "impactscore"
@@ -470,15 +548,19 @@ nudgeToolConfig:
       url:
         en: "mid-ranked"
         fr: "milieu-de-classement"
+        de: "mittelfeld"
       caption:
         en: "Mid "
         fr: "Milieu "
+        de: "Mittelfeld "
       title:
         en: "Mid-ranked"
         fr: "Milieu de classement"
+        de: "Mittelfeld"
       description:
         en: "Products in the middle third of their category on the Impact Score"
         fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
     - id: "impact_low" # Best 33% (see Impact Score ranking)
       group: "impactscore"
@@ -490,15 +572,19 @@ nudgeToolConfig:
       url:
         en: "best-ranked"
         fr: "mieux-classes"
+        de: "besser-bewertet"
       caption:
         en: "Best "
         fr: "Mieux "
+        de: "Besser "
       title:
         en: "Best ranked (top third by Impact Score)"
         fr: "Mieux classés (premier tiers Impact Score)"
+        de: "Besser bewertet (bestes Drittel beim ImpactScore)"
       description:
         en: "Products in the top third of their category on the Impact Score"
         fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
     ################
     # Price
@@ -516,12 +602,15 @@ nudgeToolConfig:
       url:
         en: "low-price"
         fr: "petits-prix"
+        de: "guenstige-modelle"
       caption:
         en: "TVs priced under €500."
         fr: "Les TV dont le prix est inférieur à 500€."
+        de: "Fernseher mit einem Preis unter 500 €."
       title:
         en: "< 500 €"
         fr: "< 500 €"
+        de: "< 500 €"
       description:
         en: ""
         fr: ""
@@ -539,15 +628,19 @@ nudgeToolConfig:
       url:
         en: "tv-500-1000-euros"
         fr: "tv-500-1000-euros"
+        de: "fernseher-500-1000-euro"
       caption:
         en: "TVs priced between €500 and €1000."
         fr: "Les TV dont le prix est compris entre 500€ et 1000€."
+        de: "Fernseher mit einem Preis zwischen 500 € und 1.000 €."
       title:
         en: "500 - 1000 €"
         fr: "500 - 1000 €"
+        de: "500 - 1.000 €"
       description:
         en: "500 - 1000 €"
         fr: "500 - 1000 €"
+        de: "500 - 1.000 €"
 
     - id: "price_greater_1000"
       group: "price"
@@ -559,15 +652,19 @@ nudgeToolConfig:
       url:
         en: "premium-price"
         fr: "haut-de-gamme"
+        de: "oberklasse"
       caption:
         en: "Premium TVs"
         fr: "Les TV dont le prix est supérieur ou égal à 1000€."
+        de: "Fernseher mit einem Preis ab 1.000 €."
       title:
         en: "≥ 1000 €"
         fr: "≥ 1000 €"
+        de: "≥ 1.000 €"
       description:
         en: "TVs priced at €1000 or more."
         fr: "Les TV dont le prix est supérieur ou égal à 1000€."
+        de: "Fernseher mit einem Preis ab 1.000 €."
 
     ################
     # Screen Size
@@ -582,15 +679,19 @@ nudgeToolConfig:
       url:
         en: "small-screens"
         fr: "petits-ecrans"
+        de: "kleine-bildschirme"
       caption:
         en: 'Small screens (< 32")'
         fr: "Diagonale < 32 pouces"
+        de: "Diagonale < 32 Zoll"
       title:
         en: "Small Screen TVs"
         fr: "Petits écrans"
+        de: "Kleine Bildschirme"
       description:
         en: "TVs with a screen size smaller than 32 inches."
         fr: "Les TV avec une taille d'écran inférieure à 32 pouces."
+        de: "Fernseher mit einer Bildschirmgröße unter 32 Zoll."
 
     - id: "medium_screens"
       group: "screen_size"
@@ -605,15 +706,19 @@ nudgeToolConfig:
       url:
         en: "medium-screens"
         fr: "ecrans-moyens"
+        de: "mittlere-bildschirme"
       caption:
         en: 'Medium screens (32" - 55")'
         fr: "Diagonale entre 32 et 55 pouces"
+        de: "Diagonale zwischen 32 und 55 Zoll"
       title:
         en: "Medium Screen TVs"
         fr: "Écrans moyens"
+        de: "Mittlere Bildschirme"
       description:
         en: "TVs with a screen size between 32 and 55 inches."
         fr: "Les TV avec une taille d'écran comprise entre 32 et 55 pouces."
+        de: "Fernseher mit einer Bildschirmgröße zwischen 32 und 55 Zoll."
 
     - id: "large_screens"
       group: "screen_size"
@@ -625,15 +730,19 @@ nudgeToolConfig:
       url:
         en: "large-screens"
         fr: "grands-ecrans"
+        de: "grosse-bildschirme"
       caption:
         en: 'Large screens (≥ 55")'
         fr: "Diagonale ≥ 55 pouces"
+        de: "Diagonale ≥ 55 Zoll"
       title:
         en: "Large Screen TVs"
         fr: "Grands écrans"
+        de: "Große Bildschirme"
       description:
         en: "TVs with a screen size of 55 inches or more."
         fr: "Les TV avec une taille d'écran supérieure ou égale à 55 pouces."
+        de: "Fernseher mit einer Bildschirmgröße ab 55 Zoll."
 
 # Fast filters; with classical attributes range values for the product category page
 subsets:
@@ -650,15 +759,19 @@ subsets:
     url:
       en: "lower-ranked"
       fr: "moins-bien-classes"
+      de: "schlechter-bewertet"
     caption:
       en: "Lower "
       fr: "Moins bien "
+      de: "Schlechter "
     title:
       en: "Lower ranked"
       fr: "Moins bien classés"
+      de: "Schlechter bewertet"
     description:
       en: "Products in the bottom third of their category on the Impact Score"
       fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_medium" # Middle 34%
     group: "impactscore"
@@ -670,15 +783,19 @@ subsets:
     url:
       en: "mid-ranked"
       fr: "milieu-de-classement"
+      de: "mittelfeld"
     caption:
       en: "Mid "
       fr: "Milieu "
+      de: "Mittelfeld "
     title:
       en: "Mid-ranked"
       fr: "Milieu de classement"
+      de: "Mittelfeld"
     description:
       en: "Products in the middle third of their category on the Impact Score"
       fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
 
   - id: "impact_low" # Best 33% (see Impact Score ranking)
     group: "impactscore"
@@ -690,15 +807,19 @@ subsets:
     url:
       en: "best-ranked"
       fr: "mieux-classes"
+      de: "besser-bewertet"
     caption:
       en: "Best "
       fr: "Mieux "
+      de: "Besser "
     title:
       en: "Best ranked (top third by Impact Score)"
       fr: "Mieux classés (premier tiers Impact Score)"
+      de: "Besser bewertet (bestes Drittel beim ImpactScore)"
     description:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
 
   ################
   # Price
@@ -716,15 +837,19 @@ subsets:
     url:
       en: "low-price"
       fr: "petits-prix"
+      de: "guenstige-modelle"
     caption:
       en: "< 500 €"
       fr: "< 500 €"
+      de: "< 500 €"
     title:
       en: "Affordable TVs"
       fr: "< 500 €"
+      de: "< 500 €"
     description:
       en: "TVs priced under €500."
       fr: "Les TV dont le prix est inférieur à 500€."
+      de: "Fernseher mit einem Preis unter 500 €."
 
   - id: "price_500_1000"
     group: "price"
@@ -739,15 +864,19 @@ subsets:
     url:
       en: "tv-500-1000-euros"
       fr: "tv-500-1000-euros"
+      de: "fernseher-500-1000-euro"
     caption:
       en: "500 - 1000 €"
       fr: "500 - 1000 €"
+      de: "500 - 1.000 €"
     title:
       en: "Mid-range TVs"
       fr: "500 - 1000 €"
+      de: "500 - 1.000 €"
     description:
       en: "TVs priced between €500 and €1000."
       fr: "Les TV dont le prix est compris entre 500€ et 1000€."
+      de: "Fernseher mit einem Preis zwischen 500 € und 1.000 €."
 
   - id: "price_greater_1000"
     group: "price"
@@ -759,15 +888,19 @@ subsets:
     url:
       en: "premium-price"
       fr: "haut-de-gamme"
+      de: "oberklasse"
     caption:
       en: "≥ 1000 €"
       fr: "≥ 1000 €"
+      de: "≥ 1.000 €"
     title:
       en: "Premium TVs"
       fr: "≥ 1000 €"
+      de: "≥ 1.000 €"
     description:
       en: "TVs priced at €1000 or more."
       fr: "Les TV dont le prix est supérieur ou égal à 1000€."
+      de: "Fernseher mit einem Preis ab 1.000 €."
 
   ################
   # Screen Size
@@ -782,15 +915,19 @@ subsets:
     url:
       en: "small-screens"
       fr: "petits-ecrans"
+      de: "kleine-bildschirme"
     caption:
       en: 'Small screens (< 32")'
       fr: 'Petits écrans (< 32")'
+      de: "Kleine Bildschirme (< 32\")"
     title:
       en: "Small Screen TVs"
       fr: "Petits écrans"
+      de: "Kleine Bildschirme"
     description:
       en: "TVs with a screen size smaller than 32 inches."
       fr: "Les TV avec une taille d'écran inférieure à 32 pouces."
+      de: "Fernseher mit einer Bildschirmgröße unter 32 Zoll."
 
   - id: "medium_screens"
     group: "screen_size"
@@ -805,15 +942,19 @@ subsets:
     url:
       en: "medium-screens"
       fr: "ecrans-moyens"
+      de: "mittlere-bildschirme"
     caption:
       en: 'Medium screens (32" - 55")'
       fr: 'Écrans moyens (32" - 55")'
+      de: "Mittlere Bildschirme (32\" - 55\")"
     title:
       en: "Medium Screen TVs"
       fr: "Écrans moyens"
+      de: "Mittlere Bildschirme"
     description:
       en: "TVs with a screen size between 32 and 55 inches."
       fr: "Les TV avec une taille d'écran comprise entre 32 et 55 pouces."
+      de: "Fernseher mit einer Bildschirmgröße zwischen 32 und 55 Zoll."
 
   - id: "large_screens"
     group: "screen_size"
@@ -825,15 +966,19 @@ subsets:
     url:
       en: "large-screens"
       fr: "grands-ecrans"
+      de: "grosse-bildschirme"
     caption:
       en: 'Large screens (≥ 55")'
       fr: 'Grands écrans (≥ 55")'
+      de: "Große Bildschirme (≥ 55\")"
     title:
       en: "Large Screen TVs"
       fr: "Grands écrans"
+      de: "Große Bildschirme"
     description:
       en: "TVs with a screen size of 55 inches or more."
       fr: "Les TV avec une taille d'écran supérieure ou égale à 55 pouces."
+      de: "Fernseher mit einer Bildschirmgröße ab 55 Zoll."
 
 # "Refine your choice" column of the category page (GOU-5126); documentation: verticals/README.md, "Refine your choice".
 refineGroups:
@@ -841,79 +986,98 @@ refineGroups:
     title:
       en: "Screen size"
       fr: "Taille d'écran"
+      de: "Bildschirmgröße"
     layout: "tiles"
     helpLink:
       label:
         en: "Which size to choose?"
         fr: "Quelle taille choisir ?"
+        de: "Welche Größe wählen?"
       url: "/blog/quelle-taille-de-tv-choisir-pour-son-salon"
     options:
       - subCategory: "tv_32_inches"
         label:
           en: "32″"
           fr: "32″"
+          de: "32″"
         hint:
           en: "81 cm"
           fr: "81 cm"
+          de: "81 cm"
       - subCategory: "tv_43_inches"
         label:
           en: "43″"
           fr: "43″"
+          de: "43″"
         hint:
           en: "109 cm"
           fr: "109 cm"
+          de: "109 cm"
       - subCategory: "tv_50_inches"
         label:
           en: "50″"
           fr: "50″"
+          de: "50″"
         hint:
           en: "127 cm"
           fr: "127 cm"
+          de: "127 cm"
       - subCategory: "tv_55_inches"
         label:
           en: "55″"
           fr: "55″"
+          de: "55″"
         hint:
           en: "139 cm"
           fr: "139 cm"
+          de: "139 cm"
       - subCategory: "tv_65_inches"
         label:
           en: "65″"
           fr: "65″"
+          de: "65″"
         hint:
           en: "165 cm"
           fr: "165 cm"
+          de: "165 cm"
       - subCategory: "tv_75_inches"
         label:
           en: "75″"
           fr: "75″"
+          de: "75″"
         hint:
           en: "190 cm"
           fr: "190 cm"
+          de: "190 cm"
     other:
       label:
         en: "Other size"
         fr: "Autre taille"
+        de: "Andere Größe"
       field: "DIAGONALE_POUCES"
 
   - id: "budget"
     title:
       en: "Budget"
       fr: "Budget"
+      de: "Budget"
     layout: "tiles"
     options:
       - subset: "price_lower_500"
         label:
           en: "< €500"
           fr: "< 500 €"
+          de: "< 500 €"
       - subset: "price_500_1000"
         label:
           en: "€500 to €1,000"
           fr: "500 à 1 000 €"
+          de: "500 bis 1.000 €"
       - subset: "price_greater_1000"
         label:
           en: "≥ €1,000"
           fr: "≥ 1 000 €"
+          de: "≥ 1.000 €"
 
   - id: "condition"
 
@@ -923,24 +1087,29 @@ refineGroups:
     title:
       en: "Panel"
       fr: "Dalle"
+      de: "Panel"
     layout: "tiles"
     options:
       - subCategory: "tv_led"
         label:
           en: "LED"
           fr: "LED"
+          de: "LED"
       - subCategory: "tv_qled"
         label:
           en: "QLED"
           fr: "QLED"
+          de: "QLED"
       - subCategory: "tv_oled"
         label:
           en: "OLED"
           fr: "OLED"
+          de: "OLED"
     other:
       label:
         en: "Other panel"
         fr: "Autre dalle"
+        de: "Anderes Panel"
       field: "DISPLAY_TECHNOLOGY"
 
 refineFilters:
@@ -952,6 +1121,7 @@ refineFilters:
 comparisonCriteria:
   en: "price, energy use and Impact Score"
   fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ##############################################################################
 # Custom search filters : the following filters

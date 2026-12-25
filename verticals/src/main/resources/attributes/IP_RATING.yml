@@ -6,6 +6,7 @@ faIcon: "mdi-water-off"
 name:
   default: "IP rating"
   fr: "Indice de protection IP"
+  de: "IP-Schutzart"
 filteringType: "TEXT"
 asScore: false
 synonyms:

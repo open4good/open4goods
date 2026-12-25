@@ -157,6 +157,64 @@ i18n:
         - text: "Conseil d'usage : nettoyez les filtres régulièrement, car des filtres encrassés réduisent le débit d'air et augmentent la consommation."
         - text: "Conseil d'usage : en été, fermez dans la journée fenêtres et volets côté soleil pour limiter la chaleur qui entre et le travail de la climatisation."
         - text: "Conseil d'usage : éteignez la climatisation quand vous quittez la pièce pour longtemps et gardez portes et fenêtres fermées pendant le fonctionnement."
+  de:
+    url:
+      prefix: "|| klimageraet | klimaanlage ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Klimageräts"
+      - "dieses Klimageräts"
+      - "dieses Klimagerätes"
+      - "der Klimaanlage"
+    verticalHomeUrl: "klimageraete"
+    verticalHomeTitle: "Klimageräte"
+    verticalMetaTitle: "Klimageräte im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Klimageräte nach Preis, Leistung, Energieeffizienz und ImpactScore (Note von 20), um mit
+      weniger Verbrauch zu kühlen.
+    verticalHomeDescription: >-
+      Vergleichen Sie Klimageräte nach Stromverbrauch, Effizienz und Umweltwirkung. Nudger hilft Ihnen, ein zu Ihrer
+      Wohnung passendes Modell zu wählen, ohne Betriebskosten und Verbrauch (kWh pro Jahr, Energielabel) aus dem
+      Blick zu verlieren.
+    productMetaOpenGraphType: "product"
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieses Klimagerät an erster Stelle von {count} bewerteten Modellen | Dieses Klimagerät liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieses Klimagerät gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieses Klimagerät teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieses Klimagerät dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieses Klimagerät teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieses Klimagerät auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Klimagerät belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieses Klimagerät besser ab als {percent} der {count} bewerteten Modelle | Dieses Klimagerät liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieses Klimagerät im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieses Klimagerät erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieses Klimagerät im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieses Klimagerät erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieses Klimagerät zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieses Klimagerät gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieses Klimagerät auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Klimagerät belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        POWER_CONSUMPTION_OFF:
+          strong: "||dieses Klimagerät verbraucht im ausgeschalteten Zustand wenig: {value} gegenüber durchschnittlich {average} | im ausgeschalteten Zustand verbraucht dieses Klimagerät weniger als der Durchschnitt: {value} gegenüber {average}||"
+          weak: "||dieses Klimagerät verbraucht im ausgeschalteten Zustand mehr als der Durchschnitt: {value} gegenüber {average} | selbst im ausgeschalteten Zustand verbraucht dieses Klimagerät {value}, im Durchschnitt sind es {average}||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      noOffPower: "||Dieses Klimagerät verbraucht im ausgeschalteten Zustand keinen Strom[[ und {watts} im Betrieb]] | Im ausgeschalteten Zustand verbraucht dieses Klimagerät keinen Strom[[, im Betrieb {watts}]]||."
+      energyLabel: "||Dieses Klimagerät ist auf dem Energielabel mit {energyClass} eingestuft[[, bei einem Verbrauch von {consumption}]] | Das Energielabel dieses Klimageräts zeigt die Klasse {energyClass}[[ und einen Verbrauch von {consumption}]] | Auf dem Energielabel ist dieses Klimagerät mit {energyClass} eingestuft[[ und verbraucht {consumption}]]||."
+      warranty: "||Dieses Klimagerät hat {years} Garantie | Die angegebene Garantie für dieses Klimagerät beträgt {years} | Die Garantie für dieses Klimagerät gilt {years} lang||."
+      price: "||Dieses Klimagerät gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten dieses Klimagerät neu an, ab {price}||."
+      priceSingle: "||Dieses Klimagerät gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet dieses Klimagerät neu an, für {price}||."
+      priceUsed: "||Dieses Klimagerät gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es dieses Klimagerät für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Stellen Sie im Kühlbetrieb die Solltemperatur auf etwa 26 °C und wählen Sie höchstens 5 bis 7 °C
+            Unterschied zur Außentemperatur, um den Verbrauch zu begrenzen.
+        - text: >-
+            Nutzungstipp: Reinigen Sie die Filter regelmäßig, denn verschmutzte Filter verringern den Luftstrom und
+            erhöhen den Verbrauch.
+        - text: >-
+            Nutzungstipp: Schließen Sie im Sommer tagsüber Fenster und Läden auf der Sonnenseite, um die eindringende
+            Wärme und die Arbeit der Klimaanlage zu begrenzen.
+        - text: >-
+            Nutzungstipp: Schalten Sie die Klimaanlage aus, wenn Sie den Raum für längere Zeit verlassen, und halten Sie
+            Türen und Fenster im Betrieb geschlossen.
 
   en:
     url:
@@ -301,39 +359,47 @@ refineGroups:
     title:
       en: "Noise"
       fr: "Bruit"
+      de: "Lautstärke"
     layout: "tiles"
     options:
       - subset: "quiet_air_conditioners"
         label:
           en: "< 61 dB"
           fr: "< 61 dB"
+          de: "< 61 dB"
       - subset: "standard_noise_air_conditioners"
         label:
           en: "61 to 64 dB"
           fr: "61 à 64 dB"
+          de: "61 bis 64 dB"
       - subset: "loud_air_conditioners"
         label:
           en: "≥ 64 dB"
           fr: "≥ 64 dB"
+          de: "≥ 64 dB"
 
   - id: "budget"
     title:
       en: "Budget"
       fr: "Budget"
+      de: "Budget"
     layout: "tiles"
     options:
       - subset: "price_lower_450"
         label:
           en: "< €450"
           fr: "< 450 €"
+          de: "< 450 €"
       - subset: "price_450_1000"
         label:
           en: "€450 to €1,000"
           fr: "450 à 1 000 €"
+          de: "450 bis 1.000 €"
       - subset: "price_greater_1000"
         label:
           en: "≥ €1,000"
           fr: "≥ 1 000 €"
+          de: "≥ 1.000 €"
 
   - id: "condition"
 
@@ -348,6 +414,7 @@ refineFilters:
 comparisonCriteria:
   en: "price, energy use and Impact Score"
   fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 aggregationConfiguration:
   "scores.CLASSE_ENERGY.value":
@@ -396,24 +463,30 @@ nudgeToolConfig:
       title:
         en: "Budget"
         fr: "Budget"
+        de: "Budget"
       description:
         en: "Pick a price range."
         fr: "Choisissez une fourchette de prix."
+        de: "Wählen Sie eine Preisspanne."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
     - id: "noise"
       mdiIcon: "mdi-volume-high"
       layout: "grid"
       title:
         en: "Noise level"
         fr: "Niveau sonore"
+        de: "Geräuschpegel"
       description:
         en: "Filter by declared sound power."
         fr: "Filtrez selon le niveau sonore déclaré."
+        de: "Filtern Sie nach dem angegebenen Geräuschpegel."
       ctaLabel:
         en: "Continue"
         fr: "Continuer"
+        de: "Weiter"
   subsets:
     - id: "impact_high"
       group: "impactscore"
@@ -425,15 +498,19 @@ nudgeToolConfig:
       url:
         en: "lower-ranked"
         fr: "moins-bien-classes"
+        de: "schlechter-bewertet"
       caption:
         en: "Lower "
         fr: "Moins bien "
+        de: "Schlechter "
       title:
         en: "Lower ranked"
         fr: "Moins bien classés"
+        de: "Schlechter bewertet"
       description:
         en: "Products in the bottom third of their category on the Impact Score"
         fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
     - id: "impact_medium"
       group: "impactscore"
       criterias:
@@ -444,15 +521,19 @@ nudgeToolConfig:
       url:
         en: "mid-ranked"
         fr: "milieu-de-classement"
+        de: "mittelfeld"
       caption:
         en: "Mid "
         fr: "Milieu "
+        de: "Mittelfeld "
       title:
         en: "Mid-ranked"
         fr: "Milieu de classement"
+        de: "Mittelfeld"
       description:
         en: "Products in the middle third of their category on the Impact Score"
         fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
     - id: "impact_low"
       group: "impactscore"
       criterias:
@@ -463,15 +544,19 @@ nudgeToolConfig:
       url:
         en: "best-ranked"
         fr: "mieux-classes"
+        de: "besser-bewertet"
       caption:
         en: "Best "
         fr: "Mieux "
+        de: "Besser "
       title:
         en: "Best ranked (top third by Impact Score)"
         fr: "Mieux classés (premier tiers Impact Score)"
+        de: "Besser bewertet (bestes Drittel beim ImpactScore)"
       description:
         en: "Products in the top third of their category on the Impact Score"
         fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+        de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
     - id: "price_lower_450"
       group: "price"
       criterias:
@@ -485,15 +570,19 @@ nudgeToolConfig:
       url:
         en: "low-price"
         fr: "petits-prix"
+        de: "guenstige-modelle"
       caption:
         en: "Under 450 EUR"
         fr: "Moins de 450 EUR"
+        de: "Unter 450 EUR"
       title:
         en: "< 450 EUR"
         fr: "< 450 EUR"
+        de: "< 450 EUR"
       description:
         en: "Air conditioners priced below 450 EUR."
         fr: "Climatiseurs dont le prix est inférieur à 450 EUR."
+        de: "Klimageräte mit einem Preis unter 450 EUR."
     - id: "price_450_1000"
       group: "price"
       criterias:
@@ -507,15 +596,19 @@ nudgeToolConfig:
       url:
         en: "air-conditioners-450-1000-euros"
         fr: "climatiseurs-450-1000-euros"
+        de: "klimageraete-450-1000-euro"
       caption:
         en: "450 - 1000 EUR"
         fr: "450 - 1000 EUR"
+        de: "450 - 1.000 EUR"
       title:
         en: "450 - 1000 EUR"
         fr: "450 - 1000 EUR"
+        de: "450 - 1.000 EUR"
       description:
         en: "Air conditioners priced between 450 EUR and 1000 EUR."
         fr: "Climatiseurs dont le prix est compris entre 450 EUR et 1000 EUR."
+        de: "Klimageräte mit einem Preis zwischen 450 EUR und 1.000 EUR."
     - id: "price_greater_1000"
       group: "price"
       criterias:
@@ -526,15 +619,19 @@ nudgeToolConfig:
       url:
         en: "premium-price"
         fr: "haut-de-gamme"
+        de: "oberklasse"
       caption:
         en: "Over 1000 EUR"
         fr: "Plus de 1000 EUR"
+        de: "Über 1.000 EUR"
       title:
         en: "≥ 1000 EUR"
         fr: "≥ 1000 EUR"
+        de: "≥ 1.000 EUR"
       description:
         en: "Air conditioners priced at 1000 EUR or more."
         fr: "Climatiseurs dont le prix est supérieur ou égal à 1000 EUR."
+        de: "Klimageräte mit einem Preis ab 1.000 EUR."
     - id: "quiet_air_conditioners"
       group: "noise"
       criterias:
@@ -545,15 +642,19 @@ nudgeToolConfig:
       url:
         en: "quiet-air-conditioners"
         fr: "climatiseurs-silencieux"
+        de: "leise-klimageraete"
       caption:
         en: "Under 61 dB"
         fr: "Moins de 61 dB"
+        de: "Unter 61 dB"
       title:
         en: "Quiet models"
         fr: "Modèles silencieux"
+        de: "Leise Modelle"
       description:
         en: "Air conditioners with a declared noise level below 61 dB."
         fr: "Climatiseurs dont le niveau sonore déclaré est inférieur à 61 dB."
+        de: "Klimageräte mit einem angegebenen Geräuschpegel unter 61 dB."
     - id: "standard_noise_air_conditioners"
       group: "noise"
       criterias:
@@ -567,15 +668,19 @@ nudgeToolConfig:
       url:
         en: "standard-noise-air-conditioners"
         fr: "climatiseurs-bruit-standard"
+        de: "klimageraete-normale-lautstaerke"
       caption:
         en: "61 - 64 dB"
         fr: "61 - 64 dB"
+        de: "61 - 64 dB"
       title:
         en: "Standard noise"
         fr: "Bruit standard"
+        de: "Normale Lautstärke"
       description:
         en: "Air conditioners with a declared noise level between 61 dB and 64 dB."
         fr: "Climatiseurs dont le niveau sonore déclaré se situe entre 61 dB et 64 dB."
+        de: "Klimageräte mit einem angegebenen Geräuschpegel zwischen 61 dB und 64 dB."
     - id: "loud_air_conditioners"
       group: "noise"
       criterias:
@@ -586,15 +691,19 @@ nudgeToolConfig:
       url:
         en: "loud-air-conditioners"
         fr: "climatiseurs-bruyants"
+        de: "lautere-klimageraete"
       caption:
         en: "Over 64 dB"
         fr: "Plus de 64 dB"
+        de: "Über 64 dB"
       title:
         en: "Louder models"
         fr: "Modèles plus bruyants"
+        de: "Lautere Modelle"
       description:
         en: "Air conditioners with a declared noise level of 64 dB or more."
         fr: "Climatiseurs dont le niveau sonore déclaré atteint ou dépasse 64 dB."
+        de: "Klimageräte mit einem angegebenen Geräuschpegel ab 64 dB."
 
 subsets:
   - id: "impact_high"
@@ -607,15 +716,19 @@ subsets:
     url:
       en: "lower-ranked"
       fr: "moins-bien-classes"
+      de: "schlechter-bewertet"
     caption:
       en: "Lower "
       fr: "Moins bien "
+      de: "Schlechter "
     title:
       en: "Lower ranked"
       fr: "Moins bien classés"
+      de: "Schlechter bewertet"
     description:
       en: "Products in the bottom third of their category on the Impact Score"
       fr: "Produits du dernier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem letzten Drittel ihrer Kategorie beim ImpactScore"
   - id: "impact_medium"
     group: "impactscore"
     criterias:
@@ -626,15 +739,19 @@ subsets:
     url:
       en: "mid-ranked"
       fr: "milieu-de-classement"
+      de: "mittelfeld"
     caption:
       en: "Mid "
       fr: "Milieu "
+      de: "Mittelfeld "
     title:
       en: "Mid-ranked"
       fr: "Milieu de classement"
+      de: "Mittelfeld"
     description:
       en: "Products in the middle third of their category on the Impact Score"
       fr: "Produits du tiers intermédiaire de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem mittleren Drittel ihrer Kategorie beim ImpactScore"
   - id: "impact_low"
     group: "impactscore"
     criterias:
@@ -645,15 +762,19 @@ subsets:
     url:
       en: "best-ranked"
       fr: "mieux-classes"
+      de: "besser-bewertet"
     caption:
       en: "Best "
       fr: "Mieux "
+      de: "Besser "
     title:
       en: "Best ranked (top third by Impact Score)"
       fr: "Mieux classés (premier tiers Impact Score)"
+      de: "Besser bewertet (bestes Drittel beim ImpactScore)"
     description:
       en: "Products in the top third of their category on the Impact Score"
       fr: "Produits du premier tiers de leur catégorie à l'Impact Score"
+      de: "Produkte aus dem ersten Drittel ihrer Kategorie beim ImpactScore"
   - id: "price_lower_450"
     group: "price"
     criterias:
@@ -667,15 +788,19 @@ subsets:
     url:
       en: "low-price"
       fr: "petits-prix"
+      de: "guenstige-modelle"
     caption:
       en: "< 450 EUR"
       fr: "< 450 EUR"
+      de: "< 450 EUR"
     title:
       en: "Affordable air conditioners"
       fr: "Climatiseurs accessibles"
+      de: "Günstige Klimageräte"
     description:
       en: "Air conditioners priced below 450 EUR."
       fr: "Climatiseurs dont le prix est inférieur à 450 EUR."
+      de: "Klimageräte mit einem Preis unter 450 EUR."
   - id: "price_450_1000"
     group: "price"
     criterias:
@@ -689,15 +814,19 @@ subsets:
     url:
       en: "air-conditioners-450-1000-euros"
       fr: "climatiseurs-450-1000-euros"
+      de: "klimageraete-450-1000-euro"
     caption:
       en: "450 - 1000 EUR"
       fr: "450 - 1000 EUR"
+      de: "450 - 1.000 EUR"
     title:
       en: "Mid-range air conditioners"
       fr: "Climatiseurs milieu de gamme"
+      de: "Klimageräte der Mittelklasse"
     description:
       en: "Air conditioners priced between 450 EUR and 1000 EUR."
       fr: "Climatiseurs dont le prix est compris entre 450 EUR et 1000 EUR."
+      de: "Klimageräte mit einem Preis zwischen 450 EUR und 1.000 EUR."
   - id: "price_greater_1000"
     group: "price"
     criterias:
@@ -708,15 +837,19 @@ subsets:
     url:
       en: "premium-price"
       fr: "haut-de-gamme"
+      de: "oberklasse"
     caption:
       en: "≥ 1000 EUR"
       fr: "≥ 1000 EUR"
+      de: "≥ 1.000 EUR"
     title:
       en: "Premium air conditioners"
       fr: "Climatiseurs haut de gamme"
+      de: "Klimageräte der Oberklasse"
     description:
       en: "Air conditioners priced at 1000 EUR or more."
       fr: "Climatiseurs dont le prix est supérieur ou égal à 1000 EUR."
+      de: "Klimageräte mit einem Preis ab 1.000 EUR."
   - id: "quiet_air_conditioners"
     group: "noise"
     criterias:
@@ -727,15 +860,19 @@ subsets:
     url:
       en: "quiet-air-conditioners"
       fr: "climatiseurs-silencieux"
+      de: "leise-klimageraete"
     caption:
       en: "< 61 dB"
       fr: "< 61 dB"
+      de: "< 61 dB"
     title:
       en: "Quiet air conditioners"
       fr: "Climatiseurs silencieux"
+      de: "Leise Klimageräte"
     description:
       en: "Air conditioners with a declared noise level below 61 dB."
       fr: "Climatiseurs dont le niveau sonore déclaré est inférieur à 61 dB."
+      de: "Klimageräte mit einem angegebenen Geräuschpegel unter 61 dB."
   - id: "standard_noise_air_conditioners"
     group: "noise"
     criterias:
@@ -749,15 +886,19 @@ subsets:
     url:
       en: "standard-noise-air-conditioners"
       fr: "climatiseurs-bruit-standard"
+      de: "klimageraete-normale-lautstaerke"
     caption:
       en: "61 - 64 dB"
       fr: "61 - 64 dB"
+      de: "61 - 64 dB"
     title:
       en: "Standard-noise air conditioners"
       fr: "Climatiseurs au bruit standard"
+      de: "Klimageräte mit normaler Lautstärke"
     description:
       en: "Air conditioners with a declared noise level between 61 dB and 64 dB."
       fr: "Climatiseurs dont le niveau sonore déclaré se situe entre 61 dB et 64 dB."
+      de: "Klimageräte mit einem angegebenen Geräuschpegel zwischen 61 dB und 64 dB."
   - id: "loud_air_conditioners"
     group: "noise"
     criterias:
@@ -768,12 +909,16 @@ subsets:
     url:
       en: "loud-air-conditioners"
       fr: "climatiseurs-bruyants"
+      de: "lautere-klimageraete"
     caption:
       en: "≥ 64 dB"
       fr: "≥ 64 dB"
+      de: "≥ 64 dB"
     title:
       en: "Louder air conditioners"
       fr: "Climatiseurs plus bruyants"
+      de: "Lautere Klimageräte"
     description:
       en: "Air conditioners with a declared noise level of 64 dB or more."
       fr: "Climatiseurs dont le niveau sonore déclaré atteint ou dépasse 64 dB."
+      de: "Klimageräte mit einem angegebenen Geräuschpegel ab 64 dB."

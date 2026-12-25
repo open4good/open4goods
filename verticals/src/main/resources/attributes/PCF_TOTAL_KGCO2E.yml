@@ -6,9 +6,11 @@ faIcon: "mdi-molecule-co2"
 name:
   default: "Carbon footprint (manufacturer)"
   fr: "Empreinte carbone (fabricant)"
+  de: "CO₂e-Fußabdruck (Herstellerangabe)"
 suffix:
   default: "kg CO2e"
   fr: "kg CO2e"
+  de: "kg CO2e"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

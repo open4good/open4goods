@@ -5,6 +5,7 @@ faIcon: "mdi-cpu-64-bit"
 name:
   default: "Processor cores"
   fr: "Cœurs du processeur"
+  de: "Prozessorkerne"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

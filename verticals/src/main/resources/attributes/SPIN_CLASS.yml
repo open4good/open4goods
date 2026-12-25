@@ -3,6 +3,7 @@ faIcon: "mdi-alphabetical"
 name:
   default: "Spin class"
   fr: "Classe d'essorage"
+  de: "Schleuderklasse"
 filteringType: "TEXT"
 asScore: false
 attributeValuesOrdering: "MAPPED"

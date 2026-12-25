@@ -6,6 +6,7 @@ faIcon: "mdi-monitor-screenshot"
 name:
   default: "Screen resolution"
   fr: "Résolution de l'écran"
+  de: "Bildschirmauflösung"
 filteringType: "TEXT"
 asScore: false
 synonyms:

@@ -18,9 +18,11 @@ faIcon: "mdi-power-plug-off"
 name:
   default: "Power consumption per screen area (SDR)"
   fr: "Consommation électrique par surface d'écran (SDR)"
+  de: "Stromverbrauch pro Bildschirmfläche (SDR)"
 suffix:
   default: "W/dm²"
   fr: "W/dm²"
+  de: "W/dm²"
 filteringType: "NUMERIC"
 asScore: true
 scoreSources:
@@ -40,12 +42,19 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique par surface d'écran (SDR)"
+  de: "Stromverbrauch pro Bildschirmfläche (SDR)"
   en: "Power consumption per screen area (SDR)"
 scoreDescription:
   fr: "La consommation électrique du téléviseur en mode SDR, divisée par la surface de son écran (watts par décimètre carré, format 16:9)"
+  de: >-
+    Der Stromverbrauch des Fernsehers im SDR-Modus, geteilt durch die Bildschirmfläche (Watt pro Quadratdezimeter,
+    Format 16:9)
   en: "The SDR on-mode power of the television divided by its screen area (watts per square decimetre, 16:9 format)"
 scoreUtility:
   fr: "Rapporte la consommation à la surface d'écran, pour comparer un 32 pouces et un 75 pouces sur la même base : un grand écran n'est plus pénalisé pour sa seule taille."
+  de: >-
+    Bezieht den Verbrauch auf die Bildschirmfläche, damit ein 32-Zoll- und ein 75-Zoll-Gerät auf gleicher
+    Grundlage verglichen werden: Ein großer Bildschirm wird nicht mehr allein wegen seiner Größe benachteiligt.
   en: "Relates power to screen area, so that a 32-inch and a 75-inch television compare on the same basis: a large screen is no longer penalised for its size alone."
 participateInScores:
   - ENERGY_CONSUMPTION

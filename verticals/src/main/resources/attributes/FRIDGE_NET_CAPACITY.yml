@@ -3,9 +3,11 @@ faIcon: "mdi-fridge-outline"
 name:
   default: "Refrigerator net capacity"
   fr: "Capacité nette du réfrigérateur"
+  de: "Nutzinhalt des Kühlteils"
 suffix:
   default: "L"
   fr: "L"
+  de: "L"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

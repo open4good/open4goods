@@ -21,45 +21,60 @@ id: "smartphones_512gb"
 slug:
   en: "512gb-smartphone"
   fr: "smartphone-512-go"
+  de: "smartphone-512-gb"
 h1Title:
   en: "512 GB smartphones"
   fr: "Smartphones 512 Go"
+  de: "Smartphones mit 512 GB"
 description:
   en: |-
     Compare **smartphones with 512 GB of storage**, with warranty, repairability and Impact Score data to compare models.
   fr: |-
     Comparez les **smartphones de 512 Go de stockage**, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.
+  de: "Vergleichen Sie **Smartphones mit 512 GB Speicher** nach Garantie, Reparierbarkeit und ImpactScore."
 metaTitle:
   en: "512 GB smartphones: compare models | Nudger"
   fr: "Smartphones 512 Go : comparer | Nudger"
+  de: "Smartphones mit 512 GB: Vergleich | Nudger"
 metaDescription:
   en: "Compare smartphones with 512 GB of storage by warranty, repairability and Impact Score before choosing the right capacity."
   fr: "Comparez les smartphones de 512 Go selon la garantie, la réparabilité et l'Impact Score avant de choisir la bonne capacité."
+  de: >-
+    Vergleichen Sie Smartphones mit 512 GB nach Garantie, Reparierbarkeit und ImpactScore, bevor Sie die passende
+    Kapazität wählen.
 metaOpenGraphTitle:
   en: "Compare 512 GB smartphones"
   fr: "Comparer les smartphones 512 Go"
+  de: "Smartphones mit 512 GB vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 512 GB smartphones with practical comparison data."
   fr: "Une sélection ciblée de smartphones 512 Go avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Smartphones mit 512 GB und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-cellphone"
   title:
     en: "For heavy creative use"
     fr: "Pour les usages créatifs"
+    de: "Für kreative Anwendungen"
   body:
     en: |-
       This page lists smartphones with 512 GB of internal storage.
     fr: |-
       Cette page ne liste que des smartphones de 512 Go de stockage interne.
+    de: "Diese Seite listet nur Smartphones mit 512 GB internem Speicher auf."
 readMore:
   title:
     en: "Is 512 GB the right storage for a smartphone?"
     fr: "512 Go, est-ce la bonne capacité pour un smartphone ?"
+    de: "Sind 512 GB die richtige Kapazität für ein Smartphone?"
   shortText:
     en: |-
       512 GB suits video editing and large local libraries. This page lists only 512 GB models so you compare like for like.
     fr: |-
       512 Go conviennent au montage vidéo et aux grandes bibliothèques locales. Cette page ne liste que des modèles de 512 Go, pour comparer à capacité égale.
+    de: >-
+      512 GB eignen sich für Videoschnitt und große lokale Bibliotheken. Diese Seite listet nur Modelle mit 512 GB
+      auf, damit Sie bei gleicher Kapazität vergleichen.
   longText:
     en: |-
       Storage is rarely expandable, so choose the capacity at purchase. Then compare
@@ -76,6 +91,14 @@ readMore:
       Nudger garde cette page sur une plage de stockage bornée. Chaque produit
       reste comparable sur l'Impact Score, les offres et les caractéristiques
       techniques.
+    de: >-
+      Der Speicher lässt sich selten erweitern: Wählen Sie die Kapazität beim Kauf. Vergleichen Sie danach Garantie,
+      Reparierbarkeit und ImpactScore, die sich stärker auf die Lebensdauer des Telefons auswirken als die
+      Kapazität.
+
+
+      Nudger beschränkt diese Seite auf eine feste Speicherspanne. Jedes Produkt bleibt vergleichbar beim
+      ImpactScore, bei den Angeboten und bei den technischen Eigenschaften.
 activatedFilters:
   - field: "attributes.indexed.STORAGE_CAPACITY.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

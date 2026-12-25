@@ -14,10 +14,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique (en marche)"
+  de: "Stromverbrauch (Betrieb)"
 scoreDescription:
   fr: "La consommation électrique de l'objet en fonctionnement"
+  de: "Der Stromverbrauch des Geräts im Betrieb"
 scoreUtility:
   fr: "Mesure directe de l’énergie consommée en usage réel, principale source d’émissions pendant la phase d’utilisation."
+  de: >-
+    Direkte Messung der im realen Betrieb verbrauchten Energie, der wichtigsten Emissionsquelle in der
+    Nutzungsphase.
   en: "Directly measures energy use during operation, the main source of use-phase emissions."
 participateInScores:
   - ENERGY_CONSUMPTION
@@ -26,12 +31,14 @@ participateInACV:
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 faIcon: "mdi-power-plug"
 
 
 name:
     default: "Power consumption"
     fr: "Consommation électrique (typique/max)"
+    de: "Stromverbrauch (typisch/maximal)"
   
 synonyms:
     all:

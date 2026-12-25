@@ -19,46 +19,63 @@ id: "tv_led"
 slug:
   en: "led-tv"
   fr: "televiseur-led"
+  de: "fernseher-led"
 h1Title:
   en: "LED TVs"
   fr: "Téléviseurs LED"
+  de: "LED-Fernseher"
 description:
   en: |-
     Compare LED TVs by size, energy use, repairability and Impact Score before choosing the right model.
   fr: |-
     Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie LED-Fernseher nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaTitle:
   en: "LED TVs: compare models | Nudger"
   fr: "Téléviseurs LED : comparer | Nudger"
+  de: "LED-Fernseher: Vergleich | Nudger"
 metaDescription:
   en: "Compare LED TVs by size, energy use, repairability and Impact Score before choosing the right model."
   fr: >-
     Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie LED-Fernseher nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaOpenGraphTitle:
   en: "Compare LED TVs"
   fr: "Comparer les téléviseurs LED"
+  de: "LED-Fernseher vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of LED TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs LED avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an LED-Fernsehern mit den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "Price first"
     fr: "Le prix d'abord"
+    de: "Zuerst der Preis"
   body:
     en: |-
       The most common and cheapest panel: ideal for a bedroom or a spare TV.
     fr: |-
       La dalle la plus répandue et la moins chère : idéale pour une chambre ou une télévision d'appoint.
+    de: "Das verbreitetste und günstigste Panel: ideal für ein Schlafzimmer oder ein Zweitgerät."
 readMore:
   title:
     en: "LED: what does it change, and is it right for you?"
     fr: "LED : qu'est-ce que ça change, et est-ce fait pour vous ?"
+    de: "LED: was ändert sich, und ist das etwas für Sie?"
   shortText:
     en: |-
       An LED TV suits a small budget. This page lists only LED models so you compare like for like.
     fr: |-
       Un téléviseur LED convient à un petit budget. Cette page ne liste que des modèles LED, pour comparer à technologie égale.
+    de: >-
+      Ein LED-Fernseher passt zu einem kleinen Budget. Diese Seite listet nur LED-Modelle auf, damit Sie bei
+      gleicher Technologie vergleichen.
   longText:
     en: |-
       An LED TV offers average contrast and brightness at a low price. At equal size, it uses as much energy as other technologies: compare repairability, update duration and Impact Score.
@@ -66,6 +83,10 @@ readMore:
     fr: |-
       Un téléviseur LED offre un contraste et une luminosité moyens pour un prix bas. À taille égale, il consomme autant que les autres technologies : comparez la réparabilité, la durée de mise à jour et l'Impact Score.
       Un doute sur la dalle ? Lisez [OLED, QLED ou LED : quelle dalle de TV choisir](/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir).
+    de: >-
+      Ein LED-Fernseher bietet mittleren Kontrast und mittlere Helligkeit zu einem niedrigen Preis. Bei gleicher
+      Größe verbraucht er genauso viel wie die anderen Technologien: Vergleichen Sie Reparierbarkeit, Update-Dauer
+      und ImpactScore.
 activatedFilters:
   - field: "attributes.indexed.DISPLAY_TECHNOLOGY.value"
     operator: "EQUALS"

@@ -1,0 +1,23 @@
+# German hub editorial block of the oven vertical (format: README.md in this folder). Translation of oven.yml (GOU-4381).
+verticalId: oven
+language: de
+published: true
+title: "Backöfen: das Wichtigste für die richtige Wahl"
+intro: |-
+  Bei einem Backofen schauen Sie zuerst auf die **Reinigungsart**: Die Pyrolyse erhitzt den Garraum auf sehr hohe Temperatur, sodass Verschmutzungen zu Asche werden, die Katalyse nutzt selbstreinigende Wände, die Fett aufnehmen, und die manuelle Reinigung bleibt die einfachste Lösung. Beachten Sie auch das Nutzvolumen, die Umluft und die Garfunktionen. Das Energielabel stuft Backöfen von A+++ bis D ein und gibt den Verbrauch pro Zyklus an. Prüfen Sie vor dem Kauf auch die Einbaumaße.
+
+  Nudger bewertet jeden Backofen mit seinem ImpactScore, einer Note von 20, die Verbrauch, Reparierbarkeit und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Um gleichwertige Geräte zu vergleichen, nutzen Sie die Unterkategorien Pyrolyse und Katalyse. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Pyrolyse oder Katalyse: welchen Backofen wählen?"
+    answer: "Die Pyrolyse reinigt den Garraum bei sehr hoher Temperatur und verlangt einen gut gedämmten Ofen, der im Kauf teurer ist. Die Katalyse hält die Wände passiv sauber, ohne eigenen Reinigungszyklus."
+  - question: "Was bedeutet das Energielabel eines Backofens?"
+    answer: "Das Label stuft Backöfen von A+++ bis D ein und gibt den Energieverbrauch pro Zyklus bei Ober- und Unterhitze oder bei Umluft an, dazu das Volumen des Garraums. Vergleichen Sie Öfen mit ähnlichem Volumen."
+  - question: "Wie wird der ImpactScore eines Backofens berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie den Energieverbrauch oder die Reparierbarkeit verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+  - question: "Welches Backofenvolumen wählen?"
+    answer: "Das Nutzvolumen richtet sich nach der Haushaltsgröße und Ihren Kochgewohnheiten: Nehmen Sie ein größeres Volumen, wenn Sie oft für viele Gäste kochen. Prüfen Sie vor dem Kauf auch die Einbaumaße."
+subCategories:
+  - backofen-pyrolyse
+  - backofen-katalyse
+# The guides exist in French only.
+guides: []

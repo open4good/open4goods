@@ -1,0 +1,24 @@
+# German hub editorial block of the washing-machine vertical (format: README.md in this folder). Translation of washing-machine.yml (GOU-4381).
+verticalId: washing-machine
+language: de
+published: true
+title: "Waschmaschinen: das Wichtigste für die richtige Wahl"
+intro: |-
+  Bei einer Waschmaschine zählt vor allem das **Fassungsvermögen**: Es sollte zur Haushaltsgröße passen, denn eine zu große Maschine läuft oft halb leer und verschwendet Wasser und Strom. Danach kommen die Schleuderdrehzahl, die die Trocknungszeit verkürzt, der Geräuschpegel und die Bauart, Frontlader oder Toplader. Seit 2021 stuft das Energielabel die Maschinen nach einer strengeren Skala von A bis G ein und gibt Energie- und Wasserverbrauch an. Eine passende Maschine läuft voll beladen, das begrenzt Wasser und Strom pro Kilo Wäsche.
+
+  Nudger bewertet jede Waschmaschine mit ihrem ImpactScore, einer Note von 20, die Verbrauch, Reparierbarkeit und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Vergleichen Sie anschließend Maschinen gleichen Fassungsvermögens über die Unterkategorien und prüfen Sie auf den Produktseiten die Angebote, neu oder gebraucht. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Welches Fassungsvermögen sollte eine Waschmaschine haben?"
+    answer: "Das Fassungsvermögen hängt von der Personenzahl im Haushalt ab. Eine passende Maschine läuft voll beladen, das begrenzt Wasser und Strom pro Kilo Wäsche. Unsere Unterkategorien trennen Maschinen unter 8 kg, von 8 bis 9 kg und ab 10 kg."
+  - question: "Was bedeutet das Energielabel einer Waschmaschine?"
+    answer: "Seit 2021 stuft das Label Waschmaschinen von A bis G ein. Es gibt den Energieverbrauch für 100 Zyklen, den Wasserverbrauch, das Fassungsvermögen, die Dauer des Referenzprogramms und die Lautstärke an. Vergleichen Sie diese Werte zwischen Modellen gleichen Fassungsvermögens."
+  - question: "Wie wird der ImpactScore einer Waschmaschine berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie den Energie- und Wasserverbrauch oder die Reparierbarkeit verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+  - question: "Frontlader oder Toplader: welche Waschmaschine wählen?"
+    answer: "Der Frontlader ist am verbreitetsten und passt unter eine Arbeitsplatte. Der Toplader wird von oben befüllt und braucht weniger Breite, was auf engem Raum nützlich ist. Prüfen Sie vor dem Kauf die Maße."
+subCategories:
+  - waschmaschine-unter-8-kg
+  - waschmaschine-8-9-kg
+  - waschmaschine-10-kg-und-mehr
+# The guides exist in French only.
+guides: []

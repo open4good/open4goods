@@ -18,9 +18,11 @@ id: "oven_pyrolysis"
 slug:
   en: "pyrolytic-oven"
   fr: "four-pyrolyse"
+  de: "backofen-pyrolyse"
 h1Title:
   en: "Pyrolytic ovens"
   fr: "Fours pyrolyse"
+  de: "Backöfen mit Pyrolyse"
 description:
   en: |-
     Compare **pyrolytic ovens**, which clean themselves at high temperature,
@@ -28,25 +30,35 @@ description:
   fr: |-
     Comparez les **fours à pyrolyse**, qui se nettoient seuls à haute
     température, avec la consommation, la réparabilité et l'Impact Score.
+  de: >-
+    Vergleichen Sie **Backöfen mit Pyrolyse**, die sich bei hoher Temperatur selbst reinigen, nach Verbrauch,
+    Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "Pyrolytic ovens: compare models | Nudger"
   fr: "Four pyrolyse : comparer les modèles | Nudger"
+  de: "Backofen mit Pyrolyse: Modelle vergleichen | Nudger"
 metaDescription:
   en: "Compare pyrolytic ovens by capacity, energy use and impact before choosing. Pyrolysis or catalysis: read the guide."
   fr: >-
     Comparez les fours à pyrolyse selon la capacité, la consommation d'énergie
     et l'impact avant de choisir. Pyrolyse ou catalyse : le guide.
+  de: >-
+    Vergleichen Sie Backöfen mit Pyrolyse nach Volumen, Energieverbrauch und Umweltwirkung, bevor Sie sich
+    entscheiden.
 metaOpenGraphTitle:
   en: "Compare pyrolytic ovens"
   fr: "Comparer les fours à pyrolyse"
+  de: "Backöfen mit Pyrolyse vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of pyrolytic ovens with practical comparison data."
   fr: "Une sélection ciblée de fours à pyrolyse avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Backöfen mit Pyrolyse und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-stove"
   title:
     en: "Self-cleaning at high temperature"
     fr: "Le nettoyage à haute température"
+    de: "Reinigung bei hoher Temperatur"
   body:
     en: |-
       A pyrolysis cycle heats the empty oven to about 500 °C and turns grease
@@ -54,10 +66,14 @@ heroBlock:
     fr: |-
       Un cycle de pyrolyse chauffe le four vide à environ 500 °C et transforme
       les graisses en cendres, à retirer d'un coup d'éponge.
+    de: >-
+      Ein Pyrolysezyklus erhitzt den leeren Ofen auf etwa 500 °C und verwandelt das Fett in Asche, die sich mit
+      einem Schwamm entfernen lässt.
 readMore:
   title:
     en: "Pyrolytic oven: when is it worth it?"
     fr: "Four à pyrolyse : quand se justifie-t-il ?"
+    de: "Backofen mit Pyrolyse: wann lohnt er sich?"
   shortText:
     en: |-
       Pyrolysis cleans the whole cavity without detergent, but each cycle uses
@@ -67,6 +83,10 @@ readMore:
       La pyrolyse nettoie toute la cavité sans détergent, mais chaque cycle
       consomme de l'électricité pendant une à deux heures. Cette page ne liste
       que des fours à pyrolyse, pour comparer à système égal.
+    de: >-
+      Die Pyrolyse reinigt den gesamten Garraum ohne Reinigungsmittel, doch jeder Zyklus verbraucht ein bis zwei
+      Stunden lang Strom. Diese Seite listet nur Backöfen mit Pyrolyse auf, damit Sie bei gleichem System
+      vergleichen.
   longText:
     en: |-
       Pyrolysis is worth it when you cook often and dirty the oven quickly:
@@ -89,6 +109,14 @@ readMore:
       modèle reste comparable sur le prix, le score d'impact environnemental et
       les caractéristiques techniques comme la capacité et la classe
       énergétique.
+    de: >-
+      Die Pyrolyse lohnt sich, wenn Sie oft kochen und der Backofen schnell verschmutzt: Einige Zyklen pro Jahr
+      ersetzen das Schrubben und die Reinigungsmittel. Bei gelegentlicher Nutzung kann ein Backofen mit Katalyse
+      oder manueller Reinigung genügen.
+
+
+      Nudger beschränkt diese Seite auf Backöfen mit Pyrolyse, damit jedes Modell bei Preis, ImpactScore und
+      technischen Eigenschaften wie Volumen und Energieeffizienzklasse vergleichbar bleibt.
 activatedFilters:
   - field: "attributes.indexed.OVEN_CLEANING_MODE.value"
     operator: "EQUALS"

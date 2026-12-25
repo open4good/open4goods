@@ -3,6 +3,7 @@ faIcon: "mdi-door-open"
 name:
   default: "Opening type"
   fr: "Type d'ouverture"
+  de: "Öffnungsart"
 filteringType: "TEXT"
 asScore: false
 synonyms:

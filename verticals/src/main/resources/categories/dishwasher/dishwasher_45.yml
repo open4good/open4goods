@@ -22,9 +22,11 @@ id: "dishwasher_45"
 slug:
   en: "45cm-dishwasher"
   fr: "lave-vaisselle-45-cm"
+  de: "geschirrspueler-45-cm"
 h1Title:
   en: "45 cm dishwashers"
   fr: "Lave-vaisselle 45 cm"
+  de: "Geschirrspüler 45 cm"
 description:
   en: |-
     Compare **45 cm dishwashers** for narrow kitchens, with capacity,
@@ -33,32 +35,46 @@ description:
     Comparez les **lave-vaisselles 45 cm** pour cuisine étroite, avec
     capacité, énergie, eau, bruit et Impact Score pour comparer les
     modèles.
+  de: >-
+    Vergleichen Sie **Geschirrspüler mit 45 cm** für schmale Küchen nach Kapazität, Energie, Wasser, Lautstärke
+    und ImpactScore.
 metaTitle:
   en: "45 cm dishwashers: compare narrow models | Nudger"
   fr: "Lave-vaisselle 45 cm : comparer | Nudger"
+  de: "Geschirrspüler 45 cm: Vergleich | Nudger"
 metaDescription:
   en: "Compare 45 cm dishwashers by width, capacity, energy use, water, noise, price and impact score before choosing."
   fr: "Comparez les lave-vaisselles 45 cm par largeur, capacité, énergie, eau, bruit, prix et impact."
+  de: >-
+    Vergleichen Sie Geschirrspüler mit 45 cm nach Breite, Kapazität, Energie, Wasser, Lautstärke, Preis und
+    Umweltwirkung.
 metaOpenGraphTitle:
   en: "Compare 45 cm dishwashers"
   fr: "Comparer les lave-vaisselles 45 cm"
+  de: "Geschirrspüler mit 45 cm vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of narrow dishwashers with practical comparison data."
   fr: "Une sélection ciblée de lave-vaisselles étroits avec les données utiles."
+  de: "Eine gezielte Auswahl schmaler Geschirrspüler mit den nützlichen Daten."
 heroBlock:
   mdiIcon: "mdi-ruler"
   title:
     en: "Narrow format"
     fr: "Format étroit"
+    de: "Schmales Format"
   body:
     en: |-
       A 45 cm dishwasher saves cabinet width, but capacity and noise can vary sharply between models.
     fr: |-
       Un lave-vaisselle 45 cm économise de la largeur, mais la capacité et le bruit peuvent beaucoup varier selon les modèles.
+    de: >-
+      Ein Geschirrspüler mit 45 cm spart Breite, doch Kapazität und Lautstärke können je nach Modell stark
+      schwanken.
 readMore:
   title:
     en: "How to choose a 45 cm dishwasher?"
     fr: "Comment choisir un lave-vaisselle 45 cm ?"
+    de: "Wie wählen Sie einen Geschirrspüler mit 45 cm?"
   shortText:
     en: |-
       Start with the available width: this page keeps models around the
@@ -76,6 +92,13 @@ readMore:
       Vérifiez ensuite la capacité, le bruit et la consommation. Un
       lave-vaisselle étroit n'est pertinent que s'il correspond encore au
       nombre de couverts et de cycles dont vous avez besoin.
+    de: >-
+      Beginnen Sie mit der verfügbaren Breite: Diese Seite hält die Modelle rund um das Format 45 cm beisammen,
+      damit Sie schmale Geschirrspüler vergleichen können, ohne sie mit Geräten von 60 cm zu vermischen.
+
+
+      Prüfen Sie danach Kapazität, Lautstärke und Verbrauch. Ein schmaler Geschirrspüler ist nur sinnvoll, wenn er
+      noch zur Zahl der Maßgedecke und Zyklen passt, die Sie brauchen.
   longText:
     en: |-
       For one or two people, a 45 cm model can be a practical compromise
@@ -106,6 +129,20 @@ readMore:
       43 a 47 cm. Chaque produit reste comparable sur le score d'impact, le
       prix, les offres, les caracteristiques techniques et les criteres
       environnementaux.
+    de: >-
+      Für ein oder zwei Personen kann ein Modell mit 45 cm ein guter Kompromiss zwischen einem Mini-Geschirrspüler
+      und einem Gerät mit 60 cm sein. Für eine Familie vergleichen Sie die nutzbaren Maßgedecke genau: Eine
+      geringere Kapazität kann mehr Zyklen erfordern.
+
+
+      Die Lautstärke zählt mehr in einer kleinen oder offenen Küche. Steht das Gerät nahe am Wohnbereich,
+      vergleichen Sie die Dezibel vor kleinen Preisunterschieden und betrachten Sie Wasser- und Energieverbrauch
+      zusammen, statt nur die Energieeffizienzklasse.
+
+
+      Nudger hält diese Seite mit einer begrenzten Breitenspanne von 43 bis 47 cm filterbar. Jedes Produkt bleibt
+      vergleichbar beim ImpactScore, beim Preis, bei den Angeboten, bei den technischen Eigenschaften und bei den
+      Umweltkriterien.
 activatedFilters:
   - field: "attributes.indexed.WIDTH.numericValue"
     operator: "GREATER_THAN_OR_EQUAL"

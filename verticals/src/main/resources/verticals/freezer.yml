@@ -158,6 +158,62 @@ i18n:
         - text: "Conseil d'usage : si du givre se forme, dégivrez dès que la couche dépasse quelques millimètres, car la glace isole et augmente la consommation."
         - text: "Conseil d'usage : installez votre congélateur dans une pièce fraîche et aérée, loin du four, du radiateur et du soleil, pour limiter sa consommation."
         - text: "Conseil d'usage : laissez refroidir les plats avant de les congeler et ouvrez la porte le moins longtemps possible pour éviter la formation de givre."
+  de:
+    url:
+      prefix: "|| gefriergeraet ||"
+      attrs:
+        - "BRAND"
+        - "MODEL"
+        - "YEAR"
+    designation:
+      - "des Gefriergeräts"
+      - "dieses Gefriergeräts"
+      - "dieses Geräts"
+    productMetaOpenGraphType: "product"
+    verticalHomeUrl: "gefriergeraete"
+    verticalHomeTitle: "Gefriergeräte"
+    verticalMetaTitle: "Gefriergeräte im Vergleich: Preis, Verbrauch und ImpactScore | Nudger"
+    verticalMetaDescription: >-
+      Vergleichen Sie Gefriergeräte nach Preis, Nutzinhalt, kWh pro Jahr und ImpactScore (Note von 20), um ein
+      sparsames und langlebiges Modell zu wählen.
+    verticalHomeDescription: >-
+      Vergleichen Sie Gefrierschränke, Gefriertruhen und Schubladen-Gefriergeräte nach Umweltwirkung, Nutzinhalt,
+      Energieeffizienzklasse und Preis. Erkennen Sie die sparsamsten Modelle (kWh pro Jahr, Energielabel), um Ihre
+      Tiefkühlkost zu lagern.
+    factualSummary:
+      position:
+        FIRST: "||Mit {score}/20 beim ImpactScore steht dieses Gefriergerät an erster Stelle von {count} bewerteten Modellen | Dieses Gefriergerät liegt unter den {count} bewerteten Modellen an der Spitze, mit {score}/20 beim ImpactScore||."
+        TIED_FIRST: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät gleichauf an erster Stelle unter {count} bewerteten Modellen | Dieses Gefriergerät teilt sich den ersten Platz unter den {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        SHARED: "||Mit {score}/20 beim ImpactScore hat dieses Gefriergerät dieselbe Note wie {same} andere Modelle, von {count} bewerteten | Dieses Gefriergerät teilt die Note von {score}/20 beim ImpactScore mit {same} anderen Modellen, von {count} bewerteten||."
+        PODIUM: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät auf dem {rank} Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Gefriergerät belegt den {rank} Platz[[ {tied}]] unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+        HIGH: "||Mit {score}/20 beim ImpactScore schneidet dieses Gefriergerät besser ab als {percent} der {count} bewerteten Modelle | Dieses Gefriergerät liegt im oberen Bereich der Rangliste: {score}/20 beim ImpactScore, vor {percent} der {count} bewerteten Modelle||."
+        MIDDLE: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät im Mittelfeld der Rangliste, vor {percent} der {count} bewerteten Modelle | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore, ein durchschnittliches Ergebnis: {percent} der {count} bewerteten Modelle schneiden schlechter ab||."
+        LOW: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät im unteren Bereich der Rangliste: {percent} der {count} bewerteten Modelle schneiden besser ab | Dieses Gefriergerät erreicht {score}/20 beim ImpactScore, und {percent} der {count} bewerteten Modelle schneiden besser ab||."
+        BOTTOM: "||Mit {score}/20 beim ImpactScore gehört dieses Gefriergerät zu den {last} am schlechtesten bewerteten von {count} Modellen | Dieses Gefriergerät gehört zu den {last} am schlechtesten bewerteten von {count} Modellen, mit {score}/20 beim ImpactScore||."
+        LAST: "||Mit {score}/20 beim ImpactScore liegt dieses Gefriergerät auf dem letzten Platz[[ {tied}]] von {count} bewerteten Modellen | Dieses Gefriergerät belegt den letzten Platz[[ {tied}]] der Rangliste, unter {count} bewerteten Modellen, mit {score}/20 beim ImpactScore||."
+      criteria:
+        NOISE_LEVEL:
+          strong: "||dieses Gefriergerät ist leiser als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieses Gefriergerät leise||"
+          weak: "||dieses Gefriergerät ist lauter als der Durchschnitt: {value} gegenüber {average} | mit {value} gegenüber durchschnittlich {average} ist dieses Gefriergerät lauter als die anderen||"
+      contrast: "||Allerdings gilt: | Andererseits gilt:|| {fact}"
+      energyLabel: "||Dieses Gefriergerät ist auf dem Energielabel mit {energyClass} eingestuft[[, bei einem Verbrauch von {consumption}]] | Das Energielabel dieses Gefriergeräts zeigt die Klasse {energyClass}[[ und einen Verbrauch von {consumption}]] | Auf dem Energielabel ist dieses Gefriergerät mit {energyClass} eingestuft[[ und verbraucht {consumption}]]||."
+      warranty: "||Dieses Gefriergerät hat {years} Garantie | Die angegebene Garantie für dieses Gefriergerät beträgt {years} | Die Garantie für dieses Gefriergerät gilt {years} lang||."
+      price: "||Dieses Gefriergerät gibt es neu ab {price}, bei {merchants} Händlern | {merchants} Händler bieten dieses Gefriergerät neu an, ab {price}||."
+      priceSingle: "||Dieses Gefriergerät gibt es neu für {price}, bei nur einem Händler | Nur ein Händler bietet dieses Gefriergerät neu an, für {price}||."
+      priceUsed: "||Dieses Gefriergerät gibt es gebraucht für {price}[[; neu ab {newPrice}]] | Gebraucht gibt es dieses Gefriergerät für {price}[[; neu zahlen Sie mindestens {newPrice}]]||."
+      advice:
+        - text: >-
+            Nutzungstipp: Stellen Sie Ihr Gefriergerät auf -18 °C ein, die empfohlene Lagertemperatur für Tiefkühlkost,
+            denn eine kältere Einstellung erhöht den Verbrauch.
+        - text: >-
+            Nutzungstipp: Wenn sich Reif bildet, tauen Sie das Gerät ab, sobald die Schicht einige Millimeter
+            überschreitet, denn Eis isoliert und erhöht den Verbrauch.
+        - text: >-
+            Nutzungstipp: Stellen Sie Ihr Gefriergerät in einen kühlen, gut belüfteten Raum, weit weg von Backofen,
+            Heizkörper und Sonne, um den Verbrauch zu begrenzen.
+        - text: >-
+            Nutzungstipp: Lassen Sie Speisen vor dem Einfrieren abkühlen und öffnen Sie die Tür so kurz wie möglich, um
+            Reifbildung zu vermeiden.
   en:
     url:
       prefix: "|| freezer | freezers ||"
@@ -228,6 +284,7 @@ aggregationConfiguration:
 comparisonCriteria:
   en: "price, energy use and Impact Score"
   fr: "le prix, la consommation et l'Impact Score"
+  de: "den Preis, den Verbrauch und den ImpactScore"
 
 ecoFilters:
   - "CLASSE_ENERGY"

@@ -5,6 +5,7 @@ faIcon: "mdi-scale-balance"
 name:
   default: "ESG score"
   fr: "Score ESG"
+  de: "ESG-Score"
 asScore: true
 scoring:
   scale:
@@ -17,10 +18,13 @@ scoring:
 scoreTitle:
   default: "ESG performance"
   fr: "Performance ESG"
+  de: "ESG-Leistung"
 scoreDescription:
   default: "Composite score reflecting environmental, social, and governance practices."
   fr: "Score composite reflétant les pratiques environnementales, sociales et de gouvernance."
+  de: "Zusammengesetzter Score für die Umwelt-, Sozial- und Governance-Praktiken."
 scoreUtility:
   default: "Highlights brands with robust ESG commitments contributing to lower lifecycle risks."
   fr: "Met en avant les marques avec des engagements ESG solides, réduisant les risques sur le cycle de vie."
+  de: "Hebt Marken mit soliden ESG-Verpflichtungen hervor und senkt die Risiken über den Lebenszyklus."
   en: "Highlights brands with strong ESG commitments that lower lifecycle risks."

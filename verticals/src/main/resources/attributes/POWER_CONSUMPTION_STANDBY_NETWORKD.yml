@@ -27,10 +27,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique (veille réseau)"
+  de: "Stromverbrauch (Netzwerk-Standby)"
 scoreDescription:
   fr: "La consommation électrique de l'appareil en mode veille ou réseau"
+  de: "Der Stromverbrauch des Geräts im Standby oder im Netzwerkbetrieb"
 scoreUtility:
   fr: "Capture l’énergie consommée en veille réseau, souvent continue, pour réduire l’impact cumulé sur toute la durée de vie."
+  de: >-
+    Erfasst die im Netzwerk-Standby verbrauchte Energie, oft dauerhaft, um die Gesamtwirkung über die Lebensdauer
+    zu verringern.
   en: "Captures energy used in networked standby, often continuous, to reduce cumulative lifetime impact."
 participateInScores:
   - ENERGY_CONSUMPTION
@@ -40,9 +45,11 @@ faIcon: "mdi-power-plug-off"
 name:
   default: "Power consumption (standby networked)"
   fr: "Consommation électrique (arrêt/veille/réseau)"
+  de: "Stromverbrauch (Aus/Standby/Netzwerk)"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 synonyms:
   all:
     - "POWERSTANDBYNETWORKED"

@@ -5,6 +5,7 @@ faIcon: "mdi-gesture-tap"
 name:
   default: "Touchscreen"
   fr: "Écran tactile"
+  de: "Touchscreen"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

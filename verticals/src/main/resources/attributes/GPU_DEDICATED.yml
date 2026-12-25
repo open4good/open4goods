@@ -5,6 +5,7 @@ faIcon: "mdi-expansion-card"
 name:
   default: "Dedicated graphics card"
   fr: "Carte graphique dédiée"
+  de: "Dedizierte Grafikkarte"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

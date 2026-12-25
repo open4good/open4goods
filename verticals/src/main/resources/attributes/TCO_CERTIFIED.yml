@@ -10,6 +10,7 @@ faIcon: "mdi-certificate"
 name:
   default: "TCO Certified"
   fr: "TCO Certified"
+  de: "TCO Certified"
 filteringType: "TEXT"
 asScore: true
 numericMapping:
@@ -28,10 +29,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Certification TCO Certified"
+  de: "TCO-Certified-Zertifizierung"
 scoreDescription:
   fr: "La génération du certificat TCO Certified de la famille du produit"
+  de: "Die Generation des TCO-Certified-Zertifikats der Produktfamilie"
 scoreUtility:
   fr: "TCO Certified contrôle la durabilité, la réparabilité, les substances et les conditions sociales de fabrication ; la génération 10 est plus stricte que la 9."
+  de: >-
+    TCO Certified prüft Haltbarkeit, Reparierbarkeit, Schadstoffe und die sozialen Bedingungen der Herstellung;
+    Generation 10 ist strenger als Generation 9.
   en: "TCO Certified checks durability, repairability, substances and social conditions of manufacturing; generation 10 is stricter than 9."
 synonyms:
   all:

@@ -111,6 +111,9 @@ public class ProductFactualSummaryService {
     /** Maximum number of words of a summary. */
     public static final int MAX_WORDS = 130;
 
+    /** A {@code contrast} template that puts the fact after a colon. */
+    private static final Pattern AFTER_COLON = Pattern.compile(":(\\|\\|)?\\s*\\{fact}");
+
     /**
      * Below this share of the vertical median, a best price is not believable. Measured on 324 pages on 24/12/2026: the
      * 7 prices below 5 % were all accessories or other products, none was between 5 % and 10 %, and the first true
@@ -426,6 +429,9 @@ public class ProductFactualSummaryService {
      */
     private static void markContrasts(List<Sentence> sentences, Product product, RankingSituation situation,
             FactualSummaryTemplates templates, long gtin) {
+        String contrast = templates.getContrast();
+        // German writes a whole sentence after a colon with a capital ("Allerdings gilt: Dieser Backofen ...")
+        boolean afterColon = contrast != null && AFTER_COLON.matcher(contrast).find();
         Sentence previous = null;
         for (int i = 0; i < sentences.size(); i++) {
             Sentence sentence = sentences.get(i);
@@ -435,9 +441,10 @@ public class ProductFactualSummaryService {
             }
             if (criterion && previous != null && previous.paragraph() == sentence.paragraph()
                     && tone(sentence, product, situation) * tone(previous, product, situation) < 0) {
-                String fact = sentence.text().substring(0, 1).toLowerCase(Locale.ROOT) + sentence.text().substring(1);
-                String text = StringUtils.hasText(templates.getContrast())
-                        ? render(templates.getContrast(), Map.of("fact", fact), random(gtin, "contrast"))
+                String fact = afterColon ? sentence.text()
+                        : sentence.text().substring(0, 1).toLowerCase(Locale.ROOT) + sentence.text().substring(1);
+                String text = StringUtils.hasText(contrast)
+                        ? render(contrast, Map.of("fact", fact), random(gtin, "contrast"))
                         : null;
                 if (text != null) {
                     sentences.set(i, new Sentence(sentence.paragraph(), sentence.key(), text, true));

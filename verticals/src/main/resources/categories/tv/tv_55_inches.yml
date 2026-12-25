@@ -22,9 +22,11 @@ id: "tv_55_inches"
 slug:
   en: "55-inch-tv"
   fr: "televiseur-55-pouces"
+  de: "fernseher-55-zoll"
 h1Title:
   en: "55-inch TVs (139 cm)"
   fr: "Téléviseurs 55 pouces (139 cm)"
+  de: "Fernseher mit 55 Zoll (139 cm)"
 description:
   en: |-
     Compare **55-inch TVs (139 cm)**, the most popular living-room size, with
@@ -33,25 +35,35 @@ description:
     Comparez les **téléviseurs 55 pouces (139 cm)**, la taille la plus prisée
     pour le salon, avec la consommation, la réparabilité et l'Impact Score pour
     comparer les modèles.
+  de: >-
+    Vergleichen Sie **Fernseher mit 55 Zoll (139 cm)**, die beliebteste Größe für das Wohnzimmer, nach Verbrauch,
+    Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "55-inch TVs (139 cm): compare models | Nudger"
   fr: "Téléviseur 55 pouces (139 cm) : comparer | Nudger"
+  de: "Fernseher mit 55 Zoll (139 cm): Vergleich | Nudger"
 metaDescription:
   en: "Compare 55-inch (139 cm) TVs by panel type, energy use, refresh rate and impact before choosing the right model for your room."
   fr: >-
     Comparez les téléviseurs 55 pouces (139 cm) selon la dalle, la
     consommation, la fréquence et l'impact avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 55 Zoll (139 cm) nach Panel, Verbrauch, Frequenz und Umweltwirkung, bevor Sie
+    das passende Modell wählen.
 metaOpenGraphTitle:
   en: "Compare 55-inch TVs"
   fr: "Comparer les téléviseurs 55 pouces"
+  de: "Fernseher mit 55 Zoll vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of 55-inch (139 cm) TVs with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs 55 pouces (139 cm) avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Fernsehern mit 55 Zoll (139 cm) und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "The all-rounder size"
     fr: "La taille polyvalente"
+    de: "Die vielseitige Größe"
   body:
     en: |-
       55 inches equals 139 cm diagonal. It suits a viewing distance of roughly
@@ -59,10 +71,14 @@ heroBlock:
     fr: |-
       55 pouces correspond à 139 cm de diagonale. Cette taille convient à un
       recul d'environ 2 à 2,5 m, idéale pour la plupart des salons.
+    de: >-
+      55 Zoll entsprechen 139 cm Diagonale. Diese Größe passt zu einem Abstand von etwa 2 bis 2,5 m, ideal für die
+      meisten Wohnzimmer.
 readMore:
   title:
     en: "55 inches: how big is it, and is it the right size for you?"
     fr: "55 pouces : quelle taille, et est-ce le bon format pour vous ?"
+    de: "55 Zoll: welche Größe ist das, und ist es das richtige Format für Sie?"
   shortText:
     en: |-
       A 55-inch screen measures 139 cm on the diagonal, about 122 cm wide and
@@ -73,6 +89,10 @@ readMore:
       69 cm de haut. En pratique, prévoyez un recul de 2 à 2,5 m pour un modèle
       4K. Cette page ne liste que des modèles 55 pouces, pour comparer à format
       égal.
+    de: >-
+      Ein Bildschirm mit 55 Zoll misst 139 cm in der Diagonale, etwa 122 cm in der Breite und 69 cm in der Höhe.
+      Planen Sie in der Praxis bei einem 4K-Modell einen Abstand von 2 bis 2,5 m ein. Diese Seite listet nur Modelle
+      mit 55 Zoll auf, damit Sie bei gleichem Format vergleichen.
   longText:
     en: |-
       Once the size is fixed, the real differences are panel technology (OLED,
@@ -96,6 +116,14 @@ readMore:
       afin que chaque téléviseur reste comparable sur le prix, le score d'impact
       environnemental et les caractéristiques techniques, sans mélanger les
       autres tailles.
+    de: >-
+      Wenn die Größe feststeht, liegen die echten Unterschiede bei der Paneltechnologie (OLED, QLED oder LED), beim
+      Verbrauch und bei der Bildfrequenz. Bei 55 Zoll zählt das Energielabel: Die jährlichen Kosten unterscheiden
+      sich zwischen einem sparsamen und einem verbrauchsstarken Modell bei gleichem Bild stark.
+
+
+      Nudger beschränkt diese Seite auf filterbare Modelle mit 55 Zoll, damit jeder Fernseher bei Preis, ImpactScore
+      und technischen Eigenschaften vergleichbar bleibt, ohne andere Größen zu vermischen.
 activatedFilters:
   - field: "attributes.indexed.DIAGONALE_POUCES.value"
     operator: "EQUALS"

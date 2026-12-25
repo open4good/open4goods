@@ -11,9 +11,11 @@ referentials:
 name:
   default: "Oven capacity"
   fr: "Capacité du four"
+  de: "Backofenvolumen"
 suffix:
   default: "L"
   fr: "L"
+  de: "L"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

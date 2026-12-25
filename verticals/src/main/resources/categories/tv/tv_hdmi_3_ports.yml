@@ -21,46 +21,63 @@ id: "tv_hdmi_3_ports"
 slug:
   en: "3-hdmi-ports-tv"
   fr: "televiseur-3-ports-hdmi"
+  de: "fernseher-3-hdmi-anschluesse"
 h1Title:
   en: "TVs with 3 HDMI ports"
   fr: "Téléviseurs avec 3 ports HDMI"
+  de: "Fernseher mit 3 HDMI-Anschlüssen"
 description:
   en: |-
     Compare TVs with 3 HDMI ports by size, energy use, repairability and Impact Score before choosing the right model.
   fr: |-
     Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 3 HDMI-Anschlüssen nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor
+    Sie das passende Modell wählen.
 metaTitle:
   en: "TVs with 3 HDMI ports: compare models | Nudger"
   fr: "Téléviseurs avec 3 ports HDMI : comparer | Nudger"
+  de: "Fernseher mit 3 HDMI-Anschlüssen: Vergleich | Nudger"
 metaDescription:
   en: "Compare TVs with 3 HDMI ports by size, energy use, repairability and Impact Score before choosing the right model."
   fr: >-
     Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.
+  de: >-
+    Vergleichen Sie Fernseher mit 3 HDMI-Anschlüssen nach Größe, Verbrauch, Reparierbarkeit und ImpactScore, bevor
+    Sie das passende Modell wählen.
 metaOpenGraphTitle:
   en: "Compare TVs with 3 HDMI ports"
   fr: "Comparer les téléviseurs avec 3 ports HDMI"
+  de: "Fernseher mit 3 HDMI-Anschlüssen vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of TVs with 3 HDMI ports with practical comparison data."
   fr: "Une sélection ciblée de téléviseurs avec 3 ports HDMI avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Fernsehern mit 3 HDMI-Anschlüssen und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-television"
   title:
     en: "Box, console and soundbar"
     fr: "Box, console et barre de son"
+    de: "Receiver, Konsole und Soundbar"
   body:
     en: |-
       3 HDMI ports cover a box, a game console and a soundbar.
     fr: |-
       3 ports HDMI couvrent une box, une console et une barre de son.
+    de: "3 HDMI-Anschlüsse reichen für einen Receiver, eine Konsole und eine Soundbar."
 readMore:
   title:
     en: "3 HDMI ports: is it enough for you?"
     fr: "3 ports HDMI : est-ce assez pour vous ?"
+    de: "3 HDMI-Anschlüsse: ist das genug für Sie?"
   shortText:
     en: |-
       Each device you keep plugged in needs its own HDMI port. This page lists only TVs with 3 ports so you compare like for like.
     fr: |-
       Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 3 ports, pour comparer à nombre de ports égal.
+    de: >-
+      Jedes dauerhaft angeschlossene Gerät braucht einen eigenen HDMI-Anschluss. Diese Seite listet nur Fernseher
+      mit 3 Anschlüssen auf, damit Sie bei gleicher Anschlusszahl vergleichen.
   longText:
     en: |-
       At equal port count, compare size, energy use, repairability and Impact Score. The number of ports does not tell the HDMI version or the eARC port: check the maker's sheet.
@@ -68,6 +85,10 @@ readMore:
     fr: |-
       À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.
       Un doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv).
+    de: >-
+      Vergleichen Sie bei gleicher Anschlusszahl Größe, Verbrauch, Reparierbarkeit und ImpactScore. Die Zahl der
+      Anschlüsse sagt weder etwas über die HDMI-Version noch über den eARC-Anschluss aus: Prüfen Sie das Datenblatt
+      des Herstellers.
 activatedFilters:
   - field: "attributes.indexed.HDMI_PORTS_QUANTITY.value"
     operator: "EQUALS"

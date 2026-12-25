@@ -6,6 +6,7 @@ faIcon: "mdi-thermometer-low"
 name:
   default: "Cool door"
   fr: "Porte froide"
+  de: "Kühle Tür"
 filteringType: "TEXT"
 asScore: false
 synonyms:

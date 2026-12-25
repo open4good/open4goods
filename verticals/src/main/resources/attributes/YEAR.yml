@@ -3,6 +3,7 @@ faIcon: "mdi-calendar"
 name:
   default: "Year"
   fr: "Année de mise en service"
+  de: "Jahr der Inbetriebnahme"
 filteringType: "NUMERIC"
 asScore: false
 

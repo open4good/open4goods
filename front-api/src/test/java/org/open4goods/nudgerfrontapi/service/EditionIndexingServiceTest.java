@@ -74,7 +74,7 @@ class EditionIndexingServiceTest {
 
     @Test
     void aPageWithoutTextsInTheLanguageIsNotIndexableThere() {
-        product.getNames().getMetaDescription().remove("de");
+        product.getNames().getPageTitle().remove("de");
 
         assertThat(service.isIndexable(product, vertical, Edition.DE_AT)).isFalse();
         assertThat(service.isIndexable(product, vertical, Edition.FR_FR)).isTrue();

@@ -19,45 +19,65 @@ id: "smartphones_ip54"
 slug:
   en: "ip54-smartphone"
   fr: "smartphone-ip54"
+  de: "smartphone-ip54"
 h1Title:
   en: "IP54 smartphones"
   fr: "Smartphones IP54"
+  de: "Smartphones mit IP54"
 description:
   en: |-
     Compare **IP54 smartphones**, protected against splashes and most dust, with warranty, repairability and Impact Score data to compare models.
   fr: |-
     Comparez les **smartphones IP54**, protégés des éclaboussures et de l'essentiel de la poussière, avec la garantie, la réparabilité et l'Impact Score pour comparer les modèles.
+  de: >-
+    Vergleichen Sie **Smartphones mit IP54**, geschützt gegen Spritzwasser und den Großteil des Staubs, nach
+    Garantie, Reparierbarkeit und ImpactScore.
 metaTitle:
   en: "IP54 smartphones: compare models | Nudger"
   fr: "Smartphones IP54 : comparer | Nudger"
+  de: "Smartphones mit IP54: Vergleich | Nudger"
 metaDescription:
   en: "Compare IP54 smartphones by warranty, repairability and Impact Score before choosing the right model."
   fr: "Comparez les smartphones IP54 selon la garantie, la réparabilité et l'Impact Score avant de choisir le bon modèle."
+  de: >-
+    Vergleichen Sie Smartphones mit IP54 nach Garantie, Reparierbarkeit und ImpactScore, bevor Sie das passende
+    Modell wählen.
 metaOpenGraphTitle:
   en: "Compare IP54 smartphones"
   fr: "Comparer les smartphones IP54"
+  de: "Smartphones mit IP54 vergleichen"
 metaOpenGraphDescription:
   en: "A focused selection of IP54 smartphones with practical comparison data."
   fr: "Une sélection ciblée de smartphones IP54 avec les données utiles pour comparer."
+  de: "Eine gezielte Auswahl an Smartphones mit IP54 und den Daten, die für den Vergleich nützlich sind."
 heroBlock:
   mdiIcon: "mdi-cellphone"
   title:
     en: "Protection against splashes"
     fr: "Protégé des éclaboussures"
+    de: "Gegen Spritzwasser geschützt"
   body:
     en: |-
       This page lists only smartphones rated IP54: protected against splashes, but not built for immersion.
     fr: |-
       Cette page ne liste que des smartphones IP54 : protégés des éclaboussures, mais pas conçus pour l'immersion.
+    de: >-
+      Diese Seite listet nur Smartphones mit IP54 auf: gegen Spritzwasser geschützt, aber nicht für das Untertauchen
+      gebaut.
 readMore:
   title:
     en: "IP54: is it enough?"
     fr: "IP54 : est-ce suffisant ?"
+    de: "IP54: ist das ausreichend?"
   shortText:
     en: |-
       IP54 means partial dust protection and resistance to splashes from any direction, not immersion. This page lists only IP54 models so you compare like for like.
     fr: |-
       IP54 signifie une protection partielle contre la poussière et la résistance aux éclaboussures venant de toutes les directions, pas à l'immersion. Cette page ne liste que des modèles IP54, pour comparer à indice égal.
+    de: >-
+      IP54 bedeutet teilweisen Schutz gegen Staub und Widerstandsfähigkeit gegen Spritzwasser aus allen Richtungen,
+      nicht gegen Untertauchen. Diese Seite listet nur Modelle mit IP54 auf, damit Sie bei gleicher Schutzart
+      vergleichen.
   longText:
     en: |-
       At equal protection, compare warranty, repairability and Impact Score. IP54 suits light rain and kitchen splashes; for a phone that may fall in water, look at IP68.
@@ -65,6 +85,9 @@ readMore:
     fr: |-
       À indice égal, comparez la garantie, la réparabilité et l'Impact Score. L'IP54 convient à la pluie légère et aux éclaboussures de cuisine ; pour un téléphone qui peut tomber dans l'eau, regardez l'IP68.
       Un doute sur l'indice ? Lisez [Smartphone IP68 ou IP54 : quelle protection choisir ?](/smartphones/smartphone-ip68-ou-ip54-quelle-protection-choisir).
+    de: >-
+      Vergleichen Sie bei gleicher Schutzart Garantie, Reparierbarkeit und ImpactScore. IP54 genügt bei leichtem
+      Regen und Spritzern in der Küche; für ein Telefon, das ins Wasser fallen kann, achten Sie auf IP68.
 activatedFilters:
   - field: "attributes.indexed.IP_RATING.value"
     operator: "EQUALS"

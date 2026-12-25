@@ -16,6 +16,7 @@ faIcon: "mdi-flash"
 name:
   default: "Energy class SDR"
   fr: "Classe énergétique (SDR)"
+  de: "Energieeffizienzklasse (SDR)"
 filteringType: "TEXT"
 asScore: true
 
@@ -38,12 +39,17 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Classe énergétique (SDR)"
+  de: "Energieeffizienzklasse (SDR)"
   en: "Energy class (SDR)"
 scoreDescription:
   fr: "La classe énergétique du téléviseur en mode SDR"
+  de: "Die Energieeffizienzklasse des Fernsehers im SDR-Modus"
   en: "Television energy class in SDR mode"
 scoreUtility:
   fr: "Résume l'efficacité énergétique en mode SDR, le plus utilisé, pour comparer les modèles et limiter la consommation sur la durée."
+  de: >-
+    Fasst die Energieeffizienz im meistgenutzten SDR-Modus zusammen, um Modelle zu vergleichen und den Verbrauch
+    über die Nutzungsdauer zu begrenzen.
   en: "Summarises SDR energy efficiency, the most common mode, to compare models quickly and reduce lifetime electricity use."
 participateInScores:
   - ENERGY_CONSUMPTION

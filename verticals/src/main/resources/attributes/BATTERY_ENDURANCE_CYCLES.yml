@@ -9,9 +9,11 @@ faIcon: "mdi-battery-sync"
 name:
   default: "Battery endurance (cycles)"
   fr: "Endurance de la batterie (cycles)"
+  de: "Akkulebensdauer (Zyklen)"
 suffix:
   default: "cycle(s)"
   fr: "cycle(s)"
+  de: "Zyklen"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -24,9 +26,11 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Endurance de la batterie (cycles)"
+  de: "Akkulebensdauer (Zyklen)"
   en: "Battery endurance (cycles)"
 scoreDescription:
   fr: "Nombre de cycles de charge garantis avec 80 % de capacité"
+  de: "Anzahl garantierter Ladezyklen bei 80 % Restkapazität"
   en: "Guaranteed charge cycles at 80% capacity"
 participateInScores:
   - DURABILITY

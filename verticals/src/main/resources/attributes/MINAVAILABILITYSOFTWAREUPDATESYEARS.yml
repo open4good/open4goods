@@ -11,9 +11,11 @@ faIcon: "mdi-update"
 name:
   default: "Software update availability"
   fr: "Disponibilité des mises à jour logicielles"
+  de: "Verfügbarkeit von Software-Updates"
 suffix:
   default: "Year(s)"
   fr: "an(s)"
+  de: "Jahr(e)"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -26,10 +28,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Mises à jour logicielles"
+  de: "Software-Updates"
 scoreDescription:
   fr: "Durée minimale de disponibilité des mises à jour logicielles"
+  de: "Mindestdauer der Verfügbarkeit von Software-Updates"
 scoreUtility:
   fr: "Garantit la sécurité et la compatibilité du produit sur le long terme, prolongeant son usage et évitant un renouvellement prématuré."
+  de: >-
+    Garantiert Sicherheit und Kompatibilität des Produkts auf lange Sicht, verlängert die Nutzung und vermeidet
+    einen verfrühten Ersatz.
   en: "Long update support keeps security and apps working, extending product life."
 participateInScores:
   - DURABILITY

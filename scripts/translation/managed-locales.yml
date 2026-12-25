@@ -2,7 +2,7 @@
 # Translations whose parity with French blocks the merge (GOU-4374): those of the translation tool, and every
 # catalogue that the frontend can load (GOU-4379). The others are only counted, until they are brought to parity.
 frontend: ["de-AT", "en-US"]  # catalogue names under frontend/i18n/locales, such as de-AT
-yaml: []  # language keys of the YAML language blocks under verticals/src/main/resources, such as de
+yaml: ["de"]  # language keys of the YAML language blocks under verticals/src/main/resources, such as de
 # Catalogues that the frontend can load but that are still in translation: counted, not blocking. No public host may be
 # mapped to such an edition (NUXT_PUBLIC_EDITION_HOSTS). At parity, move the locale to `frontend`.
 frontend_in_translation: []

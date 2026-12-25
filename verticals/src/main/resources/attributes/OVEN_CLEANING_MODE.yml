@@ -3,6 +3,7 @@ faIcon: "mdi-spray-bottle"
 name:
   default: "Cleaning mode"
   fr: "Mode de nettoyage"
+  de: "Reinigungsart"
 filteringType: "TEXT"
 synonyms:
   all:

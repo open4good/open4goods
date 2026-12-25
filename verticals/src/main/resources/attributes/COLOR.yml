@@ -16,6 +16,7 @@ faIcon: "mdi-water"
 name:
   default: "Color"
   fr: "Couleur"
+  de: "Farbe"
 filteringType: "TEXT"
 asScore: false
 
