@@ -399,6 +399,7 @@ useHead(() => ({
   display: grid;
   gap: 1.5rem;
   grid-area: body;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 

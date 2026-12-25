@@ -6,10 +6,9 @@ import { expect, test } from '@playwright/test'
  * page" lists the h2 and h3 of the page with a visible label and an anchor to the heading.
  */
 const PAGES = [
-  '/docs/impact-score/overview',
-  '/docs/impact-score/methodology',
   '/docs/ui/nudger-card',
   '/docs/guides/product-embed',
+  '/docs/guides/markdown-mapping-sample',
 ]
 
 const countH1 = (html: string) => (html.match(/<h1[\s>]/g) ?? []).length
@@ -47,7 +46,7 @@ test.describe('1440 px table of contents', () => {
   test('lists the h2 and h3 of the page with visible labels', async ({
     page,
   }) => {
-    await page.goto('/docs/impact-score/methodology')
+    await page.goto('/docs/ui/nudger-card')
     await page.waitForLoadState('networkidle')
 
     const headings = await page

@@ -304,7 +304,7 @@ from `VerticalConfigDto.guideTitles`: they travel as `[slug, title?]` in the `ve
 list state, and a guide without title falls back on `humanizeSlug`.
 
 - `tests/ci/mobile-overflow.spec.ts` (GOU-3117) opens the home page, `/blog`, an article, a
-  category, the guides, `/impact-score` and `/docs/impact-score/overview` at 390 and 360 px
+  category, the guides, `/impact-score` and `/docs/ui/nudger-card` at 390 and 360 px
   (mobile profile) and fails when `documentElement.scrollWidth` exceeds `clientWidth`; the message
   names the rightmost elements. It also opens two pages of `/blog` without JavaScript: the server HTML
   must fit before hydration (GOU-4882).
@@ -344,9 +344,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   open, changes the page instead of closing it, when it drops a ticked filter, or when a closed menu still catches the
   next back. A new full-height `v-navigation-drawer` calls `useCloseOnBack(open)`: the component has no `closeOnBack`.
 - `tests/ci/min-font-size.spec.ts` (GOU-3960) opens `/impact-score` and
-  `/docs/impact-score/overview` at 390 and 1440 px and fails on any visible text under 12 px
+  `/docs/ui/nudger-card` at 390 and 1440 px and fails on any visible text under 12 px
   (`docs/design/typographie.md` § 3); the message names the elements and their size.
-- `tests/ci/docs-page-headings.spec.ts` (GOU-3993) opens four docs pages from different folders
+- `tests/ci/docs-page-headings.spec.ts` (GOU-3993) opens three docs pages from different folders
   and fails on more than one `<h1>` in the server HTML or at 390 and 1440 px: `DocsPageRenderer`
   leaves the Markdown `# Title` out of the body (`withoutTitleHeading`, `app/utils/_docs-body.ts`),
   the header renders the title. At 1440 px "Sur cette page" must list every h2 and h3 with its

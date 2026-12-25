@@ -1708,10 +1708,6 @@
       "link": "Versionsverlauf der Methode",
       "why": "<em>Warum V2?</em> Mit V1 erhielt ein fehlendes Kriterium den Durchschnitt der Kategorie: Ein Produkt konnte auf Grundlage von Daten bewertet werden, die nicht existierten. V2 bewertet, was bekannt ist, sagt, was fehlt, und enthält sich andernfalls."
     },
-    "docs": {
-      "title": "ImpactScore-Dokumentation",
-      "description": "Entdecken Sie die Referenzdokumente, Methodenhinweise und Datenquellen des ImpactScore."
-    },
     "availableCriteria": {
       "eyebrow": "Kriterien",
       "title": "Verfügbare Kriterien",
@@ -4109,12 +4105,7 @@
       "toc": "Auf dieser Seite",
       "updated": "Aktualisiert",
       "previous": "Zurück",
-      "next": "Weiter",
-      "noDescription": "Derzeit ist keine Beschreibung verfügbar.",
-      "metaTooltip": "Metadaten der Dokumentation",
-      "path": "Pfad",
-      "unknown": "Unbekannt",
-      "untagged": "Ohne Tag"
+      "next": "Weiter"
     },
     "errors": {
       "load": "Die Dokumentation kann derzeit nicht geladen werden.",

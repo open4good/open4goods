@@ -8,13 +8,13 @@ This repository serves documentation from **/docs** at the repo root via
 ```
 /docs
   /en
-    /impact-score
-      overview.md
-      methodology.md
+    /guides
+      product-embed.md
   /fr
-    /impact-score
-      overview.md
-      methodology.md
+    /guides
+      product-embed.md
+    /ui
+      nudger-card.md
 ```
 
 ## Frontmatter contract
@@ -49,13 +49,13 @@ navigation: true
 ### Full page renderer
 
 ```vue
-<DocsPageRenderer slug-or-path="impact-score/overview" />
+<DocsPageRenderer slug-or-path="guides/product-embed" />
 ```
 
 ### Inline renderer
 
 ```vue
-<DocsInlineRenderer slug-or-path="impact-score/methodology" />
+<DocsInlineRenderer slug-or-path="ui/nudger-card" />
 ```
 
 ### Doc browser (tree + reader)
@@ -64,15 +64,9 @@ navigation: true
 <DocBrowser base-path="/docs" />
 ```
 
-### Cards browser
-
-```vue
-<DocCardsBrowser base-path="/docs" />
-```
-
 ### Search endpoint
 
-The docs browser components call:
+The docs browser calls:
 
 ```
 GET /api/docs/search?locale=en&basePath=/docs&query=impact

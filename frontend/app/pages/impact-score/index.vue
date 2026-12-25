@@ -173,8 +173,6 @@
         ></p>
         <!-- eslint-enable vue/no-v-html -->
       </section>
-
-      <ImpactScoreDocsPanel class="impact-score-page__section" />
     </v-container>
   </div>
 </template>
@@ -189,7 +187,6 @@ import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
 import ImpactScoreAvailableCriteria from '~/components/impact-score/ImpactScoreAvailableCriteria.vue'
 import ImpactScoreHero from '~/components/impact-score/ImpactScoreHero.vue'
 import ImpactScoreMethodology from '~/components/impact-score/ImpactScoreMethodology.vue'
-import ImpactScoreDocsPanel from '~/components/impact-score/ImpactScoreDocsPanel.vue'
 
 import { IMPACT_SCORE_VERSIONS_LAST_MODIFIED } from '~~/shared/utils/impact-score-versions'
 import { buildImpactScoreMethodJsonLd } from '~/utils/impact-score-jsonld'

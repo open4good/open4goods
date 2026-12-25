@@ -1708,10 +1708,6 @@
       "link": "Historique des versions de la méthode",
       "why": "<em>Pourquoi V2 ?</em> Avec la V1, un critère absent recevait la moyenne de la catégorie : un produit pouvait être noté sur des données qui n'existaient pas. La V2 note ce qui est connu, dit ce qui manque, et s'abstient sinon."
     },
-    "docs": {
-      "title": "Documentation Impact Score",
-      "description": "Explorez les documents de référence, notes méthodologiques et sources de données de l'Impact Score."
-    },
     "availableCriteria": {
       "eyebrow": "Critères",
       "title": "Critères disponibles",
@@ -4109,12 +4105,7 @@
       "toc": "Sur cette page",
       "updated": "Mis à jour",
       "previous": "Précédent",
-      "next": "Suivant",
-      "noDescription": "Aucune description disponible pour le moment.",
-      "metaTooltip": "Métadonnées de documentation",
-      "path": "Chemin",
-      "unknown": "Inconnu",
-      "untagged": "Sans tag"
+      "next": "Suivant"
     },
     "errors": {
       "load": "Impossible de charger la documentation pour le moment.",
