@@ -947,6 +947,11 @@
       "missingBreadcrumbTitle": "Catégorie",
       "infoCardToggle": "Afficher le texte complet",
       "infoCardCollapse": "Réduire le texte",
+      "comparison": {
+        "one": "{count} produit{'\\u00A0'}: comparez {criteria}.",
+        "other": "{count} produits{'\\u00A0'}: comparez {criteria}."
+      },
+      "comparisonWithoutCount": "Comparez {criteria}.",
       "nudge": {
         "cta": "Assistant",
         "subtitle": "Passe directement aux meilleures pistes de cette catégorie avec un accompagnement guidé.",

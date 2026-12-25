@@ -96,6 +96,9 @@
       </ul>
     </nav>
   </section>
+  <p v-else-if="fallbackText && !error" class="category-hub__fallback">
+    {{ fallbackText }}
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -131,8 +134,8 @@ import {
  * Editorial block of a category hub (GOU-2716): intro, visible FAQ with its
  * FAQPage JSON-LD, Top 5 ImpactScore (one line per model, GOU-4605) dated
  * with the last calculation of the vertical, and links to its sub-categories
- * and guides. Renders nothing when the vertical has no published file in
- * content/category-hubs/.
+ * and guides. When the vertical has no published file in
+ * content/category-hubs/, renders `fallbackText`, or nothing without it.
  */
 const props = defineProps<{
   verticalId: string
@@ -144,6 +147,8 @@ const props = defineProps<{
   rankedProducts?: ProductCardDto[]
   /** Number of products of that listing, all pages included. */
   rankedTotal?: number | null
+  /** Plain text shown when the vertical has no block; not when the block could not be read. */
+  fallbackText?: string | null
 }>()
 
 const TOP_SIZE = 5
@@ -164,7 +169,7 @@ const rankedModels = (products: ProductCardDto[]) =>
     TOP_SIZE
   )
 
-const { data } = await useAsyncData(
+const { data, error } = await useAsyncData(
   `category-hub-${props.verticalId}`,
   async () => {
     const { hub } = await csrfFetch<CategoryHubResponse>(
@@ -351,6 +356,11 @@ useHead(() => ({
   :deep(a)
     color: rgb(var(--v-theme-text-link))
     text-decoration: underline
+
+.category-hub__fallback
+  max-width: 60ch
+  margin: 0
+  color: rgb(var(--v-theme-text-secondary))
 
 .category-hub__top
   list-style: none

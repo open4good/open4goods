@@ -3,12 +3,16 @@
     <CategoryHero
       v-if="category"
       :title="pageTitle"
-      :description="pageDescription"
+      :description="isBannerReduced ? null : pageDescription"
+      :sentence="bannerSentence"
       :breadcrumbs="pageBreadcrumbs"
       banner="gradient"
       compact
+      :reduced="isRefineColumnEnabled && isSubCategoryPage"
       :right-info-card="activeSubCategory?.heroBlock ?? null"
-      :subcategories="!isSubCategoryPage ? relatedSubCategories : null"
+      :subcategories="
+        isSubCategoryPage || isBannerReduced ? null : relatedSubCategories
+      "
       :parent-url="
         !isSubCategoryPage && category?.verticalHomeUrl
           ? `/${category.verticalHomeUrl}`
@@ -524,6 +528,9 @@
             :guides="category.guides ?? []"
             :ranked-products="hubRankedProducts"
             :ranked-total="hubRankedTotal"
+            :fallback-text="
+              isBannerReduced ? category.verticalHomeDescription : null
+            "
           />
           <CategoryQuestionsBlock
             v-if="!isSubCategoryPage && verticalId && initialPageNumber === 0"
@@ -690,6 +697,7 @@ const route = useRoute()
 const { $fetch: csrfFetch } = useNuxtApp()
 const router = useRouter()
 const { locale, t } = useI18n()
+const { translatePlural } = usePluralizedTranslation()
 const requestURL = useRequestURL()
 const { isLoggedIn, roles } = useAuth()
 const { trackFilterChange, trackSortUsage } = useAnalytics()
@@ -1966,6 +1974,26 @@ const hubRankedProducts = computed(
 const hubRankedTotal = computed(
   () => initialProductsData.value?.products?.page?.totalElements ?? null
 )
+
+// GOU-5129: with the column, the banner of a category holds one sentence. The column and the footer carry its
+// links, the block under the list its text.
+const isBannerReduced = computed(
+  () => isRefineColumnEnabled && !isSubCategoryPage.value
+)
+const bannerSentence = computed(() => {
+  const criteria = category.value?.comparisonCriteria?.trim()
+  if (!isBannerReduced.value || !criteria) {
+    return null
+  }
+  // The total of the category, whatever the filters.
+  const total = hubRankedTotal.value
+  return total
+    ? translatePlural('category.hero.comparison', total, {
+        count: new Intl.NumberFormat(locale.value).format(total),
+        criteria,
+      })
+    : t('category.hero.comparisonWithoutCount', { criteria })
+})
 
 const showNotRatedAfterRatedNotice = computed(() =>
   shouldShowNotRatedAfterRatedNotice(sortField.value, currentProducts.value)

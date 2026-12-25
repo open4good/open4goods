@@ -414,6 +414,116 @@ test.describe('phone', () => {
   })
 })
 
+/** GOU-5129: with the column, the banner of a category holds its trail, its title and one sentence. */
+test.describe('reduced banner', () => {
+  const FREEZERS = '/congelateurs'
+  const { comparisonCriteria } = fixture<{ comparisonCriteria: string }>(
+    'category-tv.json'
+  )
+  // The thousands separator is a no-break space, as the one before the colon.
+  const plain = (text: string | null) => text?.replace(/\s+/g, ' ').trim()
+  const SENTENCE = `2 252 produits : comparez ${comparisonCriteria}.`
+  const sentence = (page: Page) => page.locator('.category-hero__sentence')
+  const top = async (page: Page, selector: string) =>
+    (await page.locator(selector).first().boundingBox())!.y
+  const FIRST_PRODUCT = '.list-product-grid__cell'
+
+  // The approved mockup puts the first product at 334 px and 320 px.
+  for (const { width, first } of [
+    { width: 390, first: 325 },
+    { width: 1440, first: 339 },
+  ]) {
+    test(`the first product shows higher at ${width} px, the title stays in place on a sub-category`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await answerCounts(page)
+      await page.goto(CATEGORY)
+      await expect(page.locator('.page-banner__chip')).toHaveCount(0)
+      expect(plain(await sentence(page).textContent())).toBe(SENTENCE)
+      expect(await top(page, FIRST_PRODUCT)).toBeLessThanOrEqual(first)
+      const title = await top(page, 'h1')
+
+      await page.goto(SUBCATEGORY)
+      await expect(sentence(page)).toHaveCount(0)
+      await expect(page.locator('.page-banner__intro')).toBeVisible()
+      await expect(page.locator('.page-banner__aside')).toBeVisible()
+      expect(await top(page, 'h1')).toBe(title)
+    })
+  }
+
+  test('the number is the total of the category, whatever the filters', async ({
+    page,
+  }) => {
+    await answerCounts(page)
+    await page.route('**/api/products/cards', async route => {
+      const response = await route.fetch()
+      const json = await response.json()
+      json.products.page.totalElements = 12
+      await route.fulfill({ response, json })
+    })
+    await open(page, CATEGORY)
+    await budget(page).click()
+    await expect(
+      page.locator('.category-results-toolbar').getByText('12 produits')
+    ).toBeVisible({ timeout: SLOW })
+    expect(plain(await sentence(page).textContent())).toBe(SENTENCE)
+  })
+
+  test('the server HTML holds the sentence, and the former text under the list when no block replaces it', async ({
+    request,
+  }) => {
+    const text = (file: string) =>
+      fixture<{ verticalHomeDescription: string }>(file).verticalHomeDescription
+    // The markup of the page, without the payload that follows it.
+    const read = async (target: string) => {
+      const html = await (await request.get(target)).text()
+      return html
+        .slice(html.indexOf('<body'), html.lastIndexOf('</main>'))
+        .replaceAll('&#39;', "'")
+    }
+
+    const tv = await read(CATEGORY)
+    expect(plain(tv)).toContain(SENTENCE)
+    expect(tv).toContain('class="category-hub__intro"')
+    expect(tv).not.toContain('category-hub__fallback')
+
+    const freezers = await read(FREEZERS)
+    expect(plain(freezers)).toMatch(/[\d ]+ produits : comparez /)
+    const former = freezers.indexOf(text('category-freezer.json').slice(0, 60))
+    expect(former).toBeGreaterThan(freezers.indexOf('category-hero__sentence'))
+    expect(former).toBeGreaterThan(
+      freezers.lastIndexOf('list-product-grid__cell')
+    )
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the sentence is at AA on both ends of the gradient in ${theme}`, async ({
+      page,
+    }) => {
+      await setTheme(page, theme)
+      await page.goto(CATEGORY)
+      const ratios = await sentence(page).evaluate(element => {
+        const luminance = (rgb: string) =>
+          rgb
+            .match(/[\d.]+/g)!
+            .slice(0, 3)
+            .map(value => Number(value) / 255)
+            .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+        const text = luminance(getComputedStyle(element).color)
+        const banner = getComputedStyle(element.closest('.page-banner')!)
+        return banner.backgroundImage.match(/rgba?\([^)]*\)/g)!.map(stop => {
+          const [high, low] = [text, luminance(stop)].sort((a, b) => b - a)
+          return (high! + 0.05) / (low! + 0.05)
+        })
+      })
+      expect(ratios).toHaveLength(2)
+      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+})
+
 // 1145 px is the narrowest screen with the column, then 260 px wide at least.
 for (const width of [390, 1024, 1145, 1440]) {
   test.describe(`${width} px`, () => {
