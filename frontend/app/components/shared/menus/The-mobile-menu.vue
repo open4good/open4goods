@@ -301,8 +301,15 @@ const router = useRouter()
 const route = useRoute()
 const isClearingCache = ref(false)
 const { themeToggleIcon, themeToggleLabel, toggleTheme } = useThemeToggle()
+// The menu hydrates at its first opening, on a server HTML that never has the install entry: when Chrome
+// offered the install before, the entry waits for the mount, or the first render mismatches (GOU-5169).
+const isMounted = ref(false)
+onMounted(() => {
+  isMounted.value = true
+})
 const showInstallMenuItem = computed(
-  () => installPromptVisible.value && isInstallSupported.value
+  () =>
+    isMounted.value && installPromptVisible.value && isInstallSupported.value
 )
 
 const {

@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
  * The closed mobile menu keeps the HTML of the page the server rendered until its first opening. After a
  * navigation, it must show the current page: search field (absent on the home page only) and active entry,
  * without a hydration mismatch (GOU-5116). Vue does not patch classes at hydration, so a wrong active entry
- * logs nothing: it is checked on its own.
+ * logs nothing: it is checked on its own. The install entry, never in the server HTML, must not make a
+ * mismatch either (GOU-5169).
  */
 test.use({
   viewport: { width: 390, height: 844 },
@@ -114,5 +115,24 @@ test('without navigation, the menu of the server HTML is hydrated, not replaced'
   await expect(menu(page).locator('[data-server-menu]')).toHaveCount(1)
   await menu(page).getByRole('button', { name: 'Fermer le menu' }).click()
   await expect(menu(page)).not.toHaveClass(/v-navigation-drawer--active/)
+  expect(errors, 'page errors and hydration messages').toEqual([])
+})
+
+test('install offered before the first opening: the entry shows, the menu of the server HTML is hydrated', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/blog', { waitUntil: 'networkidle' })
+  await markServerMenu(page)
+  // Chrome sends it by itself when the app can be installed.
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('beforeinstallprompt'))
+  )
+  await openMenu(page)
+  await expect(
+    menu(page).locator('[data-testid="mobile-install-cta"]')
+  ).toBeVisible()
+  await expectMenuOf(page, { search: true, active: ['/blog'] })
+  await expect(menu(page).locator('[data-server-menu]')).toHaveCount(1)
   expect(errors, 'page errors and hydration messages').toEqual([])
 })

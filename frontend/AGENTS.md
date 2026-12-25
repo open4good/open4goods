@@ -443,7 +443,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. After a
   navigation, `useHydrateOrRemountWhen` mounts the menu afresh instead (GOU-5116): its search field and its active entry
   depend on the route, and the server HTML is the one of the arrival page. Use it for any part of a layout that hydrates
-  late and reads the route; `tests/ci/mobile-menu-hydration.spec.ts` checks both directions. Their `useAsyncData`
+  late and reads the route; `tests/ci/mobile-menu-hydration.spec.ts` checks both directions. What such a part shows from
+  a browser event (install entry of the menu, `beforeinstallprompt`) waits for its `onMounted`: the event may come
+  before the hydration, and the server HTML never has it (GOU-5169). Their `useAsyncData`
   uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
   the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
   component itself and the lazy hydration silently disappears.
