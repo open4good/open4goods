@@ -117,7 +117,7 @@ Key variables in `.env`:
 
 ### Build & Deployment
 
-- SSR: `pnpm build` prerenders `/offline` only; the sitemaps are rendered at request time (no static generation)
+- SSR: `pnpm build` prerenders no page; `/offline` (`server/routes/offline.get.ts`) and the sitemaps are rendered at request time (no static generation)
 - Nitro preset: `node-cluster`, sized by `NITRO_CLUSTER_WORKERS` (see `docs/operations/frontend-ssr-cluster.md`)
 - Husky git hooks run lint and tests on commit
 

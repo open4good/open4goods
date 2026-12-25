@@ -101,8 +101,8 @@ Associates review in GOU-1389.
   legal notice.
 - `/contrib/` (`frontend/server/routes/contrib/[...token].ts`): the redirect
   answers `Referrer-Policy: strict-origin-when-cross-origin` when the target
-  is the https Amazon store of a market (`amazonMarketplace` of
-  `frontend/shared/utils/editions.ts`: `amazon.fr`, `amazon.de`) or one of its
+  is the https Amazon store of a market (`AMAZON_MARKETPLACES` of
+  `frontend/shared/utils/amazon-marketplaces.ts`: `amazon.fr`, `amazon.de`) or one of its
   sub-domains (`server/utils/contrib-referrer-policy.ts`), so Amazon receives the
   origin (`https://nudger.fr/`) and never the page path. Reason: the Associates
   agreement §6(v) forbids hiding the site a click comes from, including

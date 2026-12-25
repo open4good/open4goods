@@ -166,7 +166,7 @@ export default defineNuxtConfig({
           sizes: '180x180',
           href: '/pwa-assets/icons/ios/180.png',
         },
-        // The PWA manifest depends on the edition: app/app.vue.
+        // The PWA manifest depends on the edition: app/plugins/edition-head.server.ts.
         // Preload the variable font (every weight, docs/design/typographie.md)
         {
           rel: 'preload',
