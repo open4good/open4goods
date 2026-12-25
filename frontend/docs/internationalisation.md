@@ -84,7 +84,7 @@ from the [host map](#host-map). Each edition computes the same list, so the link
 
 | Page                                        | Source of the paths                                                    |
 | ------------------------------------------- | ---------------------------------------------------------------------- |
-| Static page                                 | the table of the slugs, by `app/plugins/hreflang.ts`: nothing to write |
+| Static page                                 | the table of the slugs, by `app/plugins/hreflang.server.ts`: nothing to write |
 | Product, category, methodology page         | `alternates` of front-api, by `useHreflang` in the page                |
 | Sub-category, `?page=N`, other dynamic page | none                                                                   |
 
