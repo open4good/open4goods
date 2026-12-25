@@ -4,11 +4,7 @@ import { join, relative, sep } from 'node:path'
 const PAGE_EXTENSION_PATTERN = /\.(vue|md)$/iu
 const DYNAMIC_SEGMENT_PATTERN = /(^|\/)\[[^/]+?\](?=\/|$)/u
 const EXCLUDED_ROUTE_SEGMENTS = new Set(['auth', 'contrib'])
-const EXCLUDED_ROUTE_PATHS = new Set([
-  'index-v1',
-  'cms-fullpage',
-  'blog/test-images',
-])
+const EXCLUDED_ROUTE_PATHS = new Set(['index-v1', 'blog/test-images'])
 
 const toPosixPath = (value: string): string => value.split(sep).join('/')
 

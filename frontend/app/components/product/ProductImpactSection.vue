@@ -51,7 +51,10 @@ import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProductImpactWhyThisScore from './impact/ProductImpactWhyThisScore.vue'
 import type { ScoreView } from './impact/impact-types'
-import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import {
+  resolveEcoscorePath,
+  resolveLocalizedRoutePath,
+} from '~~/shared/utils/localized-routes'
 import type { ChartColorKey } from '~~/config/theme/palettes'
 import { useChartColors } from '~/composables/useChartColors'
 import type {
@@ -191,12 +194,11 @@ const whyScore = computed(() => {
     ? Math.max(0, Math.min(value, 20))
     : null
 })
-const whyMethodologyHref = computed(() => {
-  const home = props.verticalHomeUrl.trim().replace(/^\/+|\/+$/g, '')
-  return home
-    ? `/${home}/ecoscore`
-    : resolveLocalizedRoutePath('impact-score', locale.value)
-})
+const whyMethodologyHref = computed(
+  () =>
+    resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
+    resolveLocalizedRoutePath('impact-score', locale.value)
+)
 const detailScores = computed(() =>
   props.scores.filter(score => score.id?.toUpperCase() !== 'ECOSCORE')
 )

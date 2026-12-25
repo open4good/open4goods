@@ -234,7 +234,7 @@
           })
         }}</span>
         <v-btn
-          to="/compare"
+          :to="comparePath"
           color="primary"
           variant="flat"
           size="small"
@@ -294,6 +294,9 @@ const requestHeaders = useRequestHeaders(['x-forwarded-for', 'x-real-ip'])
 const currentLocale = computed(() => normalizeLocale(locale.value))
 const dataPrivacyPath = computed(() =>
   resolveLocalizedRoutePath('data-privacy', currentLocale.value)
+)
+const comparePath = computed(() =>
+  resolveLocalizedRoutePath('compare', currentLocale.value)
 )
 const openSourcePath = computed(() => '/opensource')
 

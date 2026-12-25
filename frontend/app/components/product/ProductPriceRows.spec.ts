@@ -69,7 +69,7 @@ describe('ProductPriceRows', () => {
     product: ProductDto | ProductCardDto,
     options: { limit?: number; slots?: Record<string, () => unknown> } = {}
   ) => {
-    const i18n = createI18n({
+    const i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: i18nMessages,

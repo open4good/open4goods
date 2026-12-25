@@ -14,6 +14,8 @@ from unittest import mock
 TOOL_DIR = Path(__file__).resolve().parents[1] / "translation"
 sys.path.insert(0, str(TOOL_DIR))
 
+import yaml  # noqa: E402
+
 import parity  # noqa: E402
 from templates import compare  # noqa: E402
 
@@ -173,11 +175,14 @@ class ParityTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(1, parity.main(["--root", str(self.root), "--yaml", "de"]))
 
-    def test_every_catalogue_the_frontend_can_load_is_managed(self) -> None:
+    def test_every_catalogue_the_frontend_can_load_is_managed_or_in_translation(self) -> None:
         wrappers = (parity.ROOT / parity.FRONTEND_LOCALES).glob("*.ts")
         loaded = {file.stem for file in wrappers if file.with_suffix(".json").exists()} - {parity.FRONTEND_SOURCE}
         self.assertIn("en-US", loaded)
-        self.assertEqual(set(), loaded - set(parity.load_managed()[0]))
+        config = yaml.safe_load(parity.MANAGED_LOCALES.read_text(encoding="utf-8"))
+        managed, in_translation = set(config["frontend"]), set(config["frontend_in_translation"])
+        self.assertEqual(loaded, managed | in_translation)
+        self.assertEqual(set(), managed & in_translation)
 
     def test_repository_managed_translations_are_at_parity(self) -> None:
         with redirect_stdout(io.StringIO()) as out:

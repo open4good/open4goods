@@ -29,7 +29,7 @@ const VIconStub = defineComponent({
 })
 
 const createI18nPlugin = () =>
-  createI18n({
+  createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {

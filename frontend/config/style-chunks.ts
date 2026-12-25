@@ -37,7 +37,7 @@ const SHELL_MODULE = /[\\/]app[\\/](layouts[\\/][^\\/]+|app|error)\.vue$/
 const PAGE_MODULE = /[\\/]app[\\/]pages[\\/].+\.vue$/
 // Reading pages: their body is an article, a guide, a docs or CMS page, rendered from Markdown or the CMS (GOU-4320).
 const READING_PAGE_MODULE =
-  /[\\/]app[\\/]pages[\\/](blog[\\/]\[slug\]|guides[\\/]\[\.\.\.slug\]|docs[\\/]\[\.\.\.slug\]|docs-browser|cms-fullpage|\[\.\.\.slug\]|\[categorySlug\][\\/]\[\.\.\.guideSlug\])\.vue$/
+  /[\\/]app[\\/]pages[\\/](blog[\\/]\[slug\]|guides[\\/]\[\.\.\.slug\]|docs[\\/]\[\.\.\.slug\]|docs-browser|legal-notice|data-privacy|\[\.\.\.slug\]|\[categorySlug\][\\/]\[\.\.\.guideSlug\])\.vue$/
 // Internal dashboard pages (/metriks): no visitor needs their styles, and they have no sheet budget (GOU-4792).
 const ADMIN_PAGE_MODULE = /[\\/]app[\\/]pages[\\/]metriks[\\/].+\.vue$/
 // Comparator (/comparer): its styles stay off the content sheet the home and the blog link (GOU-4981).

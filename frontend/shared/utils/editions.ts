@@ -19,9 +19,10 @@ export interface EditionHost {
   edition: Edition
 }
 
-export interface I18nLocaleDomains {
-  domain: string
-  domains?: string[]
+/** Subset of `runtimeConfig.public.i18n` that `@nuxtjs/i18n` reads to choose the locale of a request. */
+export interface I18nEditionConfig {
+  defaultLocale?: string
+  domainLocales?: Record<string, { domain?: string }>
 }
 
 export interface ResolveEditionOptions {
@@ -141,21 +142,31 @@ export const getEditionFromHostname = (
   hostname: string | null
 ): EditionResolution => resolveEdition(hostname, { logUnknownHost: false })
 
-/** Domains of each edition, in the shape of the `locales` of `@nuxtjs/i18n`. */
-export const buildI18nLocaleDomains = (
-  value: string
-): Partial<Record<Edition, I18nLocaleDomains>> => {
-  const result: Partial<Record<Edition, I18nLocaleDomains>> = {}
+/**
+ * Domains of a locale of `@nuxtjs/i18n` in the build. They match no host: the module only needs one to give each
+ * locale its own routes. The real hosts are read at start and given to the module by {@link applyEditionToI18nConfig}.
+ */
+export const buildI18nLocaleDomain = (edition: Edition) => {
+  const domain = `${edition.toLowerCase()}.edition.invalid`
 
-  for (const { host, edition } of parseEditionHosts(value)) {
-    const current = result[edition]
+  return { domain, domains: [domain], defaultForDomains: [domain] }
+}
 
-    if (current) {
-      current.domains = [...(current.domains ?? []), host]
-    } else {
-      result[edition] = { domain: host }
-    }
+/**
+ * Makes the i18n module serve `edition`: its default locale is the one of a host that it does not know, and the main
+ * domain of each edition replaces the one of the build. So the host map alone decides, with one implementation.
+ */
+export const applyEditionToI18nConfig = (
+  config: I18nEditionConfig,
+  edition: Edition
+): void => {
+  config.defaultLocale = edition
+
+  const domains = { ...config.domainLocales }
+
+  for (const [host, hostEdition] of [...editionByHost].reverse()) {
+    domains[hostEdition] = { domain: host }
   }
 
-  return result
+  config.domainLocales = domains
 }

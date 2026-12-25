@@ -112,8 +112,9 @@ import CategoryIllustratedGrid from '~/components/shared/navigation/CategoryIllu
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
 import { isRatedVertical } from '~/utils/rated-verticals'
 import { useDocsContent, type DocsDoc } from '~/composables/useDocsContent'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { translatePlural } = usePluralizedTranslation()
 const route = useRoute()
 const requestURL = useRequestURL()
@@ -180,6 +181,9 @@ const heroDescription = computed(
     t('categories.navigation.hero.description')
 )
 
+const categoryPath = (slug: string) =>
+  resolveLocalizedRoutePath('categories-slug', locale.value, { slug })
+
 const breadcrumbs = computed(() => {
   const items = navigationData.value?.breadcrumbs ?? []
   const normalized = items.map((breadcrumb, index) => {
@@ -189,7 +193,7 @@ const breadcrumbs = computed(() => {
       title: breadcrumb.title ?? '',
       link:
         index < items.length - 1 && normalizedPath
-          ? `/categories/${normalizedPath}`
+          ? categoryPath(normalizedPath)
           : undefined,
     }
   })
@@ -197,7 +201,7 @@ const breadcrumbs = computed(() => {
   const trail = [
     {
       title: t('categories.navigation.hero.rootBreadcrumb'),
-      link: '/categories',
+      link: resolveLocalizedRoutePath('categories', locale.value),
     },
     ...normalized,
   ]
@@ -354,7 +358,7 @@ const itemListJsonLd = computed(() => ({
       position: index + 1,
       name: category.title ?? '',
       url: buildAbsoluteUrl(
-        normalizedPath ? `/categories/${normalizedPath}` : undefined
+        normalizedPath ? categoryPath(normalizedPath) : undefined
       ),
     }
   }),

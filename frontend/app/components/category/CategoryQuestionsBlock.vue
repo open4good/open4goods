@@ -33,7 +33,7 @@ const props = defineProps<{
   categoryName: string
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const { data } = await useAsyncData<PageDtoQuestionSummaryDto | null>(
   `category-questions:${props.verticalId}`,
@@ -49,7 +49,9 @@ const { data } = await useAsyncData<PageDtoQuestionSummaryDto | null>(
 )
 
 const items = computed(() => data.value?.data ?? [])
-const hubPath = computed(() => buildQuestionHubPath(props.verticalId))
+const hubPath = computed(() =>
+  buildQuestionHubPath(locale.value, props.verticalId)
+)
 </script>
 
 <style scoped lang="sass">

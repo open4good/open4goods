@@ -27,7 +27,7 @@ const mountTerms = (labels: keyof typeof conditionLabels) =>
     },
     global: {
       plugins: [
-        createI18n({
+        createI18n<object, string>({
           legacy: false,
           locale: 'fr-FR',
           messages: {
@@ -80,7 +80,7 @@ describe('CategoryFilterTerms boolean labels', () => {
       },
       global: {
         plugins: [
-          createI18n({
+          createI18n<object, string>({
             legacy: false,
             locale: 'fr-FR',
             messages: {
@@ -132,7 +132,7 @@ describe('CategoryFilterTerms value code labels', () => {
       },
       global: {
         plugins: [
-          createI18n({
+          createI18n<object, string>({
             legacy: false,
             locale: 'fr-FR',
             messages: { 'fr-FR': {} },
@@ -177,7 +177,7 @@ describe('CategoryFilterTerms with several brand terms', () => {
       },
       global: {
         plugins: [
-          createI18n({
+          createI18n<object, string>({
             legacy: false,
             locale: 'fr-FR',
             messages: { 'fr-FR': {} },

@@ -7,10 +7,7 @@ import type { ModuleOptions as PwaModuleOptions } from '@vite-pwa/nuxt'
 import VueDevTools from 'vite-plugin-vue-devtools'
 import { VueMcp } from 'vite-plugin-vue-mcp'
 
-import {
-  DEFAULT_EDITION,
-  buildI18nLocaleDomains,
-} from './shared/utils/editions'
+import { buildI18nLocaleDomain } from './shared/utils/editions'
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
@@ -20,8 +17,8 @@ import {
 } from './shared/utils/sitemap-config'
 import {
   LOCALIZED_ROUTE_PATHS,
-  LOCALIZED_WIKI_PATHS,
   buildI18nPagesConfig,
+  getLocalizedPathPrefixes,
 } from './shared/utils/localized-routes'
 import { collectStaticPageRouteNames } from './scripts/static-main-page-routes'
 import { vuetifyThemes } from './config/theme/palettes'
@@ -104,7 +101,6 @@ process.env.NUXT_STATIC_MAIN_PAGE_ROUTES = JSON.stringify(
 const EDITION_HOSTS =
   process.env.NUXT_PUBLIC_EDITION_HOSTS ||
   'nudger.fr=fr-FR,localhost=fr-FR,127.0.0.1=fr-FR'
-const localeDomains = buildI18nLocaleDomains(EDITION_HOSTS)
 
 const VENDOR_CHUNK_MATCHERS = [
   {
@@ -299,13 +295,18 @@ export default defineNuxtConfig({
     },
     // The tracking token is the only credential of a question: the page is never stored, indexed or
     // cached, and the token leaves no trace in a referrer (GOU-2818).
-    '/questions/suivi/**': {
-      headers: {
-        'Cache-Control': 'private, no-store',
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Referrer-Policy': 'no-referrer',
-      },
-    },
+    ...Object.fromEntries(
+      getLocalizedPathPrefixes('questions-suivi-token').map(prefix => [
+        `${prefix}/**`,
+        {
+          headers: {
+            'Cache-Control': 'private, no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+            'Referrer-Policy': 'no-referrer',
+          },
+        },
+      ])
+    ),
     '/api/questions/**': { cache: false },
     // Blog slugs cut at 47 characters by an external source (no referring page in
     // Search Console), crawled as 404s in Nov 2026.
@@ -449,7 +450,14 @@ export default defineNuxtConfig({
         language: 'fr-FR',
         name: 'Français',
         file: 'fr-FR.ts',
-        ...(localeDomains['fr-FR'] ?? {}),
+        ...buildI18nLocaleDomain('fr-FR'),
+      },
+      {
+        code: 'de-AT',
+        language: 'de-AT',
+        name: 'Deutsch (Österreich)',
+        file: 'de-AT.ts',
+        ...buildI18nLocaleDomain('de-AT'),
       },
     ],
     strategy: 'no_prefix',
@@ -837,46 +845,6 @@ export default defineNuxtConfig({
         applyBlogHeadingAnchors(body as BlogDocumentBody)
       }
       await addImageDimensions(body.value, slug)
-    },
-    'pages:extend'(pages) {
-      const normalizePath = (file?: string) => file?.split('\\').join('/')
-
-      const wikiSourcePage = pages.find(page =>
-        normalizePath(page.file)?.includes('/app/pages/cms-fullpage.vue')
-      )
-
-      if (!wikiSourcePage) {
-        return
-      }
-
-      Object.entries(LOCALIZED_WIKI_PATHS).forEach(([routeName, locales]) => {
-        if (
-          routeName === wikiSourcePage.name ||
-          pages.some(page => page.name === routeName)
-        ) {
-          return
-        }
-
-        const clonedPage = structuredClone(wikiSourcePage)
-        const defaultLocalePath =
-          locales[DEFAULT_EDITION]?.path ?? `/${routeName}`
-        const existingAliases = Array.isArray(wikiSourcePage.alias)
-          ? wikiSourcePage.alias
-          : wikiSourcePage.alias
-            ? [wikiSourcePage.alias]
-            : []
-        const localizedAliases = Object.values(locales)
-          .map(config => config.path)
-          .filter(path => path && path !== defaultLocalePath)
-
-        clonedPage.name = routeName
-        clonedPage.path = defaultLocalePath
-        clonedPage.alias = Array.from(
-          new Set([...existingAliases, ...localizedAliases])
-        )
-
-        pages.push(clonedPage)
-      })
     },
   },
 })

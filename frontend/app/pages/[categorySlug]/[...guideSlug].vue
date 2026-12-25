@@ -19,6 +19,7 @@ import type {
   WikiPageConfig,
 } from '~~/shared/api-client'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
+import { RESERVED_CATEGORY_SEGMENTS } from '~~/shared/utils/localized-routes'
 
 const CmsFullPageRenderer = defineAsyncComponent(
   () => import('~/components/cms/CmsFullPageRenderer.vue')
@@ -37,7 +38,8 @@ const prettifySlug = (value: string) =>
   value.replace(/[-_]/g, ' ').replace(/\b\w/g, char => char.toUpperCase())
 
 definePageMeta({
-  path: '/:categorySlug/:guideSlug([A-Za-z][A-Za-z0-9-]*)',
+  // Matched on the percent-encoded path: `%` lets a non-ASCII letter in, checked decoded below.
+  path: '/:categorySlug/:guideSlug([A-Za-z%][A-Za-z0-9%-]*)',
   lazy: true,
   validate(route) {
     const raw = route.params.guideSlug
@@ -48,7 +50,10 @@ definePageMeta({
       return false
     }
 
-    if (normalised.toLowerCase() === 'ecoscore') {
+    if (
+      !/^\p{L}[\p{L}0-9-]*$/u.test(normalised) ||
+      RESERVED_CATEGORY_SEGMENTS.has(normalised.toLowerCase())
+    ) {
       return false
     }
 

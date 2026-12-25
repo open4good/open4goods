@@ -1,4 +1,5 @@
 import type { QuestionSummaryDto } from '~~/shared/api-client'
+import { DEFAULT_EDITION } from '~~/shared/utils/editions'
 import {
   buildQuestionHubPath,
   buildQuestionPagePath,
@@ -16,7 +17,9 @@ export interface QuestionSitemapUrl {
 export const questionsToSitemapUrls = (
   items: QuestionSummaryDto[]
 ): QuestionSitemapUrl[] => {
-  const urls: QuestionSitemapUrl[] = [{ loc: buildQuestionHubPath() }]
+  const urls: QuestionSitemapUrl[] = [
+    { loc: buildQuestionHubPath(DEFAULT_EDITION) },
+  ]
   const verticals = new Set<string>()
 
   for (const item of items) {
@@ -26,7 +29,7 @@ export const questionsToSitemapUrls = (
     verticals.add(item.verticalId)
     const published = new Date(item.publishedAt ?? 0)
     urls.push({
-      loc: buildQuestionPagePath(item.verticalId, item.slug),
+      loc: buildQuestionPagePath(DEFAULT_EDITION, item.verticalId, item.slug),
       ...(Number.isNaN(published.getTime()) || !item.publishedAt
         ? {}
         : { lastmod: published.toISOString() }),
@@ -34,7 +37,7 @@ export const questionsToSitemapUrls = (
   }
 
   for (const vertical of verticals) {
-    urls.push({ loc: buildQuestionHubPath(vertical) })
+    urls.push({ loc: buildQuestionHubPath(DEFAULT_EDITION, vertical) })
   }
   return urls
 }

@@ -3,3 +3,6 @@
 # catalogue that the frontend can load (GOU-4379). The others are only counted, until they are brought to parity.
 frontend: [en-US]  # catalogue names under frontend/i18n/locales, such as de-AT
 yaml: []  # language keys of the YAML language blocks under verticals/src/main/resources, such as de
+# Catalogues that the frontend can load but that are still in translation: counted, not blocking. No public host may be
+# mapped to such an edition (NUXT_PUBLIC_EDITION_HOSTS). At parity, move the locale to `frontend`.
+frontend_in_translation: [de-AT]

@@ -45,7 +45,7 @@
       </v-card>
 
       <section
-        v-for="section in sections"
+        v-for="section in SECTIONS"
         :id="section.id"
         :key="section.id"
         class="ranking-policy-page__section"
@@ -95,7 +95,6 @@
 import { computed } from 'vue'
 
 import PageHeader from '~/components/shared/header/PageHeader.vue'
-import { useIsFrenchEdition } from '~/composables/useIsFrenchEdition'
 import {
   normalizeLocale,
   resolveLocalizedRoutePath,
@@ -159,12 +158,6 @@ const SECTIONS = [
 
 const { t, locale } = useI18n()
 const requestURL = useRequestURL()
-
-// The brand ranking is described only where the site shows it (GOU-4664).
-const isFrenchEdition = useIsFrenchEdition()
-const sections = computed(() =>
-  SECTIONS.filter(({ key }) => key !== 'brands' || isFrenchEdition)
-)
 
 const currentLocale = computed(() => normalizeLocale(locale.value))
 

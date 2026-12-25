@@ -5,7 +5,10 @@ import { defineComponent } from 'vue'
 import ImpactScoreMethodology from './ImpactScoreMethodology.vue'
 
 mockNuxtImport('useLocalePath', () => () => (input: string) => input)
-mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }))
+mockNuxtImport('useI18n', () => () => ({
+  t: (key: string) => key,
+  locale: { value: 'fr-FR' },
+}))
 mockNuxtImport('useRouter', () => () => ({ push: () => {} }))
 vi.stubGlobal('$fetch', () => Promise.resolve())
 

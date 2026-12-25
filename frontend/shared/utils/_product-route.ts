@@ -1,10 +1,11 @@
+import { CATEGORY_SLUG_PATTERN } from './slug-patterns'
+
 export interface ProductRouteMatch {
   categorySlug: string | null
   gtin: string
   slug: string
 }
 
-const CATEGORY_SLUG_PATTERN = /^[a-z]+(?:-[a-z]+)*$/
 const PRODUCT_SEGMENT_PATTERN = /^(?<gtin>\d{6,})-(?<slug>.+)$/u
 const GTIN_ONLY_PATTERN = /^\d{6,}$/
 const SLUG_ONLY_PATTERN = /^[\p{L}0-9]+(?:-[\p{L}0-9]+)*$/u

@@ -28,6 +28,8 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import yaml  # noqa: E402
+
 import parity  # noqa: E402
 from templates import compare  # noqa: E402
 
@@ -268,9 +270,11 @@ def run(root: Path, locale: str, language: str, prefixes: list[str], writer: Cha
 def manage(locale: str) -> Path:
     """Lists a frontend locale at parity in ``managed-locales.yml``: its gaps now block the merge."""
     path = parity.MANAGED_LOCALES
+    text = path.read_text(encoding="utf-8")
     managed = sorted(set(parity.load_managed(path)[0]) | {locale})
-    text = re.sub(r"^frontend: \[[^\]]*\]", f"frontend: {json.dumps(managed)}", path.read_text(encoding="utf-8"),
-                  count=1, flags=re.M)
+    in_translation = sorted(set(yaml.safe_load(text).get("frontend_in_translation") or []) - {locale})
+    for key, locales in (("frontend", managed), ("frontend_in_translation", in_translation)):
+        text = re.sub(rf"^{key}: \[[^\]]*\]", f"{key}: {json.dumps(locales)}", text, count=1, flags=re.M)
     path.write_text(text, encoding="utf-8")
     return path
 

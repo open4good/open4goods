@@ -12,6 +12,9 @@ describe('question tracking url', () => {
     expect(
       redactQuestionToken('https://nudger.fr/questions/suivi/abc123XYZ?a=1#x')
     ).toBe('https://nudger.fr/questions/suivi/:token?a=1#x')
+    expect(redactQuestionToken('https://nudger.at/fragen/verfolgen/abc')).toBe(
+      'https://nudger.at/fragen/verfolgen/:token'
+    )
   })
 
   it('leaves other URLs untouched', () => {
@@ -44,11 +47,17 @@ describe('question tracking url', () => {
     expect(
       isQuestionTrackingUrl('https://nudger.fr/questions/suivi/abc?x=1')
     ).toBe(true)
+    expect(isQuestionTrackingUrl('/fragen/verfolgen/abc')).toBe(true)
     expect(isQuestionTrackingUrl('/questions/suivi/')).toBe(false)
     expect(isQuestionTrackingUrl('/questions')).toBe(false)
   })
 
   it('builds the tracking path', () => {
-    expect(buildQuestionTrackingPath('a/b')).toBe('/questions/suivi/a%2Fb')
+    expect(buildQuestionTrackingPath('a/b', 'fr-FR')).toBe(
+      '/questions/suivi/a%2Fb'
+    )
+    expect(buildQuestionTrackingPath('a/b', 'de-AT')).toBe(
+      '/fragen/verfolgen/a%2Fb'
+    )
   })
 })

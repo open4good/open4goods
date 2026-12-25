@@ -32,6 +32,15 @@ describe('trailing-slash-redirect', () => {
     )
   })
 
+  it('redirects the German methodology page', async () => {
+    await run('/fernseher/umweltbewertung/')
+    expect(sendRedirectMock).toHaveBeenLastCalledWith(
+      expect.anything(),
+      '/fernseher/umweltbewertung',
+      301
+    )
+  })
+
   it('ignores other paths and non-GET methods', async () => {
     await run('/impact-score')
     await run('/televiseurs/')

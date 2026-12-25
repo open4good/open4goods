@@ -1095,7 +1095,9 @@ const productsMenuTaxonomyGroups = computed<ProductsMenuTaxonomyGroup[]>(() => {
         title: parent.title ?? fallbackTitle,
         entries,
         showMoreHref: parent.path
-          ? `/categories/${parent.path}`
+          ? resolveLocalizedRoutePath('categories-slug', currentLocale.value, {
+              slug: parent.path,
+            })
           : categoriesRoutePath.value,
       }
     })

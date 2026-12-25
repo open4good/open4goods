@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  buildI18nLocaleDomains,
+  applyEditionToI18nConfig,
+  buildI18nLocaleDomain,
   configureEditionHosts,
   getEditionFromHostname,
   getEditionOrigin,
@@ -64,13 +65,25 @@ describe('editions', () => {
     expect(getEditionOrigin('de-AT')).toBeNull()
   })
 
-  it('builds the domains of the i18n locales', () => {
-    expect(buildI18nLocaleDomains(HOSTS)).toEqual({
-      'fr-FR': {
-        domain: 'nudger.fr',
-        domains: ['beta.nudger.fr', 'localhost'],
+  it('gives each locale of the build a domain that serves no visitor', () => {
+    expect(buildI18nLocaleDomain('de-AT')).toEqual({
+      domain: 'de-at.edition.invalid',
+      domains: ['de-at.edition.invalid'],
+      defaultForDomains: ['de-at.edition.invalid'],
+    })
+  })
+
+  it('makes the i18n module serve the edition of the request', () => {
+    const config = { defaultLocale: 'fr-FR', domainLocales: {} }
+
+    applyEditionToI18nConfig(config, 'de-AT')
+
+    expect(config).toEqual({
+      defaultLocale: 'de-AT',
+      domainLocales: {
+        'fr-FR': { domain: 'nudger.fr' },
+        'de-AT': { domain: 'nudger.at' },
       },
-      'de-AT': { domain: 'nudger.at' },
     })
   })
 })

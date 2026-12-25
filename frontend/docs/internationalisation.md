@@ -21,22 +21,29 @@ The services of `shared/api-client/services` take the edition and send it to fro
 
 ## Localised route slugs
 
-Top-level routes now expose translated slugs per locale through [`shared/utils/localized-routes.ts`](../shared/utils/localized-routes.ts). The helper centralises the mapping between route names and locale-specific paths so that:
+The slugs of the pages are translated (ADR 0025, D16). `LOCALIZED_ROUTE_PATHS` in
+[`shared/utils/localized-routes.ts`](../shared/utils/localized-routes.ts) gives the path of each such page per edition;
+everything else is derived from it:
 
-- Navigation components (`The-hero-menu.vue`, `The-mobile-menu.vue`, etc.) can render the correct links for the active host.
-- Programmatic navigations (for instance, blog article cards) reuse the same mapping to avoid hard-coded `/blog/...` URLs.
-- `nuxt.config.ts` derives the `@nuxtjs/i18n` `pages` configuration from the shared table, ensuring that `/notre-blog` resolves to the blog index on the French hostname while `/our-blog` serves the English version. Because the module runs with `customRoutes: 'config'`, those slugs are now registered as real route aliases so visiting the translated path no longer results in a 404.
+- `nuxt.config.ts` gives the table to `@nuxtjs/i18n` (`buildI18nPagesConfig()`, `customRoutes: 'config'`), which
+  registers one route per page and locale (`search___fr-FR`, `search___de-AT`).
+- `app/router.options.ts` keeps the routes of the edition of the host. So `/suche` is a 404 on nudger.fr and
+  `/rechercher` is a 404 on nudger.at: no page has two addresses.
+- The links, the canonical URLs, the `noindex` prefixes, `robots.txt`, the redirects of the trailing slash, the
+  sitemaps and the page types of the analytics read the same table.
 
-### Defining new localized routes
+Rules:
 
-1. Pick a stable route name for the page (e.g. the `team` page). Nuxt will use the file-based name (`pages/team.vue` → `team`).
-2. Update `LOCALIZED_ROUTE_PATHS` so each locale maps to the desired slug. Slugs must start with `/` and may include dynamic parameters using the Nuxt syntax (`/blog/[slug]`).
-3. Consume `resolveLocalizedRoutePath(routeName, locale, params?)` wherever a link is generated. The helper accepts optional params for dynamic segments-`resolveLocalizedRoutePath('blog-slug', 'fr-FR', { slug })` renders `/blog/${slug}` with URL encoding applied automatically.
-4. Import `normalizeLocale(locale)` when dealing with untrusted input. It coerces unknown locales back to the default (`fr-FR`) so navigation never breaks.
+- **A French path never changes**: it is indexed (D15).
+- A page that is not in the table (`/blog`, `/guides`, `/opendata`, `/impact-score`) has the same path in every edition.
+- Never write a path of the table in a component. Use `resolveLocalizedRoutePath(routeName, locale, params?)`; it encodes
+  the parameters. The ecoscore page of a category has its own helper, `resolveEcoscorePath(verticalHomeUrl, locale)`,
+  and the questions have `buildQuestionPagePath` and `buildQuestionHubPath`.
+- The slug of a category can hold any letter (`/kühlschränke`): use `CATEGORY_SLUG_PATTERN` of
+  [`shared/utils/slug-patterns.ts`](../shared/utils/slug-patterns.ts), not `[a-z-]+`.
 
-### Sharing the configuration with Nuxt i18n
-
-`buildI18nPagesConfig()` exports the same mapping as a structure that Nuxt i18n understands. `nuxt.config.ts` feeds this output to the `pages` option, ensuring the module registers translated route aliases. Keeping the data in one place guarantees SSR, CSR, and server routes all agree on which slug belongs to which locale.
+To translate the slug of a page, add its route name (`pages/team.vue` → `team`) to `LOCALIZED_ROUTE_PATHS` with one path
+per edition; TypeScript refuses a missing one.
 
 ## Editions (ADR 0025, GOU-4363)
 
@@ -56,7 +63,7 @@ language per domain. Only `fr-FR` is open today.
 
 ## Indexing rules (GOU-2696)
 
-- Internal tools and developer docs (`NOINDEX_PATH_PREFIXES` in `shared/utils/sitemap-config.ts`) and `/rechercher` with any query carry `noindex, follow` (plugin `app/plugins/noindex-routes.ts`) and are filtered out of `main-pages.xml`.
+- Internal tools and developer docs (`NOINDEX_PATH_PREFIXES` in `shared/utils/sitemap-config.ts`) and the search page (`/rechercher`, `/suche`) with any query carry `noindex, follow` (plugin `app/plugins/noindex-routes.ts`) and are filtered out of `main-pages.xml`.
 - Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical, or neither active offer nor current ImpactScore (`base.indexable` false, GOU-2705), means `noindex, follow`.
 - A backend failure during SSR (product, category, vertical detail) answers 503 with `Retry-After`, never a 200 banner nor a noindex.
 - A client-side failure never replaces a server-rendered page by `error.vue`: a toast is shown (`app/plugins/client-error-toast.client.ts`).
@@ -79,19 +86,24 @@ NUXT_PUBLIC_EDITION_HOSTS=beta.nudger.fr=fr-FR,localhost=fr-FR,127.0.0.1=fr-FR
   missing in the language of an edition is returned as missing, never replaced by the French one.
 - To try another edition on your computer: `NUXT_PUBLIC_EDITION_HOSTS=nudger.fr=fr-FR,localhost=de-AT pnpm dev`.
 
-Only `fr-FR` has its catalogue and its routes registered in `nuxt.config.ts` (`i18n.locales`) today: do not map a public
-host to `de-AT` before they are.
+The locale of a page comes from the same map. `@nuxtjs/i18n` only knows neutral domains from the build
+(`fr-fr.edition.invalid`); for each request, `server/plugins/edition-hosts.ts` writes the edition of the host in the
+runtime config of the module, which the browser then reads in the page.
+
+`de-AT` has its routes and is loadable, but its catalogue is still in translation: do not map a public host to it before
+the catalogue is at parity. Until then, a missing text shows its key, never French nor English.
 
 ## Catalogues
 
 `fr-FR.json` is the reference. Two checks block the merge:
 
 - the parity check of [`scripts/translation`](../../scripts/translation/README.md): every catalogue that the app can load
-  (it has a `<code>.ts` wrapper) is listed in `managed-locales.yml` and has the keys and the placeholders of `fr-FR`;
+  (it has a `<code>.ts` wrapper) is listed in `managed-locales.yml` and has the keys and the placeholders of `fr-FR`. A
+  catalogue in translation (`de-AT`) is under `frontend_in_translation`: it is counted but does not block;
 - [`called-keys.spec.ts`](../i18n/locales/called-keys.spec.ts): the code calls no literal key (`t('a.b')`, `tm('a.b')`,
   `keypath="a.b"`) that `fr-FR` does not have.
 
-So a text never has a default in the code, and a new key is written in every loadable catalogue in the same PR. The
+So a text never has a default in the code, and a new key is written in every blocking catalogue in the same PR. The
 currency fallback is the currency of the market; `/metriks` stays in euros, the currency of Nudger's own accounts.
 
 ## Relationship with content bundles
@@ -108,9 +120,10 @@ When adding or updating a locale:
 1. Modify the JSON file to adjust application messages.
 2. Ensure a sibling `.ts` wrapper imports both the JSON bundle and the relevant
    Vuetify pack from `vuetify/locale`, then spreads them into the default export.
-3. List it in `scripts/translation/managed-locales.yml`: its parity with `fr-FR` then blocks the merge.
+3. List it in `scripts/translation/managed-locales.yml`: its parity with `fr-FR` then blocks the merge
+   (`frontend_in_translation` while it is being translated).
 4. Register the locale in `nuxt.config.ts` (file points to the `.ts` wrapper) and
-   extend `i18n.config.ts` if the locale should be available at runtime.
+   give its slugs in `LOCALIZED_ROUTE_PATHS`.
 
 Each host automatically loads the bundle of its edition; there is no
 need for query parameters or path prefixes. Manual language switching widgets

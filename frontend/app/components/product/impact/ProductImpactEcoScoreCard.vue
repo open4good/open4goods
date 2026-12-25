@@ -57,7 +57,7 @@
   >
     <ImpactScoreNotRated
       :status="impactStatus"
-      :methodology-href="normalizedVerticalEcoscorePath ?? ''"
+      :methodology-href="ecoscorePath ?? ''"
     />
     <p class="impact-ecoscore__disclaimer">
       {{ $t('components.impactScore.v2.disclaimer') }}
@@ -95,7 +95,10 @@ import ProductImpactDetailsTable from './ProductImpactDetailsTable.vue'
 import ProductImpactRadarChart from './ProductImpactRadarChart.vue'
 import { impactMethodologyHrefKey } from './impact-types'
 import type { ScoreView } from './impact-types'
-import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import {
+  resolveEcoscorePath,
+  resolveLocalizedRoutePath,
+} from '~~/shared/utils/localized-routes'
 
 interface RadarAxisEntry {
   id: string
@@ -173,27 +176,15 @@ const normalizedScore = computed(() => {
   return Math.max(0, Math.min(rawValue, 20))
 })
 
-const normalizedVerticalEcoscorePath = computed(() => {
-  const raw = props.verticalHomeUrl?.trim()
-  if (!raw) {
-    return null
-  }
+const ecoscorePath = computed(() =>
+  resolveEcoscorePath(props.verticalHomeUrl, locale.value)
+)
 
-  const sanitized = raw.replace(/^\/+/, '').replace(/\/+$/, '')
-  if (!sanitized.length) {
-    return null
-  }
-
-  return `/${sanitized}/ecoscore`
-})
-
-const methodologyHref = computed(() => {
-  if (normalizedVerticalEcoscorePath.value) {
-    return normalizedVerticalEcoscorePath.value
-  }
-
-  return resolveLocalizedRoutePath('impact-score', locale.value)
-})
+const methodologyHref = computed(
+  () =>
+    ecoscorePath.value ??
+    resolveLocalizedRoutePath('impact-score', locale.value)
+)
 
 provide(impactMethodologyHrefKey, methodologyHref)
 

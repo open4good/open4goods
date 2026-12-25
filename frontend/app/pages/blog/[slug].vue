@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
-import { computed, defineAsyncComponent } from 'vue'
+import { computed } from 'vue'
 import { useAsyncData } from '#imports'
 import { useBlog } from '~/composables/blog/useBlog'
 import type { BlogArticleDto } from '~~/shared/utils/blog-post'
 import { isBlogArticlePath } from '~/utils/blog-route'
-import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
-
-const CmsFullPageRenderer = defineAsyncComponent(
-  () => import('~/components/cms/CmsFullPageRenderer.vue')
-)
 
 const route = useRoute()
 const { currentArticle, loading, error, fetchArticle } = useBlog()
@@ -44,15 +39,9 @@ const slug = computed(() => {
   return trimmed.length > 0 ? trimmed : null
 })
 
-// Try to match wiki route
-const wikiRoute = computed(() => matchLocalizedWikiRouteByPath(route.path))
-
 await useAsyncData(
   () => (slug.value ? `blog-article-${slug.value}` : 'blog-article'),
-  () => {
-    if (wikiRoute.value) return Promise.resolve(null)
-    return slug.value ? fetchArticle(slug.value) : Promise.resolve(null)
-  },
+  () => (slug.value ? fetchArticle(slug.value) : Promise.resolve(null)),
   {
     server: true,
     immediate: true,
@@ -60,7 +49,7 @@ await useAsyncData(
   }
 )
 
-if (!wikiRoute.value && !currentArticle.value) {
+if (!currentArticle.value) {
   throw createError({
     statusCode: 404,
     statusMessage: 'Article not found',
@@ -77,8 +66,7 @@ const assistantCategoryId = computed(() =>
 </script>
 
 <template>
-  <CmsFullPageRenderer v-if="wikiRoute" :page-id="wikiRoute.pageId" />
-  <div v-else class="blog-page">
+  <div class="blog-page">
     <!-- Grille prête pour un rail de sommaire : il se place dans
          `.blog-page__rail` (colonne `auto`, vide donc de largeur nulle). -->
     <div class="blog-page__layout">

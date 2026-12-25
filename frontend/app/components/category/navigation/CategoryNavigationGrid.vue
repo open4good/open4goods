@@ -114,7 +114,11 @@
                 <v-card-actions class="category-navigation-grid__actions">
                   <v-btn
                     v-if="normalizedCategoryPath(category.path)"
-                    :to="`/categories/${normalizedCategoryPath(category.path)}`"
+                    :to="
+                      resolveLocalizedRoutePath('categories-slug', locale, {
+                        slug: normalizedCategoryPath(category.path) ?? '',
+                      })
+                    "
                     color="primary"
                     variant="flat"
                     append-icon="mdi-arrow-right"
@@ -155,6 +159,7 @@
 import type { GoogleCategoryDto } from '~~/shared/api-client'
 import { useI18n } from 'vue-i18n'
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
+import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 withDefaults(
   defineProps<{
@@ -170,7 +175,7 @@ const emit = defineEmits<{
   (event: 'clear-search'): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const ariaLabel = (title?: string) =>
   t('categories.navigation.grid.cardAriaLabel', {

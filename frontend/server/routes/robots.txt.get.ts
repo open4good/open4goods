@@ -1,8 +1,15 @@
 import { defineEventHandler, setHeader } from 'h3'
 
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
+import { getLocalizedPathPrefix } from '~~/shared/utils/localized-routes'
+
 import { resolveVerifiedCrawlers } from '../utils/google-crawler'
 
-const DISALLOWED_PATHS = ['/contrib/', '/questions/suivi/']
+/** The tracking page of a question carries its token in the path (GOU-2818). */
+const getDisallowedPaths = (edition: Edition): string[] => [
+  '/contrib/',
+  `${getLocalizedPathPrefix('questions-suivi-token', edition)}/`,
+]
 
 const group = (userAgent: string, disallowed: string[]) => [
   `User-agent: ${userAgent}`,
@@ -17,21 +24,31 @@ const group = (userAgent: string, disallowed: string[]) => [
  * repeats every `*` rule but /contrib/, which /contrib/ opens to it once its
  * IP is verified as Google's.
  */
-export const buildRobotsTxt = (crawlers: string[]): string =>
-  [
-    ...group('*', DISALLOWED_PATHS),
+export const buildRobotsTxt = (
+  crawlers: string[],
+  edition: Edition
+): string => {
+  const disallowedPaths = getDisallowedPaths(edition)
+
+  return [
+    ...group('*', disallowedPaths),
     ...crawlers.flatMap(crawler =>
       group(
         crawler,
-        DISALLOWED_PATHS.filter(path => path !== '/contrib/')
+        disallowedPaths.filter(path => path !== '/contrib/')
       )
     ),
     'Sitemap: https://nudger.fr/sitemap_index.xml',
     '',
   ].join('\n')
+}
 
 export default defineEventHandler(event => {
   setHeader(event, 'Content-Type', 'text/plain; charset=utf-8')
 
-  return buildRobotsTxt(resolveVerifiedCrawlers(event))
+  const { edition } = resolveEdition(
+    event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
+  )
+
+  return buildRobotsTxt(resolveVerifiedCrawlers(event), edition)
 })

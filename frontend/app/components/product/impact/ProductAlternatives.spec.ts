@@ -31,7 +31,7 @@ vi.mock('~/components/category/products/CategoryProductCardGrid.vue', () => ({
 }))
 
 describe('ProductAlternatives', () => {
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {

@@ -229,7 +229,7 @@ describe('CategoryProductCardGrid', () => {
     setActivePinia(pinia)
     localStorage.clear()
     vuetify = createVuetify()
-    i18n = createI18n({
+    i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: {

@@ -12,6 +12,15 @@ describe('resolveCategoryTrailingSlashTarget', () => {
     )
   })
 
+  it('strips it from a slug with accents, encoded or not', () => {
+    expect(resolveCategoryTrailingSlashTarget('/kühlschränke/')).toBe(
+      '/kühlschränke'
+    )
+    expect(resolveCategoryTrailingSlashTarget('/k%C3%BChlschr%C3%A4nke/')).toBe(
+      '/k%C3%BChlschr%C3%A4nke'
+    )
+  })
+
   it.each([
     '/',
     '/televiseurs',

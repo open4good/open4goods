@@ -59,7 +59,7 @@ describe('ProductVigilanceSection', () => {
   // Actually createI18n inside mountComponent is safer.
 
   const mountComponent = async (props: Record<string, unknown> = {}) => {
-    const i18n = createI18n({
+    const i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: i18nMessages,
@@ -170,7 +170,7 @@ describe('ProductVigilanceSection', () => {
   })
 
   it('renders HTML in data quality description', async () => {
-    const i18n = createI18n({
+    const i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: {

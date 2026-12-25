@@ -217,7 +217,7 @@ describe('ProductPriceSection', () => {
     extraProps: Record<string, unknown> = {},
     vuetify?: ReturnType<typeof createVuetify>
   ) => {
-    const i18n = createI18n({
+    const i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: i18nMessages,

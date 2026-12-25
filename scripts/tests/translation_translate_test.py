@@ -81,12 +81,13 @@ class TranslateTest(unittest.TestCase):
 
     def test_catalogue_at_parity_becomes_managed(self) -> None:
         managed = self.root / "managed-locales.yml"
-        managed.write_text("frontend: []  # comment\nyaml: []\n", encoding="utf-8")
+        managed.write_text("frontend: []  # comment\nyaml: []\nfrontend_in_translation: [de-AT]\n", encoding="utf-8")
         with mock.patch.object(parity, "MANAGED_LOCALES", managed):
             _, written = translate.run(self.root, "de-AT", "de", [], writer({**GERMAN, "about": "Über uns"}),
                                        reviewer(True))
         self.assertEqual([self.target, managed], written)
-        self.assertEqual('frontend: ["de-AT"]  # comment\nyaml: []\n', managed.read_text(encoding="utf-8"))
+        self.assertEqual('frontend: ["de-AT"]  # comment\nyaml: []\nfrontend_in_translation: []\n',
+                         managed.read_text(encoding="utf-8"))
 
     def test_reviewer_must_be_another_provider(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
