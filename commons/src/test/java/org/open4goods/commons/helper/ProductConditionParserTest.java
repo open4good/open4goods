@@ -140,6 +140,40 @@ class ProductConditionParserTest {
         }
     }
 
+    /** GOU-5200: names read in production, still NEW because their wording was not known. */
+    @Test
+    void otherWordingsOfARefurbishedPhoneOrComputer() {
+        for (String name : List.of("Smartphone Galaxy S22 6.1\" Double SIM 5G 8 Go RAM 128 Go Rose Reconditioné",
+                "Enceintes reconditionées", "Lenovo T14 G1 14 FHD/i5 10310U/16Go/256Go/11P Recondit.",
+                "Téléphone Mobile Nokia N96 Original Nokia Remis à Neuf Avec 1 SIM Simple Set noir",
+                "Remis à neuf Sony Original Sony Xperia 10 Plus I3213 simple SIM 64 Go de ROM téléphone portable",
+                "Sony Xperia XA1 Ultra G3221 simple SIM / G3212 double SIM 32 Go de ROM remis à neuf G3226 2 SIM",
+                "PC portable Dell remis à neuf", "MacBook Air 13 - remise à neuf", "Lot de 2 smartphones remis à neuf",
+                "REBORN - IP1164W", "REBORN - IP12PRO128BL", "REBORN - B-IPSE2020128W", "REBORN - IPSE264WNB",
+                "REBORN - B-IPSE264BNB", "Smartphone REBORN B-IP13MINI128B", "Iphone 14 Reborn 128Go Noir",
+                "Reborn Galaxy S23 128 Go", "iPhone 13 Reborn 128 Go avec coque", "iPhone 13 Reborn + chargeur")) {
+            assertThat(ProductConditionParser.announcesRefurbished(name)).as(name).isTrue();
+        }
+    }
+
+    /** GOU-5200: the same words on other goods, denied, or left open with new. */
+    @Test
+    void otherWordingsThatDoNotAnnounceARefurbishedItem() {
+        for (String name : List.of("Poupée reborn 55 cm", "Bébé Poupée Arias Reborn 45 Cm", "Reborn",
+                "Poupée reborn avec smartphone jouet", "Sinners T01 - Gui - Reborn - broché - Manga",
+                "Reborn in the Galaxy", "Masque lavable Reborn MK10 Blanc", "Montre Reborn étanche IP68",
+                "Accessoire TV vidéo Reborn CABLE STEREO 3,0 M", "Coque iPhone 13 Reborn Phoenix",
+                "Batterie Reborn pour iPhone 11", "Câble Reborn iPhone 1 m", "Smartphone neuf ou Reborn",
+                "Smartphone neuf non remis à neuf", "iPhone 12 neuf ou remis à neuf", "iPhone 12 remis à neuf ou neuf",
+                "iPhone 12 jamais remis à neuf", "Kit de remise à neuf pour téléphone",
+                "Service de remise à neuf iPhone 12", "Remise à neuf écran iPhone 12",
+                "Polish écran : smartphone remis à neuf", "Volant sim racing remis à neuf", "Canapé remis à neuf",
+                "iPhone 12 non reconditioné", "iPhone 12 neuf ou reconditioné", "iPhone 12 non recondit.",
+                "iPhone 12 neuf ou recondit.", "iPhone 12 recondit. ou neuf", "Chargeur de batterie recondit...")) {
+            assertThat(ProductConditionParser.announcesRefurbished(name)).as(name).isFalse();
+        }
+    }
+
     @Test
     void valuesThatAreNotAConditionAreAbsent() {
         for (String value : ABSENT_VALUES) {
