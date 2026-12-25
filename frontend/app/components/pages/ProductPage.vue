@@ -1058,23 +1058,6 @@ const resolveEnergyClassDisplay = (
   )
 }
 
-const resolveEnergyClassImage = (scoreId: string): string | null => {
-  const categorySpecific = resolveCategorySpecificAttribute(
-    'energyClassImageWithScale'
-  )
-  const generic = normalizeEprelValue(product.value?.eprel?.energyClassImage)
-
-  if (scoreId === 'CLASSE_ENERGY') {
-    return categorySpecific ?? generic
-  }
-
-  if (scoreId === 'CLASSE_ENERGY_SDR' || scoreId === 'CLASSE_ENERGY_HDR') {
-    return categorySpecific ?? generic
-  }
-
-  return null
-}
-
 const impactScoreV2 = computed(() =>
   resolveImpactScoreV2(product.value?.scores)
 )
@@ -1170,9 +1153,6 @@ const impactScores = computed(() => {
     const energyClassDisplay = isEnergyClassScore
       ? resolveEnergyClassDisplay(normalizedScoreId, attributeValue)
       : null
-    const energyClassImage = isEnergyClassScore
-      ? resolveEnergyClassImage(normalizedScoreId)
-      : null
 
     return {
       id: score.id,
@@ -1201,7 +1181,6 @@ const impactScores = computed(() => {
       energyLetter:
         score.id === 'CLASSE_ENERGY' && score.letter ? score.letter : null,
       energyClassDisplay,
-      energyClassImage,
       metadatas: score.metadatas ?? null,
       unit: attributeConfig?.unit ?? attributeConfig?.suffix ?? null,
       aggregates,

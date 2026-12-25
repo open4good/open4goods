@@ -313,4 +313,50 @@ describe('ProductImpactSubscoreGenericCard', () => {
     expect(header.text()).toContain('Use')
     expect(header.text()).toContain('end_of_life')
   })
+
+  describe('energy class', () => {
+    // The API still sends the EPREL file name, which no server hosts (GOU-5213).
+    const eprelImage = {
+      energyClassImage: 'C-Left-LightGreen-WithAGScale.svg',
+    }
+
+    const mountEnergyCard = (energyClassDisplay: string | null) =>
+      mount(ProductImpactSubscoreGenericCard, {
+        props: {
+          score: { ...score, ...eprelImage, energyClassDisplay },
+          productName: 'Demo Product',
+          productBrand: 'EcoCorp',
+          productModel: 'Air 2000',
+          productImage: null,
+          verticalTitle: 'televisions',
+        },
+        global: {
+          plugins: [i18n],
+          stubs: {
+            ProductImpactSubscoreHeader: true,
+            ProductImpactSubscoreChart: true,
+            ProductImpactSubscoreExplanation: true,
+            ImpactCoefficientBadge: true,
+          },
+        },
+      })
+
+    it('shows the letter without any label image', () => {
+      const wrapper = mountEnergyCard('C')
+
+      expect(wrapper.get('.impact-subscore__badge').text()).toBe('C')
+      expect(
+        wrapper.get('.impact-subscore__energy').attributes('aria-label')
+      ).toBeTruthy()
+      expect(wrapper.find('img, v-img, .v-img').exists()).toBe(false)
+      expect(wrapper.html()).not.toContain(eprelImage.energyClassImage)
+    })
+
+    it('renders no badge when only the image is known', () => {
+      const wrapper = mountEnergyCard(null)
+
+      expect(wrapper.find('.impact-subscore__badge').exists()).toBe(false)
+      expect(wrapper.html()).not.toContain(eprelImage.energyClassImage)
+    })
+  })
 })
