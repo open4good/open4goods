@@ -178,6 +178,40 @@ class DartyFnacCategoriesTest {
 		assertThat(classify(Map.of(DARTY, oven), "Four encastrable vapeur 40 L pyrolyse fonction pizza")).isEqualTo("oven");
 	}
 
+	/**
+	 * The batch loads the products without vertical by the exact strings of the YAML (GOU-5251): the old format
+	 * {@code X / Y / Z | X / Y / Z} must be declared, the classification alone would pass through
+	 * {@code matchingKey}.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = ';', value = {
+			"oven; GROS ELECTROMENAGER / CUISINIERES / PIANO DE CUISSON",
+			"washing-machine; GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE HUBLOT",
+			"washing-machine; GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE SECHANT",
+			"washing-machine; GROS ELECTROMENAGER / LAVE-LINGE / LAVE-LINGE TOP",
+			"smartphones; TELEPHONIE ET MOBILITE / TELEPHONE MOBILE / IPHONE",
+			"dishwasher; GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE",
+			"refrigerator; GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR MULTI-PORTES",
+			"refrigerator; GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR BAR",
+			"refrigerator; GROS ELECTROMENAGER / REFRIGERATEUR / REFRIGERATEUR TOP",
+			"refrigerator; GROS ELECTROMENAGER / REFRIGERATEUR CONGELATEUR / REFRIGERATEUR AMERICAIN" })
+	void oldDartyFormatIsLoadedByTheBatch(String vertical, String chain) {
+		String category = chain + " | " + chain;
+		assertThat(service.getConfigById(vertical).getMatchingCategories().get(DARTY)).contains(category);
+		assertThat(classify(Map.of(DARTY, category))).isEqualTo(vertical);
+	}
+
+	/** Maxima stainless steel tables filed as dishwashers (GOU-5251). */
+	@Test
+	void dishwasherTablesAreLeftOut() {
+		String dishwasher = "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE";
+		for (String title : List.of("Table Lave-vaisselle - 120 X 75 Cm", "Table de lave-vaisselle inox avec dosseret",
+				"Table De Lave Vaisselle 140 x 70", "Table lavevaisselle 100 cm")) {
+			assertThat(classify(Map.of(DARTY, dishwasher), title)).as(title).isNull();
+		}
+		assertThat(classify(Map.of(DARTY, dishwasher), "Lave-vaisselle pose libre BOSCH 60 cm")).isEqualTo("dishwasher");
+	}
+
 	/** Fnac has no reduction: its prefixed refrigeration shelf holds air conditioners too, it must stay neutral. */
 	@Test
 	void prefixedFnacShelvesStayNeutral() {
