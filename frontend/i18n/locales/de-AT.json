@@ -337,10 +337,6 @@
         "noTracking": {
           "title": "Kein Tracking",
           "description": "Wir verfolgen Produkte, nicht Sie. Cookies essen wir lieber."
-        },
-        "massiveBase": {
-          "title": "Riesige Datenbasis",
-          "description": "Eine große offene Datenbasis: 50 Millionen Referenzen."
         }
       }
     },
@@ -3061,7 +3057,8 @@
       }
     },
     "impact": {
-      "subtitle": "Die Wirkung {designation} verstehen, um besser zu wählen.",
+      "subtitle": "{designation}: die Auswirkungen verstehen, um besser zu wählen.",
+      "subtitleWithoutModel": "Die Auswirkungen dieses Produkts verstehen, um besser zu wählen.",
       "endOfLifeTitle": "Dieses Produkt wird nicht mehr vertrieben",
       "endOfLifeDescription": "Das Produkt wird von {brand} seit dem {onMarketEndDate} offiziell nicht mehr vertrieben. Die gesetzliche Supportdauer beträgt {legalSupportDuration} und begann am {onMarketEndDate}.",
       "endOfLifeDescriptionFallback": "Das Produkt wird von {brand} offiziell nicht mehr vertrieben.",
