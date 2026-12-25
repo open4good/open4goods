@@ -18,7 +18,6 @@ const PLURAL_KEYS = new Set([
   'compare.errors.incomplete',
   'compare.header.criteriaShort',
   'components.impactScore.v2.criteria',
-  'home.hero.search.partnerLinkLabel',
   'metriks.revenue.merchants.withoutSale',
   'metriks.revenue.networks.totalExcluding',
   'metriks.revenue.origins.withoutSale',

@@ -12,6 +12,9 @@ closed list of the editions, the same as `Edition` in front-api. The hosts are n
 | Edition in a page or a sitemap, no log | `getEditionFromHostname(hostname)` |
 | Language of the texts (`fr`, `de`)     | `getEditionLanguage(edition)`      |
 | Public origin (`https://nudger.fr`)    | `getEditionOrigin(edition)`        |
+| Currency of the market, on the server  | `getEditionCurrency(edition)`      |
+| Currency of the market, in a component | `useMarketCurrency()`              |
+| Day in the language of a locale        | `formatLocalizedDay(date, locale)` |
 
 The services of `shared/api-client/services` take the edition and send it to front-api as is. The routing strategy is
 `no_prefix`: the path never carries the edition. The browser cannot choose it either: only the host does.
@@ -40,7 +43,7 @@ Top-level routes now expose translated slugs per locale through [`shared/utils/l
 SEO decision D4 (GOU-2696), which retired the English locale, is **abolished** (decision of 2026-12-17): English is
 a public target again, on its own national domain. The target model is [ADR 0025](../../docs/adr/0025-market-and-edition.md):
 an **edition** is a market plus a language (`fr-FR`, `de-AT`, later `en-IE`), one national domain per edition, one
-language per domain. Until the migration lands, the code below still describes the French-only site.
+language per domain. Only `fr-FR` is open today.
 
 - D4 removed the `en-US` locale, the English domains in `site.config.ts`, the `default/*.xml` local sitemaps and
   every `hreflang` alternate. That hreflang was wrong (alternates built on the request origin, pointing at French
@@ -48,7 +51,7 @@ language per domain. Until the migration lands, the code below still describes t
 - A page emits an `hreflang` alternate only if the page exists and is indexable in the other edition; alternates
   are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live.
 - No silent fallback to another language: a page untranslated in an edition is `noindex`, out of the sitemap and
-  without hreflang; a key-parity test of the catalogues blocks the merge.
+  without hreflang; a key-parity test of the catalogues blocks the merge (see « Catalogues »).
 - `i18n/locales/en-US.*` is kept for the English edition. nudger.com is not owned: it is not an edition.
 
 ## Indexing rules (GOU-2696)
@@ -78,6 +81,19 @@ NUXT_PUBLIC_EDITION_HOSTS=beta.nudger.fr=fr-FR,localhost=fr-FR,127.0.0.1=fr-FR
 
 Only `fr-FR` has its catalogue and its routes registered in `nuxt.config.ts` (`i18n.locales`) today: do not map a public
 host to `de-AT` before they are.
+
+## Catalogues
+
+`fr-FR.json` is the reference. [`catalogue-parity.spec.ts`](../i18n/locales/catalogue-parity.spec.ts) blocks the merge
+when:
+
+- a catalogue that the app can load (it has a `<code>.ts` wrapper) lacks a key of `fr-FR`;
+- any catalogue, `de-AT.json` included while its translation is in progress, has a key unknown to `fr-FR` or a message
+  whose `{placeholders}` differ;
+- the code calls a literal key (`t('…')`, `tm('…')`, `keypath="…"`) that `fr-FR` does not have.
+
+So a text never has a default in the code, and a new key is written in every loadable catalogue in the same PR. The
+currency fallback is the currency of the market; `/metriks` stays in euros, the currency of Nudger's own accounts.
 
 ## Relationship with content bundles
 

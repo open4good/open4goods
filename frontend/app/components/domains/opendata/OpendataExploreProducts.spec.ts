@@ -13,13 +13,7 @@ vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string) => key,
-    locale: { value: 'fr-FR' },
   }),
-}))
-
-vi.mock('#i18n', async importOriginal => ({
-  ...(await importOriginal<typeof import('#i18n')>()),
-  useLocalePath: () => (input: string) => input,
 }))
 
 registerEndpoint('/api/opendata/explore', () => [
@@ -27,6 +21,12 @@ registerEndpoint('/api/opendata/explore', () => [
     id: 'tv',
     products: [
       { gtin: '1234567890123', name: 'TV One', href: '/televiseurs/tv-one' },
+    ],
+  },
+  {
+    id: 'washing-machine',
+    products: [
+      { gtin: '4012345678901', name: 'WM', href: '/waschmaschinen/wm-one' },
     ],
   },
   { id: 'oven', products: [] },
@@ -41,8 +41,12 @@ describe('OpendataExploreProducts', () => {
     })
 
     expect(wrapper.find('a[href="/televiseurs"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/lave-linges"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/climatiseurs"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/waschmaschinen"]').exists()).toBe(true)
+    // No product, no known category path: the label stays, without a link.
+    expect(wrapper.find('[data-category="oven"] h3').text()).toBe(
+      'opendata.explore.categories.oven'
+    )
+    expect(wrapper.find('[data-category="oven"] a').exists()).toBe(false)
     expect(wrapper.text()).toContain('1234567890123')
     expect(wrapper.find('[data-category="oven"] ul').exists()).toBe(false)
   })

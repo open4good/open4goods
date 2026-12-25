@@ -1,4 +1,5 @@
 import type { ProductAggregatedPriceDto } from '~~/shared/api-client'
+import { formatLocalizedDay } from '~~/shared/utils/localized-day'
 
 /** `unknown`: the merchant gives no quantity. `null`: nothing to say. */
 export type OfferAvailability = 'unknown' | 'outOfStock' | null
@@ -19,19 +20,10 @@ export const formatOfferCheckedAt = (
     return null
   }
 
-  const date = new Intl.DateTimeFormat(locale, {
+  const date = formatLocalizedDay(checkedAt, locale, {
     day: 'numeric',
     month: 'short',
-    timeZone: 'Europe/Paris',
   })
-    .formatToParts(checkedAt)
-    // French writes the first day of a month "1er", which `Intl` writes "1".
-    .map(part =>
-      part.type === 'day' && part.value === '1' && locale.startsWith('fr')
-        ? '1er'
-        : part.value
-    )
-    .join('')
   const time = new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',

@@ -79,7 +79,7 @@ const variant = computed(() =>
   props.status ? resolveWhyVariant(props.status) : null
 )
 const highlights = computed(() =>
-  computeWhyHighlights(props.scores, undefined, locale.value)
+  computeWhyHighlights(props.scores, locale.value)
 )
 
 const listFormat = (items: string[]): string =>

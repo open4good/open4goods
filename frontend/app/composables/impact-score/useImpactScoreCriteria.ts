@@ -1,3 +1,5 @@
+import { useI18n } from 'vue-i18n'
+
 import { useCategories } from '~/composables/categories/useCategories'
 import type {
   AttributeConfigDto,
@@ -69,6 +71,7 @@ const normalizeVerticalLabel = (
 ) => vertical.verticalHomeTitle?.trim() || vertical.id || ''
 
 export const useImpactScoreCriteria = () => {
+  const { locale } = useI18n()
   const { categories, fetchCategories, fetchCategoryById } = useCategories()
   const criteriaByVerticalId = useState<CriteriaByVerticalId>(
     'impact-score-criteria-by-vertical',
@@ -98,7 +101,7 @@ export const useImpactScoreCriteria = () => {
       mergeCriteria(merged, criteria)
     })
     return Array.from(merged.values()).sort((a, b) =>
-      a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+      a.name.localeCompare(b.name, locale.value, { sensitivity: 'base' })
     )
   })
 

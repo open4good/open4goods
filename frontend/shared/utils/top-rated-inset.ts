@@ -1,6 +1,7 @@
 // "Top rated" inset of DA lot 3 (GOU-4526, GOU-4641): the top of the Impact Score ranking of the
 // page's category, right after the standfirst of an article or a buying guide.
 import type { BlogMinimarkNode } from './blog-document'
+import { formatLocalizedDay } from './localized-day'
 
 /** Minimark tag of the inset node, rendered by the `TopRatedInset` content component. */
 export const TOP_RATED_INSET_TAG = 'top-rated-inset'
@@ -78,21 +79,10 @@ export const topRatedInsetNode = (
   ),
 ]
 
-/**
- * Day of the inset lead, in the Europe/Paris time zone whatever the server zone. French writes the
- * first day of a month "1er" (charter rule E5), which `Intl` writes "1".
- */
+/** Day of the inset lead. */
 export const formatTopRatedInsetDay = (date: Date, locale: string): string =>
-  new Intl.DateTimeFormat(locale, {
+  formatLocalizedDay(date, locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'Europe/Paris',
   })
-    .formatToParts(date)
-    .map(part =>
-      part.type === 'day' && part.value === '1' && locale.startsWith('fr')
-        ? '1er'
-        : part.value
-    )
-    .join('')

@@ -114,7 +114,7 @@ describe('extractBackendErrorDetails', () => {
 
   it('hides the raw message of an unexpected error that embeds the backend URL', async () => {
     const error = new Error(
-      '[POST] "http://localhost:8086/share/resolutions?edition=fr": <no response>'
+      '[POST] "http://localhost:8086/share/resolutions?edition=fr-FR": <no response>'
     )
 
     const details = await extractBackendErrorDetails(error)
@@ -125,7 +125,7 @@ describe('extractBackendErrorDetails', () => {
   })
 
   describe('ofetch FetchError', () => {
-    const backendUrl = 'http://localhost:8086/share/resolutions?edition=fr'
+    const backendUrl = 'http://localhost:8086/share/resolutions?edition=fr-FR'
 
     const createOfetchError = (
       status: number,

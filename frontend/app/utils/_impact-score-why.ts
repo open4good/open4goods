@@ -81,8 +81,8 @@ const compareByDeviation =
  */
 export const computeWhyHighlights = (
   scores: readonly ScoreView[],
-  limit: number = WHY_CITED_CRITERIA,
-  locale: string = 'fr-FR'
+  locale: string,
+  limit: number = WHY_CITED_CRITERIA
 ): WhyHighlights => {
   const filled = scores
     .filter(

@@ -24,6 +24,9 @@
       "readingTime": "Env. {minutes} min de lecture",
       "updated": "Mis à jour {date}",
       "tocAria": "Navigation des sections du guide d'achat"
+    },
+    "breadcrumbs": {
+      "home": "Accueil"
     }
   },
   "aiAudit": {
@@ -57,7 +60,9 @@
       "progressAria": "Progression de lecture de l'article",
       "readingTimeShort": "{minutes} min",
       "toc": "Sommaire",
-      "tocAria": "Sommaire de l'article"
+      "tocAria": "Sommaire de l'article",
+      "contentAria": "Contenu de l'article",
+      "untitled": "Article"
     },
     "breadcrumbs": {
       "blog": "Blog",
@@ -75,7 +80,8 @@
       "tagsAll": "Tous les thèmes",
       "tagsAriaLabel": "Filtrer les articles du blog par tag",
       "tagsLoading": "Chargement des tags...",
-      "tagsTitle": "Filtrer par tag"
+      "tagsTitle": "Filtrer par tag",
+      "metadataAria": "Informations sur l'article"
     },
     "pagination": {
       "ariaLabel": "Liens de pagination du blog",
@@ -219,7 +225,8 @@
       "highlightsScrollCta": "Faire défiler vers les promesses : {title}",
       "categoryBadges": {
         "viewAll": "Toutes les Catégories"
-      }
+      },
+      "scrollToContent": "Aller au contenu"
     },
     "banner": {
       "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
@@ -905,7 +912,8 @@
         "products": "Produits",
         "value": "Valeur ({unit})",
         "defaultUnit": "valeur"
-      }
+      },
+      "reset": "Réinitialiser les filtres"
     },
     "refine": {
       "title": "Affiner votre choix",
@@ -1077,7 +1085,8 @@
   "cms": {
     "page": {
       "error": "Nous n'avons pas pu charger cette page. Merci de réessayer plus tard.",
-      "loading": "Chargement de la page..."
+      "loading": "Chargement de la page...",
+      "contentAria": "Contenu de la page"
     }
   },
   "common": {
@@ -1097,7 +1106,12 @@
     "navigation": {
       "previous": "Précédent",
       "next": "Suivant"
-    }
+    },
+    "count": {
+      "years": "{count} an | {count} ans",
+      "months": "{count} mois | {count} mois"
+    },
+    "imageUnavailable": "Image non disponible"
   },
   "components": {
     "categoryIllustratedGrid": {
@@ -1207,7 +1221,9 @@
           "absent": "La note de ses produits ne comprend pas de part marque : {brand} n'a pas de note de fiabilité dans le {source} ({edition}) pour cette catégorie. Le poids de la part marque va aux critères du produit.",
           "link": "Voir la part marque dans la méthode"
         }
-      }
+      },
+      "min": "Min :",
+      "max": "Max :"
     },
     "impactScoreNote": {
       "levels": {
@@ -2763,7 +2779,10 @@
             "UNKNOWN": "Code barre"
           },
           "copy": "Copier",
-          "empty": "Les informations d'identité ne sont pas encore disponibles pour ce produit."
+          "empty": "Les informations d'identité ne sont pas encore disponibles pour ce produit.",
+          "copySuccess": "Copié",
+          "originCountry": "Pays d'origine",
+          "originCountryHint": "Basé sur le code GTIN du produit, cela n'indique pas nécessairement le lieu de fabrication."
         },
         "attributes": {
           "empty": "Les attributs indexés apparaîtront ici dès qu'ils seront disponibles.",
@@ -2884,7 +2903,12 @@
         "notIndexed": "Non indexé",
         "noBestValue": "Aucune valeur",
         "empty": "Aucune configuration d'attribut n'est disponible pour le moment.",
-        "emptyFiltered": "Aucun attribut ne correspond aux filtres actuels."
+        "emptyFiltered": "Aucun attribut ne correspond aux filtres actuels.",
+        "unknown": "Attribut inconnu",
+        "aims": {
+          "score": "Scores",
+          "acv": "Analyse du cycle de vie"
+        }
       }
     },
     "docs": {
@@ -3029,6 +3053,11 @@
         "link": "Voir ce modèle",
         "linkAria": "Voir le modèle {name}",
         "sameUse": "Même usage"
+      },
+      "thumbnails": {
+        "groupLabel": "Miniatures des médias du produit",
+        "previous": "Faire défiler les miniatures vers la gauche",
+        "next": "Faire défiler les miniatures vers la droite"
       }
     },
     "impact": {
@@ -3271,7 +3300,8 @@
         "ESG": "Performance ESG"
       },
       "hideDetails": "Masquer les indicateurs détaillés",
-      "title": "Impact Score"
+      "title": "Impact Score",
+      "legalSupportDurationUnknown": "Non spécifié"
     },
     "navigation": {
       "admin": "Administration",
@@ -3322,7 +3352,10 @@
         "cta": "Voir les {count} offres",
         "low": "Concurrence faible !",
         "correct": "Concurrence correcte !",
-        "good": "Bonne Concurrence !"
+        "good": "Bonne Concurrence !",
+        "correctDescription": "Assez d'offres pour comparer en toute sérénité.",
+        "super": "Super concurrence !",
+        "superDescription": "Beaucoup d'offres pour décrocher le meilleur prix."
       },
       "condition": {
         "NEW": "Neuf",
@@ -3400,7 +3433,10 @@
         "decrease": "Baisse de {amount} chez {merchant}",
         "increase": "Hausse de {amount} chez {merchant}",
         "stable": "Prix stable chez {merchant}"
-      }
+      },
+      "bestOffers": "Les meilleures offres",
+      "usedOffersOnly": "Les offres d'occasion",
+      "unknownMerchant": "Marchand inconnu"
     },
     "uncategorized": {
       "noScore": "Pas d'évaluation sur ce produit !"
@@ -3976,6 +4012,9 @@
         "subtitle": "Les meilleurs résultats selon vos filtres",
         "empty": "Aucun produit ne correspond à ces filtres pour le moment.",
         "total": "{count} résultats disponibles"
+      },
+      "subset": {
+        "subtitle": "Choisissez ce qui compte pour vous."
       }
     },
     "categories": {

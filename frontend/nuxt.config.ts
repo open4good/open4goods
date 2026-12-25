@@ -503,9 +503,6 @@ export default defineNuxtConfig({
         'isomorphic-dompurify',
         'date-fns/differenceInMonths',
         'date-fns/differenceInYears',
-        'date-fns/format',
-        'date-fns/locale/en-US',
-        'date-fns/locale/fr',
       ],
     },
     plugins: [

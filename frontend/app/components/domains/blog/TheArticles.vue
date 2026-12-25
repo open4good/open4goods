@@ -331,7 +331,7 @@ const canonicalUrl = computed(() => {
 
 const dateFormatter = computed(
   () =>
-    new Intl.DateTimeFormat(locale.value || 'en', {
+    new Intl.DateTimeFormat(locale.value, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -660,7 +660,7 @@ await useAsyncData('blog-ssr-init', async () => {
             <v-card-actions class="px-4 py-4 align-center blog-articles__meta">
               <div
                 class="d-flex flex-column gap-2"
-                aria-label="Article metadata"
+                :aria-label="t('blog.list.metadataAria')"
               >
                 <div
                   v-if="article.author"

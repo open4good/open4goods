@@ -163,11 +163,13 @@
 
             <div v-if="gtinCountry" class="product-attributes__identity-row">
               <span class="product-attributes__identity-label">
-                Pays d'origine
+                {{ $t('product.attributes.main.identity.originCountry') }}
                 <v-tooltip
                   activator="parent"
                   location="bottom"
-                  text="Basé sur le code GTIN du produit, cela n'indique pas nécessairement le lieu de fabrication."
+                  :text="
+                    $t('product.attributes.main.identity.originCountryHint')
+                  "
                 />
               </span>
               <div

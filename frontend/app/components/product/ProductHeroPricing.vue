@@ -190,8 +190,9 @@ const conditionOrder = computed<OfferCondition[]>(() => {
   return hasOccasion ? ['occasion', 'new'] : ['new', 'occasion']
 })
 
+const marketCurrency = useMarketCurrency()
 const defaultCurrencyCode = computed(
-  () => aggregatedBestOffer.value?.currency ?? 'EUR'
+  () => aggregatedBestOffer.value?.currency ?? marketCurrency
 )
 
 const resolveOffersForCondition = (condition: OfferCondition) =>

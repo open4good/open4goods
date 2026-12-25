@@ -33,13 +33,13 @@
           <td class="text-medium-emphasis">
             {{ $t('product.eprel.minSoftwareUpdates') }}
           </td>
-          <td>{{ minSoftwareUpdates }} {{ $t('common.years') }}</td>
+          <td>{{ formatYears(minSoftwareUpdates) }}</td>
         </tr>
         <tr v-if="minSpareParts">
           <td class="text-medium-emphasis">
             {{ $t('product.eprel.minSpareParts') }}
           </td>
-          <td>{{ minSpareParts }} {{ $t('common.years') }}</td>
+          <td>{{ formatYears(minSpareParts) }}</td>
         </tr>
       </tbody>
     </v-table>
@@ -51,10 +51,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { differenceInMonths } from 'date-fns/differenceInMonths'
 import { differenceInYears } from 'date-fns/differenceInYears'
-import { format } from 'date-fns/format'
-import { enUS } from 'date-fns/locale/en-US'
-import { fr } from 'date-fns/locale/fr'
 import { normalizeTimestamp } from '~/utils/date-parsing'
+import { formatLocalizedDay } from '~~/shared/utils/localized-day'
 import type { ProductEprelDto } from '~~/shared/api-client'
 
 interface EprelDataWrapper {
@@ -84,10 +82,19 @@ const onMarketEndDate = computed(() => {
 
 const formattedOnMarketEndDate = computed(() => {
   if (!onMarketEndDate.value) return null
-  return format(new Date(onMarketEndDate.value), 'dd MMM yyyy', {
-    locale: locale.value.startsWith('fr') ? fr : enUS,
+  return formatLocalizedDay(onMarketEndDate.value, locale.value, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
   })
 })
+
+const formatYears = (value: unknown) => {
+  const years = Number(value)
+  return Number.isFinite(years)
+    ? t('common.count.years', { count: years }, years)
+    : String(value)
+}
 
 const outOfMarketDuration = computed(() => {
   if (!onMarketEndDate.value) return null
@@ -101,7 +108,7 @@ const outOfMarketDuration = computed(() => {
   const months = differenceInMonths(now, end) % 12
 
   const parts: string[] = []
-  if (years > 0) parts.push(t('common.count.years', { count: years }, years))
+  if (years > 0) parts.push(formatYears(years))
   if (months > 0)
     parts.push(t('common.count.months', { count: months }, months))
 
