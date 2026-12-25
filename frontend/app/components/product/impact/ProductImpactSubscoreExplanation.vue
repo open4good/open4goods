@@ -159,6 +159,7 @@ import { useI18n } from 'vue-i18n'
 import { mdiCheckCircleOutline, mdiChartBellCurve } from '@mdi/js'
 import { impactMethodologyHrefKey } from './impact-types'
 import type { ScoreView } from './impact-types'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
@@ -231,22 +232,9 @@ const resolveReadIndicatorTranslation = (
   return resolveTranslation(`readIndicator.${suffix}`, params)
 }
 
-const normalizedVerticalTitle = computed(() => {
-  const title = props.verticalTitle?.trim()
-  if (!title?.length) {
-    return ''
-  }
-
-  try {
-    return title.toLocaleLowerCase(locale.value)
-  } catch (error) {
-    if (import.meta.dev) {
-      console.warn('Failed to normalize vertical title.', error)
-    }
-
-    return title.toLowerCase()
-  }
-})
+const normalizedVerticalTitle = computed(() =>
+  nameInSentence(props.verticalTitle?.trim() ?? '', locale.value)
+)
 
 const productDisplayName = computed(() => {
   const brand = props.productBrand?.trim()
@@ -278,22 +266,9 @@ const importanceTitle = computed(() =>
 
 const hasImportance = computed(() => importanceDescription.value.length > 0)
 
-const scoreLabelLower = computed(() => {
-  const label = props.score.label ?? ''
-  if (!label.length) {
-    return ''
-  }
-
-  try {
-    return label.toLocaleLowerCase(locale.value)
-  } catch (error) {
-    if (import.meta.dev) {
-      console.warn('Failed to normalize score label casing.', error)
-    }
-
-    return label.toLowerCase()
-  }
-})
+const scoreLabelLower = computed(() =>
+  nameInSentence(props.score.label ?? '', locale.value)
+)
 
 const formatNumber = (
   value: number | null | undefined,

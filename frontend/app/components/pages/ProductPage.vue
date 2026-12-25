@@ -339,6 +339,7 @@ import { useAuth } from '~/composables/useAuth'
 import { useI18n } from 'vue-i18n'
 import { resolveScoreNumericValue } from '~/utils/score-values'
 import { formatBrandModelTitle, humanizeSlug } from '~/utils/_product-title'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { resolveProductTitle } from '~/utils/_product-title-resolver'
 import ProductBuyingGuides from '~/components/product/ProductBuyingGuides.vue'
 import { findProductSubCategory } from '~/utils/_product-sub-category'
@@ -787,22 +788,9 @@ const verticalTitle = computed(() => {
 
   return ''
 })
-const normalizedVerticalTitle = computed(() => {
-  const title = verticalTitle.value
-  if (!title.length) {
-    return ''
-  }
-
-  try {
-    return title.toLocaleLowerCase(locale.value)
-  } catch (error) {
-    if (import.meta.dev) {
-      console.warn('Failed to localize vertical title casing.', error)
-    }
-
-    return title.toLowerCase()
-  }
-})
+const normalizedVerticalTitle = computed(() =>
+  nameInSentence(verticalTitle.value, locale.value)
+)
 
 const handleAlternativesUpdated = (payload: {
   hasAlternatives: boolean

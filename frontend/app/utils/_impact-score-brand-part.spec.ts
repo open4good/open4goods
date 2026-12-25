@@ -104,7 +104,7 @@ describe('formatBrandPartShare', () => {
 })
 
 // French and every catalogue whose parity blocks the merge, so that a new locale
-// without the label fails; a catalogue still in translation (de-AT) is not checked yet.
+// without the label fails; a catalogue still in translation is not checked yet.
 const LOCALES_DIR = resolve(__dirname, '../../i18n/locales')
 const { frontend: MANAGED_LOCALES } = parse(
   readFileSync(

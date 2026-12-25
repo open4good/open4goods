@@ -133,8 +133,8 @@ The locale of a page comes from the same map. `@nuxtjs/i18n` only knows neutral 
 (`fr-fr.edition.invalid`); for each request, `server/plugins/edition-hosts.ts` writes the edition of the host in the
 runtime config of the module, which the browser then reads in the page.
 
-`de-AT` has its routes and is loadable, but its catalogue is still in translation: do not map a public host to it before
-the catalogue is at parity. Until then, a missing text shows its key, never French nor English.
+`de-AT` has its routes and its catalogue is at parity, but its content (step 6 of [Add an edition](#add-an-edition)) is
+not ready: do not map a public host to it yet. A missing text shows its key, never French nor English.
 
 ## Per-host settings
 
@@ -194,7 +194,7 @@ Example: `de-AT` on nudger.at. The order matters: the public host comes last.
 
 - the parity check of [`scripts/translation`](../../scripts/translation/README.md): every catalogue that the app can load
   (it has a `<code>.ts` wrapper) is listed in `managed-locales.yml` and has the keys and the placeholders of `fr-FR`. A
-  catalogue in translation (`de-AT`) is under `frontend_in_translation`: it is counted but does not block;
+  catalogue in translation is under `frontend_in_translation`: it is counted but does not block;
 - [`called-keys.spec.ts`](../i18n/locales/called-keys.spec.ts): the code calls no literal key (`t('a.b')`, `tm('a.b')`,
   `keypath="a.b"`) that `fr-FR` does not have.
 
