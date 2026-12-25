@@ -2453,15 +2453,8 @@
   },
   "compare": {
     "title": "Produktvergleich",
-    "subtitle": "Analysieren Sie Datenblätter, Preise und ImpactScore der ausgewählten Produkte.",
     "hero": {
-      "eyebrow": "Vergleich",
-      "title": "Vergleich: {verticalTitle}",
-      "subtitle": "Analysieren Sie Datenblätter, Preise und ImpactScore der ausgewählten {verticalTitle}.",
-      "backToCategory": "Zurück zur Kategorie {verticalTitle}",
-      "backAria": "Zur Kategorie {verticalTitle} zurückkehren",
-      "backFallback": "Zurück zur Kategorie",
-      "backAriaFallback": "Zur vorherigen Kategorie zurückkehren"
+      "eyebrow": "Vergleich"
     },
     "header": {
       "landmarks": "Orientierung",
@@ -2490,7 +2483,6 @@
       "description": "Verwenden Sie auf den Produkt- oder Kategorieseiten die Schaltfläche „Vergleichen“, um Ihre Tabelle aufzubauen."
     },
     "sections": {
-      "overview": "Überblick",
       "pricing": "Preise",
       "ecological": "ImpactScore",
       "technical": "Technische Merkmale",
@@ -2498,7 +2490,6 @@
       "explicitTitle": "Vergleich von {count} ausgewählten Produkten"
     },
     "a11y": {
-      "featureColumn": "Vergleichskriterien",
       "viewProduct": "Produktseite von {name} ansehen",
       "bestValue": "Bester Wert für dieses Kriterium"
     },
@@ -2525,9 +2516,7 @@
       "incomplete": "{count} Produkt ist nicht verfügbar. Entfernen Sie es oder ändern Sie Ihre Auswahl. | {count} Produkte sind nicht verfügbar. Entfernen Sie sie oder ändern Sie Ihre Auswahl."
     },
     "provenance": {
-      "sourceLabel": "Quelle",
-      "updatedLabel": "Letzte Aktualisierung",
-      "unknown": "Quelle nicht verfügbar"
+      "updatedLabel": "Letzte Aktualisierung"
     }
   },
   "product": {

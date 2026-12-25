@@ -785,10 +785,6 @@ export default defineNuxtConfig({
       // Visitor questions funnel (ADR 0023, GOU-2818). Off by default; NUXT_PUBLIC_QUESTIONS_ENABLED=true
       // on beta only, same switch as front.questions.enabled on front-api.
       questionsEnabled: false,
-      // Comparator of the DA phase 4, lot 6: products header in columns with the merchant links and skeleton of the
-      // server render (6a, GOU-4977), values side by side on a phone (6b, GOU-4981). On by default;
-      // NUXT_PUBLIC_COMPARE_HEADER_V2_ENABLED=false brings the previous page back, until 6c removes both.
-      compareHeaderV2Enabled: true,
       // Category pages, lot 10 (GOU-5101): 10d (GOU-5128) puts the choices of the category at the top of the filters
       // column (« Affiner votre choix »), 10e uses the same flag. Off by default until the last lot, which removes it;
       // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true on beta.
