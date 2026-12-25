@@ -83,6 +83,9 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   default name column, so a feed that already names its offers keeps its names. A row where it is empty keeps a valid
   offer without name: neither `Handle` (the slug of the product page) nor `Metafield: title_tag [multi_line_text_field]`
   is read instead.
+- **Contradicted stock (GOU-5189).** When the first recognised stock column says in stock and another stock column of the
+  same row says out of stock (Boulanger: `availability` 1, `in_stock` 0), the stock state is `UNKNOWN`: the offer is
+  kept, as it may still be ordered, but not announced in stock. The quantity columns do not count in this rule.
 - **Pre-order (GOU-4950).** A true `pre_order` column (`1`, `true`, `yes`), or a delay that says "pré-commande", gives
   the offer the stock state `UNKNOWN`, as a back order does, even with `in_stock` at 1 or a quantity: the offer is kept.
   Its quantity is kept too, and the JSON-LD of the product page reads only the quantity: with one, such an offer is still

@@ -1410,33 +1410,44 @@ public class FeedIndexingWorker implements Runnable {
 	 * Sets the stock availability of the DataFragment: {@code UNKNOWN} when no column gives a recognised value (empty,
 	 * absent or unrecognised), so that an offer is never announced in stock by default (GOU-4896). Such an offer is
 	 * kept: only {@code OUTOFSTOCK} removes one. {@link #setQuantityInStock} then {@link #readPreOrder} may settle it.
+	 * A row whose first recognised column says in stock while another stock column says out of stock contradicts itself:
+	 * its stock is {@code UNKNOWN} too, not {@code OUTOFSTOCK}, as the item may still be ordered (GOU-5189).
 	 *
 	 * @param dataFragment DataFragment to set stock availability
 	 * @param item Map representing a CSV line
 	 * @param config DataSourceProperties for configuration settings
 	 * @param logger Logger for logging information
-	 * @return true when a column gave a recognised value, {@code UNKNOWN} included (back order)
+	 * @return true when a column gave a recognised value, {@code UNKNOWN} included (back order, contradicted stock)
 	 */
 	private boolean setInStock(DataFragment dataFragment, Map<String, String> item, DataSourceProperties config, Logger logger) {
 	    CsvDataSourceProperties csvProperties = config.getCsvDatasource();
 	    dataFragment.setInStock(InStock.UNKNOWN);
-	    for (String inStockColumn : candidateColumns(csvProperties.getInStock(), DEFAULT_IN_STOCK_COLUMNS)) {
-	        String value = getFromCsvRow(item, inStockColumn);
-	        if (StringUtils.isEmpty(value)) {
-	            continue;
-	        }
-	        try {
-				InStock inStock = InStockParser.parse(value);
-				if (inStock != null) {
-					dataFragment.setInStock(inStock);
-					removeFromSource(item, inStockColumn);
-					return true;
-				}
-	        } catch (Exception e) {
-	            logger.info("Cannot parse InStock : {}", e.getMessage());
+	    List<String> inStockColumns = candidateColumns(csvProperties.getInStock(), DEFAULT_IN_STOCK_COLUMNS);
+	    for (String inStockColumn : inStockColumns) {
+	        InStock inStock = readInStock(item, inStockColumn, logger);
+	        if (inStock != null) {
+	            boolean contradicted = inStock == InStock.INSTOCK && inStockColumns.stream()
+	                    .anyMatch(column -> readInStock(item, column, logger) == InStock.OUTOFSTOCK);
+	            dataFragment.setInStock(contradicted ? InStock.UNKNOWN : inStock);
+	            removeFromSource(item, inStockColumn);
+	            return true;
 	        }
 	    }
 	    return false;
+	}
+
+	/** @return the stock given by a column, {@code null} when it is absent, empty or not recognised */
+	private InStock readInStock(Map<String, String> item, String column, Logger logger) {
+	    String value = getFromCsvRow(item, column);
+	    if (StringUtils.isEmpty(value)) {
+	        return null;
+	    }
+	    try {
+	        return InStockParser.parse(value);
+	    } catch (Exception e) {
+	        logger.info("Cannot parse InStock : {}", e.getMessage());
+	        return null;
+	    }
 	}
 
 	/**
