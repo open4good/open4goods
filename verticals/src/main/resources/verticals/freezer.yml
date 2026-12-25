@@ -267,7 +267,8 @@ excludingPatternsFromTitles:
   - '\bARMOIRE (INOX |VITREE )?(REFRIGEREE|POSITIVE|NEGATIVE|VENTILEE|FROIDE|EMBOUTIE)'
   - '\bTABLE (INOX )?(REFRIGEREE|POSITIVE|NEGATIVE|MIXTE)'
   - '\bGN ?[12] ?/ ?[1-9]\b'
-  - '\b600 ?X ?400\b'
+  # Also "600x400mm" and "600 × 400 mm" (GOU-5218).
+  - '\b600 ?[X×] ?400(MM)?\b'
   # A household freezer whose titles mostly say "professionnel" would leave too: none has offers on 2026-12-24.
   - '\b(PROFESSIONNEL(LE)?S?|COMMERCIAL(E|AUX)?)\b'
   - '\bCONGELATEUR DE LABORATOIRE\b'
