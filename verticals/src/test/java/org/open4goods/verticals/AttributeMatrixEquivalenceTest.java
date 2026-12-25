@@ -45,6 +45,10 @@ class AttributeMatrixEquivalenceTest {
 
 	private static final List<String> DEFAULT_PRIORITY = List.of("eprel", "icecat.biz");
 
+	/** Texts by language: the German ones came after the snapshot and change no mechanics (GOU-5198). */
+	private static final List<String> TEXTS = List.of("name", "suffix", "unit", "scoreTitle", "scoreDescription",
+			"scoreUtility");
+
 	private static final ObjectMapper JSON = JsonMapper.builder().build();
 
 	private static SerialisationService serialisationService;
@@ -149,9 +153,17 @@ class AttributeMatrixEquivalenceTest {
 		return strings;
 	}
 
-	/** A copy whose {@code preferredSources} is the effective order: the default one when it is unset. */
+	/**
+	 * A copy whose {@code preferredSources} is the effective order, the default one when it is unset, and without the
+	 * German texts.
+	 */
 	private static JsonNode withEffectiveSources(JsonNode config) {
 		ObjectNode copy = (ObjectNode) config.deepCopy();
+		TEXTS.forEach(field -> {
+			if (copy.get(field) instanceof ObjectNode texts) {
+				texts.remove("de");
+			}
+		});
 		if (!copy.has("preferredSources") || copy.get("preferredSources").isEmpty()) {
 			ArrayNode defaults = copy.putArray("preferredSources");
 			DEFAULT_PRIORITY.forEach(defaults::add);

@@ -1,5 +1,5 @@
 """Tests of the AI translation chain (GOU-4396), with scripted writer and reviewer,
-and of its agents path (GOU-4488)."""
+of its agents path (GOU-4488) and of the YAML of the verticals (GOU-5198)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from unittest import mock
 
 TOOL_DIR = Path(__file__).resolve().parents[1] / "translation"
 sys.path.insert(0, str(TOOL_DIR))
+
+import yaml  # noqa: E402
 
 import parity  # noqa: E402
 import translate  # noqa: E402
@@ -312,6 +314,138 @@ class ListOfObjectsTest(unittest.TestCase):
                                     {"title": "Preis", "rank": 2, "new": None}]},
                          merged["hero"])
         self.assertEqual({}, translate.merge(CARDS, {}, {}))
+
+
+# The YAML of the verticals (GOU-5198): comments, block scalars, a flow mapping, a repeated text, machine leaves.
+TV_YAML = """# Televisions
+id: tv
+i18n:
+  fr:
+    url:
+      prefix: "|| tv | téléviseur ||"  # ASCII
+      attrs:
+        - BRAND
+    verticalHomeUrl: "televiseurs"
+    text: |-
+      Un écran.
+
+      Voir [le guide](/televiseurs/guide).
+
+  # English
+  en:
+    verticalHomeUrl: "tvs"
+subsets:
+  - id: big
+    title: { fr: "Grands écrans" }  # flow
+    url:
+      default: "big"
+      fr: "grands-ecrans"
+  - id: small
+    title:
+      fr: >-
+        Grands
+        écrans
+    url:
+      fr: "petits-ecrans"
+"""
+TV = "verticals/tv.yml:"
+TV_DE = {f"{TV}i18n.url.prefix": "|| fernseher | tv ||", f"{TV}i18n.verticalHomeUrl": "fernseher",
+         f"{TV}i18n.text": "Ein Bildschirm.\n\n" + "Ein langer Satz für die Breite der Zeile. " * 4 + "Ende.",
+         f"{TV}subsets[0].title": "Große Bildschirme", f"{TV}subsets[0].url": "grosse-bildschirme",
+         f"{TV}subsets[1].url": "kleine-bildschirme"}
+
+
+class VerticalsYamlTest(unittest.TestCase):
+    """The texts of the verticals: asked once, written in place, nothing else changed (GOU-5198)."""
+
+    def setUp(self) -> None:
+        parity.yaml_trees.cache_clear()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        resources = self.root / parity.YAML_RESOURCES
+        for directory in ("verticals", "attributes"):
+            (resources / directory).mkdir(parents=True)
+        self.tv = resources / "verticals" / "tv.yml"
+        self.tv.write_text(TV_YAML, encoding="utf-8")
+        (resources / "attributes" / "INDEX.yml").write_text('suffix:\n  fr: ""\n', encoding="utf-8")
+        self.work = self.root / "work"
+        managed = self.root / "managed-locales.yml"
+        managed.write_text("frontend: []\nyaml: []  # comment\n", encoding="utf-8")
+        patch = mock.patch.object(parity, "MANAGED_LOCALES", managed)
+        patch.start()
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(patch.stop)
+        self.managed = managed
+        self.batch = self._prepare()
+
+    def _prepare(self, *extra: str) -> dict:
+        with redirect_stdout(io.StringIO()):
+            translate.main(["--root", str(self.root), "prepare", "--source", "yaml", "--locale", "de-AT",
+                            "--out", str(self.work), *extra])
+        path = self.work / "batch-001.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"texts": {}}
+
+    def _apply(self, draft: dict) -> tuple[int, str]:
+        (self.work / "draft.json").write_text(json.dumps({"texts": draft}), encoding="utf-8")
+        (self.work / "verdict.json").write_text('{"ok": true, "issues": [], "corrected": {}}', encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = translate.main(["--root", str(self.root), "apply", "--batch", str(self.work / "batch-001.json"),
+                                   "--draft", str(self.work / "draft.json"),
+                                   "--verdict", str(self.work / "verdict.json")])
+        return code, out.getvalue()
+
+    def test_prepare_asks_a_repeated_text_once_and_no_machine_leaf(self) -> None:
+        self.assertEqual(list(TV_DE), list(self.batch["texts"]))
+        self.assertEqual(translate.prompts_for("de-AT", "de", "yaml")[0], self.batch["prompt"])
+        self.assertIn("Texts of the verticals", self.batch["prompt"])
+        self.assertEqual({f"{TV}subsets[1].url"}, set(self._prepare("--keys", f"{TV}subsets[1].url")["texts"]))
+
+    def test_apply_only_adds_lines_and_reaches_parity(self) -> None:
+        code, out = self._apply(TV_DE)
+        self.assertEqual(0, code, out)
+        text = self.tv.read_text(encoding="utf-8")
+        flow = '{ fr: "Grands écrans", de: "Große Bildschirme" }'
+        self.assertIn(flow, text)
+        kept = iter(text.replace(flow, '{ fr: "Grands écrans" }').splitlines())
+        self.assertTrue(all(line in kept for line in TV_YAML.splitlines()), "a former line moved or changed")
+        tree = yaml.safe_load(text)
+        self.assertEqual({"url": {"prefix": "|| fernseher | tv ||", "attrs": ["BRAND"]}, "verticalHomeUrl": "fernseher",
+                          "text": TV_DE[f"{TV}i18n.text"]}, tree["i18n"]["de"])
+        self.assertEqual("Große Bildschirme", tree["subsets"][1]["title"]["de"])
+        self.assertEqual([], parity.yaml_gaps(self.root, "de"))
+        self.assertEqual('frontend: []\nyaml: ["de"]  # comment\n', self.managed.read_text(encoding="utf-8"))
+        self.assertEqual({}, self._prepare()["texts"])
+
+    def test_a_new_french_text_completes_the_existing_translation(self) -> None:
+        self._apply(TV_DE)
+        self.tv.write_text(self.tv.read_text(encoding="utf-8").replace(
+            '    verticalHomeUrl: "televiseurs"\n', '    verticalHomeUrl: "televiseurs"\n    title: "Téléviseurs"\n'),
+            encoding="utf-8")
+        parity.yaml_trees.cache_clear()
+        self.assertEqual({f"{TV}i18n.title": "Téléviseurs"}, self._prepare()["texts"])
+        self.assertEqual(0, self._apply({f"{TV}i18n.title": "Fernseher"})[0])
+        german = yaml.safe_load(self.tv.read_text(encoding="utf-8"))["i18n"]["de"]
+        self.assertEqual(("Fernseher", "fernseher"), (german["title"], german["verticalHomeUrl"]))
+
+    def test_a_bad_slug_prefix_or_link_is_refused(self) -> None:
+        for key, text, issue in (
+                ("subsets[0].url", "große-bildschirme", "a slug is made of"),
+                ("i18n.url.prefix", "|| kühlschrank ||", "a URL prefix holds"),
+                ("i18n.text", "Siehe [Ratgeber](/televiseurs/guide).", "links to French pages: /televiseurs/guide"),
+                ("subsets[1].url", "grosse-bildschirme", "slug grosse-bildschirme shared by several pages")):
+            with self.subTest(key=key):
+                code, out = self._apply({**TV_DE, f"{TV}{key}": text})
+                self.assertNotEqual(0, code)
+                self.assertIn(issue, out)
+                self.assertEqual(TV_YAML, self.tv.read_text(encoding="utf-8"))
+
+    def test_a_french_text_changed_since_the_batch_is_refused(self) -> None:
+        self.tv.write_text(TV_YAML.replace("petits-ecrans", "mini-ecrans"), encoding="utf-8")
+        parity.yaml_trees.cache_clear()
+        code, out = self._apply(TV_DE)
+        self.assertEqual(2, code)
+        self.assertIn("French changed since the batch: verticals/tv.yml:subsets[1].url", out)
 
 
 if __name__ == "__main__":
