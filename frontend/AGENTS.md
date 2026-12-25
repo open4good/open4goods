@@ -111,25 +111,21 @@
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
   under the list only when the category has no hub file. A sub-category keeps its description and its card, with
   tighter gaps (`reduced`).
-- Home page v2 (DA phase 4, lots 7a and 7b, GOU-4978, GOU-4982), behind `runtimeConfig.public.homeV2Enabled` (on by
-  default, `NUXT_PUBLIC_HOME_V2_ENABLED=false` brings back the previous page; removed by lot 7c).
+- Home page (DA phase 4, lots 7a to 7c, GOU-4978, GOU-4982, GOU-5267).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)
-  replaces `PwaMobileLanding` and the client-only `HomeHeroSection` at every width: one server render, no display class,
-  no reveal animation. The "Acheter mieux" section then starts in the first screen at 1440 px, where its image is the
-  LCP element: with `v2`, `HomeSolutionSection` shows a capture of a product page
-  (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no price nor merchant
-  in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none` transition,
-  otherwise the image waits for the hydration. Under it, `HomeAssistantSection` renders its title on the server and asks
-  for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters the screen; the
-  place keeps the measured height of the first step at each width, to measure again when that step changes. `in-page`
-  also takes away the height and slide animations between steps, and keeps the former products, greyed, during a new
-  search: what moves more than 500 ms after a click counts in the CLS (GOU-5062, `tests/ci/home-assistant.spec.ts`).
-  `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the former step in the flow for a few
-  frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
-  highlights show once (`#home-promises`), with `v2` (no emoji, texts of `home.promises`). Flag off, the page is the
-  previous one (`pages/index.spec.ts` checks both). A code scanned in the banner runs the search on a small screen
-  (`scan-search-mobile` of `SearchSuggestField`, as the scan button of `PwaMobileLanding`) and opens `/<code>`
-  otherwise.
+  is the same at every width: one server render, no display class, no reveal animation. The "Acheter mieux" section
+  then starts in the first screen at 1440 px, where its image is the LCP element: `HomeSolutionSection` shows a capture
+  of a product page (`public/homepage/gain/nudger-verdict-{light,dark}-{1x,2x}.webp`, one `<img>` in the page theme, no
+  price nor merchant in it) as `eager`, `fetchpriority="high"`, with its size, and its `SectionReveal` takes the `none`
+  transition, otherwise the image waits for the hydration. Under it, `HomeAssistantSection` renders its title on the
+  server and asks for the code of `NudgeToolWizard` (`in-page`: no emoji, categories of the page) once its place enters
+  the screen; the place keeps the measured height of the first step at each width, to measure again when that step
+  changes. `in-page` also takes away the height and slide animations between steps, and keeps the former products,
+  greyed, during a new search: what moves more than 500 ms after a click counts in the CLS (GOU-5062,
+  `tests/ci/home-assistant.spec.ts`). `VWindow` ignores `transition`: set it on `VWindowItem`; `false` still leaves the
+  former step in the flow for a few frames, so `in-page` hides every step but the active one in CSS (GOU-5113). The
+  highlights show once (`#home-promises`, no emoji, texts of `home.promises`). A code scanned in the banner runs the
+  search on a small screen (`scan-search-mobile` of `SearchSuggestField`) and opens `/<code>` otherwise.
 - Search page, lot 5b (GOU-4710). Without result, the h1 reads "Aucun résultat pour" and the query in French guillemets
   (`search.hero.noResultsHeading`), then one tip and `CategoryIllustratedGrid` instead of the icon and the link to the
   categories page; the verticals carry the fields of the grid (`pickSearchVerticalFields`, key

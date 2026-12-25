@@ -4,7 +4,7 @@ Ce document recense l'état actuel des visuels de la page d'accueil et propose u
 
 ## Cartographie rapide
 
-- **Hero** : dégradé de la DA v1 seul (`home-hero--gradient`, `HomeHeroSection.vue`), sans image de fond depuis GOU-4551. L'asset `heroBackground` de `config/theme/assets.ts` ne sert plus qu'à `RoundedCornerCard`.
+- **Bandeau** : dégradé de la DA v1 seul (`HomeBannerSection.vue`), sans image de fond depuis GOU-4551. L'asset `heroBackground` de `config/theme/assets.ts` ne sert plus qu'à `RoundedCornerCard`.
 - **Parallax** : configurations gérées par `useThemedParallaxBackgrounds` (placeholders par défaut dans `app/assets/themes/common/parallax/parallax-placeholder.svg`).
 - **Aplats** : `/app/public/images/home/parallax-aplats.svg` utilisé via `ParallaxSection` (`enableAplats`).
 - **Composants** : `HomeSolutionSection.vue` et `HomeFeaturesSection.vue` sont désormais agnostiques du background (parallax géré par `app/pages/index.vue`).

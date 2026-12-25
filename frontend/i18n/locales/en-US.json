@@ -124,40 +124,13 @@
       "imageAlt": "Illustration of the Nudger dashboard showing impact scores and price comparisons."
     },
     "hero": {
-      "eyebrow": "Compare price and Impact Score",
       "title": "Buy better. Spend smarter.",
-      "animatedSubtitle": "",
-      "titleSubtitle": [
-        "The comparator that rates the environmental impact of appliances and tech"
-      ],
-      "subtitles": [
-        "Save time, stay true to your values. Compare effortlessly, choose freely.",
-        "Compare prices and Impact Scores in one place.",
-        "Find products that match your needs faster, with transparent data."
-      ],
       "impactHighlight": {
-        "lead": "Spot the best-ranked products in their category on the Impact Score.",
         "link": "Environmental rating",
         "forProducts": "for",
         "inCategories": "products in",
         "categories": "categories"
       },
-      "priceHighlight": {
-        "lead": "No price traps.",
-        "merchants": "merchants. Buy at the right time with the new and used price history of",
-        "products": "products."
-      },
-      "ethicsHighlight": {
-        "lead": "Independent. Open. Transparent",
-        "origin": "Hosted in Europe, made in France",
-        "millions": "M products in",
-        "openData": "open data.",
-        "also": "Nudger is also",
-        "openSource": "open source",
-        "privacy": "and never sells personal data."
-      },
-      "iconAlt": "Nudger PWA launcher icon",
-      "imageAlt": "Illustration of the Nudger comparison experience with product cards and impact charts.",
       "search": {
         "label": "Search for a product",
         "placeholder": "Search a product (e.g. television, smartphone...)",
@@ -167,66 +140,7 @@
           "Electric bike",
           "4K television"
         ]
-      },
-      "highlights": {
-        "impact": {
-          "title": "🌿 ImpactScore: guiding your purchases",
-          "subtitle": "Spot the products with the best Impact Score in their category"
-        },
-        "price": {
-          "title": "💰 Price comparison",
-          "subtitle": "One of the best price comparison tools"
-        },
-        "ethics": {
-          "title": "🇫🇷 Open & ethical",
-          "subtitle": "Independent. Open. Transparent."
-        }
-      },
-      "highlightsCompact": [
-        {
-          "title": "🌿 ImpactScore",
-          "segments": [
-            {
-              "text": "A score out of 20, published methodology."
-            }
-          ]
-        },
-        {
-          "title": "🫰 Fair prices",
-          "segments": [
-            {
-              "text": "Best offers and price history at the right time."
-            }
-          ]
-        },
-        {
-          "title": "🇫🇷 Open & ethical",
-          "segments": [
-            {
-              "text": "Independent, open source, open data."
-            }
-          ]
-        }
-      ],
-      "example": {
-        "title": "Example?",
-        "description": "Discover a random product to explore our catalog.",
-        "cta": "View this product"
-      },
-      "agent": {
-        "title": "Any questions?",
-        "subtitle": "Ask your question to our expert AI agent Nudger."
-      },
-      "context": {
-        "cornerLabel": "Impact digest",
-        "cornerTooltip": "Key highlights from Nudger's methodology",
-        "ariaLabel": "Hero context card summarising Nudger's promise"
-      },
-      "highlightsScrollCta": "Scroll to the promises: {title}",
-      "categoryBadges": {
-        "viewAll": "All categories"
-      },
-      "scrollToContent": "Scroll to content"
+      }
     },
     "banner": {
       "subtitle": "The comparator that rates the environmental impact of appliances and tech.",
@@ -288,24 +202,17 @@
       }
     },
     "solution": {
-      "title": "Buy better, without paying more",
       "description": "Nudger combines published impact data, technical data and prices to simplify every decision.",
       "benefits": {
         "time": {
-          "title": "Save time",
-          "description": "We analyse the data for you."
+          "title": "Save time"
         },
         "savings": {
           "title": "Save money",
           "description": "Price comparison built in."
         },
         "planet": {
-          "title": "Shop better",
-          "description": "Spot the best-ranked products in their category on the Impact Score."
-        },
-        "trust": {
-          "title": "Trustworthy",
-          "description": "Open data, independent recommendations."
+          "title": "Shop better"
         }
       },
       "v2": {
@@ -1102,10 +1009,6 @@
     },
     "errors": {
       "clientToast": "Something went wrong. Please try again or reload the page."
-    },
-    "navigation": {
-      "previous": "Previous",
-      "next": "Next"
     },
     "imageUnavailable": "Image not available"
   },
@@ -3896,66 +3799,10 @@
       "dismiss": "Dismiss"
     },
     "landing": {
-      "hero": {
-        "eyebrow": "PWA",
-        "title": "Your eco-companion, right on mobile",
-        "subtitle": "Scan, compare, and nudge in a few taps. Designed for quick, on-the-go decisions.",
-        "meta": {
-          "title": "Nudger - Mobile impact companion",
-          "description": "Experience Nudger as a mobile-first PWA: scan barcodes, launch the AI wizard, and share eco-guides instantly.",
-          "imageAlt": "Mobile view of Nudger with quick actions and barcode scanner."
-        }
-      },
       "search": {
-        "title": "Quick search",
         "label": "Search a product",
         "placeholder": "Type a brand or product name",
-        "cta": "Search now",
         "ariaLabel": "Search for a product on Nudger"
-      },
-      "actions": {
-        "scan": {
-          "title": "Scan barcode",
-          "description": "Use your camera to get instant impact and price insights.",
-          "helper": "Align the barcode inside the frame to decode instantly.",
-          "loading": "Starting scanner...",
-          "error": "Scanner unavailable. Try again or search manually.",
-          "badge": "Live"
-        },
-        "wizard": {
-          "title": "AI wizard",
-          "description": "Answer a few questions and get product picks that match your needs.",
-          "badge": "New"
-        },
-        "search": {
-          "title": "Search",
-          "description": "Browse products with the full Nudger database.",
-          "badge": "Quick"
-        },
-        "share": {
-          "title": "Share with your manager",
-          "description": "Show teammates how Nudger reacts instantly on product pages.",
-          "badge": "Demo"
-        }
-      },
-      "share": {
-        "title": "Share Nudger as a pro tip",
-        "description": "Send a screenshot or link from your product page: the manager sees the impact feedback instantly.",
-        "cta": "See how it looks",
-        "modalTitle": "Show the eco-guide in action",
-        "preview": {
-          "title": "Nudger eco-guide",
-          "description": "Real-time nudges appear when sharing a commercial page with Nudger enabled.",
-          "tags": {
-            "impact": "Impact score",
-            "feedback": "Instant feedback",
-            "ecoGuide": "Eco guide"
-          }
-        },
-        "note": "No data is shared without your action. It is a visual preview to explain the experience."
-      },
-      "actionBar": {
-        "ariaLabel": "Mobile quick actions"
       }
     }
   },

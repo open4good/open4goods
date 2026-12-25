@@ -6,17 +6,17 @@ This document provides a comprehensive overview of how page headers are handling
 
 Multiple header implementations exist to suit different page designs. The Generic `PageHeader` is the standard for content-heavy pages, while specialized heroes are used for Marketing/Landing pages.
 
-| Page Route      | Component Used    | Description                                                         |
-| :-------------- | :---------------- | :------------------------------------------------------------------ |
-| `/partners`     | `PageHeader`      | Generic header with title/subtitle.                                 |
-| `/team`         | `PageHeader`      | Generic header with title/subtitle.                                 |
-| `/impact-score` | `PageHeader`      | Generic header with title/subtitle.                                 |
-| `/opensource`   | `PageHeader`      | Generic header with title/subtitle.                                 |
-| `/contact`      | `ContactHero`     | Specialized hero with highlights and contact channels.              |
-| `/releases`     | `OpendataHero`    | Specialized hero with "latest release" badge and education card.    |
-| `/opendata/*`   | `OpendataHero`    | Shared hero logic for open data pages (presumed).                   |
-| `/blog`         | `TheArticles.vue` | Embedded custom hero section (HTML/CSS in component).               |
-| `/` (Home)      | `HomeHero`        | Full-screen hero with nudge wizard (not listed above but distinct). |
+| Page Route      | Component Used      | Description                                                           |
+| :-------------- | :------------------ | :-------------------------------------------------------------------- |
+| `/partners`     | `PageHeader`        | Generic header with title/subtitle.                                   |
+| `/team`         | `PageHeader`        | Generic header with title/subtitle.                                   |
+| `/impact-score` | `PageHeader`        | Generic header with title/subtitle.                                   |
+| `/opensource`   | `PageHeader`        | Generic header with title/subtitle.                                   |
+| `/contact`      | `ContactHero`       | Specialized hero with highlights and contact channels.                |
+| `/releases`     | `OpendataHero`      | Specialized hero with "latest release" badge and education card.      |
+| `/opendata/*`   | `OpendataHero`      | Shared hero logic for open data pages (presumed).                     |
+| `/blog`         | `TheArticles.vue`   | Embedded custom hero section (HTML/CSS in component).                 |
+| `/` (Home)      | `HomeBannerSection` | Slogan, search and illustrated categories, one render at every width. |
 
 ## internal: PageHeader Component
 

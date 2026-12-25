@@ -124,39 +124,13 @@
       "imageAlt": "Illustration du tableau de bord Nudger présentant des scores d'impact et des prix."
     },
     "hero": {
-      "eyebrow": "Comparez le prix et l'Impact Score",
       "title": "Acheter mieux. Sans dépenser plus.",
-      "animatedSubtitle": "",
-      "titleSubtitle": [
-        "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech"
-      ],
-      "subtitles": [
-        "Gagnez du temps. Choisissez librement.",
-        "Comparez les prix et l'Impact Score en un seul endroit.",
-        "Trouvez rapidement des produits alignés avec vos valeurs, grâce à des données transparentes."
-      ],
       "impactHighlight": {
-        "lead": "Repérez les produits les mieux classés à l'Impact Score de leur catégorie.",
         "link": "Note environnementale",
         "forProducts": "pour",
         "inCategories": "produits dans",
         "categories": "catégories"
       },
-      "priceHighlight": {
-        "lead": "Sans se faire avoir sur les prix !",
-        "merchants": "commerçants. Achetez au meilleur moment avec l'historique neuf et occasion pour",
-        "products": "produits."
-      },
-      "ethicsHighlight": {
-        "lead": "Indépendant. Ouvert. Transparent",
-        "origin": "Hébergé en Europe, Made in France",
-        "millions": "M de produits en",
-        "openData": "données ouvertes.",
-        "also": "Nudger est aussi",
-        "openSource": "open source",
-        "privacy": "et ne revend aucune donnée personnelle."
-      },
-      "iconAlt": "Icône du lanceur de l'application Nudger",
       "search": {
         "label": "Rechercher un produit",
         "placeholders": [
@@ -166,67 +140,7 @@
           "Téléviseur 4K"
         ],
         "placeholder": "Smartphone reconditionné"
-      },
-      "imageAlt": "Illustration du comparateur Nudger affichant des cartes produits et des graphiques d'impact.",
-      "highlights": {
-        "impact": {
-          "title": "🌿 ImpactScore : guider vos achats",
-          "subtitle": "Repérez les produits les mieux classés à l'Impact Score de leur catégorie"
-        },
-        "price": {
-          "title": "💰 Comparateur de prix",
-          "subtitle": "Un des meilleurs comparateurs"
-        },
-        "ethics": {
-          "title": "🇫🇷 Ouvert & éthique",
-          "subtitle": "Indépendant. Ouvert. Transparent."
-        }
-      },
-      "highlightsCompact": [
-        {
-          "title": "🌿 ImpactScore",
-          "segments": [
-            {
-              "text": "Une note sur 20, méthode publiée."
-            }
-          ]
-        },
-        {
-          "title": "🫰 Prix justes",
-          "segments": [
-            {
-              "text": "Les meilleures offres et l'historique au bon moment."
-            }
-          ]
-        },
-        {
-          "title": "🇫🇷 Ouvert & éthique",
-          "segments": [
-            {
-              "text": "Indépendant, open source et données ouvertes."
-            }
-          ]
-        }
-      ],
-      "example": {
-        "title": "Exemple ?",
-        "description": "Découvrez un produit au hasard pour explorer notre catalogue.",
-        "cta": "Voir ce produit"
-      },
-      "agent": {
-        "title": "Une question ?",
-        "subtitle": "Posez votre question à notre agent IA expert Nudger."
-      },
-      "context": {
-        "cornerLabel": "Résumé impact",
-        "cornerTooltip": "Les points forts de la méthodologie Nudger",
-        "ariaLabel": "Carte contexte du héros présentant la promesse Nudger"
-      },
-      "highlightsScrollCta": "Faire défiler vers les promesses : {title}",
-      "categoryBadges": {
-        "viewAll": "Toutes les Catégories"
-      },
-      "scrollToContent": "Aller au contenu"
+      }
     },
     "banner": {
       "subtitle": "Le comparateur qui note l'impact environnemental de l'électroménager et de la tech.",
@@ -288,24 +202,17 @@
       }
     },
     "solution": {
-      "title": "Acheter mieux, sans payer plus cher",
       "description": "Nudger analyse les données techniques, les données d'impact publiées et les prix pour simplifier vos achats.",
       "benefits": {
         "time": {
-          "title": "Gagner du temps",
-          "description": "On analyse pour vous."
+          "title": "Gagner du temps"
         },
         "savings": {
           "title": "Économiser",
           "description": "Comparateur de prix intégré."
         },
         "planet": {
-          "title": "Consommer mieux",
-          "description": "Repérez les produits les mieux classés à l'Impact Score de leur catégorie."
-        },
-        "trust": {
-          "title": "Ethique",
-          "description": "Données ouvertes, comparateur indépendant"
+          "title": "Consommer mieux"
         }
       },
       "v2": {
@@ -1098,10 +1005,6 @@
     },
     "errors": {
       "clientToast": "Une erreur est survenue. Merci de réessayer ou de recharger la page."
-    },
-    "navigation": {
-      "previous": "Précédent",
-      "next": "Suivant"
     },
     "count": {
       "years": "{count} an | {count} ans",
@@ -3896,66 +3799,10 @@
       "dismiss": "Fermer"
     },
     "landing": {
-      "hero": {
-        "eyebrow": "PWA",
-        "title": "Votre compagnon éco sur mobile",
-        "subtitle": "Scannez, comparez et trouvez les meilleurs produits en quelques gestes.",
-        "meta": {
-          "title": "Nudger - Compagnon mobile de l'impact",
-          "description": "Découvrez Nudger en version mobile-first : scanner de codes-barres, assistant IA et partage d'éco-guides.",
-          "imageAlt": "Vue mobile de Nudger avec actions rapides et scanner de code-barres."
-        }
-      },
       "search": {
-        "title": "Recherche rapide",
         "label": "Rechercher un produit",
         "placeholder": "Tapez une marque ou un produit",
-        "cta": "Rechercher",
         "ariaLabel": "Rechercher un produit dans Nudger"
-      },
-      "actions": {
-        "scan": {
-          "title": "Scanner",
-          "description": "Utilisez votre caméra pour obtenir instantanément impact et prix.",
-          "helper": "Alignez le code-barres dans le cadre pour un décodage immédiat.",
-          "loading": "Démarrage du scanner...",
-          "error": "Scanner indisponible. Réessayez ou lancez une recherche.",
-          "badge": "Live"
-        },
-        "wizard": {
-          "title": "Assistant",
-          "description": "Quelques questions pour trouver les produits qui correspondent à votre besoin.",
-          "badge": "Nouveau"
-        },
-        "search": {
-          "title": "Rechercher",
-          "description": "Parcourir les produits dans toute la base Nudger.",
-          "badge": "Rapide"
-        },
-        "share": {
-          "title": "Partager au manager",
-          "description": "Montrez comment Nudger réagit instantanément sur les pages produits.",
-          "badge": "Démo"
-        }
-      },
-      "share": {
-        "title": "Partager Nudger comme astuce",
-        "description": "Envoyez une capture ou un lien depuis votre page produit : le manager voit immédiatement le retour Nudger.",
-        "cta": "Voir le rendu",
-        "modalTitle": "Montrer l'éco-guide en action",
-        "preview": {
-          "title": "Éco-guide Nudger",
-          "description": "Les nudges apparaissent en temps réel quand on partage une page commerciale avec Nudger activé.",
-          "tags": {
-            "impact": "Score d'impact",
-            "feedback": "Retour instantané",
-            "ecoGuide": "Éco-guide"
-          }
-        },
-        "note": "Aucune donnée n'est partagée sans action explicite. C'est une prévisualisation pour expliquer l'expérience."
-      },
-      "actionBar": {
-        "ariaLabel": "Actions rapides mobiles"
       }
     }
   },

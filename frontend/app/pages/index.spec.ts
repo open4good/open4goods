@@ -7,161 +7,27 @@ import {
   vi,
   beforeEach,
   afterAll,
-  afterEach,
 } from 'vitest'
 import { defineComponent, h, ref, computed } from 'vue'
-import { useRuntimeConfig } from '#imports'
 import enUS from '../../i18n/locales/en-US.json'
 import frFR from '../../i18n/locales/fr-FR.json'
 
 const messages: Record<string, unknown> = {
   'home.hero.search.label': 'Search for a product',
   'home.hero.search.placeholder': 'Search a product',
-  'home.hero.search.ariaLabel': 'Search input',
-  'home.hero.search.helper': '50M references',
-  'home.hero.search.helpers': [
-    {
-      icon: '🌿',
-      label: 'Impact Score: a unique ecological and environmental assessment',
-      segments: [
-        { text: 'Impact Score: a' },
-        {
-          text: 'unique ecological and environmental assessment',
-          to: '/impact-score',
-        },
-      ],
-    },
-    {
-      icon: '🏷️',
-      label:
-        '100% independent, open-source, and {millions}+ open-data products',
-      segments: [
-        { text: '100% independent, open-source, and' },
-        { text: '{millions}+ open-data products' },
-      ],
-    },
-    {
-      icon: '🛡️',
-      label: 'Independent & open',
-      segments: [{ text: 'Independent & open' }],
-    },
-    {
-      icon: '⚡',
-      label: '50M references',
-      segments: [{ text: '50M references' }],
-    },
-  ],
-  'home.hero.highlights': [
-    {
-      title: '🌿 ImpactScore: guiding your purchases',
-      segments: [
-        {
-          text: 'Buy less harmful for the planet, thanks to our',
-        },
-        {
-          text: 'environmental assessment',
-          to: '/impact-score',
-        },
-        {
-          text: 'covering',
-        },
-        {
-          text: '{impactScoreProducts}',
-          to: '/impact-score',
-        },
-        {
-          text: 'products across',
-        },
-        {
-          text: '{impactScoreCategories} categories',
-          to: '/categories',
-        },
-      ],
-    },
-    {
-      title: '🇫🇷 Open & ethical',
-      segments: [
-        {
-          text: '100% independent. Made in France,',
-          icon: 'breton-flag',
-          iconPosition: 'after',
-        },
-        {
-          text: 'hosted in Europe. Over',
-        },
-        {
-          text: '{millions}M',
-          to: '/opendata',
-        },
-        {
-          text: 'products in',
-        },
-        {
-          text: 'open data.',
-          to: '/opendata',
-        },
-        {
-          text: 'Nudger is also',
-        },
-        {
-          text: 'open source',
-          to: '/opensource',
-        },
-        {
-          text: 'and never sells personal data.',
-        },
-      ],
-    },
-    {
-      title: 'Price comparison',
-      segments: [
-        {
-          text: 'Avoid price traps with the best offers from',
-        },
-        {
-          text: '{partnersLink}',
-          to: '/partners',
-        },
-        {
-          text: 'merchants. Buy at the right time with new and used price history for',
-        },
-        {
-          text: '{priceHistoryProducts}',
-          to: '/categories',
-        },
-        {
-          text: 'products.',
-        },
-      ],
-    },
-  ],
-  'home.hero.search.partnerLinkLabel':
-    '{formattedCount} partner | {formattedCount} partners',
-  'home.hero.search.partnerLinkFallback': 'our partners',
-  'home.hero.eyebrow': 'Responsible shopping',
   'home.hero.title': 'Nudger: The eco-friendly comparator',
-  'home.hero.titleSubtitle': ['Buy better. Spend smarter.'],
-
-  'home.hero.imageAlt': 'Hero illustration',
   'home.problems.title': 'Too many labels, not enough clarity?',
   'home.problems.items.labelsOverload':
     'Lost in the jungle of labels? Hard to truly compare.',
   'home.problems.items.budgetVsEcology':
     'Ecology versus budget? Tired of choosing between the two.',
   'home.problems.items.tooManyTabs': 'Eight tabs open? One place is enough.',
-  'home.solution.title': 'Responsible shopping, minus the headache',
   'home.solution.description':
     'Nudger combines environmental, technical and pricing insights to simplify every decision.',
   'home.solution.benefits.time.title': 'Save time',
-  'home.solution.benefits.time.description': 'We analyse the data for you.',
   'home.solution.benefits.savings.title': 'Save money',
   'home.solution.benefits.savings.description': 'Price comparison built in.',
   'home.solution.benefits.planet.title': 'Shop better',
-  'home.solution.benefits.planet.description':
-    'Spot the most responsible products.',
-  'home.solution.benefits.trust.title': 'Trustworthy',
-  'home.solution.benefits.trust.description':
-    'Open data, independent recommendations.',
   'home.features.title': 'Key features',
   'home.features.subtitle': 'See what Nudger puts at your fingertips.',
   'home.features.cards.impactScore.title': 'AI Impact Score',
@@ -595,24 +461,6 @@ const HomeBlogCarouselStub = defineComponent({
   },
 })
 
-const HomeHeroSectionStub = defineComponent({
-  name: 'HomeHeroSectionStub',
-  setup() {
-    const subtitle =
-      (messages['home.hero.titleSubtitle'] as string[] | undefined)?.[0] ?? ''
-
-    return () =>
-      h('section', { class: 'home-hero' }, [
-        h(
-          'h1',
-          { class: 'home-hero__title' },
-          messages['home.hero.title'] as string
-        ),
-        h('span', { class: 'home-hero__title-subtitle' }, subtitle),
-      ])
-  },
-})
-
 const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
   const component = (await import('./index.vue')).default
   return mountSuspended(component, {
@@ -638,7 +486,6 @@ const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
         VExpansionPanelText: simpleStub('div'),
         NuxtLink: NuxtLinkStub,
         HomeBlogCarousel: HomeBlogCarouselStub,
-        HomeHeroSection: HomeHeroSectionStub,
         HomeCrawlLinksSection: true,
         ...stubs,
       },
@@ -646,13 +493,9 @@ const mountHomePage = async (stubs: Record<string, boolean> = {}) => {
   })
 }
 
+const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+
 describe('Home page', () => {
-  let defaultHomeV2Enabled: unknown
-
-  beforeAll(() => {
-    defaultHomeV2Enabled = useRuntimeConfig().public.homeV2Enabled
-  })
-
   beforeEach(() => {
     routerPush.mockReset()
     routerReplace.mockReset()
@@ -662,52 +505,10 @@ describe('Home page', () => {
     fetchCategoriesMock.mockClear()
     fetchArticlesMock.mockClear()
     smAndDownMock.value = false
-    // The current page; the tests of the v2 turn it on.
-    useRuntimeConfig().public.homeV2Enabled = false
   })
 
   afterAll(() => {
     vi.unstubAllGlobals()
-  })
-
-  it('renders the hero title and subtitle', async () => {
-    const wrapper = await mountHomePage()
-
-    const heroTitle = wrapper.find('.home-hero__title')
-    const heroSubtitle = wrapper.find('.home-hero__title-subtitle')
-
-    expect(heroTitle.exists()).toBe(true)
-    expect(heroTitle.text()).toBe(messages['home.hero.title'])
-    expect(heroSubtitle.text()).toBe(
-      (messages['home.hero.titleSubtitle'] as string[])[0]
-    )
-  })
-
-  // GOU-2458: the layout must not depend on the User-Agent, or hydration
-  // swaps the structure when the viewport disagrees with it (CLS 1.77).
-  it('switches the mobile landing and the desktop hero by CSS only', async () => {
-    const wrapper = await mountHomePage()
-
-    const desktopHero = wrapper.find('.home-page__desktop-hero')
-    expect(desktopHero.exists()).toBe(true)
-    expect(desktopHero.classes()).toEqual(
-      expect.arrayContaining(['d-none', 'd-md-block'])
-    )
-    expect(desktopHero.find('.home-hero').exists()).toBe(true)
-    // Already `display: none` on desktop, dropped after hydration.
-    expect(wrapper.find('.pwa-landing').exists()).toBe(false)
-  })
-
-  it('renders the mobile landing, hidden from md up, on small screens', async () => {
-    smAndDownMock.value = true
-
-    const wrapper = await mountHomePage()
-
-    const landing = wrapper.find('.pwa-landing')
-    expect(landing.exists()).toBe(true)
-    expect(landing.classes()).toContain('d-md-none')
-    expect(wrapper.find('.home-page__desktop-hero').exists()).toBe(true)
-    expect(wrapper.find('.home-hero').exists()).toBe(false)
   })
 
   it.each([false, true])(
@@ -721,185 +522,123 @@ describe('Home page', () => {
     }
   )
 
-  // DA phase 4, lot 7a (GOU-4978).
-  describe('homeV2Enabled', () => {
-    const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
-
-    afterEach(() => {
-      useRuntimeConfig().public.homeV2Enabled = false
-    })
-
-    it('is on by default', () => {
-      expect(defaultHomeV2Enabled).toBe(true)
-    })
-
-    it('off: current page, without banner nor assistant section, photo and highlights unchanged', async () => {
-      smAndDownMock.value = true
+  it.each([false, true])(
+    'shows one banner with the categories (small screen: %s)',
+    async smallScreen => {
+      smAndDownMock.value = smallScreen
 
       const wrapper = await mountHomePage()
 
-      expect(wrapper.find('.home-banner').exists()).toBe(false)
-      expect(wrapper.find('#home-assistant').exists()).toBe(false)
-      expect(wrapper.find('.home-page').classes()).toEqual(['home-page'])
-      expect(wrapper.find('.pwa-landing').exists()).toBe(true)
-      expect(wrapper.find('.home-page__desktop-hero').exists()).toBe(true)
-      expect(wrapper.find('.home-solution__image').attributes('loading')).toBe(
-        'lazy'
-      )
+      const banner = wrapper.find('.home-banner')
+      expect(banner.exists()).toBe(true)
+      expect(wrapper.findAll('h1')).toHaveLength(1)
+      expect(banner.find('h1').text()).toBe(messages['home.hero.title'])
       expect(
-        wrapper
-          .findAll('.home-hero-highlights__title')
-          .map(title => title.text())
-      ).toEqual([
-        'home.hero.highlights.impact.title',
-        'home.hero.highlights.price.title',
-        'home.hero.highlights.ethics.title',
-      ])
-      expect(wrapper.find('.home-hero-highlights').text()).toContain(
-        'home.hero.priceHighlight.lead'
-      )
-    })
+        banner
+          .findAll('.category-illustrated-grid a')
+          .map(link => link.attributes('href'))
+      ).toEqual(['/electronics', '/appliances'])
 
-    it.each([false, true])(
-      'shows one banner instead of the landing, the hero and the assistant (small screen: %s)',
-      async smallScreen => {
-        useRuntimeConfig().public.homeV2Enabled = true
-        smAndDownMock.value = smallScreen
+      expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
+    }
+  )
 
-        const wrapper = await mountHomePage()
+  it('shows the image of the first section from the server render, with priority', async () => {
+    const wrapper = await mountHomePage()
 
-        const banner = wrapper.find('.home-banner')
-        expect(banner.exists()).toBe(true)
-        expect(wrapper.findAll('h1')).toHaveLength(1)
-        expect(banner.find('h1').text()).toBe(messages['home.hero.title'])
-        expect(
-          banner
-            .findAll('.category-illustrated-grid a')
-            .map(link => link.attributes('href'))
-        ).toEqual(['/electronics', '/appliances'])
-
-        expect(wrapper.find('.pwa-landing').exists()).toBe(false)
-        expect(wrapper.find('.home-page__desktop-hero').exists()).toBe(false)
-        expect(wrapper.find('.home-hero').exists()).toBe(false)
-        expect(wrapper.find('.category-badges-row').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="pwa-open-wizard"]').exists()).toBe(
-          false
-        )
-        expect(wrapper.findAll('home-crawl-links-section-stub')).toHaveLength(1)
-      }
-    )
-
-    it('shows the image of the first section from the server render, with priority', async () => {
-      useRuntimeConfig().public.homeV2Enabled = true
-
-      const wrapper = await mountHomePage()
-
-      expect(wrapper.find('.home-solution__image').exists()).toBe(false)
-      const image = wrapper.find('.home-solution__capture')
-      expect(image.attributes('loading')).toBe('eager')
-      expect(image.attributes('fetchpriority')).toBe('high')
-      expect(wrapper.find('#home-essentials').html()).not.toContain(
-        'section-reveal__content--hidden'
-      )
-    })
-
-    it('shows the highlights once, under titles without emoji in both languages', async () => {
-      useRuntimeConfig().public.homeV2Enabled = true
-
-      const wrapper = await mountHomePage()
-
-      expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(1)
-      expect(
-        wrapper
-          .findAll('.home-hero-highlights__title')
-          .map(title => title.text())
-      ).toEqual([
-        'home.promises.titles.impact',
-        'home.promises.titles.price',
-        'home.promises.titles.ethics',
-      ])
-      const highlights = wrapper.find('.home-hero-highlights').text()
-      expect(highlights).toContain('home.promises.price.merchants')
-      expect(highlights).toContain('home.promises.ethics.origin')
-      expect(highlights).not.toContain('home.hero.priceHighlight')
-      expect(highlights).not.toContain('home.hero.ethicsHighlight')
-
-      const textsOf = (node: object): string[] =>
-        Object.values(node).flatMap(value =>
-          typeof value === 'string' ? [value] : textsOf(value)
-        )
-      const [frTexts, enTexts] = [frFR, enUS].map(({ home }) =>
-        textsOf([
-          home.banner,
-          home.promises.titles,
-          home.promises.impact,
-          home.promises.price,
-          home.promises.ethics,
-          home.assistant,
-          home.solution.v2,
-        ])
-      )
-      expect(enTexts).toHaveLength(frTexts!.length)
-      for (const text of [...frTexts!, ...enTexts!]) {
-        expect(text).toBeTruthy()
-        expect(text).not.toMatch(EMOJI)
-      }
-    })
-
-    // Its code and its request wait for the visitor: nothing in the server HTML nor before its place is on screen.
-    it('gives the assistant its own section, under its title, loaded once reached', async () => {
-      useRuntimeConfig().public.homeV2Enabled = true
-
-      const wrapper = await mountHomePage()
-
-      const section = wrapper.find('#home-assistant')
-      expect(section.find('h2').text()).toBe('home.assistant.title')
-      expect(section.find('.home-assistant__holder').exists()).toBe(true)
-      expect(wrapper.findComponent({ name: 'NudgeToolWizard' }).exists()).toBe(
-        false
-      )
-      const order = wrapper
-        .findAll('#home-essentials, #home-assistant, #home-promises')
-        .map(element => element.attributes('id'))
-      expect(order).toEqual([
-        'home-essentials',
-        'home-assistant',
-        'home-promises',
-      ])
-    })
-
-    it('searches from the banner', async () => {
-      useRuntimeConfig().public.homeV2Enabled = true
-
-      const wrapper = await mountHomePage()
-
-      await wrapper.find('.home-banner input').setValue('four')
-      await wrapper.find('.home-banner form').trigger('submit')
-      expect(routerPush).toHaveBeenCalledWith('/localized/search?q=four')
-    })
-
-    // The real field: a code read on a small screen searches, as the scan button of the mobile landing does.
-    it.each([
-      { smallScreen: true, target: '/localized/search?q=4006381333931' },
-      { smallScreen: false, target: '/4006381333931' },
-    ])(
-      'opens $target for a scanned code (small screen: $smallScreen)',
-      async ({ smallScreen, target }) => {
-        useRuntimeConfig().public.homeV2Enabled = true
-        smAndDownMock.value = smallScreen
-
-        const wrapper = await mountHomePage({ SearchSuggestField: false })
-        const field = wrapper
-          .findComponent({ name: 'HomeBannerSection' })
-          .findComponent({ name: 'SearchSuggestField' })
-        ;(
-          field.vm as unknown as { handleScannerDecode: (code: string) => void }
-        ).handleScannerDecode('4006381333931')
-
-        expect(routerPush.mock.calls).toEqual([[target]])
-      }
+    const image = wrapper.find('.home-solution__capture')
+    expect(image.attributes('loading')).toBe('eager')
+    expect(image.attributes('fetchpriority')).toBe('high')
+    expect(wrapper.find('#home-essentials').html()).not.toContain(
+      'section-reveal__content--hidden'
     )
   })
+
+  it('shows the highlights once, under titles without emoji in both languages', async () => {
+    const wrapper = await mountHomePage()
+
+    expect(wrapper.findAll('.home-hero-highlights')).toHaveLength(1)
+    expect(
+      wrapper.findAll('.home-hero-highlights__title').map(title => title.text())
+    ).toEqual([
+      'home.promises.titles.impact',
+      'home.promises.titles.price',
+      'home.promises.titles.ethics',
+    ])
+    const highlights = wrapper.find('.home-hero-highlights').text()
+    expect(highlights).toContain('home.promises.price.merchants')
+    expect(highlights).toContain('home.promises.ethics.origin')
+
+    const textsOf = (node: object): string[] =>
+      Object.values(node).flatMap(value =>
+        typeof value === 'string' ? [value] : textsOf(value)
+      )
+    const [frTexts, enTexts] = [frFR, enUS].map(({ home }) =>
+      textsOf([
+        home.banner,
+        home.promises.titles,
+        home.promises.impact,
+        home.promises.price,
+        home.promises.ethics,
+        home.assistant,
+        home.solution.v2,
+      ])
+    )
+    expect(enTexts).toHaveLength(frTexts!.length)
+    for (const text of [...frTexts!, ...enTexts!]) {
+      expect(text).toBeTruthy()
+      expect(text).not.toMatch(EMOJI)
+    }
+  })
+
+  // Its code and its request wait for the visitor: nothing in the server HTML nor before its place is on screen.
+  it('gives the assistant its own section, under its title, loaded once reached', async () => {
+    const wrapper = await mountHomePage()
+
+    const section = wrapper.find('#home-assistant')
+    expect(section.find('h2').text()).toBe('home.assistant.title')
+    expect(section.find('.home-assistant__holder').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'NudgeToolWizard' }).exists()).toBe(
+      false
+    )
+    const order = wrapper
+      .findAll('#home-essentials, #home-assistant, #home-promises')
+      .map(element => element.attributes('id'))
+    expect(order).toEqual([
+      'home-essentials',
+      'home-assistant',
+      'home-promises',
+    ])
+  })
+
+  it('searches from the banner', async () => {
+    const wrapper = await mountHomePage()
+
+    await wrapper.find('.home-banner input').setValue('four')
+    await wrapper.find('.home-banner form').trigger('submit')
+    expect(routerPush).toHaveBeenCalledWith('/localized/search?q=four')
+  })
+
+  // The real field: a code read on a small screen searches.
+  it.each([
+    { smallScreen: true, target: '/localized/search?q=4006381333931' },
+    { smallScreen: false, target: '/4006381333931' },
+  ])(
+    'opens $target for a scanned code (small screen: $smallScreen)',
+    async ({ smallScreen, target }) => {
+      smAndDownMock.value = smallScreen
+
+      const wrapper = await mountHomePage({ SearchSuggestField: false })
+      const field = wrapper
+        .findComponent({ name: 'HomeBannerSection' })
+        .findComponent({ name: 'SearchSuggestField' })
+      ;(
+        field.vm as unknown as { handleScannerDecode: (code: string) => void }
+      ).handleScannerDecode('4006381333931')
+
+      expect(routerPush.mock.calls).toEqual([[target]])
+    }
+  )
 
   it('does not register FAQ, SearchAction or breadcrumb structured data', async () => {
     await mountHomePage()
