@@ -14,9 +14,11 @@ faIcon: "mdi-thermometer-high"
 name:
   default: "Maximum ambient temperature"
   fr: "Température ambiante maximale"
+  de: "Maximale Umgebungstemperatur"
 suffix:
   default: "°C"
   fr: "°C"
+  de: "°C"
 filteringType: "NUMERIC"
 asScore: false
 

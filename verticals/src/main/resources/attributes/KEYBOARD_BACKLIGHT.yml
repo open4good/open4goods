@@ -5,6 +5,7 @@ faIcon: "mdi-keyboard"
 name:
   default: "Backlit keyboard"
   fr: "Clavier rétroéclairé"
+  de: "Tastatur mit Hintergrundbeleuchtung"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

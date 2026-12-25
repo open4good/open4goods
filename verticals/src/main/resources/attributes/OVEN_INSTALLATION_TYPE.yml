@@ -3,6 +3,7 @@ faIcon: "mdi-hammer-wrench"
 name:
   default: "Installation type"
   fr: "Type d'installation"
+  de: "Einbauart"
 filteringType: "TEXT"
 synonyms:
   all:

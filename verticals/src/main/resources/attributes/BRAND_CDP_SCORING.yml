@@ -15,6 +15,7 @@ faIcon: "mdi-leaf"
 name:
   default: "Brand CDP climate score"
   fr: "Score climat CDP de la marque"
+  de: "CDP-Klimawert der Marke"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -27,12 +28,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Score climat CDP de la marque"
+  de: "CDP-Klimawert der Marke"
   en: "Brand CDP climate score"
 scoreDescription:
   fr: "Score de transparence climatique CDP de la marque"
+  de: "CDP-Wert für die Klimatransparenz der Marke"
   en: "Brand CDP climate disclosure score"
 scoreUtility:
   fr: "Reflète la transparence et l'action climatique de l'entreprise propriétaire de la marque."
+  de: "Spiegelt die Transparenz und das Klimaengagement des Unternehmens wider, dem die Marke gehört."
   en: "Reflects the climate transparency and action of the company owning the brand."
 
 synonyms:

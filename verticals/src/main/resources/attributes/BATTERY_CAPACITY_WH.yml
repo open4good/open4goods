@@ -6,9 +6,11 @@ faIcon: "mdi-battery-high"
 name:
   default: "Battery energy"
   fr: "Énergie de la batterie"
+  de: "Akkuenergie"
 suffix:
   default: "Wh"
   fr: "Wh"
+  de: "Wh"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

@@ -14,6 +14,7 @@ faIcon: "mdi-swap-horizontal"
 name:
   default: "Function type"
   fr: "Type de fonction"
+  de: "Funktionsart"
 filteringType: "TEXT"
 asScore: false
 

@@ -1,0 +1,21 @@
+# German hub editorial block of the air-conditioner vertical (format: README.md in this folder). Translation of air-conditioner.yml (GOU-4381).
+verticalId: air-conditioner
+language: de
+published: true
+title: "Klimageräte: das Wichtigste für die richtige Wahl"
+intro: |-
+  Ein Klimagerät wählen Sie zuerst nach der **zu kühlenden Fläche** und der Bauart: Ein mobiles Gerät lässt sich ohne Umbau aufstellen und umstellen, ein fest montiertes Split-Gerät arbeitet effizienter, muss aber installiert werden. Kühlleistung, Geräuschpegel und die umschaltbare Heizfunktion sind die weiteren Kriterien. Die Effizienz, die das Energielabel angibt, bestimmt maßgeblich die Stromrechnung eines Sommers: Bei gleicher Leistung ist ein effizientes Gerät über seine gesamte Lebensdauer günstiger im Betrieb. Ein schlecht gedämmter oder stark besonnter Raum braucht mehr Leistung als ein gleich großer Raum im Schatten.
+
+  Nudger bewertet jedes Klimagerät mit seinem ImpactScore, einer Note von 20, die Verbrauch, Kältemittel, Reparierbarkeit und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Welche Leistung braucht ein Klimagerät für einen Raum?"
+    answer: "Die Leistung hängt von Fläche, Dämmung, Sonneneinstrahlung und Raumhöhe ab. Ein schlecht gedämmter oder stark besonnter Raum braucht mehr Leistung als ein gleich großer Raum im Schatten."
+  - question: "Mobiles Klimagerät oder Split-Gerät: was wählen?"
+    answer: "Ein mobiles Gerät wird einfach eingesteckt und im Winter verstaut, ist aber in der Regel weniger effizient. Das Wand-Split-Gerät braucht ein Außengerät, das montiert werden muss, und kühlt bei geringerem Verbrauch besser."
+  - question: "Wie wird der ImpactScore eines Klimageräts berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie den Stromverbrauch oder die Reparierbarkeit verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+  - question: "Verbraucht ein Klimagerät viel Strom?"
+    answer: "Der Verbrauch hängt von Leistung, Effizienz und Nutzungsdauer ab. Er ergibt sich aus der aufgenommenen elektrischen Leistung mal den Betriebsstunden, multipliziert mit dem Preis pro kWh. Vergleichen Sie die Effizienz auf dem Energielabel."
+subCategories: []
+# The guides exist in French only.
+guides: []

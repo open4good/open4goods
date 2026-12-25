@@ -17,6 +17,7 @@ faIcon: "mdi-flash"
 name:
   default: "Energy class"
   fr: "Classe énergétique"
+  de: "Energieeffizienzklasse"
 filteringType: "TEXT"
 asScore: true
 
@@ -54,12 +55,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Classe énergétique"
+  de: "Energieeffizienzklasse"
   en: "Energy class"
 scoreDescription:
   fr: "La classe énergétique"
+  de: "Die Energieeffizienzklasse"
   en: "Energy efficiency class"
 scoreUtility:
   fr: "Offre un repère immédiat sur l'efficacité globale de l'appareil pendant son utilisation quotidienne."
+  de: "Gibt einen sofortigen Anhaltspunkt für die Gesamteffizienz des Geräts im täglichen Betrieb."
   en: "Provides a quick signal of overall energy efficiency during daily use."
 participateInScores:
   - ENERGY_CONSUMPTION

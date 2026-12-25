@@ -1,0 +1,25 @@
+# German hub editorial block of the refrigerator vertical (format: README.md in this folder). Translation of refrigerator.yml (GOU-4381).
+verticalId: refrigerator
+language: de
+published: true
+title: "Kühlschränke: das Wichtigste für die richtige Wahl"
+intro: |-
+  Der richtige Kühlschrank hängt zuerst vom **Nutzinhalt** ab, der zur Personenzahl im Haushalt passen sollte: Ist er zu klein, zwingt er zu ständigen Einkäufen, ist er zu groß, verbraucht er unnötig Strom. Danach kommen die Bauart (eintürig, Kühl-Gefrier-Kombination, Side-by-Side), ein Gefrierfach und die Art der Kühlung (Umluft oder statisch). Seit 2021 stuft das Energielabel die Geräte von A bis G ein und nennt den Jahresverbrauch in kWh. Vergleichen Sie den Verbrauch zwischen Geräten mit ähnlichem Nutzinhalt.
+
+  Nudger bewertet jeden Kühlschrank mit seinem ImpactScore, einer Note von 20, die Verbrauch, Reparierbarkeit und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Die Unterkategorien nach Nutzinhalt helfen, gleichwertige Geräte zu vergleichen. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Welchen Nutzinhalt sollte ein Kühlschrank haben?"
+    answer: "Der Nutzinhalt richtet sich nach der Personenzahl im Haushalt und danach, wie oft Sie einkaufen. Unsere Unterkategorien reichen von 100 bis 150 Litern bis zu 350 Litern und mehr."
+  - question: "Was bedeutet das Energielabel eines Kühlschranks?"
+    answer: "Seit 2021 stuft das Label Kühlschränke von A bis G ein und gibt den Jahresverbrauch in kWh, den Nutzinhalt, die Geräuschklasse und die Lagerdauer an. Vergleichen Sie den Verbrauch zwischen Geräten mit ähnlichem Nutzinhalt."
+  - question: "Wie wird der ImpactScore eines Kühlschranks berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie den Stromverbrauch oder die Reparierbarkeit verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+  - question: "Umluftkühlung oder statische Kühlung: was ist der Unterschied?"
+    answer: "Die Umluftkühlung verteilt die kalte Luft und verhindert in der Regel Reifbildung, lässt dafür aber Luft im Gerät zirkulieren. Die statische Kühlung ist einfacher aufgebaut. Beide gibt es mit unterschiedlichem Verbrauch: Lesen Sie das Energielabel."
+subCategories:
+  - kuehlschrank-100-150-liter
+  - kuehlschrank-150-250-liter
+  - kuehlschrank-250-350-liter
+  - kuehlschrank-350-liter-und-mehr
+# The guides exist in French only.
+guides: []

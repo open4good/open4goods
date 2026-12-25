@@ -3,6 +3,7 @@ faIcon: "mdi-molecule"
 name:
   default: "Refrigerant"
   fr: "Fluide refrigerant"
+  de: "Kältemittel"
 filteringType: "TEXT"
 asScore: false
 synonyms:

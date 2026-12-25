@@ -5,9 +5,11 @@ faIcon: "mdi-flash"
 name:
   default: "Energy consumption per cycle"
   fr: "Consommation d'énergie par cycle"
+  de: "Energieverbrauch pro Zyklus"
 suffix:
   default: "kWh/cycle"
   fr: "kWh/cycle"
+  de: "kWh/Zyklus"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -20,10 +22,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation d'énergie par cycle"
+  de: "Energieverbrauch pro Zyklus"
 scoreDescription:
   fr: "L'énergie consommée par le four lors d'un cycle de cuisson standard"
+  de: "Der Energieverbrauch des Backofens bei einem Standard-Garzyklus"
 scoreUtility:
   fr: "Reflète la consommation réelle d'énergie par cuisson, indicateur direct de l'impact environnemental à l'usage."
+  de: >-
+    Spiegelt den tatsächlichen Energieverbrauch pro Garvorgang wider, ein direkter Indikator für die Umweltwirkung
+    im Betrieb.
   en: "Reflects actual energy use per cooking cycle, a direct indicator of use-phase environmental impact."
 participateInScores:
   - ENERGY_CONSUMPTION

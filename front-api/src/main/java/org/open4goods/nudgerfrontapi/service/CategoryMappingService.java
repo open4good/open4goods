@@ -208,8 +208,8 @@ public class CategoryMappingService {
     private RefineGroupDto mapRefineGroup(RefineGroup group, Edition edition) {
         RefineGroup.Type type = group.type() == null ? RefineGroup.Type.OPTIONS : group.type();
         RefineGroup.HelpLink helpLink = group.helpLink();
-        // The link leads to a page in the language of its label: no label, no link
-        String helpLabel = helpLink == null ? null : edition.localise(helpLink.label());
+        // The URL is a page of the default edition (blog, guide), not translated: no link in the other editions
+        String helpLabel = helpLink == null || edition != Edition.DEFAULT ? null : edition.localise(helpLink.label());
         RefineGroup.OtherFilter other = group.other();
 
         return new RefineGroupDto(

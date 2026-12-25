@@ -6,6 +6,7 @@ faIcon: "mdi-harddisk"
 name:
   default: "Storage type"
   fr: "Type de stockage"
+  de: "Speichertyp"
 filteringType: "TEXT"
 asScore: false
 synonyms:

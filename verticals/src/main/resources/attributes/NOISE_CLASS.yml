@@ -3,6 +3,7 @@ faIcon: "mdi-volume-medium"
 name:
   default: "Noise class"
   fr: "Classe sonore"
+  de: "Geräuschklasse"
 filteringType: "TEXT"
 asScore: false
 attributeValuesOrdering: "MAPPED"

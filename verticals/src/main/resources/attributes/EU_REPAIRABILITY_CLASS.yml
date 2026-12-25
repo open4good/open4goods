@@ -12,6 +12,7 @@ faIcon: "mdi-tools"
 name:
   default: "EU repairability class"
   fr: "Classe de réparabilité européenne"
+  de: "Europäische Reparierbarkeitsklasse"
 filteringType: "TEXT"
 asScore: true
 scoring:
@@ -27,9 +28,11 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Classe de réparabilité européenne"
+  de: "Europäische Reparierbarkeitsklasse"
   en: "EU repairability class"
 scoreDescription:
   fr: "Classe de réparabilité A à E de l'étiquette énergie européenne"
+  de: "Reparierbarkeitsklasse A bis E des europäischen Energielabels"
   en: "Repairability class A to E of the EU energy label"
 participateInScores:
   - REPARABILITY

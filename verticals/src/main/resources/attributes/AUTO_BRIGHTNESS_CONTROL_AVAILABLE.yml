@@ -14,6 +14,7 @@ faIcon: "mdi-brightness-auto"
 name:
   default: "Automatic brightness control"
   fr: "Contrôle automatique de la luminosité"
+  de: "Automatische Helligkeitsregelung"
 filteringType: "TEXT"
 asScore: false
 

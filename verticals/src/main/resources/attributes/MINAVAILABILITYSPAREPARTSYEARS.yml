@@ -11,9 +11,11 @@ faIcon: "mdi-tools"
 name:
   default: "Spare parts availability"
   fr: "Disponibilité des pièces détachées"
+  de: "Verfügbarkeit von Ersatzteilen"
 suffix:
   default: "Year(s)"
   fr: "an(s)"
+  de: "Jahr(e)"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -26,10 +28,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Disponibilité pièces détachées"
+  de: "Verfügbarkeit von Ersatzteilen"
 scoreDescription:
   fr: "Durée minimale de disponibilité des pièces détachées"
+  de: "Mindestdauer der Verfügbarkeit von Ersatzteilen"
 scoreUtility:
   fr: "Une longue disponibilité des pièces prolonge la réparabilité, évite le remplacement prématuré et limite les déchets en fin de vie."
+  de: >-
+    Eine lange Verfügbarkeit von Ersatzteilen verlängert die Reparierbarkeit, vermeidet verfrühten Ersatz und
+    begrenzt den Abfall am Lebensende.
   en: "Long spare-parts availability keeps products repairable, avoids premature replacement, and reduces end-of-life waste."
 participateInScores:
   - REPARABILITY

@@ -8,6 +8,7 @@ faIcon: "mdi-shield-check"
 name:
   default: "Durability index: reliability"
   fr: "Indice de durabilité : fiabilité"
+  de: "Haltbarkeitsindex: Zuverlässigkeit"
 filteringType: "NUMERIC"
 suffix:
   default: "/10"

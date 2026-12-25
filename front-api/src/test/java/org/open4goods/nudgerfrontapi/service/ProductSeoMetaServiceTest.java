@@ -111,8 +111,9 @@ class ProductSeoMetaServiceTest {
         assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
                 Edition.FR_FR)).isEqualTo("Lave-vaisselle Bosch SMS4HVW33E. Nombre de couverts : 14. "
                         + "Niveau sonore : 44,5 dB. Type de pose : Pose libre.");
+        // This configuration has no German label: the facts are left out, never written in French
         assertThat(ProductSeoMetaService.buildFactualDescription(product, "Bosch SMS4HVW33E", config,
-                Edition.DE_AT)).isNull();
+                Edition.DE_AT)).isEqualTo("Bosch SMS4HVW33E.");
     }
 
     @Test
@@ -282,15 +283,17 @@ class ProductSeoMetaServiceTest {
         assertThat(title).isEqualTo("LG OLED55C4 – avis, prix et impact");
     }
 
-    /** ADR 0025: an edition whose language has no texts gets nothing, never the French or English copy (GOU-4376). */
+    /** ADR 0025: the German edition writes its own title and description, never the French copy (GOU-4381). */
     @Test
-    void editionWithoutTextsGetsNoTitleAndNoDescription() {
+    void germanEditionGetsAGermanTitleAndDescription() {
         Product product = product("ELECTROLUX", "E62LB200S");
         product.setScores(Map.of("ECOSCORE", new Score("ECOSCORE", 13.04)));
         offers(product, 454.99, 699.99);
 
-        assertThat(service.buildMetaTitle(product, "Electrolux E62LB200S", dishwasherConfig(), Edition.DE_AT)).isNull();
-        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.DE_AT)).isNull();
+        assertThat(service.buildMetaTitle(product, "Electrolux E62LB200S", dishwasherConfig(), Edition.DE_AT))
+                .contains("Electrolux E62LB200S").doesNotContain("avis", "prix");
+        assertThat(service.buildMetaDescription(product, null, dishwasherConfig(), Edition.DE_AT))
+                .contains("ImpactScore 13/20", "Nudger").doesNotContain("prix", "Comparez", "avis");
     }
 
     @Test

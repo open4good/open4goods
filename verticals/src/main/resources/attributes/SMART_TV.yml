@@ -5,6 +5,7 @@ faIcon: "mdi-television-box"
 name:
   default: "Smart TV"
   fr: "Smart TV"
+  de: "Smart-TV"
 synonyms:
   all:
   icecat.biz:

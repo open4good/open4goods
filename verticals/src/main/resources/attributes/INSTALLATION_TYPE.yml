@@ -3,6 +3,7 @@ faIcon: "mdi-wrench-outline"
 name:
   default: "Installation type"
   fr: "Type de pose"
+  de: "Aufstellungsart"
 filteringType: "TEXT"
 asScore: false
 synonyms:

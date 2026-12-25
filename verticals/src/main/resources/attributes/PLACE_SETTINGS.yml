@@ -3,9 +3,11 @@ faIcon: "mdi-silverware-fork-knife"
 name:
   default: "Place settings"
   fr: "Nombre de couverts"
+  de: "Anzahl der Maßgedecke"
 suffix:
   default: "place settings"
   fr: "couverts"
+  de: "Maßgedecke"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

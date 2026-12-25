@@ -17,7 +17,7 @@ icecatCategoryId: 151
 attributes:
   # --- Identité et pureté ---
   - key: TYPE_DE_PRODUIT
-    definition: { fr: "Nature du produit : ordinateur portable ou station de travail mobile. Contrôle d'entrée dans la verticale avec la catégorie Icecat 151." }
+    definition: { fr: "Nature du produit : ordinateur portable ou station de travail mobile. Contrôle d'entrée dans la verticale avec la catégorie Icecat 151.", de: "Art des Produkts: Laptop oder mobile Workstation. Eingangskontrolle der Vertikale mit der Icecat-Kategorie 151." }
     type: ENUM
     allowedValues: [LAPTOP, MOBILE_WORKSTATION]
     uses: [IDENTITY]
@@ -27,7 +27,7 @@ attributes:
 
   # --- Écran ---
   - key: DIAGONALE_POUCES
-    definition: { fr: "Diagonale de la zone d'affichage, en pouces." }
+    definition: { fr: "Diagonale de la zone d'affichage, en pouces.", de: "Diagonale der Anzeigefläche in Zoll." }
     type: NUMERIC
     unit: in
     range: { min: 10, max: 19 }
@@ -37,14 +37,14 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: DISPLAY_RESOLUTION
-    definition: { fr: "Définition native de l'écran, largeur × hauteur en pixels." }
+    definition: { fr: "Définition native de l'écran, largeur × hauteur en pixels.", de: "Native Auflösung des Bildschirms, Breite × Höhe in Pixeln." }
     type: TEXT          # normalisée « 1920x1200 »
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 1585, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: DISPLAY_TECHNOLOGY
-    definition: { fr: "Technologie de la dalle." }
+    definition: { fr: "Technologie de la dalle.", de: "Technologie des Panels." }
     type: ENUM
     allowedValues: [IPS, OLED, MINI_LED, TN, VA]
     uses: [DISPLAY, FILTER]
@@ -52,14 +52,14 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 15285, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: TOUCHSCREEN
-    definition: { fr: "L'écran est tactile." }
+    definition: { fr: "L'écran est tactile.", de: "Der Bildschirm ist ein Touchscreen." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 4963, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: FREQUENCY_RATE
-    definition: { fr: "Fréquence de rafraîchissement maximale de l'écran intégré." }
+    definition: { fr: "Fréquence de rafraîchissement maximale de l'écran intégré.", de: "Maximale Bildwiederholfrequenz des integrierten Bildschirms." }
     type: NUMERIC
     unit: Hz
     range: { min: 50, max: 500 }
@@ -68,7 +68,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 7450, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: DISPLAY_BRIGHTNESS
-    definition: { fr: "Luminance maximale annoncée en usage standard (hors pic HDR)." }
+    definition: { fr: "Luminance maximale annoncée en usage standard (hors pic HDR).", de: "Angegebene maximale Leuchtdichte bei normaler Nutzung (ohne HDR-Spitze)." }
     type: NUMERIC
     unit: cd/m2
     range: { min: 150, max: 2000 }
@@ -78,7 +78,7 @@ attributes:
 
   # --- Processeur, mémoire, stockage, graphique ---
   - key: CPU_BRAND
-    definition: { fr: "Fabricant du processeur." }
+    definition: { fr: "Fabricant du processeur.", de: "Hersteller des Prozessors." }
     type: ENUM
     allowedValues: [INTEL, AMD, QUALCOMM, APPLE, MEDIATEK]
     uses: [DISPLAY, FILTER]
@@ -87,7 +87,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: CPU_FAMILY
-    definition: { fr: "Gamme du processeur (Core i5, Core Ultra 7, Ryzen 7, Snapdragon X Elite…)." }
+    definition: { fr: "Gamme du processeur (Core i5, Core Ultra 7, Ryzen 7, Snapdragon X Elite…).", de: "Prozessorreihe (Core i5, Core Ultra 7, Ryzen 7, Snapdragon X Elite …)." }
     type: TEXT
     uses: [DISPLAY, FILTER]
     sources:
@@ -95,14 +95,14 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: CPU_MODEL
-    definition: { fr: "Référence exacte du processeur (255H, 7840HS…)." }
+    definition: { fr: "Référence exacte du processeur (255H, 7840HS…).", de: "Genaue Bezeichnung des Prozessors (255H, 7840HS …)." }
     type: TEXT
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 47, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: CPU_CORES
-    definition: { fr: "Nombre total de cœurs physiques du processeur." }
+    definition: { fr: "Nombre total de cœurs physiques du processeur.", de: "Gesamtzahl der physischen Prozessorkerne." }
     type: NUMERIC
     unit: cores
     range: { min: 2, max: 32 }
@@ -110,7 +110,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 6089, confidence: MEDIUM }
   - key: RAM_CAPACITY
-    definition: { fr: "Mémoire vive installée." }
+    definition: { fr: "Mémoire vive installée.", de: "Installierter Arbeitsspeicher." }
     type: NUMERIC
     unit: GB
     range: { min: 2, max: 256 }
@@ -120,14 +120,14 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: RAM_TYPE
-    definition: { fr: "Génération de mémoire vive (DDR4, DDR5, LPDDR5X…)." }
+    definition: { fr: "Génération de mémoire vive (DDR4, DDR5, LPDDR5X…).", de: "Generation des Arbeitsspeichers (DDR4, DDR5, LPDDR5X …)." }
     type: ENUM
     allowedValues: [DDR4, DDR5, LPDDR4X, LPDDR5, LPDDR5X, UNIFIED]
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 427, confidence: MEDIUM }
   - key: RAM_UPGRADEABLE
-    definition: { fr: "La mémoire vive s'étend ou se remplace par l'utilisateur (au moins un emplacement SO-DIMM ou CAMM). Faux si toute la mémoire est soudée." }
+    definition: { fr: "La mémoire vive s'étend ou se remplace par l'utilisateur (au moins un emplacement SO-DIMM ou CAMM). Faux si toute la mémoire est soudée.", de: "Der Arbeitsspeicher kann vom Nutzer erweitert oder ausgetauscht werden (mindestens ein SO-DIMM- oder CAMM-Steckplatz). Falsch, wenn der gesamte Arbeitsspeicher verlötet ist." }
     type: BOOLEAN       # 427 en LPDDR → faux, rang 1 ; sinon 7696 : « Intégré » → faux, « SO-DIMM » ou « CAMM » → vrai (GOU-3835, GOU-3950)
     uses: [DISPLAY, FILTER, SCORE]
     scoreMinConfidence: MEDIUM   # weighted by impactscores/laptop.yml (GOU-4311): the measured confidence, not HIGH
@@ -136,7 +136,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 427, confidence: MEDIUM, evidence: "règle LPDDR (GOU-3950) : corrige le seul faux de justesse-icecat-elargie (LG Gram Style, LPDDR5 donné SO-DIMM)" }   # an LPDDR type gives faux, any other type no value
       - { source: ICECAT, icecatFeatureId: 7696, confidence: MEDIUM, evidence: "justesse-icecat-elargie (GOU-3835) 34/35, borne basse 85 %" }
   - key: RAM_MAX
-    definition: { fr: "Mémoire vive maximale supportée par la machine." }
+    definition: { fr: "Mémoire vive maximale supportée par la machine.", de: "Maximaler vom Gerät unterstützter Arbeitsspeicher." }
     type: NUMERIC
     unit: GB
     range: { min: 4, max: 256 }
@@ -144,7 +144,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 1452, confidence: MEDIUM }
   - key: STORAGE_CAPACITY
-    definition: { fr: "Capacité totale de stockage installée, tous disques confondus." }
+    definition: { fr: "Capacité totale de stockage installée, tous disques confondus.", de: "Gesamte installierte Speicherkapazität, alle Laufwerke zusammen." }
     type: NUMERIC
     unit: GB
     range: { min: 32, max: 16000 }
@@ -154,7 +154,7 @@ attributes:
       - { source: MERCHANT, confidence: MEDIUM }
       - { source: TITLE_RULES, confidence: MEDIUM }
   - key: STORAGE_TYPE
-    definition: { fr: "Technologie du stockage principal." }
+    definition: { fr: "Technologie du stockage principal.", de: "Technologie des Hauptspeichers." }
     type: ENUM
     allowedValues: [SSD, HDD, EMMC, HYBRID]
     uses: [DISPLAY, FILTER]
@@ -162,21 +162,21 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 11441, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: GPU_DEDICATED
-    definition: { fr: "La machine a une carte graphique dédiée, en plus du graphique intégré." }
+    definition: { fr: "La machine a une carte graphique dédiée, en plus du graphique intégré.", de: "Das Gerät hat zusätzlich zur integrierten Grafik eine dedizierte Grafikkarte." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 27905, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: GPU_MODEL
-    definition: { fr: "Modèle de la carte graphique dédiée, sinon du graphique intégré." }
+    definition: { fr: "Modèle de la carte graphique dédiée, sinon du graphique intégré.", de: "Modell der dedizierten Grafikkarte, sonst der integrierten Grafik." }
     type: TEXT          # 9018 au rang 1 ; « Not available » supprimé, 9016 prend le relais (GOU-3950)
     uses: [DISPLAY]
     sources:
       - { source: ICECAT, icecatFeatureId: 9018, confidence: MEDIUM }
       - { source: ICECAT, icecatFeatureId: 9016, confidence: MEDIUM }
   - key: MARKET_POSITION
-    definition: { fr: "Usage visé déclaré par le fabricant (gaming, professionnel, maison…)." }
+    definition: { fr: "Usage visé déclaré par le fabricant (gaming, professionnel, maison…).", de: "Vom Hersteller angegebener Verwendungszweck (Gaming, Beruf, Zuhause …)." }
     type: ENUM
     allowedValues: [GAMING, BUSINESS, HOME, PERFORMANCE, EDUCATION]
     uses: [FILTER]
@@ -185,27 +185,27 @@ attributes:
 
   # --- Logiciel, réseau, connectique, clavier ---
   - key: OPERATING_SYSTEM
-    definition: { fr: "Système d'exploitation installé à la vente ; « sans » si aucun." }
+    definition: { fr: "Système d'exploitation installé à la vente ; « sans » si aucun.", de: "Bei Verkauf installiertes Betriebssystem; „ohne“, wenn keines vorhanden ist." }
     type: TEXT
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 3233, confidence: MEDIUM }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: WIFI
-    definition: { fr: "Norme Wi-Fi la plus récente supportée." }
+    definition: { fr: "Norme Wi-Fi la plus récente supportée.", de: "Neuester unterstützter WLAN-Standard." }
     type: ENUM
     allowedValues: [WIFI_5, WIFI_6, WIFI_6E, WIFI_7]
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 24993, confidence: MEDIUM }
   - key: ETHERNET
-    definition: { fr: "Port Ethernet RJ45 intégré." }
+    definition: { fr: "Port Ethernet RJ45 intégré.", de: "Integrierter Ethernet-Anschluss (RJ45)." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 1347, confidence: MEDIUM }
   - key: HDMI_PORTS_QUANTITY
-    definition: { fr: "Nombre de sorties HDMI." }
+    definition: { fr: "Nombre de sorties HDMI.", de: "Anzahl der HDMI-Ausgänge." }
     type: NUMERIC
     unit: ports
     range: { min: 0, max: 3 }
@@ -213,14 +213,14 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 3566, confidence: MEDIUM }
   - key: USB_C_CHARGING
-    definition: { fr: "La machine se charge par un port USB-C (chargeur standard réutilisable)." }
+    definition: { fr: "La machine se charge par un port USB-C (chargeur standard réutilisable).", de: "Das Gerät wird über einen USB-C-Anschluss geladen (standardisiertes, wiederverwendbares Ladegerät)." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER, SCORE]
     scoreMinConfidence: HIGH
     sources:
       - { source: ICECAT, icecatFeatureId: 48505, confidence: MEDIUM }
   - key: CHARGER_POWER_W
-    definition: { fr: "Puissance nominale de l'adaptateur secteur fourni." }
+    definition: { fr: "Puissance nominale de l'adaptateur secteur fourni.", de: "Nennleistung des mitgelieferten Netzteils." }
     type: NUMERIC
     unit: W
     range: { min: 20, max: 400 }
@@ -228,19 +228,19 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 906, confidence: MEDIUM }
   - key: KEYBOARD_BACKLIGHT
-    definition: { fr: "Clavier rétroéclairé." }
+    definition: { fr: "Clavier rétroéclairé.", de: "Tastatur mit Hintergrundbeleuchtung." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 11149, confidence: MEDIUM }
   - key: NUMPAD
-    definition: { fr: "Pavé numérique physique (un pavé tactile « NumberPad » ne compte pas)." }
+    definition: { fr: "Pavé numérique physique (un pavé tactile « NumberPad » ne compte pas).", de: "Physischer Ziffernblock (ein Touch-„NumberPad“ zählt nicht)." }
     type: BOOLEAN
     uses: [DISPLAY, FILTER]
     sources:
       - { source: ICECAT, icecatFeatureId: 1006, confidence: MEDIUM }
   - key: COLOR
-    definition: { fr: "Couleur principale du capot." }
+    definition: { fr: "Couleur principale du capot.", de: "Hauptfarbe des Deckels." }
     type: TEXT
     uses: [DISPLAY]
     sources:
@@ -249,7 +249,7 @@ attributes:
 
   # --- Physique et batterie ---
   - key: WEIGHT
-    definition: { fr: "Masse de l'ordinateur seul, batterie incluse, sans chargeur ni accessoire." }
+    definition: { fr: "Masse de l'ordinateur seul, batterie incluse, sans chargeur ni accessoire.", de: "Gewicht des Computers allein, einschließlich Akku, ohne Ladegerät und Zubehör." }
     type: NUMERIC
     unit: kg
     range: { min: 0.5, max: 6 }
@@ -259,7 +259,7 @@ attributes:
       - { source: ICECAT, icecatFeatureId: 94, confidence: MEDIUM, evidence: "justesse-icecat 11/11 + justesse-icecat-elargie (GOU-3835) 51/53, borne basse 87 %" }
       - { source: MERCHANT, confidence: MEDIUM }
   - key: WIDTH
-    definition: { fr: "Largeur de la machine fermée." }
+    definition: { fr: "Largeur de la machine fermée.", de: "Breite des geschlossenen Geräts." }
     type: NUMERIC
     unit: cm   # stored in cm (attributes/WIDTH.yml), Icecat sends mm (GOU-4167)
     range: { min: 20, max: 45 }
@@ -267,7 +267,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 1649, confidence: MEDIUM }
   - key: DEPTH
-    definition: { fr: "Profondeur de la machine fermée." }
+    definition: { fr: "Profondeur de la machine fermée.", de: "Tiefe des geschlossenen Geräts." }
     type: NUMERIC
     unit: cm
     range: { min: 15, max: 35 }
@@ -275,7 +275,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 1650, confidence: MEDIUM }
   - key: HEIGHT
-    definition: { fr: "Épaisseur maximale de la machine fermée (hauteur arrière)." }
+    definition: { fr: "Épaisseur maximale de la machine fermée (hauteur arrière).", de: "Maximale Dicke des geschlossenen Geräts (hintere Höhe)." }
     type: NUMERIC
     unit: cm
     range: { min: 0.8, max: 6 }
@@ -283,7 +283,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 5703, confidence: MEDIUM }
   - key: BATTERY_CAPACITY_WH
-    definition: { fr: "Énergie nominale de la batterie interne, en wattheures." }
+    definition: { fr: "Énergie nominale de la batterie interne, en wattheures.", de: "Nennenergie des internen Akkus in Wattstunden." }
     type: NUMERIC
     unit: Wh
     range: { min: 20, max: 100 }   # 100 Wh : plafond du transport aérien
@@ -295,7 +295,7 @@ attributes:
 
   # --- Durabilité et environnement (couche score : impactscores/laptop.yml, GOU-4311) ---
   - key: REPAIRABILITY_INDEX
-    definition: { fr: "Indice de réparabilité français (note sur 10), tel que publié au registre data.gouv pour ce GTIN." }
+    definition: { fr: "Indice de réparabilité français (note sur 10), tel que publié au registre data.gouv pour ce GTIN.", de: "Französischer Reparierbarkeitsindex (Note von 10), wie im Register von data.gouv für diese GTIN veröffentlicht." }
     type: NUMERIC
     unit: "/10"
     range: { min: 0, max: 10 }
@@ -305,7 +305,7 @@ attributes:
       - { source: "REGISTRY:fr-indice-reparabilite", confidence: VERIFIED }
       # ICECAT exclu : 12/26 justes (justesse-icecat). MERCHANT exclu : recopie non datée.
   - key: MINAVAILABILITYSPAREPARTSYEARS
-    definition: { fr: "Durée minimale, en années, de disponibilité des pièces détachées déclarée par le metteur sur le marché." }
+    definition: { fr: "Durée minimale, en années, de disponibilité des pièces détachées déclarée par le metteur sur le marché.", de: "Mindestdauer in Jahren, für die der Inverkehrbringer die Verfügbarkeit von Ersatzteilen angibt." }
     type: NUMERIC
     unit: years
     range: { min: 0, max: 20 }
@@ -315,7 +315,7 @@ attributes:
       - { source: "REGISTRY:fr-indice-reparabilite", confidence: VERIFIED }   # colonnes nb_annees_disponibilite_piece_detachee_*
       - { source: MANUFACTURER, confidence: MEDIUM }
   - key: MINAVAILABILITYSOFTWAREUPDATESYEARS
-    definition: { fr: "Durée minimale, en années, des mises à jour du système et des pilotes garantie par le fabricant." }
+    definition: { fr: "Durée minimale, en années, des mises à jour du système et des pilotes garantie par le fabricant.", de: "Mindestdauer in Jahren der vom Hersteller garantierten System- und Treiber-Updates." }
     type: NUMERIC
     unit: years
     range: { min: 0, max: 15 }
@@ -324,7 +324,7 @@ attributes:
     sources:
       - { source: MANUFACTURER, confidence: MEDIUM }   # 0/30 trouvée par QA (GOU-3276)
   - key: BATTERY_USER_REPLACEABLE
-    definition: { fr: "La batterie se remplace par l'utilisateur avec des outils courants, sans collage." }
+    definition: { fr: "La batterie se remplace par l'utilisateur avec des outils courants, sans collage.", de: "Der Akku kann vom Nutzer mit üblichem Werkzeug und ohne Verklebung ausgetauscht werden." }
     type: BOOLEAN
     uses: [DISPLAY, SCORE]
     scoreMinConfidence: HIGH
@@ -332,7 +332,7 @@ attributes:
       - { source: MANUFACTURER, confidence: MEDIUM }
       - { source: ICECAT, icecatFeatureId: 18096, confidence: LOW, evidence: "2 valeurs sur 42 fiches, non vérifiées" }
   - key: EPEAT_TIER
-    definition: { fr: "Niveau EPEAT (Bronze, Silver, Gold) du produit au registre EPEAT, pays France." }
+    definition: { fr: "Niveau EPEAT (Bronze, Silver, Gold) du produit au registre EPEAT, pays France.", de: "EPEAT-Stufe (Bronze, Silver, Gold) des Produkts im EPEAT-Register, Land Frankreich." }
     type: ENUM
     allowedValues: [BRONZE, SILVER, GOLD]
     uses: [DISPLAY, SCORE]
@@ -340,7 +340,7 @@ attributes:
     sources:
       - { source: ICECAT, icecatFeatureId: 42513, confidence: LOW, evidence: "4 confirmés, 2 non prouvés, 3 omis sur 7" }
   - key: PCF_TOTAL_KGCO2E
-    definition: { fr: "Empreinte carbone totale du cycle de vie publiée par le fabricant (kg CO2e), avec sa portée (modèle ou famille)." }
+    definition: { fr: "Empreinte carbone totale du cycle de vie publiée par le fabricant (kg CO2e), avec sa portée (modèle ou famille).", de: "Vom Hersteller veröffentlichter CO2e-Fußabdruck über den gesamten Lebenszyklus (kg CO2e), mit Geltungsbereich (Modell oder Familie)." }
     type: NUMERIC
     unit: kgCO2e
     range: { min: 50, max: 2000 }
@@ -350,7 +350,7 @@ attributes:
       - { source: MANUFACTURER, confidence: MEDIUM }   # PCF ASUS, Dell, HP, Lenovo par famille (GOU-3273 pcf)
       - { source: ICECAT, icecatFeatureId: 45795, confidence: LOW, evidence: "3 valeurs, aucune vérifiable" }
   - key: TCO_CERTIFIED
-    definition: { fr: "Génération (9 ou 10) du certificat TCO Certified retenu pour la famille du produit au registre TCO Product Finder : actif, puis la plus haute génération, puis le plus récent." }
+    definition: { fr: "Génération (9 ou 10) du certificat TCO Certified retenu pour la famille du produit au registre TCO Product Finder : actif, puis la plus haute génération, puis le plus récent.", de: "Generation (9 oder 10) des TCO-Certified-Zertifikats, die für die Produktfamilie im Register TCO Product Finder gewählt wird: aktiv, dann die höchste Generation, dann die neueste." }
     type: ENUM
     allowedValues: ["9", "10"]
     uses: [DISPLAY, SCORE]
@@ -359,7 +359,7 @@ attributes:
       - { source: "REGISTRY:tco-certified", confidence: VERIFIED }   # lien par famille (P0-12), contrôle QA GOU-4170
       # ICECAT 42513 exclu : ni la génération TCO ni une mesure de justesse (GOU-3950).
   - key: ENERGY_STAR_CERTIFIED
-    definition: { fr: "Version (9) de la spécification ENERGY STAR ordinateurs à laquelle le modèle de la famille du produit est certifié, au registre ENERGY STAR (jeu rxdj-2c88). Rien quand les modèles de la famille ont des TEC différentes et que le code du produit ne les départage pas." }
+    definition: { fr: "Version (9) de la spécification ENERGY STAR ordinateurs à laquelle le modèle de la famille du produit est certifié, au registre ENERGY STAR (jeu rxdj-2c88). Rien quand les modèles de la famille ont des TEC différentes et que le code du produit ne les départage pas.", de: "Version (9) der ENERGY-STAR-Spezifikation für Computer, für die das Modell der Produktfamilie im ENERGY-STAR-Register (Datensatz rxdj-2c88) zertifiziert ist. Leer, wenn die Modelle der Familie unterschiedliche TEC-Werte haben und der Produktcode sie nicht unterscheidet." }
     type: ENUM
     allowedValues: ["9"]
     uses: [DISPLAY]
@@ -367,7 +367,7 @@ attributes:
       - { source: "REGISTRY:energy-star-computers", confidence: VERIFIED }   # lien par famille (P0-12), contrôle QA GOU-4171
       # ICECAT 42513 exclu : ni la version ENERGY STAR ni une mesure de justesse (GOU-3950).
   - key: WARRANTY
-    definition: { fr: "Durée de la garantie commerciale du fabricant, en années (hors garantie légale)." }
+    definition: { fr: "Durée de la garantie commerciale du fabricant, en années (hors garantie légale).", de: "Dauer der kommerziellen Herstellergarantie in Jahren (ohne gesetzliche Gewährleistung)." }
     type: NUMERIC
     unit: years
     range: { min: 0, max: 5 }
@@ -376,7 +376,7 @@ attributes:
       - { source: MANUFACTURER, confidence: MEDIUM }
       - { source: MERCHANT, confidence: LOW }
   - key: DATA_QUALITY
-    definition: { fr: "Indicateur calculé de complétude de la fiche." }
+    definition: { fr: "Indicateur calculé de complétude de la fiche.", de: "Berechnete Kennzahl für die Vollständigkeit des Datenblatts." }
     type: NUMERIC
     unit: criteria
     uses: [DISPLAY]

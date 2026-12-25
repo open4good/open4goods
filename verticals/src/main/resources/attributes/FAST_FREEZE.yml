@@ -3,6 +3,7 @@ faIcon: "mdi-snowflake"
 name:
   default: "Fast freeze"
   fr: "Congélation rapide"
+  de: "Schnellgefrieren"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

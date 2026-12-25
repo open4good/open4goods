@@ -5,9 +5,11 @@ faIcon: "mdi-power-plug"
 name:
   default: "Power adapter output"
   fr: "Puissance de l'adaptateur secteur"
+  de: "Leistung des Netzteils"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

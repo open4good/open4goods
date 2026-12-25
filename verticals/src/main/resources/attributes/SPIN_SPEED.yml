@@ -3,9 +3,11 @@ faIcon: "mdi-fan"
 name:
   default: "Spin speed"
   fr: "Vitesse d'essorage"
+  de: "Schleuderdrehzahl"
 suffix:
   default: "rpm"
   fr: "tr/min"
+  de: "U/min"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

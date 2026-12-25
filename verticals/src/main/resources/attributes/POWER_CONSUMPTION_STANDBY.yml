@@ -12,9 +12,11 @@ faIcon: "mdi-power-standby"
 name:
   default: "Power consumption (standby)"
   fr: "Consommation en veille"
+  de: "Standby-Verbrauch"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -27,10 +29,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation électrique (mode veille)"
+  de: "Stromverbrauch (Standby)"
 scoreDescription:
   fr: "La consommation électrique de l'appareil en mode veille"
+  de: "Der Stromverbrauch des Geräts im Standby"
 scoreUtility:
   fr: "Quantifie la consommation continue en veille et met en évidence les gains possibles en limitant l’énergie passive."
+  de: >-
+    Beziffert den dauerhaften Standby-Verbrauch und zeigt mögliche Einsparungen durch weniger passiven
+    Energieverbrauch.
   en: "Shows continuous standby draw and the savings from reducing passive energy use."
 participateInScores:
   - ENERGY_CONSUMPTION

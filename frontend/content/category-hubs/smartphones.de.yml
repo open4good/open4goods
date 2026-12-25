@@ -1,0 +1,26 @@
+# German hub editorial block of the smartphones vertical (format: README.md in this folder). Translation of smartphones.yml (GOU-4381).
+verticalId: smartphones
+language: de
+published: true
+title: "Smartphones: das Wichtigste für die richtige Wahl"
+intro: |-
+  Für ein langlebiges Smartphone zählt weniger das Datenblatt als die **Nutzungsdauer**: Dauer der Software-Updates, Robustheit, Reparierbarkeit und Akkukapazität entscheiden, wie viele Jahre Sie das Gerät behalten. Die Herstellung eines Telefons wiegt bei der Umweltwirkung schwer, daher ist langes Behalten die wirksamste Maßnahme. Seit Juni 2025 gibt das europäische Energielabel für Smartphones Akkulaufzeit, Sturzfestigkeit und Reparierbarkeit an. Bevorzugen Sie ein Modell mit austauschbarem oder leicht wechselbarem Akku.
+
+  Nudger bewertet jedes Smartphone mit seinem ImpactScore, einer Note von 20, die Reparierbarkeit, Update-Dauer und weitere gemessene Kriterien verbindet. Die Rangliste unten zeigt die fünf aktuell am besten bewerteten Modelle. Öffnen Sie die Produktseiten, um neue oder generalüberholte Angebote zu vergleichen, und wählen Sie das Modell, das Sie am längsten behalten können. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht.
+faq:
+  - question: "Welches Smartphone hält lange?"
+    answer: "Bevorzugen Sie ein Modell, für das der Hersteller viele Jahre Updates zusagt, mit austauschbarem oder leicht wechselbarem Akku und guten Reparierbarkeitsnoten. Diese Kriterien fließen in den ImpactScore ein."
+  - question: "Was bedeutet das Energielabel eines Smartphones?"
+    answer: "Seit Juni 2025 gibt das europäische Label die Energieeffizienz, die Laufzeit pro Ladung, die Akkulebensdauer, die Sturzfestigkeit und die Reparierbarkeit an. So lassen sich Modelle auf gleicher Grundlage vergleichen."
+  - question: "Wie wird der ImpactScore eines Smartphones berechnet?"
+    answer: "Der ImpactScore ist eine Note von 20, die gemessene Kriterien wie die Reparierbarkeit, die Dauer der Updates oder den Verbrauch verbindet. Die Methode ist auf der Methodikseite der Kategorie veröffentlicht."
+  - question: "Lohnt sich ein generalüberholtes Smartphone?"
+    answer: "Ein generalüberholtes Smartphone erspart die Herstellung eines neuen Geräts, die den Großteil seiner Umweltwirkung ausmacht. Prüfen Sie vor dem Kauf die Garantie, den Zustand des Akkus und die verbleibende Dauer der Updates."
+subCategories:
+  - smartphone-128-gb
+  - smartphone-256-gb
+  - smartphone-512-gb
+  - smartphone-ip54
+  - smartphone-ip68
+# The guides exist in French only.
+guides: []

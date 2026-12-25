@@ -3,6 +3,7 @@ faIcon: "mdi-sim"
 name:
   default: "SIM slots"
   fr: "Nombre de SIM"
+  de: "Anzahl der SIM-Karten"
 suffix:
   default: ""
   fr: ""

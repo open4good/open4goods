@@ -4,3 +4,4 @@ attributePath: attributes.features
 name:
   default: "Features"
   fr: "Fonctionnalités"
+  de: "Funktionen"

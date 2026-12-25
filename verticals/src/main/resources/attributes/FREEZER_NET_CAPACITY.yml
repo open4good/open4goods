@@ -3,9 +3,11 @@ faIcon: "mdi-snowflake"
 name:
   default: "Freezer net capacity"
   fr: "Capacité nette du congélateur"
+  de: "Nutzinhalt des Gefrierteils"
 suffix:
   default: "L"
   fr: "L"
+  de: "L"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

@@ -9,6 +9,7 @@ faIcon: "mdi-microphone"
 name:
   default: "Voice control available"
   fr: "Commande vocale disponible"
+  de: "Sprachsteuerung verfügbar"
 filteringType: "TEXT"
 asScore: false
 synonyms:

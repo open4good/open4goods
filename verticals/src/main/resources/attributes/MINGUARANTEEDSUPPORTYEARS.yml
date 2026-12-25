@@ -11,9 +11,11 @@ faIcon: "mdi-lifebuoy"
 name:
   default: "Guaranteed support duration"
   fr: "Durée garantie du support"
+  de: "Garantierte Supportdauer"
 suffix:
   default: "Year(s)"
   fr: "an(s)"
+  de: "Jahr(e)"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -26,10 +28,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Support garanti"
+  de: "Garantierter Support"
 scoreDescription:
   fr: "Durée minimale du support garanti"
+  de: "Mindestdauer des garantierten Supports"
 scoreUtility:
   fr: "Assure la maintenance et les correctifs nécessaires pour maintenir l’appareil sûr et fonctionnel sur la durée."
+  de: >-
+    Sichert die Wartung und die Korrekturen, die nötig sind, damit das Gerät auf Dauer sicher und funktionsfähig
+    bleibt.
   en: "Guaranteed support keeps devices secure and functional for longer, reducing early replacement."
 participateInScores:
   - DURABILITY

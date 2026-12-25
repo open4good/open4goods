@@ -5,9 +5,11 @@ faIcon: "mdi-flash"
 name:
   default: "Energy consumption per 100 cycles"
   fr: "Consommation d'énergie pour 100 cycles"
+  de: "Energieverbrauch für 100 Zyklen"
 suffix:
   default: "kWh/100 cycles"
   fr: "kWh/100 cycles"
+  de: "kWh/100 Zyklen"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -22,10 +24,15 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Consommation d'énergie (100 cycles)"
+  de: "Energieverbrauch (100 Zyklen)"
 scoreDescription:
   fr: "La consommation d'énergie pour 100 cycles de lavage"
+  de: "Der Energieverbrauch für 100 Waschzyklen"
 scoreUtility:
   fr: "Mesure la consommation électrique réelle sur 100 cycles, principal poste d'énergie pendant la durée de vie de l'appareil."
+  de: >-
+    Misst den tatsächlichen Stromverbrauch über 100 Zyklen, den größten Energieposten während der Lebensdauer des
+    Geräts.
   en: "Measures actual electricity consumption over 100 cycles, the main energy cost during the appliance's lifetime."
 participateInScores:
   - ENERGY_CONSUMPTION

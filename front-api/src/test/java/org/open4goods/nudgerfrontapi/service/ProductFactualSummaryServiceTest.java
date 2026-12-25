@@ -162,6 +162,27 @@ class ProductFactualSummaryServiceTest {
         }
     }
 
+    /** The German wordings, shorter in words, keep the same facts within the same bounds (GOU-4381). */
+    @ParameterizedTest
+    @ValueSource(strings = {"refrigerator", "freezer", "wine-cooler", "dishwasher", "oven", "air-conditioner",
+            "smartphones", "laptop"})
+    void germanTextOfAnExtendedVerticalKeepsItsFactsWithinTheWordBounds(String verticalId) {
+        VerticalConfig vertical = verticals.getConfigById(verticalId);
+        for (boolean rich : new boolean[] {false, true}) {
+            for (long gtin = 3_500_000_000_000L; gtin < 3_500_000_000_060L; gtin++) {
+                ProductFactualSummaryDto summary = service.build(appliance(gtin, verticalId, rich), vertical,
+                        Edition.DE_AT);
+
+                assertThat(summary).as("%s %s rich=%s", verticalId, gtin, rich).isNotNull();
+                assertThat(ProductFactualSummaryService.countWords(text(summary))).as(text(summary))
+                        .isBetween(ProductFactualSummaryService.MIN_WORDS, ProductFactualSummaryService.MAX_WORDS);
+                assertThat(summary.factsCount()).as(text(summary)).isEqualTo(rich ? RICH_FACTS.get(verticalId) : 4);
+                assertThat(text(summary)).doesNotContain("{", "}", "||", "[[", "null", "NaN", "(e)")
+                        .doesNotContainPattern("gilt: \\p{Ll}");
+            }
+        }
+    }
+
     /**
      * Floor of lots 1 and 2 (GOU-4571, GOU-4572): rank, repairability index, warranty and a single fresh offer,
      * without any criterion: 3 facts, 4 where the index is cited. A few wordings may fall under the minimum number of
@@ -348,10 +369,16 @@ class ProductFactualSummaryServiceTest {
                 .doesNotContain("15,19", "707", "870", "médian", "an(s)", "Year", "Power consumption");
     }
 
-    /** ADR 0025: no text for an edition without templates and texts, never the French one (GOU-4376). */
+    /** ADR 0025: the German edition has its own templates and formats, never the French ones (GOU-4381). */
     @Test
-    void editionWithoutTextsHasNoSummary() {
-        assertThat(service.build(fullTv(8806097120667L), tv, Edition.DE_AT)).isNull();
+    void germanTextStatesTheFactsWithGermanFormats() {
+        for (long gtin = 8806097120667L; gtin < 8806097120707L; gtin++) {
+            ProductFactualSummaryDto summary = service.build(fullTv(gtin), tv, Edition.DE_AT);
+            assertThat(summary).isNotNull();
+            assertThat(text(summary))
+                    .contains("78\u00A0kWh", "768\u00A0€", "3\u00A0Jahre")
+                    .doesNotContain("{", "}", "[[", "||", "Jahr(e)", "null", " ans", "téléviseur", "médian");
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ faIcon: "mdi-ethernet"
 name:
   default: "Ethernet port"
   fr: "Port Ethernet"
+  de: "Ethernet-Anschluss"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

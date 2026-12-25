@@ -15,6 +15,7 @@ faIcon: "mdi-shield-check"
 name:
   default: "Brand reliability"
   fr: "Fiabilité de la marque"
+  de: "Zuverlässigkeit der Marke"
 filteringType: "NUMERIC"
 asScore: true
 # Same scoring as BrandReliabilityAggregationService#SCORING of the api: 0-200 scale of the barometer onto 0-5
@@ -31,7 +32,9 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Fiabilité de la marque"
+  de: "Zuverlässigkeit der Marke"
   en: "Brand reliability"
 scoreDescription:
   fr: "Note de fiabilité de la marque au Baromètre SAV Fnac Darty"
+  de: "Zuverlässigkeitsnote der Marke im Kundendienst-Barometer von Fnac Darty"
   en: "Brand reliability note of the Fnac Darty after-sales barometer"

@@ -3,6 +3,7 @@ faIcon: "mdi-access-point-network"
 name:
   default: "Mobile network generation"
   fr: "Génération mobile"
+  de: "Mobilfunkgeneration"
 suffix:
   default: ""
   fr: ""

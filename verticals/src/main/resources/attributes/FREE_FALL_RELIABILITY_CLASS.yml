@@ -11,6 +11,7 @@ faIcon: "mdi-cellphone-arrow-down"
 name:
   default: "Free-fall reliability class"
   fr: "Classe de fiabilité aux chutes"
+  de: "Fallzuverlässigkeitsklasse"
 filteringType: "TEXT"
 asScore: true
 scoring:
@@ -26,9 +27,11 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Classe de fiabilité aux chutes"
+  de: "Fallzuverlässigkeitsklasse"
   en: "Free-fall reliability class"
 scoreDescription:
   fr: "Résistance aux chutes répétées, classe A à E de l'étiquette énergie européenne"
+  de: "Widerstandsfähigkeit gegen wiederholte Stürze, Klasse A bis E des europäischen Energielabels"
   en: "Repeated free-fall reliability class A to E of the EU energy label"
 participateInScores:
   - DURABILITY

@@ -3,9 +3,11 @@ faIcon: "mdi-cube-outline"
 name:
   default: "Total volume"
   fr: "Volume total"
+  de: "Gesamtvolumen"
 suffix:
   default: "L"
   fr: "L"
+  de: "L"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

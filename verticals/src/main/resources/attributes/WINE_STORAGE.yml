@@ -3,6 +3,7 @@ faIcon: "mdi-glass-wine"
 name:
   default: "Wine storage"
   fr: "Cave à vin"
+  de: "Weinkühlschrank"
 filteringType: "BOOLEAN"
 asScore: false
 synonyms:

@@ -3,6 +3,7 @@ faIcon: "mdi-star"
 name:
   default: "Freezer stars"
   fr: "Étoiles du congélateur"
+  de: "Sterne des Gefrierteils"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

@@ -9,9 +9,11 @@ faIcon: "mdi-refresh-auto"
 name:
   default: "Refresh rate"
   fr: "Taux de rafraîchissement"
+  de: "Bildwiederholfrequenz"
 suffix:
   default: "Hz"
   fr: "Hz"
+  de: "Hz"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:

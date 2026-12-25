@@ -5,6 +5,7 @@ faIcon: "mdi-speedometer"
 name:
   default: "Energy Efficiency Index"
   fr: "Indice d'efficacité énergétique"
+  de: "Energieeffizienzindex"
 filteringType: "NUMERIC"
 asScore: true
 scoring:
@@ -17,10 +18,13 @@ scoring:
   degenerateDistributionPolicy: "FALLBACK"
 scoreTitle:
   fr: "Indice d'efficacité énergétique (EEI)"
+  de: "Energieeffizienzindex (EEI)"
 scoreDescription:
   fr: "L'indice d'efficacité énergétique du four (EEI), issu de la réglementation EU"
+  de: "Der Energieeffizienzindex des Backofens (EEI) aus der EU-Regelung"
 scoreUtility:
   fr: "Synthétise le rendement énergétique global du four selon le protocole de test européen."
+  de: "Fasst die gesamte Energieeffizienz des Backofens nach dem europäischen Prüfverfahren zusammen."
   en: "Summarises overall oven energy efficiency per the EU test protocol."
 participateInScores:
   - ENERGY_CONSUMPTION

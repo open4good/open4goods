@@ -248,21 +248,16 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(fr.refineFilters()).containsExactly("BRAND", "FREQUENCY_RATE", "HDMI_PORTS_QUANTITY");
         assertThat(fr.comparisonCriteria()).isEqualTo("le prix, la consommation et l'Impact Score");
 
-        // No German text in the YAML: the groups stay, without any French text nor link to a French page
+        // Same groups with their German texts, without the link to a French blog article (GOU-4381)
         VerticalConfigFullDto austria = service.toVerticalConfigFullDto(tv, Edition.DE_AT);
         assertThat(austria.refineGroups()).extracting(RefineGroupDto::id)
                 .containsExactly("size", "budget", "condition", "impactscore", "panel");
         assertThat(austria.refineGroups()).allSatisfy(group -> {
-            assertThat(group.title()).isNull();
+            assertThat(group.title()).isNotBlank();
             assertThat(group.helpLink()).isNull();
-            assertThat(group.options()).allSatisfy(option -> {
-                assertThat(option.label()).isNull();
-                assertThat(option.hint()).isNull();
-            });
-            if (group.other() != null) {
-                assertThat(group.other().label()).isNull();
-            }
+            assertThat(group.options()).allSatisfy(option -> assertThat(option.label()).isNotBlank());
         });
-        assertThat(austria.comparisonCriteria()).isNull();
+        assertThat(austria.refineGroups().get(0).title()).isNotEqualTo(size.title());
+        assertThat(austria.comparisonCriteria()).isNotBlank().isNotEqualTo(fr.comparisonCriteria());
     }
 }

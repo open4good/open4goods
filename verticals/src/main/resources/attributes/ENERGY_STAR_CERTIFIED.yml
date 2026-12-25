@@ -7,6 +7,7 @@ faIcon: "mdi-certificate"
 name:
   default: "ENERGY STAR"
   fr: "ENERGY STAR"
+  de: "ENERGY STAR"
 filteringType: "TEXT"
 asScore: false
 synonyms:

@@ -3,6 +3,7 @@ faIcon: "mdi-tag-outline"
 name:
   default: "Product type"
   fr: "Type de produit"
+  de: "Produkttyp"
 filteringType: "TEXT"
 asScore: false
 synonyms:

@@ -3,9 +3,11 @@ faIcon: "mdi-volume-high"
 name:
   default: "Noise level"
   fr: "Niveau sonore"
+  de: "Geräuschpegel"
 suffix:
   default: "dB"
   fr: "dB"
+  de: "dB"
 filteringType: "NUMERIC"
 asScore: true
 scoring:

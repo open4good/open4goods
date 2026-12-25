@@ -7,9 +7,11 @@ referentials:
 name:
   default: "Power"
   fr: "Puissance"
+  de: "Leistung"
 suffix:
   default: "W"
   fr: "W"
+  de: "W"
 filteringType: "NUMERIC"
 asScore: false
 synonyms:
