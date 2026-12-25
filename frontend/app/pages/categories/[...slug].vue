@@ -60,6 +60,7 @@ import type { CategoryNavigationDto } from '~~/shared/api-client'
 import CategoryNavigationGrid from '~/components/category/navigation/CategoryNavigationGrid.vue'
 import CategoryNavigationHero from '~/components/category/navigation/CategoryNavigationHero.vue'
 import CategoryNavigationVerticalHighlights from '~/components/category/navigation/CategoryNavigationVerticalHighlights.vue'
+import { nameInSentence } from '~/utils/_name-in-sentence'
 import { normalizeCategoryPath } from '~/utils/normalizeCategoryPath'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
@@ -127,7 +128,7 @@ const heroDescription = computed(() => {
 
   const rawCategoryTitle = navigationData.value?.category?.title?.trim()
   const localizedCategory = rawCategoryTitle
-    ? rawCategoryTitle.toLocaleLowerCase(locale.value)
+    ? nameInSentence(rawCategoryTitle, locale.value)
     : null
 
   return t('categories.navigation.hero.childDescription', {
