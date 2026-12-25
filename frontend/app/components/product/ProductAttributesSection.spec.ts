@@ -600,7 +600,7 @@ describe('ProductAttributesSection', () => {
       .map(row => row.text())
       .join(' ')
     expect(mainText).toContain('59,5\u00a0cm')
-    expect(mainText).toContain('2\u00a0year(s)')
+    expect(mainText).toContain('2\u00a0years')
     expect(mainText).toContain('2023')
     expect(mainText).not.toContain('2,023')
   })

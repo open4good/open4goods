@@ -6,7 +6,7 @@ import type {
 import { ECOSCORE_RELATIVE_FIELD } from '~/constants/scores'
 import {
   resolveAttributeRawValueByKey,
-  formatAttributeValue,
+  formatAttributeBaseValue,
   type ResolvedProductAttribute,
 } from '~/utils/_product-attributes'
 import { formatOffersCount } from '~/utils/_product-pricing'
@@ -191,12 +191,9 @@ export const resolveSortedAttributeValue = (
     key: attributeKey,
     label,
     rawValue,
-    unit: null,
-    icon: null,
-    suffix: null,
   }
 
-  const formattedValue = formatAttributeValue(attribute, t, n)
+  const formattedValue = formatAttributeBaseValue(attribute, t, n)
 
   if (!formattedValue) {
     return null

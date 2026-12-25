@@ -229,7 +229,7 @@ const popularAttributesByProduct = computed<DisplayedAttribute[]>(() => {
   const entries: DisplayedAttribute[] = []
 
   attributes.forEach(attribute => {
-    const value = formatAttributeValue(attribute, t, n)
+    const value = formatAttributeValue(attribute, t, n, locale.value)
 
     if (!value) {
       return

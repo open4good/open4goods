@@ -211,6 +211,7 @@ import ProductImpactSubscoreCard from './ProductImpactSubscoreCard.vue'
 import type { ScoreView } from './impact-types'
 import { resolveBrandCriterionScore } from '~/utils/_impact-score-brand-part'
 import { formatAttributeText } from '~/utils/_number-formatting'
+import { resolveOptionalPlural } from '~/utils/_optional-plural-unit'
 import {
   buildImpactAggregateAnchorId,
   buildImpactScoreGroups,
@@ -286,7 +287,7 @@ const resolveCoefficientValue = (
   return Math.min(Math.max(numeric, 0), 1)
 }
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
 
 // Locale decimal separator ("11,0" in French), like the score of the hero.
 const formatScoreOn20 = (value: number) =>
@@ -312,7 +313,9 @@ const formatAttributeValue = (score: ScoreView) => {
     score.attributeSuffix?.toString().trim() ||
     score.unit?.toString().trim() ||
     ''
-  return suffix.length ? `${text} ${suffix}` : text
+  return suffix.length
+    ? `${text} ${resolveOptionalPlural(suffix, raw, locale.value)}`
+    : text
 }
 
 const displayScores = computed<DetailedScore[]>(() =>

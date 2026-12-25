@@ -130,7 +130,7 @@ const imageAlt = computed(
 )
 const attributesLine = computed(() =>
   resolvePopularAttributes(props.product, props.popularAttributes)
-    .map(attribute => formatAttributeValue(attribute, t, n))
+    .map(attribute => formatAttributeValue(attribute, t, n, locale.value))
     .filter(Boolean)
     .slice(0, 3)
     .join(' · ')

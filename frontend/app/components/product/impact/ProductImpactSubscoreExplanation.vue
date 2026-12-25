@@ -160,6 +160,10 @@ import { mdiCheckCircleOutline, mdiChartBellCurve } from '@mdi/js'
 import { impactMethodologyHrefKey } from './impact-types'
 import type { ScoreView } from './impact-types'
 import { nameInSentence } from '~/utils/_name-in-sentence'
+import {
+  hasOptionalPlural,
+  resolveOptionalPlural,
+} from '~/utils/_optional-plural-unit'
 import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 
 const props = defineProps<{
@@ -286,6 +290,8 @@ const formatNumber = (
 }
 
 const unitBase = computed(() => props.score.unit?.toString().trim() ?? '')
+// A unit written as a word ("Jahr(e)") agrees with its number and is separated from it.
+const unitIsWord = computed(() => hasOptionalPlural(unitBase.value))
 const unitPluralRules = computed(() => new Intl.PluralRules(locale.value))
 
 const resolveUnitLabel = (value: number | null | undefined): string => {
@@ -305,16 +311,7 @@ const resolveUnitLabel = (value: number | null | undefined): string => {
     return pluralForm === 'one' ? 'An' : 'Ans'
   }
 
-  if (unitLower.includes('(s)')) {
-    const base = unit.replace(/\(s\)/gi, '').trim()
-    if (!base.length) {
-      return unit
-    }
-    const plural = base.endsWith('s') ? base : `${base}s`
-    return pluralForm === 'one' ? base : plural
-  }
-
-  return unit
+  return resolveOptionalPlural(unit, value, locale.value)
 }
 
 const formatValueWithUnit = (
@@ -331,9 +328,19 @@ const formatValueWithUnit = (
   }
 
   const unitLower = unitLabel.toLocaleLowerCase(locale.value)
-  const needsSpace = unitLower === 'an' || unitLower === 'ans'
+  const needsSpace =
+    unitLower === 'an' || unitLower === 'ans' || unitIsWord.value
   return needsSpace ? `${value} ${unitLabel}` : `${value}${unitLabel}`
 }
+
+/**
+ * Number of a text that writes the unit itself, right after it ("{sigma}{unit}"). A word unit cannot agree
+ * there: the number carries it, and the `unit` parameter is empty.
+ */
+const formatValueBeforeUnit = (
+  value: string | null,
+  rawValue: number | null | undefined
+) => (unitIsWord.value ? formatValueWithUnit(value, rawValue) : value)
 
 const infoItems = computed(() => {
   const items: Array<{ label: string; value: string }> = []
@@ -442,22 +449,16 @@ const averageOn20Value = computed(() => {
 })
 
 const sigmaKValue = computed(() => normalizationParams.value?.sigmaK ?? 2)
-const sigmaLowerBound = computed(() => {
-  if (!absoluteStats.value?.avg || absoluteStats.value?.stdDev == null) {
+const resolveSigmaBound = (direction: 1 | -1) => {
+  const { avg, stdDev } = absoluteStats.value ?? {}
+  if (!avg || stdDev == null) {
     return null
   }
-  return formatNumber(
-    absoluteStats.value.avg - sigmaKValue.value * absoluteStats.value.stdDev
-  )
-})
-const sigmaUpperBound = computed(() => {
-  if (!absoluteStats.value?.avg || absoluteStats.value?.stdDev == null) {
-    return null
-  }
-  return formatNumber(
-    absoluteStats.value.avg + sigmaKValue.value * absoluteStats.value.stdDev
-  )
-})
+  const bound = avg + direction * sigmaKValue.value * stdDev
+  return formatValueBeforeUnit(formatNumber(bound), bound)
+}
+const sigmaLowerBound = computed(() => resolveSigmaBound(-1))
+const sigmaUpperBound = computed(() => resolveSigmaBound(1))
 const percentileValue = computed(() => {
   if (normalizationMethod.value !== 'PERCENTILE') {
     return null
@@ -529,25 +530,17 @@ const binaryUsesGreater = computed(
 )
 
 const productAbsoluteValue = computed(() => {
-  if (
-    typeof absoluteStats.value?.value === 'number' &&
-    Number.isFinite(absoluteStats.value?.value)
-  ) {
-    return formatNumber(absoluteStats.value?.value)
-  }
+  const rawValue = [
+    absoluteStats.value?.value,
+    props.score.value,
+    props.score.absoluteValue,
+  ].find(
+    (value): value is number =>
+      typeof value === 'number' && Number.isFinite(value)
+  )
 
-  if (
-    typeof props.score.value === 'number' &&
-    Number.isFinite(props.score.value)
-  ) {
-    return formatNumber(props.score.value)
-  }
-
-  if (
-    typeof props.score.absoluteValue === 'number' &&
-    Number.isFinite(props.score.absoluteValue)
-  ) {
-    return formatNumber(props.score.absoluteValue)
+  if (rawValue != null) {
+    return formatValueBeforeUnit(formatNumber(rawValue), rawValue)
   }
 
   return typeof props.absoluteValue === 'string' ? props.absoluteValue : null
@@ -565,8 +558,8 @@ const readIndicatorParams = computed(() => ({
   scoreLabel: props.score.label,
   scoreLabelLower: scoreLabelLower.value,
   verticalTitle: normalizedVerticalTitle.value,
-  worst: worstValue.value,
-  best: bestValue.value,
+  worst: formatValueBeforeUnit(worstValue.value, worstRawValue.value),
+  best: formatValueBeforeUnit(bestValue.value, bestRawValue.value),
   average: averageValue.value,
   worstValue: worstValueWithUnit.value,
   bestValue: bestValueWithUnit.value,
@@ -577,23 +570,41 @@ const readIndicatorParams = computed(() => ({
   productOn20: productOn20Value.value,
   count: populationValue.value?.formatted,
   ranking: rankingValue.value,
-  unit: props.score.unit ?? '',
-  sigma: formatNumber(absoluteStats.value?.stdDev),
+  unit: unitIsWord.value ? '' : (props.score.unit ?? ''),
+  sigma: formatValueBeforeUnit(
+    formatNumber(absoluteStats.value?.stdDev),
+    absoluteStats.value?.stdDev
+  ),
   sigmaK: formatNumber(sigmaKValue.value, { maximumFractionDigits: 1 }),
   sigmaLower: sigmaLowerBound.value,
   sigmaUpper: sigmaUpperBound.value,
   percentile: percentileValue.value,
   scaleMin: formatNumber(scaleMin.value),
   scaleMax: formatNumber(scaleMax.value),
-  fixedMin: fixedMinValue.value,
-  fixedMax: fixedMaxValue.value,
+  fixedMin: formatValueBeforeUnit(
+    fixedMinValue.value,
+    normalizationParams.value?.fixedMin
+  ),
+  fixedMax: formatValueBeforeUnit(
+    fixedMaxValue.value,
+    normalizationParams.value?.fixedMax
+  ),
   fixedMinValue: fixedMinValueWithUnit.value,
   fixedMaxValue: fixedMaxValueWithUnit.value,
-  quantileLow: quantileLowValue.value,
-  quantileHigh: quantileHighValue.value,
+  quantileLow: formatValueBeforeUnit(
+    quantileLowValue.value,
+    normalizationParams.value?.quantileLow
+  ),
+  quantileHigh: formatValueBeforeUnit(
+    quantileHighValue.value,
+    normalizationParams.value?.quantileHigh
+  ),
   quantileLowValue: quantileLowValueWithUnit.value,
   quantileHighValue: quantileHighValueWithUnit.value,
-  threshold: thresholdValue.value,
+  threshold: formatValueBeforeUnit(
+    thresholdValue.value,
+    normalizationParams.value?.threshold
+  ),
   thresholdValue: thresholdValueWithUnit.value,
   constantValue: constantValue.value,
   constantValueLabel: constantValueWithUnit.value,
