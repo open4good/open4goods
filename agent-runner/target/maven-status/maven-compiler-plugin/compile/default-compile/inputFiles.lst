@@ -1,0 +1,17 @@
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/AgentRunnerApplication.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/adapter/AgentAdapter.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/adapter/AgentRunException.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/adapter/ClaudeCodeAdapter.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/adapter/CodexAdapter.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/adapter/McpUrls.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/config/RunnerProperties.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/config/TokenAuthFilter.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/controller/RunController.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/dto/McpServerSpec.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/dto/Provider.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/dto/RunRequest.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/dto/RunStatus.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/dto/RunSubmitted.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/dto/RunView.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/service/ProcessExecutor.java
+/diskb/paperclip-work/.paperclip-runtime/runs/6b67b421-6588-4f03-8a5a-bb8c2e126913/workspace/agent-runner/src/main/java/org/open4goods/agentrunner/service/RunService.java

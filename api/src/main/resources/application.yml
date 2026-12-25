@@ -215,8 +215,9 @@ eprel-matching:
   # A product left without match is matched by the manufacturer reference written in its GTIN, after a company prefix
   # listed for its catalogue brand: Cecotec 8435484 02142 5 gives the EPREL model 02142 (GOU-5071). Same brand, exact
   # model, no label naming another numeric model of the brand; the reference becomes the model of a product without one.
-  # Turned off, the next search removes these matches and models. Off until its beta proof: its own PR turns it on.
-  gtin-references: false
+  # Turned off, the next batch removes these matches and models. On since its beta proof (GOU-5134). To remove one brand,
+  # erasing it from the list below is not enough: the Java default of EprelMatchingProperties holds it too.
+  gtin-references: true
   gtin-reference-prefixes:
     Cecotec: ["8435484"]
   # Last, a product still without match is matched by the curated table of lever 9 (GOU-4048): GTIN, or brand and model,

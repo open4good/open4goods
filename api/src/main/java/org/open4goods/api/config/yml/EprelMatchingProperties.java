@@ -193,14 +193,15 @@ public class EprelMatchingProperties {
 	 * its GTIN, after a company prefix of {@link #gtinReferencePrefixes} (GOU-5071): Cecotec {@code 8435484021425}
 	 * holds {@code 02142}, its EPREL model. The record must register exactly that model under the catalogue brand, and
 	 * no label of the product may name another numeric model of the brand. The reference becomes the model of a
-	 * product that has none. Turned off, the next search of such a product removes the match and that model. Off
-	 * until its beta proof.
+	 * product that has none. Turned off, the next search of such a product removes the match and that model. Off by
+	 * default, on in {@code application.yml} since the beta proof of GOU-5134.
 	 */
 	private boolean gtinReferences = false;
 
 	/**
 	 * GTIN prefixes per catalogue brand, in 13-digit form, whose next digits, check digit left out, are the
-	 * manufacturer reference registered in EPREL. A brand enters the list only once this is measured.
+	 * manufacturer reference registered in EPREL. A brand enters the list only once this is measured. The YAML map is
+	 * merged into this default: a brand erased from the YAML only stays active.
 	 */
 	private Map<String, List<String>> gtinReferencePrefixes = new LinkedHashMap<>(
 			Map.of("Cecotec", List.of("8435484")));
