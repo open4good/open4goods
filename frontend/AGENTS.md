@@ -384,6 +384,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   link loses the filters, when "back" does not find the list, its page and its position, or when a `#state-` link is
   rewritten. `page.goBack()` ignores the protection of Chrome against entries added without a gesture: only
   `history.length` shows them.
+  It also holds the navigation (`tests/ci/hold-navigation.ts`, GOU-5164) and fails when a filter picked then removed
+  before its address is written comes back, adds an entry or scrolls the page; `category-refine-column.spec.ts` does the
+  same for a choice of the column. The filters, the sort and the page number change the address through `writeAddress` of `CategoryPage.vue` only.
 - `tests/ci/categories-page-v2.spec.ts` (GOU-4715) opens `/categories` on the default CI server, at 390 and 1440 px. It fails when the white banner, its h1 or the count
   of the rated categories goes, when the grid of the rated categories leaves the vertical order or the first screen,
   when the category search stops filtering the grid, when its meta does not count the results ("1 résultat", "Aucun

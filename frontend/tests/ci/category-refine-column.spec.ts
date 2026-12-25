@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
+import { holdNavigation } from './hold-navigation'
 import { CHECKS, THEME_COOKIE, type Theme } from './page-matrix-checks'
 
 /**
@@ -228,6 +229,27 @@ test.describe('desktop', () => {
     await used.focus()
     await page.keyboard.press('Enter')
     await expect(used).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('a choice removed before its address is written stays removed', async ({
+    page,
+  }) => {
+    await answerCounts(page)
+    await open(page, CATEGORY)
+    const length = await page.evaluate(() => history.length)
+    const release = await holdNavigation(page)
+
+    // The loading overlay of a long navigation takes the mouse, not the keyboard.
+    await budget(page).press('Enter')
+    await expect(budget(page)).toHaveAttribute('aria-pressed', 'true')
+    await budget(page).press('Space')
+    await expect(budget(page)).toHaveAttribute('aria-pressed', 'false')
+    await expect(page).toHaveURL(CATEGORY)
+    await release()
+
+    await expect(budget(page)).toHaveAttribute('aria-pressed', 'false')
+    await expect(page).toHaveURL(CATEGORY)
+    expect(await page.evaluate(() => history.length)).toBe(length)
   })
 
   test('« Autre taille » opens the folded filter', async ({ page }) => {
