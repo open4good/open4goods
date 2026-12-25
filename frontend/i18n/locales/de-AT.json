@@ -154,7 +154,7 @@
         "openData": "offene Daten.",
         "also": "Nudger ist außerdem",
         "openSource": "Open Source",
-        "privacy": "und erhebt keine personenbezogenen Daten."
+        "privacy": "und verkauft keine personenbezogenen Daten."
       },
       "iconAlt": "Symbol des App-Starters von Nudger",
       "search": {
@@ -256,7 +256,7 @@
         "code": "Der Code von Nudger ist",
         "openSource": "Open Source.",
         "origin": "Unabhängiges Vergleichsportal, in Europa gehostet, in Frankreich entwickelt.",
-        "privacy": "Keine personenbezogenen Daten erhoben."
+        "privacy": "Ohne Konto nutzbar. Kein Verkauf personenbezogener Daten."
       },
       "ariaLabel": "Unsere Versprechen und Verpflichtungen für einen fundierten Vergleich"
     },
@@ -3609,7 +3609,7 @@
           "subtitle": "Nudger bleibt transparent: Sie behalten die Kontrolle über Ihre Daten.",
           "hero": {
             "title": "Wir respektieren Ihre Daten",
-            "subtitle": "Nudger erhebt keine personenbezogenen Daten."
+            "subtitle": "Nudger verkauft keine personenbezogenen Daten."
           },
           "sections": {
             "remote": "Daten auf dem Server",
@@ -3617,7 +3617,7 @@
           },
           "ip": {
             "title": "Ihre IP-Adresse",
-            "description": "Wir verwenden sie nur für technische Zwecke und die Sicherheit.",
+            "description": "Sie dient der Sicherheit und Wartung der Website sowie der Berechnung der Spende an Vereine.",
             "unavailable": "Nicht verfügbar"
           },
           "userAgent": {
@@ -3625,8 +3625,8 @@
             "unavailable": "Nicht verfügbar"
           },
           "technicalOnly": {
-            "label": "Die einzigen erhobenen Daten",
-            "tooltip": "Ausschließlich technische Daten, keine personenbezogenen Daten."
+            "label": "Erhobene technische Daten",
+            "tooltip": "IP-Adresse und Browser, höchstens 1 Jahr gespeichert."
           },
           "cookies": {
             "title": "Cookies auf diesem Gerät",
