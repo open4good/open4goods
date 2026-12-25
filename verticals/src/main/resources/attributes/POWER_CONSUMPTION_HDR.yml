@@ -28,7 +28,7 @@ scoreTitle:
   fr: "Consommation électrique (HDR)"
   de: "Stromverbrauch (HDR)"
 scoreDescription:
-  fr: "La consommation électrique du téléviseur en mode HDR (haute définition)"
+  fr: "La consommation électrique du téléviseur en mode HDR (plage dynamique étendue)"
   de: "Der Stromverbrauch des Fernsehers im HDR-Modus (hoher Dynamikumfang)"
 scoreUtility:
   fr: "Prend en compte l’énergie dépensée dans le mode HDR plus exigeant, important pour les usages intensifs."
@@ -41,7 +41,7 @@ participateInACV:
 faIcon: "mdi-power-plug-off"
 name:
   default: "Power consumption (HDR)"
-  fr: "Consommation électrique (haute définition)"
+  fr: "Consommation électrique (HDR)"
   de: "Stromverbrauch (HDR)"
 suffix:
   default: "W"

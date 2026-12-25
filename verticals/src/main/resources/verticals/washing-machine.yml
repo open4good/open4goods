@@ -605,13 +605,13 @@ nudgeToolConfig:
         fr: "400 - 550 €"
         de: "400 - 550 €"
       title:
-        en: "Best Value"
-        fr: "Moyen de gamme"
+        en: "Mid-range"
+        fr: "Milieu de gamme"
         de: "Mittelklasse"
       description:
-        en: "Great balance of features and price."
-        fr: "Bon équilibre entre fonctionnalités et prix."
-        de: "Gutes Verhältnis zwischen Funktionen und Preis."
+        en: "Washing machines between €400 and €550."
+        fr: "Lave-linge entre 400 et 550 €."
+        de: "Waschmaschinen zwischen 400 und 550 €."
 
     - id: "price_premium"
       group: "price"
@@ -633,9 +633,9 @@ nudgeToolConfig:
         fr: "Haut de gamme"
         de: "Oberklasse"
       description:
-        en: "Top of the line models."
-        fr: "Les modèles les plus performants."
-        de: "Die leistungsstärksten Modelle."
+        en: "Washing machines from €550."
+        fr: "Lave-linge à partir de 550 €."
+        de: "Waschmaschinen ab 550 €."
 
     ################
     # Capacity
@@ -840,13 +840,13 @@ subsets:
       fr: "400 - 550 €"
       de: "400 - 550 €"
     title:
-      en: "Best Value"
-      fr: "Meilleur rapport qualité/prix"
-      de: "Bestes Preis-Leistungs-Verhältnis"
+      en: "Mid-range"
+      fr: "Milieu de gamme"
+      de: "Mittelklasse"
     description:
-      en: "Great balance of features and price."
-      fr: "Bon équilibre entre fonctionnalités et prix."
-      de: "Gutes Verhältnis zwischen Funktionen und Preis."
+      en: "Washing machines between €400 and €550."
+      fr: "Lave-linge entre 400 et 550 €."
+      de: "Waschmaschinen zwischen 400 und 550 €."
 
   - id: "price_premium"
     group: "price"
@@ -868,9 +868,9 @@ subsets:
       fr: "Haut de gamme"
       de: "Oberklasse"
     description:
-      en: "Top of the line models."
-      fr: "Les modèles les plus performants."
-      de: "Die leistungsstärksten Modelle."
+      en: "Washing machines from €550."
+      fr: "Lave-linge à partir de 550 €."
+      de: "Waschmaschinen ab 550 €."
 
   ################
   # Capacity
