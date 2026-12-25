@@ -4,11 +4,13 @@ import {
   h,
   hydrateOnVisible,
   mergeProps,
+  ref,
   shallowRef,
   watch,
   type AsyncComponentLoader,
   type Component,
   type HydrationStrategy,
+  type Ref,
 } from 'vue'
 import { useTheme } from 'vuetify'
 // What `VThemeProvider` calls, without its fragment: Vuetify does not export it from its entry. Same
@@ -117,6 +119,30 @@ export const hydrateWhen =
     })
     return stop
   }
+
+/**
+ * For a component in a layout whose HTML depends on the route (active entry, field shown on some pages only).
+ * It outlives the page: hydrated after a navigation, it would meet the HTML of the page the server rendered,
+ * which logs a mismatch, or keeps a wrong class in silence since Vue does not patch classes (GOU-5116).
+ * Once `condition` holds, it hydrates on the rendered route; on another one, `key` changes: Vue drops the
+ * server HTML and mounts the component afresh. Bind `key` on the component. Call it during setup.
+ */
+export const useHydrateOrRemountWhen = (
+  condition: () => boolean
+): { key: Ref<number>; strategy: HydrationStrategy } => {
+  const route = useRoute()
+  const renderedPath = route.path
+  const key = ref(0)
+  const strategy: HydrationStrategy = (hydrate, forEachElement) =>
+    hydrateWhen(condition)(() => {
+      if (route.path === renderedPath) {
+        hydrate()
+      } else {
+        key.value += 1
+      }
+    }, forEachElement)
+  return { key, strategy }
+}
 
 /** Hydrates at the first of `strategies` that fires, and tears the others down. */
 export const hydrateOnFirst =

@@ -440,7 +440,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - Blog widgets and the mobile drawer menu (GOU-4321): `BlogArticleBody` renders `GuideProductGrid` and
   `TvSizeCalculator` through `defineLazyHydratedComponent` (hydrated on scroll), and the default layout
   hydrates the mobile menu when the drawer first opens or when the page leaves the theme of the server
-  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. Their `useAsyncData`
+  HTML (otherwise the closed menu keeps the light theme classes in dark); both stay in the server HTML. After a
+  navigation, `useHydrateOrRemountWhen` mounts the menu afresh instead (GOU-5116): its search field and its active entry
+  depend on the route, and the server HTML is the one of the arrival page. Use it for any part of a layout that hydrates
+  late and reads the route; `tests/ci/mobile-menu-hydration.spec.ts` checks both directions. Their `useAsyncData`
   uses `getLazyHydrationCachedData`, and they keep in the payload only the fields they render. Do not give
   the local constant of such a wrapper the name of a component (`GuideProductGrid`): Nuxt resolves it to the
   component itself and the lazy hydration silently disappears.
