@@ -1,7 +1,7 @@
 <template>
   <section class="product-attributes">
     <ProductSectionHeader
-      :title="$t('product.attributes.title', titleParams ?? {})"
+      :title="$t('product.attributes.title')"
       :subtitle="$t('product.attributes.subtitle')"
     />
 
@@ -856,10 +856,6 @@ const props = defineProps({
   product: {
     type: Object as PropType<ProductDto | null>,
     default: null,
-  },
-  titleParams: {
-    type: Object as PropType<Record<string, string> | undefined>,
-    default: undefined,
   },
 })
 

@@ -337,10 +337,6 @@
         "noTracking": {
           "title": "Zero tracking",
           "description": "We track products, not you. Cookies are for eating 🍪."
-        },
-        "massiveBase": {
-          "title": "Massive dataset",
-          "description": "The largest open-data catalogue on the market: 50 million references."
         }
       }
     },
@@ -3070,7 +3066,8 @@
     },
     "impact": {
       "title": "Environmental impact",
-      "subtitle": "Understand the impact {designation} to make a better choice.",
+      "subtitle": "{designation}: understand its impact to make a better choice.",
+      "subtitleWithoutModel": "Understand the impact of this product to make a better choice.",
       "endOfLifeTitle": "Product no longer marketed",
       "endOfLifeDescription": "This product is no longer officially marketed by {brand} since {onMarketEndDate}. The legal support period is {legalSupportDuration} and started on {onMarketEndDate}.",
       "endOfLifeDescriptionFallback": "This product is no longer officially marketed by {brand}.",
