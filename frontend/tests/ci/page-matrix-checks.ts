@@ -861,8 +861,7 @@ const BANNER_BLOCKS = [
   '.page-banner__title',
   '.page-banner__meta',
   '.page-banner__intro',
-  // The one action: the sub-category chips of the category banner, or the action slot.
-  '.page-banner__chip',
+  // The one action.
   '.page-banner__action > *',
 ]
 const paddingEdge = (width: number) => (width >= 960 ? 24 : 16)
@@ -902,7 +901,7 @@ const bannerColumn = async ({ page, path }: Visit) => {
   expect(layout.blocks.map(block => block.selector)).toEqual(
     expect.arrayContaining(
       path === '/televiseurs'
-        ? [...BANNER_BLOCKS.slice(0, 2), '.page-banner__chip']
+        ? [...BANNER_BLOCKS.slice(0, 2), '.page-banner__intro']
         : BANNER_BLOCKS.slice(0, 2)
     )
   )
