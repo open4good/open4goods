@@ -6,7 +6,7 @@ describe('getStaticFullPage', () => {
   it('returns the real legal-notice page with its metadata', () => {
     const result = getStaticFullPage(
       'webpages:default:legal-notice:WebHome',
-      'fr'
+      'fr-FR'
     )
     expect(result).not.toBeNull()
     expect(result?.pageTitle).toBe('Les mentions légales et les CGU de Nudger')
@@ -20,7 +20,7 @@ describe('getStaticFullPage', () => {
   it('carries the Amazon Associates disclosure verbatim in the legal notice (GOU-1396)', () => {
     const result = getStaticFullPage(
       'webpages:default:legal-notice:WebHome',
-      'fr'
+      'fr-FR'
     )
     expect(result?.htmlContent).toContain(
       'En tant que Partenaire Amazon, je réalise un bénéfice sur les achats remplissant les conditions requises.'
@@ -30,7 +30,7 @@ describe('getStaticFullPage', () => {
   it('links the affiliate-links paragraph to the ranking and listing page (GOU-1995)', () => {
     const result = getStaticFullPage(
       'webpages:default:legal-notice:WebHome',
-      'fr'
+      'fr-FR'
     )
     expect(result?.htmlContent).toContain(
       '<a href="https://nudger.fr/classement-et-referencement">Classement et référencement</a>'
@@ -40,7 +40,7 @@ describe('getStaticFullPage', () => {
   it('identifies the registered publisher for the Google CSS review (GOU-2021)', () => {
     const result = getStaticFullPage(
       'webpages:default:legal-notice:WebHome',
-      'fr'
+      'fr-FR'
     )
     const html = result?.htmlContent ?? ''
     expect(html).toContain('SIRET : 945 307 593 00018')
@@ -51,7 +51,7 @@ describe('getStaticFullPage', () => {
 
   it('names the same registered publisher in the data-privacy page (GOU-2021)', () => {
     const html =
-      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr-FR')
         ?.htmlContent ?? ''
     expect(html).toContain('SIRET : 945 307 593 00018')
     expect(html).not.toContain('immatriculation')
@@ -62,7 +62,7 @@ describe('getStaticFullPage', () => {
     'webpages:default:legal-notice:WebHome',
     'webpages:default:data-privacy:WebHome',
   ])('points %s to the contact page, with no email address', blocId => {
-    const html = getStaticFullPage(blocId, 'fr')?.htmlContent ?? ''
+    const html = getStaticFullPage(blocId, 'fr-FR')?.htmlContent ?? ''
     expect(html).toContain(
       'Contact : <a href="https://nudger.fr/contact">formulaire de contact</a>'
     )
@@ -72,7 +72,7 @@ describe('getStaticFullPage', () => {
 
   it('describes the return-visit marker in the data-privacy page (GOU-3245)', () => {
     const html =
-      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr-FR')
         ?.htmlContent ?? ''
     expect(html).toContain('3.5 Mesure des visites récurrentes')
     expect(html).toContain('nudger_derniere_visite')
@@ -82,7 +82,7 @@ describe('getStaticFullPage', () => {
 
   it('publishes the approved cookies (3.3) and erasure (3.5) texts (GOU-5131)', () => {
     const html =
-      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr-FR')
         ?.htmlContent ?? ''
     expect(html).toContain('<h3>3.3 Cookies : aucun suivi</h3>')
     expect(html).toContain(
@@ -94,7 +94,7 @@ describe('getStaticFullPage', () => {
     expect(html).not.toContain('Absence de cookies')
     expect(html).toContain('Dernière mise à jour : 24 décembre 2026')
     const legal =
-      getStaticFullPage('webpages:default:legal-notice:WebHome', 'fr')
+      getStaticFullPage('webpages:default:legal-notice:WebHome', 'fr-FR')
         ?.htmlContent ?? ''
     expect(legal).toContain('Dernière mise à jour : 19 décembre 2026')
   })
@@ -102,7 +102,7 @@ describe('getStaticFullPage', () => {
   it('returns the real data-privacy page with its metadata', () => {
     const result = getStaticFullPage(
       'webpages:default:data-privacy:WebHome',
-      'fr'
+      'fr-FR'
     )
     expect(result).not.toBeNull()
     expect(result?.pageTitle).toBe('Politique de confidentialité')
@@ -114,24 +114,24 @@ describe('getStaticFullPage', () => {
 
   it('describes what the MCP server receives and logs in the data-privacy page', () => {
     const html =
-      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr')
+      getStaticFullPage('webpages:default:data-privacy:WebHome', 'fr-FR')
         ?.htmlContent ?? ''
     expect(html).toContain('3.4 Assistant IA (serveur MCP)')
     expect(html).toContain('jamais votre conversation')
     expect(html).toContain('deux minutes après la dernière requête')
   })
 
-  it('falls back to French when English has no translation', () => {
+  it('returns null, not the French page, when the language has no translation', () => {
     const result = getStaticFullPage(
       'webpages:default:legal-notice:WebHome',
-      'en'
+      'de-AT'
     )
-    expect(result?.htmlContent).toContain('Présentation du site')
+    expect(result).toBeNull()
   })
 
   it('returns null for a page id with no static entry, so callers fall through to the live fetch', () => {
     expect(
-      getStaticFullPage('webpages:default:some-unmapped-page:WebHome', 'fr')
+      getStaticFullPage('webpages:default:some-unmapped-page:WebHome', 'fr-FR')
     ).toBeNull()
   })
 })

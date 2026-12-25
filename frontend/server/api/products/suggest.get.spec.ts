@@ -6,11 +6,11 @@ const fetchSearchSuggestionsMock = vi.hoisted(() => vi.fn())
 const useProductServiceMock = vi.hoisted(() =>
   vi.fn(() => ({ fetchSearchSuggestions: fetchSearchSuggestionsMock }))
 )
-const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn(() => ({ domainLanguage: 'en' as const }))
+const resolveEditionMock = vi.hoisted(() =>
+  vi.fn(() => ({ edition: 'de-AT' as const }))
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
-const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
+const setEditionCacheHeadersMock = vi.hoisted(() => vi.fn())
 const getQueryMock = vi.hoisted(() => vi.fn())
 const createErrorMock = vi.hoisted(() =>
   vi.fn(
@@ -35,8 +35,8 @@ vi.mock('~~/shared/api-client/services/products.services', () => ({
   useProductService: useProductServiceMock,
 }))
 
-vi.mock('~~/shared/utils/domain-language', () => ({
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', () => ({
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/log-backend-error', () => ({
@@ -44,7 +44,7 @@ vi.mock('../../utils/log-backend-error', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
+  setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 
 describe('server/api/products/suggest.get', () => {
@@ -58,8 +58,8 @@ describe('server/api/products/suggest.get', () => {
     useProductServiceMock.mockReturnValue({
       fetchSearchSuggestions: fetchSearchSuggestionsMock,
     })
-    resolveDomainLanguageMock.mockReturnValue({ domainLanguage: 'en' })
-    setDomainLanguageCacheHeadersMock.mockImplementation(() => undefined)
+    resolveEditionMock.mockReturnValue({ edition: 'de-AT' })
+    setEditionCacheHeadersMock.mockImplementation(() => undefined)
     getQueryMock.mockReturnValue({ query: 'apple' })
 
     createErrorMock.mockImplementation(input => ({
@@ -102,7 +102,7 @@ describe('server/api/products/suggest.get', () => {
 
     const response = await handler(event)
 
-    expect(resolveDomainLanguageMock).toHaveBeenCalledWith('nudger.example')
+    expect(resolveEditionMock).toHaveBeenCalledWith('nudger.example')
     expect(fetchSearchSuggestionsMock).toHaveBeenCalledWith('apple')
     expect(extractBackendErrorDetailsMock).toHaveBeenCalledWith(backendFailure)
     expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -143,7 +143,7 @@ describe('server/api/products/suggest.get', () => {
       isCreateError: true,
     })
 
-    expect(resolveDomainLanguageMock).toHaveBeenCalledWith('nudger.example')
+    expect(resolveEditionMock).toHaveBeenCalledWith('nudger.example')
     expect(extractBackendErrorDetailsMock).toHaveBeenCalledWith(backendFailure)
     expect(consoleErrorSpy).toHaveBeenCalled()
     expect(event.node.res.statusCode).toBe(0)

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import sitemapPlugin from './sitemap-index'
-import { getLocalSitemapFileDescriptorsForDomainLanguage } from '~~/server/utils/sitemap-local-files'
+import { getLocalSitemapFileDescriptors } from '~~/server/utils/sitemap-local-files'
 
 const accessMock = vi.hoisted(() => vi.fn())
 
@@ -12,7 +12,7 @@ vi.mock('node:fs/promises', () => ({
 }))
 
 vi.mock('~~/server/utils/sitemap-local-files', () => ({
-  getLocalSitemapFileDescriptorsForDomainLanguage: vi.fn(),
+  getLocalSitemapFileDescriptors: vi.fn(),
 }))
 
 describe('sitemap-index plugin', () => {
@@ -29,9 +29,7 @@ describe('sitemap-index plugin', () => {
       sitemaps: [],
     }
     vi.clearAllMocks()
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue(
-      []
-    )
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([])
     accessMock.mockResolvedValue(undefined)
   })
 
@@ -63,7 +61,7 @@ describe('sitemap-index plugin', () => {
     const callback = runPlugin()
 
     setRequestHost('nudger.fr')
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue([
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([
       {
         filePath: '/opt/open4goods/sitemap/fr/product-pages.xml',
         fileName: 'product-pages.xml',
@@ -84,7 +82,7 @@ describe('sitemap-index plugin', () => {
     const callback = runPlugin()
 
     setRequestHost('nudger.fr')
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue([
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([
       {
         filePath: '/opt/open4goods/sitemap/fr/guides.xml',
         fileName: 'guides.xml',
@@ -102,9 +100,7 @@ describe('sitemap-index plugin', () => {
     const callback = runPlugin()
 
     setRequestHost('nudger.fr')
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue(
-      []
-    )
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([])
 
     await callback(mockCtx)
 
@@ -115,7 +111,7 @@ describe('sitemap-index plugin', () => {
     const callback = runPlugin()
 
     setRequestHost('unknown.com')
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue([
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([
       {
         filePath: '/opt/open4goods/sitemap/default/product-pages.xml',
         fileName: 'product-pages.xml',
@@ -136,7 +132,7 @@ describe('sitemap-index plugin', () => {
     const callback = runPlugin()
 
     mockCtx.event = {}
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue([
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([
       {
         filePath: '/opt/open4goods/sitemap/fr/product-pages.xml',
         fileName: 'product-pages.xml',
@@ -157,7 +153,7 @@ describe('sitemap-index plugin', () => {
     const callback = runPlugin()
 
     setRequestHost('nudger.fr')
-    vi.mocked(getLocalSitemapFileDescriptorsForDomainLanguage).mockReturnValue([
+    vi.mocked(getLocalSitemapFileDescriptors).mockReturnValue([
       {
         filePath: '/opt/open4goods/sitemap/fr/product-pages.xml',
         fileName: 'product-pages.xml',

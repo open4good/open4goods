@@ -2,11 +2,11 @@ import { createError, defineEventHandler, readBody } from 'h3'
 
 import { useProductService } from '~~/shared/api-client/services/products.services'
 import type { ProductCountsPayload } from '~~/shared/types/product-counts'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 import { widenSecondHandFilters } from '~~/shared/utils/offer-condition'
 
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 /**
  * Number of products of each choice of the « Affiner votre choix » column (GOU-5128): proxies `POST /products/counts`
@@ -14,7 +14,7 @@ import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
  */
 export default defineEventHandler(
   async (event): Promise<Record<string, number>> => {
-    setDomainLanguageCacheHeaders(event, 'private, no-store')
+    setEditionCacheHeaders(event, 'private, no-store')
 
     const payload = await readBody<Partial<ProductCountsPayload> | null>(event)
 
@@ -27,10 +27,10 @@ export default defineEventHandler(
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
     try {
-      return await useProductService(domainLanguage).countProducts(
+      return await useProductService(edition).countProducts(
         payload.verticalId,
         payload.counts.map(count => ({
           key: count?.key,

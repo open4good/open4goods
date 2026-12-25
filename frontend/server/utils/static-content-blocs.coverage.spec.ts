@@ -43,7 +43,7 @@ describe('static content bloc coverage (front-api application.yml)', () => {
   it.each(configured)(
     'has static content for configured bloc id %s',
     blocId => {
-      expect(getStaticContentBloc(blocId, 'fr')).not.toBeNull()
+      expect(getStaticContentBloc(blocId, 'fr-FR')).not.toBeNull()
     }
   )
 
@@ -51,7 +51,7 @@ describe('static content bloc coverage (front-api application.yml)', () => {
     'has static content for the team -title variant of %s',
     blocId => {
       expect(
-        getStaticContentBloc(teamTitleVariant(blocId), 'fr')
+        getStaticContentBloc(teamTitleVariant(blocId), 'fr-FR')
       ).not.toBeNull()
     }
   )

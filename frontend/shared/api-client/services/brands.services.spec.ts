@@ -31,7 +31,7 @@ describe('useBrandsService().getBrandRanking', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const ranking = useBrandsService('fr').getBrandRanking('tv')
+    const ranking = useBrandsService('fr-FR').getBrandRanking('tv')
     const failure = ranking.catch((error: unknown) => error)
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
 

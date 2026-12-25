@@ -8,9 +8,9 @@ import VueDevTools from 'vite-plugin-vue-devtools'
 import { VueMcp } from 'vite-plugin-vue-mcp'
 
 import {
-  DEFAULT_NUXT_LOCALE,
+  DEFAULT_EDITION,
   buildI18nLocaleDomains,
-} from './shared/utils/domain-language'
+} from './shared/utils/editions'
 import {
   APP_ROUTES_SITEMAP_KEY,
   BLOG_POSTS_SITEMAP_KEY,
@@ -99,7 +99,12 @@ process.env.NUXT_STATIC_MAIN_PAGE_ROUTES = JSON.stringify(
   STATIC_MAIN_PAGE_ROUTE_NAMES
 )
 
-const localeDomains = buildI18nLocaleDomains()
+// Host map (ADR 0025): `host=edition` pairs, the first host of an edition is its main domain. Each environment sets its
+// own with NUXT_PUBLIC_EDITION_HOSTS, read when the server starts; the default is the public site and local hosts.
+const EDITION_HOSTS =
+  process.env.NUXT_PUBLIC_EDITION_HOSTS ||
+  'nudger.fr=fr-FR,localhost=fr-FR,127.0.0.1=fr-FR'
+const localeDomains = buildI18nLocaleDomains(EDITION_HOSTS)
 
 const VENDOR_CHUNK_MATCHERS = [
   {
@@ -441,6 +446,7 @@ export default defineNuxtConfig({
     locales: [
       {
         code: 'fr-FR',
+        language: 'fr-FR',
         name: 'Français',
         file: 'fr-FR.ts',
         ...(localeDomains['fr-FR'] ?? {}),
@@ -777,7 +783,7 @@ export default defineNuxtConfig({
         siteId: HOTJAR_SITE_ID,
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
-      siteUrl: process.env.SITE_URL || 'https://nudger.fr',
+      editionHosts: EDITION_HOSTS,
       // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
       // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
       mcpServerUrl: 'https://mcp.nudger.fr/mcp',
@@ -856,7 +862,7 @@ export default defineNuxtConfig({
 
         const clonedPage = structuredClone(wikiSourcePage)
         const defaultLocalePath =
-          locales[DEFAULT_NUXT_LOCALE]?.path ?? `/${routeName}`
+          locales[DEFAULT_EDITION]?.path ?? `/${routeName}`
         const existingAliases = Array.isArray(wikiSourcePage.alias)
           ? wikiSourcePage.alias
           : wikiSourcePage.alias

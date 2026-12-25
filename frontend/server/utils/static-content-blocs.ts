@@ -1,4 +1,8 @@
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  getEditionLanguage,
+  type Edition,
+  type EditionLanguage,
+} from '~~/shared/utils/editions'
 
 /**
  * Real editorial copy for XWiki bloc ids that used to be fetched live, extracted 2026-09-09 from
@@ -16,7 +20,8 @@ import type { DomainLanguage } from '~~/shared/utils/domain-language'
  */
 const STATIC_CONTENT_BLOCS: Record<
   string,
-  Partial<Record<DomainLanguage, string>>
+  // `en`: kept for the later English edition (ADR 0025), served by none today.
+  Partial<Record<EditionLanguage | 'en', string>>
 > = {
   // Team member bios and titles (front-api's team-config.{cores,contributors}[].bloc-id)
   'pages:team:goulven-furet:': {
@@ -190,18 +195,17 @@ const escapeHtml = (value: string): string =>
 /**
  * Looks up real static content for a bloc id, HTML-escaped and paragraph-wrapped the way
  * `TextContent.vue` expects `htmlContent` to already be (it renders the value with `v-html`
- * unmodified). Falls back from the requested language to French, then returns `null` when the
- * bloc id has no static entry at all.
+ * unmodified). Returns `null` when the bloc has no text in the language of the edition.
  */
 export function getStaticContentBloc(
   blocId: string,
-  domainLanguage: DomainLanguage
+  edition: Edition
 ): string | null {
   const entry = STATIC_CONTENT_BLOCS[blocId]
   if (!entry) {
     return null
   }
-  const text = entry[domainLanguage] ?? entry.fr
+  const text = entry[getEditionLanguage(edition)]
   if (!text) {
     return null
   }

@@ -1,12 +1,12 @@
 import { ListIssuesTypeEnum, type FeedbackIssueDto } from '~~/shared/api-client'
 import { useFeedbackService } from '~~/shared/api-client/services/feedback.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 import {
   extractBackendErrorDetails,
   logBackendError,
 } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 type SupportedIssueType = `${ListIssuesTypeEnum}`
 
@@ -31,11 +31,11 @@ const normalizeIssueType = (value: unknown): ListIssuesTypeEnum | undefined => {
 
 export default defineEventHandler(
   async (event): Promise<FeedbackIssueDto[]> => {
-    setDomainLanguageCacheHeaders(event, 'public, max-age=120, s-maxage=120')
+    setEditionCacheHeaders(event, 'public, max-age=120, s-maxage=120')
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
     const query = getQuery(event)
 
     const typeParam = Array.isArray(query.type) ? query.type[0] : query.type
@@ -48,7 +48,7 @@ export default defineEventHandler(
       })
     }
 
-    const feedbackService = useFeedbackService(domainLanguage)
+    const feedbackService = useFeedbackService(edition)
 
     try {
       return await feedbackService.listIssues(normalizedType)

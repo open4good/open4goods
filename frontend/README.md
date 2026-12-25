@@ -390,7 +390,7 @@ const cart = useCartStore();
   const response = await api.listVersionsv2()
   ```
 - Service wrappers keep those generated clients SSR-only, inject the shared
-  token, and expose domain-language aware helpers for server routes. Follow the
+  token, and expose edition-aware helpers for server routes. Follow the
   [backend services guide](./docs/backend-services.md) for the full pattern,
   including caching, error translation, and parameter validation.
 
@@ -515,11 +515,7 @@ docs: update README with new install steps
 
 ## Frontend internationalisation
 
-Hostname-driven language resolution is centralised in [`shared/utils/domain-language.ts`](./shared/utils/domain-language.ts). The helper normalises the incoming host, maps it to a domain language (`'en' | 'fr'`), and exposes the matching Nuxt locale (`'en-US' | 'fr-FR'`).
-
-- The i18n hostname plugin imports the helper so both SSR and CSR pick the same locale for a given domain.
-- Server API routes reuse the helper to read the `x-forwarded-host`/`host` headers and forward the resolved `domainLanguage` to downstream services (e.g. blog and CMS clients).
-- Unknown domains fall back to English and emit a warning on the server so misconfigurations surface in logs without breaking the response.
+The host of a request gives its edition, a market plus a language such as `fr-FR` ([ADR 0025](../docs/adr/0025-market-and-edition.md)), through [`shared/utils/editions.ts`](./shared/utils/editions.ts). The host map is set by `NUXT_PUBLIC_EDITION_HOSTS`.
 
 Refer to [`/frontend/docs/internationalisation.md`](/frontend/docs/internationalisation.md) for the full workflow, current mappings, and update procedure.
 

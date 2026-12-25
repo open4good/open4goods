@@ -33,10 +33,10 @@ representative:
 ```ts
 // shared/api-client/services/blog.services.ts
 import { BlogApi } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
-export const useBlogService = (domainLanguage: DomainLanguage) => {
+export const useBlogService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -57,7 +57,7 @@ export const useBlogService = (domainLanguage: DomainLanguage) => {
   }
 
   const getArticleBySlug = async (slug: string) => {
-    return await resolveApi().post({ slug, domainLanguage })
+    return await resolveApi().post({ slug, edition })
   }
 
   const getArticles = async (params?: {
@@ -65,11 +65,11 @@ export const useBlogService = (domainLanguage: DomainLanguage) => {
     pageNumber?: number
     pageSize?: number
   }) => {
-    return await resolveApi().posts({ ...params, domainLanguage })
+    return await resolveApi().posts({ ...params, edition })
   }
 
   const getTags = async () => {
-    return await resolveApi().tags({ domainLanguage })
+    return await resolveApi().tags({ edition })
   }
 
   return { getArticleBySlug, getArticles, getTags }
@@ -93,10 +93,10 @@ article endpoint mirrors the recommended structure:
 
 ```ts
 // server/api/blog/articles/[slug].ts
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 export default defineEventHandler(async event => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+  setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
 
   const slug = getRouterParam(event, 'slug')
   if (!slug) {
@@ -108,8 +108,8 @@ export default defineEventHandler(async event => {
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
-  const blogService = useBlogService(domainLanguage)
+  const { edition } = resolveEdition(rawHost)
+  const blogService = useBlogService(edition)
 
   try {
     return await blogService.getArticleBySlug(slug)
@@ -132,7 +132,7 @@ export default defineEventHandler(async event => {
 
 This keeps request validation, caching, localisation, and error translation close
 to the network boundary while delegating the backend call to the wrapper. Use
-`setDomainLanguageCacheHeaders()` in every server route that surfaces backend
+`setEditionCacheHeaders()` in every server route that surfaces backend
 data so the response carries both `Cache-Control` and the host-aware `Vary`
 header-mixing manual header calls risks dropping one of them and breaking
 multi-domain caching.

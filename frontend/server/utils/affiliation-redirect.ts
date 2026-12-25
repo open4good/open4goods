@@ -17,7 +17,7 @@ import {
   type ResolveAffiliationRedirectOptions,
 } from '~~/shared/api-client/services/affiliation.services'
 import { sanitizeAffiliationContentPath } from '~~/shared/utils/affiliation-content-path'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 import {
   NAVIGATION_SIGNAL_COOKIE_NAME,
   NAVIGATION_SIGNAL_COOKIE_VALUE,
@@ -339,11 +339,11 @@ export const sendContribPlainError = (
 }
 
 const resolveBackendRedirect = async (
-  domainLanguage: ReturnType<typeof resolveDomainLanguage>['domainLanguage'],
+  edition: ReturnType<typeof resolveEdition>['edition'],
   options: ResolveAffiliationRedirectOptions
 ): Promise<AffiliationRedirectResponse> => {
   try {
-    return await useAffiliationService(domainLanguage).resolveRedirect(options)
+    return await useAffiliationService(edition).resolveRedirect(options)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)
     console.error(
@@ -377,7 +377,7 @@ export const resolveAffiliationRedirect = async (
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
   const userAgent = normalizeUserAgent(event.node.req.headers['user-agent'])
   const method = resolveMethod(event)
 
@@ -401,7 +401,7 @@ export const resolveAffiliationRedirect = async (
 
   if (crawler && crawlerHost) {
     // Not a click: no origin nor article, and front-api is told it is a crawler.
-    return resolveBackendRedirect(domainLanguage, {
+    return resolveBackendRedirect(edition, {
       token,
       method,
       crawler,
@@ -435,7 +435,7 @@ export const resolveAffiliationRedirect = async (
     )
   }
 
-  return resolveBackendRedirect(domainLanguage, {
+  return resolveBackendRedirect(edition, {
     token,
     method,
     origin: resolveAffiliationOrigin(event),

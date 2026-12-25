@@ -1,9 +1,9 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import type { FilterRequestDto, ProductDto } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 type ResolveQuery = {
@@ -51,7 +51,7 @@ const resolveComparableBrandModel = (product: ProductDto) => {
 
 export default defineEventHandler(
   async (event): Promise<ProductResolveResponse> => {
-    setDomainLanguageCacheHeaders(event, 'public, max-age=120, s-maxage=120')
+    setEditionCacheHeaders(event, 'public, max-age=120, s-maxage=120')
 
     const query = getQuery<ResolveQuery>(event)
     const gtin = normalizeMaybeArray(query.gtin)
@@ -68,8 +68,8 @@ export default defineEventHandler(
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
-    const productService = useProductService(domainLanguage)
+    const { edition } = resolveEdition(rawHost)
+    const productService = useProductService(edition)
 
     if (gtin) {
       const parsed = Number.parseInt(gtin, 10)

@@ -17,7 +17,7 @@ import { defineComponent, h, ref } from 'vue'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createCsrfFetch } from '~/utils/_csrf-fetch'
 import { HTML_CACHE_DEGRADED_CONTEXT_KEY } from '~~/shared/utils/html-cache'
-import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
+import { configureEditionHosts } from '~~/shared/utils/editions'
 import type {
   BrandRankingDto,
   VerticalConfigFullDto,
@@ -741,7 +741,7 @@ describe('Category ecosystem Impact Score page', () => {
     }
 
     afterEach(() => {
-      delete HOST_DOMAIN_LANGUAGE_MAP['example.com']
+      configureEditionHosts('')
     })
 
     const linkTargets = (wrapper: Awaited<ReturnType<typeof mountPage>>) =>
@@ -751,8 +751,7 @@ describe('Category ecosystem Impact Score page', () => {
         .map((link: VueWrapper) => (link.props() as { to?: unknown }).to)
 
     it('neither fetches nor shows the brands outside the French edition', async () => {
-      // No host is mapped to English since GOU-2696: the edition is simulated.
-      HOST_DOMAIN_LANGUAGE_MAP['example.com'] = 'en'
+      configureEditionHosts('example.com=de-AT')
       brandRankingFetch.mockReturnValue(RANKING)
 
       const wrapper = await mountPage()

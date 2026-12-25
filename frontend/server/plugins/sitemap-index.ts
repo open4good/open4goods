@@ -1,7 +1,10 @@
 import { access } from 'node:fs/promises'
 
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
-import { getLocalSitemapFileDescriptorsForDomainLanguage } from '~~/server/utils/sitemap-local-files'
+import {
+  getEditionFromHostname,
+  getEditionLanguage,
+} from '~~/shared/utils/editions'
+import { getLocalSitemapFileDescriptors } from '~~/server/utils/sitemap-local-files'
 
 const DEFAULT_SITEMAP_ORIGIN = 'https://nudger.fr'
 
@@ -47,12 +50,11 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
       requestURL = new URL('https://nudger.fr')
     }
 
-    const { domainLanguage } = getDomainLanguageFromHostname(
-      requestURL.hostname
-    )
+    const { edition } = getEditionFromHostname(requestURL.hostname)
 
-    const descriptors =
-      getLocalSitemapFileDescriptorsForDomainLanguage(domainLanguage)
+    const descriptors = getLocalSitemapFileDescriptors(
+      getEditionLanguage(edition)
+    )
 
     if (!descriptors.length) {
       return

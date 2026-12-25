@@ -6,8 +6,7 @@ import type {
   FeedbackIssueDto,
   FeedbackSubmissionResponseDto,
 } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 type FeedbackType = FeedbackSubmissionRequestDtoTypeEnum
@@ -20,8 +19,7 @@ export const FEEDBACK_TYPES: FeedbackType[] = [
 /**
  * Service wrapper around the Feedback API. Only usable from the server runtime.
  */
-export const useFeedbackService = (domainLanguage: DomainLanguage) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useFeedbackService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

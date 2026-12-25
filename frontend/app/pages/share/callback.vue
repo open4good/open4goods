@@ -115,11 +115,6 @@ const { mobile } = useDisplay()
 const sharedUrl = computed(() => extractQueryParam('url'))
 const sharedTitle = computed(() => extractQueryParam('title'))
 const sharedText = computed(() => extractQueryParam('text'))
-const sharedDomainLanguage = computed(() =>
-  ['en', 'fr'].includes(extractQueryParam('domainLanguage') ?? '')
-    ? (extractQueryParam('domainLanguage') as 'en' | 'fr')
-    : undefined
-)
 
 const missingUrl = computed(() => !sharedUrl.value)
 
@@ -183,7 +178,6 @@ const startFlow = async () => {
 
   trackEvent('share-resolution-start', {
     props: {
-      domainLanguage: sharedDomainLanguage.value,
       originUrl: sharedUrl.value,
       mode: isStandalone.value ? 'standalone' : 'browser',
     },
@@ -193,7 +187,6 @@ const startFlow = async () => {
     url: sharedUrl.value!,
     title: sharedTitle.value ?? undefined,
     text: sharedText.value ?? undefined,
-    domainLanguage: sharedDomainLanguage.value,
   })
 }
 

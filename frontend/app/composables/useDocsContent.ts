@@ -16,9 +16,10 @@ import {
   type DocsLocale,
 } from '~~/shared/utils/docs-collection'
 import {
-  DEFAULT_DOMAIN_LANGUAGE,
-  getDomainLanguageFromHostname,
-} from '~~/shared/utils/domain-language'
+  DEFAULT_EDITION,
+  getEditionFromHostname,
+  getEditionLanguage,
+} from '~~/shared/utils/editions'
 
 // Pure helpers of the collection, kept importable from here for the components and pages.
 export {
@@ -90,11 +91,9 @@ const useSafeRequestURL = (): URL | null => {
 
 export const resolveLocaleFromRequest = (): DocsLocale => {
   const requestURL = useSafeRequestURL()
-  const domainLanguage = getDomainLanguageFromHostname(
-    requestURL?.hostname ?? null
-  ).domainLanguage
+  const edition = getEditionFromHostname(requestURL?.hostname ?? null).edition
 
-  return normalizeDocsLocale(domainLanguage ?? DEFAULT_DOMAIN_LANGUAGE)
+  return normalizeDocsLocale(getEditionLanguage(edition))
 }
 
 export const normalizeSlugOrPath = (slugOrPath?: string | null): string =>
@@ -261,7 +260,9 @@ export const inferDocVisibilityLocale = (
   const normalizedPath = sanitizePathInput(docPath)
 
   if (normalizedPath.startsWith(`${GUIDES_BASE_PATH}/`)) {
-    return normalizeDocsLocale(fallbackLocale ?? DEFAULT_DOMAIN_LANGUAGE)
+    return normalizeDocsLocale(
+      fallbackLocale ?? getEditionLanguage(DEFAULT_EDITION)
+    )
   }
 
   return normalizeDocsLocale(getDocPathInfo(normalizedPath).locale)

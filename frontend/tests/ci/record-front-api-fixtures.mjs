@@ -150,10 +150,28 @@ const ROUTES = [
       include: ['base'],
       aggs: {
         aggs: [
-          { name: 'price.minPrice.price', field: 'price.minPrice.price', type: 'range', buckets: 10 },
-          { name: 'offersCount', field: 'offersCount', type: 'range', buckets: 10 },
-          { name: 'gtinInfos.country', field: 'gtinInfos.country', type: 'terms' },
-          { name: 'price.conditions', field: 'price.conditions', type: 'terms' },
+          {
+            name: 'price.minPrice.price',
+            field: 'price.minPrice.price',
+            type: 'range',
+            buckets: 10,
+          },
+          {
+            name: 'offersCount',
+            field: 'offersCount',
+            type: 'range',
+            buckets: 10,
+          },
+          {
+            name: 'gtinInfos.country',
+            field: 'gtinInfos.country',
+            type: 'terms',
+          },
+          {
+            name: 'price.conditions',
+            field: 'price.conditions',
+            type: 'terms',
+          },
         ],
       },
     },
@@ -172,11 +190,9 @@ for (const {
   body,
   match,
   transform = json => json,
-} of ROUTES.filter(
-  ({ file }) => only.length === 0 || only.includes(file)
-)) {
+} of ROUTES.filter(({ file }) => only.length === 0 || only.includes(file))) {
   const url = FRONT_API_URL
-    ? `${FRONT_API_URL}${route}?domainLanguage=fr`
+    ? `${FRONT_API_URL}${route}?edition=fr-FR`
     : `${SITE_URL}${siteRoute}`
   // A POST of the site needs the double-submit CSRF pair (server/utils/csrf.ts); any value matches.
   const csrf = method === 'POST' && !FRONT_API_URL ? 'record-fixtures' : null

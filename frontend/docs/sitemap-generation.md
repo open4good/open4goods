@@ -2,7 +2,7 @@
 
 This project uses the `@nuxtjs/sitemap` module to expose domain-aware XML
 sitemaps for every hostname defined in
-[`shared/utils/domain-language.ts`](../shared/utils/domain-language.ts).
+[`shared/utils/editions.ts`](../shared/utils/editions.ts).
 This document explains how the sitemap index is produced, how the additional
 sitemap files are configured per domain language, and what to update when a new
 locale or section needs to be published.
@@ -31,8 +31,8 @@ locale or section needs to be published.
 2. The Nitro plugin in
    [`server/plugins/sitemap-index.ts`](../server/plugins/sitemap-index.ts)
    listens to the `sitemap:index-resolved` hook. For each request it
-   determines the domain language via
-   [`getDomainLanguageFromHostname`](../shared/utils/domain-language.ts) and
+   determines the edition via
+   [`getEditionFromHostname`](../shared/utils/editions.ts) and
    appends any configured extra sitemap file paths for that language to the
    index. The plugin reads a server-only runtime configuration map so the
    additional file list never leaks to the client bundle.
@@ -41,22 +41,10 @@ locale or section needs to be published.
    normalise the runtime configuration and return the deduplicated list of
    local sitemap files to append.
 
-## Configuring domain languages and hosts
+## Hosts and editions
 
-All host → language mappings live in
-[`HOST_DOMAIN_LANGUAGE_MAP`](../shared/utils/domain-language.ts). Each entry in
-that object must point to a valid `DomainLanguage` union member (`'en' | 'fr'` at
-present). When you add a new domain:
-
-1. Extend the `DomainLanguage` union with the new language code.
-2. Add the hostname to `HOST_DOMAIN_LANGUAGE_MAP`.
-3. Optionally extend the Nuxt locale map (`NuxtLocale`) if the language is new.
-4. Update the sitemap configuration so the new language exposes the right
-   additional sitemap URLs (see below).
-
-The sitemap generation utilities automatically derive the set of supported
-languages from this map, so adding the entry is enough to make the locale
-eligible for sitemap generation.
+The host of the request gives the edition, whose language selects the files. The host map is configuration
+(`NUXT_PUBLIC_EDITION_HOSTS`): see [Internationalisation](./internationalisation.md#host-map).
 
 ## Additional sitemap files per language
 
@@ -90,7 +78,7 @@ To add or override entries for another language, extend this map with the new
 domain language key and provide the list of file paths. Because the configuration
 is server-only, the paths remain private while still being appended to the
 rendered sitemap index. Requests for these entries are served through the Nitro
-route at `/sitemap/<domainLanguage>/<fileName>.xml`, which streams the matching
+route at `/sitemap/<language>/<fileName>.xml`, which streams the matching
 local file without exposing the underlying filesystem path.
 
 ## Product and category files (ui generation)
@@ -182,15 +170,15 @@ scripts/check-standalone-output.sh
 
 You can also preview the generated XML locally by running `pnpm dev` and
 navigating to `http://localhost:3000/sitemap/index.xml` with different `Host`
-headers that correspond to the domains in `HOST_DOMAIN_LANGUAGE_MAP`.
+headers that correspond to the hosts of `NUXT_PUBLIC_EDITION_HOSTS`.
 
 ## Troubleshooting
 
 - **Missing domains in the index:** confirm the hostname is declared in
-  `HOST_DOMAIN_LANGUAGE_MAP` and that DNS or your local `/etc/hosts` routes it
+  `NUXT_PUBLIC_EDITION_HOSTS` and that DNS or your local `/etc/hosts` routes it
   to the development server.
 - **Unexpected origin in generated URLs:** pass the desired origin through the
-  `NUXT_PUBLIC_SITE_URL` runtime config or test with the `Host` header that
+  `NUXT_PUBLIC_SITE_URL` environment variable or test with the `Host` header that
   mirrors production. The helper normalises the protocol automatically for
   local (`http`) vs. public (`https`) hosts.
 - **Duplicate entries:** the plugin deduplicates sitemap URLs before pushing

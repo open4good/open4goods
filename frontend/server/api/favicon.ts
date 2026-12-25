@@ -6,7 +6,7 @@ import {
   assertGetRequest,
   fetchApiAsset,
 } from '../utils/asset-proxy'
-import { setDomainLanguageCacheHeaders } from '../utils/cache-headers'
+import { setEditionCacheHeaders } from '../utils/cache-headers'
 
 const FAVICON_CACHE_CONTROL =
   'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400'
@@ -30,7 +30,7 @@ const sendImage = (
   contentType: string,
   cacheControl = FAVICON_CACHE_CONTROL
 ) => {
-  setDomainLanguageCacheHeaders(event, cacheControl)
+  setEditionCacheHeaders(event, cacheControl)
   setResponseHeader(event, 'Content-Type', contentType)
   setResponseHeader(event, 'X-Content-Type-Options', 'nosniff')
   // An SVG icon stays an image, even opened as a page.

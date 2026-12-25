@@ -1,9 +1,9 @@
 import { getRequestHeader, setResponseHeader } from 'h3'
 
 import type { CategoryHubResponse } from '~~/shared/utils/category-hub'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { getEditionLanguage, resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import {
   findCategoryHubDoc,
   toCategoryHubDto,
@@ -20,7 +20,7 @@ import {
  */
 export default defineEventHandler(
   async (event): Promise<CategoryHubResponse> => {
-    setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+    setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
 
     const verticalId = getRouterParam(event, 'verticalId')
     if (!verticalId) {
@@ -33,13 +33,13 @@ export default defineEventHandler(
     const rawHost =
       getRequestHeader(event, 'x-forwarded-host') ??
       getRequestHeader(event, 'host')
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
     const { categoryHubsPreview } = useRuntimeConfig(event)
     const doc = await findCategoryHubDoc(
       event,
       decodeURIComponent(verticalId),
-      domainLanguage,
+      getEditionLanguage(edition),
       {
         // Typed as boolean, but an environment override may arrive as a string.
         includeUnpublished: String(categoryHubsPreview) === 'true',

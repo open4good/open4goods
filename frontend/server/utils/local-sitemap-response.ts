@@ -4,20 +4,22 @@ import { basename } from 'node:path'
 
 import { createError, sendStream, setHeader } from 'h3'
 import type { H3Event } from 'h3'
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import type { EditionLanguage } from '~~/shared/utils/editions'
 import { getLocalSitemapFilePath } from '~~/server/utils/sitemap-local-files'
 
-const isDomainLanguage = (value: string | undefined): value is DomainLanguage =>
-  value === 'en' || value === 'fr'
+// The path of these files carries the language, `/sitemap/fr/…`: a public URL, kept.
+const isSitemapLanguage = (
+  value: string | undefined
+): value is EditionLanguage => value === 'fr' || value === 'de'
 
 export const handleLocalSitemapResponse = async (
   event: H3Event,
   options: { sendBody: boolean }
 ) => {
-  const domainLanguage = event.context.params?.domainLanguage
+  const language = event.context.params?.language
   const fileNameParam = event.context.params?.fileName
 
-  if (!isDomainLanguage(domainLanguage) || typeof fileNameParam !== 'string') {
+  if (!isSitemapLanguage(language) || typeof fileNameParam !== 'string') {
     throw createError({ statusCode: 404, statusMessage: 'Sitemap not found' })
   }
 
@@ -28,7 +30,7 @@ export const handleLocalSitemapResponse = async (
   }
 
   const configuredFilePath = getLocalSitemapFilePath(
-    domainLanguage,
+    language,
     normalizedFileName
   )
 

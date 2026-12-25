@@ -1,6 +1,6 @@
 import { defineEventHandler, getRequestURL, setResponseHeader } from 'h3'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { listBlogDocs } from '../../utils/blog-content'
 
 /**
@@ -23,7 +23,7 @@ const escapeXml = (value: string): string =>
     .replace(/'/g, '&apos;')
 
 export default defineEventHandler(async event => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+  setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
   setResponseHeader(event, 'Content-Type', 'application/rss+xml; charset=UTF-8')
 
   const origin = getRequestURL(event).origin

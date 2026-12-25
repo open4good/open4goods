@@ -36,7 +36,7 @@ describe('useTeamService', () => {
       contributors: [],
     })
 
-    await expect(useTeamService('fr').fetchTeam()).resolves.toEqual({
+    await expect(useTeamService('fr-FR').fetchTeam()).resolves.toEqual({
       cores: [
         {
           name: 'Ada',
@@ -55,7 +55,7 @@ describe('useTeamService', () => {
   it('rejects a payload without the roster lists', async () => {
     respondWith({ cores: [] })
 
-    await expect(useTeamService('en').fetchTeam()).rejects.toThrow(
+    await expect(useTeamService('de-AT').fetchTeam()).rejects.toThrow(
       'Unexpected team roster payload from front-api.'
     )
   })

@@ -7,10 +7,10 @@ const loadModule = async () => {
   return import('./sitemap-main-pages')
 }
 
-describe('getMainPagePathsForDomainLanguage', () => {
+describe('getMainPagePathsForEdition', () => {
   it('returns localized french paths', async () => {
-    const { getMainPagePathsForDomainLanguage } = await loadModule()
-    const paths = getMainPagePathsForDomainLanguage('fr')
+    const { getMainPagePathsForEdition } = await loadModule()
+    const paths = getMainPagePathsForEdition('fr-FR')
 
     expect(paths).toContain('/')
     expect(paths).toContain('/equipe')
@@ -38,8 +38,8 @@ describe('getMainPagePathsForDomainLanguage', () => {
       '/team',
     ])
 
-    const { getMainPagePathsForDomainLanguage } = await loadModule()
-    const paths = getMainPagePathsForDomainLanguage('fr')
+    const { getMainPagePathsForEdition } = await loadModule()
+    const paths = getMainPagePathsForEdition('fr-FR')
 
     expect(paths).toContain('/equipe')
     expect(paths).not.toContain('/offline')

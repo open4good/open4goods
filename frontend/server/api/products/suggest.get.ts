@@ -1,9 +1,9 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import type { SearchSuggestResponseDto } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 const MIN_QUERY_LENGTH = 2
@@ -14,7 +14,7 @@ type SearchQueryParams = {
 
 export default defineEventHandler(
   async (event): Promise<SearchSuggestResponseDto> => {
-    setDomainLanguageCacheHeaders(event, 'private, max-age=0, no-cache')
+    setEditionCacheHeaders(event, 'private, max-age=0, no-cache')
 
     const { query } = getQuery<SearchQueryParams>(event)
     const normalizedQuery = Array.isArray(query)
@@ -33,8 +33,8 @@ export default defineEventHandler(
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
-    const productService = useProductService(domainLanguage)
+    const { edition } = resolveEdition(rawHost)
+    const productService = useProductService(edition)
 
     try {
       return await productService.fetchSearchSuggestions(normalizedQuery)

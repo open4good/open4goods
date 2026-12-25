@@ -8,8 +8,8 @@ const resolveRedirectMock = vi.hoisted(() => vi.fn())
 const useAffiliationServiceMock = vi.hoisted(() =>
   vi.fn(() => ({ resolveRedirect: resolveRedirectMock }))
 )
-const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn(() => ({ domainLanguage: 'en' as const }))
+const resolveEditionMock = vi.hoisted(() =>
+  vi.fn(() => ({ edition: 'de-AT' as const }))
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
 const getRouterParamMock = vi.hoisted(() =>
@@ -61,9 +61,9 @@ vi.mock('~~/shared/api-client/services/affiliation.services', () => ({
   useAffiliationService: useAffiliationServiceMock,
 }))
 
-vi.mock('~~/shared/utils/domain-language', async importOriginal => ({
-  ...(await importOriginal<typeof import('~~/shared/utils/domain-language')>()),
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', async importOriginal => ({
+  ...(await importOriginal<typeof import('~~/shared/utils/editions')>()),
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/log-backend-error', () => ({
@@ -94,7 +94,7 @@ describe('resolveAffiliationRedirect', () => {
     useAffiliationServiceMock.mockReturnValue({
       resolveRedirect: resolveRedirectMock,
     })
-    resolveDomainLanguageMock.mockReturnValue({ domainLanguage: 'en' })
+    resolveEditionMock.mockReturnValue({ edition: 'de-AT' })
     extractBackendErrorDetailsMock.mockResolvedValue({
       statusCode: 500,
       statusMessage: 'Backend failure',
@@ -160,8 +160,8 @@ describe('resolveAffiliationRedirect', () => {
 
     const response = await handler(event)
 
-    expect(resolveDomainLanguageMock).toHaveBeenCalledWith('nudger.example')
-    expect(useAffiliationServiceMock).toHaveBeenCalledWith('en')
+    expect(resolveEditionMock).toHaveBeenCalledWith('nudger.example')
+    expect(useAffiliationServiceMock).toHaveBeenCalledWith('de-AT')
     expect(resolveRedirectMock).toHaveBeenCalledWith({
       token: 'token-abc',
       method: 'GET',

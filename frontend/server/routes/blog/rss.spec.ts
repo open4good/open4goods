@@ -12,7 +12,7 @@ vi.mock('h3', () => ({
   getRequestURL: getRequestURLMock,
 }))
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: vi.fn(),
+  setEditionCacheHeaders: vi.fn(),
 }))
 vi.mock('../../utils/blog-content', () => ({
   listBlogDocs: listBlogDocsMock,

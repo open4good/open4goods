@@ -1,7 +1,10 @@
-import type { NuxtLocale } from './domain-language'
-import { DEFAULT_NUXT_LOCALE } from './domain-language'
+import type { Edition } from './editions'
 
-const SUPPORTED_LOCALES: readonly NuxtLocale[] = ['fr-FR'] as const
+/** Editions whose routes are written in the tables below. */
+export type RoutedLocale = Extract<Edition, 'fr-FR'>
+
+const DEFAULT_ROUTED_LOCALE: RoutedLocale = 'fr-FR'
+const SUPPORTED_LOCALES: readonly RoutedLocale[] = ['fr-FR'] as const
 
 export type LocalizedRouteName =
   | 'ai-assistant'
@@ -17,7 +20,7 @@ export type LocalizedRouteName =
 export type LocalizedRoutePath = `/${string}`
 export type LocalizedRoutePaths = Record<
   LocalizedRouteName,
-  Record<NuxtLocale, LocalizedRoutePath>
+  Record<RoutedLocale, LocalizedRoutePath>
 >
 
 export interface LocalizedWikiRouteConfig {
@@ -27,7 +30,7 @@ export interface LocalizedWikiRouteConfig {
 
 export type LocalizedWikiPaths = Record<
   string,
-  Record<NuxtLocale, LocalizedWikiRouteConfig>
+  Record<RoutedLocale, LocalizedWikiRouteConfig>
 >
 
 export const LOCALIZED_WIKI_PATHS = {
@@ -48,7 +51,7 @@ export const LOCALIZED_WIKI_PATHS = {
 export type LocalizedWikiRouteName = keyof typeof LOCALIZED_WIKI_PATHS
 
 const mapWikiRoutesToLocalizedPaths = <
-  T extends Record<string, Record<NuxtLocale, LocalizedWikiRouteConfig>>,
+  T extends Record<string, Record<RoutedLocale, LocalizedWikiRouteConfig>>,
 >(
   wikiRoutes: T
 ): { [K in keyof T]: { [L in keyof T[K]]: LocalizedRoutePath } } =>
@@ -162,13 +165,13 @@ const normalizeRouteNameToPath = (routeName: string): LocalizedRoutePath => {
   ) as LocalizedRoutePath
 }
 
-export const isSupportedLocale = (locale: string): locale is NuxtLocale =>
+export const isSupportedLocale = (locale: string): locale is RoutedLocale =>
   (SUPPORTED_LOCALES as readonly string[]).includes(locale)
 
 export const normalizeLocale = (
   locale: string | undefined | null
-): NuxtLocale =>
-  locale && isSupportedLocale(locale) ? locale : DEFAULT_NUXT_LOCALE
+): RoutedLocale =>
+  locale && isSupportedLocale(locale) ? locale : DEFAULT_ROUTED_LOCALE
 
 export const resolveLocalizedRoutePath = (
   routeName: string,
@@ -185,13 +188,13 @@ export const resolveLocalizedRoutePath = (
 
 export const buildI18nPagesConfig = (): Record<
   string,
-  Partial<Record<NuxtLocale, LocalizedRoutePath>>
+  Partial<Record<RoutedLocale, LocalizedRoutePath>>
 > =>
   Object.fromEntries(
     (
       Object.entries(LOCALIZED_ROUTE_PATHS) as [
         LocalizedRouteName,
-        Record<NuxtLocale, LocalizedRoutePath>,
+        Record<RoutedLocale, LocalizedRoutePath>,
       ][]
     ).map(([routeName, locales]) => [routeName, locales])
   )
@@ -212,7 +215,7 @@ const normalizePath = (path: string): string => {
 
 export interface MatchedLocalizedRoute {
   routeName: LocalizedRouteName
-  locale: NuxtLocale
+  locale: RoutedLocale
 }
 
 export const matchLocalizedRouteByPath = (
@@ -222,10 +225,10 @@ export const matchLocalizedRouteByPath = (
 
   for (const [routeName, locales] of Object.entries(LOCALIZED_ROUTE_PATHS) as [
     LocalizedRouteName,
-    Record<NuxtLocale, LocalizedRoutePath>,
+    Record<RoutedLocale, LocalizedRoutePath>,
   ][]) {
     for (const [locale, template] of Object.entries(locales) as [
-      NuxtLocale,
+      RoutedLocale,
       LocalizedRoutePath,
     ][]) {
       const matcher = createPathMatcher(template)

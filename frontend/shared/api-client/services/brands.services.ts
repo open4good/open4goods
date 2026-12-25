@@ -1,7 +1,6 @@
 import { BrandsApi } from '..'
 import type { BrandDto, BrandRankingDto, BrandSlugDto } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
@@ -17,8 +16,7 @@ export const BRAND_RANKING_TIMEOUT_MS = 2500
  * front-api, `GET /brands/slugs` for the sitemap (GOU-4663) and `GET /brands?verticalId=` for the
  * brands of a category (GOU-4664). Server only, like every backend client.
  */
-export const useBrandsService = (domainLanguage: DomainLanguage) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useBrandsService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

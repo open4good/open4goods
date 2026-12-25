@@ -2,11 +2,7 @@ import {
   LOCALIZED_ROUTE_PATHS,
   resolveLocalizedRoutePath,
 } from './localized-routes'
-import {
-  type DomainLanguage,
-  type NuxtLocale,
-  getNuxtLocaleForDomainLanguage,
-} from './domain-language'
+import type { Edition } from './editions'
 
 const parseRouteNames = (value: unknown): string[] => {
   if (Array.isArray(value)) {
@@ -83,7 +79,7 @@ const resolveStaticRouteNames = (): string[] => {
 
 export type StaticMainPageRouteName = string
 
-const buildRoutePathsForLocale = (locale: NuxtLocale): string[] => {
+const buildRoutePathsForLocale = (locale: Edition): string[] => {
   const seenPaths = new Set<string>()
 
   resolveStaticRouteNames().forEach(routeName => {
@@ -99,10 +95,5 @@ const buildRoutePathsForLocale = (locale: NuxtLocale): string[] => {
   return Array.from(seenPaths)
 }
 
-export const getMainPagePathsForDomainLanguage = (
-  domainLanguage: DomainLanguage
-): string[] => {
-  const locale = getNuxtLocaleForDomainLanguage(domainLanguage)
-
-  return buildRoutePathsForLocale(locale)
-}
+export const getMainPagePathsForEdition = (edition: Edition): string[] =>
+  buildRoutePathsForLocale(edition)

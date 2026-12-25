@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 type NuxtI18nInstance = {
   locale: Ref<string>
@@ -15,7 +15,7 @@ export default defineNuxtPlugin(async nuxtApp => {
 
   const rawHost = import.meta.server ? rawServerHost : rawClientHost
 
-  const { locale: targetLocale } = resolveDomainLanguage(rawHost, {
+  const { edition: targetLocale } = resolveEdition(rawHost, {
     logUnknownHost: import.meta.server,
     logPrefix: '[i18n]',
   })
