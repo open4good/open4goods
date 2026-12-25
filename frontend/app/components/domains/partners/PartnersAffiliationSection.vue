@@ -63,18 +63,22 @@
                         {
                           'partners-affiliation__card-surface--compact':
                             compact,
+                          'partners-affiliation__card-surface--linked':
+                            partnerLink(partner),
                         },
                       ]"
-                      :elevation="isHovering ? 6 : 1"
+                      :elevation="isHovering && partnerLink(partner) ? 6 : 1"
                       rounded="lg"
-                      :href="partner.affiliationLink ?? undefined"
-                      :target="partner.affiliationLink ? '_blank' : undefined"
+                      :href="partnerLink(partner)"
+                      :target="partnerLink(partner) ? '_blank' : undefined"
                       :rel="
-                        partner.affiliationLink
-                          ? 'noopener nofollow'
+                        partnerLink(partner) ? 'noopener nofollow' : undefined
+                      "
+                      :aria-label="
+                        partnerLink(partner)
+                          ? linkAriaLabel(partner)
                           : undefined
                       "
-                      :aria-label="linkAriaLabel(partner)"
                     >
                       <div class="partners-affiliation__card-media">
                         <v-img
@@ -92,6 +96,7 @@
                           {{ partner.name }}
                         </h3>
                         <div
+                          v-if="partnerLink(partner)"
                           class="partners-affiliation__cta"
                           aria-hidden="true"
                         >
@@ -216,6 +221,10 @@ const logoSize = computed(() => {
 const logoAlt = (partner: AffiliationPartnerDto) =>
   partner.name ? `${partner.name} logo` : ''
 
+// Without affiliation link the card opens the partner site; without any URL it is not a link (GOU-5265).
+const partnerLink = (partner: AffiliationPartnerDto) =>
+  partner.affiliationLink || partner.portalUrl || undefined
+
 const linkAriaLabel = (partner: AffiliationPartnerDto) => {
   const name = partner.name?.trim()
 
@@ -295,7 +304,6 @@ const linkAriaLabel = (partner: AffiliationPartnerDto) => {
     transition:
       transform 200ms ease,
       box-shadow 200ms ease;
-    cursor: pointer;
     color: inherit;
     text-decoration: none;
 
@@ -304,8 +312,12 @@ const linkAriaLabel = (partner: AffiliationPartnerDto) => {
       gap: 0.5rem;
     }
 
-    &:hover {
-      transform: translateY(-4px);
+    &--linked {
+      cursor: pointer;
+
+      &:hover {
+        transform: translateY(-4px);
+      }
     }
   }
 

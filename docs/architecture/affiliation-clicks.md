@@ -8,6 +8,9 @@ Metriks, without personal data (GOU-1188).
 1. The product page links to `/contrib/<token>`. The token is the compressed
    JSON of a `ContributionVote`: merchant (`datasourceName`), target URL and,
    since GOU-1188, the product `gtin` (tokens without `gtin` stay valid).
+   The partners page links to it too, only for a partner with an affiliation
+   link: without one, `affiliationLink` is null and the card opens `portalUrl`,
+   or is not a link when there is none (GOU-5265).
 2. The Nuxt route (`frontend/server/routes/contrib/[...token].ts`) refuses
    robots and requests without the `nudger_nav` navigation cookie (a site
    `Referer` alone is refused since GOU-1520), then calls front-api
