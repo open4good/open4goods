@@ -58,7 +58,10 @@ carrying `secret-key` and check it never appears (`FeedIndexingWorkerTest`,
   for valid offers). `ProductConditionParser.announcesRefurbished` is strict, as feeds also hold books, parts and
   tools: the whole adjective ("reconditionné", "refurbished"), not "reconditionneur" nor "reconditionnement", not
   denied ("non reconditionné"), not a noun ("le guide du reconditionné"); "renewed" and "reconditioned" only between
-  brackets ("(Renewed)"). "Comme neuf", "occasion" and "remis à neuf" in a name change nothing.
+  brackets ("(Renewed)"). "Reconditioné" and "recondit." also count. Two indicators need a second word (GOU-5200): "remis à
+  neuf" only with a phone or a computer, "Reborn" (a brand of refurbished phones, but also dolls and books) only with a
+  phone word or a Reborn reference ("IP1164W"); neither counts on an accessory, a care product, a toy or a book. "Comme
+  neuf" and "occasion" in a name change nothing.
 - **Name over a NEW condition (GOU-4804).** A condition read on the line as `NEW` (column or `key:value` attribute) does
   not hold against a name that announces a refurbished item (same `announcesRefurbished`, so "Neuf ou reconditionné" and
   "non reconditionné" stay `NEW`): fnac.com and darty.com give "neuf" on lines named "... Reconditionné". The offer becomes
