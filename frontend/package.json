@@ -74,7 +74,7 @@
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
-    "@nuxt/devtools": "3.4.4",
+    "@nuxt/devtools": "3.4.5",
     "@nuxt/eslint": "1.17.0",
     "@nuxt/eslint-config": "1.17.0",
     "@nuxt/scripts": "1.4.1",
