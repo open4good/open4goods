@@ -206,7 +206,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
     counts: ProductCountDto[]
   ): Promise<Record<string, number>> =>
     await resolveApi().productCounts({
-      domainLanguage,
+      edition,
       verticalId,
       productCountsRequestDto: { counts },
     })
