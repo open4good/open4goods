@@ -103,6 +103,11 @@
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
   collapsed state has its own cookie, whose name contains the former one: the Cloudflare rule reads both
   (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on a second server, flag on.
+  The same flag reduces the banner of a category (GOU-5129) to its trail, its title and one plain sentence
+  (`category.hero.comparison`): the server total of the category, which the filters never change, and the
+  `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
+  under the list only when the category has no hub file. A sub-category keeps its description and its card, with
+  tighter gaps (`reduced`).
 - Home page v2 (DA phase 4, lots 7a and 7b, GOU-4978, GOU-4982), behind `runtimeConfig.public.homeV2Enabled` (on by
   default, `NUXT_PUBLIC_HOME_V2_ENABLED=false` brings back the previous page; removed by lot 7c).
   `components/home/sections/HomeBannerSection.vue` (slogan, one sentence, search with scan, `CategoryIllustratedGrid`)

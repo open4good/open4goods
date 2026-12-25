@@ -14,6 +14,7 @@ import type { CategoryHubDto } from '~~/shared/utils/category-hub'
 const asyncDataState = vi.hoisted(() => ({
   // Runs the real loader against the registered endpoints instead of `value`.
   runLoader: false,
+  failed: false,
   value: null as {
     hub: CategoryHubDto
     lastScoredAt: number | null
@@ -26,7 +27,7 @@ mockNuxtImport(
   'useAsyncData',
   () => async (_key: string, loader: () => Promise<unknown>) => ({
     data: ref(asyncDataState.runLoader ? await loader() : asyncDataState.value),
-    error: ref(null),
+    error: ref(asyncDataState.failed ? new Error('unread') : null),
   })
 )
 mockNuxtImport('useHead', () => (input: unknown) => {
@@ -73,7 +74,10 @@ const defaultRanked = () => [
   product(9, null),
 ]
 
-const mountHub = (rankedProducts: ProductDto[] = defaultRanked()) =>
+const mountHub = (
+  rankedProducts: ProductDto[] = defaultRanked(),
+  fallbackText: string | null = null
+) =>
   mountSuspended(CategoryHubEditorial, {
     props: {
       verticalId: 'tv',
@@ -94,6 +98,7 @@ const mountHub = (rankedProducts: ProductDto[] = defaultRanked()) =>
       guides: ['guide-existant'],
       rankedProducts,
       rankedTotal: 40,
+      fallbackText,
     },
   })
 
@@ -131,6 +136,7 @@ describe('CategoryHubEditorial', () => {
     headInputs.length = 0
     nextPageRequests.length = 0
     asyncDataState.runLoader = false
+    asyncDataState.failed = false
     asyncDataState.value = null
   })
 
@@ -139,6 +145,23 @@ describe('CategoryHubEditorial', () => {
 
     expect(wrapper.find('.category-hub').exists()).toBe(false)
     expect(lastHeadScripts()).toEqual([])
+  })
+
+  // GOU-5129
+  it('shows the fallback text without a hub file only', async () => {
+    const TEXT = 'Comparez les congélateurs.'
+    const fallback = (wrapper: { findAll: (selector: string) => unknown[] }) =>
+      wrapper.findAll('.category-hub__fallback').length
+
+    const without = await mountHub(defaultRanked(), TEXT)
+    expect(without.get('.category-hub__fallback').text()).toBe(TEXT)
+
+    asyncDataState.failed = true
+    expect(fallback(await mountHub(defaultRanked(), TEXT))).toBe(0)
+
+    asyncDataState.failed = false
+    asyncDataState.value = { hub: hub(), lastScoredAt: null }
+    expect(fallback(await mountHub(defaultRanked(), TEXT))).toBe(0)
   })
 
   it('renders the intro, the 4 questions expanded, the dated Top 5 and the existing links', async () => {
