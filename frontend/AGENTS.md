@@ -364,6 +364,9 @@ list state, and a guide without title falls back on `humanizeSlug`.
   when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category
   (GOU-5087), or when going back from the products leaves the title of the step off screen at 390 px or moves a page
   that already shows it (GOU-5206).
+- `tests/ci/assistant-dialog.spec.ts` (GOU-5211) opens the assistant in its dialog, from a category page at 390 px and
+  from the header menu on a low screen, and fails when the wheel does not reach the last controls under the products, or
+  when "Précédent" leaves the title of the step off screen or moves the page behind.
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
