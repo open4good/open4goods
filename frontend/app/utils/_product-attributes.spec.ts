@@ -22,7 +22,8 @@ describe('formatAttributeValue', () => {
         mappings: { lcd: 'LCD' },
       },
       t,
-      n
+      n,
+      'fr-FR'
     )
 
     expect(value).toBe('LCD')
@@ -37,7 +38,8 @@ describe('formatAttributeValue', () => {
         mappings: { lcd: 'LCD', oled: 'OLED' },
       },
       t,
-      n
+      n,
+      'fr-FR'
     )
 
     expect(value).toBe('LCD, OLED')
@@ -49,20 +51,41 @@ describe('appendAttributeUnit', () => {
     new Intl.NumberFormat('fr-FR').format(value)
 
   it('renders "60 cm" with a no-break space before the unit', () => {
-    expect(appendAttributeUnit('60', 'cm', frenchNumber)).toBe('60\u00a0cm')
+    expect(appendAttributeUnit('60', 'cm', frenchNumber, 'fr-FR')).toBe(
+      '60\u00a0cm'
+    )
   })
 
   it('formats an indexed decimal with the French separator', () => {
-    expect(appendAttributeUnit('0.6', 'cm', frenchNumber)).toBe('0,6\u00a0cm')
-    expect(appendAttributeUnit('59.5', 'cm', frenchNumber)).toBe('59,5\u00a0cm')
+    expect(appendAttributeUnit('0.6', 'cm', frenchNumber, 'fr-FR')).toBe(
+      '0,6\u00a0cm'
+    )
+    expect(appendAttributeUnit('59.5', 'cm', frenchNumber, 'fr-FR')).toBe(
+      '59,5\u00a0cm'
+    )
   })
 
   it('does not repeat a unit already present in the value', () => {
-    expect(appendAttributeUnit('45 cm', 'cm', frenchNumber)).toBe('45 cm')
+    expect(appendAttributeUnit('45 cm', 'cm', frenchNumber, 'fr-FR')).toBe(
+      '45 cm'
+    )
+  })
+
+  it('agrees an optional plural with the value (GOU-5220)', () => {
+    const append = (value: string | number, unit = 'an(s)', locale = 'fr-FR') =>
+      appendAttributeUnit(value, unit, frenchNumber, locale)
+
+    expect(append('2')).toBe('2\u00a0ans')
+    expect(append('1.5')).toBe('1,5\u00a0an')
+    expect(append('2', 'Jahr(e)', 'de-AT')).toBe('2\u00a0Jahre')
+    expect(append('2 ans')).toBe('2 ans')
+    expect(append(1000, 'cycle(s)')).toBe(`${frenchNumber(1000)}\u00a0cycles`)
   })
 
   it('leaves a value without configured unit unchanged', () => {
-    expect(appendAttributeUnit('2023', null, frenchNumber)).toBe('2023')
+    expect(appendAttributeUnit('2023', null, frenchNumber, 'fr-FR')).toBe(
+      '2023'
+    )
   })
 })
 
@@ -79,7 +102,8 @@ describe('formatAttributeValue units', () => {
     const value = formatAttributeValue(
       { key: 'WEIGHT', label: 'Poids', rawValue: '68', suffix: 'kg' },
       t,
-      n
+      n,
+      'fr-FR'
     )
 
     expect(value).toBe('68\u00a0kg')
@@ -106,7 +130,7 @@ describe('attribute line of a wine cooler (GOU-4956)', () => {
         },
       } as unknown as ProductDto,
       configs
-    ).map(attribute => formatAttributeValue(attribute, t, n))
+    ).map(attribute => formatAttributeValue(attribute, t, n, 'fr-FR'))
 
   it('shows a known noise level with its unit and nothing for a missing one', () => {
     expect(line({ NOISE_LEVEL: { value: '37', numericValue: 37 } })).toEqual([
@@ -138,10 +162,12 @@ describe('value code labels (ADR 0025)', () => {
     ])
 
     expect(installation?.valueLabel).toBe('Pose libre')
-    expect(formatAttributeValue(installation!, t, n)).toBe('Pose libre')
+    expect(formatAttributeValue(installation!, t, n, 'fr-FR')).toBe(
+      'Pose libre'
+    )
     expect(
       resolveRemainingAttributes(product).map(attribute =>
-        formatAttributeValue(attribute, t, n)
+        formatAttributeValue(attribute, t, n, 'fr-FR')
       )
     ).toEqual(['Pose libre', 'BLACK'])
   })

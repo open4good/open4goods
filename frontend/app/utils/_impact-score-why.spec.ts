@@ -33,6 +33,23 @@ describe('computeWhyHighlights', () => {
     expect(strengths[0]?.value).toBe('41 W')
   })
 
+  it('agrees the unit with the value and with the average (GOU-5220)', () => {
+    const { strengths } = computeWhyHighlights(
+      [
+        criterion('WARRANTY', 5, {
+          attributeValue: '1',
+          attributeSuffix: 'an(s)',
+          absolute: { avg: 1.96 },
+        }),
+      ],
+      'fr-FR'
+    )
+    expect(strengths[0]).toMatchObject({
+      value: '1 an',
+      categoryAverage: '2 ans',
+    })
+  })
+
   it('lists unfilled criteria as missing, never as weaknesses', () => {
     const { weaknesses, missing } = computeWhyHighlights(scores, 'fr-FR')
     expect(missing).toEqual(['missing'])

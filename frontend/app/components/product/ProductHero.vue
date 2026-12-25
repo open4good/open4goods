@@ -315,7 +315,7 @@ const resolveIndexedAttributeSourcing = (
 const popularAttributes = computed<HeroAttribute[]>(() =>
   resolvePopularAttributes(props.product, popularAttributeConfigs.value)
     .map((attribute): HeroAttribute | null => {
-      const value = formatAttributeValue(attribute, t, n)
+      const value = formatAttributeValue(attribute, t, n, locale.value)
       if (!value) {
         return null
       }

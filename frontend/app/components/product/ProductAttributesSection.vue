@@ -1182,7 +1182,7 @@ const mainAttributes = computed<MainAttributeRow[]>(() => {
       const displayValue =
         (OUT_OF_TEN_ATTRIBUTE_KEYS.has(normalizedKey)
           ? formatOutOfTenValue(rawDisplayValue)
-          : null) ?? appendAttributeUnit(rawDisplayValue, unit, n)
+          : null) ?? appendAttributeUnit(rawDisplayValue, unit, n, locale.value)
 
       const label =
         typeof attribute?.name === 'string' && attribute.name.trim().length

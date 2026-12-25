@@ -1705,7 +1705,7 @@ const resolveAttributeRow = (
   )
 
   const formattedValues = resolvedAttributes.map(attribute =>
-    formatAttributeValue(attribute, t, n)
+    formatAttributeValue(attribute, t, n, locale.value)
   )
   const numericValues = rawValues.map(raw => normalizeNumericValue(raw))
   const availability = rawValues.map(raw => hasMeaningfulCellValue(raw))

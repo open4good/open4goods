@@ -107,6 +107,7 @@ import ProductImpactSubscoreExplanation from './ProductImpactSubscoreExplanation
 import ProductAttributeSourcingLabel from '~/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import ImpactCoefficientBadge from '~/components/shared/ui/ImpactCoefficientBadge.vue'
 import type { ScoreView } from './impact-types'
+import { resolveOptionalPlural } from '~/utils/_optional-plural-unit'
 
 const props = defineProps<{
   score: ScoreView
@@ -117,7 +118,7 @@ const props = defineProps<{
   verticalTitle: string
 }>()
 
-const { n, t } = useI18n()
+const { n, t, locale } = useI18n()
 
 const relativeScore = computed(() => (props.score.relativeValue ?? 0) || 0)
 
@@ -134,7 +135,12 @@ const absoluteValue = computed(() => {
   return String(value)
 })
 
-const absoluteUnit = computed(() => props.score.unit?.toString().trim() || null)
+const absoluteUnit = computed(() => {
+  const unit = props.score.unit?.toString().trim()
+  return unit
+    ? resolveOptionalPlural(unit, props.score.absoluteValue, locale.value)
+    : null
+})
 
 const scoreIcon = computed(() => {
   const icon = props.score.icon?.toString().trim() ?? ''

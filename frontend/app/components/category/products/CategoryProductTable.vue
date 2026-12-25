@@ -380,7 +380,8 @@ const resolveAttributeCellValue = (
       ),
     },
     t,
-    n
+    n,
+    locale.value
   )
 }
 

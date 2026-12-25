@@ -204,6 +204,27 @@ describe('CategoryProductTable', () => {
     expect(items[0]!['attribute:DIAGONALE_POUCES']).toBe('32\u00a0"')
   })
 
+  it('agrees the unit of an attribute with its value (GOU-5220)', async () => {
+    const wrapper = await mountTable({
+      products: [
+        buildProduct({
+          attributes: {
+            indexedAttributes: {
+              WARRANTY: { name: 'Garantie', value: '2', numericValue: 2 },
+            },
+          },
+        }),
+      ],
+      attributeKeys: ['WARRANTY'],
+      attributeConfigs: { WARRANTY: { key: 'WARRANTY', suffix: 'an(s)' } },
+    })
+
+    const items = wrapper.getComponent(VDataTableStub).props('items') as Array<
+      Record<string, unknown>
+    >
+    expect(items[0]!['attribute:WARRANTY']).toBe('2\u00a0ans')
+  })
+
   it('emits sort updates for attribute columns', async () => {
     const wrapper = await mountTable({
       products: [buildProduct()],
