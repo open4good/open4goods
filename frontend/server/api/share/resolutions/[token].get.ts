@@ -1,23 +1,13 @@
 import { useShareResolutionService } from '~~/shared/api-client/services/share-resolution.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../../utils/log-backend-error'
 
-const isSupportedDomainLanguage = (
-  language?: string | null
-): language is 'en' | 'fr' => language === 'en' || language === 'fr'
-
-type ShareResolutionQuery = {
-  domainLanguage?: string | null
-}
-
 export default defineEventHandler(async event => {
-  setDomainLanguageCacheHeaders(event, 'private, max-age=0, no-store')
+  setEditionCacheHeaders(event, 'private, max-age=0, no-store')
 
   const token = getRouterParam(event, 'token')
-  const { domainLanguage: queryLanguage } =
-    getQuery<ShareResolutionQuery>(event)
 
   if (!token) {
     throw createError({ statusCode: 400, statusMessage: 'Missing token' })
@@ -25,12 +15,10 @@ export default defineEventHandler(async event => {
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const domainLanguage = isSupportedDomainLanguage(queryLanguage)
-    ? queryLanguage
-    : resolveDomainLanguage(rawHost).domainLanguage
+  const { edition } = resolveEdition(rawHost)
 
   try {
-    const shareResolutionService = useShareResolutionService(domainLanguage)
+    const shareResolutionService = useShareResolutionService(edition)
     return await shareResolutionService.getResolution(token)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)

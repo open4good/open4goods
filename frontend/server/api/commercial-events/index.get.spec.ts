@@ -6,19 +6,19 @@ const listCommercialEventsMock = vi.hoisted(() => vi.fn())
 const useCommercialEventsServiceMock = vi.hoisted(() =>
   vi.fn(() => ({ listCommercialEvents: listCommercialEventsMock }))
 )
-const resolveDomainLanguageMock = vi.hoisted(() => vi.fn())
-const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
+const resolveEditionMock = vi.hoisted(() => vi.fn())
+const setEditionCacheHeadersMock = vi.hoisted(() => vi.fn())
 
 vi.mock('~~/shared/api-client/services/commercial-events.services', () => ({
   useCommercialEventsService: useCommercialEventsServiceMock,
 }))
 
-vi.mock('~~/shared/utils/domain-language', () => ({
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', () => ({
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
+  setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 
 vi.mock('../../utils/log-backend-error', () => ({
@@ -77,10 +77,10 @@ describe('server/api/commercial-events/index.get', () => {
     vi.resetModules()
     listCommercialEventsMock.mockReset()
     useCommercialEventsServiceMock.mockClear()
-    resolveDomainLanguageMock.mockImplementation((host?: string) => ({
-      domainLanguage: host === 'nudger.fr' ? 'fr' : 'en',
+    resolveEditionMock.mockImplementation((host?: string) => ({
+      edition: host === 'nudger.fr' ? 'fr-FR' : 'de-AT',
     }))
-    setDomainLanguageCacheHeadersMock.mockReset()
+    setEditionCacheHeadersMock.mockReset()
 
     handler = (await import('./index.get')).default
   })
@@ -99,9 +99,9 @@ describe('server/api/commercial-events/index.get', () => {
     const response = await handler(event)
 
     expect(response).toEqual(payload)
-    expect(resolveDomainLanguageMock).toHaveBeenCalledWith('nudger.fr')
-    expect(useCommercialEventsServiceMock).toHaveBeenCalledWith('fr')
-    expect(setDomainLanguageCacheHeadersMock).toHaveBeenCalledWith(
+    expect(resolveEditionMock).toHaveBeenCalledWith('nudger.fr')
+    expect(useCommercialEventsServiceMock).toHaveBeenCalledWith('fr-FR')
+    expect(setEditionCacheHeadersMock).toHaveBeenCalledWith(
       event,
       'public, max-age=86400, s-maxage=86400'
     )
@@ -129,7 +129,7 @@ describe('server/api/commercial-events/index.get', () => {
     await handler(enEvent)
 
     expect(listCommercialEventsMock).toHaveBeenCalledTimes(2)
-    expect(useCommercialEventsServiceMock).toHaveBeenNthCalledWith(1, 'fr')
-    expect(useCommercialEventsServiceMock).toHaveBeenNthCalledWith(2, 'en')
+    expect(useCommercialEventsServiceMock).toHaveBeenNthCalledWith(1, 'fr-FR')
+    expect(useCommercialEventsServiceMock).toHaveBeenNthCalledWith(2, 'de-AT')
   })
 })

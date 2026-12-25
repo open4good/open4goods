@@ -1,4 +1,4 @@
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
+import { getEditionFromHostname } from '~~/shared/utils/editions'
 
 /**
  * Whether the site is served in French. The brand pages `/marques/<slug>` have a
@@ -6,5 +6,4 @@ import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
  * true (GOU-4664).
  */
 export const useIsFrenchEdition = (): boolean =>
-  getDomainLanguageFromHostname(useRequestURL().hostname).domainLanguage ===
-  'fr'
+  getEditionFromHostname(useRequestURL().hostname).edition === 'fr-FR'

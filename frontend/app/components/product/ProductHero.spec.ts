@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
-import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
+import { configureEditionHosts } from '~~/shared/utils/editions'
 import ProductHero from './ProductHero.vue'
 
 type CompareListBlockReason =
@@ -247,7 +247,7 @@ describe('ProductHero', () => {
       })
 
     afterEach(() => {
-      HOST_DOMAIN_LANGUAGE_MAP.localhost = 'fr'
+      configureEditionHosts('')
     })
 
     it('links the brand through the slug of front-api', async () => {
@@ -280,8 +280,7 @@ describe('ProductHero', () => {
     )
 
     it('has no link to a brand page outside the French edition', async () => {
-      // No host is mapped to English since GOU-2696: the edition is simulated.
-      HOST_DOMAIN_LANGUAGE_MAP.localhost = 'en'
+      configureEditionHosts('localhost=de-AT')
       const wrapper = await mountWithSlug('continental-edison')
 
       expect(wrapper.html()).not.toContain('/marques/')

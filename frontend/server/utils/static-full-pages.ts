@@ -1,4 +1,8 @@
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import {
+  getEditionLanguage,
+  type Edition,
+  type EditionLanguage,
+} from '~~/shared/utils/editions'
 import type { CmsFullPage } from '~~/shared/utils/cms-full-page'
 
 interface StaticFullPageEntry {
@@ -6,7 +10,7 @@ interface StaticFullPageEntry {
   metaTitle: string
   metaDescription: string
   width: 'container' | 'container-fluid' | 'container-semi-fluid'
-  html: Partial<Record<DomainLanguage, string>>
+  html: Partial<Record<EditionLanguage, string>>
 }
 
 /**
@@ -182,19 +186,18 @@ Nudger – Goulven FURET</p>
 }
 
 /**
- * Looks up a real static full page for a page id, mirroring `getStaticContentBloc`. Falls back
- * from the requested language to French, then returns `null` when the page id has no static
- * entry.
+ * Looks up a real static full page for a page id, mirroring `getStaticContentBloc`. Returns
+ * `null` when the page has no text in the language of the edition.
  */
 export function getStaticFullPage(
   pageId: string,
-  domainLanguage: DomainLanguage
+  edition: Edition
 ): CmsFullPage | null {
   const entry = STATIC_FULL_PAGES[pageId]
   if (!entry) {
     return null
   }
-  const htmlContent = entry.html[domainLanguage] ?? entry.html.fr
+  const htmlContent = entry.html[getEditionLanguage(edition)]
   if (!htmlContent) {
     return null
   }

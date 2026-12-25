@@ -1,14 +1,12 @@
 import { ContactApi } from '..'
 import type { ContactRequestDto, ContactResponseDto } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Service wrapper responsible for submitting contact form messages to the backend API.
  */
-export const useContactService = (domainLanguage: DomainLanguage) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useContactService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

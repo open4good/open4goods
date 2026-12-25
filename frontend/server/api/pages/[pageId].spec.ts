@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 type PageHandler = (typeof import('./[pageId]'))['default']
 
-const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn(() => ({ domainLanguage: 'fr' as const }))
+const resolveEditionMock = vi.hoisted(() =>
+  vi.fn(() => ({ edition: 'fr-FR' as const }))
 )
-const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
+const setEditionCacheHeadersMock = vi.hoisted(() => vi.fn())
 const getRouterParamMock = vi.hoisted(() =>
   vi.fn<(event: unknown, name: string) => string | undefined>()
 )
@@ -19,12 +19,13 @@ vi.mock('h3', () => ({
   }),
 }))
 
-vi.mock('~~/shared/utils/domain-language', () => ({
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', async importOriginal => ({
+  ...(await importOriginal<typeof import('~~/shared/utils/editions')>()),
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
+  setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 
 describe('server/api/pages/[pageId]', () => {

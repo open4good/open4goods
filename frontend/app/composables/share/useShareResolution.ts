@@ -5,14 +5,11 @@ import type {
   ShareResolutionResponseDto,
   ShareResolutionResponseDtoStatusEnum,
 } from '~~/shared/api-client'
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
 
 const DEFAULT_POLL_INTERVAL_MS = 700
 const DEFAULT_MAX_DURATION_MS = 4000
 
-type ShareResolutionPayload = ShareResolutionRequestDto & {
-  domainLanguage?: DomainLanguage
-}
+type ShareResolutionPayload = ShareResolutionRequestDto & {}
 
 type ShareResolutionFetcher = <T>(
   url: string,
@@ -76,7 +73,6 @@ export const useShareResolution = (options: UseShareResolutionOptions = {}) => {
           `/api/share/resolutions/${encodeURIComponent(token.value)}`,
           {
             method: 'GET',
-            query: { domainLanguage: lastPayload.domainLanguage },
           }
         )
       } catch (error) {

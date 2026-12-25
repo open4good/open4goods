@@ -1,7 +1,7 @@
 import type { ProductDto } from '~~/shared/api-client'
 import { ProductsIncludeEnum } from '~~/shared/api-client'
 import { useProductService } from '~~/shared/api-client/services/products.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 import {
   OPENDATA_EXPLORE_CATEGORIES,
   OPENDATA_EXPLORE_PRODUCTS_PER_CATEGORY,
@@ -9,7 +9,7 @@ import {
   type OpenDataExploreProduct,
 } from '~~/shared/utils/opendata-explore'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 const CACHE_TTL_MS = 60 * 60 * 1000
 const SORT_FIELD = 'scores.ECOSCORE.value'
@@ -45,18 +45,18 @@ const toExploreProduct = (
  */
 export default defineEventHandler(
   async (event): Promise<OpenDataExploreCategoryProducts[]> => {
-    setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+    setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
-    const cached = cache.get(domainLanguage)
+    const cached = cache.get(edition)
     if (cached && cached.expiresAt > Date.now()) {
       return cached.value
     }
 
-    const productService = useProductService(domainLanguage)
+    const productService = useProductService(edition)
 
     const results = await Promise.all(
       OPENDATA_EXPLORE_CATEGORIES.map(
@@ -86,7 +86,7 @@ export default defineEventHandler(
 
     // Do not cache a fully failed round, retry on the next request.
     if (results.some(category => category.products.length > 0)) {
-      cache.set(domainLanguage, {
+      cache.set(edition, {
         expiresAt: Date.now() + CACHE_TTL_MS,
         value: results,
       })

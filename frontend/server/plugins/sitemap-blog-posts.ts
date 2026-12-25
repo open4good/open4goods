@@ -1,4 +1,4 @@
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
+import { getEditionFromHostname } from '~~/shared/utils/editions'
 import { BLOG_POSTS_SITEMAP_KEY } from '~~/shared/utils/sitemap-config'
 import { listBlogDocs, blogDocToSitemapUrl } from '~~/server/utils/blog-content'
 
@@ -35,9 +35,9 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
       (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ??
       headers?.host
     const hostname = (Array.isArray(host) ? host[0] : host) ?? 'nudger.fr'
-    const { domainLanguage } = getDomainLanguageFromHostname(hostname)
+    const { edition } = getEditionFromHostname(hostname)
 
-    if (domainLanguage !== 'fr') {
+    if (edition !== 'fr-FR') {
       return
     }
 

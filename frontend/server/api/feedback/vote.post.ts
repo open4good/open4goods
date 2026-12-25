@@ -1,6 +1,6 @@
 import type { FeedbackVoteResponseDto } from '~~/shared/api-client'
 import { useFeedbackService } from '~~/shared/api-client/services/feedback.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 import {
   extractBackendErrorDetails,
@@ -18,7 +18,7 @@ export default defineEventHandler(
   async (event): Promise<FeedbackVoteResponseDto> => {
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
     const body = await readBody<VotePayload>(event)
     const issueId = sanitize(body.issueId)
@@ -30,7 +30,7 @@ export default defineEventHandler(
       })
     }
 
-    const feedbackService = useFeedbackService(domainLanguage)
+    const feedbackService = useFeedbackService(edition)
 
     try {
       return await feedbackService.voteOnIssue(issueId)

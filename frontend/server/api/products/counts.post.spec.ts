@@ -24,7 +24,7 @@ vi.mock('../../utils/log-backend-error', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: vi.fn(),
+  setEditionCacheHeaders: vi.fn(),
 }))
 
 const buildEvent = (body: unknown) =>

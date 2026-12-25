@@ -1,4 +1,4 @@
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
+import { getEditionFromHostname } from '~~/shared/utils/editions'
 import { APP_ROUTES_SITEMAP_KEY } from '~~/shared/utils/sitemap-config'
 import { useOpenDataService } from '~~/shared/api-client/services/opendata.services'
 
@@ -26,13 +26,12 @@ export default defineNitroPlugin(nitroApp => {
       (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) ??
       headers?.host ??
       'nudger.fr'
-    const { domainLanguage } = getDomainLanguageFromHostname(
+    const { edition } = getEditionFromHostname(
       host.split(':')[0] ?? 'nudger.fr'
     )
 
     try {
-      const datasets =
-        await useOpenDataService(domainLanguage).fetchImpactDatasets()
+      const datasets = await useOpenDataService(edition).fetchImpactDatasets()
       const urls = datasets
         .map(dataset => (dataset.id ?? '').replace(/^impact-/, ''))
         .filter(vertical => vertical.length > 0)

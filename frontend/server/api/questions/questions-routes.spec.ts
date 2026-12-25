@@ -31,7 +31,7 @@ vi.mock('../../utils/questions-route', () => ({
     if (!state.enabled) {
       throw Object.assign(new Error('http'), { statusCode: 404 })
     }
-    return { domainLanguage: 'fr', service }
+    return { edition: 'fr-FR', service }
   },
   toQuestionsError: async (error: unknown) => error,
 }))

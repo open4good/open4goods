@@ -255,6 +255,10 @@
 </template>
 
 <script setup lang="ts">
+import {
+  getEditionFromHostname,
+  getEditionOrigin,
+} from '~~/shared/utils/editions'
 import { useWindowScroll, useThrottleFn } from '@vueuse/core'
 import {
   computed,
@@ -378,6 +382,9 @@ const ProductVigilanceSection = defineAsyncComponent(
 
 const route = useRoute()
 const requestURL = useRequestURL()
+const siteOrigin =
+  getEditionOrigin(getEditionFromHostname(requestURL.hostname).edition) ??
+  requestURL.origin
 const domainHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const runtimeConfig = useRuntimeConfig()
 // Gates the whole "Poser ma question" section, so a disabled flag leaves no empty flex item.
@@ -2296,7 +2303,7 @@ const productJsonLdGraph = computed(() => {
     locale: locale.value,
     breadcrumbs: jsonLdBreadcrumbs.value,
     site: {
-      url: (runtimeConfig.public.siteUrl as string) ?? requestURL.origin,
+      url: siteOrigin,
       name: siteName.value,
     },
     category: verticalTitle.value,

@@ -6,11 +6,11 @@ const searchProductCardsMock = vi.hoisted(() => vi.fn())
 const useProductServiceMock = vi.hoisted(() =>
   vi.fn(() => ({ searchProductCards: searchProductCardsMock }))
 )
-const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn(() => ({ domainLanguage: 'fr' as const }))
+const resolveEditionMock = vi.hoisted(() =>
+  vi.fn(() => ({ edition: 'fr-FR' as const }))
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
-const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
+const setEditionCacheHeadersMock = vi.hoisted(() => vi.fn())
 const logFacetQualityIssuesMock = vi.hoisted(() => vi.fn())
 const sanitizeFacetAggregationsMock = vi.hoisted(() =>
   vi.fn((aggregations: unknown) => aggregations)
@@ -26,8 +26,8 @@ vi.mock('~~/shared/api-client/services/products.services', () => ({
   useProductService: useProductServiceMock,
 }))
 
-vi.mock('~~/shared/utils/domain-language', () => ({
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', () => ({
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/log-backend-error', () => ({
@@ -35,7 +35,7 @@ vi.mock('../../utils/log-backend-error', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
+  setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 
 vi.mock('../../utils/facet-quality', () => ({
@@ -56,7 +56,7 @@ describe('server/api/products/cards.post', () => {
     searchProductCardsMock.mockReset()
     useProductServiceMock.mockClear()
     extractBackendErrorDetailsMock.mockReset()
-    setDomainLanguageCacheHeadersMock.mockClear()
+    setEditionCacheHeadersMock.mockClear()
     logFacetQualityIssuesMock.mockClear()
     sanitizeFacetAggregationsMock.mockClear()
     searchProductCardsMock.mockResolvedValue({
@@ -84,7 +84,7 @@ describe('server/api/products/cards.post', () => {
       }) as never
     )
 
-    expect(useProductServiceMock).toHaveBeenCalledWith('fr')
+    expect(useProductServiceMock).toHaveBeenCalledWith('fr-FR')
     expect(searchProductCardsMock).toHaveBeenCalledWith({
       verticalId: 'tv',
       pageNumber: 1,
@@ -94,7 +94,7 @@ describe('server/api/products/cards.post', () => {
       aggs,
       filters,
     })
-    expect(setDomainLanguageCacheHeadersMock).toHaveBeenCalledWith(
+    expect(setEditionCacheHeadersMock).toHaveBeenCalledWith(
       expect.anything(),
       'private, no-store'
     )

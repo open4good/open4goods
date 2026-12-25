@@ -3,20 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getBrandRanking = vi.hoisted(() => vi.fn())
 const cacheHeaders = vi.hoisted(() => vi.fn())
-const domainLanguages = vi.hoisted(() => [] as string[])
+const editions = vi.hoisted(() => [] as string[])
 
 // Nitro auto-imports of the route; createError comes from the Nuxt test runtime.
 vi.stubGlobal('defineEventHandler', (fn: unknown) => fn)
 vi.stubGlobal('getQuery', getQuery)
 
 vi.mock('~~/shared/api-client/services/brands.services', () => ({
-  useBrandsService: (domainLanguage: string) => {
-    domainLanguages.push(domainLanguage)
+  useBrandsService: (edition: string) => {
+    editions.push(edition)
     return { getBrandRanking }
   },
 }))
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: cacheHeaders,
+  setEditionCacheHeaders: cacheHeaders,
 }))
 vi.mock('../../utils/log-backend-error', () => ({
   extractBackendErrorDetails: async (error: { statusCode?: number }) => ({
@@ -43,7 +43,7 @@ const loadHandler = async () =>
 describe('GET /api/brands', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    domainLanguages.length = 0
+    editions.length = 0
   })
 
   it('answers 400 without a verticalId', async () => {
@@ -67,7 +67,7 @@ describe('GET /api/brands', () => {
 
     await expect(handler(event)).resolves.toEqual(ranking)
     expect(getBrandRanking).toHaveBeenCalledWith('tv')
-    expect(domainLanguages).toEqual(['fr'])
+    expect(editions).toEqual(['fr-FR'])
     expect(cacheHeaders).toHaveBeenCalledWith(
       event,
       'public, max-age=3600, s-maxage=3600'

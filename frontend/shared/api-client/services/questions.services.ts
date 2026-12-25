@@ -9,8 +9,7 @@ import type {
   QuestionSummaryDto,
   QuestionTrackingDto,
 } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
@@ -20,11 +19,7 @@ import { createBackendApiConfig } from './createBackendApiConfig'
  * The client IP is forwarded so that the backend daily limit applies per
  * visitor, not per frontend instance.
  */
-export const useQuestionsService = (
-  domainLanguage: DomainLanguage,
-  clientIp = ''
-) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useQuestionsService = (edition: Edition, clientIp = '') => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

@@ -1,9 +1,9 @@
 import type { BrandDto } from '~~/shared/api-client'
 import { BrandDtoToJSON } from '~~/shared/api-client'
 import { useBrandsService } from '~~/shared/api-client/services/brands.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 /**
@@ -21,11 +21,11 @@ export default defineEventHandler(async (event): Promise<BrandDto> => {
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
   try {
-    const brand = await useBrandsService(domainLanguage).getBrand(slug)
-    setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+    const brand = await useBrandsService(edition).getBrand(slug)
+    setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
     return BrandDtoToJSON(brand)
   } catch (error) {
     const backendError = await extractBackendErrorDetails(error)

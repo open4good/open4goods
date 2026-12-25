@@ -14,7 +14,7 @@ vi.mock('~~/shared/api-client/services/brands.services', () => ({
   useBrandsService: () => ({ getBrand }),
 }))
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: cacheHeaders,
+  setEditionCacheHeaders: cacheHeaders,
 }))
 vi.mock('../../utils/log-backend-error', () => ({
   extractBackendErrorDetails: async (error: { statusCode?: number }) => ({

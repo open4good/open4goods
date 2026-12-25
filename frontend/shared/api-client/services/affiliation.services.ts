@@ -1,6 +1,5 @@
 import { AffiliationApi, ResponseError } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 export type AffiliationRedirectHttpMethod = 'GET' | 'POST'
@@ -33,8 +32,7 @@ export interface AffiliationRedirectResponse {
 /**
  * Service responsible for resolving affiliation redirects through the backend API.
  */
-export const useAffiliationService = (domainLanguage: DomainLanguage) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useAffiliationService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

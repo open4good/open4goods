@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { getPublicSitemapUrlsForDomainLanguage } from './sitemap-local-files'
+import { getPublicSitemapUrls } from './sitemap-local-files'
 
 describe('sitemap-local-files bug verification', () => {
   it('does not crash on invalid origin', () => {
     // This should not throw
-    const urls = getPublicSitemapUrlsForDomainLanguage('fr', 'invalid-origin')
+    const urls = getPublicSitemapUrls('fr', 'invalid-origin')
 
     // It should return an empty array (filtered out) or handle it gracefully
     // The implementation filters out nulls.
@@ -17,11 +17,7 @@ describe('sitemap-local-files bug verification', () => {
         fr: ['/tmp/test.xml'],
       },
     }
-    const urls = getPublicSitemapUrlsForDomainLanguage(
-      'fr',
-      'https://nudger.fr',
-      mockConfig
-    )
+    const urls = getPublicSitemapUrls('fr', 'https://nudger.fr', mockConfig)
     expect(urls).toContain('https://nudger.fr/sitemap/fr/test.xml')
   })
 })

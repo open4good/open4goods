@@ -1,6 +1,6 @@
 import type { ContactResponseDto } from '~~/shared/api-client'
 import { useContactService } from '~~/shared/api-client/services/contact.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
 import { extractBackendErrorDetails } from '../utils/log-backend-error'
 
@@ -25,7 +25,7 @@ export default defineEventHandler(
   async (event): Promise<ContactResponseDto> => {
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
     const body = await readBody<ContactFormPayload>(event)
 
@@ -81,7 +81,7 @@ export default defineEventHandler(
       })
     }
 
-    const contactService = useContactService(domainLanguage)
+    const contactService = useContactService(edition)
 
     try {
       return await contactService.submitMessage({

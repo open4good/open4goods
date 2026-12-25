@@ -1,8 +1,7 @@
 import { ofetch } from 'ofetch'
 import type { ShareResolutionResponseDto } from '../models/ShareResolutionResponseDto'
 import type { ShareResolutionRequestDto } from '../models/ShareResolutionRequestDto'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 export type ShareResolutionFetcher = <T>(
@@ -35,10 +34,9 @@ const buildHeaders = () => {
 }
 
 export const useShareResolutionService = (
-  domainLanguage: DomainLanguage,
+  edition: Edition,
   fetcher: ShareResolutionFetcher = ofetch
 ) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
   assertServerRuntime()
   const { basePath, headers } = buildHeaders()
 

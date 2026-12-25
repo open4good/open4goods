@@ -328,7 +328,7 @@ Events:
 - `share-resolution-timeout`
 - `share-resolution-error`
 
-Props vary by event and include `domainLanguage`, `originUrl`, `mode`,
+Props vary by event and include `originUrl`, `mode`,
 `productId`, `source`, and `candidates`.
 
 ### `ai-review-methodology-click`

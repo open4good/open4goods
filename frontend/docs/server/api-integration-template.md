@@ -15,15 +15,13 @@ The integration follows the pattern: **Service → Server Route → Composable �
 ```ts
 import { CategoriesApi } from '..'
 import type { VerticalConfigDto } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Categories service for handling category-related API calls
  */
-export const useCategoriesService = (domainLanguage: DomainLanguage) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useCategoriesService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest
@@ -82,7 +80,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
 **Key points:**
 
 - Inject `createBackendApiConfig()` for authentication
-- `domainLanguage` parameter, sent to front-api as the `edition` tag (`fr-FR`)
+- `edition` parameter (`fr-FR`), sent to front-api as is
 - Server-side guard (throws error if called client-side)
 - Lazy API instantiation
 - Error handling with rethrow for upstream handlers
@@ -95,7 +93,7 @@ export const useCategoriesService = (domainLanguage: DomainLanguage) => {
 import { getQuery } from 'h3'
 import { useCategoriesService } from '~~/shared/api-client/services/categories.services'
 import type { VerticalConfigDto } from '~~/shared/api-client'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 /**
@@ -113,9 +111,9 @@ export default defineEventHandler(
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
+    const { edition } = resolveEdition(rawHost)
 
-    const categoriesService = useCategoriesService(domainLanguage)
+    const categoriesService = useCategoriesService(edition)
     const query = getQuery(event)
     const onlyEnabledParam = Array.isArray(query.onlyEnabled)
       ? query.onlyEnabled[0]
@@ -149,7 +147,7 @@ export default defineEventHandler(
 ```ts
 import { useCategoriesService } from '~~/shared/api-client/services/categories.services'
 import type { VerticalConfigFullDto } from '~~/shared/api-client'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
 export default defineEventHandler(
@@ -170,8 +168,8 @@ export default defineEventHandler(
 
     const rawHost =
       event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-    const { domainLanguage } = resolveDomainLanguage(rawHost)
-    const categoriesService = useCategoriesService(domainLanguage)
+    const { edition } = resolveEdition(rawHost)
+    const categoriesService = useCategoriesService(edition)
 
     try {
       return await categoriesService.getCategoryById(categoryId)
@@ -196,7 +194,7 @@ export default defineEventHandler(
 **Key points:**
 
 - Appropriate cache headers
-- Resolve `domainLanguage` from headers
+- Resolve `edition` from headers
 - Parse and validate query params
 - Standardized error handling with `extractBackendErrorDetails()`: it keeps the
   backend status of a `ResponseError` (generated client) or of an ofetch
@@ -358,13 +356,13 @@ const categoryItems = computed(() => {
 - [ ] Service wrapper created in `shared/api-client/services/`
   - [ ] Import generated API from `..`
   - [ ] Import `createBackendApiConfig`
-  - [ ] `domainLanguage` parameter
+  - [ ] `edition` parameter
   - [ ] Server-side runtime guard
   - [ ] Lazy instantiation
   - [ ] Error handling with rethrow
 - [ ] Server route created in `server/api/`
   - [ ] Cache headers
-  - [ ] `domainLanguage` resolution
+  - [ ] `edition` resolution
   - [ ] Parameter validation
   - [ ] Service call
   - [ ] Error handling with `extractBackendErrorDetails`

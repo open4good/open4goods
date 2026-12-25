@@ -523,7 +523,7 @@ list state, and a guide without title falls back on `humanizeSlug`.
 
 - Instantiate backend OpenAPI clients through `createBackendApiConfig()` from the shared API client utilities. The helper injects the `X-Shared-Token` header and fails fast when `MACHINE_TOKEN` is absent-never call `new Configuration()` directly.
 - Keep the `MACHINE_TOKEN` runtime value synchronised with the backend's `front.security.shared-token` property; drift breaks machine-to-machine authentication. On beta and prod both come from the `O4G_MACHINE_TOKEN` GitHub Environment secret once it is set (`NUXT_MACHINE_TOKEN` and `MACHINE_TOKEN` lines of `/etc/open4goods/frontend.env`, rendered by `scripts/deploy/render-service-secrets.sh`, GOU-1041, GOU-1694); see `docs/operations/prod-service-secrets.md`.
-- Every server route that returns backend data is domain-sensitive. Apply caching headers through `setDomainLanguageCacheHeaders(event, cacheControl)` from `server/utils/cache-headers` so both `Cache-Control` and the host-aware `Vary` header are set together. Do **not** set either header manually.
+- Every server route that returns backend data is domain-sensitive. Apply caching headers through `setEditionCacheHeaders(event, cacheControl)` from `server/utils/cache-headers` so both `Cache-Control` and the host-aware `Vary` header are set together. Do **not** set either header manually.
 - The generated client decodes `uniqueItems` arrays into `Set`s (`externalIds.mpn`, `excludedCauses`, `sourcing.sources`...), which `JSON.stringify` writes as `{}`. `server/plugins/json-sets.ts` turns them into arrays in every JSON response (`setsToArrays`, `server/utils/sets-to-arrays.ts`), SSR calls included. A `cachedEventHandler` stores its body before that hook: return `setsToArrays(...)` from it (GOU-3824). Pages receive arrays: type such fields `Set<T> | T[]`.
 
 ## Listing cards
@@ -576,13 +576,15 @@ list state, and a guide without title falls back on `humanizeSlug`.
 
 ## Edition injection
 
+The host decides the edition ([ADR 0025](../docs/adr/0025-market-and-edition.md)). The host map is configuration
+(`NUXT_PUBLIC_EDITION_HOSTS`), never code: see `docs/internationalisation.md`. No new hard-coded `nudger.fr` or `fr-FR`.
+
 Every downstream call should be wrapped in a thin service that:
 
 1. Injects the runtime configuration with `createBackendApiConfig()` so the
    `X-Shared-Token` header is always present.
-2. Accepts the caller's domain language and sends the matching `edition` tag
-   (`getNuxtLocaleForDomainLanguage`, `fr-FR`) to the backend. front-api no longer
-   declares `domainLanguage` (GOU-4376).
+2. Accepts the caller's `edition` (`resolveEdition(rawHost)`, a tag such as `fr-FR`)
+   and sends it to the backend as is.
 3. Lazily instantiates the generated API so the client only exists on the
    server (or in Vitest) and can be reused across calls.
 4. Guards against accidental client-side usage to keep secrets such as

@@ -5,15 +5,13 @@ import type {
   VerticalConfigDto,
   VerticalConfigFullDto,
 } from '..'
-import type { DomainLanguage } from '../../utils/domain-language'
-import { getNuxtLocaleForDomainLanguage } from '../../utils/domain-language'
+import type { Edition } from '../../utils/editions'
 import { createBackendApiConfig } from './createBackendApiConfig'
 
 /**
  * Categories service for handling category-related API calls
  */
-export const useCategoriesService = (domainLanguage: DomainLanguage) => {
-  const edition = getNuxtLocaleForDomainLanguage(domainLanguage)
+export const useCategoriesService = (edition: Edition) => {
   const isVitest =
     typeof process !== 'undefined' && process.env?.VITEST === 'true'
   const isServerRuntime = import.meta.server || isVitest

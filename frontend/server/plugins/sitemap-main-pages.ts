@@ -3,8 +3,8 @@ import {
   isNoindexPath,
   isQuestionsPath,
 } from '~~/shared/utils/sitemap-config'
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
-import { getMainPagePathsForDomainLanguage } from '~~/shared/utils/sitemap-main-pages'
+import { getEditionFromHostname } from '~~/shared/utils/editions'
+import { getMainPagePathsForEdition } from '~~/shared/utils/sitemap-main-pages'
 
 const MAIN_PAGES_SITEMAP_FILENAME = `${APP_ROUTES_SITEMAP_KEY}.xml`
 const DEFAULT_SITEMAP_ORIGIN = 'https://nudger.fr'
@@ -52,13 +52,11 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
       requestURL = new URL('https://nudger.fr')
     }
 
-    const { domainLanguage } = getDomainLanguageFromHostname(
-      requestURL.hostname
-    )
+    const { edition } = getEditionFromHostname(requestURL.hostname)
 
     const staticPaths = Array.from(
       new Set(
-        getMainPagePathsForDomainLanguage(domainLanguage).filter(
+        getMainPagePathsForEdition(edition).filter(
           // Questions pages belong to the question-pages sitemap, gated by its flag.
           path => !isNoindexPath(path) && !isQuestionsPath(path)
         )

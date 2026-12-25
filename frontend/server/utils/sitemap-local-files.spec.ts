@@ -22,15 +22,12 @@ describe('sitemap-local-files helpers', () => {
     const runtimeConfig = buildRuntimeConfig()
 
     const {
-      getLocalSitemapFileDescriptorsForDomainLanguage,
-      getPublicSitemapUrlsForDomainLanguage,
+      getLocalSitemapFileDescriptors,
+      getPublicSitemapUrls,
       getLocalSitemapFilePath,
     } = await import('~~/server/utils/sitemap-local-files')
 
-    const descriptors = getLocalSitemapFileDescriptorsForDomainLanguage(
-      'fr',
-      runtimeConfig
-    )
+    const descriptors = getLocalSitemapFileDescriptors('fr', runtimeConfig)
 
     expect(descriptors).toEqual([
       {
@@ -46,11 +43,7 @@ describe('sitemap-local-files helpers', () => {
     ])
 
     expect(
-      getPublicSitemapUrlsForDomainLanguage(
-        'fr',
-        'https://nudger.fr',
-        runtimeConfig
-      )
+      getPublicSitemapUrls('fr', 'https://nudger.fr', runtimeConfig)
     ).toEqual([
       'https://nudger.fr/sitemap/fr/blog-posts.xml',
       'https://nudger.fr/sitemap/fr/category-pages.xml',

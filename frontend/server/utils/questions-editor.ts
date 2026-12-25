@@ -4,13 +4,10 @@ import { useRuntimeConfig } from '#imports'
 
 import { Configuration, QuestionsEditorApi } from '~~/shared/api-client'
 import { createBackendApiConfig } from '~~/shared/api-client/services/createBackendApiConfig'
-import {
-  resolveDomainLanguage,
-  type NuxtLocale,
-} from '~~/shared/utils/domain-language'
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 
 import { requireAdminAccess } from './auth'
-import { setDomainLanguageCacheHeaders } from './cache-headers'
+import { setEditionCacheHeaders } from './cache-headers'
 import {
   extractBackendErrorDetails,
   logBackendError,
@@ -23,14 +20,14 @@ import {
  */
 export interface QuestionsEditorContext {
   api: QuestionsEditorApi
-  edition: NuxtLocale
+  edition: Edition
 }
 
 export const createQuestionsEditorContext = (
   event: H3Event
 ): QuestionsEditorContext => {
   requireAdminAccess(event)
-  setDomainLanguageCacheHeaders(event, 'private, no-store')
+  setEditionCacheHeaders(event, 'private, no-store')
 
   const config = useRuntimeConfig()
   const token = getCookie(
@@ -40,7 +37,7 @@ export const createQuestionsEditorContext = (
   const base = createBackendApiConfig()
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { locale: edition } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
   const api = new QuestionsEditorApi(
     new Configuration({

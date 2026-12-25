@@ -1,23 +1,15 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import type { ShareResolutionRequestDto } from '~~/shared/api-client'
 import { useShareResolutionService } from '~~/shared/api-client/services/share-resolution.services'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
 
-const isSupportedDomainLanguage = (
-  language?: string | null
-): language is 'en' | 'fr' => language === 'en' || language === 'fr'
-
 export default defineEventHandler(async event => {
-  setDomainLanguageCacheHeaders(event, 'private, max-age=0, no-store')
+  setEditionCacheHeaders(event, 'private, max-age=0, no-store')
 
-  const body = await readBody<
-    ShareResolutionRequestDto & {
-      domainLanguage?: string | null
-    }
-  >(event)
+  const body = await readBody<ShareResolutionRequestDto>(event)
 
   if (!body?.url) {
     throw createError({
@@ -28,12 +20,10 @@ export default defineEventHandler(async event => {
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const domainLanguage = isSupportedDomainLanguage(body.domainLanguage)
-    ? body.domainLanguage
-    : resolveDomainLanguage(rawHost).domainLanguage
+  const { edition } = resolveEdition(rawHost)
 
   try {
-    const shareResolutionService = useShareResolutionService(domainLanguage)
+    const shareResolutionService = useShareResolutionService(edition)
 
     return await shareResolutionService.createResolution({
       url: body.url,

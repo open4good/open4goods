@@ -7,6 +7,7 @@ import {
   type CategoryHubDoc,
   type CategoryHubDto,
 } from '~~/shared/utils/category-hub'
+import type { EditionLanguage } from '~~/shared/utils/editions'
 
 // Simple Markdown only: raw HTML in a hub file is escaped, not rendered.
 const markdown = new MarkdownIt({ html: false, linkify: true })
@@ -27,7 +28,7 @@ export interface FindCategoryHubOptions {
 export async function findCategoryHubDoc(
   event: H3Event,
   verticalId: string,
-  language: string,
+  language: EditionLanguage,
   { includeUnpublished = false }: FindCategoryHubOptions = {}
 ): Promise<CategoryHubDoc | null> {
   const docs = (await queryCollection(event, 'categoryHubs')

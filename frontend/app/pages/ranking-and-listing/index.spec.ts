@@ -2,7 +2,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import { HOST_DOMAIN_LANGUAGE_MAP } from '~~/shared/utils/domain-language'
+import { configureEditionHosts } from '~~/shared/utils/editions'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
@@ -138,7 +138,7 @@ describe('ranking and listing page (GOU-1995)', () => {
     const selector = '[data-testid="ranking-policy-section-brands"]'
 
     afterEach(() => {
-      delete HOST_DOMAIN_LANGUAGE_MAP['nudger.test']
+      configureEditionHosts('')
     })
 
     it('is described in the French edition', async () => {
@@ -155,8 +155,7 @@ describe('ranking and listing page (GOU-1995)', () => {
     })
 
     it('is not described outside the French edition', async () => {
-      // No host is mapped to English since GOU-2696: the edition is simulated.
-      HOST_DOMAIN_LANGUAGE_MAP['nudger.test'] = 'en'
+      configureEditionHosts('nudger.test=de-AT')
       const wrapper = await mountPage()
 
       expect(wrapper.find(selector).exists()).toBe(false)

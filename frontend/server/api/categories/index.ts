@@ -3,15 +3,12 @@ import type { H3Event } from 'h3'
 import { useCategoriesService } from '~~/shared/api-client/services/categories.services'
 import type { VerticalConfigDto } from '~~/shared/api-client'
 import { VerticalConfigDtoToJSON } from '~~/shared/api-client'
-import {
-  resolveDomainLanguage,
-  type DomainLanguage,
-} from '~~/shared/utils/domain-language'
+import { resolveEdition, type Edition } from '~~/shared/utils/editions'
 import { extractBackendErrorDetails } from '../../utils/log-backend-error'
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 
 type CategoriesListCacheContext = {
-  domainLanguage: DomainLanguage
+  edition: Edition
 }
 
 declare module 'h3' {
@@ -29,10 +26,10 @@ const resolveCategoriesListCacheContext = (
 
   const rawHost =
     event.node.req.headers['x-forwarded-host'] ?? event.node.req.headers.host
-  const { domainLanguage } = resolveDomainLanguage(rawHost)
+  const { edition } = resolveEdition(rawHost)
 
   const context: CategoriesListCacheContext = {
-    domainLanguage,
+    edition,
   }
 
   event.context.categoriesListCacheContext = context
@@ -45,10 +42,10 @@ const resolveCategoriesListCacheContext = (
  * Handles GET requests for categories with caching
  */
 const handler = async (event: H3Event): Promise<VerticalConfigDto[]> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=300, s-maxage=300')
+  setEditionCacheHeaders(event, 'public, max-age=300, s-maxage=300')
 
-  const { domainLanguage } = resolveCategoriesListCacheContext(event)
-  const categoriesService = useCategoriesService(domainLanguage)
+  const { edition } = resolveCategoriesListCacheContext(event)
+  const categoriesService = useCategoriesService(edition)
 
   try {
     const categories = await categoriesService.getCategories()
@@ -75,8 +72,8 @@ export default cachedEventHandler(handler, {
   maxAge: 300,
   swr: true,
   getKey: event => {
-    const { domainLanguage } = resolveCategoriesListCacheContext(event)
+    const { edition } = resolveCategoriesListCacheContext(event)
 
-    return `${domainLanguage}:all`
+    return `${edition}:all`
   },
 })

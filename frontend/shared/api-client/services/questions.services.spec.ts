@@ -37,7 +37,7 @@ describe('useQuestionsService headers', () => {
   })
 
   it('keeps the machine token and the JSON content type next to the client IP on a POST', async () => {
-    await useQuestionsService('fr', '203.0.113.7').submit({
+    await useQuestionsService('fr-FR', '203.0.113.7').submit({
       verticalId: 'tv',
       question: 'Quelle taille de télé pour un salon de 20 m² ?',
       hCaptchaResponse: 'captcha',
@@ -52,7 +52,7 @@ describe('useQuestionsService headers', () => {
   })
 
   it('keeps the machine token next to the client IP on a GET', async () => {
-    await useQuestionsService('fr', '203.0.113.7').track('secret-token')
+    await useQuestionsService('fr-FR', '203.0.113.7').track('secret-token')
 
     expect(sentHeaders()).toMatchObject({
       'X-Shared-Token': 'machine-token',
@@ -61,7 +61,7 @@ describe('useQuestionsService headers', () => {
   })
 
   it('keeps the machine token on grill answers and similar questions', async () => {
-    const service = useQuestionsService('en', '203.0.113.7')
+    const service = useQuestionsService('de-AT', '203.0.113.7')
     await service.answerGrill('secret-token', [])
     await service.similar('quelle taille')
 
@@ -77,7 +77,7 @@ describe('useQuestionsService headers', () => {
   })
 
   it('sends no forwarded IP header without a client IP', async () => {
-    await useQuestionsService('fr').submit({
+    await useQuestionsService('fr-FR').submit({
       verticalId: 'tv',
       question: 'Quelle taille de télé pour un salon de 20 m² ?',
       hCaptchaResponse: 'captcha',

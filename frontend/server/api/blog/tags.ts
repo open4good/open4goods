@@ -1,9 +1,9 @@
 import { getRequestHeader } from 'h3'
 
 import type { BlogTag } from '~~/shared/utils/blog-post'
-import { resolveDomainLanguage } from '~~/shared/utils/domain-language'
+import { resolveEdition } from '~~/shared/utils/editions'
 
-import { setDomainLanguageCacheHeaders } from '../../utils/cache-headers'
+import { setEditionCacheHeaders } from '../../utils/cache-headers'
 import { listBlogDocs, toBlogTagDtos } from '../../utils/blog-content'
 
 /**
@@ -11,11 +11,12 @@ import { listBlogDocs, toBlogTagDtos } from '../../utils/blog-content'
  * the response shape (BlogTag[]) is preserved unchanged.
  */
 export default defineEventHandler(async (event): Promise<BlogTag[]> => {
-  setDomainLanguageCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
+  setEditionCacheHeaders(event, 'public, max-age=3600, s-maxage=3600')
 
   const rawHost =
-    getRequestHeader(event, 'x-forwarded-host') ?? getRequestHeader(event, 'host')
-  resolveDomainLanguage(rawHost)
+    getRequestHeader(event, 'x-forwarded-host') ??
+    getRequestHeader(event, 'host')
+  resolveEdition(rawHost)
 
   const docs = await listBlogDocs(event)
   return toBlogTagDtos(docs)

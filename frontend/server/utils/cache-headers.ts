@@ -6,7 +6,7 @@ const HOST_AWARE_VARY_HEADER = 'Host, X-Forwarded-Host'
 /**
  * Ensures CDN caches keep separate entries per hostname by varying on host headers.
  */
-export const setDomainLanguageCacheHeaders = (
+export const setEditionCacheHeaders = (
   event: H3Event,
   cacheControl: string
 ) => {

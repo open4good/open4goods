@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getDomainLanguageFromHostname } from '~~/shared/utils/domain-language'
+import {
+  getEditionFromHostname,
+  getEditionLanguage,
+} from '~~/shared/utils/editions'
 
 let requestURL: URL | null = null
 
@@ -10,9 +13,10 @@ try {
   requestURL = null
 }
 
-const documentLanguage = computed(
-  () =>
-    getDomainLanguageFromHostname(requestURL?.hostname ?? null).domainLanguage
+const documentLanguage = computed(() =>
+  getEditionLanguage(
+    getEditionFromHostname(requestURL?.hostname ?? null).edition
+  )
 )
 
 const clientErrorToast = useState<string | null>(
@@ -30,7 +34,7 @@ const isClientErrorToastOpen = computed({
 
 useHead(() => ({
   htmlAttrs: {
-    lang: documentLanguage.value || 'fr',
+    lang: documentLanguage.value,
   },
 }))
 </script>

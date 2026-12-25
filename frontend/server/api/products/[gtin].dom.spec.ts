@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { defineComponent, h } from 'vue'
 import ProductAttributeSourcingLabel from '~~/app/components/product/attributes/ProductAttributeSourcingLabel.vue'
 import type { ProductDto } from '~~/shared/api-client'
-import type { DomainLanguage } from '~~/shared/utils/domain-language'
+import type { Edition } from '~~/shared/utils/editions'
 import { setsToArrays } from '../../utils/sets-to-arrays'
 
 type ProductRouteHandler = (typeof import('./[gtin]'))['default']
@@ -13,12 +13,12 @@ const getProductByGtinMock = vi.hoisted(() => vi.fn())
 const useProductServiceMock = vi.hoisted(() =>
   vi.fn(() => ({ getProductByGtin: getProductByGtinMock }))
 )
-const resolveDomainLanguageMock = vi.hoisted(() =>
-  vi.fn((): { domainLanguage: DomainLanguage } => ({ domainLanguage: 'en' }))
+const resolveEditionMock = vi.hoisted(() =>
+  vi.fn((): { edition: Edition } => ({ edition: 'de-AT' }))
 )
 const extractBackendErrorDetailsMock = vi.hoisted(() => vi.fn())
 const logBackendErrorMock = vi.hoisted(() => vi.fn())
-const setDomainLanguageCacheHeadersMock = vi.hoisted(() => vi.fn())
+const setEditionCacheHeadersMock = vi.hoisted(() => vi.fn())
 const getRouterParamMock = vi.hoisted(() =>
   vi.fn<(event: unknown, name: string) => string | undefined>()
 )
@@ -153,8 +153,8 @@ vi.mock('~~/shared/api-client/services/products.services', () => ({
   useProductService: useProductServiceMock,
 }))
 
-vi.mock('~~/shared/utils/domain-language', () => ({
-  resolveDomainLanguage: resolveDomainLanguageMock,
+vi.mock('~~/shared/utils/editions', () => ({
+  resolveEdition: resolveEditionMock,
 }))
 
 vi.mock('../../utils/log-backend-error', () => ({
@@ -163,7 +163,7 @@ vi.mock('../../utils/log-backend-error', () => ({
 }))
 
 vi.mock('../../utils/cache-headers', () => ({
-  setDomainLanguageCacheHeaders: setDomainLanguageCacheHeadersMock,
+  setEditionCacheHeaders: setEditionCacheHeadersMock,
 }))
 
 describe('server/api/products/[gtin]', () => {
@@ -177,7 +177,7 @@ describe('server/api/products/[gtin]', () => {
     useProductServiceMock.mockReturnValue({
       getProductByGtin: getProductByGtinMock,
     })
-    resolveDomainLanguageMock.mockReturnValue({ domainLanguage: 'fr' })
+    resolveEditionMock.mockReturnValue({ edition: 'fr-FR' })
     extractBackendErrorDetailsMock.mockResolvedValue({
       statusCode: 502,
       statusMessage: 'Bad Gateway',
@@ -227,12 +227,12 @@ describe('server/api/products/[gtin]', () => {
 
     const response = await handler(event)
 
-    expect(setDomainLanguageCacheHeadersMock).toHaveBeenCalledWith(
+    expect(setEditionCacheHeadersMock).toHaveBeenCalledWith(
       event,
       'public, max-age=300, s-maxage=300'
     )
-    expect(resolveDomainLanguageMock).toHaveBeenCalledWith('nudger.example')
-    expect(useProductServiceMock).toHaveBeenCalledWith('fr')
+    expect(resolveEditionMock).toHaveBeenCalledWith('nudger.example')
+    expect(useProductServiceMock).toHaveBeenCalledWith('fr-FR')
     expect(getProductByGtinMock).toHaveBeenCalledWith(1234567890123)
     expect(response).toEqual(productResponse)
   })
