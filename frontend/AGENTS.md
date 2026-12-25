@@ -362,7 +362,8 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/home-assistant.spec.ts` (GOU-5062) goes through the assistant of the home page at 390 and 1440 px and fails
   when the CLS goes over 0.1 up to the products of a slow search, when two steps show in the same frame (GOU-5113),
   when the focus is not on the question after "Réessayer", or when Enter or Space does not choose a category
-  (GOU-5087).
+  (GOU-5087), or when going back from the products leaves the title of the step off screen at 390 px or moves a page
+  that already shows it (GOU-5206).
 - `tests/ci/blocking-stylesheets.spec.ts` (GOU-4320) reads the server-rendered HTML of an article, a
   guide, the home, a category and a product page and fails unless each links exactly its sheets
   (core only for the article and the guide, whose reading sheet is written into the page before the
