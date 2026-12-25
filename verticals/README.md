@@ -293,6 +293,15 @@ inclus") and `COQUE ET ETUI` (a real Xiaomi Mi 10).
 - The batch still selects the products *without vertical* by the exact strings of the YAML: the older formats already
   listed stay, so that it loads their products too.
 - The same category in two verticals stops the loading, as for ManoMano. `darty.com` is another datasource, unchanged.
+- **Declare the old formats that hold products** (GOU-5251). The batch does not reduce the strings it loads: a product
+  filed as `X / Y / Z | X / Y / Z` (or `X | X>Y>Z | Y | X`) stays without vertical until that exact string is
+  declared. Measured on 2026-12-25 (connector, products with offers, without vertical), prod and beta: the piano
+  `GROS ELECTROMENAGER / CUISINIERES / PIANO DE CUISSON` (122 on beta), three `LAVE-LINGE` shelves, `IPHONE`,
+  `LAVE-VAISSELLE POSE LIBRE` and four `REFRIGERATEUR` shelves, now declared. Only chains that hold products are
+  added; `CLIMATISEUR MOBILE` and `GAZINIERE` stay closed. The prod sample of the `X>Y>Z` formats was capped at 400
+  rows: a new chain seen later is added the same way.
+- Stainless steel tables named "table de lave-vaisselle" are left out of `dishwasher` with the other `TABLE` forms
+  (`dishwasher.yml`, GOU-5251); the pattern stays anchored at the start of the title.
 
 `Fnac FR` has no reduction: the smartphone formats are listed one by one. Removing its prefixes (`430 | KITCHEN |`,
 `363 | LAUNDRY & CLEANING |`...) would make its shared shelves (`... - FROID`, `... - LAVAGE`) vote refrigerator or
