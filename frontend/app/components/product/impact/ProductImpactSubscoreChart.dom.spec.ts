@@ -50,4 +50,53 @@ describe('ProductImpactSubscoreChart', () => {
       })
     }
   })
+
+  // GOU-5207: on one line, the labels of close buckets overlap.
+  it.each([
+    ['side by side', 2],
+    ['the same', 1],
+  ])(
+    'writes the average and the product on two lines when their buckets are %s',
+    (_, currentValue) => {
+      const wrapper = mount(ProductImpactSubscoreChart, {
+        props: {
+          label: 'Garantie',
+          distribution: [
+            { label: '1', value: 4 },
+            { label: '2', value: 8 },
+          ],
+          averageValue: 1,
+          currentValue,
+        },
+        global: {
+          plugins: [
+            createI18n({ legacy: false, locale: 'fr-FR', missingWarn: false }),
+            createVuetify({
+              theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+            }),
+          ],
+        },
+      })
+      const { chartOption } = wrapper.vm as unknown as {
+        chartOption: {
+          grid: { top: number }
+          series: {
+            name: string
+            label?: { distance: number; fontSize: number }
+          }[]
+        }
+      }
+      const labelOf = (name: string) =>
+        chartOption.series.find(series => series.name === name)!.label!
+      const average = labelOf('average')
+      const product = labelOf('product')
+
+      expect(product.distance).toBeGreaterThan(
+        average.distance + average.fontSize
+      )
+      expect(product.distance + product.fontSize).toBeLessThan(
+        chartOption.grid.top
+      )
+    }
+  )
 })

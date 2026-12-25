@@ -107,6 +107,24 @@ const i18nMessages = {
   },
 }
 
+type DateAxis = { axisLabel: { hideOverlap?: boolean } }
+
+type ZoomedChartOption = {
+  xAxis: DateAxis | DateAxis[]
+  grid: { bottom: number } | { bottom: number }[]
+  dataZoom: [
+    { xAxisIndex?: number[] },
+    {
+      xAxisIndex?: number[]
+      bottom: number
+      height: number
+      left: number
+      right: number
+      labelFormatter: (value: number) => string
+    },
+  ]
+}
+
 describe('ProductPriceSection', () => {
   const baseOffers: NonNullable<ProductDto['offers']> = {
     offersCount: 3,
@@ -345,7 +363,56 @@ describe('ProductPriceSection', () => {
           expect(yAxis.axisLabel.color, theme).toBe(label)
           expect(yAxis.splitLine.lineStyle.color, theme).toBe(grid)
           expect(option.dataZoom[1].textStyle.color, theme).toBe(label)
+          const overview = parseHexColor(palette['chart-price-overview']!)
+          expect(option.dataZoom[1].selectedDataBackground, theme).toEqual({
+            lineStyle: { color: rgbaColor(overview) },
+            areaStyle: { color: rgbaColor(overview, 0.35) },
+          })
         }
+      }
+
+      await wrapper.unmount()
+    }
+  )
+
+  // GOU-5207: without a fixed `bottom`, ECharts lays the slider over the dates.
+  it.each([
+    ['with', commercialEvents, true],
+    ['without', [], false],
+  ])(
+    'keeps the zoom slider off the axis dates and its handle dates whole, %s an event band',
+    async (_, events, hasEventBand) => {
+      const wrapper = await mountComponent({}, { commercialEvents: events })
+      // Not `data-option`: JSON drops `labelFormatter`.
+      const { newChartOption, occasionChartOption } =
+        wrapper.vm as unknown as Record<string, ZoomedChartOption>
+
+      // The second-hand chart never has an event band.
+      expect(Array.isArray(newChartOption!.grid)).toBe(hasEventBand)
+
+      for (const option of [newChartOption!, occasionChartOption!]) {
+        const xAxisIndex = Array.isArray(option.grid) ? [0, 1] : undefined
+        const mainGrid = [option.grid].flat().at(-1)!
+        const [inside, slider] = option.dataZoom
+        const [dateAxis] = [option.xAxis].flat()
+        expect(dateAxis!.axisLabel.hideOverlap).toBe(true)
+        const moveBarHeight = 7
+        const axisDatesHeight = 8 + 12 // ECharts label margin and font size
+        expect(
+          mainGrid.bottom - axisDatesHeight,
+          'the slider and its move bar start below the axis dates'
+        ).toBeGreaterThan(slider.bottom + slider.height)
+        expect(
+          slider.bottom,
+          'the move bar pushes the slider down, still inside the canvas'
+        ).toBeGreaterThan(moveBarHeight)
+
+        expect(slider.left).toBeGreaterThanOrEqual(60)
+        expect(slider.right).toBeGreaterThanOrEqual(60)
+        expect(slider.labelFormatter(Date.UTC(2026, 4, 28, 12))).toBe('28 mai')
+
+        expect(inside.xAxisIndex).toEqual(xAxisIndex)
+        expect(slider.xAxisIndex).toEqual(xAxisIndex)
       }
 
       await wrapper.unmount()
