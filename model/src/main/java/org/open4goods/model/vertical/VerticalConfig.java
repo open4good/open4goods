@@ -14,12 +14,15 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import org.apache.commons.lang3.StringUtils;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.StandardiserService;
 import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.helper.IdHelper;
+import org.open4goods.model.localization.Edition;
 import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.product.Score;
 
@@ -571,6 +574,19 @@ public class VerticalConfig {
 	 */
 	public ProductI18nElements i18n(String lang) {
 		return lang == null ? null : i18n.get(lang);
+	}
+
+	/**
+	 * Tell whether the pages of the vertical exist in an edition (ADR 0025, section 5): its URL, title and description
+	 * are written in the edition's language.
+	 *
+	 * @param edition edition of the site
+	 * @return {@code true} when the category page is translated
+	 */
+	public boolean isTranslatedIn(Edition edition) {
+		ProductI18nElements texts = edition.localise(i18n);
+		return texts != null && Stream.of(texts.getVerticalHomeUrl(), texts.getVerticalHomeTitle(),
+				texts.getVerticalMetaTitle(), texts.getVerticalMetaDescription()).noneMatch(StringUtils::isBlank);
 	}
 
 	/**

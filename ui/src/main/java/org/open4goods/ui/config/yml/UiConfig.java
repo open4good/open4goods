@@ -1,12 +1,15 @@
 package org.open4goods.ui.config.yml;
 
 import java.io.File;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 import org.open4goods.commons.config.yml.ui.WebConfig;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.model.product.ProductIndexRule;
 import org.open4goods.model.vertical.SiteNaming;
 import org.open4goods.ui.interceptors.ImageResizeInterceptor;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -53,6 +56,13 @@ public class UiConfig {
 	 * The URL namings, used to build the sitemaps.
 	 */
 	private SiteNaming namings;
+
+	/**
+	 * Index rule of the product sitemap by edition ({@code sitemap-index-rules.de-AT: offer-or-score}). Must equal
+	 * {@code front.editions.<tag>.index-rule} of front-api, which decides the {@code noindex} of the page. Without a
+	 * value, the default of the edition applies.
+	 */
+	private Map<Edition, ProductIndexRule> sitemapIndexRules = new EnumMap<>(Edition.class);
 
 	/**
 	 * Web settings (authentication toggle, CORS hosts).
@@ -117,6 +127,14 @@ public class UiConfig {
 
 	public void setNamings(SiteNaming namings) {
 		this.namings = namings;
+	}
+
+	public Map<Edition, ProductIndexRule> getSitemapIndexRules() {
+		return sitemapIndexRules;
+	}
+
+	public void setSitemapIndexRules(Map<Edition, ProductIndexRule> sitemapIndexRules) {
+		this.sitemapIndexRules = sitemapIndexRules;
 	}
 
 	public WebConfig getWebConfig() {

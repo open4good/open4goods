@@ -57,7 +57,8 @@ language per domain. Only `fr-FR` is open today.
   every `hreflang` alternate. That hreflang was wrong (alternates built on the request origin, pointing at French
   pages or 404s): it is redone as ADR 0025 section 7 says, not restored.
 - A page emits an `hreflang` alternate only if the page exists and is indexable in the other edition; alternates
-  are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live.
+  are reciprocal, `x-default` points to `fr-FR`. Pages emit none until a second edition is live: see
+  [hreflang](#hreflang).
 - No silent fallback to another language: a page untranslated in an edition is `noindex`, out of the sitemap and
   without hreflang; a key-parity test of the catalogues blocks the merge (see [Catalogues](#catalogues)).
 - `i18n/locales/en-US.*` is kept for the English edition. nudger.com is not owned: it is not an edition.
@@ -65,10 +66,51 @@ language per domain. Only `fr-FR` is open today.
 ## Indexing rules (GOU-2696)
 
 - Internal tools and developer docs (`NOINDEX_PATH_PREFIXES` in `shared/utils/sitemap-config.ts`) and the search page (`/rechercher`, `/suche`) with any query carry `noindex, follow` (plugin `app/plugins/noindex-routes.ts`) and are filtered out of `main-pages.xml`.
-- Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical, or neither active offer nor current ImpactScore (`base.indexable` false, GOU-2705), means `noindex, follow`.
+- Product pages: invalid GTIN (all zeros, wrong check digit) answers 404; no vertical, or `base.indexable` false, means
+  `noindex, follow`. The rule depends on the edition (GOU-2705, GOU-4382): `fr-FR` needs an active offer **or** a current
+  ImpactScore, another edition an active offer **in its market and** a current ImpactScore.
+- Outside `fr-FR`, a page written in French only (`FRENCH_ONLY_ROUTES` in `shared/utils/edition-indexing.ts`: blog,
+  guides, brands, questions, legal texts, releases) and a category or sub-category without its texts in the language of
+  the edition are `noindex, follow`, out of the sitemap and without hreflang.
 - A backend failure during SSR (product, category, vertical detail) answers 503 with `Retry-After`, never a 200 banner nor a noindex.
 - A client-side failure never replaces a server-rendered page by `error.vue`: a toast is shown (`app/plugins/client-error-toast.client.ts`).
 - `/api/*` answers `X-Robots-Tag: noindex`.
+
+## hreflang
+
+`buildHreflangLinks` ([`shared/utils/hreflang.ts`](../shared/utils/hreflang.ts)) is the only place that builds the links.
+It takes the path of the page in each edition and leaves out an edition that is closed or has no host; the domains come
+from the [host map](#host-map). Each edition computes the same list, so the links are reciprocal.
+
+| Page                                        | Source of the paths                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| Static page                                 | the table of the slugs, by `app/plugins/hreflang.ts`: nothing to write |
+| Product, category, methodology page         | `alternates` of front-api, by `useHreflang` in the page                |
+| Sub-category, `?page=N`, other dynamic page | none                                                                   |
+
+`tests/ci/edition-indexing.spec.ts` renders the pages of both editions on the production build and gives them to
+`tests/ci/hreflang-validator.ts`: links in return, codes of the editions, absolute URLs, canonical, `x-default`. Add there
+a page whose links come from a new source.
+
+## Open or close an edition
+
+Every edition but `fr-FR` is **closed** until its environment opens it. A closed edition is served, but:
+
+- every answer has `X-Robots-Tag: noindex, follow` and every page the same robots meta;
+- its sitemaps answer 404 and `robots.txt` announces none, but does not forbid the crawl: a crawler must read the
+  `noindex`;
+- no other edition links to it.
+
+Two switches, both read at start, without a new build. As long as one is closed, no link goes to a product or a category
+of the edition:
+
+| Module    | Setting                                                                            |
+| --------- | ---------------------------------------------------------------------------------- |
+| front-api | `front.editions.de-AT.*` ([README](../../front-api/README.md))                     |
+| Nuxt      | `NUXT_PUBLIC_EDITION_STATUSES=de-AT=live` (`noindex` closes; pairs, comma between) |
+
+To open: front-api, then the sitemap files of `ui` (`namings.base-urls.de`,
+[Sitemap generation](./sitemap-generation.md)), then Nuxt. To close: Nuxt first. A wrong value stops the start.
 
 ## Host map
 
@@ -104,6 +146,8 @@ Everything below follows the host of the request; nothing depends on the build. 
 | `<html lang>` (`fr-FR`), `og:locale` (`fr_FR`)   | `app/plugins/edition-head.server.ts`, error pages too                   |
 | `inLanguage` of the JSON-LD                      | the locale of the page                                                  |
 | `robots.txt`: closed paths, `Sitemap:`           | `server/routes/robots.txt.get.ts`                                       |
+| Sitemaps: origin, pages, local files             | [Sitemap generation](./sitemap-generation.md#hosts-and-editions)        |
+| `llms.txt`                                       | `server/routes/llms.txt.ts`: French file, 404 outside `fr-FR`           |
 | PWA manifest                                     | `app/public/site*.webmanifest`, `getEditionManifestPath`                |
 | Offline page                                     | `shared/utils/offline-page.ts`                                          |
 | `/search`, former English address                | `server/routes/search.ts`: 301 to the search page of the edition        |
@@ -115,8 +159,6 @@ Everything below follows the host of the request; nothing depends on the build. 
 
 **Plausible**: one site per domain. `fr-FR` keeps the site of the configuration, on beta too; another edition is counted
 under its main domain, so its site must exist in Plausible before the opening.
-
-Not per edition yet: the sitemaps and `hreflang` (GOU-4382), `llms.txt`, which is a French file.
 
 `tests/ci/edition-hosts.spec.ts` checks these settings on the production build, with `nudger.at` mapped to `de-AT`.
 
@@ -142,7 +184,9 @@ Example: `de-AT` on nudger.at. The order matters: the public host comes last.
 8. **Outside the code**: Plausible site, Amazon account of the store, DNS, TLS certificate, reverse proxy, Search
    Console.
 9. **Opening**: map the beta host, check it, then map the public host in `NUXT_PUBLIC_EDITION_HOSTS` of the environment,
-   main domain first, and restart. To go back, remove the pair: the host is served as `fr-FR` again.
+   main domain first, and restart. The edition is online, `noindex`. To go back, remove the pair: the host is served as
+   `fr-FR` again.
+10. **Indexing**: [open the edition](#open-or-close-an-edition).
 
 ## Catalogues
 

@@ -1,6 +1,7 @@
 package org.open4goods.nudgerfrontapi.config.properties;
 
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.product.ProductIndexRule;
 
 /**
  * Settings of one edition of the site, under {@code front.editions.<tag>} (ADR 0025, sections 6 to 8).
@@ -20,14 +21,6 @@ public class EditionProperties {
         LIVE
     }
 
-    /** Condition for a product page to be indexable. */
-    public enum IndexRule {
-        /** An active offer or a shown ImpactScore (SEO decision D2). */
-        OFFER_OR_SCORE,
-        /** An active offer in the edition's market and a shown ImpactScore V2. */
-        OFFER_AND_SCORE
-    }
-
     /** Absolute URL of the edition's site, without path. Without it, no hreflang points to the edition. */
     private String baseUrl;
 
@@ -35,7 +28,7 @@ public class EditionProperties {
     private Status status;
 
     /** Rule of the product pages, {@code offer-or-score} by default for the default edition, else {@code offer-and-score}. */
-    private IndexRule indexRule;
+    private ProductIndexRule indexRule;
 
     public String getBaseUrl() {
         return baseUrl;
@@ -53,11 +46,11 @@ public class EditionProperties {
         this.status = status;
     }
 
-    public IndexRule getIndexRule() {
+    public ProductIndexRule getIndexRule() {
         return indexRule;
     }
 
-    public void setIndexRule(IndexRule indexRule) {
+    public void setIndexRule(ProductIndexRule indexRule) {
         this.indexRule = indexRule;
     }
 
@@ -73,10 +66,7 @@ public class EditionProperties {
      * @param edition edition these settings belong to
      * @return the rule of its product pages, never {@code null}
      */
-    public IndexRule indexRule(Edition edition) {
-        if (indexRule != null) {
-            return indexRule;
-        }
-        return edition == Edition.DEFAULT ? IndexRule.OFFER_OR_SCORE : IndexRule.OFFER_AND_SCORE;
+    public ProductIndexRule indexRule(Edition edition) {
+        return indexRule == null ? ProductIndexRule.defaultFor(edition) : indexRule;
     }
 }

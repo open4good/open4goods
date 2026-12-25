@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.price.AggregatedPrice;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.VerticalConfig;
@@ -89,6 +91,61 @@ class ProductIndexabilityTest {
 		// with offers the next batch rescores it: shown meanwhile
 		oldRevision.setOffersCount(2);
 		assertThat(ProductIndexability.shownImpactScore(oldRevision, v2Vertical())).isNotNull();
+	}
+
+	@Test
+	void theStrictRuleNeedsAnActiveOfferOfTheMarketAndAV2Score() {
+		Product product = scored(2);
+		assertThat(strict(product, v2Vertical())).as("ImpactScore V2 without offer").isFalse();
+
+		product.getPrice().getOffers().add(offer(NOW));
+		assertThat(strict(product, v2Vertical())).as("an offer without market is French").isFalse();
+
+		AggregatedPrice austrian = offer(NOW - Duration.ofDays(3).toMillis());
+		austrian.setMarket(Market.AT);
+		product.getPrice().getOffers().add(austrian);
+		assertThat(strict(product, v2Vertical())).as("stale Austrian offer").isFalse();
+
+		austrian.setTimeStamp(NOW);
+		assertThat(strict(product, v2Vertical())).isTrue();
+
+		product.setScores(null);
+		assertThat(strict(product, v2Vertical())).as("no score").isFalse();
+	}
+
+	@Test
+	void theStrictRuleRefusesAVerticalStillInV1() {
+		Product product = scored(1);
+		AggregatedPrice austrian = offer(NOW);
+		austrian.setMarket(Market.AT);
+		product.getPrice().getOffers().add(austrian);
+
+		assertThat(strict(product, vertical(null))).isFalse();
+		assertThat(strict(product, null)).isFalse();
+	}
+
+	@Test
+	void theDefaultRuleReadsTheOffersOfItsMarketOnly() {
+		Product product = new Product(1L);
+		AggregatedPrice austrian = offer(NOW);
+		austrian.setMarket(Market.AT);
+		product.getPrice().getOffers().add(austrian);
+
+		assertThat(relaxed(product, Market.FR)).isFalse();
+		assertThat(relaxed(product, Market.AT)).isTrue();
+		assertThat(relaxed(scored(2), Market.FR)).as("a score is enough").isTrue();
+		assertThat(ProductIndexRule.defaultFor(Edition.FR_FR)).isEqualTo(ProductIndexRule.OFFER_OR_SCORE);
+		assertThat(ProductIndexRule.defaultFor(Edition.DE_AT)).isEqualTo(ProductIndexRule.OFFER_AND_SCORE);
+	}
+
+	private static boolean strict(Product product, VerticalConfig vertical) {
+		return ProductIndexability.isIndexable(product, vertical, ProductIndexRule.OFFER_AND_SCORE, Market.AT, NOW,
+				MAX_AGE);
+	}
+
+	private static boolean relaxed(Product product, Market market) {
+		return ProductIndexability.isIndexable(product, v2Vertical(), ProductIndexRule.OFFER_OR_SCORE, market, NOW,
+				MAX_AGE);
 	}
 
 	@Test

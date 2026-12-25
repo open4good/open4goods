@@ -733,6 +733,11 @@ export default defineNuxtConfig({
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/product-pages.xml`,
       ],
+      // Written once the ui has a `namings.base-urls.de`; a missing file is left out of the index.
+      de: [
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/category-pages.xml`,
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/product-pages.xml`,
+      ],
     },
 
     // Public keys (exposed to the client side)
@@ -788,6 +793,9 @@ export default defineNuxtConfig({
         snippetVersion: HOTJAR_SNIPPET_VERSION,
       },
       editionHosts: EDITION_HOSTS,
+      // `edition=live|noindex` pairs, read when the server starts (NUXT_PUBLIC_EDITION_STATUSES). Without a pair,
+      // `fr-FR` is live and every other edition is closed to search engines (ADR 0025, section 8).
+      editionStatuses: '',
       // Public Nudger MCP server shown on /assistant-ia (ADR 0022). Overridden at runtime by
       // NUXT_PUBLIC_MCP_SERVER_URL, e.g. https://beta.mcp.nudger.fr/mcp on beta.
       mcpServerUrl: 'https://mcp.nudger.fr/mcp',

@@ -43,7 +43,13 @@ export interface EditionResolution {
 /** Bound of the hosts already logged: the `Host` header is free text. */
 const MAX_LOGGED_HOSTS = 100
 
+/** `live`: indexable page by page. `noindex`: served, never indexable, and no other edition links to it. */
+export type EditionStatus = 'live' | 'noindex'
+
+const EDITION_STATUSES: readonly string[] = ['live', 'noindex']
+
 let editionByHost: ReadonlyMap<string, Edition> = new Map()
+let statusByEdition: ReadonlyMap<Edition, EditionStatus> = new Map()
 const loggedHosts = new Set<string>()
 
 export const isEdition = (value: unknown): value is Edition =>
@@ -96,6 +102,45 @@ export const configureEditionHosts = (value: string): void => {
   )
   loggedHosts.clear()
 }
+
+/**
+ * Reads `edition=status` pairs separated by commas, e.g. `de-AT=live`. A wrong pair throws: a typo must stop the start,
+ * not close or open an edition.
+ */
+export const parseEditionStatuses = (
+  value: string
+): [Edition, EditionStatus][] =>
+  value
+    .split(',')
+    .map(pair => pair.trim())
+    .filter(Boolean)
+    .map(pair => {
+      const [edition, status, ...rest] = pair
+        .split('=')
+        .map(part => part.trim())
+
+      if (
+        !isEdition(edition) ||
+        !EDITION_STATUSES.includes(status ?? '') ||
+        rest.length > 0
+      ) {
+        throw new Error(
+          `Invalid edition status "${pair}": expected <${Object.keys(EDITIONS).join('|')}>=<${EDITION_STATUSES.join('|')}>`
+        )
+      }
+
+      return [edition, status as EditionStatus]
+    })
+
+/** Sets the statuses of this process or browser tab, called with {@link configureEditionHosts}. */
+export const configureEditionStatuses = (value: string): void => {
+  statusByEdition = new Map(parseEditionStatuses(value))
+}
+
+/** Whether the pages of an edition may be indexed. Only the default edition is open without a setting. */
+export const isEditionLive = (edition: Edition): boolean =>
+  (statusByEdition.get(edition) ??
+    (edition === DEFAULT_EDITION ? 'live' : 'noindex')) === 'live'
 
 /** Main domain of an edition: its first host in the map. `null` when no host is mapped to it. */
 export const getEditionMainDomain = (edition: Edition): string | null => {

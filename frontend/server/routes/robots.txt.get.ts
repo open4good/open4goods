@@ -2,6 +2,7 @@ import { defineEventHandler, setHeader } from 'h3'
 
 import {
   getEditionOrigin,
+  isEditionLive,
   resolveEdition,
   type Edition,
 } from '~~/shared/utils/editions'
@@ -27,13 +28,15 @@ const group = (userAgent: string, disallowed: string[]) => [
  * `*`: each verified crawler group (Storebot-Google by default, GOU-4563)
  * repeats every `*` rule but /contrib/, which /contrib/ opens to it once its
  * IP is verified as Google's.
+ *
+ * A closed edition announces no sitemap but disallows nothing more: a crawler must read its `noindex` (ADR 0025).
  */
 export const buildRobotsTxt = (
   crawlers: string[],
   edition: Edition
 ): string => {
   const disallowedPaths = getDisallowedPaths(edition)
-  const origin = getEditionOrigin(edition)
+  const origin = isEditionLive(edition) ? getEditionOrigin(edition) : null
 
   return [
     ...group('*', disallowedPaths),

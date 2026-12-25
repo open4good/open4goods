@@ -600,6 +600,9 @@ import { useAuth } from '~/composables/useAuth'
 import { buildCategoryBreadcrumbs } from '~/utils/category-breadcrumbs'
 import { buildCanonicalUrl } from '~/utils/seo/canonical'
 import { resolveCategoryEcoscoreSeoMeta } from '~/utils/seo/category-meta'
+import { resolveCategoryRobots } from '~/utils/seo/category-robots'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
+import { resolveEcoscorePaths } from '~~/shared/utils/hreflang'
 import { BRAND_PART_SECTION_ID } from '~/utils/_impact-score-brand-part'
 import type {
   AttributeConfigDto,
@@ -1207,12 +1210,15 @@ useHead(() => ({
   ],
 }))
 
-// Same rule as `CategoryPage.vue`: a category not opened yet stays out of the index.
 const robotsContent = computed(() =>
-  category.value?.enabled === false && !isLoggedIn.value
-    ? 'noindex, nofollow'
-    : undefined
+  resolveCategoryRobots({
+    category: category.value,
+    isLoggedIn: isLoggedIn.value,
+    edition: normalizeLocale(locale.value),
+  })
 )
+
+useHreflang(() => resolveEcoscorePaths(category.value?.alternates))
 
 useHead(() => ({
   link: [{ rel: 'canonical', href: canonicalUrl.value }],

@@ -8,9 +8,11 @@ import {
   applyEditionToPlausibleConfig,
   buildI18nLocaleDomain,
   configureEditionHosts,
+  configureEditionStatuses,
   getEditionFromHostname,
   getEditionManifestPath,
   getEditionOrigin,
+  isEditionLive,
   parseEditionHosts,
   resolveEdition,
   type Edition,
@@ -39,6 +41,25 @@ describe('editions', () => {
         edition: 'fr-FR',
         matched: false,
       })
+    }
+  )
+
+  it('closes every edition but fr-FR without a setting', () => {
+    configureEditionStatuses('')
+    expect(isEditionLive('fr-FR')).toBe(true)
+    expect(isEditionLive('de-AT')).toBe(false)
+
+    configureEditionStatuses('de-AT=live, fr-FR=noindex')
+    expect(isEditionLive('fr-FR')).toBe(false)
+    expect(isEditionLive('de-AT')).toBe(true)
+  })
+
+  it.each(['de-AT', 'de-AT=open', 'de=live', 'de-AT=live=1'])(
+    'refuses the edition status "%s"',
+    pair => {
+      expect(() => configureEditionStatuses(pair)).toThrow(
+        'Invalid edition status'
+      )
     }
   )
 
