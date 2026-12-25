@@ -699,6 +699,7 @@ export class QuestionsApi extends runtime.BaseAPI {
 export const AnswerQuestionGrillEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type AnswerQuestionGrillEditionEnum =
   (typeof AnswerQuestionGrillEditionEnum)[keyof typeof AnswerQuestionGrillEditionEnum]
@@ -708,6 +709,7 @@ export type AnswerQuestionGrillEditionEnum =
 export const GetQuestionPageEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetQuestionPageEditionEnum =
   (typeof GetQuestionPageEditionEnum)[keyof typeof GetQuestionPageEditionEnum]
@@ -717,6 +719,7 @@ export type GetQuestionPageEditionEnum =
 export const ListQuestionPagesEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ListQuestionPagesEditionEnum =
   (typeof ListQuestionPagesEditionEnum)[keyof typeof ListQuestionPagesEditionEnum]
@@ -726,6 +729,7 @@ export type ListQuestionPagesEditionEnum =
 export const SimilarQuestionsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SimilarQuestionsEditionEnum =
   (typeof SimilarQuestionsEditionEnum)[keyof typeof SimilarQuestionsEditionEnum]
@@ -735,6 +739,7 @@ export type SimilarQuestionsEditionEnum =
 export const SubmitQuestionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SubmitQuestionEditionEnum =
   (typeof SubmitQuestionEditionEnum)[keyof typeof SubmitQuestionEditionEnum]
@@ -744,6 +749,7 @@ export type SubmitQuestionEditionEnum =
 export const TrackQuestionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type TrackQuestionEditionEnum =
   (typeof TrackQuestionEditionEnum)[keyof typeof TrackQuestionEditionEnum]

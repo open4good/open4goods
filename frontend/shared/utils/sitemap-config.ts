@@ -1,3 +1,4 @@
+import type { Edition } from './editions'
 import { getLocalizedPathPrefixes } from './localized-routes'
 
 /** Kept out of the index, links followed. */
@@ -8,6 +9,19 @@ export const APP_ROUTES_SITEMAP_KEY = 'main-pages'
 export const BLOG_POSTS_SITEMAP_KEY = 'blog-posts'
 export const QUESTIONS_SITEMAP_KEY = 'question-pages'
 export const BRANDS_SITEMAP_KEY = 'brand-pages'
+
+/**
+ * Folder of the files that `ui` writes for each edition, also in their public URL (`/sitemap/fr/product-pages.xml`). The
+ * first edition of a language has the name of the language, the next ones their tag: two editions never share a file.
+ */
+export const EDITION_SITEMAP_FOLDERS = {
+  'fr-FR': 'fr',
+  'de-AT': 'de',
+  'fr-BE': 'fr-BE',
+} as const satisfies Record<Edition, string>
+
+export type SitemapFolder =
+  (typeof EDITION_SITEMAP_FOLDERS)[keyof typeof EDITION_SITEMAP_FOLDERS]
 
 /**
  * Internal tools and developer docs: kept out of the index (`noindex, follow`)

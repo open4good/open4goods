@@ -197,6 +197,7 @@ const isBlockedIp = (event: H3Event): boolean => {
 export const MISSING_NAVIGATION_SIGNAL_MESSAGES: Record<Edition, string> = {
   'fr-FR': 'Ouvrez ce lien depuis la fiche produit sur nudger.fr',
   'de-AT': 'Dieser Link funktioniert nur von der Produktseite aus',
+  'fr-BE': 'Ouvrez ce lien depuis la fiche produit sur nudger.be',
 }
 
 const NAVIGATION_SIGNAL_LOG_INTERVAL_MS = 60_000

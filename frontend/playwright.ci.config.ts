@@ -34,9 +34,11 @@ const appServer = (
     NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
     // Host map of tests/ci/edition-hosts.spec.ts (GOU-4379): read at run time, not in the build.
     NUXT_PUBLIC_EDITION_HOSTS:
-      'nudger.fr=fr-FR,beta.nudger.fr=fr-FR,127.0.0.1=fr-FR,nudger.at=de-AT',
+      'nudger.fr=fr-FR,beta.nudger.fr=fr-FR,127.0.0.1=fr-FR,nudger.at=de-AT,nudger.be=fr-BE',
     // Open here, closed by default on the other server: tests/ci/edition-indexing.spec.ts needs both.
-    ...(port === APP_PORT && { NUXT_PUBLIC_EDITION_STATUSES: 'de-AT=live' }),
+    ...(port === APP_PORT && {
+      NUXT_PUBLIC_EDITION_STATUSES: 'de-AT=live,fr-BE=live',
+    }),
     ...env,
   },
 })
@@ -58,9 +60,9 @@ export default defineConfig({
       // No third-party host for the browser (GOU-4809): `load` and `networkidle` waited forever for the barcode image
       // of the product page when bwipjs-api.metafloor.com did not answer. Merchant images fail at once too. Our own
       // static.nudger.fr stays reachable (category images); `/_ipx/` images are fetched by the app server.
-      // nudger.at is the app server too, for the pages of another edition (edition-hosts.spec.ts).
+      // nudger.at and nudger.be are the app server too, for the pages of the other editions (edition-hosts.spec.ts).
       args: [
-        '--host-resolver-rules=MAP nudger.at 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
+        '--host-resolver-rules=MAP nudger.at 127.0.0.1, MAP nudger.be 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
       ],
     },
   },

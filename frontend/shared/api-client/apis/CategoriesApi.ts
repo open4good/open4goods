@@ -428,6 +428,7 @@ export class CategoriesApi extends runtime.BaseAPI {
 export const Categories1EditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type Categories1EditionEnum =
   (typeof Categories1EditionEnum)[keyof typeof Categories1EditionEnum]
@@ -437,6 +438,7 @@ export type Categories1EditionEnum =
 export const CategoryEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type CategoryEditionEnum =
   (typeof CategoryEditionEnum)[keyof typeof CategoryEditionEnum]
@@ -446,6 +448,7 @@ export type CategoryEditionEnum =
 export const ImpactScoreStatsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ImpactScoreStatsEditionEnum =
   (typeof ImpactScoreStatsEditionEnum)[keyof typeof ImpactScoreStatsEditionEnum]
@@ -455,6 +458,7 @@ export type ImpactScoreStatsEditionEnum =
 export const NavigationEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type NavigationEditionEnum =
   (typeof NavigationEditionEnum)[keyof typeof NavigationEditionEnum]

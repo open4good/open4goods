@@ -23,7 +23,7 @@
     {
       "name": "namings.base-urls",
       "type": "org.open4goods.model.Localisable<java.lang.String,java.lang.String>",
-      "description": "Public base URLs mapped by language key.",
+      "description": "Public base URL of each edition whose sitemaps are written, by language (fr, de) or by edition tag (fr-BE) for a second edition of a language. The key is also the name of the sitemap folder.",
       "sourceType": "org.open4goods.model.vertical.SiteNaming"
     },
     {

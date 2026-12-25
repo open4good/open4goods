@@ -69,6 +69,8 @@ class ProductSeoMetaServiceColorSuffixTest {
         assertThat(metaTitle(black)).startsWith("Apple iPhone 15 128 Go Noir –");
         assertThat(seoMeta.withColorSuffix(black, smartphones, Edition.DE_AT, "Apple iPhone 15 128 Go"))
                 .isEqualTo("Apple iPhone 15 128 Go Schwarz");
+        assertThat(seoMeta.withColorSuffix(black, smartphones, Edition.FR_BE, "Apple iPhone 15 128 Go"))
+                .isEqualTo("Apple iPhone 15 128 Go Noir");
     }
 
     @Test

@@ -248,6 +248,13 @@ class CategoryMappingServiceFullDtoTest {
         assertThat(fr.refineFilters()).containsExactly("BRAND", "FREQUENCY_RATE", "HDMI_PORTS_QUANTITY");
         assertThat(fr.comparisonCriteria()).isEqualTo("le prix, la consommation et l'Impact Score");
 
+        // Belgium reads the French texts of the catalogue, without the link to an article written for France
+        VerticalConfigFullDto belgium = service.toVerticalConfigFullDto(tv, Edition.FR_BE);
+        assertThat(belgium.refineGroups()).extracting(RefineGroupDto::title)
+                .containsExactlyElementsOf(fr.refineGroups().stream().map(RefineGroupDto::title).toList());
+        assertThat(belgium.refineGroups()).allSatisfy(group -> assertThat(group.helpLink()).isNull());
+        assertThat(belgium.comparisonCriteria()).isEqualTo(fr.comparisonCriteria());
+
         // Same groups with their German texts, without the link to a French blog article (GOU-4381)
         VerticalConfigFullDto austria = service.toVerticalConfigFullDto(tv, Edition.DE_AT);
         assertThat(austria.refineGroups()).extracting(RefineGroupDto::id)

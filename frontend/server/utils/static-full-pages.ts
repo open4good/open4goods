@@ -1,8 +1,4 @@
-import {
-  getEditionLanguage,
-  type Edition,
-  type EditionLanguage,
-} from '~~/shared/utils/editions'
+import type { Edition } from '~~/shared/utils/editions'
 import type { CmsFullPage } from '~~/shared/utils/cms-full-page'
 
 interface StaticFullPageEntry {
@@ -10,7 +6,8 @@ interface StaticFullPageEntry {
   metaTitle: string
   metaDescription: string
   width: 'container' | 'container-fluid' | 'container-semi-fluid'
-  html: Partial<Record<EditionLanguage, string>>
+  /** By edition, not by language: a legal text names its site and the law of its market. */
+  html: Partial<Record<Edition, string>>
 }
 
 /**
@@ -21,8 +18,7 @@ interface StaticFullPageEntry {
  * `xwiki.username`/`xwiki.password` service account (application-devsec.yml) redirects to a
  * login page too, confirming the lockdown is not merely an anonymous-access restriction.
  *
- * French only: the source has no English translation for either page, and `getStaticFullPage`
- * falls back to French rather than inventing one, consistent with static-content-blocs.ts.
+ * `fr-FR` only: another edition has no page until its own text is written (ADR 0025, section 3).
  */
 const STATIC_FULL_PAGES: Record<string, StaticFullPageEntry> = {
   'webpages:default:legal-notice:WebHome': {
@@ -31,7 +27,7 @@ const STATIC_FULL_PAGES: Record<string, StaticFullPageEntry> = {
     metaDescription: 'Les mentions légales de Nudger',
     width: 'container-semi-fluid',
     html: {
-      fr: `<h2>1. Présentation du site et de l’éditeur</h2>
+      'fr-FR': `<h2>1. Présentation du site et de l’éditeur</h2>
 <p><strong>Nom du site :</strong> <a href="https://nudger.fr">https://nudger.fr</a><br>
 <strong>Activité :</strong> Comparateur de prix et d’Impact Score (B2C).</p>
 <p><strong>Éditeur (ci-après « Nudger ») :</strong><br>
@@ -102,7 +98,7 @@ Nudger peut être amené à interrompre l’accès au Site pour effectuer des op
     metaDescription: 'La Politique de confidentialité de Nudger',
     width: 'container-fluid',
     html: {
-      fr: `<h2>1. Introduction</h2>
+      'fr-FR': `<h2>1. Introduction</h2>
 <p>La présente Politique de Confidentialité décrit les modalités de collecte, d’utilisation et de protection des données personnelles lors de votre navigation sur le site <a href="https://nudger.fr">https://nudger.fr</a> (ci-après « le Site »). Nous respectons le Règlement Général sur la Protection des Données (RGPD) (UE 2016/679) et la loi Informatique et Libertés.</p>
 <h2>2. Identité du responsable de traitement</h2>
 <p><strong>Responsable du traitement :</strong><br>
@@ -187,7 +183,7 @@ Nudger – Goulven FURET</p>
 
 /**
  * Looks up a real static full page for a page id, mirroring `getStaticContentBloc`. Returns
- * `null` when the page has no text in the language of the edition.
+ * `null` when the page has no text for the edition.
  */
 export function getStaticFullPage(
   pageId: string,
@@ -197,7 +193,7 @@ export function getStaticFullPage(
   if (!entry) {
     return null
   }
-  const htmlContent = entry.html[getEditionLanguage(edition)]
+  const htmlContent = entry.html[edition]
   if (!htmlContent) {
     return null
   }

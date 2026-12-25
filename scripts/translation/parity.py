@@ -5,9 +5,11 @@ Compares every translation with its French source, key by key and template by te
 
 - the frontend catalogues ``frontend/i18n/locales/<locale>.json`` with ``fr-FR.json``;
 - the language blocks of the YAML under ``verticals/src/main/resources`` (a mapping keyed by languages, ``fr``
-  included, such as ``i18n:`` or ``title:``) with their ``fr`` entry.
+  included, such as ``i18n:`` or ``title:``) with their ``fr`` entry;
+- the overlays, catalogues loaded after the French one for another market (``fr-BE``): parity is read on the loaded
+  catalogue, and a French text that cites France needs its own version or a written exception.
 
-A gap blocks for the languages listed in ``managed-locales.yml``. The other translations are only counted, unless
+A gap blocks for the languages listed in ``managed-locales.yml``, overlays included. The other translations are only counted, unless
 ``--all`` is passed.
 """
 
@@ -45,6 +47,13 @@ URL_PREFIX_PATH = re.compile(r"[:.]url\.prefix$")
 URL_PREFIX = re.compile(r"[a-z0-9 |-]*")
 INTERNAL_LINK = re.compile(r"\]\((/[^)\s]*)\)")
 MISSING = "missing translation"
+# What is true in France only: the country, its site, its public bodies and its schemes.
+FRANCE = re.compile(
+    r"\bfrance\b|\bfran[cç]ais|\bnudger\.fr\b|\bamazon\.fr\b|\bgouv\.fr\b"
+    r"|\bindices? de (?:r[ée]parabilit|durabilit)|\bbonus r[ée]paration|\bqualir[ée]par"
+    r"|\bcode de la consommation\b|\b(?:ADEME|AGEC|DGCCRF|CNIL)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -107,6 +116,31 @@ def frontend_gaps(root: Path, locale: str) -> list[Gap]:
 def frontend_locales(root: Path) -> list[str]:
     """The frontend catalogues other than French."""
     return sorted(path.stem for path in (root / FRONTEND_LOCALES).glob("*.json") if path.stem != FRONTEND_SOURCE)
+
+
+def merge(base: object, override: object) -> object:
+    """The catalogue that the frontend loads: the French one, then the texts of the overlay."""
+    if not (isinstance(base, dict) and isinstance(override, dict)):
+        return override
+    return {**base, **{key: merge(base[key], value) if key in base else value for key, value in override.items()}}
+
+
+def overlay_gaps(root: Path, locale: str, exceptions: Iterable[str]) -> list[Gap]:
+    """Parity of a catalogue loaded after the French one, and the texts of France that it lacks."""
+    directory = root / FRONTEND_LOCALES
+    location = f"{FRONTEND_LOCALES / locale}.json:"
+    source = json.loads((directory / f"{FRONTEND_SOURCE}.json").read_text(encoding="utf-8"))
+    overlay = json.loads((directory / f"{locale}.json").read_text(encoding="utf-8"))
+    french, own, excepted = flatten(source), flatten(overlay), set(exceptions)
+    gaps = compare_trees(source, merge(source, overlay), location, locale)
+    gaps += [Gap(f"{location}{key}", locale, "same text as French, to remove")
+             for key in own if own[key] == french.get(key)]
+    citing = {key for key, text in french.items() if FRANCE.search(text)}
+    gaps += [Gap(f"{location}{key}", locale, "the French text cites France: write its own version or an exception")
+             for key in citing - own.keys() - excepted]
+    gaps += [Gap(f"{location}{key}", locale, "exception without use, to remove")
+             for key in excepted if key not in citing or key in own]
+    return sorted(gaps, key=str)
 
 
 def is_language_block(node: object) -> bool:
@@ -215,6 +249,15 @@ def load_managed(path: Path = MANAGED_LOCALES) -> tuple[list[str], list[str]]:
     return list(config.get("frontend") or []), list(config.get("yaml") or [])
 
 
+def load_overlays(path: Path = MANAGED_LOCALES) -> dict[str, list[str]]:
+    """The catalogues loaded after the French one, with the keys of their written exceptions."""
+    config = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return {
+        locale: [key for entry in overlay["exceptions"] for key in entry["keys"]]
+        for locale, overlay in (config.get("overlays") or {}).items()
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check the parity of the translations with French.")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root")
@@ -229,9 +272,15 @@ def main(argv: list[str] | None = None) -> int:
     strict_frontend = args.frontend if args.frontend is not None else managed_frontend
     strict_yaml = args.yaml if args.yaml is not None else managed_yaml
 
+    overlays = {
+        locale: exceptions for locale, exceptions in load_overlays().items() if locale in frontend_locales(args.root)
+    }
+    translated = [locale for locale in frontend_locales(args.root) if locale not in overlays]
+
     failures = 0
     for kind, locales, strict, check in (
-        ("frontend", frontend_locales(args.root), strict_frontend, frontend_gaps),
+        ("frontend", translated, strict_frontend, frontend_gaps),
+        ("overlay", list(overlays), list(overlays), lambda root, locale: overlay_gaps(root, locale, overlays[locale])),
         ("yaml", yaml_languages(args.root), strict_yaml, yaml_gaps),
     ):
         for locale in sorted(set(locales) | set(strict)):

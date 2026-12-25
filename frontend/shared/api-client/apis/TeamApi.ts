@@ -111,6 +111,7 @@ export class TeamApi extends runtime.BaseAPI {
 export const TeamEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type TeamEditionEnum =
   (typeof TeamEditionEnum)[keyof typeof TeamEditionEnum]

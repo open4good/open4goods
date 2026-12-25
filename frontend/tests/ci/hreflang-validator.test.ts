@@ -4,6 +4,7 @@ import { crawlPage, validateHreflang } from './hreflang-validator'
 
 const FR = 'https://nudger.fr/categories'
 const AT = 'https://nudger.at/kategorien'
+const BE = 'https://nudger.be/categories'
 const LINKS: [string, string][] = [
   ['fr-FR', FR],
   ['de-AT', AT],
@@ -30,6 +31,21 @@ describe('hreflang validator', () => {
     expect(
       validateHreflang([page(FR), page(AT), page('https://nudger.fr/blog', [])])
     ).toEqual([])
+  })
+
+  it('accepts two editions of one language, each canonical on its own domain', () => {
+    const links: [string, string][] = [...LINKS, ['fr-BE', BE]]
+
+    expect(validateHreflang([FR, AT, BE].map(url => page(url, links)))).toEqual(
+      []
+    )
+    expect(
+      validateHreflang([
+        page(FR, links),
+        page(AT, links),
+        page(BE, links, { canonical: FR }),
+      ])
+    ).toEqual([`${BE}: the canonical is ${FR}`])
   })
 
   it.each([

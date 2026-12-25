@@ -7,6 +7,7 @@ const component = {}
 const routes: RouteRecordRaw[] = [
   { name: 'search___fr-FR', path: '/rechercher', component },
   { name: 'search___de-AT', path: '/suche', component },
+  { name: 'search___fr-BE', path: '/rechercher', component },
   {
     path: '/admin',
     component,
@@ -22,6 +23,14 @@ describe('filterRoutesByEdition', () => {
 
     expect(paths('fr-FR')).toEqual(['/rechercher', '/__test'])
     expect(paths('de-AT')).toEqual(['/suche', '/admin', '/__test'])
+  })
+
+  it('tells apart two editions with the same path', () => {
+    const names = (edition: 'fr-FR' | 'fr-BE') =>
+      filterRoutesByEdition(routes, edition).map(({ name }) => name)
+
+    expect(names('fr-FR')).toEqual(['search___fr-FR', 'component-test'])
+    expect(names('fr-BE')).toEqual(['search___fr-BE', 'component-test'])
   })
 
   // The matcher of the server is kept by the identity of the array.

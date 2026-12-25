@@ -78,7 +78,7 @@ deleted: Git history keeps the earlier text. Legal questions are out of scope
   per market (a source can be declared for a second one), texts per language, with no silent fallback: an untranslated page
   is `noindex` and has no hreflang. hreflang is reciprocal and only targets
   indexable pages. The ImpactScore uses one European cohort, the same note
-  everywhere, and each country opening is a published version.
+  everywhere, and each entry of a market in that cohort is a published version.
 
 ### Content and identity
 

@@ -25,22 +25,30 @@ for (const host of ['nudger.fr', 'beta.nudger.fr', 'unknown.example']) {
   })
 }
 
-test('a host added at run time gets its edition', async ({ request }) => {
-  const response = await get(request, 'nudger.at', '/')
+for (const [host, edition] of [
+  ['nudger.at', 'de-AT'],
+  ['nudger.be', 'fr-BE'],
+] as const) {
+  test(`${host}, added at run time, gets the ${edition} edition`, async ({
+    request,
+  }) => {
+    const response = await get(request, host, '/')
 
-  expect(response.status()).toBe(200)
-  expect(await response.text()).toMatch(/<html[^>]* lang="de-AT"/)
-})
+    expect(response.status()).toBe(200)
+    expect(await response.text()).toContain(` lang="${edition}"`)
+  })
+}
 
-test('a text missing in the language of the edition is not served in French', async ({
-  request,
-}) => {
+test('a legal text is served on nudger.fr only', async ({ request }) => {
   const path = '/api/pages/webpages:default:legal-notice:WebHome'
   const french = await get(request, 'nudger.fr', path)
-  const german = await get(request, 'nudger.at', path)
 
   expect(await french.text()).toContain('Présentation du site')
-  expect(await german.text()).not.toContain('Présentation du site')
+  for (const host of ['nudger.at', 'nudger.be']) {
+    expect(await (await get(request, host, path)).text()).not.toContain(
+      'Présentation du site'
+    )
+  }
 })
 
 /** Slugs of the pages, translated per edition (ADR 0025, D16): each host answers on its own ones only. */
@@ -54,7 +62,9 @@ const SLUGS: [french: string, german: string][] = [
 ]
 
 for (const [french, german] of SLUGS) {
-  test(`${french} is ${german} in the de-AT edition`, async ({ request }) => {
+  test(`${french} is ${german} in the de-AT edition only`, async ({
+    request,
+  }) => {
     const status = async (host: string, path: string) =>
       (await get(request, host, path)).status()
 
@@ -62,6 +72,8 @@ for (const [french, german] of SLUGS) {
     expect(await status('nudger.at', german)).toBe(200)
     expect(await status('nudger.fr', german)).toBe(404)
     expect(await status('nudger.at', french)).toBe(404)
+    expect(await status('nudger.be', french)).toBe(200)
+    expect(await status('nudger.be', german)).toBe(404)
   })
 }
 
@@ -99,6 +111,15 @@ const SETTINGS = [
     manifestLang: 'de-AT',
     search: '/suche',
     offline: 'Sie sind offline',
+  },
+  {
+    host: 'nudger.be',
+    lang: 'fr-BE',
+    ogLocale: 'fr_BE',
+    manifest: '/site.fr-BE.webmanifest',
+    manifestLang: 'fr-BE',
+    search: '/rechercher',
+    offline: 'Vous êtes hors ligne',
   },
 ]
 
@@ -164,6 +185,7 @@ test('the browser counts each edition in its own Plausible site', async ({
 
   expect(await domainOf('127.0.0.1')).toBe('nudger.fr')
   expect(await domainOf('nudger.at')).toBe('nudger.at')
+  expect(await domainOf('nudger.be')).toBe('nudger.be')
 })
 
 test('the blog of an edition has no post in another language', async ({
@@ -184,6 +206,14 @@ const FRONT_API_DATA = ['category-list', 'category-navigation', 'category-tv']
   )
   .join('')
 
+const readCatalogue = (locale: string) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../i18n/locales/${locale}.json`, import.meta.url),
+      'utf8'
+    )
+  )
+
 /**
  * Texts of the French catalogue long enough not to be found by chance, without placeholder, plural
  * nor URL: a URL is the same in every language.
@@ -198,14 +228,7 @@ const FRENCH_TEXTS = (() => {
       Object.values(node).forEach(collect)
     }
   }
-  collect(
-    JSON.parse(
-      readFileSync(
-        new URL('../../i18n/locales/fr-FR.json', import.meta.url),
-        'utf8'
-      )
-    )
-  )
+  collect(readCatalogue('fr-FR'))
   return texts.filter(text => !FRONT_API_DATA.includes(text))
 })()
 
@@ -229,47 +252,120 @@ for (const path of [
   })
 }
 
-test('the French pages do have texts of the French catalogue', async ({
+for (const host of ['nudger.fr', 'nudger.be']) {
+  test(`${host} does have texts of the French catalogue`, async ({
+    request,
+  }) => {
+    const html = await (await get(request, host, '/')).text()
+
+    expect(
+      FRENCH_TEXTS.filter(text => html.includes(text)).length
+    ).toBeGreaterThan(5)
+  })
+}
+
+const PRODUCT = '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
+
+/** Text that a visitor reads, scripts and attributes left out. */
+const visibleText = (html: string) =>
+  html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+
+for (const path of [
+  '/',
+  '/rechercher',
+  '/categories',
+  '/televiseurs',
+  '/televiseurs/ecoscore',
+  '/impact-score',
+  '/classement-et-referencement',
+  '/contact',
+  PRODUCT,
+]) {
+  test(`${path} of the fr-BE edition is in French, without a missing text nor nudger.fr`, async ({
+    request,
+  }) => {
+    const text = visibleText(
+      await (await get(request, 'nudger.be', path)).text()
+    )
+    const groups = Object.keys(readCatalogue('fr-FR')).join('|')
+
+    // A text that is missing is rendered as its key: `home.hero.title`.
+    expect(
+      text.match(new RegExp(`\\b(?:${groups})(?:\\.[a-zA-Z_]\\w*){2,}`, 'g'))
+    ).toBeNull()
+    expect(text.match(/.{0,40}(?:nudger\.fr|en France).{0,40}/gi)).toBeNull()
+    // The French code is named as such: Belgium has its own.
+    expect(text).not.toMatch(/Code de la consommation(?! français)/)
+  })
+}
+
+test('the texts of the market replace the French ones on nudger.be only', async ({
   request,
 }) => {
-  const html = await (await get(request, 'nudger.fr', '/')).text()
+  const footerOf = async (host: string) =>
+    visibleText(await (await get(request, host, '/contact')).text())
 
-  expect(
-    FRENCH_TEXTS.filter(text => html.includes(text)).length
-  ).toBeGreaterThan(5)
-})
-
-test('the client keeps the routes and the language of the edition', async ({
-  page,
-  baseURL,
-}) => {
-  const errors: string[] = []
-  page.on('console', message => {
-    if (/hydration/i.test(message.text())) errors.push(message.text())
-  })
-
-  await page.goto(`http://nudger.at:${new URL(baseURL!).port}/suche`, {
-    waitUntil: 'networkidle',
-  })
-
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT')
-  // Navigation on the client only: the router of the browser knows the German table.
-  await page.evaluate(() =>
-    (
-      window as unknown as {
-        useNuxtApp: () => {
-          $router: { push: (path: string) => Promise<unknown> }
-        }
-      }
-    )
-      .useNuxtApp()
-      .$router.push('/vergleich')
-      .then(() => undefined)
+  expect(await footerOf('nudger.fr')).toContain(
+    'Nudger.fr est un comparateur de prix'
   )
-  await expect(page).toHaveURL(/\/vergleich$/)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT')
-  expect(errors).toEqual([])
+  expect(await footerOf('nudger.be')).toContain(
+    'Nudger est un comparateur de prix'
+  )
 })
+
+test('the JSON-LD and the canonical of a product are those of nudger.be', async ({
+  request,
+}) => {
+  const html = await (await get(request, 'nudger.be', PRODUCT)).text()
+
+  expect(html).toContain('"inLanguage":"fr-BE"')
+  expect(html).not.toContain('"inLanguage":"fr-FR"')
+  expect(html).toContain(
+    `<link rel="canonical" href="https://nudger.be${PRODUCT}">`
+  )
+})
+
+for (const [host, lang, search, compare] of [
+  ['nudger.at', 'de-AT', '/suche', '/vergleich'],
+  ['nudger.be', 'fr-BE', '/rechercher', '/comparer'],
+] as const) {
+  test(`the client keeps the routes and the language of ${host}`, async ({
+    page,
+    baseURL,
+  }) => {
+    const errors: string[] = []
+    page.on('console', message => {
+      if (/hydration/i.test(message.text())) errors.push(message.text())
+    })
+
+    await page.goto(`http://${host}:${new URL(baseURL!).port}${search}`, {
+      waitUntil: 'networkidle',
+    })
+
+    await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    // Navigation on the client only: the router of the browser knows the table of the edition.
+    await page.evaluate(
+      target =>
+        (
+          window as unknown as {
+            useNuxtApp: () => {
+              $router: { push: (path: string) => Promise<unknown> }
+            }
+          }
+        )
+          .useNuxtApp()
+          .$router.push(target)
+          .then(() => undefined),
+      compare as string
+    )
+    await expect(page).toHaveURL(new RegExp(`${compare}$`))
+    await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    expect(errors).toEqual([])
+  })
+}
 
 test('a visit started on a 404 keeps the head tags of the edition on the home page', async ({
   page,

@@ -12,8 +12,8 @@ const run = (host: string, path: string) =>
 
 describe('edition-sitemaps', () => {
   beforeEach(() => {
-    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT')
-    configureEditionStatuses('de-AT=live')
+    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT,nudger.be=fr-BE')
+    configureEditionStatuses('de-AT=live,fr-BE=live')
   })
 
   it('serves to each host its own files', () => {
@@ -28,6 +28,12 @@ describe('edition-sitemaps', () => {
     expect(run('nudger.at', '/sitemap/de/product-pages.xml')).toBeUndefined()
     expect(() => run('nudger.at', '/sitemap/fr/product-pages.xml')).toThrow()
     expect(() => run('nudger.fr', '/sitemap/de/product-pages.xml')).toThrow()
+  })
+
+  it('does not share a file between two editions of a language', () => {
+    expect(run('nudger.be', '/sitemap/fr-BE/product-pages.xml')).toBeUndefined()
+    expect(() => run('nudger.be', '/sitemap/fr/product-pages.xml')).toThrow()
+    expect(() => run('nudger.fr', '/sitemap/fr-BE/product-pages.xml')).toThrow()
   })
 
   it('serves none for a closed edition, and leaves the pages alone', () => {

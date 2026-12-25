@@ -90,6 +90,18 @@ class ProductCanonicalUrlTest {
 	}
 
 	@Test
+	void twoEditionsOfTheCatalogueLanguageHaveTheSamePaths() {
+		Product product = product("tv", "123-tv-slug");
+		VerticalConfig vertical = vertical("tv", "televiseurs", "tvs");
+
+		assertThat(ProductCanonicalUrl.fullSlug(product, vertical, Edition.FR_BE))
+				.isEqualTo(ProductCanonicalUrl.fullSlug(product, vertical, Edition.FR_FR))
+				.isEqualTo("/televiseurs/123-tv-slug");
+		assertThat(ProductCanonicalUrl.verticalHomeUrl(vertical, Edition.FR_BE))
+				.isEqualTo(ProductCanonicalUrl.verticalHomeUrl(vertical, Edition.FR_FR)).isNotNull();
+	}
+
+	@Test
 	void missingSlugHasNoCanonicalPath() {
 		Product product = new Product(GTIN);
 		product.setVertical("tv");

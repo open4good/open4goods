@@ -1,9 +1,4 @@
-import {
-  DEFAULT_EDITION,
-  EDITIONS,
-  isEditionLive,
-  type Edition,
-} from './editions'
+import { EDITIONS, isEditionLive, type Edition } from './editions'
 import type { EditionPaths } from './hreflang'
 import {
   LOCALIZED_ROUTE_PATHS,
@@ -12,22 +7,23 @@ import {
 import { NOINDEX_ROBOTS, resolveNoindexRobots } from './sitemap-config'
 
 /**
- * Pages whose content is written in French only, by route name. The other editions answer `noindex`, leave them out of
- * the sitemap and emit no hreflang (ADR 0025, section 5). Remove a page once its content exists in every edition.
+ * Editions that have a page, by route name, for the pages whose content is written for one market: a page that is not
+ * listed is in every edition. The other editions answer `noindex`, leave it out of the sitemap and emit no hreflang
+ * (ADR 0025, sections 3 and 5). Add an edition once its own content exists.
  */
-const FRENCH_ONLY_ROUTES: ReadonlySet<string> = new Set([
-  'blog',
-  'blog-slug',
-  'data-privacy',
-  'guides-slug',
-  'legal-notice',
-  'marques-slug',
-  'question-page',
-  'questions',
-  'questions-hub',
-  'questions-vertical-hub',
-  'releases',
-])
+const PAGE_EDITIONS: Readonly<Record<string, readonly Edition[]>> = {
+  blog: ['fr-FR'],
+  'blog-slug': ['fr-FR'],
+  'data-privacy': ['fr-FR'],
+  'guides-slug': ['fr-FR'],
+  'legal-notice': ['fr-FR'],
+  'marques-slug': ['fr-FR'],
+  'question-page': ['fr-FR'],
+  questions: ['fr-FR'],
+  'questions-hub': ['fr-FR'],
+  'questions-vertical-hub': ['fr-FR'],
+  releases: ['fr-FR'],
+}
 
 /** Fields of a route of vue-router read here. */
 export interface IndexedRoute {
@@ -44,7 +40,9 @@ const getRouteBaseName = (name: unknown): string =>
 export const isRouteInEdition = (
   routeName: string,
   edition: Edition
-): boolean => edition === DEFAULT_EDITION || !FRENCH_ONLY_ROUTES.has(routeName)
+): boolean =>
+  !Object.hasOwn(PAGE_EDITIONS, routeName) ||
+  (PAGE_EDITIONS[routeName]?.includes(edition) ?? false)
 
 /** Robots directive that the route alone decides, `null` when the page itself decides. */
 export const resolveRouteRobots = (

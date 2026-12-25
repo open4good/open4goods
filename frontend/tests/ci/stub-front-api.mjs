@@ -39,12 +39,13 @@ const findFixture = (candidates, { body, params }) =>
 const fixtures = loadFixtures()
 
 /**
- * What front-api adds once the de-AT edition is open (GOU-4382) and the recorded answers, from a site with one edition,
- * do not have: the URLs of a page in each edition, and a product without offer in Austria.
+ * What front-api adds once the other editions are open (GOU-4382) and the recorded answers, from a site with one
+ * edition, do not have: the URLs of a page in each edition, and a product without offer outside France.
  */
 const alternates = (french, german = french) => ({
   'fr-FR': `https://nudger.fr/${french}`,
   'de-AT': `https://nudger.at/${german}`,
+  'fr-BE': `https://nudger.be/${french}`,
 })
 const EDITION_DATA = {
   '/category/tv': body => ({ ...body, alternates: alternates('televiseurs') }),
@@ -55,13 +56,13 @@ const EDITION_DATA = {
       alternates: alternates(body.fullSlug.replace(/^\//, '')),
     },
   }),
-  '/products/8718863046678': (body, isGerman) => ({
+  '/products/8718863046678': (body, isFrance) => ({
     ...body,
-    base: { ...body.base, indexable: !isGerman },
+    base: { ...body.base, indexable: isFrance },
   }),
 }
 const withEditionData = (url, body) =>
-  EDITION_DATA[url.pathname]?.(body, url.search.includes('de-AT')) ?? body
+  EDITION_DATA[url.pathname]?.(body, !/de-AT|fr-BE/.test(url.search)) ?? body
 
 const send = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json' })

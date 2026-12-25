@@ -20,27 +20,26 @@ const CONTRIB_GATEWAY_CSP = [
   "frame-ancestors 'none'",
 ].join('; ')
 
-const GATEWAY_TEXTS: Record<
-  Edition,
-  {
-    title: string
-    waiting: string
-    blocked: string
-    allow: string
-    noscript: string
-  }
-> = {
-  'fr-FR': {
-    title: "Ouverture de l'offre - Nudger",
-    waiting:
-      'Ouverture de l\'offre du marchand… Si rien ne se passe, retrouvez le produit sur <a href="/">nudger.fr</a>.',
-    blocked:
-      "Votre navigateur bloque les cookies de nudger.fr : l'offre ne peut pas s'ouvrir. Ce cookie technique, sans donnée personnelle, protège nos liens marchands contre la fraude.",
-    allow:
-      'Autorisez-les puis rechargez cette page, ou retrouvez le produit sur <a href="/">nudger.fr</a>.',
-    noscript:
-      'Pour ouvrir cette offre, activez JavaScript et les cookies pour nudger.fr puis rechargez cette page, ou retrouvez le produit sur <a href="/">nudger.fr</a>.',
-  },
+interface GatewayTexts {
+  title: string
+  waiting: string
+  blocked: string
+  allow: string
+  noscript: string
+}
+
+/** The French texts name the site, whose domain depends on the edition. */
+const buildFrenchTexts = (site: string): GatewayTexts => ({
+  title: "Ouverture de l'offre - Nudger",
+  waiting: `Ouverture de l'offre du marchand… Si rien ne se passe, retrouvez le produit sur <a href="/">${site}</a>.`,
+  blocked: `Votre navigateur bloque les cookies de ${site} : l'offre ne peut pas s'ouvrir. Ce cookie technique, sans donnée personnelle, protège nos liens marchands contre la fraude.`,
+  allow: `Autorisez-les puis rechargez cette page, ou retrouvez le produit sur <a href="/">${site}</a>.`,
+  noscript: `Pour ouvrir cette offre, activez JavaScript et les cookies pour ${site} puis rechargez cette page, ou retrouvez le produit sur <a href="/">${site}</a>.`,
+})
+
+const GATEWAY_TEXTS: Record<Edition, GatewayTexts> = {
+  'fr-FR': buildFrenchTexts('nudger.fr'),
+  'fr-BE': buildFrenchTexts('nudger.be'),
   'de-AT': {
     title: 'Angebot wird geöffnet - Nudger',
     waiting:

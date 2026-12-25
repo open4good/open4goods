@@ -135,6 +135,7 @@ export class QuotaApi extends runtime.BaseAPI {
 export const GetQuotaStatusEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetQuotaStatusEditionEnum =
   (typeof GetQuotaStatusEditionEnum)[keyof typeof GetQuotaStatusEditionEnum]

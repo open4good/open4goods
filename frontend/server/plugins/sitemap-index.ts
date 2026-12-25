@@ -3,16 +3,16 @@ import { access } from 'node:fs/promises'
 import {
   DEFAULT_EDITION,
   getEditionFromHostname,
-  getEditionLanguage,
 } from '~~/shared/utils/editions'
 import {
   BLOG_POSTS_SITEMAP_KEY,
   BRANDS_SITEMAP_KEY,
+  EDITION_SITEMAP_FOLDERS,
   QUESTIONS_SITEMAP_KEY,
 } from '~~/shared/utils/sitemap-config'
 import { getLocalSitemapFileDescriptors } from '~~/server/utils/sitemap-local-files'
 
-/** French content only: empty elsewhere, and Search Console reports an empty sitemap as an error. */
+/** Content of `fr-FR` only: empty elsewhere, and Search Console reports an empty sitemap as an error. */
 const FRENCH_ONLY_SITEMAPS = [
   BLOG_POSTS_SITEMAP_KEY,
   BRANDS_SITEMAP_KEY,
@@ -73,7 +73,7 @@ export default (nitroApp: import('nitropack/types').NitroApp) => {
     }
 
     const descriptors = getLocalSitemapFileDescriptors(
-      getEditionLanguage(edition)
+      EDITION_SITEMAP_FOLDERS[edition]
     )
 
     if (!descriptors.length) {

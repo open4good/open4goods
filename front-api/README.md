@@ -1168,7 +1168,7 @@ token with the `Authorization: Bearer <token>` header.
 
 ## Edition contract (GOU-4376)
 
-An edition is a market and a language (ADR 0025): `fr-FR`, `de-AT` (`Edition`, module `model`). Every public
+An edition is a market and a language (ADR 0025): `fr-FR`, `de-AT`, `fr-BE` (`Edition`, module `model`). Every public
 endpoint takes an optional `edition` query parameter; without it, `fr-FR`. An unknown tag gives a 400
 (`GlobalExceptionHandler`, as any parameter with an unreadable value). The language never comes
 from the `Accept-Language` header or from user preferences, and there is no `X-Locale` response header.
@@ -1176,9 +1176,11 @@ from the `Accept-Language` header or from user preferences, and there is no `X-L
 - **Former parameter.** `domainLanguage=fr` is still accepted and means `fr-FR` (`LegacyDomainLanguageInterceptor`),
   because `mcp-server` sends it. Any other value without `edition` gives a 400. Remove it when no client sends it.
 - **One rule for texts.** `Edition.localise(map)` gives the text of the edition's language, else the `default` entry
-  for `fr-FR` only, else `null`. A missing translation is served as `null`, never as the French text. Names made of
-  the brand and model, and catalogue keys, belong to no language and stay. The offer names are in French: only `fr-FR`
-  uses one as the name of a product; the others show the brand and model, else the GTIN.
+  for the editions in French (`fr-FR`, `fr-BE`: the language of the catalogue), else `null`. A missing translation is served as `null`, never as the French text. Names made of
+  the brand and model, and catalogue keys, belong to no language and stay. The offer names are in French: only the
+  editions in French use one as the name of a product; the others show the brand and model, else the GTIN.
+- **Texts that depend on the market.** `Edition.localiseForMarket(map)`: `fr-BE` reads its own tag only, never the text
+  written for France. The sales periods (`price-config.events`) are read this way, under the key `fr-BE`.
 - **Texts written by front-api** are in `texts/edition_<language>.properties` (`EditionTexts`), one file per
   language. No file: the text is `null`.
 - **Indexability.** `base.indexable` is the answer for the requested edition (`EditionIndexingService`): the edition

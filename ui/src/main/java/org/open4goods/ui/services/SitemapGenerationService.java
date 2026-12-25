@@ -58,7 +58,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 /**
  * Generates the XML sitemaps of each edition of the site (ADR 0025).
  *
- * <p>One sitemap file is produced per language and per content type:
+ * <p>One sitemap file is produced per edition and per content type, in the folder named after the key of
+ * {@code namings.baseUrls}: two editions of the same language have a key each ({@code fr}, {@code fr-BE}).
+ *
  * <ul>
  *   <li><b>category-pages.xml</b>: vertical landing pages, sub-category pages
  *       (including auto-generated sub-categories from
@@ -231,7 +233,7 @@ public class SitemapGenerationService {
 
 		boolean hasDefaultGuides = false;
 		try {
-			// The guides are written in French
+			// The guides are written for France
 			hasDefaultGuides = edition == Edition.DEFAULT && addDefaultGuidePages(baseUrl, lang);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Error while generating default guides sitemap for language {}", lang, e);
@@ -382,7 +384,8 @@ public class SitemapGenerationService {
 	}
 
 	/**
-	 * Maps a {@code namings.baseUrls} key to an edition, by its language ({@code fr}) or its tag ({@code fr-FR}).
+	 * Maps a {@code namings.baseUrls} key to an edition, by its tag ({@code fr-BE}) or its language ({@code fr}). A
+	 * language alone is the first edition that opened in it: {@code fr} is {@code fr-FR}, never {@code fr-BE}.
 	 *
 	 * @param language language key
 	 * @return edition, or {@code null} when none matches
@@ -418,8 +421,8 @@ public class SitemapGenerationService {
 	 * {@link VerticalConfig#getSubCategories()}.</p>
 	 *
 	 * <p>An edition other than the default one lists the verticals and the
-	 * sub-categories translated in its language, and no guide: the guides are
-	 * written in French.</p>
+	 * sub-categories translated in its language, and no guide nor editorial
+	 * page: they are written for France.</p>
 	 *
 	 * @param baseUrl  site base URL for the target language
 	 * @param edition  edition of the sitemap
@@ -461,7 +464,7 @@ public class SitemapGenerationService {
 
 			// Vertical-specific editorial pages (rendered by CategoryPage.vue /
 			// CategoryFiltersSidebar.vue from VerticalConfig i18n, no longer XWiki-backed)
-			for (WikiPageConfig wikiPage : i18n.getWikiPages()) {
+			for (WikiPageConfig wikiPage : edition == Edition.DEFAULT ? i18n.getWikiPages() : List.<WikiPageConfig>of()) {
 				String url = baseUrl + i18n.getVerticalHomeUrl() + "/" + wikiPage.getVerticalUrl();
 				LOGGER.debug("Adding to sitemap : {}", url);
 				sitemap = sitemap.addPage(getWebPage(url, null));
@@ -484,7 +487,7 @@ public class SitemapGenerationService {
 	 * the frontend does not list it in its sitemap index.</p>
 	 *
 	 * @param baseUrl  site base URL for the target language
-	 * @param language BCP-47 language tag
+	 * @param language language key of {@code namings.baseUrls}
 	 * @return {@code true} if at least one guide was written, {@code false} if skipped
 	 * @throws IOException when the file cannot be written
 	 */
@@ -537,7 +540,7 @@ public class SitemapGenerationService {
 	 * language-specific subfolder, creating intermediate directories as needed.
 	 *
 	 * @param name     sitemap file name (e.g. {@code "product-pages.xml"})
-	 * @param language BCP-47 language tag used as subfolder name
+	 * @param language language key of {@code namings.baseUrls}, used as subfolder name
 	 * @return the target {@link File}
 	 */
 	public File getSitemapFile(String name, String language) {

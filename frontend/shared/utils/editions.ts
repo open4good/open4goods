@@ -5,6 +5,7 @@
 export const EDITIONS = {
   'fr-FR': { language: 'fr', currency: 'EUR' },
   'de-AT': { language: 'de', currency: 'EUR' },
+  'fr-BE': { language: 'fr', currency: 'EUR' },
 } as const
 
 export type Edition = keyof typeof EDITIONS

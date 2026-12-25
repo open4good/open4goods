@@ -165,7 +165,7 @@ public class CategoryMappingService {
                 i18n == null ? null : i18n.getVerticalMetaOpenGraphTitle(),
                 i18n == null ? null : i18n.getVerticalMetaOpenGraphDescription(),
                 mapCategoryBreadcrumb(verticalConfig.getGoogleTaxonomyId(), edition),
-                defaultList(i18n == null ? null : i18n.getWikiPages()),
+                defaultList(i18n == null || edition != Edition.DEFAULT ? null : i18n.getWikiPages()),
                 guides(verticalConfig, edition),
                 i18n == null ? null : i18n.getAiConfigs(),
                 defaultList(verticalConfig.getEcoFilters()),

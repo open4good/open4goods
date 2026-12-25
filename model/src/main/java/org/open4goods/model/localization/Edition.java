@@ -22,7 +22,10 @@ public enum Edition {
 	FR_FR("fr", Market.FR),
 
 	/** Austria, in German. */
-	DE_AT("de", Market.AT);
+	DE_AT("de", Market.AT),
+
+	/** Belgium, in French. */
+	FR_BE("fr", Market.BE);
 
 	/** Tag of the default edition, for annotation attributes. */
 	public static final String DEFAULT_TAG = "fr-FR";
@@ -69,17 +72,41 @@ public enum Edition {
 	 *
 	 * @param values values by language, may be {@code null}
 	 * @param <T>    type of the value
-	 * @return the value of the edition's language, or {@code null} when it has none. The default edition also reads
-	 *         the {@code default} key, whose values were written for the French site.
+	 * @return the value of the edition's language, or {@code null} when it has none. The French editions also read the
+	 *         {@code default} key, whose values were written for the French site.
 	 */
 	public <T> T localise(Map<String, T> values) {
 		return keys().stream().map(key -> values == null ? null : values.get(key)).filter(Objects::nonNull)
 				.findFirst().orElse(null);
 	}
 
+	/**
+	 * Read a text or a configuration block that depends on the market (ADR 0025, section 3): sales periods, legal
+	 * mentions. Two editions of the same language never share it.
+	 *
+	 * @param values values by edition tag, may be {@code null}
+	 * @param <T>    type of the value
+	 * @return the value of the edition, or {@code null} when it has none. The default edition also reads the keys of
+	 *         {@link #localise(Map)}, under which its values were written.
+	 */
+	public <T> T localiseForMarket(Map<String, T> values) {
+		T value = values == null ? null : values.get(tag);
+		return value == null && this == DEFAULT ? localise(values) : value;
+	}
+
 	/** @return keys of a localised map read by {@link #localise(Map)}, in order */
 	public List<String> keys() {
-		return this == DEFAULT ? List.of(language, NEUTRAL_KEY) : List.of(language);
+		return isInCatalogueLanguage() ? List.of(language, NEUTRAL_KEY) : List.of(language);
+	}
+
+	/**
+	 * For a rule on the language, such as a raw merchant text. A rule on French content (guides, blog) or on the French
+	 * market tests the edition itself.
+	 *
+	 * @return whether the edition is in French, the language the merchants of the catalogue write in
+	 */
+	public boolean isInCatalogueLanguage() {
+		return language.equals(DEFAULT.language);
 	}
 
 	/**

@@ -6,11 +6,12 @@ type Catalogue = {
   product: { impact: { subtitle: string; subtitleWithoutModel: string } }
 }
 
+// fr-BE.json holds only the texts of its market: this one is the French text (scripts/translation/parity.py).
 const CATALOGUES = Object.entries(
-  import.meta.glob<Catalogue>('../../../i18n/locales/*.json', {
-    eager: true,
-    import: 'default',
-  })
+  import.meta.glob<Catalogue>(
+    ['../../../i18n/locales/*.json', '!../../../i18n/locales/fr-BE.json'],
+    { eager: true, import: 'default' }
+  )
 ).map(([path, catalogue]) => ({
   name: path.split('/').pop()!,
   catalogue,

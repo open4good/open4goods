@@ -75,4 +75,23 @@ describe('local sitemap response', () => {
     expect(sendStreamMock).toHaveBeenCalledWith(event, 'stream')
     expect(response).toBe('sent-stream')
   })
+
+  it('serves the folders of the editions only', async () => {
+    const { handleLocalSitemapResponse } =
+      await import('./local-sitemap-response')
+    const respond = (language: string) =>
+      handleLocalSitemapResponse(
+        {
+          context: { params: { language, fileName: 'product-pages.xml' } },
+        } as unknown as Parameters<typeof handleLocalSitemapResponse>[0],
+        { sendBody: false }
+      )
+
+    await expect(respond('fr-BE')).resolves.toBeNull()
+    expect(getLocalSitemapFilePathMock).toHaveBeenCalledWith(
+      'fr-BE',
+      'product-pages.xml'
+    )
+    await expect(respond('nl')).rejects.toMatchObject({ statusCode: 404 })
+  })
 })

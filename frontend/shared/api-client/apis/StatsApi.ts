@@ -111,6 +111,7 @@ export class StatsApi extends runtime.BaseAPI {
 export const CategoriesEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type CategoriesEditionEnum =
   (typeof CategoriesEditionEnum)[keyof typeof CategoriesEditionEnum]

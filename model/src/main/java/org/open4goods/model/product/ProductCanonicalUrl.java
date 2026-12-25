@@ -18,7 +18,7 @@ import org.open4goods.model.vertical.VerticalConfig;
  *
  * <p>The rule only depends on the product, its vertical configuration and the
  * edition. A product without a slug, or whose vertical has no home URL, in the
- * language of another edition than the default one has no page there: the path
+ * language of an edition that is not in French has no page there: the path
  * is {@code null}, never the one of another language (ADR 0025).</p>
  */
 public final class ProductCanonicalUrl {
@@ -123,11 +123,11 @@ public final class ProductCanonicalUrl {
 	}
 
 	/**
-	 * Path of a product of a vertical. Without a vertical home URL, only the default edition keeps the root path.
+	 * Path of a product of a vertical. Without a vertical home URL, only the French editions keep the root path.
 	 */
 	private static String verticalPath(String slug, VerticalConfig verticalConfig, Edition edition) {
 		String verticalHomeUrl = verticalHomeUrl(verticalConfig, edition);
-		return hasText(verticalHomeUrl) || edition == Edition.DEFAULT ? path(slug, verticalHomeUrl) : null;
+		return hasText(verticalHomeUrl) || edition.isInCatalogueLanguage() ? path(slug, verticalHomeUrl) : null;
 	}
 
 	private static String trimSlashes(String value) {

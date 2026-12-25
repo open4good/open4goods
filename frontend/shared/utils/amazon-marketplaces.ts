@@ -4,4 +4,5 @@ import type { Edition } from './editions'
 export const AMAZON_MARKETPLACES: Record<Edition, string> = {
   'fr-FR': 'amazon.fr',
   'de-AT': 'amazon.de',
+  'fr-BE': 'amazon.com.be',
 }
