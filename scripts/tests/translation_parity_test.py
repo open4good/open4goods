@@ -168,6 +168,44 @@ class ParityTest(unittest.TestCase):
             ],
         )
 
+    def test_the_french_flag_is_refused_in_the_loaded_overlay(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        self._json(locales / "fr-FR.json", {"title": "\U0001F1EB\U0001F1F7 Ouvert", "cta": "Voir"})
+        self._json(locales / "fr-BE.json", {"title": "Ouvert"})
+        self.assertEqual([], parity.overlay_gaps(self.root, "fr-BE", []))
+
+        self._json(locales / "fr-BE.json", {"cta": "\U0001F1EB\U0001F1F7 Voir"})
+        self.assertEqual(
+            [
+                "cta [fr-BE]: shows the French flag",
+                "title [fr-BE]: the French text cites France: write its own version or an exception",
+            ],
+            self._overlay_gaps([]),
+        )
+
+    def test_an_overlay_copies_a_whole_list_to_change_one_item(self) -> None:
+        locales = self.root / parity.FRONTEND_LOCALES
+        items = [{"title": "Prix"}, {"title": "Fait en France"}, {"title": "Avis de l'ADEME"}]
+        self._json(locales / "fr-FR.json", {"items": items})
+        changed = [items[0], {"title": "Fait en Europe"}, items[2]]
+        self._json(locales / "fr-BE.json", {"items": changed})
+        # A copied item is not a version of its own: when it cites France, it still needs an exception.
+        self.assertEqual(
+            ["items[2].title [fr-BE]: the French text cites France: write its own version or an exception"],
+            self._overlay_gaps([]),
+        )
+        self.assertEqual([], self._overlay_gaps(["items[2].title"]))
+
+        self._json(locales / "fr-BE.json", {"items": items})
+        self.assertEqual(
+            [f"items[{index}].title [fr-BE]: same text as French, to remove" for index in range(3)],
+            self._overlay_gaps([]),
+        )
+
+    def _overlay_gaps(self, exceptions: list[str]) -> list[str]:
+        gaps = parity.overlay_gaps(self.root, "fr-BE", exceptions)
+        return [str(gap).removeprefix("frontend/i18n/locales/fr-BE.json:") for gap in gaps]
+
     def test_an_overlay_blocks_without_being_counted_as_a_translation(self) -> None:
         locales = self.root / parity.FRONTEND_LOCALES
         self._json(locales / "fr-FR.json", {"home": {"origin": "Fait en France", "cta": "Voir"}})

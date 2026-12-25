@@ -1,4 +1,18 @@
 {
+  "brands": {
+    "barometer": {
+      "notice": "Notes publiées par Fnac Darty d'après les pannes et réparations de son service après-vente, sur 200. Ce sont les données de l'enseigne, pas un relevé du marché belge. Elles ne modifient ni l'ImpactScore ni le score de la marque."
+    }
+  },
+  "components": {
+    "impactScore": {
+      "brandPart": {
+        "method": {
+          "bias": "Le baromètre ne voit que les appareils vendus et réparés par Fnac Darty, selon ses propres données, pas celles du marché belge. Une marque peu vendue chez eux peut y manquer sans que cela dise quoi que ce soit de sa fiabilité."
+        }
+      }
+    }
+  },
   "home": {
     "promises": {
       "ethics": {

@@ -47,11 +47,13 @@ URL_PREFIX_PATH = re.compile(r"[:.]url\.prefix$")
 URL_PREFIX = re.compile(r"[a-z0-9 |-]*")
 INTERNAL_LINK = re.compile(r"\]\((/[^)\s]*)\)")
 MISSING = "missing translation"
-# What is true in France only: the country, its site, its public bodies and its schemes.
+FRENCH_FLAG = "\U0001F1EB\U0001F1F7"
+# What is true in France only: the country and its flag, its site, its public bodies and its schemes.
 FRANCE = re.compile(
     r"\bfrance\b|\bfran[cç]ais|\bnudger\.fr\b|\bamazon\.fr\b|\bgouv\.fr\b"
     r"|\bindices? de (?:r[ée]parabilit|durabilit)|\bbonus r[ée]paration|\bqualir[ée]par"
-    r"|\bcode de la consommation\b|\b(?:ADEME|AGEC|DGCCRF|CNIL)\b",
+    r"|\bcode de la consommation\b|\b(?:ADEME|AGEC|DGCCRF|CNIL)\b"
+    rf"|{FRENCH_FLAG}",
     re.IGNORECASE,
 )
 
@@ -125,6 +127,12 @@ def merge(base: object, override: object) -> object:
     return {**base, **{key: merge(base[key], value) if key in base else value for key, value in override.items()}}
 
 
+def _list_path(key: str) -> str | None:
+    """The outermost list that holds a flattened text, if any."""
+    path, bracket, _ = key.partition("[")
+    return path if bracket else None
+
+
 def overlay_gaps(root: Path, locale: str, exceptions: Iterable[str]) -> list[Gap]:
     """Parity of a catalogue loaded after the French one, and the texts of France that it lacks."""
     directory = root / FRONTEND_LOCALES
@@ -133,13 +141,17 @@ def overlay_gaps(root: Path, locale: str, exceptions: Iterable[str]) -> list[Gap
     overlay = json.loads((directory / f"{locale}.json").read_text(encoding="utf-8"))
     french, own, excepted = flatten(source), flatten(overlay), set(exceptions)
     gaps = compare_trees(source, merge(source, overlay), location, locale)
-    gaps += [Gap(f"{location}{key}", locale, "same text as French, to remove")
-             for key in own if own[key] == french.get(key)]
+    same = {key for key in own if own[key] == french.get(key)}
+    # The loaded catalogue takes a list whole: an overlay that changes one item copies the others from French.
+    changed_lists = {_list_path(key) for key in own.keys() - same} - {None}
+    copied = {key for key in same if _list_path(key) in changed_lists}
+    gaps += [Gap(f"{location}{key}", locale, "same text as French, to remove") for key in same - copied]
+    gaps += [Gap(f"{location}{key}", locale, "shows the French flag") for key in own if FRENCH_FLAG in own[key]]
     citing = {key for key, text in french.items() if FRANCE.search(text)}
     gaps += [Gap(f"{location}{key}", locale, "the French text cites France: write its own version or an exception")
-             for key in citing - own.keys() - excepted]
+             for key in citing - (own.keys() - copied) - excepted]
     gaps += [Gap(f"{location}{key}", locale, "exception without use, to remove")
-             for key in excepted if key not in citing or key in own]
+             for key in excepted if key not in citing or key in own.keys() - copied]
     return sorted(gaps, key=str)
 
 
