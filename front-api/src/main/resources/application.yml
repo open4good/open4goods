@@ -277,6 +277,24 @@ front:
     kwanko-enabled: ${FRONT_AFFILIATION_CLICK_REF_KWANKO_ENABLED:true}
     materielnet-enabled: ${FRONT_AFFILIATION_CLICK_REF_MATERIELNET_ENABLED:false}
 
+  # Hosts a /contrib/ redirect may reach (GOU-5221): affiliation partners, merchant-domains and
+  # amazon-search-link, plus the domains below. Any other target gets a 400 and records nothing.
+  # merchants: names seen in the offers and absent from the partners; an unlisted name is recorded
+  # as "unknown". Switched off, an unknown target is only logged.
+  affiliation-target:
+    enabled: ${FRONT_AFFILIATION_TARGET_ENABLED:true}
+    allowed-domains:
+      - conrad.fr
+      - bax-shop.fr
+      - aosom.fr
+      - rakuten.com
+    merchants:
+      - "conrad.fr"
+      - "Ubaldi"
+      - "100% Maison"
+      - "Carrefour - Lexiweb"
+      - "Carrefour Idealo 3P (MKP)"
+
   google-taxonomy:
     french-taxonomy-url: "https://www.google.com/basepages/producttype/taxonomy-with-ids.fr-FR.txt"
     english-taxonomy-url: "https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt"

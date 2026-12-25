@@ -1145,6 +1145,19 @@ sales can be joined to clicks
 - `front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled` -
   per network (default `true` except Materiel.net, `false`, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
 
+## Affiliation target control
+
+`/contrib/` redirects only reach a merchant or an affiliation network known by Nudger
+(GOU-5221); any other target gets a 400 and records nothing. See
+[docs/architecture/affiliation-clicks.md](../docs/architecture/affiliation-clicks.md).
+
+- `front.affiliation-target.enabled` - toggle (default `true`, `FRONT_AFFILIATION_TARGET_ENABLED`);
+  `false` lets an unknown target through and logs it.
+- `front.affiliation-target.allowed-domains` - domains added to those of the affiliation partners,
+  `front.merchant-domains` and `front.amazon-search-link`.
+- `front.affiliation-target.merchants` - merchant names added to those of the same sources; any other name
+  is recorded as `unknown`.
+
 ## API documentation
 
 The frontend OpenAPI specification (`/v3/api-docs/front`) is public. Every

@@ -120,6 +120,22 @@
       "defaultValue": false
     },
     {
+      "name": "front.affiliation-target.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Refuse a /contrib/ redirect whose target, or a URL nested in it, is not on a known domain (GOU-5221). Switched off, the redirect goes through and is only logged.",
+      "defaultValue": true
+    },
+    {
+      "name": "front.affiliation-target.allowed-domains",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Domains a /contrib/ redirect may reach, sub-domains included, in addition to the affiliation partners, front.merchant-domains and front.amazon-search-link."
+    },
+    {
+      "name": "front.affiliation-target.merchants",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Merchant names recorded with a click, in addition to the affiliation partners, front.merchant-domains and front.amazon-search-link. Any other name is recorded as unknown."
+    },
+    {
       "name": "front.affiliation-partners.api-base-url",
       "type": "java.lang.String",
       "description": "Base URL of the backend exposing affiliation partner data."

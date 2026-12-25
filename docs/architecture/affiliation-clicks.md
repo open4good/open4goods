@@ -16,7 +16,8 @@ Metriks, without personal data (GOU-1188).
    same-site `Referer`) and, since GOU-1828, the optional
    `X-Affiliation-Content` header (article or guide the offer was reached from,
    read from the `from` query parameter of the link, see below).
-3. front-api `AffiliationService.trackRedirect` writes one `AffiliationClick`
+3. front-api checks the target of the token (see "Target control" below), then
+   `AffiliationService.trackRedirect` writes one `AffiliationClick`
    document and the legacy `ContributionVote` (without IP nor user agent), both
    fail-open: a persistence failure never blocks the redirect.
 4. front-api answers `302` with `Cache-Control: no-store` (a `301` could be
@@ -24,6 +25,37 @@ Metriks, without personal data (GOU-1188).
    Nuxt route forwards that status to the browser; it also accepts `301` from
    an older front-api.
 5. api `GET /api/metriks/affiliation` aggregates the `affiliation-clicks` index.
+
+## Target control (GOU-5221)
+
+A `/contrib/` link only leads to a merchant or an affiliation network known by
+Nudger. `AffiliationTargetService` (front-api) checks the URL sent to the browser
+before anything is written, for a visitor and for a verified crawler. A refused
+target gets the `400` "Invalid affiliation token", without click nor vote. The token
+format is unchanged: every link already distributed towards a known domain still works.
+
+- **Target**: a valid `http` or `https` URL, without user info, whose registrable
+  domain is known. An IP address is refused.
+- **Nested URLs**: an absolute URL found in the path, the query or the fragment
+  (`ued`, `redir`, `url`, `u`, `r`...), percent-encoded or not, must be on a known
+  domain too. Beyond 5 levels of nesting or encoding, the target is refused.
+- **Known domains**: `front.merchant-domains.excluded-domains` (the networks) and
+  `datasource-domains`, the `front.amazon-search-link` template, the affiliation
+  partners loaded from the api (portal URL, affiliate link, name when it is a
+  domain) and `front.affiliation-target.allowed-domains`. Nothing read in the token
+  counts, its merchant name included.
+- **Recorded merchant**: the name as written in the same sources plus
+  `front.affiliation-target.merchants`, compared trimmed and case insensitive. Any
+  other name is recorded as `unknown`; the redirect is not refused for it.
+- **Partners not loaded** (api unreachable at startup): the control stays active on
+  the configuration alone.
+- **Log**: one `WARN` per minute at most, `N /contrib/ redirect(s) refused: target
+  host not known, e.g. '<host>'`. A real merchant showing up there is missing from
+  the reference: add its domain to `allowed-domains`.
+- **Switch**: `front.affiliation-target.enabled`
+  (`FRONT_AFFILIATION_TARGET_ENABLED`, default `true`). Off, an unknown target is
+  redirected, recorded and logged (`let through`); the merchant name is still
+  checked, and a target that is not a valid `http(s)` URL is still refused.
 
 ## Verified Google crawlers (GOU-4563)
 
@@ -125,7 +157,7 @@ and api (reader, `AffiliationClickStatsService`).
 | `id`         | keyword   | Random UUID                                                |
 | `ts`         | date      | Click time, epoch milliseconds                             |
 | `network`    | keyword   | `awin`, `effiliation`, `kwanko`, `tradetracker`, `materielnet`, `amazon` or `other` |
-| `merchant`   | keyword   | Datasource name of the offer                               |
+| `merchant`   | keyword   | Datasource name of the offer, `unknown` if not known       |
 | `gtin`       | keyword   | Product GTIN, `null` for tokens without it                 |
 | `originPath` | keyword   | Originating path, `null` when absent or invalid            |
 | `contentPath`| keyword   | Article or guide path (`/blog/...`, `/guides/...`) or MCP agent channel (`/mcp/<client>`, ADR 0022), `null` when absent or invalid (GOU-1828) |
@@ -291,7 +323,8 @@ Contract, `GET` and `POST /affiliations/redirect`:
   and the click is counted as today, so a malformed header opens no uncounted
   path.
 - With a valid value the controller calls `AffiliationService.resolveCrawlerRedirect`
-  instead of `trackRedirect`. It only decrypts the token: no `AffiliationClick`,
+  instead of `trackRedirect`. It decrypts the token and checks its target
+  ("Target control" above), nothing more: no `AffiliationClick`,
   no `ContributionVote`, no call to `AffiliationClickRefService` (the target URL
   is returned as is, with no click reference for the network), and
   `X-Affiliation-Origin` and `X-Affiliation-Content` are ignored. One `INFO`
@@ -574,7 +607,8 @@ in beta.
   `services/contribution`. failsafe runs these ITs (profile `it`, PR job
   "Integration tests"); run them with
   `mvn -Pit verify -pl services/contribution -am -Dit.test='AffiliationClick*IT' -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false`.
-- `AffiliationServiceTest`, `AffiliationControllerTest`,
+- `AffiliationTargetServiceTest` (GOU-5221, shipped `application.yml`),
+  `AffiliationServiceTest`, `AffiliationControllerTest`,
   `AffiliationCrawlerHeaderTest` (GOU-4599, real security chain),
   `AffiliationClicksMappingRunnerTest` and `AmazonSearchLinkServiceTest` in
   front-api.

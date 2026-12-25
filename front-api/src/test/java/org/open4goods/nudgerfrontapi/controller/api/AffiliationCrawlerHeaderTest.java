@@ -29,6 +29,7 @@ import org.open4goods.nudgerfrontapi.config.properties.SecurityProperties;
 import org.open4goods.nudgerfrontapi.controller.advice.GlobalExceptionHandler;
 import org.open4goods.nudgerfrontapi.service.AffiliationClickRefService;
 import org.open4goods.nudgerfrontapi.service.AffiliationService;
+import org.open4goods.nudgerfrontapi.service.AffiliationTargetTestSupport;
 import org.open4goods.nudgerfrontapi.service.auth.JwtService;
 import org.open4goods.services.contribution.model.AffiliationClick;
 import org.open4goods.services.contribution.model.ContributionVote;
@@ -142,6 +143,25 @@ class AffiliationCrawlerHeaderTest {
         verifyNoInteractions(clicks, votes);
     }
 
+    /** Unknown host as the target or nested in a network link (GOU-5221): same 400 for a visitor and a robot. */
+    @ParameterizedTest
+    @CsvSource({ "https://example.com/p, ''", "https://example.com/p, Storebot-Google",
+            "https://www.awin1.com/cread.php?ued=https%3A%2F%2Fexample.com, ''",
+            "https://www.awin1.com/cread.php?ued=https%3A%2F%2Fexample.com, Storebot-Google" })
+    void unknownTargetShouldBeABadRequestWithoutAnyRecord(String url, String crawler) throws Exception {
+        String body = mockMvc.perform(redirect("GET")
+                .param("token", affiliationService.encryptAffiliationLink("example.com", url))
+                .param("edition", "fr-FR")
+                .header("X-Shared-Token", SHARED_TOKEN)
+                .header(AffiliationController.CRAWLER_HEADER, crawler))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).contains("Invalid affiliation token").doesNotContain("example.com");
+        verifyNoInteractions(clicks, votes);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "Storebot Google", "Storebot/Google", "a;b", "é", "<script>",
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
@@ -225,7 +245,7 @@ class AffiliationCrawlerHeaderTest {
             AffiliationClickRefProperties properties = new AffiliationClickRefProperties();
             properties.setAwinEnabled(true);
             return new AffiliationService(new SerialisationService(), votes, clicks,
-                    new AffiliationClickRefService(properties));
+                    new AffiliationClickRefService(properties), AffiliationTargetTestSupport.shipped("darty.com"));
         }
     }
 }
