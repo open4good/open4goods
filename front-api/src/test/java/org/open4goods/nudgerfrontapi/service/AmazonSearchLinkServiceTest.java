@@ -10,6 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties.Marketplace;
+import org.open4goods.model.localization.Market;
 import org.open4goods.nudgerfrontapi.config.properties.AffiliationClickRefProperties;
 import org.open4goods.nudgerfrontapi.config.properties.AmazonSearchLinkProperties;
 import org.open4goods.services.contribution.model.AffiliationClick;
@@ -43,7 +45,7 @@ class AmazonSearchLinkServiceTest {
 
     @Test
     void buildsAContribLinkTowardsTheAmazonSearchByEanWithTheTag() {
-        String link = service.buildContribLink(VALID_EAN, false);
+        String link = service.buildContribLink(VALID_EAN, false, Market.FR);
 
         assertThat(link).startsWith(AffiliationPartnerService.CONTRIB_ENDPOINT);
         ContributionVote vote = affiliationService.decryptAffiliationLink(
@@ -55,7 +57,7 @@ class AmazonSearchLinkServiceTest {
 
     @Test
     void followingTheLinkRecordsAnAffiliationClick() {
-        String link = service.buildContribLink(VALID_EAN, false);
+        String link = service.buildContribLink(VALID_EAN, false, Market.FR);
 
         String target = affiliationService.trackRedirect(
                 link.substring(AffiliationPartnerService.CONTRIB_ENDPOINT.length()), "/fours/four-x", null);
@@ -79,27 +81,43 @@ class AmazonSearchLinkServiceTest {
 
     @Test
     void noLinkWhenTheProductHasOffers() {
-        assertThat(service.buildContribLink(VALID_EAN, true)).isNull();
+        assertThat(service.buildContribLink(VALID_EAN, true, Market.FR)).isNull();
     }
 
     @Test
     void noLinkWhenDisabled() {
         properties.setEnabled(false);
 
-        assertThat(service.buildContribLink(VALID_EAN, false)).isNull();
+        assertThat(service.buildContribLink(VALID_EAN, false, Market.FR)).isNull();
     }
 
     @Test
     void noLinkWithoutTag() {
         properties.setTag(" ");
 
-        assertThat(service.buildContribLink(VALID_EAN, false)).isNull();
+        assertThat(service.buildContribLink(VALID_EAN, false, Market.FR)).isNull();
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = { " ", "-1", "4006381333932", "40063813339AB", "123", "0000000000123", "0000000000000", "00000000000000000", "0000000000000x", "4006381333931&x=1" })
     void noLinkForAnInvalidGtin(String gtin) {
-        assertThat(service.buildContribLink(gtin, false)).isNull();
+        assertThat(service.buildContribLink(gtin, false, Market.FR)).isNull();
+    }
+
+    /** GOU-5238: the Belgian marketplace has its own tag; without it, no link and never the French one. */
+    @Test
+    void anotherMarketHasTheLinkOfItsOwnMarketplaceOnly() {
+        String url = "https://www.amazon.com.be/s?k={gtin}&tag={tag}";
+        properties.getMarkets().put(Market.BE, new Marketplace("", url, "amazon.com.be"));
+        assertThat(service.buildContribLink(VALID_EAN, false, Market.BE)).isNull();
+        assertThat(service.buildContribLink(VALID_EAN, false, Market.AT)).isNull();
+
+        properties.getMarkets().put(Market.BE, new Marketplace("belgian-21", url, "amazon.com.be"));
+        ContributionVote vote = affiliationService.decryptAffiliationLink(service
+                .buildContribLink(VALID_EAN, false, Market.BE)
+                .substring(AffiliationPartnerService.CONTRIB_ENDPOINT.length()));
+        assertThat(vote.getUrl()).isEqualTo("https://www.amazon.com.be/s?k=4006381333931&tag=belgian-21");
+        assertThat(vote.getDatasourceName()).isEqualTo("amazon.com.be");
     }
 }

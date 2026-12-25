@@ -15,6 +15,9 @@ These files (e.g., `tv.yml`, `refrigerator.yml`) contain the core definition of 
 - **Filters**: Which attributes are offered as filters, with their display options.
 - **Nudge Tool**: Configuration for the "Nudge" wizard (questions, subsets).
 - **Categories Matching**: Rules for mapping retailer categories to this vertical.
+- **Electricity price** (`_default.yml`): `averageKwhCost` is the French price, used to index `USAGE_COST_YEAR`;
+  `averageKwhCostByMarket` holds the other markets (key = country code), each value with its public source. A market
+  without a price shows no usage cost (GOU-5238).
 
 ### 2. Impact Score Configuration (`/verticals/impactscores/*.yml`)
 
@@ -25,6 +28,9 @@ A vertical without this file rates nothing, and the tests list it in `VerticalYa
 - **Criteria Ponderation**: Weights for each attribute contributing to the score (must sum to 1.0).
 - **Texts**: Localized explanations for _why_ specific criteria are used, the method purpose, available data analysis, and critical reviews.
 - **AI Metadata**: Prompts and raw responses used to generate the configuration (useful for debugging and re-generation).
+- **Audit texts by edition** (`auditTextsByEdition`): the texts of `aiResult` that name a market, rewritten for another
+  French edition (`fr-BE`): geographic scope, meaning for users, usefulness, rationales by criterion. Same method, same
+  weights. An edition without its own block shows no audit, it never falls back on `fr-FR`.
 
 ### 3. Attribute Matrices (`/matrices/*.yml`)
 
@@ -73,7 +79,8 @@ The `VerticalsGenerationController` provides endpoints to generate and update th
   1.  Analyzes available attributes and their coverage for the vertical.
   2.  Prompts an AI service (e.g., OpenAI) to propose relevant criteria, weights (`criteriasPonderation`), and explanatory texts (`texts`).
   3.  **Writes directly** to the `verticals/impactscores/{vertical}.yml` file.
-  4.  The new configuration is immediately available if hot-reloading is active (or upon restart).
+  4.  `auditTextsByEdition` is not kept by this rewrite: restore it and review it against the new audit.
+  5.  The new configuration is immediately available if hot-reloading is active (or upon restart).
 
 ### Updating Attributes and Categories
 

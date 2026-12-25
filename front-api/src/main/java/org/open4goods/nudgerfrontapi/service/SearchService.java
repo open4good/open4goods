@@ -263,7 +263,11 @@ public class SearchService {
         // Global ("Les sous") = core global numeric fields (price, offersCount) followed by the
         // vertical money filters (e.g. USAGE_COST_YEAR), which therefore appear last in the group.
         List<FieldMetadataDto> globalCombined = new ArrayList<>(immutableGlobal);
-        globalCombined.addAll(mapVerticalAttributeFilters(config.getMoneyFilters(), config, edition));
+        List<FieldMetadataDto> moneyFields = mapVerticalAttributeFilters(config.getMoneyFilters(), config, edition);
+        // Without the electricity price of the market, the usage cost is unknown: no filter on it
+        boolean usageCostKnown = config.usageCostFactor(Edition.orDefault(edition).market()) != null;
+        moneyFields.stream().filter(field -> usageCostKnown || !UsageCostConversion.FIELD.equals(field.mapping()))
+                .forEach(globalCombined::add);
         List<FieldMetadataDto> globalWithAggregation = augmentFieldsWithAggregationMetadata(globalCombined, config);
         List<FieldMetadataDto> impactFields = new ArrayList<>();
 
@@ -683,7 +687,11 @@ public class SearchService {
             FilterRequestDto filters) {
 
         pageable = boundPageable(pageable);
-        SearchResult result = search(pageable, verticalId, query, aggregation, filters);
+        // The usage cost is indexed at the French electricity price: the edition reads and writes its own (GOU-5238)
+        UsageCostConversion costs = UsageCostConversion.of(
+                StringUtils.hasText(verticalId) ? verticalsConfigService.getConfigById(verticalId) : null, edition);
+        SearchResult result = search(pageable, verticalId, query, costs.toIndexed(aggregation),
+                costs.toIndexed(filters));
         SearchHits<Product> hits = result.hits();
 
         List<ProductDto> items = hits.getSearchHits().stream()
@@ -696,7 +704,8 @@ public class SearchService {
                 page.getTotalPages());
         PageDto<ProductDto> pageDto = new PageDto<>(meta, items);
 
-        return new ProductSearchResponseDto(pageDto, withValueLabels(result.aggregations(), verticalId, edition));
+        return new ProductSearchResponseDto(pageDto,
+                withValueLabels(costs.toMarket(result.aggregations()), verticalId, edition));
     }
 
 	/**

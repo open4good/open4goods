@@ -898,3 +898,15 @@ aiResult:
     date: '2026-03-01'
     notes: Ancrer la démarche 'ACV best-effort' sur une méthode UE LCA-based (PEF/EF) incluant matérialité, benchmark et exigences
       de données.
+
+# Texts of the audit that name a market, for the editions other than fr-FR (ADR 0025 section 3, GOU-5238). Written by
+# hand: keep this block when the file is generated again. Same method, same European comparison group; the index used is
+# the French one and is named as such.
+auditTextsByEdition:
+  fr-BE:
+    geoScope: "UE/Belgique"
+    whatItMeansForUsers: "Score relatif pour comparer des lave-linge entre eux (même catégorie, marché de l'Union européenne, Belgique comprise) à partir d'indicateurs harmonisés (étiquette énergie : kWh/100 cycles, litres/cycle, bruit) et d'indicateurs de durabilité/réparabilité issus de l'indice français. Ce score n'est pas une ACV complète ni comparable entre catégories de produits. [S1] [S4] [S5]"
+    whyRelativeIsStillUseful: "Pour un comparatif grand public, un score relatif intra-catégorie reste utile : il exploite des métriques harmonisées et vérifiables (étiquette énergie UE) et des signaux de durabilité (indice français) pour classer des produits comparables, même si l'empreinte absolue dépend fortement des scénarios et données ACV. [S1] [S3] [S4]"
+    rationales:
+      WARRANTY: "Une garantie plus longue est un signal (imparfait mais utile en comparatif grand public) de prise en charge et de durabilité/fiabilité ; l'indice de durabilité français, pris ici comme référence, intègre explicitement l'existence d'une garantie commerciale dans le volet fiabilité. [S4] [S5]"
+      REPAIRABILITY_INDEX: "La réparabilité soutient l'allongement de la durée d'usage et la réduction des impacts de fabrication/fin de vie annualisés. L'UE impose, en Belgique aussi, des exigences de disponibilité de pièces détachées (minimum 10 ans) et d'accès à l'information de réparation. L'indice utilisé ici est l'indice de durabilité français (dont un volet réparabilité), qui vise l'économie circulaire et la comparaison rapide des produits. [S2] [S4] [S5]"

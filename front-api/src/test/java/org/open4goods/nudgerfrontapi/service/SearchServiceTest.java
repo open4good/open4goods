@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.Localisable;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.price.AggregatedPrice;
@@ -499,6 +500,8 @@ class SearchServiceTest {
         VerticalConfig config = new VerticalConfig();
         config.setId("tv");
         config.setMoneyFilters(List.of("USAGE_COST_YEAR"));
+        config.setAverageKwhCost(0.194);
+        config.setAverageKwhCostByMarket(Map.of(Market.BE, 0.3575));
 
         AttributesConfig attributesConfig = new AttributesConfig();
         AttributeConfig usageCost = new AttributeConfig();
@@ -525,6 +528,11 @@ class SearchServiceTest {
         List<String> globalMappings = response.global().stream().map(field -> field.mapping()).toList();
         assertThat(globalMappings).containsExactly(
                 "price.minPrice.price", "offersCount", "attributes.indexed.USAGE_COST_YEAR.numericValue");
+
+        // THEN: a market without an electricity price has no filter on the usage cost (GOU-5238)
+        assertThat(searchService.resolveVerticalFields(config, Edition.FR_BE, List.of()).global())
+                .extracting(field -> field.mapping()).containsExactly(UsageCostConversion.FIELD);
+        assertThat(searchService.resolveVerticalFields(config, Edition.DE_AT, List.of()).global()).isEmpty();
     }
 
     @Test

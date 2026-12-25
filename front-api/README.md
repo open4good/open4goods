@@ -433,7 +433,7 @@ when its fact or one of its placeholders is missing (never filled):
 | `criteria.<KEY>` | one sentence per cited criterion (`strong`, `weak`, or `zero` for a strong value of 0; GOU-5108): up to 2 strong then 1 weak criteria of the active matrix with a numeric value, a unit and a vertical average, picked like the "why this score" block (relative score minus 2.5, then weight, then key). Badly ranked product (`LOW`, `BOTTOM`, `LAST`): its weak criterion first, then its best one. A criterion without sentence is never cited | `value`, `average` |
 | `contrast` | put around the sentence of a criterion that goes against the ranking or the criterion before it in the same paragraph ("En revanche, ...") | `fact` |
 | `noOffPower` | `POWER_CONSUMPTION_OFF` at 0, never written "0 W" | `watts` (optional) |
-| `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and `averageKwhCost` are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed) | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
+| `energy` | yearly use and cost, when `usagePowerAttribute`, `averageHoursPerDay` and the kWh price of the market of the edition are set (formula of `UsageCostAggregationService`, cost read from `USAGE_COST_YEAR` when indexed, then converted to that price; see "Electricity price by market") | `kwh`, `cost`, `watts`, `hours`, `kwhPrice`, `energyClass` (letter of `CLASSE_ENERGY`, optional) |
 | `energyLabel` | energy label, only when `energy` is not produced (verticals without `usagePowerAttribute`; GOU-4669): class of `CLASSE_ENERGY` (A to G, or A+ to A+++), and the value of `factualSummary.energyConsumptionAttribute` with the unit of its attribute | `energyClass`, `consumption` (optional) |
 | `durability` (when the vertical has this template), else `repairability` | official index out of 10 (`DURABILITY_INDEX`, `REPAIRABILITY_INDEX`): without a `durability` template, a `DURABILITY_INDEX` is ignored and the repairability index is cited (GOU-4572) | `index` |
 | `spareParts` / `softwareUpdates` / `warranty` | `MINAVAILABILITYSPAREPARTSYEARS` / `MINAVAILABILITYSOFTWAREUPDATESYEARS` / `WARRANTY` with their unit; the warranty is left out when it is the usual one (below) | `years` |
@@ -1144,6 +1144,19 @@ sales can be joined to clicks
 
 - `front.affiliation-click-ref.<awin|tradetracker|effiliation|kwanko|materielnet>-enabled` -
   per network (default `true` except Materiel.net, `false`, `FRONT_AFFILIATION_CLICK_REF_<NETWORK>_ENABLED`).
+
+## Amazon search link by market
+
+A product without any offer gets an Amazon search link on the store of its market. `front.amazon-search-link` holds
+the French one; `front.amazon-search-link.markets.<MARKET>` holds the others (`BE`: `amazon.com.be`,
+GOU-5238). A market without entry, or whose tag is empty, has **no Amazon link**: it never falls back to amazon.fr.
+
+## Electricity price by market
+
+`USAGE_COST_YEAR` is indexed once, at the French price (`averageKwhCost`). The front-api converts it for the other
+markets with `averageKwhCostByMarket` (`_default.yml`): value on the page, factual summary, and the values, bounds and
+statistics of its search filter (`UsageCostConversion`). A market without its own price has no usage cost, no energy
+sentence and no such filter, never the French figure.
 
 ## Affiliation target control
 

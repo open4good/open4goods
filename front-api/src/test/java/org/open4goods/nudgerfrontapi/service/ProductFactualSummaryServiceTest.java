@@ -376,8 +376,19 @@ class ProductFactualSummaryServiceTest {
             ProductFactualSummaryDto summary = service.build(fullTv(gtin), tv, Edition.DE_AT);
             assertThat(summary).isNotNull();
             assertThat(text(summary))
-                    .contains("78\u00A0kWh", "768\u00A0€", "3\u00A0Jahre")
+                    .contains("768\u00A0€", "3\u00A0Jahre")
+                    // No Austrian electricity price yet (GOU-4380): never the cost at the French one
+                    .doesNotContain("78\u00A0kWh", "15\u00A0€")
                     .doesNotContain("{", "}", "[[", "||", "Jahr(e)", "null", " ans", "téléviseur", "médian");
+        }
+    }
+
+    /** GOU-5238: the cost and the price of the Belgian edition are the Belgian ones, 0.3575 EUR per kWh. */
+    @Test
+    void belgianTextStatesTheCostAtTheBelgianElectricityPrice() {
+        for (long gtin = 8806097120667L; gtin < 8806097120707L; gtin++) {
+            assertThat(text(service.build(fullTv(gtin), tv, Edition.FR_BE)))
+                    .contains("78\u00A0kWh", "28\u00A0€").doesNotContain("15\u00A0€", "0,19");
         }
     }
 

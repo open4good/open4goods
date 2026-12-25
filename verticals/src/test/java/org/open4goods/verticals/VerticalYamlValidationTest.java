@@ -24,6 +24,9 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.vertical.ImpactScoreAuditTexts;
+import org.open4goods.model.ai.ImpactScoreAiResult;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.attribute.AttributeType;
 import org.open4goods.model.vertical.AttributeComparisonRule;
 import org.open4goods.model.vertical.AttributeConfig;
@@ -361,19 +364,21 @@ class VerticalYamlValidationTest {
     private static final Map<String, String> FILES_OUT_OF_THE_LAPTOP_LAYER = Map.ofEntries(
         // Last change of every ImpactScore file below: GOU-4773, v2.criteriaChecks read by the post-batch guard only (no
         // score, no methodologyRevision change). Earlier changes are noted on their file.
+        // GOU-5238: dishwasher, oven, refrigerator, tv and washing-machine take auditTextsByEdition, the published audit
+        // texts of fr-BE (ADR 0025, D5: same method, same scores).
         // GOU-4406 v2.brandCriteriasPonderation (BRAND_RELIABILITY, study GOU-3874, decision of 07/12), then GOU-4773
         Map.entry("verticals/impactscores/air-conditioner.yml", "5823ca5c16b3969c5204ddebe831df04537b51c86c27f045653745b07cce5b50"),
         // GOU-4668 comment only, the criterion reads the repairability index alone (decision of the CTO, 20/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/dishwasher.yml", "a4704e96ee113f738e106c839cbe699a48a2fcc9b5ab70f9af22b82c6abe23ed"),
+        Map.entry("verticals/impactscores/dishwasher.yml", "7330734febe98c6e97955da6da599243627174b2b4b06ae0621714fce267574b"),
         Map.entry("verticals/impactscores/freezer.yml", "72aa9c0bd4e55a8057651ff5c60386b2e569695d4de5860ea0eda16595037737"),
         // GOU-4622 OVEN_ENERGY_CONSUMPTION_ELECTRIC_EQUIVALENT takes the V2 weight of the kWh (decision of 19/12), then
         // GOU-4773
-        Map.entry("verticals/impactscores/oven.yml", "a7566b59b3d0448b767edbbaf59d3e34a119881088e2f59c7162a0425f834c6c"),
-        Map.entry("verticals/impactscores/refrigerator.yml", "39e2518ba85d8fcc444d05905560438e76432b8009dabd6262b1fae394d934b3"),
+        Map.entry("verticals/impactscores/oven.yml", "8ebb1ff93b2636dfa17a463f31644ca27c5e6f23049141d1d66147fc3d10e2f9"),
+        Map.entry("verticals/impactscores/refrigerator.yml", "219697855b49035a0fc0cf0a766fced58244294971ba89e5f06a6bad980ca9a2"),
         Map.entry("verticals/impactscores/smartphones.yml", "f4c03e152eaa9580c940256b1f94a3cf6ed374f1d60d1f669d4d1428924a4601"),
-        Map.entry("verticals/impactscores/tv.yml", "bbdba2edeb9181c1bd88409781eb55909d1446905868d70014071c11ee98593e"),
-        Map.entry("verticals/impactscores/washing-machine.yml", "fce834f625e3c5d321ece0adb37a949ae48671f899a482b4657d3ff82564fbe0"),
+        Map.entry("verticals/impactscores/tv.yml", "abea1b05ed249d3e55346cb3cceba3868a00bf7a39088cf3fcee344fb06000c5"),
+        Map.entry("verticals/impactscores/washing-machine.yml", "554bf6d118149289d153045401f72402a4c76114b102cb48b490d2fbc2662456"),
         Map.entry("verticals/impactscores/wine-cooler.yml", "01245c5c22e0b5ed33c9b88de5999885cf1243f92053dcf9179a332fac276568"),
         // GOU-4402: German synonym GEWICHT; GOU-4381: German texts of both files
         Map.entry("attributes/WEIGHT.yml", "75a60a6f72f0bc254fda1e3c48c8247a9edc5c9ed7fdb426b673c372117d72d8"),
@@ -1406,5 +1411,50 @@ class VerticalYamlValidationTest {
         assertThat(missing)
             .as("Participating scores must have ponderation defined in impactScoreConfig (%s)", sourceName)
             .isEmpty();
+    }
+
+    /** GOU-5238: the Belgian price comes from the default configuration, the French one stays as it was. */
+    @Test
+    void electricityPriceIsSetByMarket() {
+        VerticalConfig tv = verticalsConfigService.getConfigById("tv");
+
+        assertThat(tv.kwhCost(Market.FR)).isEqualTo(0.194);
+        assertThat(tv.usageCostFactor(Market.FR)).isEqualTo(1.0);
+        assertThat(tv.kwhCost(Market.BE)).isEqualTo(0.3575);
+        assertThat(tv.usageCostFactor(Market.BE)).isCloseTo(0.3575 / 0.194, within(1e-9));
+        assertThat(tv.usageCostFactor(Market.AT)).as("no price yet (GOU-4380)").isNull();
+    }
+
+    /**
+     * GOU-5238: every audit has its Belgian texts, and no text shown in Belgium presents France as the market. The
+     * French index may be cited, named as French.
+     */
+    @Test
+    void everyAuditHasItsBelgianTexts() {
+        List<VerticalConfig> audited = scoredVerticals().stream()
+            .filter(config -> config.getImpactScoreConfig().getAiResult() != null).toList();
+        assertThat(audited).isNotEmpty();
+
+        for (VerticalConfig config : audited) {
+            ImpactScoreConfig impactScore = config.getImpactScoreConfig();
+            ImpactScoreAuditTexts belgian = impactScore.getAuditTextsByEdition().get("fr-BE");
+            assertThat(belgian).as(config.getId()).isNotNull();
+            assertThat(belgian.geoScope()).as(config.getId()).isEqualTo("UE/Belgique");
+
+            ImpactScoreAiResult audit = impactScore.getAiResult();
+            Set<String> criteria = audit.getCriteriaWeights().stream().map(c -> c.criterion)
+                .collect(Collectors.toSet());
+            assertThat(criteria).as(config.getId()).containsAll(belgian.rationales().keySet());
+
+            List<String> shown = new ArrayList<>();
+            audit.getCriteriaWeights().forEach(c -> shown.add(belgian.rationales().getOrDefault(c.criterion,
+                c.rationale)));
+            shown.add(Objects.requireNonNullElse(belgian.whatItMeansForUsers(), audit.getPositioning().whatItMeansForUsers));
+            shown.add(Objects.requireNonNullElse(belgian.whyRelativeIsStillUseful(),
+                audit.getGapAnalysis().whyRelativeIsStillUseful));
+            shown.add(Objects.requireNonNullElse(audit.getGapAnalysis().whatIsMissingVsFullLca, ""));
+            shown.addAll(Objects.requireNonNullElse(audit.getGapAnalysis().mitigations, List.of()));
+            assertThat(shown).as(config.getId()).noneMatch(text -> text.contains("France"));
+        }
     }
 }

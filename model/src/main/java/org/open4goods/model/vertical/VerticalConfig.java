@@ -3,6 +3,7 @@ package org.open4goods.model.vertical;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,6 +24,7 @@ import org.open4goods.model.eprel.EprelModelAliasTable;
 import org.open4goods.model.constants.UrlConstants;
 import org.open4goods.model.helper.IdHelper;
 import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.product.ProductNature;
 import org.open4goods.model.product.Score;
 
@@ -360,9 +362,16 @@ public class VerticalConfig {
 	private Double averageHoursPerDay;
 
 	/**
-	 * Average electricity cost per kilowatt-hour, in euros, shared via the default configuration.
+	 * Average electricity cost per kilowatt-hour, in euros, shared via the default configuration. It is the price of the
+	 * French market, at which {@code USAGE_COST_YEAR} is indexed.
 	 */
 	private Double averageKwhCost;
+
+	/**
+	 * Average electricity cost per kilowatt-hour on the other markets, shared via the default configuration
+	 * (ADR 0025, GOU-5238). Read with {@link #kwhCost(Market)}.
+	 */
+	private Map<Market, Double> averageKwhCostByMarket = new EnumMap<>(Market.class);
 
 	/**
 	 * The attribute key holding the power consumption in Watts during usage.
@@ -1027,6 +1036,41 @@ public class VerticalConfig {
 
 	public void setAverageKwhCost(Double averageKwhCost) {
 		this.averageKwhCost = averageKwhCost;
+	}
+
+	public Map<Market, Double> getAverageKwhCostByMarket() {
+		return averageKwhCostByMarket;
+	}
+
+	public void setAverageKwhCostByMarket(Map<Market, Double> averageKwhCostByMarket) {
+		this.averageKwhCostByMarket = averageKwhCostByMarket;
+	}
+
+	/**
+	 * @param market market of the edition
+	 * @return the price of a kilowatt-hour on this market, {@code null} when it has none: the price of another market
+	 *         is never used instead
+	 */
+	public Double kwhCost(Market market) {
+		Double cost = market == Market.FR ? averageKwhCost
+				: averageKwhCostByMarket == null ? null : averageKwhCostByMarket.get(market);
+		return cost != null && Double.isFinite(cost) && cost > 0 ? cost : null;
+	}
+
+	/**
+	 * Factor from an indexed usage cost, computed at the French price, to the cost on a market: the cost is
+	 * proportional to the price of the kilowatt-hour.
+	 *
+	 * @param market market of the edition
+	 * @return 1 for France, {@code null} when a price is missing: the cost is then unknown on this market
+	 */
+	public Double usageCostFactor(Market market) {
+		if (market == Market.FR) {
+			return 1.0;
+		}
+		Double indexed = kwhCost(Market.FR);
+		Double local = kwhCost(market);
+		return indexed == null || local == null ? null : local / indexed;
 	}
 
 	public String getUsagePowerAttribute() {

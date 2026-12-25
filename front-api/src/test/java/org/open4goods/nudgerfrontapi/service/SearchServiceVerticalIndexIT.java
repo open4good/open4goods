@@ -24,6 +24,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.open4goods.nudgerfrontapi.dto.search.ProductSearchResponseDto;
+import org.open4goods.nudgerfrontapi.dto.search.AggregationBucketDto;
+import org.open4goods.model.localization.Edition;
+import org.open4goods.model.localization.Market;
 import org.open4goods.model.attribute.IndexedAttribute;
 import org.open4goods.model.price.AggregatedPrices;
 import org.open4goods.model.product.Product;
@@ -305,6 +309,34 @@ class SearchServiceVerticalIndexIT {
         verifyNoInteractions(spied);
     }
 
+    /**
+     * GOU-5238: indexed at 10, 20, 40 and 50 EUR for the TVs 1, 2, 4 and 5 at the French electricity price, the usage
+     * cost is filtered and aggregated at the Belgian one, twice as high here.
+     */
+    @Test
+    void usageCostIsSearchedAtTheElectricityPriceOfTheMarket() {
+        VerticalConfig tv = verticals.getConfigById("tv");
+        tv.setAverageKwhCost(0.2);
+        tv.setAverageKwhCostByMarket(Map.of(Market.BE, 0.4));
+        AggregationRequestDto aggs = new AggregationRequestDto(List.of(
+                new Agg("cost", UsageCostConversion.FIELD, AggType.range, 0.0, null, null, 20.0)));
+        FilterRequestDto atLeast40 = filters(new Filter(UsageCostConversion.FIELD, FilterOperator.range, null, 40.0,
+                null, null, null));
+        PageRequest page = PageRequest.of(0, 10);
+
+        ProductSearchResponseDto french = global.searchProducts(page, Set.of(), aggs, Edition.FR_FR, "tv", null,
+                atLeast40);
+        ProductSearchResponseDto belgian = global.searchProducts(page, Set.of(), aggs, Edition.FR_BE, "tv", null,
+                atLeast40);
+
+        assertThat(french.products().page().totalElements()).isEqualTo(2);
+        assertThat(belgian.products().page().totalElements()).isEqualTo(3);
+        assertThat(french.aggregations().getFirst().max()).isEqualTo(50.0);
+        assertThat(belgian.aggregations().getFirst().max()).isEqualTo(100.0);
+        assertThat(belgian.aggregations().getFirst().buckets()).filteredOn(b -> !b.missing() && b.count() > 0)
+                .extracting(AggregationBucketDto::key).containsExactly("40.0", "80.0", "100.0");
+    }
+
     private static FilterRequestDto percentile(Double from, Double to) {
         return filters(new Filter(RANKING, FilterOperator.rankingPercentile, null, from, to, null, null));
     }
@@ -391,6 +423,10 @@ class SearchServiceVerticalIndexIT {
         }
         if (weight != null) {
             product.getAttributes().getIndexed().put("WEIGHT", new IndexedAttribute("WEIGHT", String.valueOf(weight)));
+        }
+        if ("tv".equals(vertical)) {
+            product.getAttributes().getIndexed().put("USAGE_COST_YEAR",
+                    new IndexedAttribute("USAGE_COST_YEAR", String.valueOf(10.0 * id)));
         }
         if (excluded) {
             product.setExcludedCauses(Set.of("test"));

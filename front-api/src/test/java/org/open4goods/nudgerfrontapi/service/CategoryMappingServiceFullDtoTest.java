@@ -12,6 +12,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.open4goods.model.vertical.ImpactScoreAuditTexts;
 import org.open4goods.model.ai.ImpactScoreAiResult;
 import org.open4goods.model.vertical.ImpactScoreConfig;
 import org.open4goods.model.vertical.ImpactScorePositionLabel;
@@ -216,8 +217,27 @@ class CategoryMappingServiceFullDtoTest {
         });
         assertThat(audit.sources()).extracting("id").containsExactly("S1");
 
+        // GOU-5238: another edition has its own texts for what names a market, and no audit without them
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
+        ImpactScoreAuditTexts belgian = new ImpactScoreAuditTexts("UE/Belgique", "Comparer en Belgique.", null,
+                Map.of("ENERGY", "Texte belge."));
+        impactScoreConfig.setAuditTextsByEdition(Map.of("fr-BE", belgian, "de-AT", belgian));
+        ImpactScoreAuditDto belgium = service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig()
+                .audit();
+        assertThat(belgium.whatItMeansForUsers()).isEqualTo("Comparer en Belgique.");
+        assertThat(belgium.criteria()).singleElement().satisfies(c -> {
+            assertThat(c.weight()).isEqualTo(0.8);
+            assertThat(c.rationale()).isEqualTo("Texte belge.");
+        });
+        assertThat(belgium.whatIsMissingVsFullLca()).isEqualTo("Manufacturing is not measured.");
+        assertThat(belgium.sources()).isEqualTo(audit.sources());
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit())
+                .isEqualTo(audit);
+        assertThat(service.toVerticalConfigFullDto(config, Edition.DE_AT).impactScoreConfig().audit()).isNull();
+
         impactScoreConfig.setAiResult(null);
         assertThat(service.toVerticalConfigFullDto(config, Edition.FR_FR).impactScoreConfig().audit()).isNull();
+        assertThat(service.toVerticalConfigFullDto(config, Edition.FR_BE).impactScoreConfig().audit()).isNull();
     }
 
     /** GOU-5126: the column of the category page, as the real TV YAML gives it, in the language of the edition. */

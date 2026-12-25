@@ -244,6 +244,10 @@ public class AffiliationTargetService {
         });
         addDomain(domains, amazonSearchLinkProperties.getUrlTemplate());
         addMerchant(merchants, amazonSearchLinkProperties.getMerchant());
+        amazonSearchLinkProperties.getMarkets().values().forEach(marketplace -> {
+            addDomain(domains, marketplace.urlTemplate());
+            addMerchant(merchants, marketplace.merchant());
+        });
         properties.getAllowedDomains().forEach(domain -> addDomain(domains, domain));
         properties.getMerchants().forEach(merchant -> addMerchant(merchants, merchant));
         return new Reference(partners, domains, merchants);

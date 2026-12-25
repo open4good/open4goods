@@ -99,6 +99,13 @@ public class ImpactScoreConfig {
 	private org.open4goods.model.ai.ImpactScoreAiResult aiResult;
 
 	/**
+	 * Market-dependent texts of {@link #aiResult} for the editions other than the default one, key = edition tag
+	 * ({@code fr-BE}, ADR 0025 section 3). An edition without entry shows no audit. Not generated: written by hand, and
+	 * to be kept when the file is generated again (GOU-5238).
+	 */
+	private Map<String, ImpactScoreAuditTexts> auditTextsByEdition = new HashMap<>();
+
+	/**
 	 * The version applied to the vertical: the environment override, else {@link #getMethodologyVersion()}, else 1.
 	 *
 	 * @return 1 or 2 once the configuration is validated
@@ -479,6 +486,14 @@ public class ImpactScoreConfig {
 	}
 	public void setAiResult(org.open4goods.model.ai.ImpactScoreAiResult aiResult) {
 		this.aiResult = aiResult;
+	}
+
+	public Map<String, ImpactScoreAuditTexts> getAuditTextsByEdition() {
+		return auditTextsByEdition;
+	}
+
+	public void setAuditTextsByEdition(Map<String, ImpactScoreAuditTexts> auditTextsByEdition) {
+		this.auditTextsByEdition = auditTextsByEdition;
 	}
 
 
