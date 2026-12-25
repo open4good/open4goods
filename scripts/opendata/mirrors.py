@@ -12,8 +12,8 @@ The weekly generation of the api publishes the zips and ``manifest.json`` on the
 * ``huggingface``: a Hugging Face dataset repository holding every manifest dataset as Parquet, with a dataset card,
   one viewer configuration per dataset and no git history.
 * ``check``: freshness of the manifest itself (GOU-4789). It fails when the manifest or a dataset is older than
-  ``--max-age-days``, or when a dataset of the last successful check has disappeared; ``alert`` then posts the
-  problems to the signed webhook of a Paperclip routine assigned to Ops.
+  ``--max-age-days``, or when a dataset still listed on data.gouv.fr has disappeared from it (GOU-5226); ``alert``
+  then posts the problems to the signed webhook of a Paperclip routine assigned to Ops.
 
 The default mode only prints the plan and needs no credential. ``--apply`` writes, with the credential read from the
 ``DATAGOUV_API_KEY``, ``ZENODO_TOKEN`` or ``HF_TOKEN`` environment variable. Procedure:
@@ -1153,25 +1153,33 @@ def freshness_problems(manifest: dict[str, Any], now: datetime.datetime, max_age
     return [problem for problem in problems if problem]
 
 
-def read_previous_ids(path: Path) -> list[str] | None:
-    """Dataset ids of the last successful check; ``None`` when no check has passed yet."""
-    if not path.is_file():
-        return None
-    try:
-        ids = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError:
-        raise MirrorError(f"{path}: not a JSON list of dataset ids") from None
-    if not isinstance(ids, list) or not all(isinstance(value, str) for value in ids):
-        raise MirrorError(f"{path}: not a JSON list of dataset ids")
-    return ids
+def published_files(public: Http, api: str, dataset_ref: str) -> list[str]:
+    """Files of data.nudger.fr listed on data.gouv.fr, the reference of the datasets the manifest must hold.
+
+    The datagouv mirror adds and updates resources but never removes one, so a dataset lost by the manifest stays
+    listed there until someone removes its resource by hand. The Hugging Face marker would not do: the mirror
+    rewrites it as soon as a dataset is missing, and it leaves the bundles out."""
+    url = f"{api}/datasets/{dataset_ref}/"
+    dataset = public.call("GET", url)
+    resources = dataset.get("resources") if isinstance(dataset, dict) else None
+    if not isinstance(resources, list):
+        raise MirrorError(f"{url}: no resource list")
+    host = urllib.parse.urlsplit(MANIFEST_URL).netloc
+    urls = [resource.get("url") or "" for resource in resources if isinstance(resource, dict)]
+    files = sorted({file_name(value) for value in urls if urllib.parse.urlsplit(value).netloc == host})
+    if not files:
+        raise MirrorError(f"{url}: no resource served by {host}")
+    return files
 
 
-def write_summary(problems: list[str], notes: list[str]) -> None:
+def write_summary(problems: list[str], warnings: list[str], notes: list[str]) -> None:
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if not summary:
         return
     lines = ["## Open data manifest freshness", ""]
-    lines += [f"- ❌ {problem}" for problem in problems] or ["- ✅ fresh, no dataset missing"]
+    fresh = "- ✅ fresh" if warnings else "- ✅ fresh, no dataset missing"
+    lines += [f"- ❌ {problem}" for problem in problems] or [fresh]
+    lines += [f"- ⚠️ {warning}" for warning in warnings]
     lines += [f"- {note}" for note in notes]
     with open(summary, "a", encoding="utf-8") as output:
         output.write("\n".join(lines) + "\n")
@@ -1182,35 +1190,38 @@ def run_check(args: argparse.Namespace, transport: Transport) -> int:
     if now is None:
         raise MirrorError(f"--now {args.now!r} is not an ISO 8601 instant")
     problems: list[str] = []
+    warnings: list[str] = []
     notes: list[str] = []
-    ids: list[str] = []
+    files: list[str] = []
+    public = Http(transport)
     try:
-        manifest = load_manifest(Http(transport), args.manifest_url)
-        ids = [entry["id"] for entry in manifest["datasets"]]
+        manifest = load_manifest(public, args.manifest_url)
+        files = [entry["file"] for entry in manifest["datasets"]]
         problems += freshness_problems(manifest, now, args.max_age_days)
-        print(f"manifest {args.manifest_url}: generatedAt {manifest.get('generatedAt')}, {len(ids)} datasets")
+        print(f"manifest {args.manifest_url}: generatedAt {manifest.get('generatedAt')}, {len(files)} datasets")
     except MirrorError as error:
         problems.append(f"manifest unreadable: {redact(str(error))}")
-    if ids:  # an unreadable manifest is one problem, not one disappearance per dataset
-        previous = read_previous_ids(Path(args.previous)) if args.previous else None
-        if previous is None:
-            notes.append("no previous pass: the dataset list is not compared")
-        else:
-            problems += [f"dataset {dataset_id} has disappeared from the manifest"
-                         for dataset_id in previous if dataset_id not in ids]
-            notes += [f"new dataset {dataset_id}" for dataset_id in ids if dataset_id not in previous]
+    if files:  # an unreadable manifest is one problem, not one disappearance per dataset
+        try:
+            published = published_files(public, args.datagouv_api, args.datagouv_dataset)
+            problems += [f"dataset file {name} has disappeared from the manifest (still listed on data.gouv.fr)"
+                         for name in published if name not in files]
+            notes += [f"new dataset file {name}, not yet on data.gouv.fr" for name in files if name not in published]
+            notes.append(f"dataset list compared with the {len(published)} files listed on data.gouv.fr")
+        except MirrorError as error:  # the reference lasts: the next daily run still sees a missing dataset
+            reason = " ".join(redact(str(error)).split())  # an annotation holds one line
+            warnings.append(f"dataset list not compared, data.gouv.fr reference unreadable: {reason}")
     for note in notes:
         print(note)
     for problem in problems:
         print(f"::error::open data freshness: {problem}")
-    write_summary(problems, notes)
+    for warning in warnings:
+        print(f"::warning::open data freshness: {warning}")
+    write_summary(problems, warnings, notes)
     if args.problems_output and problems:
         Path(args.problems_output).write_text("; ".join(problems), encoding="utf-8")
     if problems:
         return 1
-    if args.write_ids:
-        Path(args.write_ids).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.write_ids).write_text(json.dumps(ids) + "\n", encoding="utf-8")
     print("open data manifest is fresh")
     return 0
 
@@ -1258,8 +1269,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     huggingface.add_argument("--hf-endpoint", default=os.environ.get("HF_ENDPOINT") or HF_ENDPOINT)
     check = commands.add_parser("check", help="age of the manifest and datasets that disappeared (no write)")
     check.add_argument("--max-age-days", type=int, default=MAX_AGE_DAYS)
-    check.add_argument("--previous", help="JSON list of the dataset ids of the last successful check")
-    check.add_argument("--write-ids", help="file that receives the current dataset ids when the check passes")
+    check.add_argument("--datagouv-api", default=os.environ.get("DATAGOUV_API", DATAGOUV_API))
+    check.add_argument("--datagouv-dataset", default=os.environ.get("DATAGOUV_DATASET", DATAGOUV_DATASET))
     check.add_argument("--now", help="ISO 8601 instant used instead of the clock (tests)")
     check.add_argument("--problems-output", help="file that receives the problems, for the alert")
     alert = commands.add_parser("alert", help="post a failure to the Paperclip routine webhook of Ops")
