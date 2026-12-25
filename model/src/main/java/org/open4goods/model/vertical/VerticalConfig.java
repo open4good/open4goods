@@ -293,6 +293,14 @@ public class VerticalConfig {
 	private boolean modelFamilyAsModelFallback = false;
 
 	/**
+	 * Brands that publish no model reference: whatever the source, their model is a fragment of a title
+	 * ({@code COURS/16}, read in "8 Cours/16 Threads") or of a merchant field. The aggregation gives their products no
+	 * model, except the one of the EPREL record and the laptop family (GOU-5187). Compared case insensitively with the
+	 * elected brand, after aliases. Empty in {@code _default.yml}.
+	 */
+	private Set<String> brandsWithoutModelReference = new HashSet<>();
+
+	/**
 	 * The set of datasourcenames that will be excluded in generation of categories
 	 * matching
 	 */
@@ -1355,6 +1363,25 @@ public class VerticalConfig {
 
 	public void setModelFamilyAsModelFallback(boolean modelFamilyAsModelFallback) {
 		this.modelFamilyAsModelFallback = modelFamilyAsModelFallback;
+	}
+
+	public Set<String> getBrandsWithoutModelReference() {
+		return brandsWithoutModelReference;
+	}
+
+	public void setBrandsWithoutModelReference(Set<String> brandsWithoutModelReference) {
+		this.brandsWithoutModelReference = brandsWithoutModelReference == null ? new HashSet<>()
+				: brandsWithoutModelReference;
+	}
+
+	/**
+	 * Tells whether a brand is listed in {@link #getBrandsWithoutModelReference()}, whatever its case.
+	 *
+	 * @param brand elected brand of a product, may be {@code null}
+	 * @return {@code true} when the brand publishes no model reference
+	 */
+	public boolean publishesNoModelReference(String brand) {
+		return brand != null && brandsWithoutModelReference.stream().anyMatch(brand.strip()::equalsIgnoreCase);
 	}
 
 	public Set<String> getGenerationExcludedFromAttributesMatching() {

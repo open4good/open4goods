@@ -24,6 +24,13 @@ eprelRequired: false
 # GOU-4688. Rule and limits: verticals/README.md, "Model from the laptop family". Rollback: false.
 modelFamilyAsModelFallback: true
 
+# These brands publish no reference: their models were fragments of titles (COURS/16, 630-CAPTEUR) or merchant labels
+# on nearly all of their 119 visible laptops in beta on 2026-12-25, GOU-5187. Without model, they are excluded
+# (missing_model). Rule: verticals/README.md, "Brands without model reference". Rollback: empty the list.
+brandsWithoutModelReference:
+  - VANWIN
+  - MICREAR
+
 # GOU-4532: while the vertical is hidden, the coverage rule is lifted. The thresholds excluded 18,748 of the 20,452
 # laptops with offers, out of search too. A laptop under the thresholds stays, not rated (FEW_CRITERIA,
 # NO_REAL_CRITERIA...). Set back to true (or remove) when the vertical opens.
