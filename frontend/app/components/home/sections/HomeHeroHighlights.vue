@@ -95,7 +95,26 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
     formatCount(props.impactScoreCategoriesCount ?? 0) ?? '0'
   const partnersCount = formatCount(props.partnersCount ?? 0) ?? '0'
   const productsCount = formatCount(props.productsCount ?? 0) ?? '0'
-  const openDataMillions = formatCount(props.openDataMillions ?? 0) ?? '73M'
+  // Without a count, the whole open data sentence is left out (GOU-5208).
+  const openDataMillions = props.openDataMillions
+    ? formatCount(props.openDataMillions)
+    : null
+  const openDataSegments: HeroHighlightSegment[] = openDataMillions
+    ? [
+        { text: openDataMillions, to: '/opendata' },
+        {
+          text: props.v2
+            ? t('home.promises.ethics.millions')
+            : `${t('home.hero.ethicsHighlight.millions')} `,
+        },
+        {
+          text: props.v2
+            ? t('home.promises.ethics.openData')
+            : t('home.hero.ethicsHighlight.openData'),
+          to: '/opendata',
+        },
+      ]
+    : []
 
   const priceSegments: HeroHighlightSegment[] = props.v2
     ? [
@@ -114,9 +133,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
 
   const ethicsSegments: HeroHighlightSegment[] = props.v2
     ? [
-        { text: openDataMillions, to: '/opendata' },
-        { text: t('home.promises.ethics.millions') },
-        { text: t('home.promises.ethics.openData'), to: '/opendata' },
+        ...openDataSegments,
         { text: t('home.promises.ethics.code') },
         { text: t('home.promises.ethics.openSource'), to: '/opensource' },
         {
@@ -133,9 +150,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
           icon: 'breton-flag',
           iconPosition: 'after',
         },
-        { text: openDataMillions, to: '/opendata' },
-        { text: `${t('home.hero.ethicsHighlight.millions')} ` },
-        { text: t('home.hero.ethicsHighlight.openData'), to: '/opendata' },
+        ...openDataSegments,
         { text: ` ${t('home.hero.ethicsHighlight.also')} ` },
         { text: t('home.hero.ethicsHighlight.openSource'), to: '/opensource' },
         { text: ` ${t('home.hero.ethicsHighlight.privacy')}` },
