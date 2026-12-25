@@ -36,7 +36,7 @@ Le Gifam l'estimait à 15 ans en 2009 et 2010, à 14 ans de 2011 à 2016, puis �
 
 Ce chiffre mesure le temps entre l'achat neuf et la mise au rebut, reventes comprises. Il ne dit donc pas quand la première panne arrive. Le Gifam explique une partie de la baisse par les cuisines équipées : on change le four en refaisant la cuisine, même s'il marche encore.
 
-Nous n'avons pas trouvé de moyenne plus récente et vérifiable, ni de chiffre propre aux fours encastrables ou à chaleur tournante.
+Une enquête UFC-Que Choisir de 2026, sur près de 15 000 fours déclarés, donne une espérance d'utilisation de **13 ans et 7 mois** ([reprise par cuisine-encastrable.com](https://www.cuisine-encastrable.com/meilleures-marques-de-four/)). Sa mesure diffère de celle du Gifam, et l'original est réservé aux abonnés : nous ne l'avons pas lu.
 
 ## Four en panne : réparer ou remplacer selon son âge ?
 
@@ -102,7 +102,7 @@ La garantie aide peu à trier. Sur 1 996 fours avec une offre à 50 € ou plus,
 
 La disponibilité des pièces détachées serait un meilleur critère, mais aucun four de notre catalogue n'a cette donnée. Avant de payer :
 
-- **Demandez la durée de disponibilité des pièces** : elle varie de 11 à 15 ans selon les marques citées dans le baromètre Fnac Darty.
+- **Demandez la durée de disponibilité des pièces** : elle varie de 10 à 20 ans selon les marques, d'après la reprise de cuisine-encastrable.com.
 - **Lisez un silence comme un non** : pour un appareil électrique, une information absente vaut pièces indisponibles ([article L111-4](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000032227346) du Code de la consommation).
 - Mesurez la niche et le [volume dont vous avez besoin](/blog/quel-volume-de-four-choisir).
 
@@ -123,7 +123,7 @@ Vous préférez un nettoyage sans cycle dédié ? Voyez les [fours à catalyse](
 
 ### Quelle est la durée de vie d'un four encastrable ?
 
-Le Gifam donne 13 ans pour les fours en général (données 2019), sans distinguer l'encastrable. Les fours encastrables réparés ont en moyenne 7 ans et 8 mois (Fnac Darty, 2026).
+Le Gifam donne 13 ans pour les fours en général (données 2019), sans distinguer l'encastrable. L'enquête UFC-Que Choisir 2026, reprise par cuisine-encastrable.com, donne 13 ans et 7 mois pour des fours encastrables, avec une autre mesure. Les fours encastrables réparés ont en moyenne 7 ans et 8 mois (Fnac Darty, 2026).
 
 ### Quel four choisir quand on veut limiter son impact ?
 
