@@ -124,6 +124,9 @@ public class VerticalsConfigService {
 	/** Datasource whose feed sends one category in two formats, see {@link #matchingKey(String, String)} (GOU-4945). */
 	static final String MANOMANO_DATASOURCE = "ManoMano FR";
 
+	/** Datasource whose feed sends one category in four formats, see {@link #matchingKey(String, String)} (GOU-5179). */
+	static final String DARTY_DATASOURCE = "Darty FR";
+
 	/** The vertical of each {@code matchingIcecatCategoryIds} entry (GOU-4372). */
 	private volatile Map<Integer, VerticalConfig> icecatCategoryIdToVertical = Map.of();
 
@@ -1787,21 +1790,33 @@ public class VerticalsConfigService {
 
 	/**
 	 * The form under which a category is indexed and looked up in the {@code matchingCategories} of its datasource
-	 * (GOU-4945). {@value #MANOMANO_DATASOURCE} sends a category as its chain ({@code A > B > C}) or as
-	 * {@code id | English name | A | A > B > C | C}: both give the chain. Any other datasource, and a category without
-	 * chain, keep the category as it is. Excluding tokens and markers read the raw category, never this one.
+	 * (GOU-4945, GOU-5179). {@value #MANOMANO_DATASOURCE} sends a category as its chain ({@code A > B > C}) or as
+	 * {@code id | English name | A | A > B > C | C}: both give the chain. {@value #DARTY_DATASOURCE} sends
+	 * {@code A / B / C | A>B>C | B | C}, {@code A / B / C | B | C}, {@code A / B / C | A / B / C} or
+	 * {@code A | A>B>C | B | A}: the four give {@code A / B / C}. Any other datasource, and a category without chain,
+	 * keep the category as it is. Excluding tokens and markers read the raw category, never this one.
 	 *
 	 * @param datasource the datasource name
 	 * @param category   the raw category, may be null
 	 * @return the category to compare
 	 */
 	static String matchingKey(String datasource, String category) {
-		if (category == null || !MANOMANO_DATASOURCE.equals(datasource)) {
-			return category;
+		if (category == null) {
+			return null;
 		}
-		for (String segment : category.split(" \\| ")) {
-			if (segment.contains(" > ")) {
-				return segment;
+		if (MANOMANO_DATASOURCE.equals(datasource)) {
+			for (String segment : category.split(" \\| ")) {
+				if (segment.contains(" > ")) {
+					return segment;
+				}
+			}
+		} else if (DARTY_DATASOURCE.equals(datasource)) {
+			String[] segments = category.split(" \\| ");
+			if (segments[0].contains(" / ")) {
+				return segments[0];
+			}
+			if (segments.length > 1 && segments[1].startsWith(segments[0] + ">")) {
+				return segments[1].replace(">", " / ");
 			}
 		}
 		return category;
@@ -1813,8 +1828,8 @@ public class VerticalsConfigService {
 	 *
 	 * @param verticals the loaded verticals
 	 * @return the vertical of each declared category
-	 * @throws IllegalStateException when two verticals declare the same {@value #MANOMANO_DATASOURCE} category,
-	 *                               whatever its format (GOU-4945)
+	 * @throws IllegalStateException when two verticals declare the same {@value #MANOMANO_DATASOURCE} or
+	 *                               {@value #DARTY_DATASOURCE} category, whatever its format (GOU-4945)
 	 */
 	static Map<String, Map<String, VerticalConfig>> categoriesToVertical(Collection<VerticalConfig> verticals) {
 		Map<String, Map<String, VerticalConfig>> byDatasource = new HashMap<>();
@@ -1827,7 +1842,8 @@ public class VerticalsConfigService {
 				for (String category : categories) {
 					String key = matchingKey(datasource, category);
 					VerticalConfig previous = byCategory.put(key, vertical);
-					if (previous != null && MANOMANO_DATASOURCE.equals(datasource)
+					if (previous != null
+							&& (MANOMANO_DATASOURCE.equals(datasource) || DARTY_DATASOURCE.equals(datasource))
 							&& !previous.getId().equals(vertical.getId())) {
 						throw new IllegalStateException(datasource + " category " + key
 								+ " is in the matchingCategories of " + previous.getId() + " and " + vertical.getId());

@@ -264,6 +264,10 @@ keepingPatternsFromTitles:
   - '\b(INNEN|AUSSEN)(GERAET|GERAT|EINHEIT)\b.*(\bUND|\+) ?(\d+ )?(INNEN|AUSSEN)(GERAETE?|GERATE?|EINHEITEN?)\b'
 
 matchingCategories:
+  Darty FR:
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "GROS ELECTROMENAGER / CLIMATISEUR / CLIMATISEUR FIXE | CLIMATISEUR | CLIMATISEUR FIXE"
+    # Not CLIMATISEUR MOBILE: about half of its products are fans, air coolers and accessories (beta, 2026-12-25)
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
   Boulanger:
     - "MAISON - ENTRETIEN - JARDIN>VENTILATION - CLIMATISATION>CLIMATISEUR | CLIMATISEUR"

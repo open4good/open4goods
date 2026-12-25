@@ -867,6 +867,10 @@ excludingPatternsFromTitles:
   - '\bLAVE[- ]?VAISSELLES?\b.*\bPROFESSIONNELS?\b'
   # Square or 500 x 600 baskets. Not the three dimensions of a countertop dishwasher (55 x 50 x 44 cm).
   - '\bLAVE[- ]?VAISSELLES?\b.*(?<!X ?)\b(35|39|40|50|350|390|400|500) ?X ?(35|39|40|50|60|350|390|400|500|600)\b(?! ?(CM|MM)? ?X)'
+  # GOU-5179: Darty files stainless steel kitchen tables and spare parts under LAVE-VAISSELLE POSE LIBRE.
+  - '\bVIDE[- ]?ORDURES?\b'
+  - '^(- )?TABLE (DE CHEF|INOX|D.?ENTREE|DE (DE)?CHARGEMENT)\b'
+  - '^(PANNEAU|BANDEAU|PLATINE|GUIDE TUBE|ENSEMBLE COLLECTEUR|POLISSEUSE)\b'
 
 matchingCategories:
   # Kwanko XML feed of Boulanger (GOU-2959): categories read in the beta index on 2026-11-30.
@@ -882,6 +886,10 @@ matchingCategories:
     - "GROS ELECTROMENAGER | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE ENCASTRABLE"
   Darty FR:
     - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE"
+    # Current format of the feed, one line per category: matchingKey opens the other formats (GOU-5179)
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE POSE LIBRE | LAVE-VAISSELLE | LAVE-VAISSELLE POSE LIBRE"
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE | LAVE-VAISSELLE ENCASTRABLE"
+    - "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE | LAVE-VAISSELLE | LAVE-VAISSELLE"
   # Dead feed key (merchant on no network we read), key kept: without it 9 indexed products lose their vertical (GOU-2916 replay, 2026-11-29).
   Ubaldi:
     - "ELECTROMENAGER > LAVAGE > LAVE VAISSELLE ENCASTRABLE"
