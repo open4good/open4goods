@@ -75,6 +75,14 @@ mockNuxtImport('useLazyAsyncData', () => (key: string) => ({
   status: ref('success'),
 }))
 
+// The former page, without the « Affiner votre choix » column, until the flag goes (GOU-5272).
+const setRefineColumn = (isEnabled: boolean) => {
+  const flags = useRuntimeConfig().public as {
+    categoryRefineColumnEnabled: boolean
+  }
+  flags.categoryRefineColumnEnabled = isEnabled
+}
+
 const NOTE = '[data-testid="results-note-ranking-link"]'
 const mounted: Array<{ unmount: () => void }> = []
 
@@ -112,40 +120,49 @@ describe('CategoryPage (GOU-4714)', () => {
   })
 
   afterEach(async () => {
+    setRefineColumn(true)
     mounted.splice(0).forEach(wrapper => wrapper.unmount())
     // A sort change writes the list state into the hash, read back by the next mount.
     await useRouter().replace('/')
     window.location.hash = ''
   })
 
-  it('rend la barre et les filtres rapides, et met la note de classement et l’avis « non notés » sous la liste', async () => {
-    const wrapper = await mountPage()
+  it.each([
+    ['la colonne', true],
+    ['les filtres rapides', false],
+  ])(
+    'rend la barre et %s, et met la note de classement et l’avis « non notés » sous la liste',
+    async (_, hasColumn) => {
+      setRefineColumn(hasColumn)
+      const wrapper = await mountPage()
 
-    expect(wrapper.find('.category-results-toolbar').exists()).toBe(true)
-    expect(wrapper.find('.category-fast-filters').exists()).toBe(true)
-    // The intro stays in the banner (MDC renders it from the mocked async data: its slot only is checked here).
-    expect(wrapper.find('.page-banner__intro').exists()).toBe(true)
+      expect(wrapper.find('.category-results-toolbar').exists()).toBe(true)
+      expect(wrapper.find('.category-fast-filters').exists()).toBe(!hasColumn)
+      expect(wrapper.find('.refine-column').exists()).toBe(hasColumn)
+      // The intro stays in the banner (MDC renders it from the mocked async data: its slot only is checked here).
+      expect(wrapper.find('.page-banner__intro').exists()).toBe(true)
 
-    expect(wrapper.get(NOTE).attributes('href')).toBe(
-      '/classement-et-referencement'
-    )
-    // As on the search page: list, pagination, then the note (GOU-4817).
-    const order = wrapper
-      .findAll(`.list-product-grid, .category-pagination, ${NOTE}`)
-      .map(element =>
-        element.classes('list-product-grid')
-          ? 'grid'
-          : element.classes('category-pagination')
-            ? 'pagination'
-            : 'note'
+      expect(wrapper.get(NOTE).attributes('href')).toBe(
+        '/classement-et-referencement'
       )
-    expect(order).toEqual(['grid', 'pagination', 'note'])
+      // As on the search page: list, pagination, then the note (GOU-4817).
+      const order = wrapper
+        .findAll(`.list-product-grid, .category-pagination, ${NOTE}`)
+        .map(element =>
+          element.classes('list-product-grid')
+            ? 'grid'
+            : element.classes('category-pagination')
+              ? 'pagination'
+              : 'note'
+        )
+      expect(order).toEqual(['grid', 'pagination', 'note'])
 
-    await sortByImpactScore(wrapper)
-    expect(wrapper.get('.category-results-note__notice').text()).toBe(
-      'Les produits non notés sont affichés après les produits notés.'
-    )
-  })
+      await sortByImpactScore(wrapper)
+      expect(wrapper.get('.category-results-note__notice').text()).toBe(
+        'Les produits non notés sont affichés après les produits notés.'
+      )
+    }
+  )
 
   // GOU-4817: the page has no list search, the term of an older link is dropped; the rest of the hash still applies.
   describe('terme de recherche du hash', () => {
@@ -403,8 +420,6 @@ describe('CategoryPage (GOU-4714)', () => {
   })
 
   describe('bandeau réduit (GOU-5129)', () => {
-    const flags = () =>
-      useRuntimeConfig().public as { categoryRefineColumnEnabled: boolean }
     const bannerText = async (subCategorySlug: string | null = null) => {
       const wrapper = await mountPage(subCategorySlug)
       return {
@@ -415,12 +430,7 @@ describe('CategoryPage (GOU-4714)', () => {
       }
     }
 
-    beforeEach(() => {
-      flags().categoryRefineColumnEnabled = true
-    })
-
     afterEach(() => {
-      flags().categoryRefineColumnEnabled = false
       initialProducts = products
     })
 
@@ -442,7 +452,7 @@ describe('CategoryPage (GOU-4714)', () => {
 
     it('ne change ni une sous-catégorie, ni la page sans la colonne', async () => {
       expect((await bannerText('televiseur-55-pouces')).sentence).toEqual([])
-      flags().categoryRefineColumnEnabled = false
+      setRefineColumn(false)
       expect(await bannerText()).toEqual({ sentence: [], chips: 2 })
     })
   })
@@ -478,69 +488,88 @@ describe('CategoryPage (GOU-4714)', () => {
   })
 
   // GOU-5125: Plausible drops array and object properties.
-  it('envoie à Plausible les filtres et les choix rapides en chaînes, dans leur état après le geste', async () => {
-    const trackEvent = vi.fn()
-    const nuxtApp = useNuxtApp() as unknown as { $plausible?: unknown }
-    const plausibleConfig = useRuntimeConfig().public.plausible as {
-      enabled: boolean
-    }
-    const previous = {
-      tracker: Object.getOwnPropertyDescriptor(nuxtApp, '$plausible'),
-      enabled: plausibleConfig.enabled,
-    }
-    Object.defineProperty(nuxtApp, '$plausible', {
-      value: { trackEvent },
-      configurable: true,
-    })
-    plausibleConfig.enabled = true
+  it.each([
+    ['de la colonne', true],
+    ['rapides', false],
+  ])(
+    'envoie à Plausible les filtres et les choix %s en chaînes, dans leur état après le geste',
+    async (_, hasColumn) => {
+      setRefineColumn(hasColumn)
+      const trackEvent = vi.fn()
+      const nuxtApp = useNuxtApp() as unknown as { $plausible?: unknown }
+      const plausibleConfig = useRuntimeConfig().public.plausible as {
+        enabled: boolean
+      }
+      const previous = {
+        tracker: Object.getOwnPropertyDescriptor(nuxtApp, '$plausible'),
+        enabled: plausibleConfig.enabled,
+      }
+      Object.defineProperty(nuxtApp, '$plausible', {
+        value: { trackEvent },
+        configurable: true,
+      })
+      plausibleConfig.enabled = true
 
-    try {
-      const wrapper = await mountPage()
-      const filterEvents = () =>
-        trackEvent.mock.calls
-          .filter(([name]) => name === 'category-filter-change')
-          .map(([, options]) => options.props)
+      try {
+        const wrapper = await mountPage()
+        const filterEvents = () =>
+          trackEvent.mock.calls
+            .filter(([name]) => name === 'category-filter-change')
+            .map(([, options]) => options.props)
 
-      wrapper
-        .findComponent({ name: 'CategoryFiltersSidebar' })
-        .vm.$emit('update:filters', {
-          filters: [
-            {
-              field: 'attributes.referentielAttributes.BRAND',
-              operator: 'term',
-              terms: ['LG'],
-            },
-          ],
+        const filters = [
+          {
+            field: 'attributes.referentielAttributes.BRAND',
+            operator: 'term',
+            terms: ['LG'],
+          },
+        ]
+        const sidebar = wrapper.findComponent({
+          name: 'CategoryFiltersSidebar',
         })
-      const fastFilters = wrapper.findComponent({ name: 'CategoryFastFilters' })
-      fastFilters.vm.$emit('toggle-subset', 'price_lower_500', true)
-      // Same group: the new budget replaces the previous one.
-      fastFilters.vm.$emit('toggle-subset', 'price_greater_1000', true)
-      fastFilters.vm.$emit('toggle-subset', 'price_greater_1000', false)
+        sidebar.vm.$emit('update:filters', { filters })
+        if (hasColumn) {
+          for (const subsetIds of [
+            ['price_lower_500'],
+            ['price_greater_1000'],
+            [],
+          ]) {
+            sidebar.vm.$emit('refine-toggle', { filters, subsetIds })
+          }
+        } else {
+          const fastFilters = wrapper.findComponent({
+            name: 'CategoryFastFilters',
+          })
+          fastFilters.vm.$emit('toggle-subset', 'price_lower_500', true)
+          // Same group: the new budget replaces the previous one.
+          fastFilters.vm.$emit('toggle-subset', 'price_greater_1000', true)
+          fastFilters.vm.$emit('toggle-subset', 'price_greater_1000', false)
+        }
 
-      const BRAND = 'attributes.referentielAttributes.BRAND'
-      expect(
-        filterEvents().map(({ filterFields, subsetIds }) => [
-          filterFields,
-          subsetIds,
+        const BRAND = 'attributes.referentielAttributes.BRAND'
+        expect(
+          filterEvents().map(({ filterFields, subsetIds }) => [
+            filterFields,
+            subsetIds,
+          ])
+        ).toEqual([
+          [BRAND, undefined],
+          [BRAND, 'price_lower_500'],
+          [BRAND, 'price_greater_1000'],
+          [BRAND, undefined],
         ])
-      ).toEqual([
-        [BRAND, undefined],
-        [BRAND, 'price_lower_500'],
-        [BRAND, 'price_greater_1000'],
-        [BRAND, undefined],
-      ])
-      // The brand picked by the visitor is not sent, only the field name.
-      expect(JSON.stringify(filterEvents())).not.toContain('LG')
-    } finally {
-      plausibleConfig.enabled = previous.enabled
-      if (previous.tracker) {
-        Object.defineProperty(nuxtApp, '$plausible', previous.tracker)
-      } else {
-        delete nuxtApp.$plausible
+        // The brand picked by the visitor is not sent, only the field name.
+        expect(JSON.stringify(filterEvents())).not.toContain('LG')
+      } finally {
+        plausibleConfig.enabled = previous.enabled
+        if (previous.tracker) {
+          Object.defineProperty(nuxtApp, '$plausible', previous.tracker)
+        } else {
+          delete nuxtApp.$plausible
+        }
       }
     }
-  })
+  )
 
   // GOU-4911: the real drawer of Vuetify, which closes on every route change by default.
   describe('panneau de filtres sur mobile', () => {

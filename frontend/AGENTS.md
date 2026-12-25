@@ -95,8 +95,8 @@
   Vuetify emits no `end` from the keyboard, and rounds to `step` a bound set by a bar or a link. Key presses are grouped
   into one filter (400 ms, Enter or loss of focus). The step comes from the baseline aggregation, as the bounds do.
 - "Affiner votre choix" column of the category pages (GOU-5128), behind `runtimeConfig.public.categoryRefineColumnEnabled`
-  (off by default, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true`; it goes away with the last lot of the category
-  redesign). On, `CategoryFiltersSidebar` renders `components/category/refine/CategoryRefineColumn.vue` instead of
+  (on by default since GOU-5272, `NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=false` brings the former page back; it goes
+  away with the last lot of the category redesign). On, `CategoryFiltersSidebar` renders `components/category/refine/CategoryRefineColumn.vue` instead of
   `CategoryFiltersPanel`, on desktop and in the mobile drawer; `CategoryFastFilters` and the size guide link are not
   rendered. `buildRefineColumn` (`app/utils/_category-refine.ts`, pure) turns `refineGroups` and the state of the page
   into choices: a sub-category is a bare `<a href>` on its category page and in the group of the page on a sub-category
@@ -105,7 +105,8 @@
   one without value, or already offered by a group, is not shown. The numbers (`useRefineCounts`, `POST
 /api/products/counts`) are asked by the browser while the column is on screen and the choices never wait for them. The
   collapsed state has its own cookie, whose name contains the former one: the Cloudflare rule reads both
-  (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on a second server, flag on.
+  (`docs/operations/html-edge-cache.md`). `tests/ci/category-refine-column.spec.ts` runs it on the main server; the
+  second one (`CI_FORMER_APP_PORT`, 4103) has the flag off, for the tests of the former page.
   The same flag reduces the banner of a category (GOU-5129) to its trail, its title and one plain sentence
   (`category.hero.comparison`): the server total of the category, which the filters never change, and the
   `comparisonCriteria` of its YAML; no chips. Its former text is the `fallback-text` of `CategoryHubEditorial`, shown
