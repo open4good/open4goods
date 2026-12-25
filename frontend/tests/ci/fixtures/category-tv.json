@@ -1,7 +1,7 @@
 {
   "$comment": "Recorded by `node tests/ci/record-front-api-fixtures.mjs` (run from frontend/); do not edit by hand.",
   "route": "/category/tv",
-  "source": "https://nudger.fr/api/categories/tv",
+  "source": "https://beta.nudger.fr/api/categories/tv",
   "body": {
     "id": "tv",
     "enabled": true,
@@ -19,8 +19,6 @@
     "verticalHomeUrl": "televiseurs",
     "verticalMetaTitle": "Comparatif téléviseurs : prix, consommation et Impact Score | Nudger",
     "verticalMetaDescription": "Comparez les téléviseurs par prix, consommation en watts et Impact Score noté sur 20 : trouvez le modèle le moins énergivore pour votre budget.",
-    "verticalMetaOpenGraphTitle": null,
-    "verticalMetaOpenGraphDescription": null,
     "breadCrumb": [
       {
         "title": "Appareils électroniques",
@@ -37,12 +35,13 @@
     ],
     "wikiPages": [],
     "guides": [
+      "combien-de-ports-hdmi-pour-une-tv",
       "meilleur-televiseur-caravane-camping-car",
-      "oled-qled-ou-led-quelle-dalle-de-tv-choisir"
+      "oled-qled-ou-led-quelle-dalle-de-tv-choisir",
+      "tv-60-hz-ou-120-hz-quelle-difference"
     ],
     "aiConfigs": {
       "override": false,
-      "rootPrompt": null,
       "prompts": []
     },
     "ecoFilters": [
@@ -60,6 +59,12 @@
       "COLOR"
     ],
     "matchingCategories": {
+      "Boulanger": [
+        "TV - IMAGE - SON>TELEVISEUR",
+        "TV - IMAGE - SON>TELEVISEUR>TV QLED | TV QLED",
+        "TV - IMAGE - SON>TELEVISEUR>TV OLED | TV OLED",
+        "TV - IMAGE - SON>TELEVISEUR>TV LED | TV LED"
+      ],
       "all": [],
       "Darty Pro - Cashback": [
         "TV, VIDEO, HOME CINEMA | TELEVISEUR"
@@ -126,13 +131,10 @@
         "TV & VIDEO & HOME CINEMA TELEVISEUR | APPAREILS ELECTRONIQUES > VIDEO > TELEVISEURS"
       ],
       "ManoMano FR": [
+        "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV AMBILIGHT",
         "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED",
         "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV OLED",
-        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV AMBILIGHT | TV AMBILIGHT",
-        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV QLED | TV QLED",
-        "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV QLED",
-        "426 | GENERAL HOUSEHOLD | ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED | TV LED",
-        "ELECTROMENAGER | ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV LED | TV LED"
+        "ELECTROMENAGER > TV, IMAGE, SON > TELEVISION > TV QLED"
       ],
       "E.Leclerc FR": [
         "HIGH-TECH | HIGH-TECH>TV - CINEMA>TELEVISEURS - TELEVISIONS - TV>TV TCL | TV - CINEMA | TELEVISEURS - TELEVISIONS - TV",
@@ -176,11 +178,20 @@
       ]
     },
     "excludingTokensFromCategoriesMatching": [
-      "CABLE",
-      "ACCESSOIRE",
+      "KABEL ",
       "PIECES DETACHEE",
+      "MOBEL",
       "MEUBLE",
       "QUINCAILLERIE",
+      "-KABEL",
+      "ZUBEHOR",
+      "CABLE",
+      "ACCESSOIRE",
+      "ERSATZTEIL",
+      "EISENWAREN",
+      "MOEBEL",
+      "ZUBEHOER",
+      "PC-MONITOR",
       "MONITEUR SEMI PRO",
       "AFFICHAGE DYNAMIQUE >",
       "AFFICHAGE COLLABORATIF >",
@@ -231,14 +242,18 @@
       "GAGGENAU": "Bosch"
     },
     "brandsExclusion": [
-      "INCONNU",
       "MANOMANO FR",
-      "NON COMMUNIQUE",
+      "TECHSALES",
       "GENERIQUE",
       "FNAC FR",
       "E.LECLERC FR",
-      "RUEDUCOMMERCE FR",
+      "SUPERMERCHANTPL",
       "CASTORAMA FR",
+      "SUPERMERCHANTEU",
+      "MULAN COSMETIC",
+      "INCONNU",
+      "NON COMMUNIQUE",
+      "RUEDUCOMMERCE FR",
       "CDISCOUNT FR"
     ],
     "resourcesConfig": {
@@ -255,8 +270,6 @@
         {
           "key": "CLASSE_ENERGY",
           "icon": "mdi-flash",
-          "unit": null,
-          "suffix": null,
           "name": "Classe énergétique",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [
@@ -266,8 +279,7 @@
             "icecat": [
               {
                 "featureId": 2705,
-                "name": "Energy efficiency class",
-                "unit": null
+                "name": "Energy efficiency class"
               }
             ],
             "eprel": [
@@ -329,11 +341,7 @@
                 "sigmaK": 2,
                 "fixedMin": 10,
                 "fixedMax": 100,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -345,17 +353,19 @@
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
-              "CLASSE ÉNERGÉTIQUE",
               "COOLINGENERGYCLASS",
-              "ENERGYCLASS",
+              "ENERGIEEFFIZIENZKLASSE",
               "COOLINGCHARACTERISTICS-ENERGYCLASS",
               "CLASSE ECO",
               "CLASSE ENERGÉTIQUE",
+              "CAVITIES[0]-ENERGYCLASS",
+              "ENERGY EFFICIENCY CLASS",
+              "CLASSE ÉNERGÉTIQUE",
+              "ENERGIEKLASSE",
+              "ENERGYCLASS",
               "CLASSE D'EFFICACITÉ ÉNERGÉTIQUE",
               "CLASSE D'EFFICACITE ENERGETIQUE",
-              "CAVITIES[0]-ENERGYCLASS",
-              "CLASSE_ENERGY",
-              "ENERGY EFFICIENCY CLASS"
+              "CLASSE_ENERGY"
             ]
           },
           "parser": {
@@ -363,7 +373,6 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "CLASSE",
@@ -384,8 +393,10 @@
               "F",
               "G"
             ],
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
             "A": 100,
@@ -407,8 +418,6 @@
         {
           "key": "REPAIRABILITY_INDEX",
           "icon": "mdi-tools",
-          "unit": null,
-          "suffix": null,
           "name": "Indice de réparabilité",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -442,13 +451,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -472,14 +475,14 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "/10"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -487,8 +490,6 @@
         {
           "key": "YEAR",
           "icon": "mdi-calendar",
-          "unit": null,
-          "suffix": null,
           "name": "Année de mise en service",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -500,14 +501,10 @@
             "empty": true
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
@@ -526,12 +523,14 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 1990,
+            "maxValue": 2100,
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -539,8 +538,6 @@
         {
           "key": "HDMI_PORTS_QUANTITY",
           "icon": "mdi-sitemap",
-          "unit": null,
-          "suffix": null,
           "name": "Quantité de ports HDMI",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [
@@ -549,9 +546,7 @@
           "referentials": {
             "icecat": [
               {
-                "featureId": 3566,
-                "name": null,
-                "unit": null
+                "featureId": 3566
               }
             ],
             "eprel": [],
@@ -560,21 +555,18 @@
             "empty": false
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
               "QUANTITE DE PORTS HDMI",
               "QTE DE PORTS HDMI",
-              "HDMI_PORTS_QUANTITY"
+              "HDMI_PORTS_QUANTITY",
+              "ANZAHL HDMI-ANSCHLÜSSE"
             ]
           },
           "parser": {
@@ -582,12 +574,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -595,8 +587,6 @@
         {
           "key": "COLOR",
           "icon": "mdi-water",
-          "unit": null,
-          "suffix": null,
           "name": "Couleur",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [],
@@ -613,14 +603,10 @@
             "empty": false
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
@@ -640,7 +626,6 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
             "tokenMatch": [
@@ -702,88 +687,74 @@
               "ARGENTÉE",
               "DORÉE"
             ],
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "BLACK": "NOIR",
-            "WHITE": "BLANC",
-            "RED": "ROUGE",
-            "BLUE": "BLEU",
-            "GREEN": "VERT",
-            "YELLOW": "JAUNE",
-            "PINK": "ROSE",
-            "PURPLE": "VIOLET",
-            "BROWN": "MARRON",
-            "GRAY": "GRIS",
-            "GREY": "GRIS",
-            "SILVER": "ARGENT",
-            "GOLD": "OR",
-            "MULTICOULEUR": "MULTICOLORE",
-            "MULTICOLOR": "MULTICOLORE",
-            "MULTI-COLOR": "MULTICOLORE",
-            "SCHWARZ": "NOIR",
-            "BLAU": "BLEU",
-            "GRAU": "GRIS",
-            "WEISS": "BLANC",
-            "GRÜN": "VERT",
-            "BRAUN": "MARRON",
-            "ROT": "ROUGE",
-            "BUNT": "MULTICOLORE",
-            "ANTHRACITE": "GRIS",
-            "BORDEAUX": "ROUGE",
-            "NAVY": "BLEU",
-            "NAVAL": "BLEU",
-            "MARINE": "BLEU",
+            "GRAY": "GREY",
+            "MULTICOULEUR": "MULTICOLOR",
+            "MULTI-COLOR": "MULTICOLOR",
+            "SCHWARZ": "BLACK",
+            "BLAU": "BLUE",
+            "GRAU": "GREY",
+            "WEISS": "WHITE",
+            "GRÜN": "GREEN",
+            "BRAUN": "BROWN",
+            "ROT": "RED",
+            "BUNT": "MULTICOLOR",
+            "ANTHRACITE": "GREY",
+            "BORDEAUX": "RED",
+            "NAVY": "BLUE",
+            "NAVAL": "BLUE",
+            "MARINE": "BLUE",
             "TAUPE": "BEIGE",
-            "DORÉ": "OR",
+            "DORÉ": "GOLD",
             "ECRU": "BEIGE",
             "ÉCRU": "BEIGE",
-            "BRUN": "MARRON",
+            "BRUN": "BROWN",
             "CRÈME": "BEIGE",
-            "TURQUOISE": "BLEU",
-            "BRONZE": "OR",
-            "CAMEL": "MARRON",
-            "KAKI": "VERT",
-            "OLIVE": "VERT",
-            "CYAN": "BLEU",
-            "MAGENTA": "ROSE",
-            "BOIS": "MARRON",
-            "CARBONE": "NOIR",
+            "TURQUOISE": "BLUE",
+            "BRONZE": "GOLD",
+            "CAMEL": "BROWN",
+            "KAKI": "GREEN",
+            "OLIVE": "GREEN",
+            "CYAN": "BLUE",
+            "MAGENTA": "PINK",
+            "BOIS": "BROWN",
+            "CARBONE": "BLACK",
             "SABLE": "BEIGE",
-            "TITANIUM": "GRIS",
-            "KRAFT": "MARRON",
-            "NOIRE": "NOIR",
-            "BLANCHE": "BLANC",
-            "GRISE": "GRIS",
-            "VERTE": "VERT",
-            "BLEUE": "BLEU",
-            "VIOLETTE": "VIOLET",
-            "ARGENTÉ": "ARGENT",
-            "ARGENTÉE": "ARGENT",
-            "DORÉE": "OR",
-            "NOIR": "NOIR",
-            "BLANC": "BLANC",
-            "ROUGE": "ROUGE",
-            "BLEU": "BLEU",
-            "VERT": "VERT",
-            "JAUNE": "JAUNE",
-            "ROSE": "ROSE",
-            "VIOLET": "VIOLET",
-            "MARRON": "MARRON",
-            "GRIS": "GRIS",
-            "ARGENT": "ARGENT",
-            "OR": "OR",
-            "BEIGE": "BEIGE",
-            "MULTICOLORE": "MULTICOLORE",
-            "TRANSPARENT": "TRANSPARENT"
+            "TITANIUM": "GREY",
+            "KRAFT": "BROWN",
+            "NOIRE": "BLACK",
+            "BLANCHE": "WHITE",
+            "GRISE": "GREY",
+            "VERTE": "GREEN",
+            "BLEUE": "BLUE",
+            "VIOLETTE": "PURPLE",
+            "ARGENTÉ": "SILVER",
+            "ARGENTÉE": "SILVER",
+            "DORÉE": "GOLD",
+            "NOIR": "BLACK",
+            "BLANC": "WHITE",
+            "ROUGE": "RED",
+            "BLEU": "BLUE",
+            "VERT": "GREEN",
+            "JAUNE": "YELLOW",
+            "ROSE": "PINK",
+            "VIOLET": "PURPLE",
+            "MARRON": "BROWN",
+            "GRIS": "GREY",
+            "ARGENT": "SILVER",
+            "OR": "GOLD",
+            "MULTICOLORE": "MULTICOLOR"
           }
         },
         {
           "key": "WEIGHT",
           "icon": "mdi-weight",
-          "unit": null,
           "suffix": "kg",
           "name": "Poids",
           "filteringType": "NUMERIC",
@@ -794,14 +765,10 @@
           "referentials": {
             "icecat": [
               {
-                "featureId": 94,
-                "name": null,
-                "unit": null
+                "featureId": 94
               },
               {
-                "featureId": 33015,
-                "name": null,
-                "unit": null
+                "featureId": 33015
               }
             ],
             "eprel": [],
@@ -829,13 +796,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -848,6 +809,7 @@
           "synonyms": {
             "all": [
               "POIDS",
+              "GEWICHT",
               "WEIGHT"
             ]
           },
@@ -859,9 +821,10 @@
             "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.WeightParser",
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -869,7 +832,6 @@
         {
           "key": "USAGE_COST_YEAR",
           "icon": "mdi-currency-eur",
-          "unit": null,
           "suffix": "€ / an",
           "name": "Coût d'usage annuel",
           "filteringType": "NUMERIC",
@@ -882,14 +844,10 @@
             "empty": true
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "LOWER",
           "impactBetterIs": "LOWER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {},
@@ -898,12 +856,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -911,7 +869,6 @@
         {
           "key": "POWER_CONSUMPTION_TYPICAL",
           "icon": "mdi-power-plug",
-          "unit": null,
           "suffix": "W",
           "name": "Consommation électrique (typique/max)",
           "filteringType": "NUMERIC",
@@ -922,14 +879,10 @@
           "referentials": {
             "icecat": [
               {
-                "featureId": 445,
-                "name": null,
-                "unit": null
+                "featureId": 445
               },
               {
-                "featureId": 9137,
-                "name": null,
-                "unit": null
+                "featureId": 9137
               }
             ],
             "eprel": [],
@@ -958,13 +911,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -989,7 +936,6 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "W",
@@ -997,9 +943,13 @@
               "KWH/H",
               "KWH"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {
+              "COOLINGCHARACTERISTICS-HOURLYELECTRICITYCONSUMPTION": "kWh/h",
+              "HOURLY ELECTRICITY CONSUMPTION": "kWh/h"
+            },
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1007,7 +957,6 @@
         {
           "key": "POWER_CONSUMPTION_OFF",
           "icon": "mdi-power-plug-off",
-          "unit": null,
           "suffix": "W",
           "name": "Consommation électrique (arrêt/veille)",
           "filteringType": "NUMERIC",
@@ -1018,21 +967,15 @@
           "referentials": {
             "icecat": [
               {
-                "featureId": 2034,
-                "name": null,
-                "unit": null
+                "featureId": 2034
               },
               {
-                "featureId": 2036,
-                "name": null,
-                "unit": null
+                "featureId": 2036
               }
             ],
             "eprel": [
               {
-                "featureName": "powerOffMode",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerOffMode"
               }
             ],
             "etim": [],
@@ -1060,13 +1003,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1089,14 +1026,14 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "W"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1104,8 +1041,6 @@
         {
           "key": "FEATURES",
           "icon": "mdi-format-list-bulleted",
-          "unit": null,
-          "suffix": null,
           "name": "Fonctionnalités",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [],
@@ -1117,14 +1052,10 @@
             "empty": true
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {},
@@ -1133,12 +1064,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1146,8 +1077,6 @@
         {
           "key": "BRAND_CDP_SCORING",
           "icon": "mdi-leaf",
-          "unit": null,
-          "suffix": null,
           "name": "Score climat CDP de la marque",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -1175,13 +1104,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1202,12 +1125,12 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1215,8 +1138,6 @@
         {
           "key": "BRAND_BCORP_SCORING",
           "icon": "mdi-certificate",
-          "unit": null,
-          "suffix": null,
           "name": "Score B Corp de la marque",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -1244,13 +1165,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1271,12 +1186,12 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1284,8 +1199,6 @@
         {
           "key": "DATA_QUALITY",
           "icon": "mdi-database-sync",
-          "unit": null,
-          "suffix": null,
           "name": "Qualité de la donnée",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -1315,13 +1228,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1341,12 +1248,12 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1354,7 +1261,6 @@
         {
           "key": "WARRANTY",
           "icon": "mdi-shield-check",
-          "unit": null,
           "suffix": "an(s)",
           "name": "Durée de garantie",
           "filteringType": "NUMERIC",
@@ -1363,9 +1269,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "minGuaranteedGuarantee",
-                "productGroup": null,
-                "name": null
+                "featureName": "minGuaranteedGuarantee"
               }
             ],
             "etim": [],
@@ -1399,13 +1303,7 @@
               "method": "SIGMA",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1431,9 +1329,10 @@
             "clazz": "org.open4goods.api.services.aggregation.services.realtime.parser.WarrantyParser",
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1441,8 +1340,6 @@
         {
           "key": "ESG",
           "icon": "mdi-scale-balance",
-          "unit": null,
-          "suffix": null,
           "name": "Score ESG",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [],
@@ -1470,13 +1367,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1492,12 +1383,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1505,7 +1396,6 @@
         {
           "key": "MINAVAILABILITYSPAREPARTSYEARS",
           "icon": "mdi-tools",
-          "unit": null,
           "suffix": "an(s)",
           "name": "Disponibilité des pièces détachées",
           "filteringType": "NUMERIC",
@@ -1514,9 +1404,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "minAvailabilitySparePartsYears",
-                "productGroup": null,
-                "name": null
+                "featureName": "minAvailabilitySparePartsYears"
               }
             ],
             "etim": [],
@@ -1545,13 +1433,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1572,12 +1454,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1585,7 +1467,6 @@
         {
           "key": "MINGUARANTEEDSUPPORTYEARS",
           "icon": "mdi-lifebuoy",
-          "unit": null,
           "suffix": "an(s)",
           "name": "Durée garantie du support",
           "filteringType": "NUMERIC",
@@ -1594,9 +1475,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "minGuaranteedSupportYears",
-                "productGroup": null,
-                "name": null
+                "featureName": "minGuaranteedSupportYears"
               }
             ],
             "etim": [],
@@ -1625,13 +1504,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1651,12 +1524,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1664,7 +1537,6 @@
         {
           "key": "MINAVAILABILITYSOFTWAREUPDATESYEARS",
           "icon": "mdi-update",
-          "unit": null,
           "suffix": "an(s)",
           "name": "Disponibilité des mises à jour logicielles",
           "filteringType": "NUMERIC",
@@ -1673,9 +1545,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "minAvailabilitySoftwareUpdatesYears",
-                "productGroup": null,
-                "name": null
+                "featureName": "minAvailabilitySoftwareUpdatesYears"
               }
             ],
             "etim": [],
@@ -1704,13 +1574,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1734,12 +1598,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1747,8 +1611,6 @@
         {
           "key": "DURABILITY_INDEX",
           "icon": "mdi-shield-check",
-          "unit": null,
-          "suffix": null,
           "name": "Indice de durabilité",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -1778,11 +1640,7 @@
                 "sigmaK": 2,
                 "fixedMin": 0,
                 "fixedMax": 10,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1809,16 +1667,106 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "/10",
               "/ 10",
               "SUR 10"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DURABILITY_INDEX_REPAIRABILITY",
+          "icon": "mdi-tools",
+          "suffix": "/10",
+          "name": "Indice de durabilité : réparabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DURABILITY_INDEX_REPAIRABILITY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10",
+              "/ 10",
+              "SUR 10"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
+          },
+          "numericMapping": {},
+          "mappings": {}
+        },
+        {
+          "key": "DURABILITY_INDEX_RELIABILITY",
+          "icon": "mdi-shield-check",
+          "suffix": "/10",
+          "name": "Indice de durabilité : fiabilité",
+          "filteringType": "NUMERIC",
+          "icecatFeaturesIds": [],
+          "referentials": {
+            "icecat": [],
+            "eprel": [],
+            "etim": [],
+            "wikidata": [],
+            "empty": true
+          },
+          "asScore": false,
+          "participateInScores": [],
+          "participateInACV": [],
+          "userBetterIs": "GREATER",
+          "impactBetterIs": "GREATER",
+          "attributeValuesOrdering": "COUNT",
+          "attributeValuesReverseOrder": false,
+          "synonyms": {
+            "all": [
+              "DURABILITY_INDEX_RELIABILITY"
+            ]
+          },
+          "parser": {
+            "normalize": true,
+            "trim": true,
+            "lowerCase": false,
+            "upperCase": true,
+            "removeParenthesis": false,
+            "deleteTokens": [
+              "/10",
+              "/ 10",
+              "SUR 10"
+            ],
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1826,8 +1774,6 @@
         {
           "key": "REPAIRABILITY_OR_DURABILITY_INDEX",
           "icon": "mdi-tools",
-          "unit": null,
-          "suffix": null,
           "name": "Indice de réparabilité ou de durabilité (note officielle sur 10)",
           "filteringType": "NUMERIC",
           "icecatFeaturesIds": [],
@@ -1863,11 +1809,7 @@
                 "sigmaK": 2,
                 "fixedMin": 0,
                 "fixedMax": 10,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1883,12 +1825,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -1896,7 +1838,6 @@
         {
           "key": "DIAGONALE_POUCES",
           "icon": "mdi-arrow-top-right-bottom-left",
-          "unit": null,
           "suffix": "\"",
           "name": "Diagonale (en pouces)",
           "filteringType": "NUMERIC",
@@ -1906,9 +1847,7 @@
           "referentials": {
             "icecat": [
               {
-                "featureId": 944,
-                "name": null,
-                "unit": null
+                "featureId": 944
               }
             ],
             "eprel": [
@@ -1950,13 +1889,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -1982,12 +1915,17 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "minValue": 1,
+            "maxValue": 120,
+            "unitFactors": {
+              "cm": 0.3937007874,
+              "mm": 0.03937007874
+            }
           },
           "numericMapping": {},
           "mappings": {}
@@ -1995,8 +1933,6 @@
         {
           "key": "DISPLAY_TECHNOLOGY",
           "icon": "mdi-television",
-          "unit": null,
-          "suffix": null,
           "name": "Technologie d'affichage",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [
@@ -2006,8 +1942,7 @@
             "icecat": [
               {
                 "featureId": 9713,
-                "name": "Display technology",
-                "unit": null
+                "name": "Display technology"
               }
             ],
             "eprel": [
@@ -2027,14 +1962,10 @@
             "empty": false
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
@@ -2051,7 +1982,6 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "TV",
@@ -2070,10 +2000,15 @@
               "NANOCELL",
               "PLASMA",
               "LCD",
-              "LED"
+              "LED",
+              "QD_OLED",
+              "NEO_QLED",
+              "MINI_LED"
             ],
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
@@ -2083,13 +2018,15 @@
             "DLED": "LED",
             "ULED": "LED",
             "CRYSTAL": "LED",
-            "IPS": "LCD"
+            "IPS": "LCD",
+            "QD-OLED": "QD_OLED",
+            "NEO QLED": "NEO_QLED",
+            "MINI LED": "MINI_LED"
           }
         },
         {
           "key": "FREQUENCY_RATE",
           "icon": "mdi-refresh-auto",
-          "unit": null,
           "suffix": "Hz",
           "name": "Taux de rafraîchissement",
           "filteringType": "NUMERIC",
@@ -2098,9 +2035,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "frequencyRate",
-                "productGroup": null,
-                "name": null
+                "featureName": "frequencyRate"
               }
             ],
             "etim": [],
@@ -2108,22 +2043,20 @@
             "empty": false
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
             "all": [
               "FREQUENCYRATE",
+              "BILDWIEDERHOLFREQUENZ",
               "FREQUENCE",
               "TAUX DE RAFRAÎCHISSEMENT",
               "TAUX DE RAFRAICHISSEMENT",
+              "BILDWIEDERHOLRATE",
               "FRÉQUENCE"
             ]
           },
@@ -2132,12 +2065,12 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": true,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2145,8 +2078,6 @@
         {
           "key": "VOICE_AVAILABLE",
           "icon": "mdi-microphone",
-          "unit": null,
-          "suffix": null,
           "name": "Commande vocale disponible",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [],
@@ -2154,9 +2085,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "voiceAvailable",
-                "productGroup": null,
-                "name": null
+                "featureName": "voiceAvailable"
               }
             ],
             "etim": [],
@@ -2164,14 +2093,10 @@
             "empty": false
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
@@ -2184,28 +2109,26 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": true,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "TRUE": "OUI",
-            "FALSE": "NON",
-            "Y": "OUI",
-            "N": "NON",
-            "YES": "OUI",
-            "NO": "NON"
+            "TRUE": "YES",
+            "FALSE": "NO",
+            "Y": "YES",
+            "N": "NO",
+            "OUI": "YES",
+            "NON": "NO"
           }
         },
         {
           "key": "AUTO_BRIGHTNESS_CONTROL_AVAILABLE",
           "icon": "mdi-brightness-auto",
-          "unit": null,
-          "suffix": null,
           "name": "Contrôle automatique de la luminosité",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [
@@ -2215,8 +2138,7 @@
             "icecat": [
               {
                 "featureId": 8075,
-                "name": "Automatic brightness control",
-                "unit": null
+                "name": "Automatic brightness control"
               }
             ],
             "eprel": [
@@ -2231,14 +2153,10 @@
             "empty": false
           },
           "asScore": false,
-          "scoreTitle": null,
-          "scoreDescription": null,
-          "scoreUtility": null,
           "participateInScores": [],
           "participateInACV": [],
           "userBetterIs": "GREATER",
           "impactBetterIs": "GREATER",
-          "scoring": null,
           "attributeValuesOrdering": "COUNT",
           "attributeValuesReverseOrder": false,
           "synonyms": {
@@ -2254,27 +2172,26 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": true,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {
-            "TRUE": "OUI",
-            "FALSE": "NON",
-            "Y": "OUI",
-            "N": "NON",
-            "YES": "OUI",
-            "NO": "NON"
+            "TRUE": "YES",
+            "FALSE": "NO",
+            "Y": "YES",
+            "N": "NO",
+            "OUI": "YES",
+            "NON": "NO"
           }
         },
         {
           "key": "POWER_CONSUMPTION_STANDBY",
           "icon": "mdi-power-standby",
-          "unit": null,
           "suffix": "W",
           "name": "Consommation en veille",
           "filteringType": "NUMERIC",
@@ -2283,14 +2200,10 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "powerStandby",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerStandby"
               },
               {
-                "featureName": "powerStandbyMode",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerStandbyMode"
               }
             ],
             "etim": [],
@@ -2318,13 +2231,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2345,14 +2252,14 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": true,
             "deleteTokens": [
               "W"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2360,7 +2267,6 @@
         {
           "key": "POWER_CONSUMPTION_STANDBY_NETWORKD",
           "icon": "mdi-power-plug-off",
-          "unit": null,
           "suffix": "W",
           "name": "Consommation électrique (arrêt/veille/réseau)",
           "filteringType": "NUMERIC",
@@ -2369,14 +2275,10 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "powerStandbyNetworked",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerStandbyNetworked"
               },
               {
-                "featureName": "powerNetworkStandby",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerNetworkStandby"
               }
             ],
             "etim": [],
@@ -2404,13 +2306,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2430,14 +2326,14 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "W"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2445,7 +2341,6 @@
         {
           "key": "POWER_CONSUMPTION_SDR",
           "icon": "mdi-power-plug-off",
-          "unit": null,
           "suffix": "W",
           "name": "Consommation électrique (basse définition)",
           "filteringType": "NUMERIC",
@@ -2454,9 +2349,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "powerOnModeSDR",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerOnModeSDR"
               }
             ],
             "etim": [],
@@ -2484,13 +2377,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2510,14 +2397,14 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "W"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2525,7 +2412,6 @@
         {
           "key": "POWER_DENSITY_SDR",
           "icon": "mdi-power-plug-off",
-          "unit": null,
           "suffix": "W/dm²",
           "name": "Consommation électrique par surface d'écran (SDR)",
           "filteringType": "NUMERIC",
@@ -2558,13 +2444,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2580,12 +2460,12 @@
             "trim": false,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2593,7 +2473,6 @@
         {
           "key": "POWER_CONSUMPTION_HDR",
           "icon": "mdi-power-plug-off",
-          "unit": null,
           "suffix": "W",
           "name": "Consommation électrique (haute définition)",
           "filteringType": "NUMERIC",
@@ -2602,9 +2481,7 @@
             "icecat": [],
             "eprel": [
               {
-                "featureName": "powerOnModeHDR",
-                "productGroup": null,
-                "name": null
+                "featureName": "powerOnModeHDR"
               }
             ],
             "etim": [],
@@ -2632,13 +2509,7 @@
               "method": "MINMAX_OBSERVED",
               "params": {
                 "sigmaK": 2,
-                "fixedMin": null,
-                "fixedMax": null,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2658,14 +2529,14 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "W"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {},
           "mappings": {}
@@ -2673,8 +2544,6 @@
         {
           "key": "CLASSE_ENERGY_HDR",
           "icon": "mdi-flash",
-          "unit": null,
-          "suffix": null,
           "name": "Classe énergétique (HDR)",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [
@@ -2684,8 +2553,7 @@
             "icecat": [
               {
                 "featureId": 42857,
-                "name": "Energy efficiency class (HDR)",
-                "unit": null
+                "name": "Energy efficiency class (HDR)"
               }
             ],
             "eprel": [
@@ -2722,11 +2590,7 @@
                 "sigmaK": 2,
                 "fixedMin": 10,
                 "fixedMax": 100,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2750,7 +2614,6 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "CLASSE",
@@ -2758,9 +2621,10 @@
               "NOT AVAILABLE",
               "NA"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
             "A": 100,
@@ -2776,8 +2640,6 @@
         {
           "key": "CLASSE_ENERGY_SDR",
           "icon": "mdi-flash",
-          "unit": null,
-          "suffix": null,
           "name": "Classe énergétique (SDR)",
           "filteringType": "TEXT",
           "icecatFeaturesIds": [
@@ -2787,8 +2649,7 @@
             "icecat": [
               {
                 "featureId": 42856,
-                "name": "Energy efficiency class (SDR)",
-                "unit": null
+                "name": "Energy efficiency class (SDR)"
               }
             ],
             "eprel": [
@@ -2825,11 +2686,7 @@
                 "sigmaK": 2,
                 "fixedMin": 10,
                 "fixedMax": 100,
-                "quantileLow": null,
-                "quantileHigh": null,
                 "mapping": {},
-                "constantValue": null,
-                "threshold": null,
                 "greaterIsPass": true
               }
             },
@@ -2853,16 +2710,16 @@
             "trim": true,
             "lowerCase": false,
             "upperCase": true,
-            "clazz": null,
             "removeParenthesis": false,
             "deleteTokens": [
               "CLASSE",
               "(ÉCHELLE A++ À E)",
               "NOT AVAILABLE"
             ],
-            "tokenMatch": null,
-            "dimension": null,
-            "defaultUnitHint": null
+            "unitlessHints": [],
+            "sourceUnits": {},
+            "flagValues": {},
+            "unitFactors": {}
           },
           "numericMapping": {
             "A": 100,
@@ -2877,8 +2734,8 @@
         }
       ],
       "featuredValues": [
-        "OUI",
         "YES",
+        "OUI",
         "Y"
       ]
     },
@@ -2886,7 +2743,6 @@
       {
         "key": "DIAGONALE_POUCES",
         "icon": "mdi-arrow-top-right-bottom-left",
-        "unit": null,
         "suffix": "\"",
         "name": "Diagonale (en pouces)",
         "filteringType": "NUMERIC",
@@ -2896,9 +2752,7 @@
         "referentials": {
           "icecat": [
             {
-              "featureId": 944,
-              "name": null,
-              "unit": null
+              "featureId": 944
             }
           ],
           "eprel": [
@@ -2940,13 +2794,7 @@
             "method": "MINMAX_OBSERVED",
             "params": {
               "sigmaK": 2,
-              "fixedMin": null,
-              "fixedMax": null,
-              "quantileLow": null,
-              "quantileHigh": null,
               "mapping": {},
-              "constantValue": null,
-              "threshold": null,
               "greaterIsPass": true
             }
           },
@@ -2972,12 +2820,17 @@
           "trim": false,
           "lowerCase": false,
           "upperCase": true,
-          "clazz": null,
           "removeParenthesis": false,
           "deleteTokens": [],
-          "tokenMatch": null,
-          "dimension": null,
-          "defaultUnitHint": null
+          "unitlessHints": [],
+          "sourceUnits": {},
+          "flagValues": {},
+          "minValue": 1,
+          "maxValue": 120,
+          "unitFactors": {
+            "cm": 0.3937007874,
+            "mm": 0.03937007874
+          }
         },
         "numericMapping": {},
         "mappings": {}
@@ -2985,8 +2838,6 @@
       {
         "key": "DISPLAY_TECHNOLOGY",
         "icon": "mdi-television",
-        "unit": null,
-        "suffix": null,
         "name": "Technologie d'affichage",
         "filteringType": "TEXT",
         "icecatFeaturesIds": [
@@ -2996,8 +2847,7 @@
           "icecat": [
             {
               "featureId": 9713,
-              "name": "Display technology",
-              "unit": null
+              "name": "Display technology"
             }
           ],
           "eprel": [
@@ -3017,14 +2867,10 @@
           "empty": false
         },
         "asScore": false,
-        "scoreTitle": null,
-        "scoreDescription": null,
-        "scoreUtility": null,
         "participateInScores": [],
         "participateInACV": [],
         "userBetterIs": "GREATER",
         "impactBetterIs": "GREATER",
-        "scoring": null,
         "attributeValuesOrdering": "COUNT",
         "attributeValuesReverseOrder": false,
         "synonyms": {
@@ -3041,7 +2887,6 @@
           "trim": true,
           "lowerCase": false,
           "upperCase": true,
-          "clazz": null,
           "removeParenthesis": false,
           "deleteTokens": [
             "TV",
@@ -3060,10 +2905,15 @@
             "NANOCELL",
             "PLASMA",
             "LCD",
-            "LED"
+            "LED",
+            "QD_OLED",
+            "NEO_QLED",
+            "MINI_LED"
           ],
-          "dimension": null,
-          "defaultUnitHint": null
+          "unitlessHints": [],
+          "sourceUnits": {},
+          "flagValues": {},
+          "unitFactors": {}
         },
         "numericMapping": {},
         "mappings": {
@@ -3073,7 +2923,10 @@
           "DLED": "LED",
           "ULED": "LED",
           "CRYSTAL": "LED",
-          "IPS": "LCD"
+          "IPS": "LCD",
+          "QD-OLED": "QD_OLED",
+          "NEO QLED": "NEO_QLED",
+          "MINI LED": "MINI_LED"
         }
       }
     ],
@@ -3099,24 +2952,41 @@
     ],
     "impactScoreConfig": {
       "criteriasPonderation": {
-        "MINAVAILABILITYSPAREPARTSYEARS": 0.08,
-        "POWER_CONSUMPTION_HDR": 0.08,
-        "MINAVAILABILITYSOFTWAREUPDATESYEARS": 0.07,
-        "DATA_QUALITY": 0.13,
-        "MINGUARANTEEDSUPPORTYEARS": 0.05,
-        "POWER_CONSUMPTION_OFF": 0.03,
-        "CLASSE_ENERGY_SDR": 0.06,
-        "WARRANTY": 0.07,
-        "POWER_CONSUMPTION_STANDBY_NETWORKD": 0.05,
-        "REPAIRABILITY_INDEX": 0.14,
-        "CLASSE_ENERGY_HDR": 0.04,
-        "DIAGONALE_POUCES": 0.04,
-        "POWER_CONSUMPTION_SDR": 0.16
+        "MINAVAILABILITYSPAREPARTSYEARS": 0.091566225,
+        "MINAVAILABILITYSOFTWAREUPDATESYEARS": 0.080120435,
+        "MINGUARANTEEDSUPPORTYEARS": 0.05722895,
+        "POWER_CONSUMPTION_OFF": 0.03433737,
+        "CLASSE_ENERGY_SDR": 0.160240965,
+        "WARRANTY": 0.080120435,
+        "POWER_CONSUMPTION_STANDBY_NETWORKD": 0.05722895,
+        "REPAIRABILITY_OR_DURABILITY_INDEX": 0.160240965,
+        "CLASSE_ENERGY_HDR": 0.045783159999999996,
+        "POWER_DENSITY_SDR": 0.091566225,
+        "POWER_CONSUMPTION_SDR": 0.091566225,
+        "BRAND_RELIABILITY": 0.05
       },
-      "methodologyVersion": 1,
-      "minRealWeightCoverage": null,
-      "positionLabels": [],
-      "methodologyRevision": "0038e8fd",
+      "methodologyVersion": 2,
+      "minRealWeightCoverage": 0.5,
+      "minRealCriteriaCount": 2,
+      "positionLabels": [
+        {
+          "level": "excellent",
+          "minBetterThan": 0.9
+        },
+        {
+          "level": "good",
+          "minBetterThan": 0.5
+        },
+        {
+          "level": "fair",
+          "minBetterThan": 0.1
+        },
+        {
+          "level": "poor",
+          "minBetterThan": 0
+        }
+      ],
+      "methodologyRevision": "57ea7a28",
       "audit": {
         "whatItMeansForUsers": "Ce score sert à comparer des téléviseurs entre eux sur des leviers ACV \" les plus actionnables \" avec des données disponibles au point de vente (énergie, durabilité/réparabilité, transparence). Il ne remplace pas une ACV complète auditée, mais vise la différenciation relative (le \" meilleur vs pire \") pour guider le choix, ce qui est précisément l'intérêt pédagogique d'un affichage (différencier plutôt que donner une valeur absolue unique). [S5][S1]",
         "notAnAbsoluteFootprint": true,
@@ -3270,9 +3140,50 @@
             "url": "https://www.economie.gouv.fr/particuliers/mes-droits-conso/bien-consommer/tout-savoir-sur-lindice-de-durabilite"
           }
         ]
-      }
+      },
+      "brandCriteriaEnabled": true,
+      "brandCriteriasPonderation": {
+        "BRAND_RELIABILITY": 0.05
+      },
+      "brandCriteria": [
+        {
+          "criterion": "BRAND_RELIABILITY",
+          "source": "FNAC_DARTY_SERVICE_BAROMETER",
+          "edition": "2026",
+          "publishedAt": "2026-10-08",
+          "url": "https://www.darty.com/barometre-sav",
+          "weight": 0.05
+        }
+      ]
     },
     "subCategories": [
+      {
+        "id": "tv_120_hz",
+        "slug": "televiseur-120-hz",
+        "h1Title": "Téléviseurs 120 Hz",
+        "description": "Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "Des mouvements fluides",
+          "body": "Le 120 Hz convient au sport et aux consoles, avec un port HDMI 2.1 pour jouer à 120 images par seconde.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "120 Hz : qu'est-ce que ça change, et est-ce fait pour vous ?",
+          "shortText": "La fréquence est le nombre de fois par seconde où l'écran renouvelle l'image. Cette page ne liste que des modèles 120 Hz, pour comparer à fréquence égale.",
+          "longText": "À fréquence égale, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le 120 Hz se trouve surtout sur les grands écrans et coûte plus cher.\nUn doute sur la fréquence ? Lisez [TV 60 Hz ou 120 Hz : la différence se voit-elle ?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference)."
+        },
+        "metaTitle": "Téléviseurs 120 Hz : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 120 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 120 Hz",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 120 Hz avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.FREQUENCY_RATE.value",
+            "operator": "EQUALS",
+            "value": "120"
+          }
+        ]
+      },
       {
         "id": "tv_32_inches",
         "slug": "televiseur-32-pouces",
@@ -3292,14 +3203,11 @@
         "metaDescription": "Comparez les téléviseurs 32 pouces (81 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs 32 pouces",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 32 pouces (81 cm) avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.value",
             "operator": "EQUALS",
-            "value": "32",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "32"
           }
         ]
       },
@@ -3322,14 +3230,11 @@
         "metaDescription": "Comparez les téléviseurs 43 pouces (109 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs 43 pouces",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 43 pouces (109 cm) avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.value",
             "operator": "EQUALS",
-            "value": "43",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "43"
           }
         ]
       },
@@ -3352,14 +3257,11 @@
         "metaDescription": "Comparez les téléviseurs 50 pouces (127 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs 50 pouces",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 50 pouces (127 cm) avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.value",
             "operator": "EQUALS",
-            "value": "50",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "50"
           }
         ]
       },
@@ -3382,14 +3284,38 @@
         "metaDescription": "Comparez les téléviseurs 55 pouces (139 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs 55 pouces",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 55 pouces (139 cm) avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.value",
             "operator": "EQUALS",
-            "value": "55",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "55"
+          }
+        ]
+      },
+      {
+        "id": "tv_60_hz",
+        "slug": "televiseur-60-hz",
+        "h1Title": "Téléviseurs 60 Hz",
+        "description": "Comparez les téléviseurs 60 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "Suffisant pour la plupart des usages",
+          "body": "Le 60 Hz suffit pour le streaming, la télévision et les films. Les consoles y sont limitées à 60 images par seconde.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "60 Hz : qu'est-ce que ça change, et est-ce fait pour vous ?",
+          "shortText": "La fréquence est le nombre de fois par seconde où l'écran renouvelle l'image. Cette page ne liste que des modèles 60 Hz, pour comparer à fréquence égale.",
+          "longText": "À fréquence égale, comparez la taille, la consommation, la réparabilité et l'Impact Score. La plupart des modèles 60 Hz coûtent moins cher que les 120 Hz.\nUn doute sur la fréquence ? Lisez [TV 60 Hz ou 120 Hz : la différence se voit-elle ?](/televiseurs/tv-60-hz-ou-120-hz-quelle-difference)."
+        },
+        "metaTitle": "Téléviseurs 60 Hz : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs 60 Hz selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs 60 Hz",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 60 Hz avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.FREQUENCY_RATE.value",
+            "operator": "EQUALS",
+            "value": "60"
           }
         ]
       },
@@ -3412,14 +3338,11 @@
         "metaDescription": "Comparez les téléviseurs 65 pouces (165 cm) selon la dalle, la consommation et l'impact, et vérifiez si ce format convient à votre pièce.",
         "metaOpenGraphTitle": "Comparer les téléviseurs 65 pouces",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 65 pouces (165 cm) avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.value",
             "operator": "EQUALS",
-            "value": "65",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "65"
           }
         ]
       },
@@ -3442,14 +3365,65 @@
         "metaDescription": "Comparez les téléviseurs 75 pouces (190 cm) selon la dalle, la consommation, la fréquence et l'impact avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs 75 pouces",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs 75 pouces (190 cm) avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.value",
             "operator": "EQUALS",
-            "value": "75",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "75"
+          }
+        ]
+      },
+      {
+        "id": "tv_hdmi_3_ports",
+        "slug": "televiseur-3-ports-hdmi",
+        "h1Title": "Téléviseurs avec 3 ports HDMI",
+        "description": "Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "Box, console et barre de son",
+          "body": "3 ports HDMI couvrent une box, une console et une barre de son.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "3 ports HDMI : est-ce assez pour vous ?",
+          "shortText": "Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 3 ports, pour comparer à nombre de ports égal.",
+          "longText": "À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.\nUn doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv)."
+        },
+        "metaTitle": "Téléviseurs avec 3 ports HDMI : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs avec 3 ports HDMI selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs avec 3 ports HDMI",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs avec 3 ports HDMI avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.HDMI_PORTS_QUANTITY.value",
+            "operator": "EQUALS",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "tv_hdmi_4_ports_and_more",
+        "slug": "televiseur-4-ports-hdmi-et-plus",
+        "h1Title": "Téléviseurs avec 4 ports HDMI ou plus",
+        "description": "Comparez les téléviseurs avec 4 ports HDMI ou plus selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "heroBlock": {
+          "title": "De la place pour chaque appareil",
+          "body": "4 ports HDMI ou plus conviennent à une box, une console, une barre de son et un lecteur ou un PC.",
+          "mdiIcon": "mdi-television"
+        },
+        "readMore": {
+          "title": "4 ports HDMI ou plus : en avez-vous besoin ?",
+          "shortText": "Chaque appareil branché en permanence demande son propre port HDMI. Cette page ne liste que des téléviseurs à 4 ports ou plus, pour comparer à nombre de ports égal.",
+          "longText": "À nombre de ports égal, comparez la taille, la consommation, la réparabilité et l'Impact Score. Le nombre de ports n'indique ni la version HDMI ni le port eARC : vérifiez la fiche du constructeur.\nUn doute sur le nombre de ports ? Lisez [combien de ports HDMI faut-il sur une TV](/televiseurs/combien-de-ports-hdmi-pour-une-tv)."
+        },
+        "metaTitle": "Téléviseurs avec 4 ports HDMI ou plus : comparer | Nudger",
+        "metaDescription": "Comparez les téléviseurs avec 4 ports HDMI ou plus selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
+        "metaOpenGraphTitle": "Comparer les téléviseurs avec 4 ports HDMI ou plus",
+        "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs avec 4 ports HDMI ou plus avec les données utiles pour comparer.",
+        "activatedFilters": [
+          {
+            "field": "attributes.indexed.HDMI_PORTS_QUANTITY.numericValue",
+            "operator": "GREATER_THAN_OR_EQUAL",
+            "value": "4"
           }
         ]
       },
@@ -3472,14 +3446,11 @@
         "metaDescription": "Comparez les téléviseurs LED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs LED",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs LED avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
             "operator": "EQUALS",
-            "value": "LED",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "LED"
           }
         ]
       },
@@ -3502,14 +3473,11 @@
         "metaDescription": "Comparez les téléviseurs OLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs OLED",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs OLED avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
             "operator": "EQUALS",
-            "value": "OLED",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "OLED"
           }
         ]
       },
@@ -3532,14 +3500,11 @@
         "metaDescription": "Comparez les téléviseurs QLED selon la taille, la consommation, la réparabilité et l'Impact Score avant de choisir le bon modèle.",
         "metaOpenGraphTitle": "Comparer les téléviseurs QLED",
         "metaOpenGraphDescription": "Une sélection ciblée de téléviseurs QLED avec les données utiles pour comparer.",
-        "image": null,
         "activatedFilters": [
           {
             "field": "attributes.indexed.DISPLAY_TECHNOLOGY.value",
             "operator": "EQUALS",
-            "value": "QLED",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "QLED"
           }
         ]
       }
@@ -3552,7 +3517,6 @@
           {
             "field": "scores.ECOSCORE.ranking",
             "operator": "RANKING_PERCENTILE",
-            "value": null,
             "fromPercent": 0,
             "toPercent": 33
           }
@@ -3570,7 +3534,6 @@
           {
             "field": "scores.ECOSCORE.ranking",
             "operator": "RANKING_PERCENTILE",
-            "value": null,
             "fromPercent": 33,
             "toPercent": 67
           }
@@ -3588,7 +3551,6 @@
           {
             "field": "scores.ECOSCORE.ranking",
             "operator": "RANKING_PERCENTILE",
-            "value": null,
             "fromPercent": 67,
             "toPercent": 100
           }
@@ -3606,16 +3568,12 @@
           {
             "field": "price.minPrice.price",
             "operator": "LOWER_THAN",
-            "value": "500",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "500"
           },
           {
             "field": "price.minPrice.price",
             "operator": "GREATER_THAN",
-            "value": "0",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "0"
           }
         ],
         "image": "example-image.png",
@@ -3631,16 +3589,12 @@
           {
             "field": "price.minPrice.price",
             "operator": "GREATER_THAN_OR_EQUAL",
-            "value": "500",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "500"
           },
           {
             "field": "price.minPrice.price",
             "operator": "LOWER_THAN",
-            "value": "1000",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "1000"
           }
         ],
         "image": "example-image.png",
@@ -3656,9 +3610,7 @@
           {
             "field": "price.minPrice.price",
             "operator": "GREATER_THAN_OR_EQUAL",
-            "value": "1000",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "1000"
           }
         ],
         "image": "example-image.png",
@@ -3674,9 +3626,7 @@
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
             "operator": "LOWER_THAN",
-            "value": "32",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "32"
           }
         ],
         "image": "small-screen.png",
@@ -3692,16 +3642,12 @@
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
             "operator": "GREATER_THAN_OR_EQUAL",
-            "value": "32",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "32"
           },
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
             "operator": "LOWER_THAN",
-            "value": "55",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "55"
           }
         ],
         "image": "medium-screen.png",
@@ -3717,9 +3663,7 @@
           {
             "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
             "operator": "GREATER_THAN_OR_EQUAL",
-            "value": "55",
-            "fromPercent": null,
-            "toPercent": null
+            "value": "55"
           }
         ],
         "image": "large-screen.png",
@@ -3733,39 +3677,28 @@
       "scores": [
         {
           "scoreName": "ENERGY_CONSUMPTION",
-          "scoreMinValue": null,
           "fromPercent": 50,
-          "toPercent": null,
           "mdiIcon": "mdi-lightning-bolt",
-          "disabled": null,
           "title": "Consommation d'énergie",
           "description": "Consommation d'énergie la plus basse"
         },
         {
           "scoreName": "DURABILITY",
-          "scoreMinValue": null,
           "fromPercent": 50,
-          "toPercent": null,
           "mdiIcon": "mdi-archive-outline",
-          "disabled": null,
           "title": "Durabilité",
           "description": "Durabilité (indice et garanties)"
         },
         {
           "scoreName": "REPARABILITY",
-          "scoreMinValue": null,
           "fromPercent": 50,
-          "toPercent": null,
           "mdiIcon": "mdi-tools",
-          "disabled": null,
           "title": "Réparabilité",
           "description": "Produits réparables"
         },
         {
           "scoreName": "ESG",
-          "scoreMinValue": null,
           "fromPercent": 50,
-          "toPercent": null,
           "mdiIcon": "mdi-scale-balance",
           "disabled": true,
           "title": "Critères ESG",
@@ -3780,7 +3713,6 @@
             {
               "field": "scores.ECOSCORE.ranking",
               "operator": "RANKING_PERCENTILE",
-              "value": null,
               "fromPercent": 0,
               "toPercent": 33
             }
@@ -3798,7 +3730,6 @@
             {
               "field": "scores.ECOSCORE.ranking",
               "operator": "RANKING_PERCENTILE",
-              "value": null,
               "fromPercent": 33,
               "toPercent": 67
             }
@@ -3816,7 +3747,6 @@
             {
               "field": "scores.ECOSCORE.ranking",
               "operator": "RANKING_PERCENTILE",
-              "value": null,
               "fromPercent": 67,
               "toPercent": 100
             }
@@ -3834,16 +3764,12 @@
             {
               "field": "price.minPrice.price",
               "operator": "LOWER_THAN",
-              "value": "500",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "500"
             },
             {
               "field": "price.minPrice.price",
               "operator": "GREATER_THAN",
-              "value": "0",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "0"
             }
           ],
           "image": "example-image.png",
@@ -3859,16 +3785,12 @@
             {
               "field": "price.minPrice.price",
               "operator": "GREATER_THAN_OR_EQUAL",
-              "value": "500",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "500"
             },
             {
               "field": "price.minPrice.price",
               "operator": "LOWER_THAN",
-              "value": "1000",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "1000"
             }
           ],
           "image": "example-image.png",
@@ -3884,9 +3806,7 @@
             {
               "field": "price.minPrice.price",
               "operator": "GREATER_THAN_OR_EQUAL",
-              "value": "1000",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "1000"
             }
           ],
           "image": "example-image.png",
@@ -3902,9 +3822,7 @@
             {
               "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
               "operator": "LOWER_THAN",
-              "value": "32",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "32"
             }
           ],
           "image": "small-screen.png",
@@ -3920,16 +3838,12 @@
             {
               "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
               "operator": "GREATER_THAN_OR_EQUAL",
-              "value": "32",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "32"
             },
             {
               "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
               "operator": "LOWER_THAN",
-              "value": "55",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "55"
             }
           ],
           "image": "medium-screen.png",
@@ -3945,9 +3859,7 @@
             {
               "field": "attributes.indexed.DIAGONALE_POUCES.numericValue",
               "operator": "GREATER_THAN_OR_EQUAL",
-              "value": "55",
-              "fromPercent": null,
-              "toPercent": null
+              "value": "55"
             }
           ],
           "image": "large-screen.png",
@@ -3977,14 +3889,7 @@
       ]
     },
     "brandsSubset": {
-      "id": null,
-      "group": null,
-      "criterias": [],
-      "image": null,
-      "url": null,
-      "caption": null,
-      "title": null,
-      "description": null
+      "criterias": []
     },
     "barcodeConfig": {
       "qrCodeSize": 300,
@@ -3998,7 +3903,139 @@
       "descriptionsTruncationLength": 4000,
       "descriptionsTruncationSuffix": "..."
     },
-    "scoringAggregationConfig": null,
-    "featureGroups": []
+    "featureGroups": [],
+    "refineGroups": [
+      {
+        "id": "size",
+        "type": "options",
+        "title": "Taille d'écran",
+        "layout": "tiles",
+        "collapsed": false,
+        "helpLink": {
+          "label": "Quelle taille choisir ?",
+          "url": "/blog/quelle-taille-de-tv-choisir-pour-son-salon"
+        },
+        "options": [
+          {
+            "subCategory": "tv_32_inches",
+            "label": "32″",
+            "hint": "81 cm"
+          },
+          {
+            "subCategory": "tv_43_inches",
+            "label": "43″",
+            "hint": "109 cm"
+          },
+          {
+            "subCategory": "tv_50_inches",
+            "label": "50″",
+            "hint": "127 cm"
+          },
+          {
+            "subCategory": "tv_55_inches",
+            "label": "55″",
+            "hint": "139 cm"
+          },
+          {
+            "subCategory": "tv_65_inches",
+            "label": "65″",
+            "hint": "165 cm"
+          },
+          {
+            "subCategory": "tv_75_inches",
+            "label": "75″",
+            "hint": "190 cm"
+          }
+        ],
+        "other": {
+          "label": "Autre taille",
+          "field": "DIAGONALE_POUCES"
+        }
+      },
+      {
+        "id": "budget",
+        "type": "options",
+        "title": "Budget",
+        "layout": "tiles",
+        "collapsed": false,
+        "options": [
+          {
+            "subset": "price_lower_500",
+            "label": "< 500 €"
+          },
+          {
+            "subset": "price_500_1000",
+            "label": "500 à 1 000 €"
+          },
+          {
+            "subset": "price_greater_1000",
+            "label": "≥ 1 000 €"
+          }
+        ]
+      },
+      {
+        "id": "condition",
+        "type": "condition",
+        "title": "État",
+        "layout": "tiles",
+        "collapsed": false,
+        "options": []
+      },
+      {
+        "id": "impactscore",
+        "type": "options",
+        "title": "Impact Score",
+        "layout": "rows",
+        "collapsed": false,
+        "options": [
+          {
+            "subset": "impact_low",
+            "label": "Mieux classés",
+            "hint": "1er tiers"
+          },
+          {
+            "subset": "impact_medium",
+            "label": "Milieu",
+            "hint": "2e tiers"
+          },
+          {
+            "subset": "impact_high",
+            "label": "Moins bien classés",
+            "hint": "3e tiers"
+          }
+        ]
+      },
+      {
+        "id": "panel",
+        "type": "options",
+        "title": "Dalle",
+        "layout": "tiles",
+        "collapsed": false,
+        "options": [
+          {
+            "subCategory": "tv_led",
+            "label": "LED"
+          },
+          {
+            "subCategory": "tv_qled",
+            "label": "QLED"
+          },
+          {
+            "subCategory": "tv_oled",
+            "label": "OLED"
+          }
+        ],
+        "other": {
+          "label": "Autre dalle",
+          "field": "DISPLAY_TECHNOLOGY"
+        }
+      }
+    ],
+    "refineFilters": [
+      "BRAND",
+      "FREQUENCY_RATE",
+      "HDMI_PORTS_QUANTITY"
+    ],
+    "comparisonCriteria": "le prix, la consommation et l'Impact Score"
   }
 }

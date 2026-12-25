@@ -14,6 +14,7 @@
     >
       <v-btn
         v-if="showFiltersButton"
+        :id="FILTERS_DRAWER_BUTTON_ID"
         :class="breakpointClasses.mobileOnly"
         color="primary"
         variant="flat"
@@ -30,6 +31,19 @@
           inline
           class="ms-2"
         />
+      </v-btn>
+
+      <v-btn
+        v-if="showReopenButton"
+        :id="FILTERS_REOPEN_BUTTON_ID"
+        :class="breakpointClasses.desktopInlineFlex"
+        color="action-secondary"
+        variant="outlined"
+        prepend-icon="mdi-filter-variant"
+        data-testid="results-toolbar-reopen-filters"
+        @click="emit('reopen-filters')"
+      >
+        {{ t('category.products.openFilters') }}
       </v-btn>
 
       <CategoryResultsCount v-if="showResultsCount" :count="resultsCount" />
@@ -156,6 +170,10 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CategoryViewMode } from '~/utils/_category-filter-state'
 import CategoryResultsCount from '~/components/category/CategoryResultsCount.vue'
+import {
+  FILTERS_DRAWER_BUTTON_ID,
+  FILTERS_REOPEN_BUTTON_ID,
+} from '~~/shared/constants/category-filters'
 
 type SortItem = {
   title: string
@@ -196,6 +214,8 @@ const props = withDefaults(
     showViewToggle?: boolean
     showResultsCount?: boolean
     showFiltersButton?: boolean
+    /** Desktop button that brings the collapsed filters column back. */
+    showReopenButton?: boolean
     filtersCount?: number
     activeFiltersCount?: number
     loading?: boolean
@@ -206,6 +226,7 @@ const props = withDefaults(
     showViewToggle: true,
     showResultsCount: true,
     showFiltersButton: false,
+    showReopenButton: false,
     filtersCount: 0,
     activeFiltersCount: 0,
     loading: false,
@@ -214,6 +235,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'toggle-filters': []
+  'reopen-filters': []
   'update:sortField': [string | null]
   'update:sortOrder': ['asc' | 'desc']
   'update:viewMode': [CategoryViewMode]

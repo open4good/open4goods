@@ -6,7 +6,35 @@ import { defineConfig, devices } from '@playwright/test'
 // `*.test.ts` are Vitest tests.
 const STUB_PORT = Number(process.env.STUB_FRONT_API_PORT ?? 4107)
 const APP_PORT = Number(process.env.CI_APP_PORT ?? 4108)
+// Same build with the « Affiner votre choix » column on (GOU-5128), for category-refine-column.spec.ts. Removed with the flag.
+const REFINE_APP_PORT = Number(process.env.CI_REFINE_APP_PORT ?? 4103)
 const APP_URL = `http://127.0.0.1:${APP_PORT}`
+
+const appServer = (
+  port: number,
+  log: string,
+  env: Record<string, string> = {}
+) => ({
+  // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
+  command: `mkdir -p test-results && node .output/server/index.mjs > test-results/${log} 2>&1`,
+  url: `http://127.0.0.1:${port}/robots.txt`,
+  reuseExistingServer: false,
+  timeout: 60000,
+  env: {
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    NODE_ENV: 'production',
+    // Two workers, as the cluster preset forks one per CPU without it.
+    NITRO_CLUSTER_WORKERS: '2',
+    // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
+    NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
+    // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
+    NUXT_CATEGORY_HUBS_PREVIEW: 'true',
+    // Home page v2 (GOU-4982), whatever its default; lot 7c removes the switch.
+    NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
+    ...env,
+  },
+})
 
 export default defineConfig({
   testDir: 'tests/ci',
@@ -38,27 +66,10 @@ export default defineConfig({
       stdout: 'pipe',
       timeout: 30000,
     },
-    {
-      // The server log goes to the artifact: unstubbed routes (product grids) log long stacks.
-      command:
-        'mkdir -p test-results && node .output/server/index.mjs > test-results/ci-app-server.log 2>&1',
-      url: `${APP_URL}/robots.txt`,
-      reuseExistingServer: false,
-      timeout: 60000,
-      env: {
-        HOST: '127.0.0.1',
-        PORT: String(APP_PORT),
-        NODE_ENV: 'production',
-        // Two workers, as the cluster preset forks one per CPU without it.
-        NITRO_CLUSTER_WORKERS: '2',
-        // runtimeConfig.apiUrl is read from API_URL at build time; NUXT_API_URL overrides it at run time.
-        NUXT_API_URL: `http://127.0.0.1:${STUB_PORT}`,
-        // As on beta (GOU-4086). The hubs are published since GOU-4605: no preview notice is left to render.
-        NUXT_CATEGORY_HUBS_PREVIEW: 'true',
-        // Home page v2 (GOU-4982), whatever its default; lot 7c removes the switch.
-        NUXT_PUBLIC_HOME_V2_ENABLED: 'true',
-      },
-    },
+    appServer(APP_PORT, 'ci-app-server.log'),
+    appServer(REFINE_APP_PORT, 'ci-refine-app-server.log', {
+      NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED: 'true',
+    }),
   ],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],

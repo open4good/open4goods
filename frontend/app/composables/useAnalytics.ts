@@ -163,6 +163,8 @@ type FilterChangeContext = {
   filtersCount?: number
   filterFields?: string[]
   subsetIds?: string[]
+  /** Sub-category opened from the « Affiner votre choix » column. */
+  subCategoryId?: string | null
 }
 
 type SortUsageContext = {
@@ -448,6 +450,7 @@ export const useAnalytics = () => {
     filtersCount,
     filterFields,
     subsetIds,
+    subCategoryId,
   }: FilterChangeContext) => {
     trackEvent('category-filter-change', {
       props: {
@@ -458,6 +461,7 @@ export const useAnalytics = () => {
         filtersCount,
         filterFields: joinPropValues(filterFields),
         subsetIds: joinPropValues(subsetIds),
+        ...(subCategoryId ? { subCategoryId } : {}),
       },
     })
   }

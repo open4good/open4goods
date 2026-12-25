@@ -1,6 +1,8 @@
 import { createApp, eventHandler, setResponseHeader, toWebHandler } from 'h3'
 import { describe, expect, it } from 'vitest'
 
+import { resolveFiltersCollapsedCookieName } from '~~/shared/constants/category-filters'
+
 import {
   applyErrorCacheHeaders,
   applyHtmlCacheHeaders,
@@ -13,6 +15,7 @@ const settings = {
   sMaxAge: 600,
   staleWhileRevalidate: 3600,
   authCookieNames: ['access_token', 'refresh_token'],
+  filtersCollapsedCookieName: 'category-page-filters-collapsed',
 }
 
 const anonymous: HtmlCacheRequest = {
@@ -80,6 +83,28 @@ describe('resolveHtmlCacheHeaders', () => {
       ).toContain('public')
     }
   )
+
+  it('follows the cookie of the « Affiner votre choix » column when it is on', () => {
+    const refineSettings = {
+      ...settings,
+      filtersCollapsedCookieName: resolveFiltersCollapsedCookieName(true),
+    }
+    const cacheControl = (cookies: Record<string, string>) =>
+      resolveHtmlCacheHeaders({ ...anonymous, cookies }, refineSettings)
+        .cacheControl
+
+    // A column collapsed before the new one existed opens again: its page is the ordinary one.
+    expect(
+      cacheControl({ 'category-page-filters-collapsed': 'true' })
+    ).toContain('public')
+    expect(
+      cacheControl({ [refineSettings.filtersCollapsedCookieName]: 'true' })
+    ).toBe(PRIVATE_HTML_CACHE_CONTROL)
+    // The Cloudflare rule looks for this text in the cookies.
+    expect(`${refineSettings.filtersCollapsedCookieName}=true`).toContain(
+      'category-page-filters-collapsed=true'
+    )
+  })
 
   it('never lets an error page be cached', () => {
     expect(

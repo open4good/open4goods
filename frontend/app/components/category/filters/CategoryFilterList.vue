@@ -10,6 +10,7 @@
         :aggregation="aggregations[field.mapping ?? '']"
         :baseline-aggregation="baselineAggregations[field.mapping ?? '']"
         :model-value="findActiveFilter(field.mapping)"
+        :hide-title="hideTitles || undefined"
         class="category-filter-list__item"
         @update:model-value="onFilterChange(field, $event)"
       />
@@ -108,10 +109,13 @@ const props = withDefaults(
     baselineAggregations?: Record<string, AggregationResponseDto>
     activeFilters: Filter[]
     mode?: 'grid' | 'row' | 'bar'
+    /** The block around the list already names its only field (grid mode). */
+    hideTitles?: boolean
   }>(),
   {
     baselineAggregations: () => ({}) as Record<string, AggregationResponseDto>,
     mode: 'grid',
+    hideTitles: false,
   }
 )
 

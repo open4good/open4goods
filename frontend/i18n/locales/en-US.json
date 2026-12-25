@@ -1027,6 +1027,29 @@
         "defaultUnit": "value"
       }
     },
+    "refine": {
+      "title": "Refine your choice",
+      "moreFilters": "Other filters",
+      "close": "Close filters",
+      "showProducts": "Show products",
+      "productsCount": {
+        "one": "{count} product",
+        "other": "{count} products"
+      },
+      "all": {
+        "default": "Show all",
+        "size": "All sizes",
+        "panel": "All panels",
+        "cleaning": "All cleaning types",
+        "capacity": "All capacities",
+        "storage": "All storage sizes",
+        "water-resistance": "All water resistance ratings",
+        "format": "All formats",
+        "noise": "All noise levels",
+        "volume": "All volumes",
+        "cooling": "All cooling types"
+      }
+    },
     "admin": {
       "title": "Admin filters",
       "helper": "Restricted tools for Nudger teammates. Inspect exclusion causes for catalog entries here.",

@@ -198,8 +198,11 @@ Tracks filter changes on category pages.
 Props:
 
 - `categoryId`, `categorySlug`
-- `action` (e.g., `manual-updated`, `subset-enabled`, `cleared`)
-- `source` (e.g., `sidebar`, `drawer`, `fast-filters`, `active-filters`)
+- `action` (e.g., `manual-updated`, `subset-enabled`, `cleared`; from the "Affiner votre choix" column,
+  `subcategory-opened` and `parent-opened` when a link opens a sub-category or goes back to its category)
+- `source` (e.g., `sidebar`, `drawer`, `fast-filters`, `active-filters`, `refine` for the choices of the
+  "Affiner votre choix" column, GOU-5128; its folded filters keep `sidebar` or `drawer`)
+- `subCategoryId` (sub-category opened, with `subcategory-opened` only)
 - `filtersCount`
 - `filterFields` (mapping names of the active manual filters; for `manual-removed`, the removed field)
 - `subsetIds` (ids of the subsets active after the change)

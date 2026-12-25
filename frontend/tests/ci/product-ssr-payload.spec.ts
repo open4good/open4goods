@@ -280,12 +280,20 @@ test.describe('the "Guides d\'achat" block of the product page (GOU-5109)', () =
         )
     ).toEqual([
       [
+        '/televiseurs/combien-de-ports-hdmi-pour-une-tv',
+        'Combien de ports HDMI faut-il sur une TV ?',
+      ],
+      [
         '/televiseurs/meilleur-televiseur-caravane-camping-car',
         'Meilleur téléviseur caravane camping-car : le guide de la Team Nudger',
       ],
       [
         '/televiseurs/oled-qled-ou-led-quelle-dalle-de-tv-choisir',
         'OLED, QLED ou LED : quelle dalle de TV choisir ?',
+      ],
+      [
+        '/televiseurs/tv-60-hz-ou-120-hz-quelle-difference',
+        'TV 60 Hz ou 120 Hz : la différence se voit-elle ?',
       ],
     ])
     await expect(page.getByText('Dans la même catégorie')).toHaveCount(0)

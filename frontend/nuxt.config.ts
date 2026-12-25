@@ -754,6 +754,10 @@ export default defineNuxtConfig({
       // rated categories in one banner, 7b (GOU-4982) gives the assistant its own section lower in the page. On by
       // default, NUXT_PUBLIC_HOME_V2_ENABLED=false brings back the previous page; removed by 7c.
       homeV2Enabled: true,
+      // Category pages, lot 10 (GOU-5101): 10d (GOU-5128) puts the choices of the category at the top of the filters
+      // column (« Affiner votre choix »), 10e uses the same flag. Off by default until the last lot, which removes it;
+      // NUXT_PUBLIC_CATEGORY_REFINE_COLUMN_ENABLED=true on beta.
+      categoryRefineColumnEnabled: false,
       // Price verdict only against the shown merchant's usual price (GOU-3205). Off by default: it hides almost every
       // verdict until the history records each merchant's prices; NUXT_PUBLIC_USUAL_PRICE_MERCHANT_ONLY=true on beta.
       // Same rule as mcp.usual-price-merchant-only on the MCP server, which is on.

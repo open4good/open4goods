@@ -6,6 +6,7 @@ import type {
   GlobalSearchRequestDto,
   GlobalSearchResponseDto,
   ProductCardSearchResponseDto,
+  ProductCountDto,
   ProductDto,
   ProductFieldOptionsResponse,
   ProductSearchRequestDto,
@@ -199,6 +200,17 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
     }
   }
 
+  /** Number of products of several filter sets in one call (`POST /products/counts`), by key. */
+  const countProducts = async (
+    verticalId: string,
+    counts: ProductCountDto[]
+  ): Promise<Record<string, number>> =>
+    await resolveApi().productCounts({
+      edition,
+      verticalId,
+      productCountsRequestDto: { counts },
+    })
+
   const searchGlobalProducts = async (
     payload: GlobalSearchRequestDto
   ): Promise<GlobalSearchResponseDto> => {
@@ -276,6 +288,7 @@ export const useProductService = (domainLanguage: DomainLanguage) => {
     getSortableFieldsForVertical,
     searchProducts,
     searchProductCards,
+    countProducts,
     searchGlobalProducts,
     fetchSearchSuggestions,
   }

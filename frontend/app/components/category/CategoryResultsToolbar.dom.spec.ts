@@ -146,7 +146,10 @@ const CategoryResultsCountStub = defineComponent({
 })
 
 describe('CategoryResultsToolbar', () => {
-  const mountComponent = (slots: Record<string, () => unknown> = {}) =>
+  const mountComponent = (
+    slots: Record<string, () => unknown> = {},
+    props: { showReopenButton?: boolean } = {}
+  ) =>
     mount(CategoryResultsToolbar, {
       slots,
       props: {
@@ -161,6 +164,7 @@ describe('CategoryResultsToolbar', () => {
         showFiltersButton: true,
         filtersCount: 2,
         activeFiltersCount: 2,
+        ...props,
       },
       global: {
         stubs: {
@@ -185,6 +189,15 @@ describe('CategoryResultsToolbar', () => {
       .trigger('click')
 
     expect(wrapper.emitted('toggle-filters')).toHaveLength(1)
+  })
+
+  it('offers to reopen the collapsed column, only when asked to (GOU-5128)', async () => {
+    const reopen = '[data-testid="results-toolbar-reopen-filters"]'
+    expect(mountComponent().find(reopen).exists()).toBe(false)
+
+    const wrapper = mountComponent({}, { showReopenButton: true })
+    await wrapper.get(reopen).trigger('click')
+    expect(wrapper.emitted('reopen-filters')).toHaveLength(1)
   })
 
   it('emits sort and view updates', async () => {

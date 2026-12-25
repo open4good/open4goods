@@ -1,16 +1,25 @@
 <template>
-  <div class="category-page__filters-content">
+  <div
+    class="category-page__filters-content"
+    :class="{
+      'category-page__filters-content--refine-drawer':
+        refine && showMobileActions,
+    }"
+  >
     <header
       v-if="showHeader"
       class="category-page__filters-header"
       data-testid="category-filters-sidebar-header"
     >
       <div class="category-page__filters-header-copy">
-        <p class="category-page__filters-heading">
+        <h2 v-if="refine" class="category-page__filters-refine-heading">
+          {{ t('category.refine.title') }}
+        </h2>
+        <p v-else class="category-page__filters-heading">
           {{ t('category.filters.advanced') }}
         </p>
         <v-chip
-          v-if="activeFiltersCount"
+          v-if="activeFiltersCount && !refine"
           color="action-secondary"
           variant="outlined"
           size="small"
@@ -22,7 +31,7 @@
       </div>
       <div class="category-page__filters-header-actions">
         <v-tooltip
-          v-if="activeFiltersCount"
+          v-if="activeFiltersCount && !refine"
           :text="t('category.filters.clearAllTooltip')"
           location="bottom"
         >
@@ -46,6 +55,7 @@
           <template #activator="{ props: collapseProps }">
             <v-btn
               v-bind="collapseProps"
+              :id="FILTERS_COLLAPSE_BUTTON_ID"
               icon="mdi-chevron-left"
               variant="text"
               density="comfortable"
@@ -55,11 +65,20 @@
             />
           </template>
         </v-tooltip>
+        <v-btn
+          v-if="refine && showMobileActions"
+          :id="FILTERS_CLOSE_BUTTON_ID"
+          icon="mdi-close"
+          variant="text"
+          :aria-label="t('category.refine.close')"
+          data-testid="category-filters-close"
+          @click="emit('apply-mobile')"
+        />
       </div>
     </header>
 
     <v-text-field
-      v-if="showFilterSearch"
+      v-if="showFilterSearch && !refine"
       :model-value="filterSearchTerm"
       class="category-page__filters-search"
       density="compact"
@@ -74,7 +93,21 @@
       "
     />
 
+    <CategoryRefineColumn
+      v-if="refine"
+      v-bind="refine"
+      :filter-options="props.filterOptions"
+      :aggregations="props.aggregations"
+      :baseline-aggregations="props.baselineAggregations"
+      @open="(page, event) => emit('refine-open', page, event)"
+      @toggle="state => emit('refine-toggle', state)"
+      @update:filters="
+        filters => emit('update:filters', filters.length ? { filters } : {})
+      "
+    />
+
     <CategoryFiltersPanel
+      v-else
       :filter-options="props.filterOptions"
       :aggregations="props.aggregations"
       :baseline-aggregations="props.baselineAggregations"
@@ -104,9 +137,18 @@
 
     <div v-if="showMobileActions" class="category-page__filters-actions">
       <v-btn block color="primary" class="mb-2" @click="emit('apply-mobile')">
-        {{ t('category.filters.mobileApply') }}
+        {{
+          refine
+            ? t('category.refine.showProducts')
+            : t('category.filters.mobileApply')
+        }}
       </v-btn>
-      <v-btn block variant="text" @click="emit('clear-mobile')">
+      <v-btn
+        v-if="!refine || activeFiltersCount"
+        block
+        variant="text"
+        @click="emit('clear-mobile')"
+      >
         {{ t('category.filters.mobileClear') }}
       </v-btn>
     </div>
@@ -124,26 +166,40 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, hydrateOnIdle } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { defineLazyHydratedComponent } from '~/utils/_lazy-hydrated-component'
+import type { RefinePage, RefineState } from '~/utils/_category-refine'
+import type { RefineField } from '~/utils/_refine-fields'
+import {
+  FILTERS_CLOSE_BUTTON_ID,
+  FILTERS_COLLAPSE_BUTTON_ID,
+} from '~~/shared/constants/category-filters'
 import type {
   AggregationResponseDto,
   FieldMetadataDto,
   FilterRequestDto,
   ProductFieldOptionsResponse,
+  VerticalConfigFullDto,
   WikiPageConfig,
 } from '~~/shared/api-client'
+// In the first screen, and updated by the facets while the page hydrates: a lazily hydrated component would then be
+// emptied and rendered again (GOU-5128).
+import CategoryRefineColumn from './refine/CategoryRefineColumn.vue'
 
-// Secondary filters stay server-rendered (indexable links) but hydrate late (GOU-2724).
+// Secondary filters stay server-rendered (indexable links) but hydrate late (GOU-2724). Once the page is idle, not on
+// scroll: the column scrolls on its own, they would come into view still in the theme of the server.
 const CategoryFiltersPanel = defineLazyHydratedComponent(
-  () => import('./CategoryFiltersPanel.vue')
+  () => import('./CategoryFiltersPanel.vue'),
+  hydrateOnIdle(2000)
 )
 const CategoryDocumentationRail = defineLazyHydratedComponent(
-  () => import('./CategoryDocumentationRail.vue')
+  () => import('./CategoryDocumentationRail.vue'),
+  hydrateOnIdle(2000)
 )
 const CategoryAdminFiltersPanel = defineLazyHydratedComponent(
-  () => import('./CategoryAdminFiltersPanel.vue')
+  () => import('./CategoryAdminFiltersPanel.vue'),
+  hydrateOnIdle(2000)
 )
 const props = withDefaults(
   defineProps<{
@@ -165,6 +221,14 @@ const props = withDefaults(
     showCollapseButton?: boolean
     showFilterSearch?: boolean
     filterSearchTerm?: string
+    /** « Affiner votre choix »: the choices of the category in place of the advanced filters (GOU-5128). */
+    refine?: {
+      category: VerticalConfigFullDto
+      activeSubCategoryId: string | null
+      state: RefineState
+      fields: RefineField[]
+      visible: boolean
+    } | null
   }>(),
   {
     baselineAggregations: () => [],
@@ -177,6 +241,7 @@ const props = withDefaults(
     showCollapseButton: false,
     showFilterSearch: false,
     filterSearchTerm: '',
+    refine: null,
   }
 )
 
@@ -188,6 +253,8 @@ const emit = defineEmits<{
   'apply-mobile': []
   'clear-mobile': []
   collapse: []
+  'refine-open': [RefinePage, MouseEvent]
+  'refine-toggle': [RefineState]
 }>()
 
 const { t } = useI18n()
@@ -209,6 +276,28 @@ const shouldShowAdminPanel = computed(
   flex-direction: column
   gap: var(--space-16)
   flex: 1 1 auto
+
+.category-page__filters-refine-heading
+  margin: 0
+  font-size: 1.125rem
+  font-weight: 700
+  line-height: 1.3
+  color: rgb(var(--v-theme-text-primary))
+
+.category-page__filters-content--refine-drawer
+  --refine-target-size: 2.75rem
+  overflow-y: visible
+
+  // Always at hand in the mobile drawer, whose content scrolls.
+  .category-page__filters-actions
+    position: sticky
+    bottom: 0
+    z-index: 1
+    padding-block: var(--space-8)
+    background: rgb(var(--v-theme-surface-card))
+
+    :deep(.v-btn)
+      min-height: var(--refine-target-size)
 
 .category-page__filters-header
   display: flex

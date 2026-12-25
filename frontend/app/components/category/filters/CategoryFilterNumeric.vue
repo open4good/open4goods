@@ -1,7 +1,9 @@
 <template>
   <div class="category-filter-numeric">
     <div class="category-filter-numeric__header">
-      <p class="category-filter-numeric__title">{{ displayTitle }}</p>
+      <p v-if="!hideTitle" class="category-filter-numeric__title">
+        {{ displayTitle }}
+      </p>
       <p v-if="rangeLabel" class="category-filter-numeric__range">
         {{ rangeLabel }}
       </p>
@@ -84,6 +86,7 @@ const props = defineProps<{
   aggregation?: AggregationResponseDto
   baselineAggregation?: AggregationResponseDto
   modelValue?: Filter | null
+  hideTitle?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [Filter | null] }>()
