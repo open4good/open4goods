@@ -82,11 +82,11 @@ language per domain. Only `fr-FR` is open today.
 It takes the path of the page in each edition and leaves out an edition that is closed or has no host; the domains come
 from the [host map](#host-map). Each edition computes the same list, so the links are reciprocal.
 
-| Page                                        | Source of the paths                                                    |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
+| Page                                        | Source of the paths                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------- |
 | Static page                                 | the table of the slugs, by `app/plugins/hreflang.server.ts`: nothing to write |
-| Product, category, methodology page         | `alternates` of front-api, by `useHreflang` in the page                |
-| Sub-category, `?page=N`, other dynamic page | none                                                                   |
+| Product, category, methodology page         | `alternates` of front-api, by `useHreflang` in the page                       |
+| Sub-category, `?page=N`, other dynamic page | none                                                                          |
 
 `tests/ci/edition-indexing.spec.ts` renders the pages of both editions on the production build and gives them to
 `tests/ci/hreflang-validator.ts`: links in return, codes of the editions, absolute URLs, canonical, `x-default`. Add there
