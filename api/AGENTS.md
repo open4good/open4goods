@@ -1339,12 +1339,15 @@ rattachement qui ne vient pas du GTIN est retiré quand un autre code de la fich
 virgules) est le modèle exact d'un EPREL d'un autre modèle et d'une marque compatible (Redmi `2510ERA8BG` à côté du
 code marchand erroné `24115RA8EG`) ; seule la table curée tranche alors. Une unité de l'EPREL retenu (modèle coupé
 aux ` / `, virgules et points-virgules) n'est pas un conflit : l'unité extérieure `1U25S2SM1FA` d'un split Haier, aussi
-enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Coupée en prod (`application-prod.yml`,
+enregistrée seule (60698), garde `AS25S2SF1FA-BH / 1U25S2SM1FA` (GOU-4229). Si une majorité stricte des titres nomme le
+modèle d'un des codes en conflit, et aucun autre modèle de la marque, c'est lui qui est retenu (`selectTitledCode`,
+GOU-4964 : Essentiel B `ELF814-4b` à côté de `ELF814-2b 7158448000`). Coupée en prod (`application-prod.yml`,
 GOU-4225) jusqu'à la preuve bêta de GOU-4229. Garde `shared-code-guard` (GOU-4943, `SharedModelCodes`) : un code que
 plusieurs modèles EPREL de la marque portent après des textes différents (`W566C` de Valberg) ne prouve aucun modèle ;
 le titre doit nommer un seul de ces modèles en entier, sans son numéro d'article, sinon pas de rattachement, et le
-modèle appris d'un ancien rattachement est oublié (`unprovenModels`). Coupée en prod (`application-prod.yml`) jusqu'à
-sa preuve bêta. Quel que soit l'interrupteur, chaque recherche retire toute la contribution `eprel` du produit avant
+modèle appris d'un ancien rattachement est oublié (`unprovenModels`), sauf si une MPN le porte, même écrite pareil : une
+MPN vient toujours d'une source. Active partout, prod comprise, depuis GOU-4964. Quel que soit l'interrupteur, chaque
+recherche retire toute la contribution `eprel` du produit avant
 d'appliquer la fiche retenue : un attribut qu'elle ne publie pas ne garde pas la valeur de l'ancien appareil.
 Référence écrite dans le GTIN (GOU-5071, `gtin-references`, `true` en bêta depuis GOU-5134, `false` en prod jusqu'à
 sa preuve bêta) : dernier repli avant la garde `conflicting-code-guard` et la table curée ; les chiffres entre un préfixe de `gtin-reference-prefixes` et la clé

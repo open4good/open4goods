@@ -497,6 +497,27 @@ class EprelTitleReferenceMatchingTest {
 		assertThat(product.getExternalIds().getEprel()).isEqualTo("1450128");
 	}
 
+	/** GOU-4964: a source gives the MPN, never the EPREL record: it proves the model even written the same way. */
+	@Test
+	void modelWrittenTheSameWayInTheMpnIsKept() {
+		Product proven = valbergAsInProd("3497670126520", "Lave-linge Valberg 7 Kg");
+		proven.getExternalIds().getMpn().add("978931 WF 714 A W566C");
+		Product learned = valbergAsInProd("3497670126521", "Lave-linge Valberg 7 Kg");
+		learned.getAkaModels().add("978931 wf 714 a w566c");
+
+		EprelCompletionService service = service(matching(p -> {
+		}));
+
+		service.processProduct(washers(), proven);
+		service.processProduct(washers(), learned);
+
+		assertThat(proven.getExternalIds().getEprel()).isEqualTo("1450128");
+		assertThat(proven.model()).isEqualTo("978931 WF 714 A W566C");
+		assertThat(service.shouldProcess(washers(), proven)).as("not forgotten, then searched, at each batch").isFalse();
+		assertThat(learned.getExternalIds().getEprel()).as("the alternate model is learned too").isNull();
+		assertThat(learned.model()).isEqualTo("W566C");
+	}
+
 	@Test
 	void sharedCodesFollowDifferentTextsAndAreNotModels() {
 		SharedModelCodes codes = SharedModelCodes.of(List.of("978931 WF 714 A W566C", "10012651 WD 12814 A/E W566C",

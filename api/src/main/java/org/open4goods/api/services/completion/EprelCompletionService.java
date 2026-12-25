@@ -518,7 +518,7 @@ public class EprelCompletionService extends AbstractCompletionService {
 			suffixMatch = selected.isPresent();
 		}
 		if (selected.isEmpty() && !rejectedAsAmbiguous && apiProperties.getEprelMatching().isTitleReferences()) {
-			selected = selectTitleReference(data, vertical);
+			selected = selectTitleReference(data, data.model(), vertical);
 			titleMatch = selected.isPresent();
 		}
 		boolean smartphoneMatch = false;
@@ -535,7 +535,9 @@ public class EprelCompletionService extends AbstractCompletionService {
 		if (selected.isPresent() && !hasSameGtin(data.gtin(), selected.get())
 				&& apiProperties.getEprelMatching().isConflictingCodeGuard()
 				&& hasConflictingCode(data, selected.get(), vertical)) {
-			selected = Optional.empty();
+			// Unless the titles name the model of one of its codes, and no other model (GOU-4964): as a match by that
+			// code, it gives its model to the product, in place of the one of the other record.
+			selected = selectTitledCode(data, vertical);
 			numericMatch = false;
 			suffixMatch = false;
 			titleMatch = false;
@@ -1562,10 +1564,11 @@ public class EprelCompletionService extends AbstractCompletionService {
      * commercial name in the title (GOU-4056): "DOOGEE Note 56 Plus" never gives {@code Note 56}. Among them, {@link #candidatePreference} decides.
      *
      * @param product product being completed
+     * @param catalogueModel catalogue model read as one more title when long, {@code null} to read the titles only
      * @param vertical vertical giving the EPREL groups
      * @return the record, or empty without catalogue brand, without model named or when several are
      */
-    private Optional<EprelProduct> selectTitleReference(Product product, VerticalConfig vertical)
+    private Optional<EprelProduct> selectTitleReference(Product product, String catalogueModel, VerticalConfig vertical)
     {
         String brand = product.isBrandOnlyFromEprel() ? null : product.brand();
         String compactBrand = ProductModelCandidateHelper.compactModel(brand);
@@ -1582,7 +1585,7 @@ public class EprelCompletionService extends AbstractCompletionService {
         TitleReferenceMatcher.Outcome outcome = new TitleReferenceMatcher(matching.getTitleReferenceShortModelLength(),
                 vertical.getEprelGroupNames() != null
                         && vertical.getEprelGroupNames().contains(matching.getSmartphoneReferenceGroup()))
-                .match(brand, product.getOfferNames(), product.model(), brandModels);
+                .match(brand, product.getOfferNames(), catalogueModel, brandModels);
         if (!outcome.matched())
         {
             logger.info("No EPREL model of brand {} kept from the titles of {}: {}", brand, product, outcome.reason());
@@ -1742,6 +1745,24 @@ public class EprelCompletionService extends AbstractCompletionService {
             }
         }
         return false;
+    }
+
+    /**
+     * Settles a conflict between the codes of the product (GOU-4964): the record of the only model its titles name,
+     * see {@link #selectTitleReference}, when that model is one of its codes ({@code ELF814-4b} beside
+     * {@code ELF814-2b 7158448000}, learned from an earlier match). The catalogue model is one of the codes in conflict:
+     * it is no evidence here.
+     */
+    private Optional<EprelProduct> selectTitledCode(Product product, VerticalConfig vertical)
+    {
+        if (!apiProperties.getEprelMatching().isTitleReferences())
+        {
+            return Optional.empty();
+        }
+        Set<String> codes = productCodes(product).stream().map(ProductModelCandidateHelper::compactModel)
+                .collect(Collectors.toSet());
+        return selectTitleReference(product, null, vertical)
+                .filter(named -> codes.contains(ProductModelCandidateHelper.compactModel(named.getModelIdentifier())));
     }
 
     /**
@@ -2032,9 +2053,9 @@ public class EprelCompletionService extends AbstractCompletionService {
     }
 
     /**
-     * Whether a reference of the product written otherwise holds the model without its article number
-     * ({@code CH3E7F0S} for {@code CH 3E7F0S}): a source gave it, not the EPREL record. Another EPREL model of the
-     * shared codes is no such reference.
+     * Whether a reference of the product holds the model without its article number, and a source gave it, not the EPREL
+     * record: an MPN, which no EPREL match writes (GOU-4964), or another reference written otherwise ({@code CH3E7F0S}
+     * for {@code CH 3E7F0S}). Another EPREL model of the shared codes is no such reference.
      */
     private boolean hasOtherReferenceOf(Product product, String held, Map<String, String> modelsByCompactModel)
     {
@@ -2042,8 +2063,10 @@ public class EprelCompletionService extends AbstractCompletionService {
         String model = ProductModelCandidateHelper.compactModel(
                 SharedModelCodes.withoutArticleNumber(modelsByCompactModel.get(compactHeld)));
         String spelling = StringUtils.normalizeSpace(held);
-        return catalogueReferences(product, true)
-                .filter(reference -> !StringUtils.normalizeSpace(reference).equalsIgnoreCase(spelling))
+        Set<String> mpns = product.getExternalIds() == null || product.getExternalIds().getMpn() == null ? Set.of()
+                : product.getExternalIds().getMpn();
+        return Stream.concat(mpns.stream(), catalogueReferences(product, true)
+                .filter(reference -> !StringUtils.normalizeSpace(reference).equalsIgnoreCase(spelling)))
                 .map(ProductModelCandidateHelper::compactModel)
                 .filter(Objects::nonNull)
                 .anyMatch(reference -> reference.contains(model)

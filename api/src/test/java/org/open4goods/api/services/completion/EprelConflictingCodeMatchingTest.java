@@ -30,6 +30,7 @@ import org.open4goods.model.product.Product;
 class EprelConflictingCodeMatchingTest {
 
 	private static final String SMARTPHONES = "smartphonestablets20231669";
+	private static final String WASHERS = "washingmachines2019";
 	private static final String GTIN = "6932554490133";
 
 	private static final List<EprelProduct> RECORDS = List.of(
@@ -101,6 +102,35 @@ class EprelConflictingCodeMatchingTest {
 		assertThat(fold.getExternalIds().getEprel()).isEqualTo("2284559");
 	}
 
+	/**
+	 * GOU-4964, 3497674189563 (bêta, connector, 25/12/2026): the feeds give the previous generation beside the model,
+	 * and an earlier match taught the product its EPREL model.
+	 */
+	@Test
+	void theModelAllTitlesNameSettlesTheConflict() {
+		Product product = essentielB("Lave-linge hublot ESSENTIEL B ELF814-4b", "ESSENTIEL B ELF814-4B");
+
+		// The model of the other record stays an alternate model: the next search meets the same conflict.
+		for (int search = 1; search <= 2; search++) {
+			service(matching(p -> {}), washerSearch()).processProduct(vertical(WASHERS), product);
+
+			assertThat(product.getExternalIds().getEprel()).as("search %s", search).isEqualTo("1643734");
+			assertThat(product.model()).as("search %s", search).isEqualTo("ELF814-4B");
+		}
+	}
+
+	@Test
+	void titlesThatNameBothModelsOrNoneLeaveTheConflict() {
+		Product both = essentielB("ESSENTIEL B ELF814-4B", "ESSENTIEL B ELF814-2b 7158448000");
+		Product partly = essentielB("ESSENTIEL B ELF814-4B", "Lave-linge hublot ESSENTIEL B 8 kg");
+		Product none = essentielB("Lave-linge hublot ESSENTIEL B 8 kg");
+
+		for (Product product : List.of(both, partly, none)) {
+			service(matching(p -> {}), washerSearch()).processProduct(vertical(WASHERS), product);
+			assertThat(product.getEprelDatas()).as("%s", product.getOfferNames()).isNull();
+		}
+	}
+
 	/** GOU-4694: under XIAOMI too, the record of another Redmi model conflicts (Xiaomi, Redmi, POCO brand group). */
 	@Test
 	void anotherExactCodeUnderAnEquivalentBrandLeavesNoMatch() {
@@ -133,6 +163,21 @@ class EprelConflictingCodeMatchingTest {
 		product.setEprelDatas(earlier);
 		product.getExternalIds().setEprel(earlier.getEprelRegistrationNumber());
 		return product;
+	}
+
+	private static Product essentielB(String... offerNames) {
+		Product product = product("3497674189563", "ESSENTIEL B", "ELF814-2B 7158448000", offerNames);
+		product.getAkaBrands().put("Boulanger", "ESSENTIEL B");
+		product.getAkaModels().addAll(List.of("ELF814-2B", "ELF814-4B"));
+		product.getExternalIds().getMpn().add("ELF814-4b");
+		return product;
+	}
+
+	private static FrozenEprelSearchService washerSearch() {
+		return new FrozenEprelSearchService(List.of(
+				EprelTitleReferenceMatchingTest.record("297246", "ESSENTIELB", "ELF814-2b 7158448000", WASHERS, 297429L),
+				EprelTitleReferenceMatchingTest.record("1347212", "ESSENTIEL B", "ELF814-3b", WASHERS, 1349138L),
+				EprelTitleReferenceMatchingTest.record("1643734", "Essentiel b", "ELF814-4b", WASHERS, 1645716L)));
 	}
 
 	private static FrozenEprelSearchService search() {

@@ -366,6 +366,12 @@ GOU-4229 (14/12/2026): a code that is one unit of the selected record (its model
 spaced slashes) is not a conflict. The learned model `AS25S2SF1FA-BH / 1U25S2SM1FA` (Haier, 734350) gave the code
 `1U25S2SM1FA`, the outdoor unit registered alone (60698), and the split lost its record.
 
+GOU-4964 (25/12/2026): the offer titles can settle the conflict. When a strict majority of them names the model of one
+of the codes of the product, and none names another model of the brand (rule of GOU-3283, `title-references`), that
+record is kept and gives its model to the product. Essentiel B 3497674189563 held `ELF814-2B 7158448000` (297246),
+learned from an earlier match, beside its MPN `ELF814-4b` (1643734): both titles name `ELF814-4B`, and the guard removed
+its record. The catalogue model is no evidence here, as it is one of the codes in conflict.
+
 ## Amendment (GOU-4943, 23/12/2026): codes shared by several models
 
 Electro Depot registers `<article number> <model> <finish code>` (`978931 WF 714 A W566C`,
@@ -373,7 +379,7 @@ Electro Depot registers `<article number> <model> <finish code>` (`978931 WF 714
 the record of any model of the range; the aggregation then copied the model of the record on the product, and the exact
 search found the same record again at each batch. Codes of 7 characters (`WAD929C`) still matched at random.
 
-Switch `eprel-matching.shared-code-guard` (default `true`, `false` in prod until the beta proof):
+Switch `eprel-matching.shared-code-guard` (default `true`, on in prod since GOU-4964):
 
 1. A code is shared when at least two models of the brand carry it, in whole words, after different texts
    (`SharedModelCodes`). A code at the start of the models is left out (`QW-NI15I47D34X-FR`/`-IT` are variants of one
@@ -385,13 +391,14 @@ Switch `eprel-matching.shared-code-guard` (default `true`, `false` in prod until
    article numbers (`10001406` and `992210 14S40 B WAD929C`) counts as several. A record found by another code of the
    product stays, unless fewer titles name it (Candy 8059019127880 mixes the titles of two appliances).
 3. A product model equal to one of these EPREL models is forgotten when the titles do not name it and no other
-   reference of the product holds it. Such a product is searched again at the next batch, without waiting for its
+   reference of the product holds it. An MPN counts even when written the same way (GOU-4964): only the feeds write
+   MPNs, never an EPREL match. Such a product is searched again at the next batch, without waiting for its
    refresh day. A record that names the GTIN of the product is never questioned.
 
 A brand borrowed from the EPREL record counts to refuse a shared code, but gives no new match unless a title names it.
 
 Limit: a product does not keep the source of its models, so rule 3 also forgets a model a merchant gave when it is
-written in one form only and no title names it (`CI 3E7L0W`).
+written in one form only, no MPN holds it and no title names it (`CI 3E7L0W`).
 
 Whatever the switch, each search removes the whole previous `eprel` contribution before it applies the retained record:
 an attribute the new record does not publish no longer keeps the value of the former appliance (3497670126517 kept the
