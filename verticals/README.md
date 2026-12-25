@@ -668,4 +668,22 @@ the key back, so the P0-12 linking reads the same family in it. Limits:
 
 `false` in `_default.yml`, `true` in `laptop.yml` only.
 
+## Brands without model reference (GOU-5187)
+
+Some brands publish no reference: VANWIN and MICREAR laptops had a fragment of a title (`COURS/16`, read in
+"8 Cours/16 Threads") or a merchant label (`TABLETTE TACTILE 14 POUCES`) as model, and refusing one fragment only
+elected the next one. `brandsWithoutModelReference` lists these brands in a vertical. It is compared case
+insensitively with the elected brand, after aliases. For a listed brand, each aggregation:
+
+- removes the stored model and every alternate model, whatever the source: offer titles, merchants, Icecat, Amazon;
+- does not read the titles for a model;
+- keeps the two other ways to a model: the EPREL record, and the laptop family when the vertical allows it.
+
+A product left without model is excluded (`missing_model`). This is accepted for the two brands: 1,392 of their 1,511
+laptops with offers were already excluded in beta on 2026-12-25.
+
+Empty in `_default.yml`, `VANWIN` and `MICREAR` in `laptop.yml` only. Read the models of a brand before listing it: its
+real references are removed too. Rollback: empty the list. The models read in titles come back at the next batch, those
+of the merchants when their feed is next read.
+
 Contributions are welcome! Add new YAML files under `src/main/resources/verticals` and open a pull request. For project-wide details see the [root README](../README.md).

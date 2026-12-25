@@ -223,6 +223,12 @@ eprelRecordModelAsIs: false
 # the laptop family". Set true in a vertical whose brands have a rule in ModelFamilyRules.
 modelFamilyAsModelFallback: false
 
+# Brands that publish no model reference: the aggregation removes their model and alternate models, whatever the
+# source (offer titles, merchants, Icecat), and gives them only the model of the EPREL record or the laptop family,
+# GOU-5187. Compared case insensitively with the elected brand, after aliases. Empty here; list a brand in a vertical
+# only after a reading of its models. Rule: verticals/README.md, "Brands without model reference".
+brandsWithoutModelReference: []
+
 # The global scores that are available to build the impact score
 availableImpactScoreCriterias:
   #  - ESG

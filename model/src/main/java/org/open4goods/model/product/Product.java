@@ -1384,6 +1384,21 @@ public class Product implements Standardisable {
 		return true;
 	}
 
+	/**
+	 * Removes the canonical model, every alternate model and the family mark of {@link #adoptModelFamily(String)},
+	 * without electing another model: for a brand that publishes no model reference (GOU-5187), an alternate model is
+	 * another fragment of the same titles.
+	 *
+	 * @return {@code true} when a canonical or alternate model was removed
+	 */
+	public boolean forgetAllModels() {
+		datasourceCodes.remove(MODEL_FAMILY_CODE);
+		boolean removed = attributes.getReferentielAttributes().remove(ReferentielKey.MODEL) != null
+				|| !akaModels.isEmpty();
+		akaModels = new HashSet<>();
+		return removed;
+	}
+
 	private String electCanonicalModel(String latestModel, ModelCandidateSource latestSource) {
 		Map<String, ModelCandidateSource> candidates = new HashMap<>();
 		String existing = model();
