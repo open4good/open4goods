@@ -148,8 +148,9 @@
   its ref, never the route nor `pageNumber`. The default list (default view and sort, no filter) has an empty hash, and
   a link without `sort` shows the default one. A state read from the address writes nothing; a refused sort (GOU-4871)
   and the folded sections of the filters replace the entry. These writes carry `KEEP_SCROLL_STATE`, which
-  `app/router.options.ts` reads to stay in place; a pagination link goes back to the top. The server never sees the
-  hash: the pagination links get it after hydration.
+  `app/router.options.ts` reads to stay in place; a pagination link goes back to the top, and so does a
+  `#state-` link from another page (GOU-5133). The server never sees the hash: the pagination links get it after
+  hydration.
 - Category and sub-category pages (DA phase 4, lot 4b, GOU-4714; the only render since GOU-4717): one-line `CategoryResultsToolbar`
   and `CategoryFastFilters` (no list search; a search term in the hash is ignored), size guide in `text.link`, and
   `CategoryResultsNote` under the list and its pagination (GOU-4817), with the "not rated" notice that stood above it.
