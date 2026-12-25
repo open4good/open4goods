@@ -56,7 +56,6 @@ jobs:
       MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
       TEST_MANIFEST_URL: ${{ inputs.mode == 'test' && inputs.test_manifest_url || '' }}
       TEST_NOW: ${{ inputs.mode == 'test' && inputs.test_now || '' }}
-      IDS_FILE: .opendata-state/manifest-ids.json
     steps:
       - name: 📥 Checkout the mirror script (this workflow's commit)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -65,21 +64,11 @@ jobs:
           sparse-checkout: scripts/opendata
           persist-credentials: false
 
-      - name: 🗂️ Dataset ids of the last successful check
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .opendata-state
-          key: opendata-manifest-ids-${{ github.run_id }}
-          restore-keys: opendata-manifest-ids-
-
       - name: 🩺 Manifest freshness
         shell: bash
         run: |
           set -euo pipefail
-          args=(--previous "${IDS_FILE}" --problems-output "${RUNNER_TEMP}/freshness-problems.txt")
-          if [ "${MODE}" = "apply" ]; then
-            args+=(--write-ids "${IDS_FILE}")
-          fi
+          args=(--problems-output "${RUNNER_TEMP}/freshness-problems.txt")
           if [ -n "${TEST_NOW}" ]; then
             args+=(--now "${TEST_NOW}")
           fi
@@ -87,13 +76,6 @@ jobs:
             export OPENDATA_MANIFEST_URL="${TEST_MANIFEST_URL}"
           fi
           python3 scripts/opendata/mirrors.py check "${args[@]}"
-
-      - name: 💾 Save the dataset ids
-        if: env.MODE == 'apply'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .opendata-state
-          key: opendata-manifest-ids-${{ github.run_id }}
 
       - name: 🚨 Alert Ops
         if: failure() && env.MODE == 'apply'
