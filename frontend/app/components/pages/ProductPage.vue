@@ -119,7 +119,6 @@
               :product-image="resolvedProductImageSource ?? undefined"
               :vertical-home-url="verticalHomeUrl"
               :vertical-title="normalizedVerticalTitle"
-              :subtitle-params="impactSubtitleParams"
               :expanded-score-id="expandedScoreId"
               :on-market-end-date="product.eprel?.onMarketEndDate"
               :score-min="impactScoreMin"
@@ -135,7 +134,6 @@
               :offers="product.offers"
               :product="product"
               :commercial-events="commercialEvents"
-              :title-params="priceTitleParams"
               :show-amazon-search-link="hideHeroPricingPanel"
             />
           </section>
@@ -164,7 +162,6 @@
               :product="product"
               :vertical-id="categoryDetail?.id ?? ''"
               :popular-attributes="categoryDetail?.popularAttributes ?? []"
-              :subtitle-params="alternativesSubtitleParams"
               @alternatives-updated="handleAlternativesUpdated"
             />
           </section>
@@ -212,7 +209,6 @@
               :attribute-configs="
                 categoryDetail?.attributesConfig?.configs ?? []
               "
-              :title-params="attributesTitleParams"
             />
           </section>
 
@@ -813,125 +809,6 @@ const productModel = computed(() => {
   const model = product.value?.identity?.model
   return typeof model === 'string' ? model.trim() : ''
 })
-
-const modelVariations = computed(() => {
-  const identity = product.value?.identity
-  const candidates: string[] = []
-
-  if (identity?.model) {
-    candidates.push(identity.model)
-  }
-
-  // Typed as a Set by the generated client, but the payload reaches the page
-  // as JSON through the Nuxt server route, hence an array.
-  const akaModels = identity?.akaModels as Set<string> | string[] | undefined
-  if (akaModels instanceof Set) {
-    candidates.push(...Array.from(akaModels))
-  } else if (Array.isArray(akaModels)) {
-    candidates.push(...akaModels)
-  }
-
-  const deduped = new Map<string, string>()
-  for (const candidate of candidates) {
-    if (typeof candidate !== 'string') {
-      continue
-    }
-
-    const normalized = candidate.trim()
-    if (!normalized.length) {
-      continue
-    }
-
-    const key = normalized.toLocaleLowerCase(locale.value)
-    if (!deduped.has(key)) {
-      deduped.set(key, normalized)
-    }
-  }
-
-  return Array.from(deduped.values()).sort(
-    (current, next) => current.length - next.length
-  )
-})
-
-const sectionModelVariationCycle = computed(() => {
-  const variations = modelVariations.value
-
-  const sectionOrder = [
-    'impactSubtitle',
-    'aiTitle',
-    'priceTitle',
-    'alternativesSubtitle',
-    'attributesTitle',
-  ] as const
-
-  const resolved: Record<(typeof sectionOrder)[number], string> = {
-    impactSubtitle: '',
-    aiTitle: '',
-    priceTitle: '',
-    alternativesSubtitle: '',
-    attributesTitle: '',
-  }
-
-  if (!variations.length) {
-    return resolved
-  }
-
-  let index = 0
-  for (const key of sectionOrder) {
-    resolved[key] = variations[index] ?? ''
-    index = (index + 1) % variations.length
-  }
-
-  return resolved
-})
-
-const formatModelVariationLabel = (variation: string) => {
-  const trimmedVariation = variation.trim()
-  const brand = productBrand.value
-
-  if (brand && trimmedVariation) {
-    return `${brand} - ${trimmedVariation}`
-  }
-
-  return trimmedVariation || brand
-}
-
-const buildModelVariationParams = (options: {
-  key:
-    | 'impactSubtitle'
-    | 'aiTitle'
-    | 'priceTitle'
-    | 'alternativesSubtitle'
-    | 'attributesTitle'
-}) => {
-  const variation = sectionModelVariationCycle.value[options.key]
-  const fallbackBrand = productBrand.value
-  const resolvedVariation = variation
-    ? formatModelVariationLabel(variation)
-    : ''
-  const modelVariation = resolvedVariation || fallbackBrand
-
-  if (!modelVariation) {
-    return undefined
-  }
-
-  return {
-    modelVariation,
-  }
-}
-
-const impactSubtitleParams = computed(() =>
-  buildModelVariationParams({ key: 'impactSubtitle' })
-)
-const priceTitleParams = computed(() =>
-  buildModelVariationParams({ key: 'priceTitle' })
-)
-const alternativesSubtitleParams = computed(() =>
-  buildModelVariationParams({ key: 'alternativesSubtitle' })
-)
-const attributesTitleParams = computed(() =>
-  buildModelVariationParams({ key: 'attributesTitle' })
-)
 
 const brandModelTitle = computed(() =>
   formatBrandModelTitle(productBrand.value, productModel.value, locale.value)

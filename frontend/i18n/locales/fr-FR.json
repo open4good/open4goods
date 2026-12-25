@@ -337,10 +337,6 @@
         "noTracking": {
           "title": "Zéro tracking",
           "description": "On suit les produits, pas vous. Les cookies, on les mange 🍪."
-        },
-        "massiveBase": {
-          "title": "Base massive",
-          "description": "La plus grande base open data du marché : 50 millions de références."
         }
       }
     },
@@ -3061,7 +3057,8 @@
       }
     },
     "impact": {
-      "subtitle": "Comprendre l'impact {designation} pour mieux choisir.",
+      "subtitle": "{designation} : comprendre son impact pour mieux choisir.",
+      "subtitleWithoutModel": "Comprendre l'impact de ce produit pour mieux choisir.",
       "endOfLifeTitle": "Ce produit n'est plus commercialisé",
       "endOfLifeDescription": "Le produit n'est plus officiellement commercialisé par {brand} depuis le {onMarketEndDate}. La durée de support légal est de {legalSupportDuration} et a démarré le {onMarketEndDate}.",
       "endOfLifeDescriptionFallback": "Le produit n'est plus officiellement commercialisé par {brand}.",

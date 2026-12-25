@@ -701,10 +701,6 @@ const props = defineProps({
     type: Array as PropType<CommercialEvent[]>,
     default: () => [],
   },
-  titleParams: {
-    type: Object as PropType<Record<string, string> | undefined>,
-    default: undefined,
-  },
   product: {
     type: Object as PropType<ProductDto>,
     default: undefined,
