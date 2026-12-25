@@ -18,6 +18,9 @@ const PRODUCT_PATH =
 const PRODUCT_CALL = '/products/8718863041000'
 const STATS_CALL = '/category/tv/impact-score-stats'
 const EVENTS_CALL = '/commercial-events'
+const AGGREGATIONS_CALL = '/products'
+const CARDS_CALL = '/products/cards'
+const FILTERS_CALL = '/products/fields/filters/tv'
 const OPENDATA_CALL = '/opendata'
 
 const PUBLIC = /^public, max-age=0, s-maxage=\d+/
@@ -28,6 +31,8 @@ let app: ChildProcess
 const failing = new Set<string>()
 /** front-api paths whose answer waits for the promise. */
 const held = new Map<string, Promise<void>>()
+/** Releases of these answers: a failed test must not leave the app server waiting. */
+let releases: (() => void)[] = []
 /** Paths received by front-api. */
 let calls: string[] = []
 
@@ -35,6 +40,7 @@ let calls: string[] = []
 const hold = (path: string) => {
   let release = () => {}
   held.set(path, new Promise<void>(resolve => (release = resolve)))
+  releases.push(release)
   return release
 }
 
@@ -119,6 +125,7 @@ test.describe('shared cache of a page whose internal call fails', () => {
   })
 
   test.afterAll(async () => {
+    releases.forEach(release => release())
     if (app?.pid && app.exitCode === null) {
       const exited = once(app, 'exit')
       process.kill(-app.pid, 'SIGTERM')
@@ -129,6 +136,8 @@ test.describe('shared cache of a page whose internal call fails', () => {
   })
 
   test.beforeEach(() => {
+    releases.forEach(release => release())
+    releases = []
     failing.clear()
     held.clear()
     calls = []
@@ -169,26 +178,68 @@ test.describe('shared cache of a page whose internal call fails', () => {
   test('two renders at once: the failure of one leaves the other cacheable', async ({
     request,
   }) => {
-    const releaseProduct = hold(PRODUCT_CALL)
+    const releaseCards = hold(CARDS_CALL)
     const releaseOpendata = hold(OPENDATA_CALL)
-    failing.add(EVENTS_CALL)
+    failing.add(FILTERS_CALL)
 
-    // The product page waits for its product, the other render starts meanwhile and is still
-    // running when the product page makes the call that fails.
-    const product = open(request, PRODUCT_PATH)
-    await expect.poll(() => calls).toContain(PRODUCT_CALL)
+    // The category page waits for its products, the other render starts meanwhile and is still running when the
+    // category page makes the call that fails, through the bare `$fetch`.
+    const category = open(request, '/televiseurs')
+    await expect.poll(() => calls).toContain(CARDS_CALL)
     const opendata = open(request, '/opendata')
     await expect.poll(() => calls).toContain(OPENDATA_CALL)
-    expect(calls).not.toContain(EVENTS_CALL)
-    releaseProduct()
-    const degraded = await product
+    expect(calls).not.toContain(FILTERS_CALL)
+    releaseCards()
+    const degraded = await category
     releaseOpendata()
     const healthy = await opendata
 
-    expect(calls).toContain(EVENTS_CALL)
+    expect(calls).toContain(FILTERS_CALL)
     expect.soft(degraded.status).toBe(200)
     expect.soft(degraded.cacheControl).toBe('no-store')
     expect.soft(healthy.status).toBe(200)
     expect.soft(healthy.cacheControl).toMatch(PUBLIC)
+  })
+
+  // Order of the calls of a product page (GOU-5161): held one after the other, they add up in the first byte.
+  test('product page: events sent with the product, aggregations without waiting for events or cards', async ({
+    request,
+  }) => {
+    const releaseProduct = hold(PRODUCT_CALL)
+    const releaseEvents = hold(EVENTS_CALL)
+    const releaseCards = hold(CARDS_CALL)
+
+    const page = open(request, PRODUCT_PATH)
+    await expect.poll(() => calls).toContain(PRODUCT_CALL)
+    await expect.poll(() => calls).toContain(EVENTS_CALL)
+    expect(calls).not.toContain(AGGREGATIONS_CALL)
+
+    releaseProduct()
+    await expect.poll(() => calls).toContain(AGGREGATIONS_CALL)
+
+    releaseEvents()
+    releaseCards()
+    const { status, cacheControl } = await page
+    expect(calls).toContain(CARDS_CALL)
+    expect(status).toBe(200)
+    expect(cacheControl).toMatch(PUBLIC)
+  })
+
+  test('product page: a failure of the events, already sent, changes neither a 404 nor a redirect', async ({
+    request,
+  }) => {
+    failing.add(EVENTS_CALL)
+
+    // Valid GTIN without fixture: the stub answers 404.
+    const unknown = await open(request, '/4006381333931-inexistant')
+    expect(calls).toContain(EVENTS_CALL)
+    expect(unknown.status).toBe(404)
+
+    const moved = await request.get(
+      `${APP_URL}/televiseurs/8718863041000-ancien-nom`,
+      { maxRedirects: 0 }
+    )
+    expect(moved.status()).toBe(301)
+    expect(moved.headers().location).toBe(PRODUCT_PATH)
   })
 })

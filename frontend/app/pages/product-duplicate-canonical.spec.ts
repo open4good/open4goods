@@ -147,7 +147,7 @@ const ogUrl = () => {
 }
 
 const mountWith = async (duplicateGroup: unknown) => {
-  useAsyncDataMock.mockResolvedValueOnce({
+  useAsyncDataMock.mockResolvedValue({
     data: ref({
       ...productMockData,
       base: { gtin: 8427973010706, indexable: false, duplicateGroup },
