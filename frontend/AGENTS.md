@@ -469,9 +469,15 @@ list state, and a guide without title falls back on `humanizeSlug`.
   chunk once idle, or as soon as an icon the server did not render needs it (it renders empty until then).
   Never import the table statically from the app. The build turns `import { mdiX } from '@mdi/js'` into one
   module per icon (`config/mdi-icon-modules.ts`): Rolldown puts a module in a single chunk, so a whole `@mdi/js`
-  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (215 KB gzip) and
+  landed in the entry with the icons of every page. `scripts/check-entry-chunk-size.mjs` (below) and
   `tests/ci/mdi-icon-hydration.spec.ts` fail when the table is back in the entry, when a visible icon is empty,
   when an icon of the server HTML changes its path, or on a hydration message.
+- JavaScript of every page (GOU-5266): `scripts/check-entry-chunk-size.mjs` weighs the entry with its static imports,
+  recursively (265 KB gzip), and fails when one of them holds ECharts or the PDF reader. A `codeSplitting` group of
+  `nuxt.config.ts` also takes the dependencies of its modules: a vendor group with a higher priority than `entry` takes
+  Vue, and every page then loads that library before hydration. Keep the order styles, `entry`, vendors.
+  `tests/ci/charts-on-demand.spec.ts` checks that pages without a chart do not download ECharts and that the charts of
+  the product page, the guides and /metriks are drawn.
 - Run it locally: `pnpm build`, then `pnpm test:ci:browser` (`playwright.ci.config.ts`, 4 workers, one app server for
   all of them). The browser resolves no host but `127.0.0.1` and `static.nudger.fr` (GOU-4809): a page that needs a
   third-party resource (barcode, merchant image) shows its fallback.

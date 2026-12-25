@@ -552,17 +552,24 @@ export default defineNuxtConfig({
         rolldownOptions: {
           output: {
             codeSplitting: {
+              // A group also takes the dependencies of its modules: the order of the priorities decides who keeps a
+              // shared one. With `vendor-echarts` first, Vue left the entry for it and every page loaded ECharts
+              // (GOU-5266, scripts/check-entry-chunk-size.mjs).
               groups: [
                 {
-                  name: (id, context) =>
-                    styleChunks.chunkName(id, context) ??
-                    VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
-                      pattern.test(id)
-                    )?.chunkName,
+                  name: (id, context) => styleChunks.chunkName(id, context),
+                  priority: 3,
                 },
                 // Nuxt's own group, which it leaves out once an app sets `codeSplitting`. Without it, the entry is cut
                 // into 80 files that every page loads before hydration (GOU-4843).
-                { name: 'entry', tags: ['$initial'] },
+                { name: 'entry', tags: ['$initial'], priority: 2 },
+                {
+                  name: id =>
+                    VENDOR_CHUNK_MATCHERS.find(({ pattern }) =>
+                      pattern.test(id)
+                    )?.chunkName,
+                  priority: 1,
+                },
               ],
             },
           },
