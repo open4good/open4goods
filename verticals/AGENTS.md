@@ -119,6 +119,14 @@ The `verticals` module stores YAML configuration describing product verticals.
 - After a change of codes, the values indexed before it stay until the next aggregation of each product:
   `sanitizeAllVerticals` (Ops) recomputes them from the raw values.
 
+## Translations of the vertical texts
+
+- The language blocks (`i18n:`, `title: {fr, en}`, `scoreTitle:`...) are translated with
+  `scripts/translation/translate.py prepare --source yaml` (GOU-5198), see `scripts/translation/README.md`. Once a
+  language is listed in `yaml` of `scripts/translation/managed-locales.yml`, a new French text needs it in the same PR.
+- A translated product slug (`url.prefix`) is frozen at the first aggregation after its release, like the French one:
+  review it before the merge.
+
 ## Popular attributes
 
 - `popularAttributes` of a vertical feeds the attribute line of the listing cards, which shows the value without the

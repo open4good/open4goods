@@ -20,6 +20,7 @@ import sys
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import Iterable
 
 import yaml
 
@@ -36,6 +37,14 @@ MANAGED_LOCALES = Path(__file__).resolve().parent / "managed-locales.yml"
 LANGUAGE_KEY = re.compile(r"^[a-z]{2}$")
 # The fallback entry of a ``Localisable`` (attribute ``name:``, ``suffix:``): part of a block, not a language.
 DEFAULT_KEY = "default"
+# Leaves of a language block that are not texts: attribute keys, value codes, Open Graph type. Same in every language.
+MACHINE_LEAF = re.compile(r"(?:^|\.)(?:url\.attrs|productMetaOpenGraphType|advice\[\d+\]\.(?:attribute|values))$")
+SLUG_PATH = re.compile(r"[:.](?:slug|verticalHomeUrl|subsets\[\d+\]\.url)$")
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+URL_PREFIX_PATH = re.compile(r"[:.]url\.prefix$")
+URL_PREFIX = re.compile(r"[a-z0-9 |-]*")
+INTERNAL_LINK = re.compile(r"\]\((/[^)\s]*)\)")
+MISSING = "missing translation"
 
 
 @dataclass(frozen=True)
@@ -71,7 +80,7 @@ def compare_trees(source: object, target: object, location: str, language: str) 
     """Compares a translated tree with its French source: same keys, intact templates."""
     expected = flatten(source)
     actual = flatten(target)
-    gaps = [Gap(_join(location, key), language, "missing translation") for key in expected if key not in actual]
+    gaps = [Gap(_join(location, key), language, MISSING) for key in expected if key not in actual]
     gaps += [Gap(_join(location, key), language, "key absent from French") for key in actual if key not in expected]
     for key in expected.keys() & actual.keys():
         gaps += [Gap(_join(location, key), language, issue) for issue in compare(expected[key], actual[key])]
@@ -132,17 +141,62 @@ def yaml_trees(root: Path) -> tuple[tuple[Path, object], ...]:
     )
 
 
+def is_text(path: str, text: object) -> bool:
+    """Whether a leaf of a language block has something to translate."""
+    return bool(text) and not MACHINE_LEAF.search(path)
+
+
+def yaml_text_issues(location: str, source: str, target: str) -> list[str]:
+    """The rules of the YAML texts on top of the templates: slugs, URL prefixes, links to French pages (GOU-5198)."""
+    if ".yml:" not in location:
+        return []
+    issues = []
+    if SLUG_PATH.search(location) and source and not SLUG.fullmatch(target):
+        issues.append("a slug is made of lower case ASCII words joined by hyphens")
+    if URL_PREFIX_PATH.search(location) and not URL_PREFIX.fullmatch(target):
+        issues.append("a URL prefix holds lower case ASCII letters, digits, hyphens and | only")
+    if french := set(INTERNAL_LINK.findall(source)) & set(INTERNAL_LINK.findall(target)):
+        issues.append(f"links to French pages: {', '.join(sorted(french))}")
+    if MACHINE_LEAF.search(location.split(":", 1)[1]) and source != target:
+        issues.append("must stay as in French")
+    return issues
+
+
 def yaml_gaps(root: Path, language: str) -> list[Gap]:
     """Parity of the ``language`` entries of every YAML language block with their ``fr`` entry."""
+    return yaml_tree_gaps(yaml_trees(root), language)
+
+
+def yaml_tree_gaps(trees: Iterable[tuple[Path, object]], language: str) -> list[Gap]:
+    """Parity of parsed YAML. A block without any text to translate may lack the language."""
     gaps: list[Gap] = []
-    for relative, tree in yaml_trees(root):
+    slugs: dict[tuple[str, str], dict[str, str]] = {}  # (scope, slug) -> {French slug: location}
+    for relative, tree in trees:
         for path, block in language_blocks(tree):
             location = f"{relative}:{path}"
+            source = flatten(block[YAML_SOURCE])
             if language not in block:
-                gaps.append(Gap(location, language, "missing translation"))
-            else:
-                gaps += compare_trees(block[YAML_SOURCE], block[language], location, language)
+                if any(is_text(key, text) for key, text in source.items()):
+                    gaps.append(Gap(location, language, MISSING))
+                continue
+            gaps += compare_trees(block[YAML_SOURCE], block[language], location, language)
+            target = flatten(block[language])
+            for key in source.keys() & target.keys():
+                leaf = _join(location, key)
+                gaps += [Gap(leaf, language, issue) for issue in yaml_text_issues(leaf, source[key], target[key])]
+                if SLUG_PATH.search(leaf) and target[key]:
+                    slugs.setdefault((_slug_scope(relative, leaf), target[key]), {})[source[key]] = leaf
+    for (_, slug), pages in slugs.items():
+        if len(pages) > 1:
+            gaps += [Gap(leaf, language, f"slug {slug} shared by several pages") for leaf in pages.values()]
     return gaps
+
+
+def _slug_scope(relative: Path, leaf: str) -> str:
+    """Where a slug is unique: the site for a vertical, its vertical for a sub-category, its file for a subset."""
+    if leaf.endswith("verticalHomeUrl"):
+        return ""
+    return str(relative.parent if leaf.endswith(":slug") else relative)
 
 
 def yaml_languages(root: Path) -> list[str]:

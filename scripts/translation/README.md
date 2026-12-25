@@ -25,7 +25,7 @@ python3 scripts/translation/translate.py --locale de-AT --keys home.hero --pr   
 A batch is accepted only if the reviewer says `ok` and its templates are intact. One refused batch stops the run:
 nothing is written, the verdicts are printed. Otherwise the catalogue is written in the key order of French, the
 locale is added to `managed-locales.yml` once it reaches parity, and `--pr` opens a PR with every verdict attached.
-The YAML of the verticals are not handled yet.
+The YAML of the verticals go through the agents path only (`--source yaml`, below).
 
 ### Agents path, without a provider key (GOU-4488)
 
@@ -57,6 +57,29 @@ The verdict is exactly `{"ok": <bool>, "issues": [<string>], "corrected": {<key>
 when nothing is fixed, never `null` nor absent, and any other field refuses the batch. `apply` does not bind the
 verdict to the draft the reviewer read: give it the same `draft.json`, unchanged since `review-request`.
 
+### Texts of the verticals (GOU-5198)
+
+```bash
+python3 scripts/translation/translate.py prepare --source yaml --locale de-AT --batch-size 330 --out work/
+python3 scripts/translation/translate.py prepare --source yaml --locale de-AT --keys verticals/oven.yml --out work/
+```
+
+`--source yaml` handles the language blocks of the YAML under `verticals/src/main/resources`, the ones of the parity
+check, with the same files, `review-request` and `apply`. The batch says its source, the prompts add the rules of
+these texts (`YAML_NOTES` in `translate.py`).
+
+- A key is `<file>:<path>`, such as `verticals/oven.yml:i18n.verticalHomeTitle`. A French text used in several places
+  is in the batches once, under its first key; `apply` writes its translation at every place.
+- `url.attrs`, `productMetaOpenGraphType` and the `attribute` and `values` of an advice are not texts: `apply` copies
+  them from French. A block without any text (an empty `suffix`, the `i18n` of `_default.yml`) needs no translation.
+- `apply` inserts each translation after its `fr` entry and touches nothing else, comments included. It parses the
+  result before writing: any difference other than the new entries is refused, and so is a batch whose French changed
+  since `prepare`.
+- `VerticalYamlValidationTest` keeps the SHA-256 of a few shared files (`FILES_OUT_OF_THE_LAPTOP_LAYER`): a PR that
+  adds their translation updates the fingerprint.
+- The language goes in `yaml` of `managed-locales.yml` at parity. From then on, a new French text of a vertical needs
+  its translation in the same PR.
+
 ## Parity check
 
 ```bash
@@ -82,6 +105,14 @@ A gap is a missing key, a key absent from French, or a broken template (`templat
 | `\|\|a \| b\|\|` alternation group | balanced, same number of groups (the number of variants is free) |
 | bare `\|` (vue-i18n plural) | same number of plural forms |
 | `@:key` linked message | same linked keys |
+
+The YAML texts have more rules (`yaml_text_issues` in `parity.py`):
+
+- `slug`, `verticalHomeUrl` and `subsets[n].url` are lower case ASCII words joined by hyphens, and two French pages
+  never share a translated slug (in the site for a vertical, in its vertical for a sub-category, in its file for a
+  subset); `url.prefix` holds ASCII letters only;
+- a translated text never links to the path of a French page (blog article, guide): link the translated page or drop
+  the link.
 
 Wording, units, typography and non-breaking spaces depend on the language: the AI reviewer checks them.
 
