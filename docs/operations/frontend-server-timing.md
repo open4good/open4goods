@@ -31,8 +31,9 @@ visible sur les appels `/api` du navigateur.
 - **Page servie par le cache Cloudflare** (`cf-cache-status: HIT`, `STALE` ou `UPDATING`) : l'en-tête est stocké
   avec la page. Il donne les durées du rendu d'origine, pas celles de la visite. Pour mesurer un rendu, prendre une
   page hors cache (`MISS`, `DYNAMIC`).
-- **Route au cache chaud** (navigation, liste des catégories...) : elle n'appelle pas front-api et compte 0 appel. Le
-  nombre d'appels varie donc d'un rendu à l'autre, et d'un worker à l'autre.
+- **Route servie par le cache de Nitro** : elle n'appelle pas front-api et compte 0 appel. Le nombre d'appels varie
+  donc d'un rendu à l'autre, et d'un worker à l'autre. Un appel compté à chaque rendu sur une route censée être en
+  cache montre que Nitro ne la stocke pas.
 - **Serveur chargé** : un worker occupé par un autre rendu lit les réponses en retard. `wait` et `api` contiennent
   alors cette attente : comparer avec une requête seule avant d'accuser front-api.
 - **`wait` moins `api`**, sans appels parallèles : coût du passage par HTTP, dont la sérialisation des réponses.
