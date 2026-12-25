@@ -411,9 +411,9 @@ CoolMarket Combi 250 White Glass"), so no product code reaches the record. The a
 `8435484` (company prefix) + `02142` + check digit. In a replay on the prod data of 24/12/2026, 222 of the 289 excluded
 Cecotec products gain their record this way, and the products already matched keep theirs.
 
-Switch `eprel-matching.gtin-references` (default `false` until its beta proof; on in beta since GOU-5134), with the
-closed list
-`eprel-matching.gtin-reference-prefixes` (GTIN-13 prefixes per catalogue brand, `Cecotec: ["8435484"]`):
+Switch `eprel-matching.gtin-references` (on in `application.yml`, beta and prod, since the beta proof of GOU-5134),
+with the closed list `eprel-matching.gtin-reference-prefixes` (GTIN-13 prefixes per catalogue brand,
+`Cecotec: ["8435484"]`):
 
 1. The rule runs after the title and smartphone rules, for a product still without match and never after an ambiguity.
    The conflicting-code guard and the curated table come after it.
@@ -430,3 +430,10 @@ closed list
 A brand enters the list only after a measure: the reference must equal the EPREL model of its products already matched
 otherwise, and the capacity and class of the records must agree with the titles. For Cecotec: 35 equal, 8 absent from
 EPREL, 1 different.
+
+Limit: the Java default of `EprelMatchingProperties` holds the Cecotec prefix too, and Spring merges the YAML map into
+it. Erasing the brand from the YAML does not remove it: turn the switch off, or also remove it from the Java default.
+
+Side effect: a new EPREL record also confirms a vertical. A product that merchants file under two verticals of the same
+EPREL group goes to the first of them by id: a 46 L mini-fridge (8435484036177, `ONE_COMPARTMENT`, `FRESH_FOOD`) with one
+"congélateur coffre" category moved from `refrigerator` to `freezer` in beta. The record is right, the vertical is not.
