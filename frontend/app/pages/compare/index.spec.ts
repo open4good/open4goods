@@ -1828,7 +1828,7 @@ describe('Comparator texts', () => {
   ])(
     'agrees the number of unavailable products (%#)',
     ({ compare }, one, two) => {
-      const { t } = createI18n({
+      const { t } = createI18n<object, string>({
         legacy: false,
         locale: 'fr-FR',
         messages: { 'fr-FR': { incomplete: compare.errors.incomplete } },

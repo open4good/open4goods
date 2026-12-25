@@ -1,5 +1,6 @@
 import {
   LOCALIZED_ROUTE_PATHS,
+  isParameterizedRoute,
   resolveLocalizedRoutePath,
 } from './localized-routes'
 import type { Edition } from './editions'
@@ -70,9 +71,9 @@ const resolveStaticRouteNames = (): string[] => {
     routeNames.add(routeName)
   }
 
-  staticRouteNamesCache = Array.from(routeNames).sort((a, b) =>
-    a.localeCompare(b)
-  )
+  staticRouteNamesCache = Array.from(routeNames)
+    .filter(routeName => !isParameterizedRoute(routeName))
+    .sort((a, b) => a.localeCompare(b))
 
   return staticRouteNamesCache
 }

@@ -9,7 +9,7 @@ import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
 import enUS from '../../../../i18n/locales/en-US.json'
 
 describe('ProductImpactSubscoreExplanation', () => {
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     // The app ships fr-FR only: the English labels are fed to that locale.

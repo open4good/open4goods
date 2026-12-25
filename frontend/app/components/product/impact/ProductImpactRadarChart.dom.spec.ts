@@ -80,7 +80,7 @@ describe('ProductImpactRadarChart', () => {
     size.width.value = 500
   })
 
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {

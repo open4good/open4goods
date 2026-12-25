@@ -136,6 +136,7 @@ import type {
   BrandServiceBarometerDto,
   BrandVerticalDto,
 } from '~~/shared/api-client'
+import { resolveEcoscorePath } from '~~/shared/utils/localized-routes'
 
 /** Filter field of the category page brand facet. */
 const BRAND_FIELD = 'attributes.referentielAttributes.BRAND'
@@ -254,9 +255,12 @@ const brandParts = computed(() =>
 
 // "Part marque" section of the category methodology page.
 const brandPartHref = computed(() => {
-  const homeUrl = props.vertical.verticalHomeUrl?.replace(/^\/+|\/+$/g, '')
-  return homeUrl
-    ? `/${homeUrl}/ecoscore#${BRAND_PART_SECTION_ID}`
+  const ecoscorePath = resolveEcoscorePath(
+    props.vertical.verticalHomeUrl,
+    locale.value
+  )
+  return ecoscorePath
+    ? `${ecoscorePath}#${BRAND_PART_SECTION_ID}`
     : '/impact-score'
 })
 </script>

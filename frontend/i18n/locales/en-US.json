@@ -3396,7 +3396,7 @@
         "subject": "Error on an offer: {gtin} at {merchant}",
         "message": "Product (GTIN): {gtin}\nMerchant: {merchant}\n\nError found (price, availability, delivery):"
       },
-      "newOffersOnly": "Show new offers only",
+      "newOffersOnly": "New offers",
       "bestOffers": "Best offers",
       "viewDeal": "View deal",
       "history": "Price history",
@@ -3810,7 +3810,7 @@
         },
         "train": {
           "title": "10:00 train",
-          "text": "Monday to Friday, after approval by Goulven"
+          "text": "Monday to Friday, if the CI and the beta are healthy"
         },
         "version": {
           "title": "v1.0.N",

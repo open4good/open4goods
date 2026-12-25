@@ -7,7 +7,7 @@ import { resolveShownTrend, useProductPriceTrend } from './useProductPriceTrend'
 
 const withTrendHelpers = () => {
   let helpers!: ReturnType<typeof useProductPriceTrend>
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {

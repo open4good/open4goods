@@ -8,7 +8,7 @@ import frFR from '~~/i18n/locales/fr-FR.json'
 import enUS from '~~/i18n/locales/en-US.json'
 import { vuetifyPalettes } from '~~/config/theme/palettes'
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: { 'fr-FR': frFR },

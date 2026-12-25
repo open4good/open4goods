@@ -708,8 +708,8 @@ Every downstream call should be wrapped in a thin service that:
   Outside the French edition, the page fetches nothing; a failed
   or empty ranking, or no brand with a slug, hides the section. The ranking rule is in
   `docs/business/ranking-and-listing-disclosure.md`. The product page links its brand on a "Marque :" line under the h1
-  (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. A page that links to
-  `/marques` reads `useIsFrenchEdition()`: these pages have a French path only.
+  (`ProductHero`), only with `identity.brandSlug`; without it, no line, the h1 names the brand. Build a link to a brand
+  page with `resolveLocalizedRoutePath('marques-slug', locale, { slug })`: its path depends on the edition.
 - Time limit of a front-api call a page can do without: `AbortSignal.timeout()` on the generated client, in the service
   (`BRAND_RANKING_TIMEOUT_MS`), not `timeout` on the page's `$fetch('/api/...')`: during SSR Nitro calls the route in
   process and ignores the signal. The route answers 503, so the HTML without the block is not cached; the page calls it

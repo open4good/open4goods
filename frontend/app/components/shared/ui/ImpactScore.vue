@@ -222,7 +222,10 @@ import { mdiLeaf } from '@mdi/js'
 import { computed } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { resolveLocalizedRoutePath } from '~~/shared/utils/localized-routes'
+import {
+  resolveEcoscorePath,
+  resolveLocalizedRoutePath,
+} from '~~/shared/utils/localized-routes'
 import CtaCard from '~/components/shared/CtaCard.vue'
 import { getImpactLevel } from '~/utils/_product-verdict'
 import {
@@ -442,12 +445,11 @@ const percentile = computed(() => {
 
 const { t, n, d, locale } = useI18n()
 
-const methodologyHref = computed(() => {
-  const slug = props.verticalHomeUrl?.trim().replace(/^\/+|\/+$/g, '')
-  return slug
-    ? `/${slug}/ecoscore`
-    : resolveLocalizedRoutePath('impact-score', locale.value)
-})
+const methodologyHref = computed(
+  () =>
+    resolveEcoscorePath(props.verticalHomeUrl, locale.value) ??
+    resolveLocalizedRoutePath('impact-score', locale.value)
+)
 
 const sanitizeNumber = (value: number, fallback: number) =>
   Number.isFinite(value) ? value : fallback

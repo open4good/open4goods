@@ -24,7 +24,7 @@ import { useQuestionsAnalytics } from '~/composables/questions/useQuestionsAnaly
 // Per-visitor page: its URL is a credential. Never indexed, never in a shared cache (GOU-2818).
 definePageMeta({ htmlCache: false })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
 
@@ -52,8 +52,8 @@ const publishedPath = computed(() => {
   const verticalId = tracking.value?.verticalId
   const slug = tracking.value?.slug
   return verticalId && slug
-    ? buildQuestionPagePath(verticalId, slug)
-    : buildQuestionHubPath()
+    ? buildQuestionPagePath(locale.value, verticalId, slug)
+    : buildQuestionHubPath(locale.value)
 })
 
 // Funnel events, once each per page view.

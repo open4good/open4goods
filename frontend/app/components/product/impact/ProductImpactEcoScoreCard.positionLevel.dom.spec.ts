@@ -16,7 +16,7 @@ import type {
 // GOU-4068: the ImpactScore panel of the product page names the rank in the
 // category (V1 included), like the hero pill.
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: { 'fr-FR': enUS },

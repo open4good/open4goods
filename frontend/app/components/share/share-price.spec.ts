@@ -16,7 +16,7 @@ vi.mock('~/components/shared/ui/ImpactScore.vue', async () => {
   }
 })
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: { 'fr-FR': frFR },

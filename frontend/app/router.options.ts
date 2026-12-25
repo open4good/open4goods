@@ -1,6 +1,8 @@
 import type { RouterConfig } from '@nuxt/schema'
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 
+import { filterRoutesByEdition } from '~/utils/edition-routes'
+import { normalizeLocale } from '~~/shared/utils/localized-routes'
 import { KEEP_SCROLL_STATE, SECTION_SCROLL_OFFSET_PX } from '~/constants/scroll'
 
 const HASH_STATE_PREFIX = '#state-'
@@ -49,6 +51,13 @@ const waitForPageRender = (
 }
 
 export default <RouterConfig>{
+  // Only the routes of the edition of the host (ADR 0025), which `server/plugins/edition-hosts.ts` writes in this
+  // config for the server and the browser: the path of another edition is a 404.
+  routes: routes =>
+    filterRoutesByEdition(
+      routes,
+      normalizeLocale(useRuntimeConfig().public.i18n.defaultLocale)
+    ),
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {
       return savedPosition

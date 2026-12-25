@@ -2,86 +2,114 @@ import { describe, expect, it } from 'vitest'
 
 import {
   LOCALIZED_ROUTE_PATHS,
-  LOCALIZED_WIKI_PATHS,
+  RESERVED_CATEGORY_SEGMENTS,
   buildI18nPagesConfig,
-  matchLocalizedRouteByPath,
-  matchLocalizedWikiRouteByPath,
+  getLocalizedPathPrefixes,
+  isParameterizedRoute,
   normalizeLocale,
+  resolveEcoscorePath,
   resolveLocalizedRoutePath,
 } from './localized-routes'
 
 describe('localized-routes utilities', () => {
   it('normalizes supported locales', () => {
     expect(normalizeLocale('fr-FR')).toBe('fr-FR')
+    expect(normalizeLocale('de-AT')).toBe('de-AT')
     expect(normalizeLocale('en-US')).toBe('fr-FR')
-    expect(normalizeLocale('es-ES')).toBe('fr-FR')
     expect(normalizeLocale(undefined)).toBe('fr-FR')
   })
 
-  it('resolves localized static paths', () => {
+  // Public URLs of nudger.fr: a change here breaks links and the index (ADR 0025, D3 and D15).
+  it('keeps the French paths', () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(LOCALIZED_ROUTE_PATHS).map(([name, paths]) => [
+          name,
+          paths['fr-FR'],
+        ])
+      )
+    ).toEqual({
+      search: '/rechercher',
+      compare: '/comparer',
+      partners: '/partenaires',
+      team: '/equipe',
+      contact: '/contact',
+      'ranking-and-listing': '/classement-et-referencement',
+      'ai-assistant': '/assistant-ia',
+      'relay-nudger': '/relayer-nudger',
+      releases: '/versions',
+      'legal-notice': '/mentions-legales',
+      'data-privacy': '/politique-confidentialite',
+      categories: '/categories',
+      'categories-slug': '/categories/[...slug]',
+      'marques-slug': '/marques/[slug]',
+      'categorySlug-ecoscore': '/[categorySlug]/ecoscore',
+      'questions-hub': '/questions',
+      'questions-suivi-token': '/questions/suivi/[token]',
+      'questions-vertical-hub': '/[categorySlug]/questions',
+      'question-page': '/[categorySlug]/questions/[slug]',
+    })
+  })
+
+  it('gives each path to one page only in an edition', () => {
+    for (const edition of ['fr-FR', 'de-AT'] as const) {
+      const paths = Object.values(LOCALIZED_ROUTE_PATHS).map(
+        path => path[edition]
+      )
+
+      expect(new Set(paths).size).toBe(paths.length)
+    }
+  })
+
+  it('resolves a path with its parameters', () => {
     expect(resolveLocalizedRoutePath('team', 'fr-FR')).toBe('/equipe')
-    expect(resolveLocalizedRoutePath('releases', 'fr-FR')).toBe('/versions')
-    expect(resolveLocalizedRoutePath('ranking-and-listing', 'fr-FR')).toBe(
-      '/classement-et-referencement'
-    )
-    expect(resolveLocalizedRoutePath('ai-assistant', 'fr-FR')).toBe(
-      '/assistant-ia'
-    )
-    expect(resolveLocalizedRoutePath('legal-notice', 'fr-FR')).toBe(
-      '/mentions-legales'
-    )
-    expect(resolveLocalizedRoutePath('data-privacy', 'fr-FR')).toBe(
-      '/politique-confidentialite'
+    expect(resolveLocalizedRoutePath('team', 'de-AT')).toBe('/team')
+    expect(resolveLocalizedRoutePath('blog', 'de-AT')).toBe('/blog')
+    expect(
+      resolveLocalizedRoutePath('marques-slug', 'de-AT', { slug: 'a b' })
+    ).toBe('/marken/a%20b')
+    expect(
+      resolveLocalizedRoutePath('categories-slug', 'de-AT', {
+        slug: 'elektronik/tv',
+      })
+    ).toBe('/kategorien/elektronik/tv')
+    expect(() => resolveLocalizedRoutePath('marques-slug', 'fr-FR')).toThrow(
+      'Missing parameter "slug"'
     )
   })
 
-  it('matches paths back to their localized routes', () => {
-    expect(matchLocalizedRouteByPath('/equipe')).toEqual({
-      routeName: 'team',
-      locale: 'fr-FR',
-    })
-    expect(matchLocalizedRouteByPath('/versions')).toEqual({
-      routeName: 'releases',
-      locale: 'fr-FR',
-    })
-    expect(matchLocalizedRouteByPath('/assistant-ia')).toEqual({
-      routeName: 'ai-assistant',
-      locale: 'fr-FR',
-    })
-    expect(matchLocalizedRouteByPath('/mentions-legales')).toEqual({
-      routeName: 'legal-notice',
-      locale: 'fr-FR',
-    })
-    expect(matchLocalizedRouteByPath('/politique-confidentialite')).toEqual({
-      routeName: 'data-privacy',
-      locale: 'fr-FR',
-    })
-    expect(matchLocalizedRouteByPath('/unknown')).toBeNull()
+  it.each([
+    ['fours', 'fr-FR', '/fours/ecoscore'],
+    ['/fours/', 'fr-FR', '/fours/ecoscore'],
+    ['fernseher', 'de-AT', '/fernseher/umweltbewertung'],
+    ['https://nudger.fr/fours', 'fr-FR', 'https://nudger.fr/fours/ecoscore'],
+    ['/', 'fr-FR', null],
+    [' ', 'fr-FR', null],
+    [null, 'fr-FR', null],
+  ])('links the category %j of %s to its methodology', (home, locale, path) => {
+    expect(resolveEcoscorePath(home, locale)).toBe(path)
   })
 
-  it('exposes wiki page identifiers for localized CMS routes', () => {
-    expect(matchLocalizedWikiRouteByPath('/mentions-legales')).toEqual({
-      routeName: 'legal-notice',
-      locale: 'fr-FR',
-      pageId: LOCALIZED_WIKI_PATHS['legal-notice']['fr-FR'].pageId,
-    })
-    expect(matchLocalizedWikiRouteByPath('/politique-confidentialite')).toEqual(
-      {
-        routeName: 'data-privacy',
-        locale: 'fr-FR',
-        pageId: LOCALIZED_WIKI_PATHS['data-privacy']['fr-FR'].pageId,
-      }
-    )
-    expect(matchLocalizedWikiRouteByPath('/team')).toBeNull()
-    expect(matchLocalizedRouteByPath('/legal-notice')).toBeNull()
+  it('gives the fixed start of a path in every edition', () => {
+    expect(getLocalizedPathPrefixes('questions-suivi-token')).toEqual([
+      '/questions/suivi',
+      '/fragen/verfolgen',
+    ])
+    expect(isParameterizedRoute('marques-slug')).toBe(true)
+    expect(isParameterizedRoute('team')).toBe(false)
+    expect(isParameterizedRoute('blog')).toBe(false)
   })
 
-  it('falls back to default paths when no mapping exists', () => {})
+  it('reserves the pages of a category in every edition', () => {
+    expect([...RESERVED_CATEGORY_SEGMENTS].sort()).toEqual([
+      'ecoscore',
+      'fragen',
+      'questions',
+      'umweltbewertung',
+    ])
+  })
+
   it('builds a compatible i18n pages configuration', () => {
-    const config = buildI18nPagesConfig()
-
-    Object.entries(LOCALIZED_ROUTE_PATHS).forEach(([routeName, locales]) => {
-      expect(config[routeName]).toEqual(locales)
-    })
+    expect(buildI18nPagesConfig()).toEqual(LOCALIZED_ROUTE_PATHS)
   })
 })

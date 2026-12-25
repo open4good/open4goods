@@ -1,6 +1,6 @@
 import { useNuxtApp, useRoute, useRuntimeConfig } from '#imports'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
-import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
+import { CATEGORY_SLUG_PATTERN } from '~~/shared/utils/slug-patterns'
 import { isDoNotTrackEnabled } from '~/utils/do-not-track'
 
 type PlausibleTracker = {
@@ -102,10 +102,7 @@ export const resolveAnalyticsPageType = (
   if (matchProductRouteFromSegments(segments)) {
     return 'product'
   }
-  if (route?.path && matchLocalizedWikiRouteByPath(route.path)) {
-    return 'other'
-  }
-  return segments.length === 1 && /^[a-z-]+$/.test(segments[0]!)
+  return segments.length === 1 && CATEGORY_SLUG_PATTERN.test(segments[0]!)
     ? 'category'
     : 'other'
 }

@@ -13,7 +13,7 @@ describe('home SEO title', () => {
     ['fr-FR', frFR, "Nudger | Comparateur de prix et d'Impact Score"],
     ['en-US', enUS, 'Nudger | Price and Impact Score comparator'],
   ])('keeps the whole title in %s', (_locale, messages, expected) => {
-    const i18n = createI18n({
+    const i18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       messages: { 'fr-FR': messages },

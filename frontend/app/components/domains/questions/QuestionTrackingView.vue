@@ -18,7 +18,7 @@
       <strong>{{ t('questions.tracking.unknown.title') }}</strong>
       {{ t('questions.tracking.unknown.body') }}
       <template #append>
-        <v-btn to="/questions" variant="text">{{
+        <v-btn :to="hubPath" variant="text">{{
           t('questions.tracking.unknown.cta')
         }}</v-btn>
       </template>
@@ -50,7 +50,7 @@
       <strong>{{ t('questions.tracking.failed.title') }}</strong>
       {{ t('questions.tracking.failed.body') }}
       <template #append>
-        <v-btn to="/questions" variant="text">{{
+        <v-btn :to="hubPath" variant="text">{{
           t('questions.tracking.failed.cta')
         }}</v-btn>
       </template>
@@ -175,6 +175,7 @@
 <script setup lang="ts">
 import type { GrillAnswerDto, QuestionTrackingDto } from '~~/shared/api-client'
 import type { TrackingFailure } from '~/composables/questions/useQuestionTracking'
+import { buildQuestionHubPath } from '~~/shared/utils/question-article'
 
 const props = defineProps<{
   tracking: QuestionTrackingDto | null
@@ -188,7 +189,8 @@ defineEmits<{
   (event: 'retry'): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const hubPath = computed(() => buildQuestionHubPath(locale.value))
 
 // Announced only when the status changes, never on each poll.
 const announcement = computed(() => {

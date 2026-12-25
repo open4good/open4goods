@@ -61,10 +61,9 @@ The page shows the score with its two decimals, the precision of the ranking.
 No commission, programme or merchant takes part. Each brand links to its page
 only through the slug front-api gives.
 
-The block is in production since 20/12/2026 (GOU-4608), in the French edition
-only (`useIsFrenchEdition`). The public page describes it in its "Classement des
-marques" section (`rankingPolicy.sections.brands`), rendered under the same
-condition.
+The block is in production since 20/12/2026 (GOU-4608), in every edition. The
+public page describes it in its "Classement des marques" section
+(`rankingPolicy.sections.brands`).
 The section states the threshold of 5 products: change it with
 `BrandScoreService.MIN_RATED_PRODUCTS`.
 

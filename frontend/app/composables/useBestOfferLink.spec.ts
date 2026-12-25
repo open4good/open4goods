@@ -20,7 +20,7 @@ const mountLabel = (offers: Record<string, unknown>) =>
     {
       global: {
         plugins: [
-          createI18n({
+          createI18n<object, string>({
             legacy: false,
             locale: 'fr-FR',
             messages: { 'fr-FR': { product: frFR.product } as never },

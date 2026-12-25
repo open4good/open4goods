@@ -27,7 +27,7 @@
       />
 
       <p v-if="verticalId" class="question-hub__all">
-        <NuxtLink :to="buildQuestionHubPath()" class="question-hub__link">
+        <NuxtLink :to="buildQuestionHubPath(locale)" class="question-hub__link">
           {{ t('questions.hub.allLink') }}
         </NuxtLink>
       </p>
@@ -61,7 +61,7 @@ const props = withDefaults(
 
 const PAGE_SIZE = 20
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const requestURL = useRequestURL()
@@ -122,7 +122,10 @@ const description = computed(() =>
 )
 
 const canonicalUrl = computed(() => {
-  const url = new URL(buildQuestionHubPath(props.verticalId), requestURL.origin)
+  const url = new URL(
+    buildQuestionHubPath(locale.value, props.verticalId),
+    requestURL.origin
+  )
   if (pageNumber.value > 1) {
     url.searchParams.set('page', String(pageNumber.value))
   }

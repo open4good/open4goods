@@ -1,278 +1,199 @@
-import type { Edition } from './editions'
-
-/** Editions whose routes are written in the tables below. */
-export type RoutedLocale = Extract<Edition, 'fr-FR'>
-
-const DEFAULT_ROUTED_LOCALE: RoutedLocale = 'fr-FR'
-const SUPPORTED_LOCALES: readonly RoutedLocale[] = ['fr-FR'] as const
-
-export type LocalizedRouteName =
-  | 'ai-assistant'
-  | 'compare'
-  | 'partners'
-  | 'ranking-and-listing'
-  | 'relay-nudger'
-  | 'releases'
-  | 'team'
-  | 'search'
-  | LocalizedWikiRouteName
+import { DEFAULT_EDITION, EDITIONS, isEdition, type Edition } from './editions'
 
 export type LocalizedRoutePath = `/${string}`
-export type LocalizedRoutePaths = Record<
-  LocalizedRouteName,
-  Record<RoutedLocale, LocalizedRoutePath>
->
 
-export interface LocalizedWikiRouteConfig {
-  path: LocalizedRoutePath
-  pageId: string
-}
+const ROUTE_EDITIONS = Object.keys(EDITIONS) as Edition[]
 
-export type LocalizedWikiPaths = Record<
-  string,
-  Record<RoutedLocale, LocalizedWikiRouteConfig>
->
-
-export const LOCALIZED_WIKI_PATHS = {
-  'legal-notice': {
-    'fr-FR': {
-      path: '/mentions-legales',
-      pageId: 'webpages:default:legal-notice:WebHome',
-    },
-  },
-  'data-privacy': {
-    'fr-FR': {
-      path: '/politique-confidentialite',
-      pageId: 'webpages:default:data-privacy:WebHome',
-    },
-  },
-} satisfies LocalizedWikiPaths
-
-export type LocalizedWikiRouteName = keyof typeof LOCALIZED_WIKI_PATHS
-
-const mapWikiRoutesToLocalizedPaths = <
-  T extends Record<string, Record<RoutedLocale, LocalizedWikiRouteConfig>>,
->(
-  wikiRoutes: T
-): { [K in keyof T]: { [L in keyof T[K]]: LocalizedRoutePath } } =>
-  Object.fromEntries(
-    Object.entries(wikiRoutes).map(([routeName, locales]) => [
-      routeName,
-      Object.fromEntries(
-        Object.entries(locales).map(([locale, config]) => [locale, config.path])
-      ),
-    ])
-  ) as { [K in keyof T]: { [L in keyof T[K]]: LocalizedRoutePath } }
-
-const LOCALIZED_WIKI_ROUTE_PATHS =
-  mapWikiRoutesToLocalizedPaths(LOCALIZED_WIKI_PATHS)
-
-export const LOCALIZED_ROUTE_PATHS: LocalizedRoutePaths = {
+/**
+ * Path of each page whose slug is translated (ADR 0025, D16), per edition. The key is the name of the page route, the
+ * path uses the Nuxt syntax (`[slug]`, `[...slug]`). An edition answers on its own paths only.
+ *
+ * A French path is never changed here: it is indexed (D15). The pages that are not listed (`/blog`, `/guides`,
+ * `/opendata`, `/impact-score`…) have the same path in every edition.
+ */
+export const LOCALIZED_ROUTE_PATHS = {
   search: {
     'fr-FR': '/rechercher',
+    'de-AT': '/suche',
   },
   compare: {
     'fr-FR': '/comparer',
+    'de-AT': '/vergleich',
   },
   partners: {
     'fr-FR': '/partenaires',
+    'de-AT': '/partner',
   },
   team: {
     'fr-FR': '/equipe',
+    'de-AT': '/team',
+  },
+  contact: {
+    'fr-FR': '/contact',
+    'de-AT': '/kontakt',
   },
   'ranking-and-listing': {
     'fr-FR': '/classement-et-referencement',
+    'de-AT': '/ranking-und-listung',
   },
   'ai-assistant': {
     'fr-FR': '/assistant-ia',
+    'de-AT': '/ki-assistent',
   },
   'relay-nudger': {
     'fr-FR': '/relayer-nudger',
+    'de-AT': '/nudger-weiterempfehlen',
   },
   releases: {
     'fr-FR': '/versions',
+    'de-AT': '/versionen',
   },
-  ...LOCALIZED_WIKI_ROUTE_PATHS,
-} satisfies LocalizedRoutePaths
+  'legal-notice': {
+    'fr-FR': '/mentions-legales',
+    'de-AT': '/impressum',
+  },
+  'data-privacy': {
+    'fr-FR': '/politique-confidentialite',
+    'de-AT': '/datenschutz',
+  },
+  categories: {
+    'fr-FR': '/categories',
+    'de-AT': '/kategorien',
+  },
+  'categories-slug': {
+    'fr-FR': '/categories/[...slug]',
+    'de-AT': '/kategorien/[...slug]',
+  },
+  'marques-slug': {
+    'fr-FR': '/marques/[slug]',
+    'de-AT': '/marken/[slug]',
+  },
+  'categorySlug-ecoscore': {
+    'fr-FR': '/[categorySlug]/ecoscore',
+    'de-AT': '/[categorySlug]/umweltbewertung',
+  },
+  'questions-hub': {
+    'fr-FR': '/questions',
+    'de-AT': '/fragen',
+  },
+  'questions-suivi-token': {
+    'fr-FR': '/questions/suivi/[token]',
+    'de-AT': '/fragen/verfolgen/[token]',
+  },
+  'questions-vertical-hub': {
+    'fr-FR': '/[categorySlug]/questions',
+    'de-AT': '/[categorySlug]/fragen',
+  },
+  'question-page': {
+    'fr-FR': '/[categorySlug]/questions/[slug]',
+    'de-AT': '/[categorySlug]/fragen/[slug]',
+  },
+} as const satisfies Record<string, Record<Edition, LocalizedRoutePath>>
+
+export type LocalizedRouteName = keyof typeof LOCALIZED_ROUTE_PATHS
 
 type RouteParams = Record<string, string | number | undefined>
 
-const ROUTE_PARAM_PATTERN = /\[([^\]/]+)\]/g
+/** `[slug]` (one segment) or `[...slug]` (the rest of the path). */
+const ROUTE_PARAM_PATTERN = /\[(\.{3})?([^\]/]+)\]/gu
 
-const escapeRegex = (value: string): string =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-const normalizeTemplate = (template: string): string => {
-  if (!template || template === '/') {
-    return '/'
-  }
-
-  return template.replace(/\/+$/u, '')
-}
-
-const PATH_MATCHER_CACHE = new Map<string, RegExp>()
-
-const createPathMatcher = (template: string): RegExp => {
-  const normalizedTemplate = normalizeTemplate(template)
-  const cacheKey = normalizedTemplate
-  const cachedMatcher = PATH_MATCHER_CACHE.get(cacheKey)
-
-  if (cachedMatcher) {
-    return cachedMatcher
-  }
-
-  let pattern = ''
-  let lastIndex = 0
-
-  for (const match of normalizedTemplate.matchAll(ROUTE_PARAM_PATTERN)) {
-    const [segment] = match
-    const matchIndex = match.index ?? 0
-
-    pattern += escapeRegex(normalizedTemplate.slice(lastIndex, matchIndex))
-    pattern += '[^/]+'
-    lastIndex = matchIndex + segment.length
-  }
-
-  pattern += escapeRegex(normalizedTemplate.slice(lastIndex))
-
-  const matcher = new RegExp(`^${pattern}(?:/)?$`, 'u')
-
-  PATH_MATCHER_CACHE.set(cacheKey, matcher)
-
-  return matcher
-}
+const getTemplates = (
+  routeName: string
+): Record<Edition, LocalizedRoutePath> | undefined =>
+  Object.hasOwn(LOCALIZED_ROUTE_PATHS, routeName)
+    ? LOCALIZED_ROUTE_PATHS[routeName as LocalizedRouteName]
+    : undefined
 
 const injectParamsIntoPath = (template: string, params: RouteParams): string =>
-  template.replace(ROUTE_PARAM_PATTERN, (segment, paramName) => {
-    const value = params[paramName]
+  template.replace(
+    ROUTE_PARAM_PATTERN,
+    (_segment, rest: string | undefined, paramName: string) => {
+      const value = params[paramName]
 
-    if (value === undefined || value === null) {
-      throw new Error(
-        `Missing parameter "${paramName}" for route template "${template}"`
-      )
+      if (value === undefined || value === null) {
+        throw new Error(
+          `Missing parameter "${paramName}" for route template "${template}"`
+        )
+      }
+
+      return rest
+        ? String(value).split('/').map(encodeURIComponent).join('/')
+        : encodeURIComponent(String(value))
     }
+  )
 
-    return encodeURIComponent(String(value))
-  })
-
-const normalizeRouteNameToPath = (routeName: string): LocalizedRoutePath => {
+const normalizeRouteNameToPath = (routeName: string): string => {
   if (!routeName || routeName === 'index') {
     return '/'
   }
 
-  return (
-    routeName.startsWith('/') ? routeName : `/${routeName}`
-  ) as LocalizedRoutePath
+  return routeName.startsWith('/') ? routeName : `/${routeName}`
 }
 
-export const isSupportedLocale = (locale: string): locale is RoutedLocale =>
-  (SUPPORTED_LOCALES as readonly string[]).includes(locale)
+/** Edition of an i18n locale code, `fr-FR` for anything else. */
+export const normalizeLocale = (locale: string | undefined | null): Edition =>
+  isEdition(locale) ? locale : DEFAULT_EDITION
 
-export const normalizeLocale = (
-  locale: string | undefined | null
-): RoutedLocale =>
-  locale && isSupportedLocale(locale) ? locale : DEFAULT_ROUTED_LOCALE
-
+/** Path of a page in an edition; a page that is not in the table keeps its own name as path. */
 export const resolveLocalizedRoutePath = (
   routeName: string,
   locale: string | undefined | null,
   params: RouteParams = {}
-): string => {
-  const normalizedLocale = normalizeLocale(locale)
-  const localePaths = LOCALIZED_ROUTE_PATHS[routeName as LocalizedRouteName]
-  const template = (localePaths?.[normalizedLocale] ??
-    normalizeRouteNameToPath(routeName)) as string
-
-  return injectParamsIntoPath(template, params)
-}
-
-export const buildI18nPagesConfig = (): Record<
-  string,
-  Partial<Record<RoutedLocale, LocalizedRoutePath>>
-> =>
-  Object.fromEntries(
-    (
-      Object.entries(LOCALIZED_ROUTE_PATHS) as [
-        LocalizedRouteName,
-        Record<RoutedLocale, LocalizedRoutePath>,
-      ][]
-    ).map(([routeName, locales]) => [routeName, locales])
+): string =>
+  injectParamsIntoPath(
+    getTemplates(routeName)?.[normalizeLocale(locale)] ??
+      normalizeRouteNameToPath(routeName),
+    params
   )
 
-const normalizePath = (path: string): string => {
-  if (!path) {
-    return '/'
+/**
+ * Methodology page of a category, from the `verticalHomeUrl` of the back end: a slug (`fours`), with or without slashes,
+ * or an absolute URL. `null` without category.
+ */
+export const resolveEcoscorePath = (
+  verticalHomeUrl: string | undefined | null,
+  locale: string | undefined | null
+): string | null => {
+  const home = verticalHomeUrl?.trim().replace(/^\/+|\/+$/g, '')
+
+  if (!home) {
+    return null
   }
 
-  const prefixedPath = path.startsWith('/') ? path : `/${path}`
+  const [, page] =
+    LOCALIZED_ROUTE_PATHS['categorySlug-ecoscore'][
+      normalizeLocale(locale)
+    ].split('[categorySlug]')
 
-  if (prefixedPath === '/') {
-    return prefixedPath
-  }
-
-  return prefixedPath.replace(/\/+$/u, '')
+  return `${/^https?:\/\//i.test(home) ? '' : '/'}${home}${page}`
 }
 
-export interface MatchedLocalizedRoute {
+/** Whether the path of the page needs a parameter: such a page has no path of its own to list. */
+export const isParameterizedRoute = (routeName: string): boolean =>
+  getTemplates(routeName)?.[DEFAULT_EDITION].includes('[') ?? false
+
+/** Fixed start of the path of a page, without parameter nor trailing slash: `/questions/suivi`, `/fragen/verfolgen`. */
+export const getLocalizedPathPrefix = (
+  routeName: LocalizedRouteName,
+  edition: Edition
+): string => LOCALIZED_ROUTE_PATHS[routeName][edition].split('/[')[0] as string
+
+/** {@link getLocalizedPathPrefix} in every edition. */
+export const getLocalizedPathPrefixes = (
   routeName: LocalizedRouteName
-  locale: RoutedLocale
-}
+): string[] =>
+  ROUTE_EDITIONS.map(edition => getLocalizedPathPrefix(routeName, edition))
 
-export const matchLocalizedRouteByPath = (
-  path: string
-): MatchedLocalizedRoute | null => {
-  const normalizedPath = normalizePath(path)
+/** Second segments of the pages of a category (`ecoscore`, `umweltbewertung`…): never the slug of a guide. */
+export const RESERVED_CATEGORY_SEGMENTS: ReadonlySet<string> = new Set(
+  Object.values(LOCALIZED_ROUTE_PATHS)
+    .flatMap(paths => Object.values(paths))
+    .filter(path => path.startsWith('/[categorySlug]/'))
+    .map(path => path.split('/')[2] as string)
+)
 
-  for (const [routeName, locales] of Object.entries(LOCALIZED_ROUTE_PATHS) as [
-    LocalizedRouteName,
-    Record<RoutedLocale, LocalizedRoutePath>,
-  ][]) {
-    for (const [locale, template] of Object.entries(locales) as [
-      RoutedLocale,
-      LocalizedRoutePath,
-    ][]) {
-      const matcher = createPathMatcher(template)
-
-      if (matcher.test(normalizedPath)) {
-        return { routeName, locale }
-      }
-    }
-  }
-
-  return null
-}
-
-export interface MatchedLocalizedWikiRoute extends MatchedLocalizedRoute {
-  pageId: string
-}
-
-export const matchLocalizedWikiRouteByPath = (
-  path: string
-): MatchedLocalizedWikiRoute | null => {
-  const baseMatch = matchLocalizedRouteByPath(path)
-  if (!baseMatch) {
-    return null
-  }
-
-  if (
-    !Object.prototype.hasOwnProperty.call(
-      LOCALIZED_WIKI_PATHS,
-      baseMatch.routeName
-    )
-  ) {
-    return null
-  }
-
-  const wikiLocales =
-    LOCALIZED_WIKI_PATHS[baseMatch.routeName as LocalizedWikiRouteName]
-  const match = wikiLocales?.[baseMatch.locale]
-
-  if (!match) {
-    return null
-  }
-
-  return {
-    ...baseMatch,
-    pageId: match.pageId,
-  }
-}
+/** `pages` option of `@nuxtjs/i18n`. */
+export const buildI18nPagesConfig = (): Record<
+  string,
+  Record<Edition, LocalizedRoutePath>
+> => ({ ...LOCALIZED_ROUTE_PATHS })

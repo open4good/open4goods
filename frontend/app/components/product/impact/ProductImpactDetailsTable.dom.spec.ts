@@ -7,7 +7,7 @@ import type { ScoreView } from './impact-types'
 import enUS from '~~/i18n/locales/en-US.json'
 import frFR from '~~/i18n/locales/fr-FR.json'
 
-const i18n = createI18n({
+const i18n = createI18n<object, string>({
   legacy: false,
   locale: 'fr-FR',
   messages: {
@@ -362,7 +362,7 @@ describe('ProductImpactDetailsTable', () => {
   )
 
   it('uses the French decimal comma for the score', async () => {
-    const frI18n = createI18n({
+    const frI18n = createI18n<object, string>({
       legacy: false,
       locale: 'fr-FR',
       missingWarn: false,
@@ -443,7 +443,7 @@ describe('ProductImpactDetailsTable, brand criterion without value', () => {
     'words the brand row as its card in $locale',
     async ({ messages, brand, notFilled }) => {
       // One locale key, its messages swapped, as in ProductImpactEcoScoreCard.positionLevel.dom.spec.ts.
-      const appI18n = createI18n({
+      const appI18n = createI18n<object, string>({
         legacy: false,
         locale: 'fr-FR',
         messages: { 'fr-FR': messages },

@@ -768,7 +768,7 @@ const filtersDrawer = ref(false)
 const props = defineProps<{ slug: string; subCategorySlug?: string | null }>()
 const slug = props.slug
 const subCategorySlug = props.subCategorySlug ?? null
-const slugPattern = /^[a-z0-9-]+$/
+const slugPattern = /^[\p{Ll}0-9-]+$/u
 
 if (
   !slugPattern.test(slug) ||

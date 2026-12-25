@@ -99,16 +99,16 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
 
   const priceSegments: HeroHighlightSegment[] = props.v2
     ? [
-        { text: partnersCount, to: '/partenaires' },
+        { text: partnersCount, to: localePath({ name: 'partners' }) },
         { text: t('home.promises.price.merchants') },
-        { text: productsCount, to: '/categories' },
+        { text: productsCount, to: localePath({ name: 'categories' }) },
         { text: t('home.promises.price.products') },
       ]
     : [
         { text: `${t('home.hero.priceHighlight.lead')} ` },
-        { text: partnersCount, to: '/partenaires' },
+        { text: partnersCount, to: localePath({ name: 'partners' }) },
         { text: ` ${t('home.hero.priceHighlight.merchants')} ` },
-        { text: productsCount, to: '/categories' },
+        { text: productsCount, to: localePath({ name: 'categories' }) },
         { text: ` ${t('home.hero.priceHighlight.products')}` },
       ]
 
@@ -157,7 +157,7 @@ const heroHighlightItems = computed<HeroHighlightItem[]>(() => {
         { text: ` ${t('home.hero.impactHighlight.forProducts')} ` },
         { text: impactProducts, to: localePath({ name: 'search' }) },
         { text: ` ${t('home.hero.impactHighlight.inCategories')} ` },
-        { text: impactCategories, to: '/categories' },
+        { text: impactCategories, to: localePath({ name: 'categories' }) },
         { text: ` ${t('home.hero.impactHighlight.categories')}` },
       ],
     },

@@ -1,5 +1,15 @@
-/** Path prefix of the tracking page of a visitor question (ADR 0023). */
-export const QUESTION_TRACKING_PATH = '/questions/suivi/'
+import {
+  getLocalizedPathPrefixes,
+  resolveLocalizedRoutePath,
+} from './localized-routes'
+
+/**
+ * Tracking page of a visitor question (ADR 0023), in every edition: the host is not read here, so that a token is
+ * redacted whatever the host map says.
+ */
+const TRACKING_URL_SOURCE = `(${getLocalizedPathPrefixes('questions-suivi-token').join('|')})/[^/?#\\s"]+`
+const TRACKING_URL_PATTERN = new RegExp(TRACKING_URL_SOURCE, 'iu')
+const TRACKING_URLS_PATTERN = new RegExp(TRACKING_URL_SOURCE, 'giu')
 
 const TOKEN_PLACEHOLDER = ':token'
 
@@ -9,11 +19,11 @@ const TOKEN_PLACEHOLDER = ':token'
  * nor Plausible (GOU-2818). Anything that is not a tracking URL is untouched.
  */
 export const redactQuestionToken = (url: string): string =>
-  url.replace(/(\/questions\/suivi\/)[^/?#\s"]+/giu, `$1${TOKEN_PLACEHOLDER}`)
+  url.replace(TRACKING_URLS_PATTERN, `$1/${TOKEN_PLACEHOLDER}`)
 
 /** Whether a path or URL is the tracking page of a question, token included. */
 export const isQuestionTrackingUrl = (url: string): boolean =>
-  /\/questions\/suivi\/[^/?#\s"]+/iu.test(url)
+  TRACKING_URL_PATTERN.test(url)
 
 /** Same as {@link redactQuestionToken} for a Plausible request body (`u` and `r` fields). */
 export const redactPlausibleBody = (body: string): string => {
@@ -30,6 +40,9 @@ export const redactPlausibleBody = (body: string): string => {
   }
 }
 
-/** Path of the tracking page of a question. */
-export const buildQuestionTrackingPath = (token: string): string =>
-  `${QUESTION_TRACKING_PATH}${encodeURIComponent(token)}`
+/** Path of the tracking page of a question, in the edition of `locale`. */
+export const buildQuestionTrackingPath = (
+  token: string,
+  locale: string
+): string =>
+  resolveLocalizedRoutePath('questions-suivi-token', locale, { token })

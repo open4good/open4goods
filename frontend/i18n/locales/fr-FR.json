@@ -3811,7 +3811,7 @@
         },
         "train": {
           "title": "Train de 10:00",
-          "text": "Lundi au vendredi, après approbation de Goulven"
+          "text": "Lundi au vendredi, si la CI et la bêta sont saines"
         },
         "version": {
           "title": "v1.0.N",

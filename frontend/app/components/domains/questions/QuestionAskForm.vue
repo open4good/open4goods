@@ -242,8 +242,8 @@ const emailRules = computed(() => [
 // Published pages are keyed by vertical id, like the `[categorySlug]/questions/[slug]` route.
 const suggestionPath = ({ verticalId, slug }: QuestionSummaryDto) =>
   verticalId && slug
-    ? buildQuestionPagePath(verticalId, slug)
-    : buildQuestionHubPath()
+    ? buildQuestionPagePath(locale.value, verticalId, slug)
+    : buildQuestionHubPath(locale.value)
 
 // The text goes in a POST body, never in a URL (GOU-2996); only the latest
 // debounced request stays active.
@@ -329,7 +329,9 @@ const handleSubmit = async () => {
       throw new Error('Missing tracking token')
     }
     trackSubmit(props.source, verticalId.value)
-    await navigateTo(buildQuestionTrackingPath(response.trackingToken))
+    await navigateTo(
+      buildQuestionTrackingPath(response.trackingToken, locale.value)
+    )
   } catch (error) {
     errorMessage.value = messageFor(error)
     handleCaptchaReset()

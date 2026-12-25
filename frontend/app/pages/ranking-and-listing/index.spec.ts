@@ -1,8 +1,7 @@
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import { configureEditionHosts } from '~~/shared/utils/editions'
 import enUS from '../../../i18n/locales/en-US.json'
 import frFR from '../../../i18n/locales/fr-FR.json'
 
@@ -137,11 +136,7 @@ describe('ranking and listing page (GOU-1995)', () => {
   describe('brand ranking of a category (GOU-4664)', () => {
     const selector = '[data-testid="ranking-policy-section-brands"]'
 
-    afterEach(() => {
-      configureEditionHosts('')
-    })
-
-    it('is described in the French edition', async () => {
+    it('is described', async () => {
       const wrapper = await mountPage()
 
       const text = wrapper.get(selector).text()
@@ -152,13 +147,6 @@ describe('ranking and listing page (GOU-1995)', () => {
       }
       // Same products as the category page: `SearchService.verticalProductsQuery`.
       expect(text).toContain('proposés par au moins un marchand référencé')
-    })
-
-    it('is not described outside the French edition', async () => {
-      configureEditionHosts('nudger.test=de-AT')
-      const wrapper = await mountPage()
-
-      expect(wrapper.find(selector).exists()).toBe(false)
     })
   })
 

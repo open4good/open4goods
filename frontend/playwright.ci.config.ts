@@ -56,8 +56,9 @@ export default defineConfig({
       // No third-party host for the browser (GOU-4809): `load` and `networkidle` waited forever for the barcode image
       // of the product page when bwipjs-api.metafloor.com did not answer. Merchant images fail at once too. Our own
       // static.nudger.fr stays reachable (category images); `/_ipx/` images are fetched by the app server.
+      // nudger.at is the app server too, for the pages of another edition (edition-hosts.spec.ts).
       args: [
-        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
+        '--host-resolver-rules=MAP nudger.at 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE static.nudger.fr',
       ],
     },
   },

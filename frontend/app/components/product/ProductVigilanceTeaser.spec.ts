@@ -6,7 +6,7 @@ import type { ProductDto } from '~~/shared/api-client'
 import ProductVigilanceTeaser from './ProductVigilanceTeaser.vue'
 
 describe('ProductVigilanceTeaser', () => {
-  const i18n = createI18n({
+  const i18n = createI18n<object, string>({
     legacy: false,
     locale: 'fr-FR',
     messages: {

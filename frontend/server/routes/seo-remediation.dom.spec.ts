@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import type { H3Event } from 'h3'
 
 const runtimeConfig = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
@@ -19,6 +20,9 @@ vi.mock('h3', () => ({
   setHeader: setHeaderMock,
   createError: createErrorMock,
 }))
+
+const robotsEvent = (host: string) =>
+  ({ node: { req: { headers: { host } } } }) as H3Event
 
 describe('SEO remediation routes', () => {
   beforeEach(() => {
@@ -45,7 +49,7 @@ describe('SEO remediation routes', () => {
 
   it('exposes the canonical sitemap in robots.txt', async () => {
     const handler = (await import('./robots.txt.get')).default
-    const event = {} as Parameters<typeof handler>[0]
+    const event = robotsEvent('nudger.fr')
 
     const response = await handler(event)
 
@@ -60,7 +64,7 @@ describe('SEO remediation routes', () => {
   it('blocks affiliation redirect URLs in robots.txt', async () => {
     const handler = (await import('./robots.txt.get')).default
 
-    const response = await handler({} as Parameters<typeof handler>[0])
+    const response = await handler(robotsEvent('nudger.fr'))
 
     expect(response).toContain('Disallow: /contrib/')
   })
@@ -79,9 +83,7 @@ describe('SEO remediation routes', () => {
 
   it('opens /contrib/ to Storebot-Google only, with every other rule of *', async () => {
     const handler = (await import('./robots.txt.get')).default
-    const robots = groups(
-      (await handler({} as Parameters<typeof handler>[0])) as string
-    )
+    const robots = groups((await handler(robotsEvent('nudger.fr'))) as string)
 
     expect(Object.keys(robots)).toEqual(['*', 'Storebot-Google'])
     expect(robots['*']).toContain('Disallow: /contrib/')
@@ -91,12 +93,23 @@ describe('SEO remediation routes', () => {
     )
   })
 
+  it('closes the tracking pages of the edition of the host', async () => {
+    const { configureEditionHosts } = await import('~~/shared/utils/editions')
+    configureEditionHosts('nudger.fr=fr-FR,nudger.at=de-AT')
+    const handler = (await import('./robots.txt.get')).default
+
+    expect(await handler(robotsEvent('nudger.fr'))).toContain(
+      'Disallow: /questions/suivi/'
+    )
+    expect(await handler(robotsEvent('nudger.at'))).toContain(
+      'Disallow: /fragen/verfolgen/'
+    )
+  })
+
   it('keeps /contrib/ closed to every crawler when none is verified', async () => {
     runtimeConfig.current = { affiliationVerifiedCrawlers: '' }
     const handler = (await import('./robots.txt.get')).default
-    const robots = groups(
-      (await handler({} as Parameters<typeof handler>[0])) as string
-    )
+    const robots = groups((await handler(robotsEvent('nudger.fr'))) as string)
 
     expect(Object.keys(robots)).toEqual(['*'])
   })

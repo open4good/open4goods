@@ -1,6 +1,5 @@
 <template>
   <ProductPage v-if="productRoute" :product-route="productRoute" />
-  <CmsFullPageRenderer v-else-if="wikiRoute" :page-id="wikiRoute.pageId" />
   <CategoryPage v-else-if="categorySlug" :slug="categorySlug" />
 </template>
 
@@ -8,14 +7,11 @@
 import { computed, defineAsyncComponent } from 'vue'
 import { matchProductRouteFromSegments } from '~~/shared/utils/_product-route'
 import { resolveCategoryTrailingSlashTarget } from '~~/shared/utils/category-trailing-slash'
-import { matchLocalizedWikiRouteByPath } from '~~/shared/utils/localized-routes'
+import { CATEGORY_SLUG_PATTERN } from '~~/shared/utils/slug-patterns'
 
 // No isr/swr route rule: on the node-server preset it caches no HTML but keeps
 // every rendered payload in the in-memory storage, without bound (GOU-2093).
 
-const CmsFullPageRenderer = defineAsyncComponent(
-  () => import('~/components/cms/CmsFullPageRenderer.vue')
-)
 const ProductPage = defineAsyncComponent(
   () => import('~/components/pages/ProductPage.vue')
 )
@@ -45,24 +41,17 @@ const segments = Array.isArray(slugParam)
 // Try to match product
 const productRoute = computed(() => matchProductRouteFromSegments(segments))
 
-// Try to match wiki page
-const wikiRoute = computed(() => {
-  if (productRoute.value) return null
-  return matchLocalizedWikiRouteByPath(route.path)
-})
-
 // Try to match category (single segment, letters/hyphens)
-const categoryPattern = /^[a-z-]+$/
 const categorySlug = computed(() => {
-  if (productRoute.value || wikiRoute.value) return null
+  if (productRoute.value) return null
   const [segment] = segments
-  if (segments.length === 1 && segment && categoryPattern.test(segment)) {
+  if (segments.length === 1 && segment && CATEGORY_SLUG_PATTERN.test(segment)) {
     return segment
   }
   return null
 })
 
-if (!productRoute.value && !categorySlug.value && !wikiRoute.value) {
+if (!productRoute.value && !categorySlug.value) {
   throw createError({
     statusCode: 404,
     message: 'Page not found',
