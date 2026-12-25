@@ -109,7 +109,9 @@ export const resolveHtmlCacheHeaders = (
   }
 }
 
-const isHtmlResponse = (headers: Record<string, unknown> | undefined) => {
+export const isHtmlResponse = (
+  headers: Record<string, unknown> | undefined
+) => {
   const contentType = Object.entries(headers ?? {}).find(
     ([name]) => name.toLowerCase() === 'content-type'
   )?.[1]

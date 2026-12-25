@@ -32,6 +32,7 @@ owned, and linked from this index when they become durable project knowledge.
 - [Frontend asset hardening](operations/frontend-asset-hardening.md)
 - [HTML edge cache (Cloudflare)](operations/html-edge-cache.md)
 - [Frontend SSR workers (Nitro `node-cluster`)](operations/frontend-ssr-cluster.md)
+- [`Server-Timing` of the server-rendered pages](operations/frontend-server-timing.md)
 - [Production log triage](operations/production-log-triage.md)
 - [front-api cache metrics, read on the prod host (GOU-3699)](operations/front-api-cache-metrics.md)
 - [Products index mapping at startup, api only (GOU-1835)](operations/product-index-mapping.md)

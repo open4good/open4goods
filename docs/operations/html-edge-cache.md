@@ -41,6 +41,9 @@ Les TTL se règlent sans build : `NUXT_HTML_CACHE_S_MAXAGE` et `NUXT_HTML_CACHE_
 
 Les pages d'erreur Nuxt (404, 500) gardent leur `cache-control: no-cache`.
 
+L'en-tête `Server-Timing` est stocké avec la page : une réponse en cache porte les durées du rendu d'origine
+([frontend-server-timing.md](frontend-server-timing.md)).
+
 ### Jeton CSRF à la demande
 
 Le serveur ne pose plus le cookie `csrf_token` (GOU-2700) :
