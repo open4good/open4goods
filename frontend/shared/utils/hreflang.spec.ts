@@ -83,10 +83,14 @@ describe('indexing of a route in an edition', () => {
   it('gives the paths of a static page', () => {
     expect(
       resolveStaticPagePaths(route('categories___fr-FR', '/categories'))
-    ).toEqual(PATHS)
+    ).toEqual({ ...PATHS, 'fr-BE': '/categories' })
     expect(
       resolveStaticPagePaths(route('impact-score___de-AT', '/impact-score'))
-    ).toEqual({ 'fr-FR': '/impact-score', 'de-AT': '/impact-score' })
+    ).toEqual({
+      'fr-FR': '/impact-score',
+      'de-AT': '/impact-score',
+      'fr-BE': '/impact-score',
+    })
   })
 
   it('gives no path for a page with a parameter nor for a noindex page', () => {
@@ -102,12 +106,14 @@ describe('indexing of a route in an edition', () => {
     ).toEqual({})
   })
 
-  it('keeps the French content in the French edition', () => {
+  it('keeps the content of France in the fr-FR edition', () => {
     expect(resolveStaticPagePaths(route('blog___fr-FR', '/blog'))).toEqual({
       'fr-FR': '/blog',
     })
     expect(isRouteInEdition('blog', 'fr-FR')).toBe(true)
     expect(isRouteInEdition('blog', 'de-AT')).toBe(false)
+    expect(isRouteInEdition('blog', 'fr-BE')).toBe(false)
+    expect(isRouteInEdition('categories', 'fr-BE')).toBe(true)
   })
 
   it('makes a French page, then a whole closed edition, noindex', () => {

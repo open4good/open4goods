@@ -91,6 +91,8 @@ describe('editions', () => {
 
     configureEditionHosts('nudger.fr=fr-FR')
     expect(getEditionOrigin('de-AT')).toBeNull()
+    // Two editions of a language have their own domains: fr-BE never falls back to nudger.fr.
+    expect(getEditionOrigin('fr-BE')).toBeNull()
   })
 
   it('gives each locale of the build a domain that serves no visitor', () => {

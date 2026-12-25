@@ -1,5 +1,6 @@
 package org.open4goods.model.localization;
 
+import java.util.List;
 import java.util.Locale;
 
 import org.open4goods.model.price.Currency;
@@ -18,15 +19,18 @@ public enum Market {
     FR(Currency.EUR, "fr"),
 
     /** Austria. */
-    AT(Currency.EUR, "de");
+    AT(Currency.EUR, "de"),
+
+    /** Belgium. */
+    BE(Currency.EUR, "fr", "nl");
 
     private final Currency currency;
 
-    private final Locale locale;
+    private final List<String> languages;
 
-    Market(Currency currency, String language) {
+    Market(Currency currency, String... languages) {
         this.currency = currency;
-        this.locale = Locale.of(language, name());
+        this.languages = List.of(languages);
     }
 
     /**
@@ -37,11 +41,20 @@ public enum Market {
     }
 
     /**
+     * @return the ISO 639-1 languages of the country that Nudger reads or serves, main one first
+     */
+    public List<String> languages() {
+        return languages;
+    }
+
+    /**
+     * For the affiliation networks only: what a visitor reads comes from the {@link Edition}.
+     *
      * @return the main language of the market with its country, whose {@code toString()} is the form the affiliation
-     *         networks expect ({@code fr_FR}, {@code de_AT})
+     *         networks expect ({@code fr_FR}, {@code de_AT}, {@code fr_BE})
      */
     public Locale locale() {
-        return locale;
+        return Locale.of(languages.getFirst(), name());
     }
 
     /**

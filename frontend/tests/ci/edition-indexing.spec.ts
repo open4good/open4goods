@@ -4,7 +4,7 @@ import { crawlPage, validateHreflang } from './hreflang-validator'
 
 /**
  * hreflang and indexing of each edition (ADR 0025, GOU-4382) on the production build. The main server has the de-AT
- * edition open; the other one has no NUXT_PUBLIC_EDITION_STATUSES, so de-AT is closed, as on nudger.fr today.
+ * and fr-BE editions open; the other one has no NUXT_PUBLIC_EDITION_STATUSES, so they are closed, as on nudger.fr today.
  */
 const CLOSED_URL = `http://127.0.0.1:${process.env.CI_REFINE_APP_PORT ?? 4103}`
 
@@ -33,10 +33,10 @@ const crawl = async (
 }
 
 const PRODUCT = '/televiseurs/8718863041000-television-philips-40pfs600912-2024'
-const PRODUCT_WITHOUT_AUSTRIAN_OFFER =
+const PRODUCT_WITH_FRENCH_OFFERS_ONLY =
   '/televiseurs/8718863046678-televiseur-philips-55oled76012-2025'
 
-/** Pages of both editions: static with and without a translated slug, then from the `alternates` of front-api. */
+/** Pages of every edition, nudger.be with the paths of nudger.fr: static with and without a translated slug, then from the `alternates` of front-api. */
 const CLUSTERS: [french: string, german: string][] = [
   ['/', '/'],
   ['/categories', '/kategorien'],
@@ -49,12 +49,13 @@ const CLUSTERS: [french: string, german: string][] = [
 ]
 
 for (const [french, german] of CLUSTERS) {
-  test(`${french} and ${german} have valid hreflang links`, async ({
+  test(`${french} and ${german} of the three editions have valid hreflang links`, async ({
     request,
   }) => {
     const pages = [
       await crawl(request, `https://nudger.fr${french}`),
       await crawl(request, `https://nudger.at${german}`),
+      await crawl(request, `https://nudger.be${french}`),
     ]
 
     expect(validateHreflang(pages)).toEqual([])
@@ -62,6 +63,7 @@ for (const [french, german] of CLUSTERS) {
       expect(page.alternates).toEqual([
         { hreflang: 'fr-FR', href: `https://nudger.fr${french}` },
         { hreflang: 'de-AT', href: `https://nudger.at${german}` },
+        { hreflang: 'fr-BE', href: `https://nudger.be${french}` },
         { hreflang: 'x-default', href: `https://nudger.fr${french}` },
       ])
     }
@@ -71,15 +73,21 @@ for (const [french, german] of CLUSTERS) {
 for (const [french, german] of [
   ['/blog', '/blog'],
   ['/mentions-legales', '/impressum'],
+  ['/versions', '/versionen'],
 ] as const) {
-  test(`${french} exists in French only: no alternate, noindex elsewhere`, async ({
+  test(`${french} is a page of nudger.fr only: no alternate, noindex elsewhere`, async ({
     request,
   }) => {
     const page = await crawl(request, `https://nudger.fr${french}`)
-    const other = await crawl(request, `https://nudger.at${german}`)
+    const others = [
+      await crawl(request, `https://nudger.at${german}`),
+      await crawl(request, `https://nudger.be${french}`),
+    ]
 
     expect([page.alternates, page.isNoindex]).toEqual([[], false])
-    expect([other.alternates, other.isNoindex]).toEqual([[], true])
+    for (const other of others) {
+      expect([other.alternates, other.isNoindex], other.url).toEqual([[], true])
+    }
   })
 }
 
@@ -92,15 +100,17 @@ test('a noindex page and the second page of a list have no alternate', async ({
   }
 })
 
-test('a product without Austrian offer is noindex in the de-AT edition only', async ({
+test('a product with French offers only is noindex in the other editions', async ({
   request,
 }) => {
-  const path = PRODUCT_WITHOUT_AUSTRIAN_OFFER
+  const path = PRODUCT_WITH_FRENCH_OFFERS_ONLY
   const french = await crawl(request, `https://nudger.fr${path}`)
-  const german = await crawl(request, `https://nudger.at${path}`)
 
   expect([french.isNoindex, french.alternates]).toEqual([false, []])
-  expect([german.isNoindex, german.alternates]).toEqual([true, []])
+  for (const host of ['nudger.at', 'nudger.be']) {
+    const other = await crawl(request, `https://${host}${path}`)
+    expect([other.isNoindex, other.alternates], host).toEqual([true, []])
+  }
 })
 
 test('each host lists the pages of its edition in its sitemap', async ({
@@ -120,6 +130,7 @@ test('each host lists the pages of its edition in its sitemap', async ({
   }
   const french = await pathsOf('https://nudger.fr')
   const german = await pathsOf('https://nudger.at')
+  const belgian = await pathsOf('https://nudger.be')
 
   expect(french).toEqual(
     expect.arrayContaining(['/', '/categories', '/blog', '/mentions-legales'])
@@ -128,17 +139,22 @@ test('each host lists the pages of its edition in its sitemap', async ({
   for (const path of ['/blog', '/impressum', '/categories']) {
     expect(german).not.toContain(path)
   }
+  expect(belgian).toEqual(expect.arrayContaining(['/', '/categories']))
+  for (const path of ['/blog', '/mentions-legales', '/versions']) {
+    expect(french).toContain(path)
+    expect(belgian).not.toContain(path)
+  }
 
-  const index = await (
-    await get(request, 'https://nudger.at/sitemap_index.xml')
-  ).text()
-  expect(index).toContain('https://nudger.at/')
-  expect(index).not.toMatch(/nudger\.fr|blog-posts|brand-pages|\/fr\//)
-  expect(
-    (
-      await get(request, 'https://nudger.at/sitemap/fr/product-pages.xml')
-    ).status()
-  ).toBe(404)
+  for (const origin of ['https://nudger.at', 'https://nudger.be']) {
+    const index = await (
+      await get(request, `${origin}/sitemap_index.xml`)
+    ).text()
+    expect(index).toContain(`${origin}/`)
+    expect(index).not.toMatch(/nudger\.fr|blog-posts|brand-pages|\/fr\//)
+    expect(
+      (await get(request, `${origin}/sitemap/fr/product-pages.xml`)).status()
+    ).toBe(404)
+  }
 })
 
 test('llms.txt, in French, is on nudger.fr only', async ({ request }) => {
@@ -152,12 +168,14 @@ test('llms.txt, in French, is on nudger.fr only', async ({ request }) => {
       await request.head('/llms.txt', { headers: { host: 'nudger.fr' } })
     ).status()
   ).toBe(200)
-  expect((await get(request, 'https://nudger.at/llms.txt')).status()).toBe(404)
+  for (const host of ['nudger.at', 'nudger.be']) {
+    expect((await get(request, `https://${host}/llms.txt`)).status()).toBe(404)
+  }
 })
 
-test.describe('de-AT edition closed', () => {
+test.describe('de-AT and fr-BE editions closed', () => {
   for (const [french] of CLUSTERS) {
-    test(`${french} of nudger.fr has no link to nudger.at`, async ({
+    test(`${french} of nudger.fr has no link to another edition`, async ({
       request,
     }) => {
       const response = await get(
@@ -169,25 +187,25 @@ test.describe('de-AT edition closed', () => {
 
       expect(crawlPage('', html).alternates).toEqual([])
       expect(crawlPage('', html).isNoindex).toBe(false)
-      expect(html).not.toMatch(/<(?:a|link)\b[^>]*nudger\.at/)
+      expect(html).not.toMatch(/<(?:a|link)\b[^>]*nudger\.(?:at|be)/)
       expect(response.headers()['x-robots-tag']).toBeUndefined()
     })
   }
 
-  for (const path of [
-    ...CLUSTERS.map(([, german]) => german),
-    PRODUCT_WITHOUT_AUSTRIAN_OFFER,
-    '/blog',
-    '/impressum',
+  for (const url of [
+    ...CLUSTERS.flatMap(([french, german]) => [
+      `https://nudger.at${german}`,
+      `https://nudger.be${french}`,
+    ]),
+    `https://nudger.at${PRODUCT_WITH_FRENCH_OFFERS_ONLY}`,
+    `https://nudger.be${PRODUCT_WITH_FRENCH_OFFERS_ONLY}`,
+    'https://nudger.at/blog',
+    'https://nudger.at/impressum',
+    'https://nudger.be/blog',
+    'https://nudger.be/mentions-legales',
   ]) {
-    test(`${path} of nudger.at is noindex, without alternate`, async ({
-      request,
-    }) => {
-      const response = await get(
-        request,
-        `https://nudger.at${path}`,
-        CLOSED_URL
-      )
+    test(`${url} is noindex, without alternate`, async ({ request }) => {
+      const response = await get(request, url, CLOSED_URL)
       const html = await response.text()
 
       expect(response.status()).toBe(200)
@@ -199,23 +217,25 @@ test.describe('de-AT edition closed', () => {
     })
   }
 
-  test('nudger.at has no sitemap and can be crawled', async ({ request }) => {
-    const robots = await (
-      await get(request, 'https://nudger.at/robots.txt', CLOSED_URL)
-    ).text()
+  for (const host of ['nudger.at', 'nudger.be']) {
+    test(`${host} has no sitemap and can be crawled`, async ({ request }) => {
+      const robots = await (
+        await get(request, `https://${host}/robots.txt`, CLOSED_URL)
+      ).text()
 
-    expect(robots).not.toContain('Sitemap:')
-    expect(robots).not.toMatch(/^Disallow: \/$/m)
-    for (const path of ['/sitemap_index.xml', '/sitemap/main-pages.xml']) {
+      expect(robots).not.toContain('Sitemap:')
+      expect(robots).not.toMatch(/^Disallow: \/$/m)
+      for (const path of ['/sitemap_index.xml', '/sitemap/main-pages.xml']) {
+        expect(
+          (await get(request, `https://${host}${path}`, CLOSED_URL)).status(),
+          path
+        ).toBe(404)
+      }
       expect(
-        (await get(request, `https://nudger.at${path}`, CLOSED_URL)).status(),
-        path
-      ).toBe(404)
-    }
-    expect(
-      (
-        await get(request, 'https://nudger.fr/sitemap_index.xml', CLOSED_URL)
-      ).status()
-    ).toBe(200)
-  })
+        (
+          await get(request, 'https://nudger.fr/sitemap_index.xml', CLOSED_URL)
+        ).status()
+      ).toBe(200)
+    })
+  }
 })

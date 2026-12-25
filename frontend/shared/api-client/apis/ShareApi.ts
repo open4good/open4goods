@@ -236,6 +236,7 @@ export class ShareApi extends runtime.BaseAPI {
 export const CreateResolutionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type CreateResolutionEditionEnum =
   (typeof CreateResolutionEditionEnum)[keyof typeof CreateResolutionEditionEnum]
@@ -245,6 +246,7 @@ export type CreateResolutionEditionEnum =
 export const GetResolutionEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GetResolutionEditionEnum =
   (typeof GetResolutionEditionEnum)[keyof typeof GetResolutionEditionEnum]

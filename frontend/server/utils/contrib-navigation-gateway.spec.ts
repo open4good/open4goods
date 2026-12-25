@@ -78,6 +78,18 @@ describe('sendContribNavigationGateway', () => {
     expect(res.body).toContain('Das Angebot des Händlers wird geöffnet.')
     expect(res.body).not.toMatch(/nudger\.fr|Votre|produit/)
   })
+
+  it('names the site of the edition, with the French texts of nudger.fr', async () => {
+    configureEditionHosts('nudger.fr=fr-FR,nudger.be=fr-BE')
+    const french = (await run('nudger.fr')).res.body
+    const belgian = (await run('nudger.be')).res.body
+
+    expect(belgian).toContain('<html lang="fr-BE">')
+    expect(belgian).not.toContain('nudger.fr')
+    expect(
+      belgian.replaceAll('nudger.be', 'nudger.fr').replace('fr-BE', 'fr-FR')
+    ).toBe(french)
+  })
 })
 
 describe('contrib-gateway.js', () => {

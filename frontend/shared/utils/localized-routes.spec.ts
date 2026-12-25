@@ -51,8 +51,14 @@ describe('localized-routes utilities', () => {
     })
   })
 
+  it('gives the French paths to every edition in French', () => {
+    for (const paths of Object.values(LOCALIZED_ROUTE_PATHS)) {
+      expect(paths['fr-BE']).toBe(paths['fr-FR'])
+    }
+  })
+
   it('gives each path to one page only in an edition', () => {
-    for (const edition of ['fr-FR', 'de-AT'] as const) {
+    for (const edition of ['fr-FR', 'de-AT', 'fr-BE'] as const) {
       const paths = Object.values(LOCALIZED_ROUTE_PATHS).map(
         path => path[edition]
       )
@@ -90,7 +96,7 @@ describe('localized-routes utilities', () => {
     expect(resolveEcoscorePath(home, locale)).toBe(path)
   })
 
-  it('gives the fixed start of a path in every edition', () => {
+  it('gives the fixed start of a path in every edition, each once', () => {
     expect(getLocalizedPathPrefixes('questions-suivi-token')).toEqual([
       '/questions/suivi',
       '/fragen/verfolgen',

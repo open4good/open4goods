@@ -19,10 +19,12 @@ built and deployed (`ui-latest.jar`, port 8082) because it does three jobs:
    read their images (GOU-4536).
 2. **Sitemaps.** `SitemapGenerationService` writes
    `/opt/open4goods/sitemap/{lang}/*.xml` daily; the Nuxt containers mount and
-   serve that folder. One folder per key of `namings.base-urls` (`fr`, `de`: the language of an edition, ADR 0025);
+   serve that folder. One folder per key of `namings.base-urls` (ADR 0025): the language of an edition (`fr`, `de`), or its tag for
+   a second edition of a language (`fr-BE`). The names are those of `EDITION_SITEMAP_FOLDERS` in the frontend;
    a key without edition fails the run. `de` lists only the pages written in German, and its products by the rule of
    the edition: `sitemap-index-rules.de-AT` (`offer-or-score` or `offer-and-score`, the default), which must equal
-   `front.editions.de-AT.index-rule` of front-api. The guides are French only.
+   `front.editions.de-AT.index-rule` of front-api. The guides are on `fr-FR` only.
+   `fr-BE` follows the same rules as `de`.
 3. **Open data redirect.** `OpenDataController` answers
    `/opendata/{gtin,isbn}-open-data.zip` (301 to
    `open-data-config.redirect-base-url` when set).

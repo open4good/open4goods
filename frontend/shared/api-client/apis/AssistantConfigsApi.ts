@@ -220,6 +220,7 @@ export class AssistantConfigsApi extends runtime.BaseAPI {
 export const AssistantConfigEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type AssistantConfigEditionEnum =
   (typeof AssistantConfigEditionEnum)[keyof typeof AssistantConfigEditionEnum]
@@ -229,6 +230,7 @@ export type AssistantConfigEditionEnum =
 export const AssistantConfigsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type AssistantConfigsEditionEnum =
   (typeof AssistantConfigsEditionEnum)[keyof typeof AssistantConfigsEditionEnum]

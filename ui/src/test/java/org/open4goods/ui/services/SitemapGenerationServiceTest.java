@@ -240,7 +240,7 @@ class SitemapGenerationServiceTest {
 		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
 		impactScoreConfig.setMethodologyVersionOverride(2);
 		v2Tv.setImpactScoreConfig(impactScoreConfig);
-		v2Tv.getI18n().put("de", german("fernseher"));
+		v2Tv.getI18n().put("de", translatedTexts("fernseher"));
 		v2Tv.setGuides(new ArrayList<>(List.of("bien-choisir")));
 		v2Tv.setSubCategories(List.of(subCategory("oled", "oled-fernseher"), subCategory("led", null)));
 		VerticalConfig frenchOnly = vertical("oven", "fours");
@@ -279,6 +279,40 @@ class SitemapGenerationServiceTest {
 	}
 
 	@Test
+	void twoEditionsOfTheSameLanguageNeverShareAFile() throws Exception {
+		baseUrls.put("fr-BE", "https://nudger.be/");
+		VerticalConfig v2Tv = vertical("tv", "televiseurs");
+		ImpactScoreConfig impactScoreConfig = new ImpactScoreConfig();
+		impactScoreConfig.setMethodologyVersionOverride(2);
+		v2Tv.setImpactScoreConfig(impactScoreConfig);
+		v2Tv.setGuides(new ArrayList<>(List.of("bien-choisir")));
+		WikiPageConfig wikiPage = new WikiPageConfig();
+		wikiPage.setVerticalUrl("indice-de-reparabilite");
+		ProductI18nElements texts = translatedTexts("televiseurs");
+		texts.setWikiPages(List.of(wikiPage));
+		v2Tv.getI18n().put("fr", texts);
+		when(verticalsConfigService.getConfigsWithoutDefault(true)).thenReturn(List.of(v2Tv));
+		Product french = translated(1L, Market.FR);
+		Product belgian = translated(2L, Market.BE);
+		for (Product product : List.of(french, belgian)) {
+			product.getNames().getPageTitle().put("fr", "TV " + product.getId());
+		}
+		when(repository.exportVerticalForSitemap(eq("tv"), eq(2), any())).thenAnswer(
+				call -> Stream.of(french, belgian));
+
+		assertThat(service.generate()).isTrue();
+
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr-BE/product-pages.xml")), "loc"))
+				.containsExactly("https://nudger.be/televiseurs/2-tv-pouces");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr-BE/category-pages.xml")), "loc"))
+				.containsExactlyInAnyOrder("https://nudger.be/televiseurs", "https://nudger.be/televiseurs/ecoscore");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/product-pages.xml")), "loc")).containsExactly(
+				"https://nudger.fr/televiseurs/1-tv-pouces", "https://nudger.fr/televiseurs/2-tv-pouces");
+		assertThat(texts(parse(rootFolder.resolve("sitemap/fr/category-pages.xml")), "loc")).contains(
+				"https://nudger.fr/televiseurs/bien-choisir", "https://nudger.fr/televiseurs/indice-de-reparabilite");
+	}
+
+	@Test
 	void aLanguageWithoutEditionWritesNoFileAndIsAFailure() {
 		baseUrls.put("en", "https://nudger.example/");
 		when(repository.exportVerticalForSitemap(any(), any(Integer.class), any())).thenAnswer(call -> Stream.of());
@@ -310,7 +344,7 @@ class SitemapGenerationServiceTest {
 		return product;
 	}
 
-	private static ProductI18nElements german(String homeUrl) {
+	private static ProductI18nElements translatedTexts(String homeUrl) {
 		ProductI18nElements de = new ProductI18nElements();
 		de.setVerticalHomeUrl(homeUrl);
 		de.setVerticalHomeTitle("Fernseher");
@@ -336,6 +370,7 @@ class SitemapGenerationServiceTest {
 	void languageKeysMapToEditions() {
 		assertThat(SitemapGenerationService.toEdition("fr")).isEqualTo(Edition.FR_FR);
 		assertThat(SitemapGenerationService.toEdition("de-AT")).isEqualTo(Edition.DE_AT);
+		assertThat(SitemapGenerationService.toEdition("fr-BE")).isEqualTo(Edition.FR_BE);
 		assertThat(SitemapGenerationService.toEdition("default")).isNull();
 		assertThat(SitemapGenerationService.toEdition(null)).isNull();
 	}

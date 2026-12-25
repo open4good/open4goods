@@ -6,3 +6,36 @@ yaml: ["de"]  # language keys of the YAML language blocks under verticals/src/ma
 # Catalogues that the frontend can load but that are still in translation: counted, not blocking. No public host may be
 # mapped to such an edition (NUXT_PUBLIC_EDITION_HOSTS). At parity, move the locale to `frontend`.
 frontend_in_translation: []
+# Catalogues loaded after the French one (ADR 0025, section 3): they hold only the texts that depend on the market. A
+# French text that cites France or a French scheme needs its own version there, or an exception here with its reason.
+overlays:
+  fr-BE:
+    exceptions:
+      - reason: Name of a language.
+        keys: [lang.fr]
+      - reason: The open data has one source and one licence for every edition, nudger.fr and data.gouv.fr.
+        keys:
+          - opendata.citation.attribution
+          - opendata.datasets.common.download.direct.cta.label
+          - opendata.datasets.common.download.fast.cta.ariaLabel
+          - opendata.datasets.common.download.fast.cta.href
+          - opendata.datasets.common.download.fast.cta.label
+          - opendata.datasets.common.download.fast.description
+          - opendata.datasets.common.download.fast.title
+          - opendata.mirrors.items.datagouv.name
+          - opendata.mirrors.referenceLicense
+          - opendata.reuse.subtitle
+      - reason: Texts to copy, about the site and the open data of nudger.fr.
+        keys:
+          - relayNudger.copy.lines.l1
+          - relayNudger.copy.lines.l4
+          - relayNudger.copy.lines.l5
+          - relayNudger.data.attribution
+          - relayNudger.data.downloadLink
+          - relayNudger.share.utmLabel
+      - reason: The published figures are those of nudger.fr.
+        keys:
+          - metriks.pageSubtitle
+          - metriks.revenue.seo.description
+          - metriks.seo.description
+          - metriks.traffic.seo.description

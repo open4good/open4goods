@@ -458,6 +458,14 @@ export default defineNuxtConfig({
         file: 'de-AT.ts',
         ...buildI18nLocaleDomain('de-AT'),
       },
+      {
+        code: 'fr-BE',
+        language: 'fr-BE',
+        name: 'Français (Belgique)',
+        // The French texts, then the few that depend on the market (ADR 0025, section 3).
+        files: ['fr-FR.ts', 'fr-BE.ts'],
+        ...buildI18nLocaleDomain('fr-BE'),
+      },
     ],
     strategy: 'no_prefix',
     detectBrowserLanguage: false,
@@ -733,10 +741,15 @@ export default defineNuxtConfig({
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr/product-pages.xml`,
       ],
-      // Written once the ui has a `namings.base-urls.de`; a missing file is left out of the index.
+      // Folders of EDITION_SITEMAP_FOLDERS, written once the ui has their `namings.base-urls.<folder>`; a missing
+      // file is left out of the index.
       de: [
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/category-pages.xml`,
         `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/de/product-pages.xml`,
+      ],
+      'fr-BE': [
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr-BE/category-pages.xml`,
+        `${process.env.SITEMAP_BASE_PATH || '/opt/open4goods/sitemap'}/fr-BE/product-pages.xml`,
       ],
     },
 

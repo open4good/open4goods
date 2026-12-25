@@ -1,15 +1,21 @@
 import type { Edition } from './editions'
 
-const OFFLINE_TEXTS: Record<
-  Edition,
-  { title: string; heading: string; message: string }
-> = {
-  'fr-FR': {
-    title: 'Hors ligne',
-    heading: 'Vous êtes hors ligne',
-    message:
-      "Nudger a besoin d'une connexion pour afficher les pages et les prix. Vérifiez votre réseau, puis rechargez la page.",
-  },
+interface OfflineTexts {
+  title: string
+  heading: string
+  message: string
+}
+
+const FRENCH_TEXTS: OfflineTexts = {
+  title: 'Hors ligne',
+  heading: 'Vous êtes hors ligne',
+  message:
+    "Nudger a besoin d'une connexion pour afficher les pages et les prix. Vérifiez votre réseau, puis rechargez la page.",
+}
+
+const OFFLINE_TEXTS: Record<Edition, OfflineTexts> = {
+  'fr-FR': FRENCH_TEXTS,
+  'fr-BE': FRENCH_TEXTS,
   'de-AT': {
     title: 'Offline',
     heading: 'Sie sind offline',

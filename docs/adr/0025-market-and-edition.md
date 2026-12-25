@@ -95,7 +95,7 @@ derived from the edition only; the cookie, JWT claim and `Accept-Language` resol
   | Server-side texts keyed by language | an edition reads the key of its language. The `default` key is read by every edition in French, not by `fr-FR` alone, so that both read the same value |
   | Market-dependent texts, server side | read under the edition tag only. A missing one is missing: `fr-BE` never shows the `fr-FR` version |
   | Slugs | those of the language: same French paths on both domains |
-  | Pages with French-market content (`FRENCH_ONLY_ROUTES`: blog, guides, brands, questions, release notes, legal pages) | the list says **which editions** have the page, no longer "the default edition". `fr-BE` starts with none of them; the legal pages join when their Belgian text exists |
+  | Pages with French-market content (`PAGE_EDITIONS`: blog, guides, brands, questions, release notes, legal pages) | the list says **which editions** have the page, no longer "the default edition". `fr-BE` starts with none of them; the legal pages join when their Belgian text exists |
 - **Slugs are translated** per language (D16). French slugs and URLs do not change (SEO decision D3 stays in force).
 
 ### 4. Offers belong to a market
@@ -194,7 +194,8 @@ The rule is absolute (D13): **a text in one language is never served in another 
   of the sitemap, and it emits no hreflang and is the target of none. A page is translated when its title,
   description and main content exist in the edition's language.
 - **Interface catalogues have a key-parity test that blocks the merge**: every key of `fr-FR` exists in every
-  edition's catalogue. The `en-US` catalogue is kept for the English edition.
+  edition's catalogue. For a second edition of a language, the test reads the catalogue as the site loads it (French,
+  then the `fr-BE` file), not the file alone, which holds the market-dependent keys only (section 3). The `en-US` catalogue is kept for the English edition.
 - Generated product texts are produced directly in the target language (D4 of 2026-12-17); a product without its
   text in the edition's language shows no text block rather than another language's.
 
@@ -256,9 +257,9 @@ threshold (D2 of 2026-12-17).
   cohort mean"; this ADR keeps the method in force instead, since the public V2 method page states that a missing
   criterion is never replaced by a mean (GOU-4365, deviation submitted to the owner).
 - A market enters the cohort by a setting of the market, switched together with the opening of its indexing. That
-  switch moves the ranks of the existing products, so **each country opening is a new published version** on
-  `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. It is
-  not a new `methodologyVersion` unless the method itself changes. The effect on the ranks of the existing
+  switch moves the ranks of the existing products, so **each entry of a market in the cohort is a new published
+  version** on `/impact-score/versions` (`IMPACT_SCORE_VERSIONS`), dated on the batch that first includes the market. A
+  country opened without that switch publishes none (Belgium, below). It is not a new `methodologyVersion` unless the method itself changes. The effect on the ranks of the existing
   products is measured before the switch, on the opening issue.
 - The explanation texts of the score (`aiResult`, `geo_scope`) are worded per market and translated; the method is
   the same.
@@ -307,8 +308,8 @@ The owner delegated these choices with defaults; this ADR keeps every default:
 - Until each lot ships, nudger.fr renders the same pages, titles, sitemaps and URLs: every lot proves French
   non-regression.
 - No new hard-coded `nudger.fr`, `fr-FR`, `EUR` or `€` in code: they come from the edition or the market.
-- Opening a market is a code change (enum, translations, configuration) plus an ImpactScore version entry; a
-  second edition in an existing language (`fr-BE`, `de-DE`) mostly reuses its texts.
+- Opening a market is a code change (enum, translations, configuration), plus an ImpactScore version entry when the
+  market enters the cohort (section 9); a second edition in an existing language (`fr-BE`, `de-DE`) mostly reuses its texts.
 - The UK is not covered: pound sterling, energy label outside EPREL and no CSS would need their own decision.
 
 ## Amendments
@@ -323,3 +324,7 @@ The owner delegated these choices with defaults; this ADR keeps every default:
   second one on a language sub-domain. Section 3, texts of a second edition of a language. Section 4, Awin pairs, one
   offer per merchant when a programme has a feed per language, and a source declared for a second market. Sections 6, 7
   and 9, indexing, hreflang, sitemaps and cohort of `fr-BE`.
+- 2026-12-25 (GOU-5236): `fr-BE` in the code. Section 3, the list of the pages with French-market content is
+  `PAGE_EDITIONS`. Section 5, the key parity of a second edition of a language is checked on the loaded catalogue.
+  Section 9 and Consequences, a published version comes with the entry of a market in the cohort, not with the opening
+  of its site.

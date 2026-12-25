@@ -634,8 +634,8 @@ public class ProductSeoMetaService {
         if (valueLabel != null) {
             return SINGLE_COLOUR.matcher(valueLabel).matches() ? valueLabel : null;
         }
-        // The merchants of the catalogue write the raw value in French: no other edition shows it
-        if (edition != Edition.DEFAULT || !SINGLE_COLOUR.matcher(value).matches()) {
+        // The merchants of the catalogue write the raw value in French: only the French editions show it
+        if (!edition.isInCatalogueLanguage() || !SINGLE_COLOUR.matcher(value).matches()) {
             return null;
         }
         String lower = value.toLowerCase(Locale.FRENCH);

@@ -1189,6 +1189,7 @@ export class ProductApi extends runtime.BaseAPI {
 export const ComponentsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ComponentsEditionEnum =
   (typeof ComponentsEditionEnum)[keyof typeof ComponentsEditionEnum]
@@ -1198,6 +1199,7 @@ export type ComponentsEditionEnum =
 export const FilterableFieldsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type FilterableFieldsEditionEnum =
   (typeof FilterableFieldsEditionEnum)[keyof typeof FilterableFieldsEditionEnum]
@@ -1207,6 +1209,7 @@ export type FilterableFieldsEditionEnum =
 export const FilterableFieldsForVerticalEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type FilterableFieldsForVerticalEditionEnum =
   (typeof FilterableFieldsForVerticalEditionEnum)[keyof typeof FilterableFieldsForVerticalEditionEnum]
@@ -1216,6 +1219,7 @@ export type FilterableFieldsForVerticalEditionEnum =
 export const GlobalSearchEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GlobalSearchEditionEnum =
   (typeof GlobalSearchEditionEnum)[keyof typeof GlobalSearchEditionEnum]
@@ -1242,6 +1246,7 @@ export type ProductIncludeEnum =
 export const ProductEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ProductEditionEnum =
   (typeof ProductEditionEnum)[keyof typeof ProductEditionEnum]
@@ -1251,6 +1256,7 @@ export type ProductEditionEnum =
 export const ProductCardsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ProductCardsEditionEnum =
   (typeof ProductCardsEditionEnum)[keyof typeof ProductCardsEditionEnum]
@@ -1260,6 +1266,7 @@ export type ProductCardsEditionEnum =
 export const ProductCountsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ProductCountsEditionEnum =
   (typeof ProductCountsEditionEnum)[keyof typeof ProductCountsEditionEnum]
@@ -1286,6 +1293,7 @@ export type ProductsIncludeEnum =
 export const ProductsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ProductsEditionEnum =
   (typeof ProductsEditionEnum)[keyof typeof ProductsEditionEnum]
@@ -1295,6 +1303,7 @@ export type ProductsEditionEnum =
 export const SortableFieldsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SortableFieldsEditionEnum =
   (typeof SortableFieldsEditionEnum)[keyof typeof SortableFieldsEditionEnum]
@@ -1304,6 +1313,7 @@ export type SortableFieldsEditionEnum =
 export const SortableFieldsForVerticalEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SortableFieldsForVerticalEditionEnum =
   (typeof SortableFieldsForVerticalEditionEnum)[keyof typeof SortableFieldsForVerticalEditionEnum]
@@ -1313,6 +1323,7 @@ export type SortableFieldsForVerticalEditionEnum =
 export const SuggestEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SuggestEditionEnum =
   (typeof SuggestEditionEnum)[keyof typeof SuggestEditionEnum]

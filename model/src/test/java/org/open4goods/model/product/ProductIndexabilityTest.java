@@ -136,6 +136,7 @@ class ProductIndexabilityTest {
 		assertThat(relaxed(scored(2), Market.FR)).as("a score is enough").isTrue();
 		assertThat(ProductIndexRule.defaultFor(Edition.FR_FR)).isEqualTo(ProductIndexRule.OFFER_OR_SCORE);
 		assertThat(ProductIndexRule.defaultFor(Edition.DE_AT)).isEqualTo(ProductIndexRule.OFFER_AND_SCORE);
+		assertThat(ProductIndexRule.defaultFor(Edition.FR_BE)).isEqualTo(ProductIndexRule.OFFER_AND_SCORE);
 	}
 
 	private static boolean strict(Product product, VerticalConfig vertical) {

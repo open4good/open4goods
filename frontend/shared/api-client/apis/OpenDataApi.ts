@@ -463,6 +463,7 @@ export class OpenDataApi extends runtime.BaseAPI {
 export const GtinEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type GtinEditionEnum =
   (typeof GtinEditionEnum)[keyof typeof GtinEditionEnum]
@@ -472,6 +473,7 @@ export type GtinEditionEnum =
 export const ImpactDatasetEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ImpactDatasetEditionEnum =
   (typeof ImpactDatasetEditionEnum)[keyof typeof ImpactDatasetEditionEnum]
@@ -481,6 +483,7 @@ export type ImpactDatasetEditionEnum =
 export const ImpactDatasetsEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type ImpactDatasetsEditionEnum =
   (typeof ImpactDatasetsEditionEnum)[keyof typeof ImpactDatasetsEditionEnum]
@@ -490,6 +493,7 @@ export type ImpactDatasetsEditionEnum =
 export const IsbnEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type IsbnEditionEnum =
   (typeof IsbnEditionEnum)[keyof typeof IsbnEditionEnum]
@@ -499,6 +503,7 @@ export type IsbnEditionEnum =
 export const OverviewEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type OverviewEditionEnum =
   (typeof OverviewEditionEnum)[keyof typeof OverviewEditionEnum]

@@ -121,13 +121,15 @@ describe('getStaticFullPage', () => {
     expect(html).toContain('deux minutes après la dernière requête')
   })
 
-  it('returns null, not the French page, when the language has no translation', () => {
-    const result = getStaticFullPage(
-      'webpages:default:legal-notice:WebHome',
-      'de-AT'
-    )
-    expect(result).toBeNull()
-  })
+  // A legal text belongs to a market: the Belgian edition does not read the one of France either.
+  it.each(['de-AT', 'fr-BE'] as const)(
+    'returns null, not the page of fr-FR, for %s',
+    edition => {
+      expect(
+        getStaticFullPage('webpages:default:legal-notice:WebHome', edition)
+      ).toBeNull()
+    }
+  )
 
   it('returns null for a page id with no static entry, so callers fall through to the live fetch', () => {
     expect(

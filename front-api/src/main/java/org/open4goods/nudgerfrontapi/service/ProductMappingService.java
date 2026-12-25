@@ -582,12 +582,12 @@ public class ProductMappingService {
 
     /**
      * Resolve the display name. A product without vertical whose name falls back to brand and model (or the GTIN)
-     * takes the name of its best offer instead, cleaned and truncated; otherwise the name is unchanged. Only the default
-     * edition does so: the offer names of the catalogue are in French.
+     * takes the name of its best offer instead, cleaned and truncated; otherwise the name is unchanged. Only the French
+     * editions do so: the offer names of the catalogue are in French.
      */
     private String resolveDisplayName(Product product, Edition edition) {
         String name = safeCanonicalName(product, edition, edition.localise(product.getNames().getDisplayName()));
-        if (edition != Edition.DEFAULT || StringUtils.hasText(product.getVertical())) {
+        if (!edition.isInCatalogueLanguage() || StringUtils.hasText(product.getVertical())) {
             return name;
         }
         String fallback = (product.brand() == null ? "" : product.brand().trim()) + " "
@@ -681,11 +681,11 @@ public class ProductMappingService {
     }
 
     /**
-     * Name of a product without text in the edition. The merchants of the catalogue write the offer names in French: no
-     * other edition falls back to them.
+     * Name of a product without text in the edition. The merchants of the catalogue write the offer names in French: only
+     * the French editions fall back to them.
      */
     private static String neutralName(Product product, Edition edition) {
-        return edition == Edition.DEFAULT ? ProductNameResolver.resolve(product, null)
+        return edition.isInCatalogueLanguage() ? ProductNameResolver.resolve(product, null)
                 : ProductNameResolver.resolveWithoutOffers(product);
     }
 

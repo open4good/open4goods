@@ -560,6 +560,8 @@ class ProductMappingServiceTest {
         assertThat(austrianUnnamed.toString()).doesNotContain("Batterie");
         assertThat(frenchUnnamed.names().displayName()).isEqualTo(offer);
         assertThat(frenchUnnamed.base().bestName()).isEqualTo(offer);
+        // The offer names are in French: an edition in French shows them too
+        assertThat(service.getProduct(unnamed.getId(), facets, Edition.FR_BE).names().displayName()).isEqualTo(offer);
     }
 
     @Test

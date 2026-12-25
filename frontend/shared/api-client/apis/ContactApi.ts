@@ -130,6 +130,7 @@ export class ContactApi extends runtime.BaseAPI {
 export const SubmitEditionEnum = {
   FrFr: 'fr-FR',
   DeAt: 'de-AT',
+  FrBe: 'fr-BE',
 } as const
 export type SubmitEditionEnum =
   (typeof SubmitEditionEnum)[keyof typeof SubmitEditionEnum]
