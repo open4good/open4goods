@@ -645,6 +645,23 @@ class VerticalYamlValidationTest {
         assertThat(refused).as("popularAttributes must be known and readable without their name").isEmpty();
     }
 
+    /**
+     * The "read more" block of a sub-category shows its short text: languages indented beside {@code shortText} instead
+     * of under it load as an empty text, without error (GOU-5217).
+     */
+    @Test
+    void everyReadMoreBlockHasAShortText() {
+        assertThat(verticalsConfigService.getConfigsWithoutDefault().stream()
+                .flatMap(config -> config.getSubCategories().stream())
+                .filter(subCategory -> subCategory.getReadMore() != null))
+            .isNotEmpty()
+            .allSatisfy(subCategory -> assertThat(subCategory.getReadMore().getShortText())
+                .as("readMore.shortText of %s", subCategory.getId())
+                .isNotNull()
+                .containsKey("fr")
+                .allSatisfy((language, text) -> assertThat(text).as(language).isNotBlank()));
+    }
+
     @Test
     void loadingTypeIsAWashingMachineAttributeOnly() {
         // A copy of the washing-machine list gave dishwashers a TOP/FRONTAL filter (MCP audit, 28/11/2026)

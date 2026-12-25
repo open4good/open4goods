@@ -1097,6 +1097,9 @@ public class ProductFactualSummaryService {
      */
     static final class Formats {
 
+        /** Optional plural ending stuck to a word: "(s)" of "an(s)", "(e)" of "Jahr(e)". */
+        private static final Pattern OPTIONAL_PLURAL = Pattern.compile("(?<=\\p{L})\\((\\p{L}+)\\)");
+
         private final Edition edition;
         private final DecimalFormatSymbols symbols;
 
@@ -1143,15 +1146,23 @@ public class ProductFactualSummaryService {
 
         /**
          * Number and unit joined by a no-break space ("60 cm"); a symbol such as the inch mark sticks to the
-         * number. A unit written with an optional plural ("an(s)") is singular below 2.
+         * number. A unit written with an optional plural ending ("an(s)", "Jahr(e)") is resolved by
+         * {@link #resolvePlural}.
          */
         String withUnit(String number, String unit, double value) {
-            String resolved = unit;
-            if (unit.contains("(s)")) {
-                resolved = unit.replace("(s)", Math.abs(value) >= 2 ? "s" : "");
-            }
+            String resolved = resolvePlural(edition, unit, value);
             boolean symbol = !Character.isLetterOrDigit(resolved.codePointAt(0));
             return number + (symbol ? "" : NBSP) + resolved;
+        }
+
+        /**
+         * Unit with its optional plural ending kept or removed. French is plural from 2 ("1,5 an"), German for every
+         * value but 1 ("1,5 Jahre", "0 Jahre").
+         */
+        static String resolvePlural(Edition edition, String unit, double value) {
+            double absolute = Math.abs(value);
+            boolean plural = "fr".equals(edition.language()) ? absolute >= 2 : absolute != 1;
+            return OPTIONAL_PLURAL.matcher(unit).replaceAll(plural ? "$1" : "");
         }
     }
 }

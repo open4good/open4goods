@@ -464,10 +464,21 @@ class ProductFactualSummaryServiceTest {
         assertThat(formats.number(0.6, 1)).isEqualTo("0,6");
         assertThat(formats.withUnit("1", "an(s)", 1.0)).isEqualTo("1\u00A0an");
         assertThat(formats.withUnit("1,5", "an(s)", 1.5)).isEqualTo("1,5\u00A0an");
+        assertThat(formats.withUnit("2", "an(s)", 2.0)).isEqualTo("2\u00A0ans");
         assertThat(formats.withUnit("55", "\"", 55.0)).isEqualTo("55\"");
         assertThat(formats.podium(2)).isEqualTo("deuxième");
         assertThat(formats.podium(3)).isEqualTo("troisième");
         assertThat(formats.euros(new java.math.BigDecimal("1299.90"))).isEqualTo("1\u202F300\u00A0€");
+    }
+
+    /** The optional plural ending of a unit follows the language: "2 ans", "2 Jahre" (GOU-5217). */
+    @ParameterizedTest
+    @CsvSource({ "FR_FR, an(s), 0, an", "FR_FR, an(s), 1, an", "FR_FR, an(s), 1.5, an", "FR_FR, an(s), 2, ans",
+            "FR_FR, cycle(s), 800, cycles", "FR_FR, kWh/an, 2, kWh/an",
+            "DE_AT, Jahr(e), 0, Jahre", "DE_AT, Jahr(e), 1, Jahr", "DE_AT, Jahr(e), 1.5, Jahre",
+            "DE_AT, Jahr(e), 2, Jahre", "DE_AT, Zyklus, 2, Zyklus" })
+    void unitPluralFollowsTheLanguage(Edition edition, String unit, double value, String expected) {
+        assertThat(ProductFactualSummaryService.Formats.resolvePlural(edition, unit, value)).isEqualTo(expected);
     }
 
     /** Decimal numbers group thousands like integers: "1 058,3 W" (U+202F) in French (GOU-4671). */
