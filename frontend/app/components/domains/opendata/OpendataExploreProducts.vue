@@ -6,6 +6,7 @@ import {
   type OpenDataExploreCategoryProducts,
 } from '~~/shared/utils/opendata-explore'
 import type { OpenDataLinkPage } from '~/composables/useAnalytics'
+import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
 const props = defineProps<{
   page: OpenDataLinkPage
@@ -31,6 +32,9 @@ const { data } = await useAsyncData<OpenDataExploreCategoryProducts[]>(
   }
 )
 
+// Home URLs of the verticals in the language of the edition, already loaded for the footer.
+const verticals = await useVerticalsLinks()
+
 const categories = computed(() =>
   OPENDATA_EXPLORE_CATEGORIES.map(category => {
     const products =
@@ -39,8 +43,7 @@ const categories = computed(() =>
     return {
       id: category.id,
       label: String(t(`opendata.explore.categories.${category.id}`)),
-      // A product path starts with the home URL of its vertical, in the language of the edition.
-      href: products[0]?.href.replace(/^(\/[^/]+)\/.*$/, '$1'),
+      href: verticals.value.find(vertical => vertical.id === category.id)?.href,
       products,
     }
   })

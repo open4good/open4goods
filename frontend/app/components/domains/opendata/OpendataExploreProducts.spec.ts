@@ -16,6 +16,15 @@ vi.mock('vue-i18n', async importOriginal => ({
   }),
 }))
 
+vi.mock('~/composables/categories/useVerticalsLinks', () => ({
+  useVerticalsLinks: async () => ({
+    value: [
+      { id: 'tv', href: '/televiseurs' },
+      { id: 'washing-machine', href: '/waschmaschinen' },
+    ],
+  }),
+}))
+
 registerEndpoint('/api/opendata/explore', () => [
   {
     id: 'tv',
@@ -23,12 +32,8 @@ registerEndpoint('/api/opendata/explore', () => [
       { gtin: '1234567890123', name: 'TV One', href: '/televiseurs/tv-one' },
     ],
   },
-  {
-    id: 'washing-machine',
-    products: [
-      { gtin: '4012345678901', name: 'WM', href: '/waschmaschinen/wm-one' },
-    ],
-  },
+  // Products in error or absent: the category keeps its link.
+  { id: 'washing-machine', products: [] },
   { id: 'oven', products: [] },
 ])
 
@@ -42,7 +47,7 @@ describe('OpendataExploreProducts', () => {
 
     expect(wrapper.find('a[href="/televiseurs"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/waschmaschinen"]').exists()).toBe(true)
-    // No product, no known category path: the label stays, without a link.
+    // Vertical not open in this edition: the label stays, without a link.
     expect(wrapper.find('[data-category="oven"] h3').text()).toBe(
       'opendata.explore.categories.oven'
     )
