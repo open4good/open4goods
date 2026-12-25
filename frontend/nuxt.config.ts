@@ -351,7 +351,6 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxt/image',
     '@vueuse/nuxt',
-    '@nuxt/icon',
     '@pinia/nuxt',
     '@nuxtjs/sitemap',
     '@vite-pwa/nuxt',
