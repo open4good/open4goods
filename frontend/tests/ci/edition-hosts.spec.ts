@@ -184,12 +184,16 @@ const FRONT_API_DATA = ['category-list', 'category-navigation', 'category-tv']
   )
   .join('')
 
-/** Texts of the French catalogue long enough not to be found by chance, without placeholder nor plural. */
+/**
+ * Texts of the French catalogue long enough not to be found by chance, without placeholder, plural
+ * nor URL: a URL is the same in every language.
+ */
 const FRENCH_TEXTS = (() => {
   const texts: string[] = []
   const collect = (node: unknown) => {
     if (typeof node === 'string') {
-      if (node.length > 24 && !/[{}|@<>&"'’]/.test(node)) texts.push(node)
+      if (node.length > 24 && !/[{}|@<>&"'’]|^https?:/.test(node))
+        texts.push(node)
     } else if (node && typeof node === 'object') {
       Object.values(node).forEach(collect)
     }
