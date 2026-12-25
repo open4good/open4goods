@@ -69,7 +69,7 @@ const COVERAGE: Array<{
       ARTICLE_PATH,
       GUIDE_PATH,
       '/mentions-legales',
-      '/docs/impact-score/overview',
+      '/docs/ui/nudger-card',
       '/impact-score/versions',
       // Error page (GOU-4007): a 404, its search as the action of the banner.
       NOT_FOUND_PATH,
@@ -148,11 +148,7 @@ const COVERAGE: Array<{
   },
   {
     checks: ['detachedBanner'],
-    paths: [
-      ARTICLE_PATH,
-      '/docs/impact-score/overview',
-      '/impact-score/versions',
-    ],
+    paths: [ARTICLE_PATH, '/docs/ui/nudger-card', '/impact-score/versions'],
     viewports: [DEFAULT],
     states: ['no cookie, light system'],
     waitUntil: 'load',

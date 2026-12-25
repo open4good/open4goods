@@ -42,7 +42,6 @@ const mountPage = async () => {
         ImpactScoreHero: stub('ImpactScoreHero'),
         ImpactScoreMethodology: stub('ImpactScoreMethodology'),
         ImpactScoreAvailableCriteria: stub('ImpactScoreAvailableCriteria'),
-        ImpactScoreDocsPanel: stub('ImpactScoreDocsPanel'),
         ImpactScore: stub('ImpactScoreDemo'),
         ImpactScoreNote: stub('ImpactScoreNoteDemo'),
         NuxtLink: defineComponent({

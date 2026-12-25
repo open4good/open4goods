@@ -1708,10 +1708,6 @@
       "link": "Method version history",
       "why": "<em>Why V2?</em> With V1 a missing criterion received the category average: a product could be scored on data that did not exist. V2 scores what is known, says what is missing, and abstains otherwise."
     },
-    "docs": {
-      "title": "Impact Score documentation",
-      "description": "Explore the reference docs, methodology notes, and data sources behind the Impact Score."
-    },
     "availableCriteria": {
       "eyebrow": "Criteria",
       "title": "Available criteria",
@@ -4109,12 +4105,7 @@
       "toc": "On this page",
       "updated": "Updated",
       "previous": "Previous",
-      "next": "Next",
-      "noDescription": "No description available yet.",
-      "metaTooltip": "Documentation metadata",
-      "path": "Path",
-      "unknown": "Unknown",
-      "untagged": "Untagged"
+      "next": "Next"
     },
     "errors": {
       "load": "Unable to load documentation right now.",

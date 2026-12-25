@@ -52,5 +52,5 @@ Le choix d'Arthur, en lien interne : <ProductEmbed gtin="8806092074061" size="m"
 ## Sources & méthodologie
 
 - Le score d'impact nudger agrège durabilité, réparabilité et données
-  environnementales - méthodologie : `/docs/fr/impact-score/methodology`.
+  environnementales - méthodologie : [Impact Score](/impact-score).
 - _(Dans un vrai guide, lister ici chaque source web citée : titre, URL, date.)_

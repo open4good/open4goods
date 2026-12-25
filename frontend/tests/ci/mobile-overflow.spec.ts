@@ -15,7 +15,8 @@ const PAGES = [
   // Implicit `auto` grid tracks widened the sections to 486 px (GOU-3463).
   '/impact-score',
   // The tags row of the header widened the implicit `auto` track of the header grid (GOU-3960).
-  '/docs/impact-score/overview',
+  // Its table widened the one of the body grid (GOU-5254).
+  '/docs/ui/nudger-card',
 ]
 
 const WIDTHS = [390, 360]

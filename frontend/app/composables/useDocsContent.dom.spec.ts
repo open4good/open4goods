@@ -29,17 +29,17 @@ describe('useDocsContent helpers', () => {
       resolveDocPath({
         locale: 'en',
         basePath: '/docs',
-        slugOrPath: 'impact-score/overview',
+        slugOrPath: 'guides/product-embed',
       })
-    ).toBe('/docs/en/impact-score/overview')
+    ).toBe('/docs/en/guides/product-embed')
 
     expect(
       resolveDocPath({
         locale: 'fr',
         basePath: '/docs',
-        slugOrPath: '/docs/fr/impact-score/methodology',
+        slugOrPath: '/docs/fr/ui/nudger-card',
       })
-    ).toBe('/docs/fr/impact-score/methodology')
+    ).toBe('/docs/fr/ui/nudger-card')
   })
 
   it('resolves category guide content and public paths', () => {
@@ -67,7 +67,7 @@ describe('useDocsContent helpers', () => {
     ).toBe('fr')
 
     expect(
-      inferDocVisibilityLocale('/docs/en/impact-score/overview', 'fr')
+      inferDocVisibilityLocale('/docs/en/guides/product-embed', 'fr')
     ).toBe('en')
   })
 

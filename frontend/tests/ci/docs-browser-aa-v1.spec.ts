@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Documentation cards of /impact-score under the DA v1 (GOU-4211, beta remeasure GOU-4201): the tag chips read
- * #00DE9F on its own tonal underlay in light, 1.48:1. Measured in light (`nudger-v1`) and dark (`dark-v1`), at
+ * Tag filters of /docs-browser under the DA v1 (GOU-4210), the last page with these chips since the documentation
+ * cards of /impact-score were removed (GOU-5254). Measured in light (`nudger-v1`) and dark (`dark-v1`), at
  * 390 and 1440 px, against the effective background: the tonal underlay of a chip is a sibling of its text, not
  * an ancestor, so each ancestor's `__underlay` child is laid over its fill.
- * A selected tag filter takes `primary` too (GOU-4210): it is measured once selected, with its check.
+ * A selected tag filter takes `primary`: it is measured once selected, with its check.
  */
-const PATH = '/impact-score'
+const PATH = '/docs-browser'
 const THEMES = [
   { cookie: 'light', vuetify: 'nudger-v1' },
   { cookie: 'dark', vuetify: 'dark-v1' },
@@ -20,18 +20,19 @@ const VIEWPORTS = [
 const open = async (page: Page, themeClass: RegExp) => {
   await page.goto(PATH, { waitUntil: 'networkidle' })
   await expect(page.locator('.v-application')).toHaveClass(themeClass)
-  await page.locator('.docs-cards__tag').first().scrollIntoViewIfNeeded()
-  await expect(page.locator('.docs-cards__tag').first()).toBeVisible()
+  // On a phone the filters are in a drawer.
+  const toggle = page.locator('.docs-browser__toggle')
+  if (await toggle.isVisible()) await toggle.click()
+  await expect(
+    page.locator('.doc-browser-filters__chip').first()
+  ).toBeInViewport()
 }
 
-/**
- * Selects the `impact-score` tag filter, carried by every card of the page, so the cards stay listed: only a
- * selected chip of the group takes its `color`.
- */
+/** Only a selected chip of the group takes its `color`. */
 const selectFilter = async (page: Page) => {
   const filter = page
     .locator('.doc-browser-filters__chip')
-    .filter({ hasText: /^\s*impact-score\s*$/ })
+    .filter({ hasText: /^\s*frontend\s*$/ })
   await filter.click()
   await expect(filter).toHaveClass(/v-chip--selected/)
   return filter
@@ -39,7 +40,7 @@ const selectFilter = async (page: Page) => {
 
 for (const theme of THEMES) {
   for (const viewport of VIEWPORTS) {
-    test(`${PATH} keeps the docs card texts and tags at AA in ${theme.vuetify} (${viewport.width} px)`, async ({
+    test(`${PATH} keeps the tag filters at AA in ${theme.vuetify} (${viewport.width} px)`, async ({
       page,
       context,
     }) => {
@@ -57,7 +58,7 @@ for (const theme of THEMES) {
       // The selection does not rest on colour alone.
       await expect(filter.locator('.v-chip__filter')).toBeVisible()
 
-      const { failures, measured, tags } = await page.evaluate(() => {
+      const { failures, measured } = await page.evaluate(() => {
         // Chromium writes some computed colours as `color(srgb r g b / a)`, channels from 0 to 1.
         const rgba = (value: string) => {
           const scale = value.startsWith('color(srgb') ? 255 : 1
@@ -83,13 +84,10 @@ for (const theme of THEMES) {
         ).rgb
         const result: string[] = []
         let count = 0
-        let tagCount = 0
 
         const elements = [
-          ...document.querySelectorAll(
-            '.docs-cards__card, .doc-browser-filters__chip'
-          ),
-        ].flatMap(card => [card, ...card.querySelectorAll('*')])
+          ...document.querySelectorAll('.doc-browser-filters__chip'),
+        ].flatMap(chip => [chip, ...chip.querySelectorAll('*')])
         for (const element of elements) {
           const text = [...element.childNodes]
             .filter(node => node.nodeType === Node.TEXT_NODE)
@@ -132,19 +130,17 @@ for (const theme of THEMES) {
           const large =
             size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
           count += 1
-          if (element.closest('.docs-cards__tag')) tagCount += 1
           if (ratio < (large ? 3 : 4.5)) {
             result.push(
               `${element.tagName.toLowerCase()}.${[...element.classList].slice(0, 2).join('.')} "${text.slice(0, 40)}" ${ratio.toFixed(2)}:1`
             )
           }
         }
-        return { failures: result, measured: count, tags: tagCount }
+        return { failures: result, measured: count }
       })
       expect(failures).toEqual([])
-      // The cards and their tags are rendered and read.
-      expect(tags).toBeGreaterThan(0)
-      expect(measured).toBeGreaterThan(tags)
+      // The chips are rendered and read.
+      expect(measured).toBeGreaterThan(1)
     })
   }
 }
