@@ -101,7 +101,7 @@ Everything below follows the host of the request; nothing depends on the build. 
 
 | Setting                                          | Source                                                                  |
 | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| `<html lang>` (`fr-FR`), `og:locale` (`fr_FR`)   | `app/app.vue`, for every page: a page does not set them                 |
+| `<html lang>` (`fr-FR`), `og:locale` (`fr_FR`)   | `app/plugins/edition-head.server.ts`, error pages too                   |
 | `inLanguage` of the JSON-LD                      | the locale of the page                                                  |
 | `robots.txt`: closed paths, `Sitemap:`           | `server/routes/robots.txt.get.ts`                                       |
 | PWA manifest                                     | `app/public/site*.webmanifest`, `getEditionManifestPath`                |

@@ -84,6 +84,7 @@ test('the noindex rules follow the slugs of the edition', async ({
 const SETTINGS = [
   {
     host: 'nudger.fr',
+    lang: 'fr-FR',
     ogLocale: 'fr_FR',
     manifest: '/site.webmanifest',
     manifestLang: 'en',
@@ -92,6 +93,7 @@ const SETTINGS = [
   },
   {
     host: 'nudger.at',
+    lang: 'de-AT',
     ogLocale: 'de_AT',
     manifest: '/site.de-AT.webmanifest',
     manifestLang: 'de-AT',
@@ -106,14 +108,26 @@ for (const settings of SETTINGS) {
   test(`${host} has the settings of its edition`, async ({ request }) => {
     const textOf = async (path: string) =>
       (await get(request, host, path)).text()
-    const home = await textOf('/')
 
-    expect(home.match(/<meta property="og:locale"[^>]*>/g)).toEqual([
-      `<meta property="og:locale" content="${settings.ogLocale}">`,
-    ])
-    expect(home.match(/<link rel="manifest"[^>]*>/g)).toEqual([
-      `<link rel="manifest" href="${settings.manifest}">`,
-    ])
+    // `error.vue` replaces `app.vue` on an error: both carry the tags (GOU-5182).
+    for (const [path, status] of [
+      ['/', 200],
+      ['/unknown-page-gou5182', 404],
+    ] as const) {
+      const response = await get(request, host, path)
+      const html = await response.text()
+
+      expect(response.status()).toBe(status)
+      expect(html.match(/<html[^>]*>/)?.[0].match(/ lang="[^"]*"/g)).toEqual([
+        ` lang="${settings.lang}"`,
+      ])
+      expect(html.match(/<meta property="og:locale"[^>]*>/g)).toEqual([
+        `<meta property="og:locale" content="${settings.ogLocale}">`,
+      ])
+      expect(html.match(/<link rel="manifest"[^>]*>/g)).toEqual([
+        `<link rel="manifest" href="${settings.manifest}">`,
+      ])
+    }
     expect(JSON.parse(await textOf(settings.manifest)).lang).toBe(
       settings.manifestLang
     )
@@ -251,4 +265,29 @@ test('the client keeps the routes and the language of the edition', async ({
   await expect(page).toHaveURL(/\/vergleich$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT')
   expect(errors).toEqual([])
+})
+
+test('a visit started on a 404 keeps the head tags of the edition on the home page', async ({
+  page,
+  baseURL,
+}) => {
+  await page.goto(
+    `http://nudger.at:${new URL(baseURL!).port}/unknown-page-gou5182`,
+    { waitUntil: 'networkidle' }
+  )
+  // Lost if the page reloads.
+  await page.evaluate(() => {
+    document.body.dataset.sameDocument = 'true'
+  })
+  await page.locator('header a[href="/"]').first().click()
+
+  await expect(page).toHaveURL(/nudger\.at:\d+\/$/)
+  await expect(page.locator('.error-app')).toHaveCount(0)
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-same-document',
+    'true'
+  )
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de-AT')
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1)
+  await expect(page.locator('meta[property="og:locale"]')).toHaveCount(1)
 })
