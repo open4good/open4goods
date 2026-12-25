@@ -57,7 +57,7 @@ export const STATIC_CONTENT_BLOCS: Record<
   },
   'pages:team:louis-marie-toudoire:': {
     fr: "Louis est notre Padawan, qui profite de son envie de bien commun pour prendre de l'XP en développant sur Nudger. Que ce soit sur les intégrations IA génératives ou sur les sujets open-data, il est fort probable que vous utilisiez son travail quand vous nudgez vos articles !",
-    de: 'Louis ist unser Padawan und nutzt sein Interesse an digitalen Gemeingütern, um bei der Entwicklung von Nudger Erfahrungspunkte zu sammeln. Ob bei generativer KI oder bei Open-Data-Themen: Sehr wahrscheinlich nutzen Sie seine Arbeit, wenn Sie Ihre Artikel nudgen.',
+    de: 'Louis lernt bei uns und nutzt sein Interesse an digitalen Gemeingütern, um bei der Entwicklung von Nudger Erfahrung zu sammeln. Ob bei generativer KI oder bei Open-Data-Themen: Sehr wahrscheinlich nutzen Sie seine Arbeit, wenn Sie Ihre Artikel nudgen.',
   },
   'pages:team:louis-marie-toudoire-title:': {
     fr: 'Développeur Backend',
@@ -136,14 +136,14 @@ export const STATIC_CONTENT_BLOCS: Record<
   },
   'pages:team:partenaires:': {
     fr: 'Ce comparateur de prix et d’Impact Score de bien commun ne serait pas non plus possible sans nos nombreux partenaires. Merci à nos mentors et aux plateformes marchandes qui ont accepté de jouer le jeu de Nudger !',
-    de: 'Dieser Preis- und ImpactScore-Vergleich als digitales Gemeingut wäre auch ohne unsere zahlreichen Partner nicht möglich. Danke an unsere Mentoren und an die Handelsplattformen, die sich auf Nudger eingelassen haben.',
+    de: 'Dieser Preis- und ImpactScore-Vergleich als digitales Gemeingut wäre ohne unsere zahlreichen Partner ebenfalls nicht möglich. Danke an unsere Mentoren und an die Handelsplattformen, die sich auf Nudger eingelassen haben.',
   },
 
   // Mentor and ecosystem partners (front.partners.{mentors,ecosystem}[].bloc-id)
   'pages:partners:ecotree': {
     fr: 'EcoTree accompagne entreprises et particuliers dans l’investissement durable : posséder des arbres, restaurer des écosystèmes, séquestrer du carbone, protéger la biodiversité — des actions concrètes et mesurables.',
     en: 'EcoTree enables companies and individuals to invest sustainably: own trees, restore ecosystems, sequester carbon, protect biodiversity — concrete and measurable actions.',
-    de: 'EcoTree begleitet Unternehmen und Privatpersonen bei nachhaltigen Investitionen: Bäume besitzen, Ökosysteme wiederherstellen, Kohlenstoff binden, die Artenvielfalt schützen. Das sind konkrete und messbare Maßnahmen.',
+    de: 'EcoTree begleitet Unternehmen und Privatpersonen bei Investitionen in die Natur: Bäume besitzen, Ökosysteme wiederherstellen, Kohlenstoff binden, die Artenvielfalt schützen. Das sind konkrete und messbare Maßnahmen.',
   },
   'pages:partners:les-imparfaits': {
     fr: 'Les Imparfaits créent des déjeuners responsables pour les entreprises à Brest et Vannes, en cuisine d’insertion, avec des produits locaux et une livraison en vélo-cargo — pour des repas bons pour les gens et la planète.',
