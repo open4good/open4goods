@@ -176,7 +176,8 @@ products of up to 40 filter sets, e.g. one per choice of a category page
 ```
 
 gives `{ "budget": 838, "all": 2174 }`. Each number is the total of
-`POST /products/cards` for the same vertical and filters. The client composes
+`POST /products/cards` for the same vertical, edition and filters: a usage cost
+bound is read at the electricity price of the market in both. The client composes
 the complete filters of a choice (base of the page, active choices of the other
 groups, this choice); the server knows nothing about the groups.
 

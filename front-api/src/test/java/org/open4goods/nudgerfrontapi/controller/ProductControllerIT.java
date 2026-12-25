@@ -691,7 +691,7 @@ class ProductControllerIT {
     void productCountsEndpointReturnsTheNumberOfEachKey() throws Exception {
         VerticalConfig config = verticalConfigWithNumericAttribute("battery_life");
         given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
-        given(searchService.countProducts(any(), any())).willReturn(java.util.Map.of("cheap", 12L, "all", 40L));
+        given(searchService.countProducts(any(), any(), any())).willReturn(java.util.Map.of("cheap", 12L, "all", 40L));
 
         postCounts("electronics", "{\"counts\": [{\"key\": \"all\"}, {\"key\": \"cheap\", \"filters\": {\"filters\": ["
                 + "{\"field\": \"price.minPrice.price\", \"operator\": \"range\", \"max\": 550}], \"filterGroups\": [{\"should\": ["
@@ -704,7 +704,8 @@ class ProductControllerIT {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<java.util.Map<String, FilterRequestDto>> captor = ArgumentCaptor.forClass(java.util.Map.class);
-        then(searchService).should().countProducts(org.mockito.ArgumentMatchers.eq("electronics"), captor.capture());
+        then(searchService).should().countProducts(org.mockito.ArgumentMatchers.eq("electronics"),
+                org.mockito.ArgumentMatchers.eq(Edition.FR_BE), captor.capture());
         assertThat(captor.getValue()).containsOnlyKeys("all", "cheap").containsEntry("all", null);
         assertThat(captor.getValue().get("cheap").clauses()).extracting(Filter::field).containsExactly(
                 "price.minPrice.price", "scores.ECOSCORE.ranking", "attributes.indexed.battery_life.numericValue");
@@ -717,7 +718,7 @@ class ProductControllerIT {
 
         postCounts("electronics", countsOf(40)).andExpect(status().isOk());
         postCounts("electronics", countsOf(41)).andExpect(status().isBadRequest());
-        then(searchService).should(org.mockito.Mockito.times(1)).countProducts(any(), any());
+        then(searchService).should(org.mockito.Mockito.times(1)).countProducts(any(), any(), any());
     }
 
     @ParameterizedTest
@@ -738,7 +739,7 @@ class ProductControllerIT {
         given(verticalsConfigService.getConfigById("electronics")).willReturn(config);
 
         postCounts("electronics", body).andExpect(status().isBadRequest());
-        then(searchService).should(org.mockito.Mockito.never()).countProducts(any(), any());
+        then(searchService).should(org.mockito.Mockito.never()).countProducts(any(), any(), any());
     }
 
     @Test
@@ -757,7 +758,7 @@ class ProductControllerIT {
                 .content(body)
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .param("verticalId", verticalId)
-                .param("edition", "fr-FR")
+                .param("edition", "fr-BE")
                 .header("X-Shared-Token", SHARED_TOKEN)
                 .with(jwt().jwt(jwt -> jwt.claim("roles", List.of(RolesConstants.ROLE_XWIKI_ALL)))));
     }

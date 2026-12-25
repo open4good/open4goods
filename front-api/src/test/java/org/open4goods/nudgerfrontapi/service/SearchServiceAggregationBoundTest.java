@@ -127,7 +127,7 @@ class SearchServiceAggregationBoundTest {
     @Test
     void everyFilterFieldOfEveryVerticalCanBeCounted() {
         SearchService counting = spy(searchService);
-        doReturn(Map.of()).when(counting).countProducts(any(), any());
+        doReturn(Map.of()).when(counting).countProducts(any(), any(), any());
         ProductController controller = new ProductController(mock(ProductMappingService.class), verticalsConfigService,
                 counting, new ApiProperties(), new ProductCardMappingService(verticalsConfigService));
 

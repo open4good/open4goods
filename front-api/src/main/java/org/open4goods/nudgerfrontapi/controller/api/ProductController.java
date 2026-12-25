@@ -532,7 +532,7 @@ public class ProductController {
             filtersByKey.put(count.key(), count.filters());
         }
         return ResponseEntity.ok().cacheControl(CacheControlConstants.ONE_HOUR_PUBLIC_CACHE)
-                .body(searchService.countProducts(vertical, filtersByKey));
+                .body(searchService.countProducts(vertical, edition, filtersByKey));
     }
 
     /**
