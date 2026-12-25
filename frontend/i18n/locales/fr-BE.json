@@ -46,6 +46,12 @@
       }
     }
   },
+  "rankingPolicy": {
+    "seo": {
+      "description": "Comment Nudger classe les produits et les offres, quels marchands sont référencés et comment Nudger est rémunéré (article D111-6 du Code de la consommation français)."
+    },
+    "intro": "Cette rubrique répond à l'article D111-6 du Code de la consommation français. Elle décrit le fonctionnement du site à la date de mise à jour indiquée ci-dessous."
+  },
   "siteIdentity": {
     "footer": {
       "mission": "Nudger est un comparateur de prix : il rassemble les offres de marchands partenaires et affiche l'ImpactScore pour aider à choisir."

@@ -297,6 +297,8 @@ for (const path of [
       text.match(new RegExp(`\\b(?:${groups})(?:\\.[a-zA-Z_]\\w*){2,}`, 'g'))
     ).toBeNull()
     expect(text.match(/.{0,40}(?:nudger\.fr|en France).{0,40}/gi)).toBeNull()
+    // The French code is named as such: Belgium has its own.
+    expect(text).not.toMatch(/Code de la consommation(?! français)/)
   })
 }
 

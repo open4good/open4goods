@@ -142,8 +142,12 @@ class ParityTest(unittest.TestCase):
         self._json(locales / "fr-FR.json", {
             "home": {"title": "Bonjour {name}", "origin": "Fait en France", "index": "L'indice de réparabilité"},
             "lang": {"fr": "Français"},
+            "policy": "Article D111-6 du Code de la consommation",
         })
-        self._json(locales / "fr-BE.json", {"home": {"origin": "Fait en Europe", "index": "L'indice français"}})
+        self._json(locales / "fr-BE.json", {
+            "home": {"origin": "Fait en Europe", "index": "L'indice français"},
+            "policy": "Article D111-6 du Code de la consommation français",
+        })
         self.assertEqual([], parity.overlay_gaps(self.root, "fr-BE", ["lang.fr"]))
 
         self._json(locales / "fr-BE.json", {"home": {"title": "Bonjour", "origin": "Fait en France"}, "extra": "x"})
@@ -156,6 +160,7 @@ class ParityTest(unittest.TestCase):
                 "home.title [fr-BE]: missing placeholders: name",
                 "lang.fr [fr-BE]: the French text cites France: write its own version or an exception",
                 "old.key [fr-BE]: exception without use, to remove",
+                "policy [fr-BE]: the French text cites France: write its own version or an exception",
             ],
             [
                 str(gap).removeprefix("frontend/i18n/locales/fr-BE.json:")

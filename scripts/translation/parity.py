@@ -51,7 +51,7 @@ MISSING = "missing translation"
 FRANCE = re.compile(
     r"\bfrance\b|\bfran[cç]ais|\bnudger\.fr\b|\bamazon\.fr\b|\bgouv\.fr\b"
     r"|\bindices? de (?:r[ée]parabilit|durabilit)|\bbonus r[ée]paration|\bqualir[ée]par"
-    r"|\b(?:ADEME|AGEC|DGCCRF|CNIL)\b",
+    r"|\bcode de la consommation\b|\b(?:ADEME|AGEC|DGCCRF|CNIL)\b",
     re.IGNORECASE,
 )
 
