@@ -33,11 +33,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, shallowRef } from 'vue'
+import {
+  computed,
+  ref,
+  watch,
+  onMounted,
+  onBeforeUnmount,
+  shallowRef,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { DatavizChartPreset, DatavizChartData } from '~/types/dataviz-chart'
+import type {
+  DatavizChartPreset,
+  DatavizChartData,
+} from '~/types/dataviz-chart'
 import type { EChartsType } from 'echarts/core'
 import { ensureECharts } from '~/utils/echarts-loader'
+import { useChartColors } from '~/composables/useChartColors'
 
 const props = defineProps<{
   preset: DatavizChartPreset
@@ -46,6 +57,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { chartColor } = useChartColors()
 const chartContainer = ref<HTMLElement | null>(null)
 const chartInstance = shallowRef<EChartsType | null>(null)
 
@@ -54,18 +66,29 @@ const buildChartOption = (data: DatavizChartData) => {
   const values = data.values ?? []
   const chartType = data.chartType ?? props.preset.chartType ?? 'bar'
 
+  const labelColor = chartColor('chart-label')
+  const axisLine = { lineStyle: { color: chartColor('chart-neutral') } }
+  const valueAxis = {
+    type: 'value' as const,
+    axisLine,
+    axisLabel: { color: labelColor },
+    splitLine: { lineStyle: { color: chartColor('chart-neutral', 0.35) } },
+  }
+
   const baseOption = {
     tooltip: { trigger: 'axis' as const },
     grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
     xAxis: {
       type: 'category' as const,
       data: labels,
+      axisLine,
       axisLabel: {
+        color: labelColor,
         rotate: labels.length > 8 ? 30 : 0,
         fontSize: 11,
       },
     },
-    yAxis: { type: 'value' as const },
+    yAxis: valueAxis,
     series: [
       {
         data: values,
@@ -100,6 +123,7 @@ const buildChartOption = (data: DatavizChartData) => {
         {
           type: 'pie',
           radius: ['40%', '70%'],
+          label: { color: labelColor },
           data: labels.map((label, i) => ({ name: label, value: values[i] })),
           emphasis: {
             itemStyle: {
@@ -117,7 +141,7 @@ const buildChartOption = (data: DatavizChartData) => {
   if (chartType === 'scatter') {
     return {
       ...baseOption,
-      xAxis: { type: 'value' as const },
+      xAxis: valueAxis,
       series: [
         {
           type: 'scatter',
@@ -131,8 +155,13 @@ const buildChartOption = (data: DatavizChartData) => {
   return baseOption
 }
 
+// Computed, so that the colours of the option follow a theme change.
+const chartOption = computed(() =>
+  props.chartData ? buildChartOption(props.chartData) : null
+)
+
 const renderChart = async () => {
-  if (!chartContainer.value || !props.chartData) {
+  if (!chartContainer.value || !chartOption.value) {
     return
   }
 
@@ -154,12 +183,14 @@ const renderChart = async () => {
   const { core, modules } = echartsResult
   core.use(modules)
 
-  if (chartInstance.value) {
-    chartInstance.value.dispose()
+  // The component or its data may have gone while ECharts was loading.
+  if (!chartContainer.value || !chartOption.value) {
+    return
   }
 
+  chartInstance.value?.dispose()
   chartInstance.value = core.init(chartContainer.value)
-  chartInstance.value.setOption(buildChartOption(props.chartData))
+  chartInstance.value.setOption(chartOption.value)
 }
 
 const handleResize = () => {
@@ -180,13 +211,7 @@ onBeforeUnmount(() => {
   chartInstance.value?.dispose()
 })
 
-watch(
-  () => props.chartData,
-  () => {
-    renderChart()
-  },
-  { flush: 'post' }
-)
+watch(chartOption, () => renderChart(), { flush: 'post' })
 </script>
 
 <style scoped lang="scss">

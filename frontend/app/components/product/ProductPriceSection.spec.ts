@@ -8,6 +8,7 @@ import { vuetifyPalettes, vuetifyThemes } from '~~/config/theme/palettes'
 import frFR from '~~/i18n/locales/fr-FR.json'
 import type { CommercialEvent, ProductDto } from '~~/shared/api-client'
 import ProductPriceSection from './ProductPriceSection.vue'
+import { parseHexColor, rgbaColor } from '~/composables/useChartColors'
 import {
   AFFILIATE_LINK_REFERRER_POLICY,
   AFFILIATE_LINK_REL,
@@ -311,6 +312,45 @@ describe('ProductPriceSection', () => {
 
     await wrapper.unmount()
   })
+
+  // GOU-5149: the default grey of ECharts is unreadable on the dark theme.
+  it.each([
+    ['with', commercialEvents],
+    ['without', []],
+  ])(
+    'draws the chart texts and grid in the theme colours %s an event band, and follows a theme change',
+    async (_, events) => {
+      const vuetify = createVuetify({
+        theme: { defaultTheme: 'nudger-v1', themes: vuetifyThemes },
+      })
+      const wrapper = await mountComponent(
+        {},
+        { commercialEvents: events },
+        vuetify
+      )
+
+      for (const theme of ['nudger-v1', 'dark-v1', 'nudger-v1'] as const) {
+        vuetify.theme.change(theme)
+        await nextTick()
+        const palette = vuetifyPalettes[theme]
+        const label = rgbaColor(parseHexColor(palette['chart-label']!))
+        const grid = rgbaColor(parseHexColor(palette['chart-neutral']!), 0.35)
+        const charts = wrapper.findAll('.echart-stub')
+        expect(charts).toHaveLength(2)
+        for (const chart of charts) {
+          const option = JSON.parse(chart.attributes('data-option') ?? '{}')
+          const [xAxis] = [option.xAxis].flat()
+          const [yAxis] = [option.yAxis].flat()
+          expect(xAxis.axisLabel.color, theme).toBe(label)
+          expect(yAxis.axisLabel.color, theme).toBe(label)
+          expect(yAxis.splitLine.lineStyle.color, theme).toBe(grid)
+          expect(option.dataZoom[1].textStyle.color, theme).toBe(label)
+        }
+      }
+
+      await wrapper.unmount()
+    }
+  )
 
   it('renders metrics beneath each chart', async () => {
     const wrapper = await mountComponent()

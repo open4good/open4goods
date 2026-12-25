@@ -1410,6 +1410,11 @@ const buildChartOption = (
 
   const data = entries.map(entry => [entry.timestamp, entry.price])
   const currency = props.offers?.bestPrice?.currency ?? 'EUR'
+  const labelColor = chartColor('chart-label')
+  const axisLine = { lineStyle: { color: chartColor('chart-neutral') } }
+  const splitLine = {
+    lineStyle: { color: chartColor('chart-neutral', 0.35) },
+  }
 
   const baseOption = {
     tooltip: {
@@ -1429,6 +1434,7 @@ const buildChartOption = (
       {
         type: 'slider',
         height: 18,
+        textStyle: { color: labelColor },
         backgroundColor: 'transparent',
         fillerColor: chartColor('chart-price-line', 0),
         borderColor: chartColor('chart-neutral', 0.38),
@@ -1473,11 +1479,15 @@ const buildChartOption = (
       grid: { left: 40, right: 24, top: 48, bottom: 48 },
       xAxis: {
         type: 'time',
-        axisLabel: { formatter: formatAxisLabel },
+        axisLine,
+        axisLabel: { color: labelColor, formatter: formatAxisLabel },
       },
       yAxis: {
         type: 'value',
+        axisLine,
+        splitLine,
         axisLabel: {
+          color: labelColor,
           formatter: (value: number) =>
             n(Number(value), {
               style: 'currency',
@@ -1517,7 +1527,8 @@ const buildChartOption = (
       {
         type: 'time',
         gridIndex: 1,
-        axisLabel: { formatter: formatAxisLabel },
+        axisLine,
+        axisLabel: { color: labelColor, formatter: formatAxisLabel },
       },
       {
         type: 'time',
@@ -1532,7 +1543,10 @@ const buildChartOption = (
       {
         type: 'value',
         gridIndex: 1,
+        axisLine,
+        splitLine,
         axisLabel: {
+          color: labelColor,
           formatter: (value: number) =>
             n(Number(value), {
               style: 'currency',
@@ -1561,6 +1575,7 @@ const buildChartOption = (
       {
         type: 'slider',
         height: 18,
+        textStyle: { color: labelColor },
         backgroundColor: 'transparent',
         fillerColor: chartColor('chart-price-line', 0),
         borderColor: chartColor('chart-neutral', 0.38),
