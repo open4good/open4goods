@@ -3,7 +3,12 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { getStaticContentBloc } from './static-content-blocs'
+import { EDITIONS, type Edition } from '~~/shared/utils/editions'
+
+import {
+  getStaticContentBloc,
+  STATIC_CONTENT_BLOCS,
+} from './static-content-blocs'
 
 /**
  * front-api's /blocs/{blocId} live-XWiki endpoint was removed once every bloc id requested by
@@ -31,6 +36,17 @@ function teamTitleVariant(blocId: string): string {
     ? `${blocId.slice(0, -1)}-title:`
     : `${blocId}-title`
 }
+
+describe('static content bloc coverage per edition', () => {
+  const editions = Object.keys(EDITIONS) as Edition[]
+
+  it.each(editions)('has a text for every bloc on %s', edition => {
+    const missing = Object.keys(STATIC_CONTENT_BLOCS).filter(
+      blocId => getStaticContentBloc(blocId, edition) === null
+    )
+    expect(missing).toEqual([])
+  })
+})
 
 describe('static content bloc coverage (front-api application.yml)', () => {
   const configured = configuredBlocIds()
