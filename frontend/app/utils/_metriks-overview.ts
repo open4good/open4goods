@@ -286,6 +286,20 @@ export const buildOverviewCards = (
   ]
 }
 
+/**
+ * Visits left out of the traffic of the period (robot and other hosts, GOU-5230): raw minus counted, `null` when
+ * either cannot be read (or with an api that does not send `raw` yet).
+ */
+export const excludedVisits = (
+  live: MetriksLiveResponse,
+  period: MetriksPeriod
+): number | null => {
+  const window = live.windows[PERIOD_WINDOWS[period].current]
+  const raw = window?.raw?.visits ?? null
+  const counted = window?.visits ?? null
+  return raw === null || counted === null ? null : Math.max(0, raw - counted)
+}
+
 export interface MetriksDailyPoint {
   date: string
   value: number | null

@@ -4232,6 +4232,8 @@
       "other": "other networks"
     },
     "unavailable": "Unavailable",
+    "excludedVisits": "Robots and other hosts left out: {visits} visit excluded | Robots and other hosts left out: {visits} visits excluded",
+    "excludedVisitsUnavailable": "Robots and other hosts left out: number of excluded visits unavailable",
     "unavailableSources": "Source in error: {sources}",
     "overview": {
       "cardsLabel": "Figures of the period",

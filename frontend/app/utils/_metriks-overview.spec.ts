@@ -4,10 +4,12 @@ import type {
   MetriksLiveDay,
   MetriksLiveResponse,
   MetriksLiveSource,
+  MetriksLiveWindow,
 } from '~~/shared/types/metriks-live'
 import {
   buildOverviewCards,
   dailySeries,
+  excludedVisits,
   failedSourcesOfMeasure,
   parseMetriksPeriod,
   periodSpans,
@@ -54,6 +56,7 @@ const live = (
       commissionPending: 1,
       commissionValidated: 0.5,
       sales: 0,
+      raw: { visitors: 130, visits: 160, pageviews: 340 },
       ...figures(age),
     })
   }
@@ -65,6 +68,7 @@ const live = (
     pageviews: visitors === null ? null : visitors * 3,
     topSources: null,
     topPages: null,
+    raw: null,
   })
   return {
     generatedAt: '2026-12-21T07:00:00Z',
@@ -98,6 +102,34 @@ const card = (
   if (!found) throw new Error(`no card ${id}`)
   return found
 }
+
+describe('excluded visits', () => {
+  const response = (
+    visits: number | null,
+    raw: MetriksLiveWindow['raw'] | undefined
+  ) => {
+    const base = live()
+    const window = { ...base.windows['28d']!, visits, raw }
+    return {
+      ...base,
+      windows: { ...base.windows, '28d': window },
+    } as MetriksLiveResponse
+  }
+  const raw = { visitors: 900, visits: 1938, pageviews: 4000 }
+
+  it('is the raw visits minus the counted ones, for the chosen period only', () => {
+    expect(excludedVisits(response(1000, raw), '28j')).toBe(938)
+    expect(excludedVisits(response(1938, raw), '28j')).toBe(0)
+    expect(excludedVisits(response(1000, raw), '7j')).toBeNull()
+  })
+
+  it('is unavailable, never 0, when a figure is missing', () => {
+    expect(excludedVisits(response(null, raw), '28j')).toBeNull()
+    expect(excludedVisits(response(1000, null), '28j')).toBeNull()
+    // An api older than the page sends no `raw`.
+    expect(excludedVisits(response(1000, undefined), '28j')).toBeNull()
+  })
+})
 
 describe('metriks period', () => {
   it('reads the period of the URL and defaults to 7 days', () => {

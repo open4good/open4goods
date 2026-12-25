@@ -4232,6 +4232,8 @@
       "other": "autres réseaux"
     },
     "unavailable": "Indisponible",
+    "excludedVisits": "Hors robots et hors autres hôtes : {visits} visite écartée | Hors robots et hors autres hôtes : {visits} visites écartées",
+    "excludedVisitsUnavailable": "Hors robots et hors autres hôtes : nombre de visites écartées indisponible",
     "unavailableSources": "Source en erreur : {sources}",
     "overview": {
       "cardsLabel": "Chiffres de la période",
