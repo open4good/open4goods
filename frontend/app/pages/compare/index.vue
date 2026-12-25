@@ -981,6 +981,7 @@ import { useRoute, useRouter } from 'vue-router'
 import CompareProductsHeader from '~/components/compare/CompareProductsHeader.vue'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
 import ImpactScoreNote from '~/components/shared/ui/ImpactScoreNote.vue'
+import { formatAttributeText } from '~/utils/_number-formatting'
 import { resolveImpactScoreNote } from '~/utils/_impact-score-note'
 import {
   haveDifferentCriteriaSets,
@@ -1419,8 +1420,11 @@ const resolveScoreValue = (
     }
   }
 
+  // Both are texts of the API, with a decimal point in every language.
+  const text = score?.absoluteValue ?? score?.relativeValue
+
   return {
-    display: score?.absoluteValue ?? score?.relativeValue ?? null,
+    display: text == null ? null : formatAttributeText(text, n),
     numeric: null,
   }
 }
