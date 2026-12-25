@@ -966,13 +966,14 @@ excludingPatternsFromTitles:
   - '\bPROFESSIONNEL\b'
   - '\bGN ?[12] ?/ ?[1-9]\b'
   - '\b[12]/[1-9] ?GN\b'
-  - '\b600 ?X ?400\b'
+  # Also "600x400mm" and "600 × 400 mm" (GOU-5218).
+  - '\b600 ?[X×] ?400(MM)?\b'
   - '\b(BARTSCHER|BUFFALO|CASSELIN|COMBISTEEL|FURNOTEL|GOLDINOX|HENDI|INOXTREND|L2G|MASTRO|MODULINE|RED ?FOX|STALGAST|VIRTUS)\b'
   - '\bFOUR A BOIS\b'
   # GOU-5179: Darty files them under FOUR ENCASTRABLE too. 430 x 330 and 440 x 350 mm are professional trays.
   - '^FOURS? A PIZZAS?\b'
   - '\bVESTA\b'
-  - '\b(430 ?X ?330|440 ?X ?350)\b'
+  - '\b(430 ?[X×] ?330|440 ?[X×] ?350)(MM)?\b'
   - '\bFOUR DE FORGE'
   # Some merchants call a 65 or 72 L built-in oven a "mini four".
   - '^(?!.*\b([5-9]\d|1\d\d) ?(L|LITRES?)\b).*\bMINI[- ]?FOUR\b'

@@ -452,4 +452,52 @@ class VerticalTitleExclusionTest {
     void airConditionerSetsNamingTheOutdoorGroupStay(String title) {
         assertThat(airConditioner(null, title)).isEqualTo("air-conditioner");
     }
+
+    /** GOU-5218, 685071030899: professional L2G dishwasher, beta titles and categories of 25/12/2026. */
+    @Test
+    void professionalL2gDishwasherLeaves() {
+        assertThat(vertical(Map.of("Darty FR",
+                "GROS ELECTROMENAGER / LAVE-VAISSELLE / LAVE-VAISSELLE ENCASTRABLE | LAVE-VAISSELLE"
+                        + " | LAVE-VAISSELLE ENCASTRABLE",
+                "Fnac FR", "PETIT MENAGER & CUISINE - LAVAGE",
+                "Carrefour", "GROS ELECTROMENAGER > LAVE-VAISSELLE > LAVE-VAISSELLE 60 CM"), null,
+                "Lave-vaisselle Professionnel 400x400 Pompe De Vidange Et Pompe À Détergent - L2g",
+                "Lave-Vaisselle L2G EM-LV40-A2P 17L Acier Inoxydable Argent",
+                "Lave-Vaisselle EM-LV40-A2P 17L Acier Inoxydable Argent",
+                "Lave-vaisselle Commandes Electromecaniques - L2g - Em-lv40-a2p",
+                "Lave Vaisselle Professionnel 400x400 Pompe de Vidange et Pompe à Détergent L2G",
+                "Lave Vaisselle Professionnel 400x400 Pompe de Vidange et Pompe à Détergent")).isNull();
+    }
+
+    /** GOU-5218, 685071467015: "600x400mm", with "mm" attached. */
+    @Test
+    void bakerSizeOvenWithAttachedUnitLeaves() {
+        assertThat(vertical(Map.of("ManoMano FR",
+                "ELECTROMENAGER > GROS ELECTROMENAGER > FOUR ENCASTRABLE > FOUR TRADITIONNEL",
+                "Darty FR", "GROS ELECTROMENAGER / FOUR / FOUR ENCASTRABLE | FOUR | FOUR ENCASTRABLE",
+                "Cdiscount FR", "ELECTROMENAGER | ELECTROMENAGER > GROS APPAREIL DE CUISSON > FOUR"
+                        + " | GROS APPAREIL DE CUISSON | FOUR"), null,
+                "Four à Convection Manuel 3 x 600x400mm Porte Basculante",
+                "Four à Convection Manuel - 3 x 600x400mm - Porte Basculante - L2G",
+                "Four À Convection Manuel - 3 X 600x400mm - Porte Basculante - L2g")).isNull();
+    }
+
+    /** GOU-5218, 650414753759: "600 × 400 mm", with a multiplication sign. */
+    @Test
+    void bakerSizeOvenWithMultiplicationSignLeaves() {
+        assertThat(vertical(Map.of("Darty FR",
+                "GROS ELECTROMENAGER / FOUR / FOUR ENCASTRABLE | FOUR | FOUR ENCASTRABLE"), null,
+                "Four à convection PB FCONV 3EUR - 3 niveaux 600 × 400 mm - porte battante")).isNull();
+    }
+
+    /** GOU-5218: the same baker size pattern in freezer.yml. */
+    @ParameterizedTest
+    @ValueSource(strings = { "Congélateur armoire 600x400", "Congélateur armoire 600x400mm",
+            "Congélateur armoire 600 x 400 mm", "Congélateur armoire 600 × 400 mm" })
+    void bakerSizeFreezersLeave(String title) {
+        Map<String, String> category = Map.of("Boulanger",
+                "GROS ELECTROMENAGER>CONGELATEUR>CONGELATEUR ARMOIRE | CONGELATEUR ARMOIRE");
+        assertThat(vertical(category, null, title)).isNull();
+        assertThat(vertical(category, null, "Congélateur armoire 260 L")).isEqualTo("freezer");
+    }
 }
