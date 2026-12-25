@@ -444,6 +444,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import CompareProductsHeader from '~/components/compare/CompareProductsHeader.vue'
 import PageHeader from '~/components/shared/header/PageHeader.vue'
+import { formatAttributeText } from '~/utils/_number-formatting'
 import {
   haveDifferentCriteriaSets,
   isImpactScoreNotRated,
@@ -792,8 +793,11 @@ const resolveScoreValue = (
     }
   }
 
+  // Both are texts of the API, with a decimal point in every language.
+  const text = score?.absoluteValue ?? score?.relativeValue
+
   return {
-    display: score?.absoluteValue ?? score?.relativeValue ?? null,
+    display: text == null ? null : formatAttributeText(text, n),
     numeric: null,
   }
 }
