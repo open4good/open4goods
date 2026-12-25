@@ -423,10 +423,10 @@ list state, and a guide without title falls back on `humanizeSlug`.
 - `tests/ci/opendata-contrast-v1.spec.ts` (GOU-4091) runs on the default build: `/opendata` and
   `/opendata/gtin` (fixtures `opendata*.json`), light and dark, 390 and 1440 px. It fails on a visible text
   under WCAG AA (a text on a gradient is measured against each stop) and on a category link not underlined.
-- `tests/ci/impact-score-docs-aa-v1.spec.ts` (GOU-4211) runs on the default build: the documentation
-  cards of `/impact-score`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against
-  the effective background, a tonal chip's underlay included (the tag chips and the selected `impact-score` tag
-  filter, GOU-4210, read `text.secondary`, never #00DE9F; the filter shows its check).
+- `tests/ci/docs-browser-aa-v1.spec.ts` (GOU-4210) runs on the default build: the tag filters of
+  `/docs-browser`, light and dark, 390 and 1440 px. It fails on a text under WCAG AA, measured against the
+  effective background, a tonal chip's underlay included (a selected filter reads `text.secondary`, never
+  #00DE9F, and shows its check).
 - `tests/ci/blog-mdc-render.spec.ts` (GOU-3373) runs on the default build. It fails when the title,
   meta, canonical or JSON-LD of 5 articles are missing, when the H2/H3 anchors (body and served
   `toc`, widget titles aside, GOU-3388) do not match, on a 404 or a `Hydration` message, when the
