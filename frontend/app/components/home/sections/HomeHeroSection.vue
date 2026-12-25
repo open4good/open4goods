@@ -32,7 +32,7 @@ const emit = defineEmits<{
   'select-product': [payload: ProductSuggestionItem]
 }>()
 
-const { te, tm } = useI18n()
+const { t, te, tm } = useI18n()
 
 const resolveString = (key: string): string => {
   if (!key) {
@@ -217,9 +217,7 @@ const scrollToNext = () => {
                         class="home-hero__search-input"
                         :label="resolveString('home.hero.search.label')"
                         :placeholder="resolveSearchPlaceholder()"
-                        :aria-label="
-                          resolveString('home.hero.search.ariaLabel')
-                        "
+                        :aria-label="resolveString('home.hero.search.label')"
                         :min-chars="minSuggestionQueryLength"
                         :enable-scan="true"
                         :scan-mobile="true"
@@ -299,7 +297,7 @@ const scrollToNext = () => {
           variant="text"
           size="large"
           class="home-hero__scroll-btn"
-          aria-label="Scroll to content"
+          :aria-label="t('home.hero.scrollToContent')"
         />
       </div>
     </v-container>

@@ -96,7 +96,7 @@ const handleProductSelect = (value: ProductSuggestionItem) => {
           class="home-hero__search-input"
           :label="resolveSearchString('home.hero.search.label')"
           :placeholder="resolveSearchPlaceholder()"
-          :aria-label="resolveSearchString('home.hero.search.ariaLabel')"
+          :aria-label="resolveSearchString('home.hero.search.label')"
           :min-chars="minSuggestionQueryLength"
           :enable-scan="true"
           :scan-mobile="true"

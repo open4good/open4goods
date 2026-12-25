@@ -108,6 +108,7 @@
 import { computed, defineAsyncComponent } from 'vue'
 
 import { SafeDocsContentLink } from '~/components/docs/content-components'
+import { DOCS_LOCALES } from '~~/shared/utils/docs-collection'
 import { flattenDocsToc, withoutTitleHeading } from '~/utils/_docs-body'
 import {
   normalizeBasePath,
@@ -287,9 +288,8 @@ const canonicalUrl = computed(() =>
 const { data: translations } = await useAsyncData(
   () => `docs-page-translations:${resolvedPath.value}`,
   async () => {
-    const otherLocales: DocsLocale[] = ['en', 'fr']
     const candidates = await Promise.all(
-      otherLocales.map(async locale => {
+      DOCS_LOCALES.map(async locale => {
         const localizedPath = resolveDocPath({
           locale,
           slugOrPath: resolvedPath.value,

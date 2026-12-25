@@ -125,8 +125,13 @@ const verdictDescription = computed(() => {
   }
 })
 
+const marketCurrency = useMarketCurrency()
 const formatCurrency = (value: number) =>
-  formatPrice(value, n, props.product.offers?.bestPrice?.currency || 'EUR')
+  formatPrice(
+    value,
+    n,
+    props.product.offers?.bestPrice?.currency || marketCurrency
+  )
 </script>
 
 <style scoped>

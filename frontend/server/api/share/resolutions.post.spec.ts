@@ -29,7 +29,7 @@ describe('POST /api/share/resolutions', () => {
   it('relays a backend 400 without exposing the internal backend URL', async () => {
     readBodyMock.mockResolvedValue({ url: 'pas-une-url' })
     const backendError = new FetchError(
-      '[POST] "http://localhost:8086/share/resolutions?edition=fr": 400 '
+      '[POST] "http://localhost:8086/share/resolutions?edition=fr-FR": 400 '
     )
     Object.assign(backendError, {
       response: new Response(null, { status: 400, statusText: 'Bad Request' }),

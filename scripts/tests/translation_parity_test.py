@@ -66,6 +66,12 @@ class TemplatesTest(unittest.TestCase):
             compare("Nudger {'|'} Comparer", "Nudger | Vergleichen"),
         )
 
+    def test_typography_literals_are_free(self) -> None:
+        source = "Aucun résultat pour {'\\u00AB\\u00A0'}{query}{'\\u00A0\\u00BB'}"
+        self.assertEqual([], compare(source, "No results for “{query}”"))
+        self.assertEqual([], compare("{count} produits{'\u00a0'}: x", "{count} products: x"))
+        self.assertEqual(["missing placeholders: '@'"], compare("contact{'@'}nudger.fr", "contact"))
+
     def test_linked_messages_must_be_kept(self) -> None:
         self.assertEqual([], compare("Voir @:common.more", "Siehe @:common.more"))
         self.assertEqual(
@@ -166,6 +172,12 @@ class ParityTest(unittest.TestCase):
             self.assertEqual(1, parity.main(["--root", str(self.root)]))
         with redirect_stdout(io.StringIO()):
             self.assertEqual(1, parity.main(["--root", str(self.root), "--yaml", "de"]))
+
+    def test_every_catalogue_the_frontend_can_load_is_managed(self) -> None:
+        wrappers = (parity.ROOT / parity.FRONTEND_LOCALES).glob("*.ts")
+        loaded = {file.stem for file in wrappers if file.with_suffix(".json").exists()} - {parity.FRONTEND_SOURCE}
+        self.assertIn("en-US", loaded)
+        self.assertEqual(set(), loaded - set(parity.load_managed()[0]))
 
     def test_repository_managed_translations_are_at_parity(self) -> None:
         with redirect_stdout(io.StringIO()) as out:

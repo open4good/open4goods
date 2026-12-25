@@ -9,7 +9,7 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   width: 200,
   height: 200,
-  text: 'Image non disponible',
+  text: undefined,
   icon: 'mdi-image-off',
 })
 </script>
@@ -29,7 +29,9 @@ withDefaults(defineProps<Props>(), {
         color="grey-lighten-1"
         class="placeholder-icon"
       />
-      <p class="placeholder-text">{{ text }}</p>
+      <p class="placeholder-text">
+        {{ text ?? $t('common.imageUnavailable') }}
+      </p>
     </div>
   </div>
 </template>

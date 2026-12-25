@@ -6,13 +6,13 @@ import {
   type OpenDataExploreCategoryProducts,
 } from '~~/shared/utils/opendata-explore'
 import type { OpenDataLinkPage } from '~/composables/useAnalytics'
+import { useVerticalsLinks } from '~/composables/categories/useVerticalsLinks'
 
 const props = defineProps<{
   page: OpenDataLinkPage
 }>()
 
-const { t, locale } = useI18n()
-const localePath = useLocalePath()
+const { t } = useI18n()
 const requestHeaders = useRequestHeaders(['host', 'x-forwarded-host'])
 const { trackOpenDataOutboundClick } = useAnalytics()
 
@@ -32,9 +32,8 @@ const { data } = await useAsyncData<OpenDataExploreCategoryProducts[]>(
   }
 )
 
-const language = computed<'fr' | 'en'>(() =>
-  locale.value.startsWith('fr') ? 'fr' : 'en'
-)
+// Home URLs of the verticals in the language of the edition, already loaded for the footer.
+const verticals = await useVerticalsLinks()
 
 const categories = computed(() =>
   OPENDATA_EXPLORE_CATEGORIES.map(category => {
@@ -44,7 +43,7 @@ const categories = computed(() =>
     return {
       id: category.id,
       label: String(t(`opendata.explore.categories.${category.id}`)),
-      href: localePath(`/${category.slugs[language.value]}`),
+      href: verticals.value.find(vertical => vertical.id === category.id)?.href,
       products,
     }
   })
@@ -78,6 +77,7 @@ const categories = computed(() =>
             <v-card-item>
               <h3 class="opendata-explore__category">
                 <NuxtLink
+                  v-if="category.href"
                   :to="category.href"
                   class="opendata-explore__category-link"
                   :aria-label="
@@ -96,6 +96,7 @@ const categories = computed(() =>
                 >
                   {{ category.label }}
                 </NuxtLink>
+                <template v-else>{{ category.label }}</template>
               </h3>
             </v-card-item>
             <v-card-text v-if="category.products.length">

@@ -198,6 +198,7 @@ const priceDeltaLabel = computed(() => {
 
 const priceTone = computed(() => (priceLevel.value === 'good' ? 'high' : 'mid'))
 
+const marketCurrency = useMarketCurrency()
 const priceDetail = computed(() => {
   const median = priceVerdict.value?.medianPrice
   if (typeof median !== 'number') {
@@ -206,7 +207,7 @@ const priceDetail = computed(() => {
   const currency =
     props.product.offers?.bestPrice?.currency ??
     props.product.offers?.bestNewOffer?.currency ??
-    'EUR'
+    marketCurrency
   return t('product.hero.verdict.vsUsual', {
     price: formatPrice(median, n, currency),
   })

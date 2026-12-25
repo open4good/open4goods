@@ -3,12 +3,13 @@
  * in front-api. The hosts are not here: they are configuration (`runtimeConfig.public.editionHosts`).
  */
 export const EDITIONS = {
-  'fr-FR': { language: 'fr' },
-  'de-AT': { language: 'de' },
+  'fr-FR': { language: 'fr', currency: 'EUR' },
+  'de-AT': { language: 'de', currency: 'EUR' },
 } as const
 
 export type Edition = keyof typeof EDITIONS
 export type EditionLanguage = (typeof EDITIONS)[Edition]['language']
+export type EditionCurrency = (typeof EDITIONS)[Edition]['currency']
 
 /** Edition of an unknown host: a routing default, never a fallback for a missing text. */
 export const DEFAULT_EDITION = 'fr-FR' satisfies Edition
@@ -49,6 +50,10 @@ export const isEdition = (value: unknown): value is Edition =>
 
 export const getEditionLanguage = (edition: Edition): EditionLanguage =>
   EDITIONS[edition].language
+
+/** ISO 4217 currency of the market: every price of the edition is in it (ADR 0025). */
+export const getEditionCurrency = (edition: Edition): EditionCurrency =>
+  EDITIONS[edition].currency
 
 export const normalizeHost = (
   rawHost: string | string[] | undefined | null

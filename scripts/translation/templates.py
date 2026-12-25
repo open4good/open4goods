@@ -20,6 +20,8 @@ PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
 OPTIONAL_SEGMENT = re.compile(r"\[\[(.*?)\]\]", re.S)
 ALTERNATION_GROUP = re.compile(r"\|\|(.*?)\|\|", re.S)
 LITERAL_PIPE = "{'|'}"
+# Literal made only of French spacing or guillemets, escaped or not: typography, which belongs to the language.
+TYPOGRAPHY_LITERAL = re.compile(r"'(?:\\u(?:00A0|202F|00AB|00BB)|[\s\u00A0\u202F\u00AB\u00BB])+'", re.I)
 LINKED_MESSAGE = re.compile(r"@(?:\.[a-z]+)?:\{?'?([\w.-]+)")
 
 
@@ -36,7 +38,8 @@ class TemplateSignature:
 
 
 def _placeholders(text: str) -> frozenset[str]:
-    return frozenset(match.strip() for match in PLACEHOLDER.findall(text))
+    names = (match.strip() for match in PLACEHOLDER.findall(text))
+    return frozenset(name for name in names if not TYPOGRAPHY_LITERAL.fullmatch(name))
 
 
 def signature(text: str) -> TemplateSignature:

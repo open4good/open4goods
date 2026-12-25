@@ -256,9 +256,7 @@ const captchaTheme = computed(() =>
 watch(captchaTheme, () => {
   captchaToken.value = ''
 })
-const captchaLocale = computed(() =>
-  locale.value?.startsWith('fr') ? 'fr' : 'en'
-)
+const captchaLocale = computed(() => new Intl.Locale(locale.value).language)
 
 const nameRules = computed(() => [
   (value: string) => !!value?.trim() || t('contact.form.errors.name.required'),

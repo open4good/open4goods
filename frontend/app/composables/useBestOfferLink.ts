@@ -2,6 +2,7 @@ import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ProductDto } from '~~/shared/api-client'
 import { useAnalytics } from '~/composables/useAnalytics'
+import { useMarketCurrency } from '~/composables/useMarketCurrency'
 import { useAffiliationContentPath } from '~/composables/useAffiliationContentPath'
 import { formatPrice, resolveOfferHref } from '~/utils/_product-pricing'
 import { isRefurbished } from '~~/shared/utils/offer-condition'
@@ -15,6 +16,7 @@ import { isRefurbished } from '~~/shared/utils/offer-condition'
  */
 export function useBestOfferLink(productRef: Ref<ProductDto | null | undefined>) {
   const { n, t } = useI18n()
+  const marketCurrency = useMarketCurrency()
   const affiliationContentPath = useAffiliationContentPath()
   const {
     trackAffiliateClick,
@@ -62,7 +64,7 @@ export function useBestOfferLink(productRef: Ref<ProductDto | null | undefined>)
   const priceLabel = computed(() => {
     const price = offer.value?.price
     return typeof price === 'number'
-      ? formatPrice(price, n, offer.value?.currency ?? 'EUR')
+      ? formatPrice(price, n, offer.value?.currency ?? marketCurrency)
       : null
   })
 

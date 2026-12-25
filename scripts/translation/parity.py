@@ -7,8 +7,8 @@ Compares every translation with its French source, key by key and template by te
 - the language blocks of the YAML under ``verticals/src/main/resources`` (a mapping keyed by languages, ``fr``
   included, such as ``i18n:`` or ``title:``) with their ``fr`` entry.
 
-A gap blocks for the languages listed in ``managed-locales.yml``, those produced by the translation tool. The other
-translations (legacy English) are only counted, unless ``--all`` is passed.
+A gap blocks for the languages listed in ``managed-locales.yml``. The other translations are only counted, unless
+``--all`` is passed.
 """
 
 from __future__ import annotations

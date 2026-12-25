@@ -9,12 +9,7 @@
       <nav
         class="product-docs__nav"
         role="tablist"
-        :aria-label="
-          tWithFallback(
-            'product.docs.navigationAria',
-            'Product documentation list'
-          )
-        "
+        :aria-label="t('product.docs.navigationAria')"
         :aria-activedescendant="activeTabId ?? undefined"
         data-testid="product-docs-nav"
       >
@@ -22,9 +17,7 @@
           v-if="tabsOverflowing"
           type="button"
           class="product-docs__nav-arrow"
-          :aria-label="
-            tWithFallback('product.docs.controls.scrollLeft', 'Scroll left')
-          "
+          :aria-label="t('product.docs.controls.scrollLeft')"
           :disabled="!canScrollTabsBackward"
           @click="scrollTabs(-1)"
         >
@@ -81,9 +74,7 @@
           v-if="tabsOverflowing"
           type="button"
           class="product-docs__nav-arrow"
-          :aria-label="
-            tWithFallback('product.docs.controls.scrollRight', 'Scroll right')
-          "
+          :aria-label="t('product.docs.controls.scrollRight')"
           :disabled="!canScrollTabsForward"
           @click="scrollTabs(1)"
         >
@@ -132,33 +123,19 @@
                 type="button"
                 class="product-docs__control product-docs__control--primary"
                 data-testid="product-docs-preview-button"
-                :aria-label="
-                  tWithFallback(
-                    'product.docs.controls.preview',
-                    'Preview document'
-                  )
-                "
+                :aria-label="t('product.docs.controls.preview')"
                 @click="openPreview"
               >
-                {{
-                  tWithFallback('product.docs.controls.previewLabel', 'Preview')
-                }}
+                {{ t('product.docs.controls.previewLabel') }}
               </button>
               <button
                 type="button"
                 class="product-docs__control"
-                :aria-label="
-                  tWithFallback(
-                    'product.docs.controls.rotate',
-                    'Rotate document'
-                  )
-                "
+                :aria-label="t('product.docs.controls.rotate')"
                 :disabled="!previewRequested || !activePdf?.url"
                 @click="rotateClockwise"
               >
-                {{
-                  tWithFallback('product.docs.controls.rotateLabel', 'Rotate')
-                }}
+                {{ t('product.docs.controls.rotateLabel') }}
               </button>
             </div>
           </div>
@@ -186,15 +163,9 @@
                 >
                   {{
                     pdfError
-                      ? tWithFallback(
-                          'product.docs.previewError',
-                          'Preview unavailable'
-                        )
+                      ? t('product.docs.previewError')
                       : activePdf?.url
-                        ? tWithFallback(
-                            'product.docs.previewPrompt',
-                            'Open the preview to view this document here.'
-                          )
+                        ? t('product.docs.previewPrompt')
                         : $t('product.docs.previewUnavailable')
                   }}
                 </p>
@@ -278,7 +249,7 @@ const props = defineProps({
   },
 })
 
-const { locale, n, t, te } = useI18n()
+const { locale, n, t } = useI18n()
 const { trackTabClick, trackFileDownload } = useAnalytics()
 
 const pdfs = computed(() => props.pdfs ?? [])
@@ -330,9 +301,6 @@ const languageDisplayNames = computed(() => {
     return null
   }
 })
-
-const tWithFallback = (key: string, fallback: string) =>
-  te(key) ? t(key) : fallback
 
 const selectPdf = (index: number) => {
   if (index < 0 || index >= pdfs.value.length) {
@@ -462,9 +430,7 @@ const onTabKeydown = (index: number, event: KeyboardEvent) => {
   }
 }
 
-const fallbackDocumentTitle = computed(() =>
-  tWithFallback('product.docs.documentPdf', 'Document PDF')
-)
+const fallbackDocumentTitle = computed(() => t('product.docs.documentPdf'))
 
 const resolvePdfTitle = (pdf: ProductPdfDto) => {
   const candidates = [pdf.extractedTitle, pdf.metadataTitle, pdf.fileName]
@@ -498,11 +464,7 @@ const formatPageCount = (count?: number | null) => {
     return null
   }
 
-  if (te('product.docs.pageCount')) {
-    return t('product.docs.pageCount', { count: total }, total)
-  }
-
-  return `${total} page${total === 1 ? '' : 's'}`
+  return t('product.docs.pageCount', { count: total }, total)
 }
 
 const formatDate = (pdf: ProductPdfDto) => {

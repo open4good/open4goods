@@ -211,9 +211,7 @@ const captchaTheme = computed(() =>
 watch(captchaTheme, () => {
   captchaToken.value = ''
 })
-const captchaLocale = computed(() =>
-  locale.value?.startsWith('fr') ? 'fr' : 'en'
-)
+const captchaLocale = computed(() => new Intl.Locale(locale.value).language)
 
 // The vertical is fixed from a category or product page, chosen on the hub.
 const showVerticalPicker = computed(() => !props.initialVerticalId)

@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<Props>(), {
   width: 200,
   height: 200,
   fallback: undefined,
-  placeholderText: 'Image non disponible',
+  placeholderText: undefined,
   cover: true,
   loading: 'lazy',
   sizes: undefined,

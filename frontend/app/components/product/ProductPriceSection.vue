@@ -150,28 +150,13 @@
                 </div>
                 <div class="product-price__competition-text">
                   <p class="product-price__competition-eyebrow">
-                    {{
-                      $t(
-                        'product.price.competition.title',
-                        'Niveau de concurrence'
-                      )
-                    }}
+                    {{ $t('product.price.competition.title') }}
                   </p>
                   <h4 class="product-price__competition-title">
-                    {{
-                      $t(
-                        competitionLevel.labelKey,
-                        competitionLevel.labelFallback
-                      )
-                    }}
+                    {{ $t(competitionLevel.labelKey) }}
                   </h4>
                   <p class="product-price__competition-subtitle">
-                    {{
-                      $t(
-                        competitionLevel.descriptionKey,
-                        competitionLevel.descriptionFallback
-                      )
-                    }}
+                    {{ $t(competitionLevel.descriptionKey) }}
                   </p>
                 </div>
                 <v-chip
@@ -195,7 +180,7 @@
       <!-- History Section -->
       <div class="product-price__section product-price__history-section mt-10">
         <h3 class="product-price__subtitle-h3 mb-4">
-          {{ $t('product.price.history', 'Historique') }}
+          {{ $t('product.price.history') }}
         </h3>
 
         <div
@@ -628,9 +613,7 @@ import {
 } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { format } from 'date-fns/format'
-import { enUS } from 'date-fns/locale/en-US'
-import { fr } from 'date-fns/locale/fr'
+import { formatLocalizedDay } from '~~/shared/utils/localized-day'
 import {
   mdiAccountMultipleCheckOutline,
   mdiAlertOutline,
@@ -741,6 +724,7 @@ const computedProduct = computed<ProductDto>(
 )
 
 const { locale, n, t } = useI18n()
+const marketCurrency = useMarketCurrency()
 const { resolveShownTrend, resolvePriceTrendLabel } = useProductPriceTrend()
 const {
   trackProductRedirect,
@@ -845,15 +829,16 @@ const resolveEventColorKey = (label: string, index: number) => {
   return EVENT_COLOR_KEYS[hash % EVENT_COLOR_KEYS.length]!
 }
 
+const formatDay = (value: number) =>
+  formatLocalizedDay(value, locale.value, { day: '2-digit', month: 'short' })
+
 const formatAxisLabel = (value: number) => {
   const numericValue = Number(value)
   if (!Number.isFinite(numericValue)) {
     return ''
   }
 
-  return format(numericValue, 'dd MMM', {
-    locale: locale.value.startsWith('fr') ? fr : enUS,
-  })
+  return formatDay(numericValue)
 }
 
 const resolvedEvents = computed<ResolvedCommercialEvent[]>(() =>
@@ -903,10 +888,7 @@ watch(showCommercialEvents, isEnabled => {
   }
 })
 
-const formatEventDate = (value: number) =>
-  format(value, 'dd MMM', {
-    locale: locale.value.startsWith('fr') ? fr : enUS,
-  })
+const formatEventDate = formatDay
 
 const formatEventDateRange = (
   event: Pick<ResolvedCommercialEvent, 'start' | 'end'>
@@ -1106,7 +1088,7 @@ const buildLastKnownPriceLabel = (
     t('product.price.lastKnownPrice', {
       price: formatCurrency(
         latest.price,
-        props.offers?.bestPrice?.currency ?? 'EUR'
+        props.offers?.bestPrice?.currency ?? marketCurrency
       ),
       date: lastKnownPriceDateFormatter.value.format(new Date(lastSeen)),
     })
@@ -1198,10 +1180,7 @@ const competitionLevel = computed(() => {
       tone: 'low',
       icon: mdiAlertOutline,
       labelKey: 'product.price.competition.low',
-      labelFallback: 'Concurrence faible !',
       descriptionKey: 'product.price.competition.lowDescription',
-      descriptionFallback:
-        'Peu d’offres disponibles, la comparaison est limitée.',
       color: 'warning',
     }
   }
@@ -1211,9 +1190,7 @@ const competitionLevel = computed(() => {
       tone: 'super',
       icon: mdiTrophyOutline,
       labelKey: 'product.price.competition.super',
-      labelFallback: 'Super concurrence !',
       descriptionKey: 'product.price.competition.superDescription',
-      descriptionFallback: 'Beaucoup d’offres pour décrocher le meilleur prix.',
       color: 'success',
     }
   }
@@ -1223,50 +1200,48 @@ const competitionLevel = computed(() => {
     tone: 'correct',
     icon: mdiAccountMultipleCheckOutline,
     labelKey: 'product.price.competition.correct',
-    labelFallback: 'Concurrence correcte !',
     descriptionKey: 'product.price.competition.correctDescription',
-    descriptionFallback: 'Assez d’offres pour comparer en toute sérénité.',
     color: 'info',
   }
 })
 
 const offersTitle = computed(() => {
   if (!allOffers.value.length) {
-    return t('product.price.bestOffers', 'Les meilleures offres')
+    return t('product.price.bestOffers')
   }
 
   const conditions = new Set(allOffers.value.map(o => o.condition))
   const hasNew = conditions.has('NEW')
   // If we have NEW and nothing else
   if (hasNew && conditions.size === 1) {
-    return t('product.price.newOffersOnly', 'Les offres neuves')
+    return t('product.price.newOffersOnly')
   }
   // If we don't have NEW but have others (USED, REFURBISHED...)
   if (!hasNew && conditions.size > 0) {
-    return t('product.price.usedOffersOnly', "Les offres d'occasion")
+    return t('product.price.usedOffersOnly')
   }
 
-  return t('product.price.bestOffers', 'Les meilleures offres')
+  return t('product.price.bestOffers')
 })
 
 const offersHeaders = [
   {
-    title: t('product.price.table.merchant', 'Marchand'),
+    title: t('product.price.table.merchant'),
     key: 'merchant',
     sortable: true,
   },
   {
-    title: t('product.price.table.price', 'Prix'),
+    title: t('product.price.table.price'),
     key: 'price',
     sortable: true,
   },
   {
-    title: t('product.price.table.shipping', 'Livraison'),
+    title: t('product.price.table.shipping'),
     key: 'shipping',
     sortable: false,
   },
   {
-    title: t('product.price.table.condition', 'Etat'),
+    title: t('product.price.table.condition'),
     key: 'condition',
     sortable: true,
   },
@@ -1340,7 +1315,10 @@ const handleOfferRedirectClick = (
   })
 }
 
-const formatStat = (value?: number | null, currency: string = 'EUR') =>
+const formatStat = (
+  value?: number | null,
+  currency: string = marketCurrency
+) =>
   value == null || Number.isNaN(value)
     ? '—'
     : n(value, { style: 'currency', currency, maximumFractionDigits: 2 })
@@ -1351,7 +1329,9 @@ const newTrendLabel = computed(() =>
       props.offers?.newTrend,
       bestNewOffer.value?.datasourceName
     ),
-    bestNewOffer.value?.currency ?? props.offers?.bestPrice?.currency ?? 'EUR'
+    bestNewOffer.value?.currency ??
+      props.offers?.bestPrice?.currency ??
+      marketCurrency
   )
 )
 
@@ -1409,7 +1389,7 @@ const buildChartOption = (
   }
 
   const data = entries.map(entry => [entry.timestamp, entry.price])
-  const currency = props.offers?.bestPrice?.currency ?? 'EUR'
+  const currency = props.offers?.bestPrice?.currency ?? marketCurrency
   const labelColor = chartColor('chart-label')
   const axisLine = { lineStyle: { color: chartColor('chart-neutral') } }
   const splitLine = {
@@ -1693,7 +1673,10 @@ const handleNewChartClick = (params: ECElementEvent) => {
 const resolveShipping = (offer: ProductAggregatedPriceDto) =>
   resolveOfferShippingLabels(offer, t, n)
 
-const formatCurrency = (value?: number | null, currency: string = 'EUR') => {
+const formatCurrency = (
+  value?: number | null,
+  currency: string = marketCurrency
+) => {
   if (value == null || Number.isNaN(value)) {
     return '-'
   }

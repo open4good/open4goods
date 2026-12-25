@@ -253,8 +253,8 @@ const captchaError = ref<string | null>(null)
 const hasSiteKey = computed(() => props.siteKey?.length > 0)
 const siteKey = computed(() => props.siteKey)
 
-const captchaLocale = computed(() =>
-  props.currentLocale.startsWith('fr') ? 'fr' : 'en'
+const captchaLocale = computed(
+  () => new Intl.Locale(props.currentLocale).language
 )
 const captchaTheme = computed(() =>
   theme.current.value.dark ? 'dark' : 'light'

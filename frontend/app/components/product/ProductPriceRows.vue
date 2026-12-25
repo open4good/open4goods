@@ -191,6 +191,7 @@ defineSlots<{
 const slots = useSlots()
 
 const { t, n } = useI18n()
+const marketCurrency = useMarketCurrency()
 const {
   extractTokenFromLink,
   isClientContribLink,
@@ -280,12 +281,13 @@ const getAlternatives = (
         .filter(o => o.url !== bestOffer.url)
         .map((o, index) => ({
           id: deterministicId(o.url ?? undefined, index),
-          merchantName: o.datasourceName ?? 'Unknown',
+          merchantName: o.datasourceName ?? t('product.price.unknownMerchant'),
           conditionLabel:
             isRefurbished(o.condition) === isRefurbished(bestOffer.condition)
               ? null
               : resolveUsedLabel(o),
-          priceLabel: formatOfferPrice(o) || 'N/A',
+          priceLabel:
+            formatOfferPrice(o) || t('category.products.priceUnavailable'),
           favicon: o.favicon ?? undefined,
           url: resolveUrl(o), // Apply same URL resolution logic
           offer: o,
@@ -335,7 +337,7 @@ const offerBadges = computed<Badge[]>(() => {
         trendColor: resolveTrendColor(tone),
         trendDescription: formatTrendTooltip(
           newTrend,
-          newOffer.currency ?? 'EUR'
+          newOffer.currency ?? marketCurrency
         ),
         favicon: newOffer.favicon ?? undefined,
         merchantName: newOffer.datasourceName ?? undefined,
@@ -361,7 +363,7 @@ const offerBadges = computed<Badge[]>(() => {
         trendColor: resolveTrendColor(tone),
         trendDescription: formatTrendTooltip(
           occasionTrend,
-          occasionOffer.currency ?? 'EUR'
+          occasionOffer.currency ?? marketCurrency
         ),
         favicon: occasionOffer.favicon ?? undefined,
         merchantName: occasionOffer.datasourceName ?? undefined,

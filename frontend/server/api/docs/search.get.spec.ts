@@ -122,7 +122,7 @@ describe('GET /api/docs/search', () => {
   })
 
   it('falls back to the default locale for an unknown one', async () => {
-    const { results } = await search({ locale: 'de', query: 'iframe' })
+    const { results } = await search({ locale: 'xx', query: 'iframe' })
 
     expect(whereCalls).toEqual([['path', 'LIKE', '/docs/en/%']])
     expect(results.map(result => result.path)).toEqual([
