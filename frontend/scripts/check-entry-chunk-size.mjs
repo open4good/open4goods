@@ -12,6 +12,8 @@
  * GOU-4902 raised the budget from 212 KB to 215 KB: @nuxtjs/i18n 10.8 and vue-i18n 11.5 add 3.8 KB
  * (208.7 KB to 212.5 KB) of library runtime, first the HTML sanitizer of @intlify/shared. The client
  * needs the message compiler (no `dropMessageCompiler`): it receives the messages as plain text.
+ * GOU-5183 kept the budget and took out two libraries no page runs (214.9 KB to 211.9 KB): the unused @nuxt/icon
+ * module and vue-hotjar, now downloaded only when Hotjar runs.
  *
  * Usage: node scripts/check-entry-chunk-size.mjs [budgetKb]
  */
